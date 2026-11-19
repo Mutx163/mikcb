@@ -40,6 +40,21 @@ class ApkDigestTest {
     }
 
     @Test
+    fun `incremental accumulator matches one-shot digest`() {
+        // 应用内下载边写盘边喂块（8KB 一块），分块喂与整块算必须同值。
+        val payload = ByteArray(20_000) { (it * 31 % 251).toByte() }
+        val accumulator = Sha256Accumulator()
+        var offset = 0
+        while (offset < payload.size) {
+            val length = minOf(8 * 1024, payload.size - offset)
+            // 下载块写的是同一块缓冲的前 length 字节，这里同形构造。
+            accumulator.update(payload.copyOfRange(offset, offset + length), length)
+            offset += length
+        }
+        assertEquals(sha256Hex(payload), accumulator.finishHex())
+    }
+
+    @Test
     fun `expected digest normalization`() {
         val hex = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         assertEquals(hex, normalizeExpectedSha256(hex.uppercase()))

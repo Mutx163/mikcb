@@ -263,11 +263,17 @@ object QingyuHttp {
      * 流式请求：每读一块交给 [onChunk]，[onProgress] 报进度；返回 [HttpCall] 可随时取消。
      *
      * 用于 APK / 壁纸原图这类「不能整块进内存」的下载。
+     *
+     * [onCallStarted] 在本函数**开始阻塞读之前**回调一次，把 [HttpCall] 交给调用方。
+     * 这不是便利设施：`stream` 是同步的，返回时下载早已结束，调用方拿不到句柄；
+     * 下载中途想真正取消（而不是等下一块）只能靠 `call.cancel()` 关掉 socket，
+     * 否则对端卡住时要空等到读超时。不传则与旧行为完全一致。
      */
     fun stream(
         spec: HttpCallSpec,
         onChunk: (ByteArray, Int) -> Unit,
         onProgress: (receivedBytes: Long, totalBytes: Long?) -> Unit = { _, _ -> },
+        onCallStarted: (HttpCall) -> Unit = {},
     ): Pair<HttpCall, HttpResult> {
         val started = System.nanoTime()
         fun elapsed(): Long = (System.nanoTime() - started) / 1_000_000
@@ -276,6 +282,7 @@ object QingyuHttp {
             return HttpCall(null) to result
         }
         val call = buildClient(spec).newCall(request)
+        onCallStarted(HttpCall(call))
         var received = 0L
         return try {
             call.execute().use { response ->

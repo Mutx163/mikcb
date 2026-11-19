@@ -62,4 +62,18 @@
       日志上限 512KB，仍在 Binder 事务范围内；降级分支保留，provider 万一不可用也不静默失败。
     -->
     <cache-path name="log_share" path="log-share/" />
+
+    <!--
+      应用内下载的安装包（2026-11-19 加）：AboutUpdateHost 把 APK 流式写进
+      cacheDir/update-apk/，校验 SHA-256 后用 FileProvider 换成 content Uri
+      交给系统安装器。
+
+      为什么独立一条：系统下载器通道（DownloadManager）返回的是它自己的 content Uri，
+      与本目录无关；应用内下载是 App 自己下的文件，只在自己 cacheDir 里，必须由
+      FileProvider 授权给安装器，否则 scoped storage 下安装器读不到。
+
+      name 取 `update_apk`、path 取 `update-apk/`（下划线/连字符口径与前几条一致），
+      与 AppUpdateDownloadContract.PROVIDER_PATH_NAME / CACHE_DIR_NAME 对拍（有单测钉住）。
+    -->
+    <cache-path name="update_apk" path="update-apk/" />
 </paths>

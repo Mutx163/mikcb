@@ -235,4 +235,31 @@ object AboutUpdatePageStrings {
     /** 填充 [openInstallerFailedTemplate] 的 `{detail}`。 */
     fun openInstallerFailed(detail: String): String =
         openInstallerFailedTemplate.replace("{detail}", detail)
+
+    /** `aboutDownloadCancelled`（`app_zh.arb:2040`）：应用内下载被用户取消。 */
+    val downloadCancelled: String get() = AppLocaleRuntime.text("aboutDownloadCancelled", "已取消下载")
+
+    /** `serviceMsgUpdateDownloadUrlUntrusted`（`app_zh.arb:4288`）。 */
+    val downloadUrlUntrusted: String get() = AppLocaleRuntime.text(
+        "serviceMsgUpdateDownloadUrlUntrusted",
+        "更新下载地址未通过安全校验",
+    )
+
+    /** `serviceMsgUpdateDownloadHttpFailed` = `下载失败 状态码 {statusCode}`（`app_zh.arb:4289`）。 */
+    val downloadHttpFailedTemplate: String get() = AppLocaleRuntime.text(
+        "serviceMsgUpdateDownloadHttpFailed",
+        "下载失败 状态码 {statusCode}",
+    )
+
+    fun downloadHttpFailed(status: Int): String =
+        downloadHttpFailedTemplate.replace("{statusCode}", status.toString())
+
+    /** `serviceMsgUpdateDownloadInstallError` = `下载或安装过程中出现错误：{detail}`（`app_zh.arb:4305`）。 */
+    val downloadInstallErrorTemplate: String get() = AppLocaleRuntime.text(
+        "serviceMsgUpdateDownloadInstallError",
+        "下载或安装过程中出现错误：{detail}",
+    )
+
+    fun downloadInstallError(detail: String): String =
+        downloadInstallErrorTemplate.replace("{detail}", detail)
 }

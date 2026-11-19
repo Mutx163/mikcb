@@ -97,6 +97,23 @@ fun sha256Hex(bytes: ByteArray): String =
     MessageDigest.getInstance("SHA-256").digest(bytes).toHexLower()
 
 /**
+ * 边读边算的 SHA-256：应用内下载把网络块**同时**写盘与喂摘要，避免下完再整读一遍
+ * 上百 MB 的安装包（第二次全量读盘在低端机上要几百毫秒，且多一次 I/O 出错机会）。
+ *
+ * 与 [sha256Hex] 同一算法、同一十六进制口径（[ApkDigestTest] 对拍）。
+ */
+class Sha256Accumulator {
+    private val digest = MessageDigest.getInstance("SHA-256")
+
+    fun update(buffer: ByteArray, length: Int) {
+        digest.update(buffer, 0, length)
+    }
+
+    /** 收口：调用后本实例不可再用（`MessageDigest.digest()` 会重置状态）。 */
+    fun finishHex(): String = digest.digest().toHexLower()
+}
+
+/**
  * 流的 SHA-256（不一次性读进内存：APK 可以上百 MB）。
  *
  * 不关闭传入的流——调用方负责 `use { }`，这里只消费。

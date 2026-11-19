@@ -92,6 +92,7 @@ object DiagnosticLogMessages {
     const val LOG_UPDATE_HASH_MISMATCH = "下载完成但 SHA-256 不一致，已删除安装包并拒绝安装"
     const val LOG_UPDATE_SHA_UNVERIFIED = "下载完成但无法计算 SHA-256，已删除安装包并拒绝安装"
     const val LOG_UPDATE_INSTALLER_FAILED = "安装器未能拉起"
+    const val LOG_UPDATE_URL_UNTRUSTED = "更新下载地址不在信任根内，已拒绝应用内下载"
 
     // 金标联盟公平运行内存
     const val FAIR_MEMORY_EVENT_RECEIVED = "收到公平运行内存广播"

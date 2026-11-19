@@ -77,6 +77,12 @@ class AboutUpdatePageStringsArbTest {
             "serviceMsgUpdateDownloadHashMismatch" to AboutUpdatePageStrings.hashMismatch,
             "serviceMsgUpdateSha256UnverifiedRefused" to AboutUpdatePageStrings.sha256Unverified,
             "serviceMsgUpdateOpenInstallerFailed" to AboutUpdatePageStrings.openInstallerFailedTemplate,
+            // 2026-11-19 应用内下载改成应用自己传输后，失败/取消分支要区分开：
+            // 取消、地址不受信、HTTP 状态码、通用错误各一条（都是**已有** ARB 键）。
+            "aboutDownloadCancelled" to AboutUpdatePageStrings.downloadCancelled,
+            "serviceMsgUpdateDownloadUrlUntrusted" to AboutUpdatePageStrings.downloadUrlUntrusted,
+            "serviceMsgUpdateDownloadHttpFailed" to AboutUpdatePageStrings.downloadHttpFailedTemplate,
+            "serviceMsgUpdateDownloadInstallError" to AboutUpdatePageStrings.downloadInstallErrorTemplate,
         )
         val mismatches = mutableListOf<String>()
         for ((key, actual) in pairs) {
