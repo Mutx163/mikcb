@@ -6,11 +6,11 @@
   </url>
   <url>
     <loc>https://163366.xyz/schools.html</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://163366.xyz/releases/</loc>
-    <lastmod>2026-11-19</lastmod>
+    <lastmod>2026-12-01</lastmod>
   </url>
   <url>
     <loc>https://163366.xyz/hyperos-timetable.html</loc>
@@ -41,6 +41,10 @@
     <lastmod>2026-11-17</lastmod>
   </url>
   <url>
+    <loc>https://163366.xyz/releases/v3.0.0.1.html</loc>
+    <lastmod>2026-11-19</lastmod>
+  </url>
+  <url>
     <loc>https://163366.xyz/releases/v3.0.0.html</loc>
     <lastmod>2026-11-13</lastmod>
   </url>
@@ -66,10 +70,6 @@
   </url>
   <url>
     <loc>https://163366.xyz/releases/v2.1.2.3.html</loc>
-    <lastmod>2026-09-16</lastmod>
-  </url>
-  <url>
-    <loc>https://163366.xyz/releases/v2.1.2.2.html</loc>
     <lastmod>2026-09-16</lastmod>
   </url>
 </urlset>

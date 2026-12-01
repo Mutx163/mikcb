@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-11-19T09:17:42+00:00",
+  "updatedAt": "2026-11-30T10:25:59+00:00",
   "source": "https://github.com/Mutx163/qingyu_warehouse",
   "sourceRef": "main",
   "counts": {
-    "total": 283,
-    "schools": 278,
+    "total": 291,
+    "schools": 286,
     "generic": 5
   },
   "schools": [
@@ -310,6 +310,13 @@
       "category": "school"
     },
     {
+      "id": "DJTU",
+      "name": "大连交通大学",
+      "initial": "D",
+      "resourceFolder": "DJTU",
+      "category": "school"
+    },
+    {
       "id": "DLU",
       "name": "大连大学",
       "initial": "D",
@@ -321,6 +328,13 @@
       "name": "大连工程学院",
       "initial": "D",
       "resourceFolder": "DLUTCI",
+      "category": "school"
+    },
+    {
+      "id": "DLNU",
+      "name": "大连民族大学",
+      "initial": "D",
+      "resourceFolder": "DLNU",
       "category": "school"
     },
     {
@@ -342,6 +356,13 @@
       "name": "德州学院",
       "initial": "D",
       "resourceFolder": "DZU",
+      "category": "school"
+    },
+    {
+      "id": "WYNU",
+      "name": "滇西科技师范学院",
+      "initial": "D",
+      "resourceFolder": "WYNU",
       "category": "school"
     },
     {
@@ -377,6 +398,13 @@
       "name": "福州职业技术大学",
       "initial": "F",
       "resourceFolder": "FVTI",
+      "category": "school"
+    },
+    {
+      "id": "FZACC",
+      "name": "福州英华职业学院",
+      "initial": "F",
+      "resourceFolder": "FZACC",
       "category": "school"
     },
     {
@@ -1059,6 +1087,13 @@
       "category": "school"
     },
     {
+      "id": "KUST",
+      "name": "昆明理工大学",
+      "initial": "K",
+      "resourceFolder": "KUST",
+      "category": "school"
+    },
+    {
       "id": "LYU",
       "name": "临沂大学",
       "initial": "L",
@@ -1276,6 +1311,13 @@
       "category": "school"
     },
     {
+      "id": "NYIST",
+      "name": "南阳理工学院",
+      "initial": "N",
+      "resourceFolder": "NYIST",
+      "category": "school"
+    },
+    {
       "id": "NBUT",
       "name": "宁波工程学院",
       "initial": "N",
@@ -1287,6 +1329,13 @@
       "name": "曲阜师范大学",
       "initial": "Q",
       "resourceFolder": "QFNU",
+      "category": "school"
+    },
+    {
+      "id": "QJNU",
+      "name": "曲靖师范学院",
+      "initial": "Q",
+      "resourceFolder": "QJNU",
       "category": "school"
     },
     {
@@ -1567,6 +1616,13 @@
       "name": "天津城建大学",
       "initial": "T",
       "resourceFolder": "TCU",
+      "category": "school"
+    },
+    {
+      "id": "TJUT",
+      "name": "天津理工大学",
+      "initial": "T",
+      "resourceFolder": "TJUT",
       "category": "school"
     },
     {
