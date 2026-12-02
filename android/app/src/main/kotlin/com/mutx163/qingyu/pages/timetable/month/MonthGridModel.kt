@@ -92,15 +92,22 @@ data class MonthGrid(
 
     /** 本月内有内容的日子，按日期升序（不含前后月补位）。 */
     val busyDays: List<MonthDayEntry>,
+
+    /** 是否配置了开学日（空态据此区分「没设学期」与「这个月不在学期内」）。 */
+    val hasSemester: Boolean = true,
 ) {
 
     /** 本月有安排的天数（= [busyDays] 的条数）。 */
     val busyDayCount: Int
         get() = busyDays.size
 
-    /** 42 格按日期升序展开（渲染层遍历用；顺序与 [MonthGridModel.monthGridDates] 一致）。 */
-    val days: List<MonthDayEntry>
-        get() = weeks.flatMap { it.days }
+    /**
+     * 42 格按日期升序展开（渲染层遍历用；顺序与 [MonthGridModel.monthGridDates] 一致）。
+     *
+     * 构造时算一次存下：拖动 / 翻月的每一帧卡高计算都要读 [rowsInMonth]，
+     * 写成 getter 会每帧现分配一个 42 项列表。
+     */
+    val days: List<MonthDayEntry> = weeks.flatMap { it.days }
 
     /**
      * 本月**真正需要画的行数**（4~6）。
@@ -109,19 +116,18 @@ data class MonthGrid(
      * 落在第几行」，不是「这个月跨几个自然周」—— 42 格的起点是含 1 号的那一周的
      * 周一，两者在月末落在周中时不等价。首行必然含 1 号，不需要同样处理。
      */
-    val rowsInMonth: Int
-        get() {
-            val all = days
-            var last = -1
-            for (index in all.indices) {
-                if (!all[index].isOutsideMonth) last = index
-            }
-            if (last < 0) {
-                // 整屏都是邻月（数据异常）：退回固定行数，宁可多画一行也不要 0 行。
-                return ((all.size + 6) / 7).coerceIn(1, MonthGridModel.ROW_COUNT)
-            }
-            return last / 7 + 1
+    val rowsInMonth: Int = run {
+        var last = -1
+        for (index in days.indices) {
+            if (!days[index].isOutsideMonth) last = index
         }
+        if (last < 0) {
+            // 整屏都是邻月（数据异常）：退回固定行数，宁可多画一行也不要 0 行。
+            ((days.size + 6) / 7).coerceIn(1, MonthGridModel.ROW_COUNT)
+        } else {
+            last / 7 + 1
+        }
+    }
 
     /** [date] 对应的格子（归一到当天 00:00 后比较）；不在 42 格内返回 null。 */
     fun entryFor(date: LocalDateTime): MonthDayEntry? {
@@ -324,7 +330,10 @@ object MonthGridModel {
                     overrideEnabled = holidayOverrideEnabled,
                     markingEnabled = holidayMarkingEnabled,
                 ),
-                isAdjustedWorkday = HolidayResolver.isAdjustedWorkday(date, data = holidayData),
+                // 「班」与「休」同属假期标记：总开关关掉后两者都不打（`MonthHolidaySettings`
+                // 的契约），只关「休」会留下一个没有上下文的孤立「班」角标。
+                isAdjustedWorkday = holidayMarkingEnabled &&
+                    HolidayResolver.isAdjustedWorkday(date, data = holidayData),
                 isOutsideMonth = isOutsideMonth,
             )
             entries.add(entry)
@@ -343,6 +352,7 @@ object MonthGridModel {
             month = month,
             weeks = weeks,
             busyDays = busyDays,
+            hasSemester = semesterStart != null,
         )
     }
 

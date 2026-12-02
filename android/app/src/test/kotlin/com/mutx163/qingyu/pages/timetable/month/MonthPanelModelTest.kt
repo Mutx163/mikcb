@@ -7,7 +7,7 @@ import org.junit.Test
 import java.time.LocalDateTime
 
 /**
- * 面板半的折叠状态机、版面账、概览统计与「还有 N 天」行数分配。
+ * 面板半的折叠状态机、版面账、概览统计与「另 N 天未列出」行数分配。
  *
  * ## 期望值从哪来
  *
@@ -16,7 +16,7 @@ import java.time.LocalDateTime
  *   `lib/domain/month_grid_collapse.dart` 的注释与常量；
  * * 「收起时格子不能变高」「面板不许被挤没」这两条是不变量，写成人能一句话
  *   说清的关系式（网格高 + 面板高 + 卡内开销 = 可用高）；
- * * 概览与「还有 N 天」的数字用手算的月历样例（2026 年 10 月，
+ * * 概览与「另 N 天未列出」的数字用手算的月历样例（2026 年 10 月，
  *   1 号是周四 → 42 格从 9/28 周一起算）。
  */
 class MonthPanelModelTest {
@@ -521,15 +521,15 @@ class MonthPanelModelTest {
         val upcoming = MonthPanelModel.scheduledDays(grid, LocalDateTime.of(2026, 10, 1, 0, 0))
         assertEquals(3, upcoming.size)
 
-        // 一行 44dp、行间 10dp 的缝不计入容量（共享层 upcomingRowCapacity 口径）：
-        // 132dp 正好放 3 行。
-        val three = MonthPanelModel.upcomingSlice(upcoming, contentHeightDp = 132.0)
+        // 一行 44dp、行间 10dp 的缝也占高度（共享层 upcomingRowCapacity 口径）：
+        // 3×44 + 2×10 = 152dp 正好放 3 行。
+        val three = MonthPanelModel.upcomingSlice(upcoming, contentHeightDp = 152.0)
         assertEquals(3, three.shown.size)
         assertEquals(0, three.remaining)
         assertEquals(3, three.capacity)
 
-        // 88dp → 2 行；还有 1 天没列（标题右端显示「还有 1 天」）。
-        val two = MonthPanelModel.upcomingSlice(upcoming, contentHeightDp = 88.0)
+        // 132dp（旧口径的「3 行」）装不下第三行的行间距 → 2 行；还有 1 天没列。
+        val two = MonthPanelModel.upcomingSlice(upcoming, contentHeightDp = 132.0)
         assertEquals(2, two.shown.size)
         assertEquals(1, two.remaining)
         assertEquals(listOf(3, 20), two.shown.map { it.date.dayOfMonth })

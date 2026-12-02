@@ -5,6 +5,7 @@ import com.mutx163.qingyu.core.DartTime
 import com.mutx163.qingyu.core.Exam
 import com.mutx163.qingyu.core.ScheduleItem
 import com.mutx163.qingyu.core.SectionTime
+import com.mutx163.qingyu.core.WeekCalculator
 import java.time.LocalDateTime
 import kotlin.math.abs
 import kotlin.math.max
@@ -24,7 +25,7 @@ import kotlin.math.min
  * ## 为什么全部是纯函数
  *
  * 这一层有大量**期望值是人推出来的**结论：拖多少算翻面、收起后还剩几行、
- * 概览数字排除了哪些格子、「还有 N 天」的 N 怎么来。埋在 Composable 里就只能
+ * 概览数字排除了哪些格子、「另 N 天未列出」的 N 怎么来。埋在 Composable 里就只能
  * 靠肉眼看，而肉眼看不出「35% 行程」与「34% 行程」的区别。所以全部落在这里，
  * 由 `MonthPanelModelTest` / `MonthDayAgendaModelTest` 用 JVM 单测钉住。
  *
@@ -266,6 +267,18 @@ enum class MonthAgendaKind {
     SCHEDULE,
 }
 
+/** 整月为空时的原因（决定空态说明句）。 */
+enum class MonthEmptyReason {
+    /** 没配开学日：课程无从排进日历。 */
+    NO_SEMESTER,
+
+    /** 这个月没有一天落在学期内（寒暑假 / 开学前 / 学期后）。 */
+    OUTSIDE_SEMESTER,
+
+    /** 学期内确实什么都没排。 */
+    NOTHING_SCHEDULED,
+}
+
 /**
  * 当日议程的一行：课程 / 考试 / 日程混排。
  *
@@ -296,6 +309,12 @@ data class MonthAgendaRow(
     val course: Course? = null,
     val exam: Exam? = null,
     val schedule: MonthScheduleInstance? = null,
+
+    /** 课程行：该周被停课（`Course.suspendedWeeks`）。照常列出，但必须标「停」，与周视图同口径。 */
+    val isSuspended: Boolean = false,
+
+    /** 课程行：当天是假期（标记开关已计入）。优先级高于停课，与周视图 `CourseGridCard` 一致。 */
+    val isHoliday: Boolean = false,
 )
 
 /**
@@ -740,6 +759,18 @@ object MonthPanelModel {
      * 补位格必须排除，否则 10 月的概览会把 9 月末、11 月初那几天的课也算进来 ——
      * 用户看到的数字比实际多。[MonthDayEntry.isOutsideMonth] 是唯一判据。
      */
+    /**
+     * 整月没有任何安排时，空态该怎么解释（文案三选一，见 [MonthEmptyReason]）。
+     *
+     * 旧空态一律说「先加一节课，日历上就会显示圆点」；可学期没设、或这个月在寒暑假时，
+     * 按提示加了课日历上也不会出现任何圆点（课程点在学期外整体不画）——说明不实。
+     */
+    fun emptyMonthReason(grid: MonthGrid): MonthEmptyReason = when {
+        !grid.hasSemester -> MonthEmptyReason.NO_SEMESTER
+        grid.days.none { !it.isOutsideMonth && it.weekInSemester } -> MonthEmptyReason.OUTSIDE_SEMESTER
+        else -> MonthEmptyReason.NOTHING_SCHEDULED
+    }
+
     fun overviewCounts(grid: MonthGrid): MonthOverviewCounts {
         var course = 0
         var exam = 0
@@ -792,7 +823,7 @@ object MonthPanelModel {
     /**
      * 把「本月有安排的日子」切成本次要显示的行 + 剩余条数。
      *
-     * 「还有 N 天」的 N 就是 [MonthUpcomingSlice.remaining]：它放在卡标题右端，
+     * 「另 N 天未列出」的 N 就是 [MonthUpcomingSlice.remaining]：它放在卡标题右端，
      * 语义是「这一节还有多少没列」，信息量增加、高度不增。
      */
     fun upcomingSlice(
@@ -841,8 +872,9 @@ object MonthDayAgendaModel {
      * 组装 [date] 的议程行。
      *
      * @param semesterStart 开学日（学期未配置传 null → 当天没有课）。
-     * @param sections 作息时间表（当前生效的时间模板；缺失回落设置里那份）。
+     * @param sections 作息时间表：只在课程自身没有钟点时兜底（见 [courseClock]）。
      * @param now 判断考试是否已过期的「此刻」。
+     * @param isHoliday 当天是否按假期显示（宿主已把假期两个开关算进去）。
      */
     fun build(
         date: LocalDateTime,
@@ -852,25 +884,29 @@ object MonthDayAgendaModel {
         semesterStart: LocalDateTime?,
         sections: List<SectionTime>,
         now: LocalDateTime,
+        isHoliday: Boolean = false,
     ): List<MonthAgendaRow> {
         val rows = mutableListOf<MonthAgendaRow>()
+        val week = semesterStart?.let { WeekCalculator.getWeekIndex(date, it) }?.toInt()
 
         for (course in MonthGridModel.coursesOnDate(courses, date, semesterStart)) {
             rows += MonthAgendaRow(
                 kind = MonthAgendaKind.COURSE,
                 id = course.id,
-                clockText = sectionStartClock(sections, course.startSection),
+                clockText = courseClock(course, sections),
                 title = course.name,
                 subtitle = course.location.trim().ifEmpty { null },
                 colorHex = course.color.trim().ifEmpty { null },
                 course = course,
+                isSuspended = week != null && course.isSuspendedInWeek(week),
+                isHoliday = isHoliday,
             )
         }
         for (exam in MonthGridModel.examsOnDate(exams, date, now)) {
             rows += MonthAgendaRow(
                 kind = MonthAgendaKind.EXAM,
                 id = exam.id,
-                clockText = exam.startTime,
+                clockText = exam.startTime.trim().ifEmpty { null },
                 title = exam.name,
                 subtitle = exam.location?.trim()?.ifEmpty { null },
                 // 考试没有自己的颜色：渲染层固定用考试红（与网格角标同源）。
@@ -882,7 +918,7 @@ object MonthDayAgendaModel {
             rows += MonthAgendaRow(
                 kind = MonthAgendaKind.SCHEDULE,
                 id = instance.occurrenceId,
-                clockText = instance.item.startTime,
+                clockText = instance.item.startTime.trim().ifEmpty { null },
                 title = instance.item.title,
                 subtitle = instance.item.location?.trim()?.ifEmpty { null },
                 colorHex = instance.item.color.trim().ifEmpty { null },
@@ -910,10 +946,18 @@ object MonthDayAgendaModel {
     }
 
     /**
-     * 节次序号（1 起）→ 作息表起始钟点；越界或时间缺失返回 null。
+     * 课程行的钟点：**课程自身的 `startTime` 优先**（与日视图 `DayAgendaItem.startTime`
+     * 同源），为空才按节次去作息表里查。
      *
-     * 映射不到时**不猜**（不拿课程自己的 startTime 顶上）：那是另一套口径，
-     * 混用会让「同样是 3 节课」在不同页显示不同钟点。
+     * 课程的 `startTime` 在写盘时已经按「课程单独作息 → 地点作息 → 当前作息」同步过，
+     * 适配脚本下发的自定义时间（`hasCustomTime`）也只存在这里；只查当前作息表会让
+     * 这几类课在月视图与日视图显示不同钟点（2026-12-03 修）。
+     */
+    fun courseClock(course: Course, sections: List<SectionTime>): String? =
+        course.startTime.trim().ifEmpty { null } ?: sectionStartClock(sections, course.startSection)
+
+    /**
+     * 节次序号（1 起）→ 作息表起始钟点；越界或时间缺失返回 null。
      */
     fun sectionStartClock(sections: List<SectionTime>, startSection: Int): String? {
         val index = startSection - 1

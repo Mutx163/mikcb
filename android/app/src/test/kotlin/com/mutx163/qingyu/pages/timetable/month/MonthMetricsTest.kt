@@ -268,7 +268,15 @@ class MonthMetricsTest {
     fun `收起态按可用高度反推行数 至少留 1 行`() {
         assertEquals(1, MonthMetrics.upcomingRowCapacity(0.0))
         assertEquals(1, MonthMetrics.upcomingRowCapacity(10.0))
-        assertEquals(3, MonthMetrics.upcomingRowCapacity(MonthMetrics.UPCOMING_ROW_HEIGHT * 3))
-        assertEquals(4, MonthMetrics.upcomingRowCapacity(MonthMetrics.UPCOMING_ROW_HEIGHT * 4 + 1))
+        // 3 行 = 3×44 + 2×10 = 152：正好放下；少 1dp 就只能放 2 行（行间距也占高度）。
+        assertEquals(3, MonthMetrics.upcomingRowCapacity(152.0))
+        assertEquals(2, MonthMetrics.upcomingRowCapacity(151.0))
+        // 评审实例：430dp 旧口径算 9 行（实需 476dp，裁掉一截）；现在 8 行（8×44 + 7×10 = 422）。
+        assertEquals(8, MonthMetrics.upcomingRowCapacity(430.0))
+        assertEquals(7, MonthMetrics.upcomingRowCapacity(421.0))
+        // 逆运算一致：给出 N 行所需高度，容量恰为 N。
+        for (n in 1..12) {
+            assertEquals(n, MonthMetrics.upcomingRowCapacity(MonthMetrics.upcomingListHeight(n)))
+        }
     }
 }

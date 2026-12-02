@@ -38,7 +38,7 @@ object MonthType {
     /**
      * 展示级：工具行的月份（`10月`）。= `title3`（20sp）。
      *
-     * 概览卡的三个统计数字**不再**用这一级，改用 [DAY_NUMBER]（18sp）：
+     * 概览卡的三个统计数字**不再**用这一级，改用 [DAY_NUMBER]（16sp）：
      * 它们和「这是哪个月」不是同一层信息，同尺寸会互相抢。
      */
     const val DISPLAY = 20.0
@@ -46,8 +46,8 @@ object MonthType {
     /**
      * 周次轨（`第 17 周`）：复用 caption 字号（11sp）。
      *
-     * 40dp 列宽扣掉 4dp 右留白后还剩 36dp，11sp 的「第 17 周」约 33dp，一行放得下；
-     * 真放不下时由 `WeekRailLabel` 按测量结果等比缩小（渲染兜底，不是第七级字号）。
+     * 40dp 列宽扣掉 4dp 右留白后还剩 36dp；11sp 的「第 17 周」量出来约 44dp，放不下，
+     * 由 `WeekRailLabel` 按测量结果等比缩小（渲染兜底，不是第六级字号）。
      * 旧注释写的「10sp 专用值」从未上屏（代码一直用 `footnote2` = 11sp），已删。
      */
     const val RAIL = CAPTION
@@ -55,8 +55,8 @@ object MonthType {
     /**
      * 阶梯本体（小 → 大）。
      *
-     * ⚠️ 这五级全部是 Miuix 官方字级（11 / 13 / 14 / 18 / 20），不是一条等比数列：
-     * 13→14 只有 1.08、18→20 只有 1.11，靠**字重**补层级（卡片标题 BOLD、正文常规）。
+     * ⚠️ 这五级全部是 Miuix 官方字级（11 / 13 / 14 / 16 / 20），不是一条等比数列：
+     * 13→14 只有 1.08，靠**字重**补层级（卡片标题 BOLD、正文常规）。
      * 旧规则「相邻比 ≥1.15」在本项目的官方字库里做不到，已改成「只许官方字级 + 严格递增」，
      * 见 `MonthMetricsTest`。
      */
@@ -227,9 +227,19 @@ object MonthMetrics {
         return (usable / 7.0).coerceAtLeast(0.0)
     }
 
-    /** 收起态按可用高度能列几行「本月有安排的日子」（至少 1 行）。 */
+    /**
+     * 收起态按可用高度能列几行「本月有安排的日子」（至少 1 行）。
+     *
+     * 行与行之间还有 [ROW_GAP]：N 行实际占 `N × 行高 + (N − 1) × 间距`，所以容量是
+     * `⌊(可用高 + 间距) / (行高 + 间距)⌋`。旧写法只除行高，430dp 会算出 9 行、
+     * 实际要 476dp，最后一行被卡片裁掉一截（2026-12-03 修）。
+     */
     fun upcomingRowCapacity(availableHeightDp: Double): Int {
         val usable = availableHeightDp.coerceAtLeast(0.0)
-        return (usable / UPCOMING_ROW_HEIGHT).toInt().coerceAtLeast(1)
+        return ((usable + ROW_GAP) / (UPCOMING_ROW_HEIGHT + ROW_GAP)).toInt().coerceAtLeast(1)
     }
+
+    /** [rows] 行「本月有安排的日子」连同行间距一共要多高（[upcomingRowCapacity] 的逆运算）。 */
+    fun upcomingListHeight(rows: Int): Double =
+        if (rows <= 0) 0.0 else rows * UPCOMING_ROW_HEIGHT + (rows - 1) * ROW_GAP
 }

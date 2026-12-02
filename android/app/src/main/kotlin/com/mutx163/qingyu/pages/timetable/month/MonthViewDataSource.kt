@@ -2,6 +2,7 @@ package com.mutx163.qingyu.pages.timetable.month
 
 import com.mutx163.qingyu.app.TimetableSnapshot
 import com.mutx163.qingyu.calendar.HolidayData
+import com.mutx163.qingyu.calendar.HolidayResolver
 import com.mutx163.qingyu.core.Exam
 import com.mutx163.qingyu.core.ScheduleItem
 import com.mutx163.qingyu.core.SectionTime
@@ -44,9 +45,9 @@ import java.time.LocalDateTime
  *   天序优先的理由与仓储头注释同源：毫秒会带写入方时区，换时区恢复会挪天。
  * - **节次表**：与 Dart `month_view_screen.dart:_sectionsFor` 逐字同口径 ——
  *   **当前生效的时间模板优先**，模板缺失或模板内节次为空才回落
- *   `settings.sections`。这里**不做**课程级 / 地点匹配的作息覆盖：那是周视图
- *   逐门课的口径，月视图一天一格、只画「第几节几点上」，两套混用会让同一门课
- *   在月视图与日视图显示不同钟点。
+ *   `settings.sections`。它只在课程自身没有 `startTime` 时兜底：课程钟点以写盘时
+ *   已同步过作息覆盖的 `Course.startTime` 为准（与日视图同源，见
+ *   [MonthDayAgendaModel.courseClock]）。
  *
  * ## 刻意不做的
  *
@@ -63,10 +64,8 @@ class MonthViewDataSource(
     /**
      * 判定考试过期的「此刻」（只需精确到分钟）。
      *
-     * **不进 [revision]**：它只影响「这场考试还显不显示」，不影响 42 格的缓存键。
-     * 页面在拖拽的每一帧都会重算 `remember`，把 `now` 塞进版本戳会让 42 格
-     * 每帧重算一遍（纯浪费）。宿主要求「过整点后立刻去掉过期考试」时，
-     * 换一个新的 [revision] 语义由宿主决定（换 history 时重取即可）。
+     * 只有它的**日历日**进 [revision]：日内的时分不进缓存键（宿主本来也只在跨日时换值），
+     * 跨日则必须让 42 格与当日议程重算。
      */
     val now: LocalDateTime,
 
@@ -137,6 +136,12 @@ class MonthViewDataSource(
         semesterStart = semesterStart,
         sections = sections,
         now = now,
+        isHoliday = HolidayResolver.isHoliday(
+            date,
+            data = holidayData,
+            overrideEnabled = holidayOverrideEnabled,
+            markingEnabled = holidayMarkingEnabled,
+        ),
     )
 
     /**
@@ -170,11 +175,13 @@ class MonthViewDataSource(
      * （月网格 + 当日议程）。用输入本身做戳而不是递增计数，是为了让「同一份数据
      * 重建一次 data source」不触发无谓重算。
      *
-     * 刻意不含 [now]（理由见构造参数注释）：只在跨过考试结束时刻的时刻误差，
-     * 不会让网格显示错课程。
+     * 含 [now] 的**日历日**（不含时分）：同一天内宿主换时刻不作废缓存，跨过零点必须
+     * 作废——否则昨天已考完的考试、「今天」之前的排序会一直挂在缓存里（2026-12-03 修；
+     * 与 Dart `MonthViewDataCache` 的「now 截到日历日进缓存键」同口径）。
      */
     val revision: List<Any?>
         get() = listOf(
+            now.toLocalDate(),
             snapshot,
             exams,
             scheduleItems,

@@ -199,6 +199,25 @@ class MonthViewDataSourceTest {
         assertEquals(0, data.grid(2026, 10).days.sumOf { it.courseCount })
     }
 
+    @Test
+    fun `整月为空时空态按原因区分`() {
+        val unconfigured = snapshot(
+            courses = emptyList(),
+            settings = settings.copy(semesterStartDate = null),
+            semesterStartEpochDay = null,
+        )
+        assertEquals(
+            MonthEmptyReason.NO_SEMESTER,
+            MonthPanelModel.emptyMonthReason(source(unconfigured).grid(2026, 10)),
+        )
+        // 学期 2026-09-07 起 20 周（到 2027-01-24）：2026-08 在开学前、2027-03 在学期后。
+        val empty = source(snapshot(courses = emptyList()))
+        assertEquals(MonthEmptyReason.OUTSIDE_SEMESTER, MonthPanelModel.emptyMonthReason(empty.grid(2026, 8)))
+        assertEquals(MonthEmptyReason.OUTSIDE_SEMESTER, MonthPanelModel.emptyMonthReason(empty.grid(2027, 3)))
+        // 学期内但什么都没排：保留「先加一节课」那条。
+        assertEquals(MonthEmptyReason.NOTHING_SCHEDULED, MonthPanelModel.emptyMonthReason(empty.grid(2026, 10)))
+    }
+
     // ------------------------------------------------------------------
     // 节次表：当前生效模板优先，缺失回落设置
     // ------------------------------------------------------------------
@@ -215,11 +234,16 @@ class MonthViewDataSourceTest {
             activeTimeSchemeId = "s-1",
         )
         assertEquals(schemeSections, MonthViewDataSource.sectionsOf(withScheme))
-        // 议程的钟点必须跟着模板走（课程自己写的 startTime 是另一套口径，不许顶替）。
+        // 课程自己没有钟点时（旧存档 / 手工构造），议程按模板兜底：
         // 课程在第 2 节 → 取模板里下标 1 的那一节。
-        val rows = source(withScheme).agenda(LocalDateTime.of(2026, 10, 27, 0, 0))
+        val noClock = withScheme.copy(courses = listOf(tuesdayCourse.copy(startTime = "")))
+        val rows = source(noClock).agenda(LocalDateTime.of(2026, 10, 27, 0, 0))
         assertEquals(1, rows.size)
         assertEquals("10:25", rows[0].clockText)
+        // 课程带着写盘时同步好的钟点（课程单独作息 / 地点作息 / 自定义时间都只存在这里）：
+        // 以它为准，与日视图同源。
+        val ownClock = source(withScheme).agenda(LocalDateTime.of(2026, 10, 27, 0, 0))
+        assertEquals("09:00", ownClock.single().clockText)
     }
 
     @Test
@@ -407,13 +431,16 @@ class MonthViewDataSourceTest {
     }
 
     @Test
-    fun `标记关闭后假期不亮但调休上班日仍亮`() {
+    fun `标记关闭后假期与调休上班日都不亮`() {
         val withSaturday = snapshot(courses = listOf(tuesdayCourse, saturdayCourse))
         val grid = source(withSaturday, holidayData = holidays2026, holidayMarkingEnabled = false)
             .grid(2026, 10)
 
         assertFalse(grid.entryFor(LocalDateTime.of(2026, 10, 1, 0, 0))!!.isHoliday)
-        assertTrue(grid.entryFor(LocalDateTime.of(2026, 10, 10, 0, 0))!!.isAdjustedWorkday)
+        assertFalse(grid.entryFor(LocalDateTime.of(2026, 10, 10, 0, 0))!!.isAdjustedWorkday)
+        // 对照：开关打开时 10-10 确实是调休上班日（不是数据里本来就没有）。
+        val marked = source(withSaturday, holidayData = holidays2026).grid(2026, 10)
+        assertTrue(marked.entryFor(LocalDateTime.of(2026, 10, 10, 0, 0))!!.isAdjustedWorkday)
     }
 
     @Test
@@ -545,9 +572,15 @@ class MonthViewDataSourceTest {
     }
 
     @Test
-    fun `此刻不进版本戳`() {
-        // now 只影响考试过期判定，不该让页面在拖拽的每一帧重算 42 格。
+    fun `同一天内换时刻不进版本戳`() {
+        // 日内只差时分，不该让页面在拖拽中重算 42 格（now = 08:00，+3h 仍是同一天）。
         assertEquals(source(now = now).revision, source(now = now.plusHours(3)).revision)
+    }
+
+    @Test
+    fun `跨过零点必须换版本戳`() {
+        // 页面缓存只认版本戳：跨日不换，昨天已考完的考试会一直挂在网格与当日议程里。
+        assertNotEquals(source(now = now).revision, source(now = now.plusDays(1)).revision)
     }
 
     @Test

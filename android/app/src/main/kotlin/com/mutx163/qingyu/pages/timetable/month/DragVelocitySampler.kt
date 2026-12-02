@@ -80,8 +80,23 @@ class DragVelocitySampler(private val windowMs: Long = DEFAULT_WINDOW_MS) {
         return sum * 1000f / span
     }
 
+    /**
+     * 以抬手时刻 [nowMillis] 为准的速度：最后一个移动样本离抬手已超过 [STOP_MS]，
+     * 视为手指已经停住，速度归零。
+     *
+     * 触摸屏在手指静止时通常不再发移动事件，只看移动样本会把「快拖 → 停住看一眼 → 松手」
+     * 当成一次甩动，按停之前的方向吸附（与 Compose `VelocityTracker` 的停顿判据同义）。
+     */
+    fun velocityPerSecond(nowMillis: Long): Float {
+        if (lastTimeMs == Long.MIN_VALUE || nowMillis - lastTimeMs > STOP_MS) return 0f
+        return velocityPerSecond()
+    }
+
     companion object {
         /** 滑窗长度（毫秒）。见类注释「手感取舍」。 */
         const val DEFAULT_WINDOW_MS = 80L
+
+        /** 最后一次移动到抬手超过这么久就算「停住了」（毫秒）。 */
+        const val STOP_MS = 40L
     }
 }

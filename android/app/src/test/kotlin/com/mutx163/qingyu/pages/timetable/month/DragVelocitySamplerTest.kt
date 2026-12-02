@@ -96,4 +96,18 @@ class DragVelocitySamplerTest {
         sampler.add(30L, 25f)
         assertEquals(2500f, sampler.velocityPerSecond(), 1f)
     }
+
+    @Test
+    fun `停住再松手速度归零_紧接着松手保留甩速`() {
+        val sampler = DragVelocitySampler()
+        sampler.add(0L, 0f)
+        sampler.add(10L, -50f)
+        sampler.add(20L, -50f)
+        // 最后一次移动在 20ms：20ms 后松手仍算甩动。
+        assertEquals(-5000f, sampler.velocityPerSecond(nowMillis = 40L), 1f)
+        // 停了 41ms 以上才松手：手指已停住，不能按停之前的方向吸附。
+        assertEquals(0f, sampler.velocityPerSecond(nowMillis = 20L + DragVelocitySampler.STOP_MS + 1), 0f)
+        // 一个样本都没有：0。
+        assertEquals(0f, DragVelocitySampler().velocityPerSecond(nowMillis = 0L), 0f)
+    }
 }

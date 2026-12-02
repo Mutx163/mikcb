@@ -44,8 +44,7 @@ class MonthDayAgendaModelTest {
         assertEquals("08:00", MonthDayAgendaModel.sectionStartClock(sections, 1))
         assertEquals("09:00", MonthDayAgendaModel.sectionStartClock(sections, 2))
         assertEquals("10:00", MonthDayAgendaModel.sectionStartClock(sections, 3))
-        // 越界 / 0 / 负数 / 空作息：一律 null（渲染层画占位），**不猜**课程自己的
-        // startTime —— 那是另一套口径，混用会让同一天在不同页显示不同钟点。
+        // 越界 / 0 / 负数 / 空作息：一律 null（渲染层画占位）。
         assertNull(MonthDayAgendaModel.sectionStartClock(sections, 4))
         assertNull(MonthDayAgendaModel.sectionStartClock(sections, 0))
         assertNull(MonthDayAgendaModel.sectionStartClock(sections, -1))
@@ -211,6 +210,65 @@ class MonthDayAgendaModelTest {
     }
 
     @Test
+    fun `课程自带钟点优先于作息表_与日视图同源`() {
+        // 第 1 节在作息表里是 08:00；这门课有单独作息 / 自定义时间，写盘时已同步成 08:20。
+        val rows = MonthDayAgendaModel.build(
+            date = targetDate,
+            courses = listOf(course(id = "c_custom", dayOfWeek = 2, startSection = 1, startTime = " 08:20 ")),
+            exams = emptyList(),
+            scheduleItems = emptyList(),
+            semesterStart = semesterStart,
+            sections = sections,
+            now = now,
+        )
+        assertEquals("08:20", rows.single().clockText)
+    }
+
+    @Test
+    fun `停课周与假期的课照常列出但带标记`() {
+        // 10-27 属第 8 周（见类注释）；c_stop 第 8 周停课，c_plain 不停。
+        val build = { holiday: Boolean ->
+            MonthDayAgendaModel.build(
+                date = targetDate,
+                courses = listOf(
+                    course(id = "c_stop", dayOfWeek = 2, startSection = 1, suspendedWeeks = listOf(8)),
+                    course(id = "c_plain", dayOfWeek = 2, startSection = 2, suspendedWeeks = listOf(9)),
+                ),
+                exams = emptyList(),
+                scheduleItems = emptyList(),
+                semesterStart = semesterStart,
+                sections = sections,
+                now = now,
+                isHoliday = holiday,
+            ).associateBy { it.id }
+        }
+        val normal = build(false)
+        assertTrue(normal.getValue("c_stop").isSuspended)
+        assertFalse(normal.getValue("c_plain").isSuspended)
+        assertFalse(normal.getValue("c_stop").isHoliday)
+
+        val holiday = build(true)
+        assertTrue(holiday.values.all { it.isHoliday })
+    }
+
+    @Test
+    fun `考试与日程的空白钟点按缺失处理并垫底`() {
+        val rows = MonthDayAgendaModel.build(
+            date = targetDate,
+            courses = listOf(course(id = "c_first", dayOfWeek = 2, startSection = 1)),
+            exams = listOf(
+                exam(id = "e_blank", dateTime = LocalDateTime.of(2026, 10, 27, 0, 0), start = "  ", end = "23:00"),
+            ),
+            scheduleItems = emptyList(),
+            semesterStart = semesterStart,
+            sections = sections,
+            now = now,
+        )
+        assertEquals(listOf("c_first", "e_blank"), rows.map { it.id })
+        assertNull(rows.last().clockText)
+    }
+
+    @Test
     fun `同一钟点保持注入序_课在考试前`() {
         val rows = MonthDayAgendaModel.build(
             date = targetDate,
@@ -337,6 +395,9 @@ class MonthDayAgendaModelTest {
         customWeeks: List<Int>? = null,
         location: String = "教一101",
         color: String = "#2196F3",
+        // 默认空：老用例验的是「按节次查作息」那条兜底；课程自带钟点的优先级单独有用例。
+        startTime: String = "",
+        suspendedWeeks: List<Int>? = null,
     ): Course = Course(
         id = id,
         name = "课程 $id",
@@ -345,12 +406,13 @@ class MonthDayAgendaModelTest {
         dayOfWeek = dayOfWeek,
         startSection = startSection,
         endSection = endSection,
-        startTime = "08:00",
+        startTime = startTime,
         endTime = "09:40",
         color = color,
         startWeek = startWeek,
         endWeek = endWeek,
         customWeeks = customWeeks,
+        suspendedWeeks = suspendedWeeks,
     )
 
     private fun exam(
