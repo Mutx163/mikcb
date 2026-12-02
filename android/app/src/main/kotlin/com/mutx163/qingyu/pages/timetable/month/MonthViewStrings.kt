@@ -1,7 +1,7 @@
 package com.mutx163.qingyu.pages.timetable.month
 
 /**
- * 月视图用到的全部 ARB 文案（`lib/l10n/app_zh.arb`）。
+ * 月视图用到的全部 ARB 文案（`i18n/app_zh.arb`）。
  *
  * **逐字抄录，不许改写**：每一条都在 [MonthViewStringsParityTest] 里与 ARB 机械比对，
  * 键缺失或值被改写都会红。表里只收录月视图真正上屏的 `monthView*` / `monthOverview*` 键。
@@ -24,14 +24,18 @@ object MonthViewStrings {
     val monthViewAgendaAddCourse = ArbText("monthViewAgendaAddCourse", "加课")
     val monthViewEmptyMonthTitle = ArbText("monthViewEmptyMonthTitle", "这个月还没有安排")
     val monthViewEmptyMonthHint = ArbText("monthViewEmptyMonthHint", "先加一节课，日历上就会显示圆点")
+    val monthViewEmptyMonthNoSemesterHint = ArbText("monthViewEmptyMonthNoSemesterHint", "还没设置开学日期，课程暂时排不进日历；到课表设置里填好就会显示")
+    val monthViewEmptyMonthOutsideSemesterHint = ArbText("monthViewEmptyMonthOutsideSemesterHint", "这个月不在学期内，日历上不显示课程")
     val monthOverviewTitle = ArbText("monthOverviewTitle", "本月概览")
     val monthOverviewDaysTitle = ArbText("monthOverviewDaysTitle", "本月有安排的日子")
     val monthOverviewScheduledDays = ArbText("monthOverviewScheduledDays", "有安排 {count} 天")
-    val monthOverviewMoreDays = ArbText("monthOverviewMoreDays", "还有 {count} 天")
+    val monthOverviewMoreDays = ArbText("monthOverviewMoreDays", "另 {count} 天未列出")
     val monthViewDaySemantics = ArbText("monthViewDaySemantics", "{month}月{day}日")
     val monthViewCourseCountSemantics = ArbText("monthViewCourseCountSemantics", "{count}节课")
     val monthViewExamCountSemantics = ArbText("monthViewExamCountSemantics", "{count}场考试")
     val monthViewScheduleCountSemantics = ArbText("monthViewScheduleCountSemantics", "{count}个日程")
+    val monthViewExpandCalendar = ArbText("monthViewExpandCalendar", "展开日历")
+    val monthViewCollapseCalendar = ArbText("monthViewCollapseCalendar", "收起日历")
 
     /** ARB 里的原始键值对：`(键, 中文原文)`，供逐字对拍测试扫全集。 */
     val allTexts: List<ArbText> = listOf(
@@ -48,6 +52,8 @@ object MonthViewStrings {
         monthViewAgendaAddCourse,
         monthViewEmptyMonthTitle,
         monthViewEmptyMonthHint,
+        monthViewEmptyMonthNoSemesterHint,
+        monthViewEmptyMonthOutsideSemesterHint,
         monthOverviewTitle,
         monthOverviewDaysTitle,
         monthOverviewScheduledDays,
@@ -56,6 +62,8 @@ object MonthViewStrings {
         monthViewCourseCountSemantics,
         monthViewExamCountSemantics,
         monthViewScheduleCountSemantics,
+        monthViewExpandCalendar,
+        monthViewCollapseCalendar,
     )
 }
 

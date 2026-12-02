@@ -5920,7 +5920,7 @@
   "monthOverviewTitle": "本月概覽",
   "monthOverviewDaysTitle": "本月有安排的日子",
   "monthOverviewScheduledDays": "有安排 {count} 天",
-  "monthOverviewMoreDays": "還有 {count} 天",
+  "monthOverviewMoreDays": "另 {count} 天未列出",
   "@monthOverviewMoreDays": {
     "placeholders": {
       "count": {
@@ -5929,6 +5929,10 @@
     }
   },
   "monthViewEmptyMonthHint": "先加一節課，日曆上就會顯示圓點",
+  "monthViewEmptyMonthNoSemesterHint": "還沒設定開學日期，課程暫時排不進日曆；到課表設定裡填好就會顯示",
+  "monthViewEmptyMonthOutsideSemesterHint": "這個月不在學期內，日曆上不顯示課程",
+  "monthViewExpandCalendar": "展開日曆",
+  "monthViewCollapseCalendar": "收起日曆",
   "monthViewAgendaAddCourse": "加課",
   "monthViewYearSegment": "{year}年",
   "monthViewMonthSegment": "{month}月",

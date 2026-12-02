@@ -6045,7 +6045,7 @@
   "monthOverviewTitle": "本月概览",
   "monthOverviewDaysTitle": "本月有安排的日子",
   "monthOverviewScheduledDays": "有安排 {count} 天",
-  "monthOverviewMoreDays": "还有 {count} 天",
+  "monthOverviewMoreDays": "另 {count} 天未列出",
   "@monthOverviewMoreDays": {
     "placeholders": {
       "count": {
@@ -6054,6 +6054,10 @@
     }
   },
   "monthViewEmptyMonthHint": "先加一节课，日历上就会显示圆点",
+  "monthViewEmptyMonthNoSemesterHint": "还没设置开学日期，课程暂时排不进日历；到课表设置里填好就会显示",
+  "monthViewEmptyMonthOutsideSemesterHint": "这个月不在学期内，日历上不显示课程",
+  "monthViewExpandCalendar": "展开日历",
+  "monthViewCollapseCalendar": "收起日历",
   "monthViewAgendaAddCourse": "加课",
   "@monthOverviewScheduledDays": {
     "placeholders": {

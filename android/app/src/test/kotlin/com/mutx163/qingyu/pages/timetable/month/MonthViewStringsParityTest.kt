@@ -22,9 +22,9 @@ class MonthViewStringsParityTest {
     private val arbMap: Map<String, String> by lazy { loadArbZh() }
 
     @Test
-    fun `21 条月视图文案与 app_zh_arb 逐字一致`() {
+    fun `25 条月视图文案与 app_zh_arb 逐字一致`() {
         val texts = MonthViewStrings.allTexts
-        assertEquals("月视图上屏文案条数（ARB 的 monthView*/monthOverview* 全集）", 21, texts.size)
+        assertEquals("月视图上屏文案条数（ARB 的 monthView*/monthOverview* 全集）", 25, texts.size)
 
         for (item in texts) {
             assertMatchesArb(item.key, item.zh)
@@ -93,7 +93,7 @@ class MonthViewStringsParityTest {
         assertEquals("1场考试", arb("monthViewExamCountSemantics").filled("count", "1"))
         assertEquals("2个日程", arb("monthViewScheduleCountSemantics").filled("count", "2"))
         assertEquals("有安排 12 天", arb("monthOverviewScheduledDays").filled("count", "12"))
-        assertEquals("还有 3 天", arb("monthOverviewMoreDays").filled("count", "3"))
+        assertEquals("另 3 天未列出", arb("monthOverviewMoreDays").filled("count", "3"))
         // 不带占位符的那几条原样返回。
         assertEquals("今天", arb("monthViewBackToCurrentMonthShort").filled("count", "9"))
     }

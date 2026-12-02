@@ -5787,7 +5787,7 @@
   "monthOverviewTitle": "今月のまとめ",
   "monthOverviewDaysTitle": "予定のある日",
   "monthOverviewScheduledDays": "予定のある日 {count} 日",
-  "monthOverviewMoreDays": "残り {count} 日",
+  "monthOverviewMoreDays": "ほか {count} 日",
   "@monthOverviewMoreDays": {
     "placeholders": {
       "count": {
@@ -5796,6 +5796,10 @@
     }
   },
   "monthViewEmptyMonthHint": "授業を追加すると、カレンダーに点が表示されます",
+  "monthViewEmptyMonthNoSemesterHint": "学期開始日が未設定のため、授業をカレンダーに表示できません。時間割設定で学期開始日を入力すると表示されます",
+  "monthViewEmptyMonthOutsideSemesterHint": "この月は学期外のため、授業は表示されません",
+  "monthViewExpandCalendar": "カレンダーを展開",
+  "monthViewCollapseCalendar": "カレンダーを折りたたむ",
   "monthViewAgendaAddCourse": "授業を追加",
   "monthViewYearSegment": "{year}年",
   "monthViewMonthSegment": "{month}月",

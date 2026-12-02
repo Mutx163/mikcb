@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3051 条）──
+    // ── en（3055 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2014,24 +2014,28 @@ object ArbCatalog {
         "miuixShowcaseEntrySubtitle" -> "Miuix component preview"
         "miuixShowcaseEntryTitle" -> "Miuix Component Showcase"
         "monthOverviewDaysTitle" -> "Days with plans"
-        "monthOverviewMoreDays" -> "{count} more days"
-        "monthOverviewScheduledDays" -> "{count} days with plans"
+        "monthOverviewMoreDays" -> "+{count} more"
+        "monthOverviewScheduledDays" -> "Days with plans: {count}"
         "monthOverviewTitle" -> "Month at a glance"
         "monthViewAdjustedWorkdayBadge" -> "Work"
         "monthViewAgendaAddCourse" -> "Add class"
         "monthViewAgendaEmpty" -> "Nothing scheduled"
         "monthViewAgendaTitle" -> "{month}/{day}"
         "monthViewBackToCurrentMonthShort" -> "Today"
-        "monthViewCourseCountSemantics" -> "{count} classes"
+        "monthViewCollapseCalendar" -> "Collapse calendar"
+        "monthViewCourseCountSemantics" -> "Classes: {count}"
         "monthViewDaySemantics" -> "{month}/{day}"
         "monthViewEmptyMonthHint" -> "Add a class and its dots appear here"
+        "monthViewEmptyMonthNoSemesterHint" -> "No semester start date yet, so classes can't be placed on the calendar. Set it in timetable settings to show them"
+        "monthViewEmptyMonthOutsideSemesterHint" -> "This month is outside the semester, so no classes are shown"
         "monthViewEmptyMonthTitle" -> "Nothing scheduled this month"
-        "monthViewExamCountSemantics" -> "{count} exams"
+        "monthViewExamCountSemantics" -> "Exams: {count}"
+        "monthViewExpandCalendar" -> "Expand calendar"
         "monthViewHolidayBadge" -> "Off"
         "monthViewMonthSegment" -> "{month}"
         "monthViewNextMonth" -> "Next month"
         "monthViewPreviousMonth" -> "Previous month"
-        "monthViewScheduleCountSemantics" -> "{count} schedules"
+        "monthViewScheduleCountSemantics" -> "Schedules: {count}"
         "monthViewTitle" -> "Month view"
         "monthViewYearSegment" -> "{year}/"
         "moreActionsTooltip" -> "More Actions"
@@ -2140,13 +2144,13 @@ object ArbCatalog {
         "qrTransferImportFullBackup" -> "Import Full Backup"
         "qrTransferNewFrames" -> "New Frames"
         "qrTransferPlaintextWarning" -> "QR transfer is plaintext. Nearby cameras may read it. Review the source before importing; nothing is overwritten without your confirmation."
+        else -> null
+    }
+    private fun lookupen8(key: String): String? = when (key) {
         "qrTransferRawLengthMismatch" -> "Received data length verification failed. Please restart."
         "qrTransferReceiveComplete" -> "Data received, importing…"
         "qrTransferReceiveProgress" -> "{received} frames received · {decoded}/{total} decoded"
         "qrTransferReceiveSpeed" -> "Receive Speed"
-        else -> null
-    }
-    private fun lookupen8(key: String): String? = when (key) {
         "qrTransferResourceLimit" -> "Received data exceeded the QR transfer resource limit. Restart and use a smaller backup."
         "qrTransferRestart" -> "Restart"
         "qrTransferSampleFps" -> "Sample FPS"
@@ -2443,13 +2447,13 @@ object ArbCatalog {
         "serviceMsgImportNoProfilesInBackup" -> "No recoverable timetables were found in the backup file."
         "serviceMsgImportRollbackIncomplete" -> "Import failed because the previous data could not be fully restored. Please try again or check device storage."
         "serviceMsgImportUseOverwriteForFullBackup" -> "This is a full data backup. Please import using overwrite current timetable."
+        else -> null
+    }
+    private fun lookupen9(key: String): String? = when (key) {
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub repository URL is incomplete."
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com URL is incomplete."
         "serviceMsgInvalidRepositoryUrl" -> "Repository URL format is invalid."
         "serviceMsgInvalidTimeFormat" -> "Time format is invalid."
-        else -> null
-    }
-    private fun lookupen9(key: String): String? = when (key) {
         "serviceMsgInvalidUrl" -> "Invalid URL."
         "serviceMsgLinkedCourseNotFound" -> "Linked course was not found."
         "serviceMsgMacroClickSelectorEmpty" -> "Click selector is empty."
@@ -2746,13 +2750,13 @@ object ArbCatalog {
         "supportAlipayHint" -> "Use Alipay to scan and support the creator"
         "supportChipAdapters" -> "Adapters"
         "supportChipFixes" -> "Bug Fixes"
+        else -> null
+    }
+    private fun lookupen10(key: String): String? = when (key) {
         "supportChipPolish" -> "Polish"
         "supportCompleteThanks" -> "Thanks for supporting Qingyu Timetable ❤️"
         "supportConfirmedShort" -> "Supported"
         "supportCreatorTitle" -> "Buy the Creator a Coffee"
-        else -> null
-    }
-    private fun lookupen10(key: String): String? = when (key) {
         "supportHeroSubtitle" -> "Your support goes directly into timetable maintenance, academic adapter updates, and overall experience improvements"
         "supportHeroTitle" -> "Support Qingyu Timetable"
         "supportMethodTitle" -> "Choose a Support Method"
@@ -3049,13 +3053,13 @@ object ArbCatalog {
         "weatherSnowShowers" -> "Snow showers"
         "weatherStatusFailed" -> "Last update failed"
         "weatherSummarySeparator" -> " · "
+        else -> null
+    }
+    private fun lookupen11(key: String): String? = when (key) {
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "Thunderstorm"
         "weatherThunderstormHail" -> "Thunderstorm with hail"
         "weatherUseCurrentLocation" -> "Use my location"
-        else -> null
-    }
-    private fun lookupen11(key: String): String? = when (key) {
         "webAddressHint" -> "Enter web address"
         "webLoginImport" -> "Web login import"
         "webdavPasswordReentryBody" -> "This update changed how the password is stored on this device. Please re-enter your app-specific password once; your server address, account and sync settings have been kept."
@@ -3110,7 +3114,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3051 条）──
+    // ── ja（3055 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5101,7 +5105,7 @@ object ArbCatalog {
         "miuixShowcaseEntrySubtitle" -> "Miuix コンポーネントプレビュー"
         "miuixShowcaseEntryTitle" -> "Miuix コンポーネントショーケース"
         "monthOverviewDaysTitle" -> "予定のある日"
-        "monthOverviewMoreDays" -> "残り {count} 日"
+        "monthOverviewMoreDays" -> "ほか {count} 日"
         "monthOverviewScheduledDays" -> "予定のある日 {count} 日"
         "monthOverviewTitle" -> "今月のまとめ"
         "monthViewAdjustedWorkdayBadge" -> "出"
@@ -5109,11 +5113,15 @@ object ArbCatalog {
         "monthViewAgendaEmpty" -> "予定はありません"
         "monthViewAgendaTitle" -> "{month}月{day}日"
         "monthViewBackToCurrentMonthShort" -> "今日"
+        "monthViewCollapseCalendar" -> "カレンダーを折りたたむ"
         "monthViewCourseCountSemantics" -> "{count}コマ"
         "monthViewDaySemantics" -> "{month}月{day}日"
         "monthViewEmptyMonthHint" -> "授業を追加すると、カレンダーに点が表示されます"
+        "monthViewEmptyMonthNoSemesterHint" -> "学期開始日が未設定のため、授業をカレンダーに表示できません。時間割設定で学期開始日を入力すると表示されます"
+        "monthViewEmptyMonthOutsideSemesterHint" -> "この月は学期外のため、授業は表示されません"
         "monthViewEmptyMonthTitle" -> "この月は予定がありません"
         "monthViewExamCountSemantics" -> "{count}件の試験"
+        "monthViewExpandCalendar" -> "カレンダーを展開"
         "monthViewHolidayBadge" -> "休"
         "monthViewMonthSegment" -> "{month}月"
         "monthViewNextMonth" -> "次の月"
@@ -5227,13 +5235,13 @@ object ArbCatalog {
         "qrTransferImportFullBackup" -> "完全バックアップを読み込む"
         "qrTransferNewFrames" -> "新規フレーム"
         "qrTransferPlaintextWarning" -> "QR転送は平文です。近くのカメラで読み取られる可能性があります。送信元を確認してから読み込んでください。確認なしに上書きはしません。"
+        else -> null
+    }
+    private fun lookupja8(key: String): String? = when (key) {
         "qrTransferRawLengthMismatch" -> "受信データの長さを検証できませんでした。最初からやり直してください"
         "qrTransferReceiveComplete" -> "データを受信しました。インポート中…"
         "qrTransferReceiveProgress" -> "受信 {received} フレーム · 解読 {decoded}/{total}"
         "qrTransferReceiveSpeed" -> "受信速度"
-        else -> null
-    }
-    private fun lookupja8(key: String): String? = when (key) {
         "qrTransferResourceLimit" -> "受信データがQR転送のリソース上限を超えました。最初からやり直し、小さいバックアップを使ってください。"
         "qrTransferRestart" -> "最初からやり直す"
         "qrTransferSampleFps" -> "サンプルFPS"
@@ -5530,13 +5538,13 @@ object ArbCatalog {
         "serviceMsgImportNoProfilesInBackup" -> "No recoverable timetables were found in the backup file."
         "serviceMsgImportRollbackIncomplete" -> "インポートに失敗しました。インポート前のデータを完全に復元できませんでした。再試行するか、デバイスの保存状態を確認してください。"
         "serviceMsgImportUseOverwriteForFullBackup" -> "This is a full data backup. Please import using overwrite current timetable."
+        else -> null
+    }
+    private fun lookupja9(key: String): String? = when (key) {
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub repository URL is incomplete."
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com URL is incomplete."
         "serviceMsgInvalidRepositoryUrl" -> "Repository URL format is invalid."
         "serviceMsgInvalidTimeFormat" -> "Time format is invalid."
-        else -> null
-    }
-    private fun lookupja9(key: String): String? = when (key) {
         "serviceMsgInvalidUrl" -> "Invalid URL."
         "serviceMsgLinkedCourseNotFound" -> "Linked course was not found."
         "serviceMsgMacroClickSelectorEmpty" -> "Click selector is empty."
@@ -5833,13 +5841,13 @@ object ArbCatalog {
         "supportAlipayHint" -> "AlipayでQRコードをスキャンして作者を支援"
         "supportChipAdapters" -> "教務適応"
         "supportChipFixes" -> "問題修正"
+        else -> null
+    }
+    private fun lookupja10(key: String): String? = when (key) {
         "supportChipPolish" -> "UX改善"
         "supportCompleteThanks" -> "軽屿時間割の継続的な改善を支援していただきありがとうございます ❤️"
         "supportConfirmedShort" -> "支援済み"
         "supportCreatorTitle" -> "作者にコーヒーをおごる"
-        else -> null
-    }
-    private fun lookupja10(key: String): String? = when (key) {
         "supportHeroSubtitle" -> "あなたの支援は時間割のメンテナンス、教務インポート適応とUX改善に直接活用されます"
         "supportHeroTitle" -> "軽屿時間割の継続的更新を支援"
         "supportMethodTitle" -> "支援方法を選択"
@@ -6136,13 +6144,13 @@ object ArbCatalog {
         "weatherSnowShowers" -> "にわか雪"
         "weatherStatusFailed" -> "前回の更新に失敗しました"
         "weatherSummarySeparator" -> " · "
+        else -> null
+    }
+    private fun lookupja11(key: String): String? = when (key) {
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "雷雨"
         "weatherThunderstormHail" -> "ひょうを伴う雷雨"
         "weatherUseCurrentLocation" -> "現在地を使う"
-        else -> null
-    }
-    private fun lookupja11(key: String): String? = when (key) {
         "webAddressHint" -> "Webアドレスを入力"
         "webLoginImport" -> "Webログインインポート"
         "webdavPasswordReentryBody" -> "今回の更新でパスワードの保存方法が変更されたため、アプリ専用パスワードをもう一度入力してください。サーバーアドレス、アカウント、同期設定は保持されています。"
@@ -6197,7 +6205,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3051 条）──
+    // ── ko（3055 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -8188,7 +8196,7 @@ object ArbCatalog {
         "miuixShowcaseEntrySubtitle" -> "Miuix 컴포넌트 미리보기"
         "miuixShowcaseEntryTitle" -> "Miuix 컴포넌트 쇼케이스"
         "monthOverviewDaysTitle" -> "일정 있는 날"
-        "monthOverviewMoreDays" -> "{count}일 더"
+        "monthOverviewMoreDays" -> "외 {count}일"
         "monthOverviewScheduledDays" -> "일정 있는 날 {count}일"
         "monthOverviewTitle" -> "이번 달 요약"
         "monthViewAdjustedWorkdayBadge" -> "출"
@@ -8196,11 +8204,15 @@ object ArbCatalog {
         "monthViewAgendaEmpty" -> "일정이 없습니다"
         "monthViewAgendaTitle" -> "{month}월 {day}일"
         "monthViewBackToCurrentMonthShort" -> "오늘"
+        "monthViewCollapseCalendar" -> "달력 접기"
         "monthViewCourseCountSemantics" -> "{count}개 수업"
         "monthViewDaySemantics" -> "{month}월 {day}일"
         "monthViewEmptyMonthHint" -> "수업을 추가하면 달력에 점이 표시됩니다"
+        "monthViewEmptyMonthNoSemesterHint" -> "학기 시작일이 설정되지 않아 수업을 달력에 표시할 수 없습니다. 시간표 설정에서 학기 시작일을 입력하면 표시됩니다"
+        "monthViewEmptyMonthOutsideSemesterHint" -> "이번 달은 학기 기간이 아니어서 수업이 표시되지 않습니다"
         "monthViewEmptyMonthTitle" -> "이번 달에 일정이 없습니다"
         "monthViewExamCountSemantics" -> "{count}개 시험"
+        "monthViewExpandCalendar" -> "달력 펼치기"
         "monthViewHolidayBadge" -> "휴"
         "monthViewMonthSegment" -> "{month}월"
         "monthViewNextMonth" -> "다음 달"
@@ -8314,13 +8326,13 @@ object ArbCatalog {
         "qrTransferImportFullBackup" -> "전체 백업 가져오기"
         "qrTransferNewFrames" -> "새 프레임"
         "qrTransferPlaintextWarning" -> "QR 전송은 평문입니다. 가까운 카메라가 내용을 읽을 수 있습니다. 가져오기 전에 출처를 확인하며, 확인 없이 덮어쓰지 않습니다."
+        else -> null
+    }
+    private fun lookupko8(key: String): String? = when (key) {
         "qrTransferRawLengthMismatch" -> "수신 데이터 길이 검증에 실패했습니다. 다시 시작해 주세요"
         "qrTransferReceiveComplete" -> "데이터 수신 완료, 가져오는 중…"
         "qrTransferReceiveProgress" -> "{received}프레임 수신 · {decoded}/{total} 복호화됨"
         "qrTransferReceiveSpeed" -> "수신 속도"
-        else -> null
-    }
-    private fun lookupko8(key: String): String? = when (key) {
         "qrTransferResourceLimit" -> "수신 데이터가 QR 전송 리소스 한도를 초과했습니다. 다시 시작하고 더 작은 백업을 사용하세요."
         "qrTransferRestart" -> "다시 시작"
         "qrTransferSampleFps" -> "샘플 FPS"
@@ -8617,13 +8629,13 @@ object ArbCatalog {
         "serviceMsgImportNoProfilesInBackup" -> "No recoverable timetables were found in the backup file."
         "serviceMsgImportRollbackIncomplete" -> "가져오기에 실패했습니다. 가져오기 전 데이터를 완전히 복원하지 못했습니다. 다시 시도하거나 기기 저장 공간을 확인해 주세요."
         "serviceMsgImportUseOverwriteForFullBackup" -> "This is a full data backup. Please import using overwrite current timetable."
+        else -> null
+    }
+    private fun lookupko9(key: String): String? = when (key) {
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub repository URL is incomplete."
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com URL is incomplete."
         "serviceMsgInvalidRepositoryUrl" -> "Repository URL format is invalid."
         "serviceMsgInvalidTimeFormat" -> "Time format is invalid."
-        else -> null
-    }
-    private fun lookupko9(key: String): String? = when (key) {
         "serviceMsgInvalidUrl" -> "Invalid URL."
         "serviceMsgLinkedCourseNotFound" -> "Linked course was not found."
         "serviceMsgMacroClickSelectorEmpty" -> "Click selector is empty."
@@ -8920,13 +8932,13 @@ object ArbCatalog {
         "supportAlipayHint" -> "Alipay로 QR 코드를 스캔하여 개발자 지원"
         "supportChipAdapters" -> "교무 적응"
         "supportChipFixes" -> "문제 수정"
+        else -> null
+    }
+    private fun lookupko10(key: String): String? = when (key) {
         "supportChipPolish" -> "UX 개선"
         "supportCompleteThanks" -> "경屿 시간표의 지속적인 개선을 지원해 주셔서 감사합니다 ❤️"
         "supportConfirmedShort" -> "후원함"
         "supportCreatorTitle" -> "개발자에게 커피 한 잔"
-        else -> null
-    }
-    private fun lookupko10(key: String): String? = when (key) {
         "supportHeroSubtitle" -> "여러분의 지원은 시간표 유지보수, 교무 가져오기 적응 및 UX 개선에 직접 사용됩니다"
         "supportHeroTitle" -> "경屿 시간표의 지속적 업데이트를 지원"
         "supportMethodTitle" -> "지원 방법 선택"
@@ -9223,13 +9235,13 @@ object ArbCatalog {
         "weatherSnowShowers" -> "눈 소나기"
         "weatherStatusFailed" -> "지난 업데이트 실패"
         "weatherSummarySeparator" -> " · "
+        else -> null
+    }
+    private fun lookupko11(key: String): String? = when (key) {
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "뇌우"
         "weatherThunderstormHail" -> "우박을 동반한 뇌우"
         "weatherUseCurrentLocation" -> "현재 위치 사용"
-        else -> null
-    }
-    private fun lookupko11(key: String): String? = when (key) {
         "webAddressHint" -> "웹 주소 입력"
         "webLoginImport" -> "웹 로그인 가져오기"
         "webdavPasswordReentryBody" -> "이번 업데이트로 비밀번호 저장 방식이 변경되었습니다. 앱 비밀번호를 한 번 다시 입력해 주세요. 서버 주소, 계정 및 동기화 설정은 유지됩니다."
@@ -9284,7 +9296,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3051 条）──
+    // ── zh（3055 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -11275,7 +11287,7 @@ object ArbCatalog {
         "miuixShowcaseEntrySubtitle" -> "Miuix 组件预览"
         "miuixShowcaseEntryTitle" -> "Miuix 组件展示"
         "monthOverviewDaysTitle" -> "本月有安排的日子"
-        "monthOverviewMoreDays" -> "还有 {count} 天"
+        "monthOverviewMoreDays" -> "另 {count} 天未列出"
         "monthOverviewScheduledDays" -> "有安排 {count} 天"
         "monthOverviewTitle" -> "本月概览"
         "monthViewAdjustedWorkdayBadge" -> "班"
@@ -11283,11 +11295,15 @@ object ArbCatalog {
         "monthViewAgendaEmpty" -> "这天没有安排"
         "monthViewAgendaTitle" -> "{month}月{day}日"
         "monthViewBackToCurrentMonthShort" -> "今天"
+        "monthViewCollapseCalendar" -> "收起日历"
         "monthViewCourseCountSemantics" -> "{count}节课"
         "monthViewDaySemantics" -> "{month}月{day}日"
         "monthViewEmptyMonthHint" -> "先加一节课，日历上就会显示圆点"
+        "monthViewEmptyMonthNoSemesterHint" -> "还没设置开学日期，课程暂时排不进日历；到课表设置里填好就会显示"
+        "monthViewEmptyMonthOutsideSemesterHint" -> "这个月不在学期内，日历上不显示课程"
         "monthViewEmptyMonthTitle" -> "这个月还没有安排"
         "monthViewExamCountSemantics" -> "{count}场考试"
+        "monthViewExpandCalendar" -> "展开日历"
         "monthViewHolidayBadge" -> "休"
         "monthViewMonthSegment" -> "{month}月"
         "monthViewNextMonth" -> "下个月"
@@ -11401,13 +11417,13 @@ object ArbCatalog {
         "qrTransferImportFullBackup" -> "导入完整备份"
         "qrTransferNewFrames" -> "新增帧"
         "qrTransferPlaintextWarning" -> "二维码传输是明文，附近摄像头可能读取内容。请确认来源，未经确认不会覆盖数据。"
+        else -> null
+    }
+    private fun lookupzh8(key: String): String? = when (key) {
         "qrTransferRawLengthMismatch" -> "接收数据长度校验失败，请重新开始"
         "qrTransferReceiveComplete" -> "数据接收完成，正在导入……"
         "qrTransferReceiveProgress" -> "已接收 {received} 帧 · 已解出 {decoded}/{total}"
         "qrTransferReceiveSpeed" -> "接收速度"
-        else -> null
-    }
-    private fun lookupzh8(key: String): String? = when (key) {
         "qrTransferResourceLimit" -> "接收数据超过二维码传输资源上限，请重新开始并使用更小的备份。"
         "qrTransferRestart" -> "重新开始"
         "qrTransferSampleFps" -> "采样帧率"
@@ -11704,13 +11720,13 @@ object ArbCatalog {
         "serviceMsgImportNoProfilesInBackup" -> "备份文件中没有可恢复的课表"
         "serviceMsgImportRollbackIncomplete" -> "导入失败，导入前的数据未能完整恢复，请重试或检查设备存储"
         "serviceMsgImportUseOverwriteForFullBackup" -> "此文件为完整备份，请使用覆盖方式导入"
+        else -> null
+    }
+    private fun lookupzh9(key: String): String? = when (key) {
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub 仓库地址不完整"
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com 地址不完整"
         "serviceMsgInvalidRepositoryUrl" -> "仓库地址格式不正确"
         "serviceMsgInvalidTimeFormat" -> "时间格式不正确"
-        else -> null
-    }
-    private fun lookupzh9(key: String): String? = when (key) {
         "serviceMsgInvalidUrl" -> "地址无效"
         "serviceMsgLinkedCourseNotFound" -> "关联的课程不存在"
         "serviceMsgMacroClickSelectorEmpty" -> "点击元素的选择器为空"
@@ -12007,13 +12023,13 @@ object ArbCatalog {
         "supportAlipayHint" -> "使用支付宝扫一扫支持作者"
         "supportChipAdapters" -> "教务适配"
         "supportChipFixes" -> "修复问题"
+        else -> null
+    }
+    private fun lookupzh10(key: String): String? = when (key) {
         "supportChipPolish" -> "体验优化"
         "supportCompleteThanks" -> "感谢你支持轻屿课表继续打磨"
         "supportConfirmedShort" -> "已支持"
         "supportCreatorTitle" -> "请作者喝杯咖啡"
-        else -> null
-    }
-    private fun lookupzh10(key: String): String? = when (key) {
         "supportHeroSubtitle" -> "你的支持会直接用于维护课表、教务导入适配与体验优化"
         "supportHeroTitle" -> "支持轻屿课表继续更新"
         "supportMethodTitle" -> "选择支持方式"
@@ -12310,13 +12326,13 @@ object ArbCatalog {
         "weatherSnowShowers" -> "阵雪"
         "weatherStatusFailed" -> "上次更新失败"
         "weatherSummarySeparator" -> " · "
+        else -> null
+    }
+    private fun lookupzh11(key: String): String? = when (key) {
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "雷阵雨"
         "weatherThunderstormHail" -> "雷阵雨伴冰雹"
         "weatherUseCurrentLocation" -> "使用当前位置"
-        else -> null
-    }
-    private fun lookupzh11(key: String): String? = when (key) {
         "webAddressHint" -> "输入网页地址"
         "webLoginImport" -> "网页登录导入"
         "webdavPasswordReentryBody" -> "本次更新更改了密码的本地保存方式，需要重新输入一次应用专用密码；服务器地址、账号与同步设置均已保留。"
@@ -12371,7 +12387,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3051 条）──
+    // ── zh_HK（3055 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -14362,7 +14378,7 @@ object ArbCatalog {
         "miuixShowcaseEntrySubtitle" -> "Miuix 組件預覽"
         "miuixShowcaseEntryTitle" -> "Miuix 組件展示"
         "monthOverviewDaysTitle" -> "本月有安排的日子"
-        "monthOverviewMoreDays" -> "還有 {count} 天"
+        "monthOverviewMoreDays" -> "另 {count} 天未列出"
         "monthOverviewScheduledDays" -> "有安排 {count} 天"
         "monthOverviewTitle" -> "本月概覽"
         "monthViewAdjustedWorkdayBadge" -> "班"
@@ -14370,11 +14386,15 @@ object ArbCatalog {
         "monthViewAgendaEmpty" -> "這天沒有安排"
         "monthViewAgendaTitle" -> "{month}月{day}日"
         "monthViewBackToCurrentMonthShort" -> "今天"
+        "monthViewCollapseCalendar" -> "收起日曆"
         "monthViewCourseCountSemantics" -> "{count}節課"
         "monthViewDaySemantics" -> "{month}月{day}日"
         "monthViewEmptyMonthHint" -> "先加一節課，日曆上就會顯示圓點"
+        "monthViewEmptyMonthNoSemesterHint" -> "還沒設定開學日期，課程暫時排不進日曆；到課表設定裡填好就會顯示"
+        "monthViewEmptyMonthOutsideSemesterHint" -> "這個月不在學期內，日曆上不顯示課程"
         "monthViewEmptyMonthTitle" -> "這個月還沒有安排"
         "monthViewExamCountSemantics" -> "{count}場考試"
+        "monthViewExpandCalendar" -> "展開日曆"
         "monthViewHolidayBadge" -> "休"
         "monthViewMonthSegment" -> "{month}月"
         "monthViewNextMonth" -> "下個月"
@@ -14488,13 +14508,13 @@ object ArbCatalog {
         "qrTransferImportFullBackup" -> "匯入完整備份"
         "qrTransferNewFrames" -> "新增幀"
         "qrTransferPlaintextWarning" -> "QR 碼傳輸是明文，附近相機可能讀取內容。請先確認來源，未經確認不會覆蓋資料。"
+        else -> null
+    }
+    private fun lookupzhHK8(key: String): String? = when (key) {
         "qrTransferRawLengthMismatch" -> "接收資料長度校驗失敗，請重新開始"
         "qrTransferReceiveComplete" -> "資料接收完成，正在匯入…"
         "qrTransferReceiveProgress" -> "已接收 {received} 幀 · 已解出 {decoded}/{total}"
         "qrTransferReceiveSpeed" -> "接收速度"
-        else -> null
-    }
-    private fun lookupzhHK8(key: String): String? = when (key) {
         "qrTransferResourceLimit" -> "接收資料超過 QR 碼傳輸資源上限，請重新開始並使用較小的備份。"
         "qrTransferRestart" -> "重新開始"
         "qrTransferSampleFps" -> "取樣幀率"
@@ -14791,13 +14811,13 @@ object ArbCatalog {
         "serviceMsgImportNoProfilesInBackup" -> "No recoverable timetables were found in the backup file."
         "serviceMsgImportRollbackIncomplete" -> "匯入失敗，匯入前的資料未能完整還原，請重試或檢查裝置儲存空間"
         "serviceMsgImportUseOverwriteForFullBackup" -> "此文件為完整備份，請使用覆蓋方式匯入"
+        else -> null
+    }
+    private fun lookupzhHK9(key: String): String? = when (key) {
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub repository URL is incomplete."
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com URL is incomplete."
         "serviceMsgInvalidRepositoryUrl" -> "Repository URL format is invalid."
         "serviceMsgInvalidTimeFormat" -> "Time format is invalid."
-        else -> null
-    }
-    private fun lookupzhHK9(key: String): String? = when (key) {
         "serviceMsgInvalidUrl" -> "Invalid URL."
         "serviceMsgLinkedCourseNotFound" -> "Linked course was not found."
         "serviceMsgMacroClickSelectorEmpty" -> "Click selector is empty."
@@ -15094,13 +15114,13 @@ object ArbCatalog {
         "supportAlipayHint" -> "使用支付寶掃一掃支持作者"
         "supportChipAdapters" -> "教務適配"
         "supportChipFixes" -> "修複問題"
+        else -> null
+    }
+    private fun lookupzhHK10(key: String): String? = when (key) {
         "supportChipPolish" -> "體驗優化"
         "supportCompleteThanks" -> "感謝你支持輕嶼課表繼續打磨 ❤️"
         "supportConfirmedShort" -> "已支持"
         "supportCreatorTitle" -> "請作者喝杯咖啡"
-        else -> null
-    }
-    private fun lookupzhHK10(key: String): String? = when (key) {
         "supportHeroSubtitle" -> "你的支持會直接用於維護課表、教務匯入適配與體驗優化"
         "supportHeroTitle" -> "支持輕嶼課表繼續更新"
         "supportMethodTitle" -> "選擇支持方式"
@@ -15397,13 +15417,13 @@ object ArbCatalog {
         "weatherSnowShowers" -> "陣雪"
         "weatherStatusFailed" -> "上次更新失敗"
         "weatherSummarySeparator" -> " · "
+        else -> null
+    }
+    private fun lookupzhHK11(key: String): String? = when (key) {
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "雷陣雨"
         "weatherThunderstormHail" -> "雷陣雨伴冰雹"
         "weatherUseCurrentLocation" -> "使用目前位置"
-        else -> null
-    }
-    private fun lookupzhHK11(key: String): String? = when (key) {
         "webAddressHint" -> "輸入網頁地址"
         "webLoginImport" -> "網頁登入匯入"
         "webdavPasswordReentryBody" -> "本次更新更改了密碼的本機儲存方式，需要重新輸入一次應用程式專用密碼；伺服器位址、帳號與同步設定均已保留。"
@@ -15458,7 +15478,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3051 条）──
+    // ── zh_TW（3055 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -17449,7 +17469,7 @@ object ArbCatalog {
         "miuixShowcaseEntrySubtitle" -> "Miuix 元件預覽"
         "miuixShowcaseEntryTitle" -> "Miuix 元件展示"
         "monthOverviewDaysTitle" -> "本月有安排的日子"
-        "monthOverviewMoreDays" -> "還有 {count} 天"
+        "monthOverviewMoreDays" -> "另 {count} 天未列出"
         "monthOverviewScheduledDays" -> "有安排 {count} 天"
         "monthOverviewTitle" -> "本月概覽"
         "monthViewAdjustedWorkdayBadge" -> "班"
@@ -17457,11 +17477,15 @@ object ArbCatalog {
         "monthViewAgendaEmpty" -> "這天沒有安排"
         "monthViewAgendaTitle" -> "{month}月{day}日"
         "monthViewBackToCurrentMonthShort" -> "今天"
+        "monthViewCollapseCalendar" -> "收起日曆"
         "monthViewCourseCountSemantics" -> "{count}節課"
         "monthViewDaySemantics" -> "{month}月{day}日"
         "monthViewEmptyMonthHint" -> "先加一節課，日曆上就會顯示圓點"
+        "monthViewEmptyMonthNoSemesterHint" -> "還沒設定開學日期，課程暫時排不進日曆；到課表設定裡填好就會顯示"
+        "monthViewEmptyMonthOutsideSemesterHint" -> "這個月不在學期內，日曆上不顯示課程"
         "monthViewEmptyMonthTitle" -> "這個月還沒有安排"
         "monthViewExamCountSemantics" -> "{count}場考試"
+        "monthViewExpandCalendar" -> "展開日曆"
         "monthViewHolidayBadge" -> "休"
         "monthViewMonthSegment" -> "{month}月"
         "monthViewNextMonth" -> "下個月"
@@ -17575,13 +17599,13 @@ object ArbCatalog {
         "qrTransferImportFullBackup" -> "匯入完整備份"
         "qrTransferNewFrames" -> "新增幀"
         "qrTransferPlaintextWarning" -> "QR 碼傳輸是明文，附近相機可能讀取內容。請先確認來源，未經確認不會覆蓋資料。"
+        else -> null
+    }
+    private fun lookupzhTW8(key: String): String? = when (key) {
         "qrTransferRawLengthMismatch" -> "接收資料長度校驗失敗，請重新開始"
         "qrTransferReceiveComplete" -> "資料接收完成，正在匯入…"
         "qrTransferReceiveProgress" -> "已接收 {received} 幀 · 已解出 {decoded}/{total}"
         "qrTransferReceiveSpeed" -> "接收速度"
-        else -> null
-    }
-    private fun lookupzhTW8(key: String): String? = when (key) {
         "qrTransferResourceLimit" -> "接收資料超過 QR 碼傳輸資源上限，請重新開始並使用較小的備份。"
         "qrTransferRestart" -> "重新開始"
         "qrTransferSampleFps" -> "取樣幀率"
@@ -17878,13 +17902,13 @@ object ArbCatalog {
         "serviceMsgImportNoProfilesInBackup" -> "No recoverable timetables were found in the backup file."
         "serviceMsgImportRollbackIncomplete" -> "匯入失敗，匯入前的資料未能完整還原，請重試或檢查裝置儲存空間"
         "serviceMsgImportUseOverwriteForFullBackup" -> "此文件為完整備份，請使用覆蓋方式匯入"
+        else -> null
+    }
+    private fun lookupzhTW9(key: String): String? = when (key) {
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub repository URL is incomplete."
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com URL is incomplete."
         "serviceMsgInvalidRepositoryUrl" -> "Repository URL format is invalid."
         "serviceMsgInvalidTimeFormat" -> "Time format is invalid."
-        else -> null
-    }
-    private fun lookupzhTW9(key: String): String? = when (key) {
         "serviceMsgInvalidUrl" -> "Invalid URL."
         "serviceMsgLinkedCourseNotFound" -> "Linked course was not found."
         "serviceMsgMacroClickSelectorEmpty" -> "Click selector is empty."
@@ -18181,13 +18205,13 @@ object ArbCatalog {
         "supportAlipayHint" -> "使用支付寶掃一掃支持作者"
         "supportChipAdapters" -> "教務適配"
         "supportChipFixes" -> "修複問題"
+        else -> null
+    }
+    private fun lookupzhTW10(key: String): String? = when (key) {
         "supportChipPolish" -> "體驗優化"
         "supportCompleteThanks" -> "感謝你支持輕嶼課表繼續打磨 ❤️"
         "supportConfirmedShort" -> "已支持"
         "supportCreatorTitle" -> "請作者喝杯咖啡"
-        else -> null
-    }
-    private fun lookupzhTW10(key: String): String? = when (key) {
         "supportHeroSubtitle" -> "你的支持會直接用於維護課表、教務匯入適配與體驗優化"
         "supportHeroTitle" -> "支持輕嶼課表繼續更新"
         "supportMethodTitle" -> "選擇支持方式"
@@ -18484,13 +18508,13 @@ object ArbCatalog {
         "weatherSnowShowers" -> "陣雪"
         "weatherStatusFailed" -> "上次更新失敗"
         "weatherSummarySeparator" -> " · "
+        else -> null
+    }
+    private fun lookupzhTW11(key: String): String? = when (key) {
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "雷陣雨"
         "weatherThunderstormHail" -> "雷陣雨伴冰雹"
         "weatherUseCurrentLocation" -> "使用目前位置"
-        else -> null
-    }
-    private fun lookupzhTW11(key: String): String? = when (key) {
         "webAddressHint" -> "輸入網頁地址"
         "webLoginImport" -> "網頁登入匯入"
         "webdavPasswordReentryBody" -> "本次更新更改了密碼的本機儲存方式，需要重新輸入一次應用程式專用密碼；伺服器位址、帳號與同步設定均已保留。"
