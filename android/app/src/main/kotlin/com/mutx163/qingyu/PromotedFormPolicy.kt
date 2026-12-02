@@ -12,16 +12,28 @@ package com.mutx163.qingyu
  *
  * 1. 状态栏上课模式 / 用户没要求 promote ⇒ 不上岛；
  * 2. 应用级或渠道级通知被关 ⇒ `notify()` 会被系统静默丢弃 ⇒ 不上岛；
- * 3. **小米 / Redmi / POCO**：HyperOS 焦点通知由 `miui.focus.param` 决定，**不看 SDK**
- *    ⇒ 视为会上岛（保守上界：宁可少省电，也不许冻结岛内逐秒文本）；
- * 4. Android 16+ 通用 promoted：`SDK>=36 && 系统授权` 才会上岛。
+ * 3. **小米 / Redmi / POCO 且 ROM 声明支持焦点通知**：HyperOS 焦点通知由 `miui.focus.param`
+ *    决定，**不看 SDK** ⇒ 视为会上岛（保守上界：宁可少省电，也不许冻结岛内逐秒文本）。
+ *    「支持」按小米官方口径读 [isXiaomiFocusCapable]：系统设置 `notification_focus_protocol >= 1`
+ *    且本应用焦点通知权限没被关（`canShowFocus`，查询失败按未知放行）。只判品牌时，MIUI 12–14 /
+ *    精简 ROM / 用户关了焦点通知的小米机也被判「会上岛」，逐秒 `notify` 却只出一条普通通知（R19）；
+ * 4. Android 16+ 通用 promoted：`SDK>=36 && 系统授权` 才会上岛（小米机不支持焦点通知时也走这条）。
  */
 internal object PromotedFormPolicy {
+
+    /**
+     * 小米系设备的 ROM 是否真能承载焦点通知（岛）。
+     *
+     * @param focusProtocol `Settings.System.notification_focus_protocol`，读不到为 0 = 不支持
+     * @param focusAllowed `canShowFocus` 查询结果；null = 查询失败（老 ROM 无此 provider），不据此否决
+     */
+    fun isXiaomiFocusCapable(isXiaomiFamily: Boolean, focusProtocol: Int, focusAllowed: Boolean?): Boolean =
+        isXiaomiFamily && focusProtocol >= 1 && focusAllowed != false
 
     fun isPromotedFormActive(
         stage: String?,
         shouldPromote: Boolean,
-        isXiaomiFamily: Boolean,
+        isXiaomiFocusCapable: Boolean,
         sdkInt: Int,
         notificationsAllowed: Boolean,
         channelEnabled: Boolean,
@@ -29,8 +41,8 @@ internal object PromotedFormPolicy {
     ): Boolean {
         if (stage == "duringClassStatusBar" || !shouldPromote) return false
         if (!notificationsAllowed || !channelEnabled) return false
-        // 小米：miui.focus.param 上岛不看 SDK。
-        if (isXiaomiFamily) return true
+        // 小米：miui.focus.param 上岛不看 SDK，但 ROM 得真支持焦点通知。
+        if (isXiaomiFocusCapable) return true
         // Android 16+ 通用 promoted。
         return sdkInt >= 36 && canPostPromoted
     }

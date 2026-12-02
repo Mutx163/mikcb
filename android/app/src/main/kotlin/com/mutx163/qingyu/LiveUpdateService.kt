@@ -74,6 +74,11 @@ class LiveUpdateService : Service() {
         private const val POST_PROMOTED_NOTIFICATIONS_PERMISSION =
             "android.permission.POST_PROMOTED_NOTIFICATIONS"
 
+        // 小米官方焦点通知能力口径（dev.mi.com 澎湃 OS 开发者平台「常见 Q&A」）。
+        private const val XIAOMI_FOCUS_PROTOCOL_SETTING = "notification_focus_protocol"
+        private const val XIAOMI_FOCUS_PROVIDER_URI = "content://miui.statusbar.notification.public"
+        // 能力查询走 Settings + ContentProvider 跨进程，逐秒 tick 里只按此间隔重查。
+        private const val XIAOMI_FOCUS_CAPABILITY_TTL_MILLIS = 60_000L
         private val miuiSequenceCounter = AtomicLong(System.currentTimeMillis() / 1000)
 
         private const val BACKGROUND_FLOAT_REFRESH_DELAY_MILLIS = 500L
@@ -188,6 +193,8 @@ class LiveUpdateService : Service() {
                 "device" to Build.DEVICE,
                 "model" to Build.MODEL,
                 "isXiaomiFamilyDevice" to isXiaomiFamilyDeviceCompat(),
+                "xiaomiFocusProtocol" to xiaomiFocusProtocolCompat(context),
+                "xiaomiFocusCapable" to isXiaomiFocusCapableCompat(context),
                 "hasNotificationPermission" to hasNotificationPermissionCompat(context),
                 "hasPromotedPermissionDeclared" to isPromotedPermissionDeclaredCompat(context),
                 "canPostPromotedNotifications" to canPostPromotedNotificationsCompat(context),
@@ -289,6 +296,33 @@ class LiveUpdateService : Service() {
                 brand.contains("xiaomi") ||
                 brand.contains("redmi") ||
                 brand.contains("poco")
+        }
+
+        /** ROM 声明的焦点通知协议版本（3 = HyperOS 3 超级岛）；读不到为 0 = 不支持。 */
+        private fun xiaomiFocusProtocolCompat(context: Context): Int =
+            runCatching {
+                Settings.System.getInt(context.contentResolver, XIAOMI_FOCUS_PROTOCOL_SETTING, 0)
+            }.getOrDefault(0)
+
+        /** 本应用焦点通知权限；null = 查询失败（老 ROM 没有这个 provider），不据此否决。 */
+        private fun canShowXiaomiFocusCompat(context: Context): Boolean? =
+            runCatching {
+                val extras = Bundle().apply { putString("package", context.packageName) }
+                context.contentResolver.call(
+                    android.net.Uri.parse(XIAOMI_FOCUS_PROVIDER_URI),
+                    "canShowFocus",
+                    null,
+                    extras,
+                )?.getBoolean("canShowFocus", false)
+            }.getOrNull()
+
+        private fun isXiaomiFocusCapableCompat(context: Context): Boolean {
+            if (!isXiaomiFamilyDeviceCompat()) return false
+            return PromotedFormPolicy.isXiaomiFocusCapable(
+                isXiaomiFamily = true,
+                focusProtocol = xiaomiFocusProtocolCompat(context),
+                focusAllowed = canShowXiaomiFocusCompat(context),
+            )
         }
 
         /**
@@ -1425,7 +1459,7 @@ class LiveUpdateService : Service() {
         PromotedFormPolicy.isPromotedFormActive(
             stage = stage,
             shouldPromote = shouldPromote,
-            isXiaomiFamily = isXiaomiFamilyDevice(),
+            isXiaomiFocusCapable = isXiaomiFocusCapable(),
             sdkInt = Build.VERSION.SDK_INT,
             notificationsAllowed = areNotificationsEnabledCompat(this),
             channelEnabled = isLiveUpdateChannelEnabledCompat(this),
@@ -1491,6 +1525,26 @@ class LiveUpdateService : Service() {
             brand.contains("xiaomi") ||
             brand.contains("redmi") ||
             brand.contains("poco")
+    }
+
+    private var xiaomiFocusCapableCache: Boolean? = null
+    private var xiaomiFocusCapableCheckedAt = 0L
+
+    /**
+     * 小米系且 ROM 真支持焦点通知（R19）。只判品牌会把 MIUI 12–14 / 精简 ROM / 关了焦点通知
+     * 的机器也算成「会上岛」⇒ 逐秒 notify 只换来一条普通通知。`miui.focus.param` 照发，
+     * 只有「是否按上岛节奏逐秒刷新」与自检结论看这里。
+     */
+    private fun isXiaomiFocusCapable(): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val cached = xiaomiFocusCapableCache
+        if (cached != null && now - xiaomiFocusCapableCheckedAt < XIAOMI_FOCUS_CAPABILITY_TTL_MILLIS) {
+            return cached
+        }
+        return isXiaomiFocusCapableCompat(this).also {
+            xiaomiFocusCapableCache = it
+            xiaomiFocusCapableCheckedAt = now
+        }
     }
 
     /**
@@ -2767,7 +2821,7 @@ class LiveUpdateService : Service() {
             null
         }
         val isMiuiFocusIslandReady =
-            isXiaomiFamilyDevice() &&
+            isXiaomiFocusCapable() &&
                 miuiFocusParam != null &&
                 shouldPromote &&
                 !isDuringClassStatusBar
@@ -2802,6 +2856,9 @@ class LiveUpdateService : Service() {
                 getString(R.string.debug_notification_not_promotable)
             isXiaomiFamilyDevice() && miuiFocusParam == null ->
                 getString(R.string.debug_miui_focus_param_missing)
+            // 小米系但 ROM 不支持焦点通知（或用户关了本应用焦点通知）。
+            isXiaomiFamilyDevice() && !isXiaomiFocusCapable() ->
+                getString(R.string.debug_os_not_supported)
             Build.VERSION.SDK_INT < 36 && !isXiaomiFamilyDevice() ->
                 getString(R.string.debug_os_not_supported)
             else -> getString(R.string.debug_try_return_home)
