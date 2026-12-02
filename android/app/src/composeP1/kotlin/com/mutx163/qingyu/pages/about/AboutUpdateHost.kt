@@ -64,8 +64,8 @@ import kotlinx.coroutines.withContext
  *
  * ## 诚实边界（真机验收前别当成全链路）
  *
- * - **换源重试未移植**：Dart 的 `AppUpdateDownloadController` 在镜像失败后会自动换下一个
- *   前缀重试（`fallbackUrl`）；Kotlin 侧失败就是失败，用户再点一次才重来。
+ * - **换源重试只有一层**：主地址失败后换 `fallbackUrl` 再试一次（目前只有 GitCode 渠道给
+ *   GitHub 直连作备用）；Dart 那种逐个镜像前缀轮换没搬，备用也失败就提示失败。
  * - GitHub releases API 匿名请求有速率限制；失败按「检查更新失败」画（可重试）。
  * - 镜像测速用 HEAD 请求测耗时；结果只用于推荐，不改变下载地址信任根。
  * - 检查失败 / 下载入队失败 / 摘要不符等关键事件会按「记录应用日志」开关落盘（见 `appendLog`）。
@@ -265,16 +265,18 @@ fun AboutUpdateHostPage(
      * 换成 content Uri 拉起安装器。
      *
      * 与 Dart `AppUpdateDownloadController` 行为对齐的部分：进度条在页面里、可取消、
-     * 下载完自动拉起安装、摘要不符拒绝安装。**仍缺**：Dart 的 `fallbackUrl` 换源重试
-     *（镜像失败后自动换下一个前缀），这里失败就是失败，用户可再点一次。
+     * 下载完自动拉起安装、摘要不符拒绝安装；主地址**下载失败**（非取消、非摘要不符）时
+     * 自动换 [fallbackUrl] 重试一次（Dart 的 `fallbackUrl` 换源，目前只有 GitCode 渠道给
+     * GitHub 直连作备用），备用地址同样要过信任根与摘要闸门。
      *
      * 与「系统下载管理器」选项的区别：不落公共 Downloads、不发系统通知、不走系统断点续传，
      * 一条 `useSystemDownloader` 设置决定走本函数还是 [startSystemDownload]。
      *
      * @param url 应用内下载地址（可带镜像外壳）
      * @param expectedApkSha256 发布元数据里的 sha256；null = 没声明（放行，Dart 同口径）
+     * @param fallbackUrl 主地址失败后换用的备用地址；null / 与主地址相同 = 不重试
      */
-    fun startInAppDownload(url: String?, expectedApkSha256: String?) {
+    fun startInAppDownload(url: String?, expectedApkSha256: String?, fallbackUrl: String? = null) {
         val trimmed = url?.trim().orEmpty()
         if (trimmed.isEmpty()) return
         if (!isTrustedApkDownloadUrl(trimmed, mirrorUrlPrefix = resolveMirrorUrlPrefix(settings.mirrorPreset, settings.mirrorUrlPrefix))) {
@@ -310,12 +312,18 @@ fun AboutUpdateHostPage(
                 }
 
                 is AndroidApkDownloader.Outcome.Failed -> {
+                    appendLog("warn", UPDATE_LOG_CATEGORY_DOWNLOAD, UPDATE_LOG_DOWNLOAD_FAILED)
+                    val retryUrl = fallbackUrl?.trim()?.takeIf { it.isNotEmpty() && it != trimmed }
+                    if (retryUrl != null) {
+                        // 换源只试一次：备用地址再失败就按失败提示，不再递归。
+                        startInAppDownload(retryUrl, expectedApkSha256, fallbackUrl = null)
+                        return@launch
+                    }
                     if (outcome.status != null) {
                         toast(AboutUpdatePageStrings.downloadHttpFailed(outcome.status))
                     } else {
                         toast(AboutUpdatePageStrings.downloadInstallError(outcome.detail.orEmpty()))
                     }
-                    appendLog("warn", UPDATE_LOG_CATEGORY_DOWNLOAD, UPDATE_LOG_DOWNLOAD_FAILED)
                 }
 
                 is AndroidApkDownloader.Outcome.Success -> {
@@ -486,8 +494,8 @@ fun AboutUpdateHostPage(
             // 两条路径分别接：应用内（App 自己流式下载 + FileProvider 装包）/
             // 系统下载管理器（DownloadManager）。见两个 start* 的 KDoc。
             // 绝不丢弃 expectedApkSha256：Dart 那条「摘要不符就拒绝安装」的判据必须跟着搬过来。
-            onInAppDownload = { url, expectedApkSha256, _ /* fallbackUrl 换源重试未移植 */ ->
-                startInAppDownload(url, expectedApkSha256)
+            onInAppDownload = { url, expectedApkSha256, fallbackUrl ->
+                startInAppDownload(url, expectedApkSha256, fallbackUrl)
             },
             onSystemDownload = { url, expectedApkSha256 -> startSystemDownload(url, expectedApkSha256) },
             onSystemDownloadUnavailable = { toast(AboutUpdatePageStrings.systemDownloaderFailed) },
