@@ -1035,9 +1035,10 @@ private fun PagesShell(
         }
         val target = if (action == HomeDockNavModel.ACTION_ADD_COURSE) null else rootPageIdFor(action)
         if (target == null) {
-            // 加课：清掉可能残留的「编辑目标」，否则会把上一门课载进新建表单。
-            wiring.pendingAddCourseSeed = null
-            wiring.pendingEditCourse = null
+            // 加课：清掉可能残留的全部编辑意图（单课 / 整组 / 周次 / 空档预填）。
+            // 只清单课不够：系统返回手势离开编辑页不走页面 onBack、不清意图，残留的
+            // pendingEditGroup 会让新建表单以「编辑课程」载入上一组课，保存即整组覆盖。
+            wiring.clearAddCourseIntent()
             pushPage("d1.addCourse")
         } else {
             pushPage(target)

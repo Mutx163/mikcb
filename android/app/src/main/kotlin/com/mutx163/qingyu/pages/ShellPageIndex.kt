@@ -794,9 +794,9 @@ fun ShellPageContent(
                 // 根页不画返回键、推入时画出：判据在页面里消费（`rememberShellShouldShowBackButton`）。
                 onBack = onBack,
                 onAddCourse = { date ->
+                    // 新建：先整体清掉残留编辑意图（含 pendingEditGroup，见壳圆钮同款注释）。
+                    wiring.clearAddCourseIntent()
                     wiring.pendingAddCourseSeed = Pair(date.dayOfWeek.value, 1)
-                    wiring.pendingAddCourseSpan = null
-                    wiring.pendingEditCourse = null
                     // 从月视图加课要落在「所点那一天所在的周」，不能退回当前周。
                     wiring.pendingEditWeek = WeekCalculator.weekForDate(
                         date = date,
