@@ -129,8 +129,59 @@ class EmptySlotLongPressGuardTest {
         )
     }
 
+    @Test
+    fun `拖出的起止节次必须从页面一路贯通到加课页`() {
+        // 2026-12-02 审计：网格回传了三参跨度，但页面只暴露两参、宿主只接两参、壳不带止节，
+        // 用户拖成 4 节的框到加课页永远是「起节 +1」两节。四层任一断开都会复发。
+        val page = stripKotlinComments(readAndroidSource(PAGE_PATH))
+        assertTrue(
+            "TimetableWeekPage 没把三参跨度转给内容层和网格（应出现两次 " +
+                "`onLongPressEmptySlotSpan = onLongPressEmptySlotSpan`）——网格的跨度回传落空。",
+            Regex("""onLongPressEmptySlotSpan\s*=\s*onLongPressEmptySlotSpan""").findAll(page).count() >= 2,
+        )
+
+        val host = stripKotlinComments(readAndroidSource(HOST_PATH))
+        val hostSpan = lambdaArg(host, "onLongPressEmptySlotSpan = {")
+        assertNotNull("TimetableHost 没把 onLongPressEmptySlotSpan 传给页面——跨度停在页面。", hostSpan)
+        assertTrue(
+            "TimetableHost 的跨度回调没转给 onOpenAddCourseSpan——止节在宿主被丢掉。",
+            hostSpan!!.contains("onOpenAddCourseSpan"),
+        )
+
+        val shell = stripKotlinComments(readAndroidSource(SHELL_WIRING_PATH))
+        val shellSpan = lambdaArg(shell, "onOpenAddCourseSpan = {")
+        assertNotNull("ShellWiring 没接 TimetableHost 的 onOpenAddCourseSpan——退回两参，止节丢失。", shellSpan)
+        assertTrue(
+            "ShellWiring 的 onOpenAddCourseSpan 没记下止节（pendingAddCourseSpan = Triple(…)）。",
+            shellSpan!!.contains("pendingAddCourseSpan = Triple("),
+        )
+
+        val pageIndex = stripKotlinComments(readAndroidSource(PAGE_INDEX_PATH))
+        assertTrue(
+            "ShellPageIndex 的加课页没带 initialEndSection = wiring.pendingAddCourseEndSection——" +
+                "止节记下了却没交给表单。",
+            pageIndex.contains("initialEndSection = wiring.pendingAddCourseEndSection"),
+        )
+    }
+
     // ---------------------------------------------------------------- 读取 / 解析
 
+    /** 取 `anchor`（以 `{` 结尾的具名 lambda 实参）起、花括号配对的整段文本。 */
+    private fun lambdaArg(source: String, anchor: String): String? {
+        val start = source.indexOf(anchor)
+        if (start < 0) return null
+        var depth = 0
+        for (i in start + anchor.length - 1 until source.length) {
+            when (source[i]) {
+                '{' -> depth++
+                '}' -> {
+                    depth--
+                    if (depth == 0) return source.substring(start, i + 1)
+                }
+            }
+        }
+        return null
+    }
     /**
      * 取 `anchor` 之后第一个 `(` 起、括号配对到 `)` 的整段调用文本。
      *
@@ -201,5 +252,13 @@ class EmptySlotLongPressGuardTest {
 
         const val GRID_PATH =
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekGrid.kt"
+        const val PAGE_PATH =
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekPage.kt"
+        const val HOST_PATH =
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/app/TimetableHost.kt"
+        const val SHELL_WIRING_PATH =
+            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt"
+        const val PAGE_INDEX_PATH =
+            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt"
     }
 }

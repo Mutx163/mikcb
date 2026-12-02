@@ -196,6 +196,11 @@ fun TimetableWeekPage(
      */
     weatherAwaiting: Boolean = false,
     onLongPressEmptySlot: (dayOfWeek: Int, section: Int) -> Unit = { _, _ -> },
+    /**
+     * 长按空档的**多节跨度**（起止节次，1 基、含两端）。非 null 时网格优先回传它，
+     * [onLongPressEmptySlot] 只作回退；不接它，用户拖长的虚线框到加课页会退回两节。
+     */
+    onLongPressEmptySlotSpan: ((dayOfWeek: Int, startSection: Int, endSection: Int) -> Unit)? = null,
     onDayClick: (dayOfWeek: Int) -> Unit = {},
     onSwitchProfileClick: () -> Unit = {},
     onWeekChanged: (week: Int) -> Unit = {},
@@ -285,7 +290,7 @@ fun TimetableWeekPage(
      */
     daySwitchHorizontal: Boolean = false,
     /**
-     * 外层底栏 Pager 是否**仍在 spring 滑行**（默认 `false` = 未接线，行为与今天一致）。
+     * 外层底栏 Pager 是否**仍在 spring 滑行**（壳侧已接；默认 `false` 只对预览 / 单测生效）。
      *
      * 为什么页面需要知道：月视图过渡以前只按 [daySwitchAnimate] 判断，于是**连点底栏**那一刻
      * 外层 Pager 还在 spring 滑行、页内又同时播 360ms tween —— 这是**已知的一条叠加路径**
@@ -1238,6 +1243,7 @@ fun TimetableWeekPage(
                         onCourseClick = onCourseClick,
                         onAgendaClick = onAgendaClick,
                         onLongPressEmptySlot = onLongPressEmptySlot,
+                        onLongPressEmptySlotSpan = onLongPressEmptySlotSpan,
                         material = material,
                         cardGlassBackdrop = cardGlassSource,
                         // 时间列压在壁纸的正文带上：同一档亮度决定字色。
@@ -1603,6 +1609,7 @@ private fun WeekPageContent(
     onCourseClick: (Course) -> Unit,
     onAgendaClick: (WeekAgendaCardModel) -> Unit,
     onLongPressEmptySlot: (dayOfWeek: Int, section: Int) -> Unit,
+    onLongPressEmptySlotSpan: ((dayOfWeek: Int, startSection: Int, endSection: Int) -> Unit)? = null,
     material: HomeMaterialRenderSpec? = null,
     /**
      * 课卡液态档的背景采样源（整页共享）。null = 走各卡原有的透明度填充。
@@ -1748,6 +1755,7 @@ private fun WeekPageContent(
                     onCourseClick = onCourseClick,
                     onAgendaClick = onAgendaClick,
                     onLongPressEmptySlot = onLongPressEmptySlot,
+                    onLongPressEmptySlotSpan = onLongPressEmptySlotSpan,
                     modifier = Modifier.weight(1f),
                     material = material,
                     cardGlassBackdrop = cardGlassBackdrop,

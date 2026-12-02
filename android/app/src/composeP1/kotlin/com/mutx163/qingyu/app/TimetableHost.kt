@@ -94,9 +94,7 @@ fun TimetableHost(
      *
      * 发布版两步式长按：虚线框可跟手换格、拖上下边拉长到多节，点框才进加课
      * （`timetable_screen.dart:4751-4810` 手势 + `:4854-4858` 带起止节次）。
-     * 本轮网格/页面侧的贯通由 `TimetableWeekGrid` / `TimetableWeekPage` 负责，宿主这里
-     * 先把入口开出来；null = 回退两参 [onOpenAddCourse]（end 视作 start），
-     * 现有壳调用点不用改签名。
+     * 网格 → 页面 → 宿主已贯通；null = 回退两参 [onOpenAddCourse]（end 视作 start）。
      */
     onOpenAddCourseSpan: ((dayOfWeek: Int, startSection: Int, endSection: Int) -> Unit)? = null,
     onSwitchProfile: () -> Unit = {},
@@ -136,9 +134,9 @@ fun TimetableHost(
     /**
      * 外层底栏 Pager 是否**仍在 spring 滑行**（逐字转发给 [TimetableWeekPage] 的同名参数）。
      *
-     * 默认 `false` = **未接线**：`MonthSwitchMotion.shouldSnap` 的第三项恒不成立，周 / 日 / 月
-     * 全部行为与接线前一致。壳侧接上 `pagerState.isScrollInProgress` 之后，连点底栏时页内
-     * 过渡会当帧落定、只让外层 spring 收尾（不再出现外层 spring 与页内 360ms tween 同帧叠加）。
+     * 壳侧已接 `pagerState.isScrollInProgress`（`PagesShellActivity` → `ShellWiring.homePagerScrolling`
+     * → 本参数）：连点底栏时页内过渡会当帧落定、只让外层 spring 收尾（不再出现外层 spring 与
+     * 页内 360ms tween 同帧叠加）。默认 `false` 只对没接壳的调用方（预览 / 单测）生效。
      */
     homePagerScrolling: Boolean = false,
     /** 点星期栏某天：壳记下选中日并切到日视图。 */
@@ -530,14 +528,14 @@ fun TimetableHost(
         weatherAwaiting = weatherCardAwaiting,
         // 长按空白格加课：Dart 判据是「开关打开 + 这一格要有跨度」
         // （`timetable_empty_slot_layer.dart:46`），开关本身由 style 下传，页面只在
-        // 开关开着时才装长按手势。
+        // 开关打开时才装长按手势。
         //
-        // 三参跨度（[onOpenAddCourseSpan] 的 end）本轮**还不从页面回传**：
-        // `TimetableWeekPage` 的签名本周由成员十四改、网格手势由成员八改，宿主这里
-        // 先把两参行为保持住（end = start）；等页面暴露 span 回调后改成
-        // `{ d, s, e -> (onOpenAddCourseSpan ?: { d2, s2, _ -> onOpenAddCourse(d2, s2) })(d, s, e) }`，
-        // 一行接通、壳调用点不用动。
+        // 两步式长按的虚线框可拖长到多节：网格优先回传三参跨度，宿主转给
+        // [onOpenAddCourseSpan]；壳没接三参时退回两参 [onOpenAddCourse]（end 视作 start）。
         onLongPressEmptySlot = { dayOfWeek, section -> onOpenAddCourse(dayOfWeek, section) },
+        onLongPressEmptySlotSpan = { dayOfWeek, start, end ->
+            onOpenAddCourseSpan?.invoke(dayOfWeek, start, end) ?: onOpenAddCourse(dayOfWeek, start)
+        },
         onAgendaClick = onAgendaClicked,
         // 首页「周 ↔ 日」展开态（2026-11-02）：不再把日视图当成一页推出去。
         dayMode = homeViewMode == TimetableHomeViewMode.DAY,

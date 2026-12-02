@@ -795,6 +795,7 @@ fun ShellPageContent(
                 onBack = onBack,
                 onAddCourse = { date ->
                     wiring.pendingAddCourseSeed = Pair(date.dayOfWeek.value, 1)
+                    wiring.pendingAddCourseSpan = null
                     wiring.pendingEditCourse = null
                     // 从月视图加课要落在「所点那一天所在的周」，不能退回当前周。
                     wiring.pendingEditWeek = WeekCalculator.weekForDate(
@@ -1272,6 +1273,7 @@ fun ShellPageContent(
                 initialWeek = wiring.pendingEditWeek,
                 initialDayOfWeek = wiring.pendingAddCourseSeed?.first,
                 initialStartSection = wiring.pendingAddCourseSeed?.second,
+                initialEndSection = wiring.pendingAddCourseEndSection,
                 availableWeeks = (1..snapshot.settings.semesterWeekCount.coerceAtLeast(1)).toList(),
                 globalSectionCount = snapshot.settings.sections.size,
                 // 「沿用已有课程」候选（发布版 `provider.courseGroups` 的拍平视图）。

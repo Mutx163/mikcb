@@ -156,16 +156,12 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 好处是：格式是**同一套冻结格式**，将来正式包换成 Compose 时，
  * 把这一层原样搬过去就能直接读用户已有数据。
  *
- * ## 已知未接线（诚实清单）
+ * ## 接线现状（2026-12-02 核对；早先的「已知未接线」三条均已过期）
  *
- * 1. **课程详情入口**：Dart 点课程弹的是**操作弹层**（`course_action_sheet.dart`，6 个动作：
- *    编辑 / 调课 / 停课复课 / 删除 / 加作业 / 单节课提醒）。Kotlin 侧其中 4 个动作**全仓 0 命中**，
- *    且弹层要落在 `pages/course/`。补一个只剩「编辑 + 删除」的残弹层是负价值，
- *    所以本轮**不补**——这两个动作现在都能用（点课程进编辑页，编辑页里能删）。
- *    建议单列一批「课程操作弹层」。
- * 2. **档案管理 / 切档案**：只做到「能跳过去」，页内动作尚未接全。
- * 3. **显示偏好**（隐藏周末 / 时间列宽 / 节次行高 / 长按空档加课）来自宿主默认值，
- *    不是从用户存档读的——等设置族完整模型到位后改（见 `TimetableHostDisplayPrefs` KDoc）。
+ * 1. **课程操作弹层**：点课程先弹操作层（`actionTarget` → 编辑 / 调课 / 停课 / 删除 / 作业 / 提醒），
+ *    不再直接进编辑页。
+ * 2. **档案管理**：新建 / 切换 / 改名 / 删除都已落到 `controller`（`ShellPageIndex` 档案页）。
+ * 3. **显示偏好**：由 `TimetableHostLogic` 从设置存档推导，不再用宿主默认值。
  */
 class ShellWiring(context: Context) {
 
@@ -580,6 +576,22 @@ class ShellWiring(context: Context) {
      */
     var pendingAddCourseSeed: Pair<Int, Int>? = null
 
+    /**
+     * 长按空档拖出的**多节跨度** `(星期, 起节, 止节)`；null = 没拖（加课页默认两节）。
+     *
+     * 只在与 [pendingAddCourseSeed] 的星期 / 起节一致时才生效（见 [pendingAddCourseEndSection]）：
+     * 散落各处的「清 seed」不用逐个跟着清它，seed 一清它就自动作废。
+     */
+    var pendingAddCourseSpan: Triple<Int, Int, Int>? = null
+
+    /** 加课页要预填的止节：跨度与当前 seed 对得上才给，否则 null（页面按起节 +1）。 */
+    val pendingAddCourseEndSection: Int?
+        get() {
+            val seed = pendingAddCourseSeed ?: return null
+            val span = pendingAddCourseSpan ?: return null
+            return if (span.first == seed.first && span.second == seed.second) span.third else null
+        }
+
     /** 从课表点某门课进加课页时要带进去的编辑对象；null = 新建。 */
     var pendingEditCourse: Course? = null
 
@@ -701,6 +713,7 @@ class ShellWiring(context: Context) {
 
     fun clearAddCourseIntent() {
         pendingAddCourseSeed = null
+        pendingAddCourseSpan = null
         pendingEditCourse = null
         pendingEditGroup = null
         pendingEditWeek = null
@@ -718,6 +731,7 @@ class ShellWiring(context: Context) {
      */
     fun seedAddCourseFromMenu(browseWeek: Int) {
         pendingAddCourseSeed = LocalDate.now().dayOfWeek.value to 1
+        pendingAddCourseSpan = null
         pendingEditCourse = null
         pendingEditGroup = null
         pendingEditWeek = browseWeek
@@ -1148,11 +1162,21 @@ fun TimetableWithCourseActions(
         coupleOverlayRevision = wiring.coupleOverlayRevision,
         onOpenAddCourse = { dayOfWeek, section ->
             wiring.pendingAddCourseSeed = dayOfWeek to section
+            wiring.pendingAddCourseSpan = null
             wiring.pendingEditCourse = null
             wiring.pendingEditGroup = null
             // 长按空档要落在**当前浏览周**：原先前端漏了它，加课页 `initialWeek = null → 1`，
             // 在第 5 周点空档会被记到第 1 周（Dart `_openAddCourseFromEmptySlot(week: …)`，
             // `timetable_screen.dart:1334-1351`）。`week` 就是仓储当前周（本帧快照）。
+            wiring.pendingEditWeek = week
+            onNavigate("d1.addCourse")
+        },
+        // 长按空档拖长的虚线框：带上止节，加课页预填用户拖出的节数（不带就退回两节）。
+        onOpenAddCourseSpan = { dayOfWeek, start, end ->
+            wiring.pendingAddCourseSeed = dayOfWeek to start
+            wiring.pendingAddCourseSpan = Triple(dayOfWeek, start, end)
+            wiring.pendingEditCourse = null
+            wiring.pendingEditGroup = null
             wiring.pendingEditWeek = week
             onNavigate("d1.addCourse")
         },
