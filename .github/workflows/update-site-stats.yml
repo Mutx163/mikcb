@@ -27,6 +27,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+          # 同 update-docs-releases.yml：main 要求走 PR，内置 GITHUB_TOKEN 推不上去；
+          # 配了 DOCS_PUSH_TOKEN 就以其身份推送（管理员可直推），没配退回内置 token。
+          token: ${{ secrets.DOCS_PUSH_TOKEN != '' && secrets.DOCS_PUSH_TOKEN || github.token }}
 
       # 抓不到就保留旧文件（脚本内部吞掉异常、退出码 0），下一次定时再试。
       - name: Fetch stars and release count
