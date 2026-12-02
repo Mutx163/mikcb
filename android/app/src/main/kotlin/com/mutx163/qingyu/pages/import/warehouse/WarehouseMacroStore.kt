@@ -20,8 +20,9 @@ import java.time.LocalDateTime
  *    目录读坏整份从本体重建；
  * 3. **`recordSuccessfulImport` 绝不抛出**：调用点在「导入已成功」之后，任何存储
  *    异常不能把成功翻成失败；
- * 4. 写入后通知同步层（Dart `notifyUserDataChangedForSync`）——Kotlin 侧同步钩子
- *    尚未接线（P3 的 export/importAllMacros 一并接），本期先不引入。
+ * 4. 写入后通知同步层（Dart `notifyUserDataChangedForSync`）——Kotlin 侧不在本类发通知；
+ *    云同步改由 `WarehouseMacroCloudSync` 在快照收发时整库调 [exportAllMacros] /
+ *    [importAllMacros]（P3 / N5 已接）。
  *
  * 线程约定：方法本身无锁；宿主从 `Dispatchers.IO` 调用（与 [WarehouseImportPrefs] 同口径）。
  */

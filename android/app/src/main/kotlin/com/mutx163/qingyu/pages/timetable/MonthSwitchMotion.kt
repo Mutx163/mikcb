@@ -28,9 +28,10 @@ package com.mutx163.qingyu.pages.timetable
  * 渲染侧只剩「取哪个布尔」的薄适配（`TimetableWeekPage` 的
  * `LaunchedEffect(monthMode, monthContentComposed, homePagerScrolling)`）。
  *
- * ⚠️ 本文件**不改**「月 ↔ 日直达」那条决定，也不负责外层 Pager 的几何；壳侧要不要把
- * `pagerState.isScrollInProgress` 接进来由 `PagesShellActivity` / `ShellWiring` 的所有者决定。
- * 未接线时 `TimetableWeekPage(homePagerScrolling = false)` 是默认值 ⇒ 行为与今天完全一致。
+ * ⚠️ 本文件**不改**「月 ↔ 日直达」那条决定，也不负责外层 Pager 的几何。壳侧已把
+ * `pagerState.isScrollInProgress` 接进来（`PagesShellActivity` 的 `SideEffect` 写
+ * `ShellWiring.homePagerScrolling`，再逐层转给 `TimetableWeekPage`）；参数默认 `false`
+ * 只对没接壳的调用方（预览 / 单测）生效。
  */
 object MonthSwitchMotion {
 
@@ -50,7 +51,7 @@ object MonthSwitchMotion {
      * @param reducedMotion 系统「减少动画」是否生效（`homeViewExpandReducedMotion`）。
      * @param animate 调用方本次是否允许播动画（`TimetableWeekPage.daySwitchAnimate`）。
      * @param outerPagerScrolling 外层底栏 Pager 当前是否仍在滑行
-     *   （壳侧 `pagerState.isScrollInProgress`）；未接线时恒 `false`。
+     *   （壳侧 `pagerState.isScrollInProgress`）；没接壳的调用方恒 `false`。
      */
     fun shouldSnap(reducedMotion: Boolean, animate: Boolean, outerPagerScrolling: Boolean): Boolean =
         reducedMotion || !animate || outerPagerScrolling

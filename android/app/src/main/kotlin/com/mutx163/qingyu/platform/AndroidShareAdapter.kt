@@ -121,8 +121,9 @@ enum class IcsShareFailure {
  * 文件名、MIME、action、extras 键、authority、相对路径、chooser 标题全由它给，
  * 本类不自己拍任何字符串 —— 否则这些值将没有任何测试能钉住（本文件引 `android.*`，进不了单测）。
  *
- * **未接线的部分（诚实说明）**：
- * 1. 页面调用点（`IcsExportPage` 的 `onShareExported`）属别批写作用域，本批未接。
+ * **接线现状（2026-12-02 核对）**：
+ * 1. 页面调用点已接：`IcsExportHost` 把 `runShare` 交给 `IcsExportPage` 的 `onShareExported`，
+ *    壳路由 `ShellPageIndex` 的 `g3.icsExport` 挂 `IcsExportHost`（早先「本批未接」已过期）。
  * 2. 真机（L4）未验：系统分享面板是否真的弹出、取消是否真的收到 `RESULT_CANCELED`、
  *    文件能否落到目标应用，归用户。
  *
