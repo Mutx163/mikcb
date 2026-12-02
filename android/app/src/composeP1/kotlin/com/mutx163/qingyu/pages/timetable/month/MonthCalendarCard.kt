@@ -73,6 +73,10 @@ fun MonthCalendarCard(
     onSwipeLeft: () -> Unit = {},
     /** 在卡底拉杆带上向右划 = 看上个月。 */
     onSwipeRight: () -> Unit = {},
+    /** 日历是否算展开（拉杆读屏文案用）。 */
+    calendarExpanded: () -> Boolean = { true },
+    /** 拉杆的非手势收放入口（读屏双击 / 键盘）；null = 不提供。 */
+    onToggleCalendar: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
@@ -147,6 +151,8 @@ fun MonthCalendarCard(
                     onDragEnd = onDragEnd,
                     onSwipeLeft = onSwipeLeft,
                     onSwipeRight = onSwipeRight,
+                    calendarExpanded = calendarExpanded,
+                    onToggleCalendar = onToggleCalendar,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

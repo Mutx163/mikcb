@@ -1,12 +1,16 @@
 package com.mutx163.qingyu.app
 
+import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.calendar.HolidayData
@@ -15,6 +19,7 @@ import com.mutx163.qingyu.pages.timetable.month.MonthHolidaySettings
 import com.mutx163.qingyu.pages.timetable.month.initializeMonthHolidayData
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -87,26 +92,53 @@ fun rememberMonthHolidayState(provider: HolidayProvider): MonthHolidayState {
     // 与 `LiveSelfCheckHost` 同形：宿主自己用应用上下文开一份只读的设置存储。
     // `ShellWiring.timetableStore` 是 private，壳侧没有可传的实例。
     val store = remember(context) { TimetableStore(PrefsKeyValueStore(context)) }
-    return rememberMonthHolidayState(provider, store)
+
+    // 两个假期开关**跟着设置页变**（2026-12-03 补，与 `TimetableHost` 的 holidayRevision 同一写法）：
+    // 以前只在挂载时读一次，月视图常驻在底栏翻页器里时，改了「假期标记 / 今天放假」回来还是旧值。
+    var settingsRevision by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    DisposableEffect(context) {
+        val preferences = context.applicationContext
+            .getSharedPreferences(PrefsKeyValueStore.PREFS_NAME, Context.MODE_PRIVATE)
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, physicalKey ->
+            val logical = physicalKey?.let { FrozenValueCodec.logicalKey(it) }
+                ?: return@OnSharedPreferenceChangeListener
+            // 回调线程 = 写入线程（设置页在 IO 上写），Compose 状态回主线程改。
+            if (logical == TimetableStore.KEY_SETTINGS) scope.launch { settingsRevision++ }
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    return rememberMonthHolidayState(provider, store, settingsRevision)
 }
 
 /**
  * 可注入 [store] 的重载（测试 / 将来的正式包宿主用；壳只调上面那个）。
+ *
+ * @param settingsRevision 设置存档变了就换一个值：两个假期开关随之重读。
  */
 @Composable
 internal fun rememberMonthHolidayState(
     provider: HolidayProvider,
     store: TimetableStore,
+    settingsRevision: Int = 0,
 ): MonthHolidayState {
-    val state = remember(provider, store) { MonthHolidayState() }
+    // 初值同步取 provider 内存里那份（纯内存合并，不读盘）：以前从 null 起步，等 IO 初始化完
+    // 才填入，于是每次进月视图假期底色 / 「班」都晚一拍冒出来，同时三页网格在进场动画里
+    // 因版本戳变化整体重建一遍（2026-12-03 修）。
+    val state = remember(provider, store) {
+        MonthHolidayState().apply { applyData(runCatching { provider.mergedData() }.getOrNull()) }
+    }
 
-    LaunchedEffect(provider, store) {
+    LaunchedEffect(provider, store, settingsRevision) {
         val settings = withContext(Dispatchers.IO) {
             runCatching { MonthHolidaySettings.fromSettingsJson(store.loadSettingsJson()) }
                 .getOrDefault(MonthHolidaySettings())
         }
         state.applySettings(settings)
+    }
 
+    LaunchedEffect(provider, store) {
         val fallback = state.holidayData
         val data = withContext(Dispatchers.IO) {
             initializeMonthHolidayData(provider, fallback = fallback)
@@ -115,8 +147,12 @@ internal fun rememberMonthHolidayState(
     }
 
     // 订阅 provider：设置页改了自定义假期 / 点了「检查更新」后，月视图跟着换数据。
+    // provider 在 IO 线程初始化时也会回调这里：Compose 状态一律切回主线程再写。
+    val scope = rememberCoroutineScope()
     DisposableEffect(provider) {
-        val listener: () -> Unit = { state.applyData(provider.mergedData()) }
+        val listener: () -> Unit = {
+            scope.launch(Dispatchers.Main.immediate) { state.applyData(provider.mergedData()) }
+        }
         provider.addListener(listener)
         onDispose { provider.removeListener(listener) }
     }

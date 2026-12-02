@@ -13,6 +13,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ScrollAxisRange
+import androidx.compose.ui.semantics.scrollBy
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.verticalScrollAxisRange
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -103,7 +107,29 @@ fun MonthPanelDragArea(
     val scope = rememberCoroutineScope()
 
     Box(
-        modifier = modifier.pointerInput(state, density) {
+        modifier = modifier
+            // 读屏的滚动入口（2026-12-03 补）：列表的用户滚动是关掉的（见类注释），
+            // LazyColumn 自己不再暴露滚动动作，读屏的双指滑动 / 前后翻页因此对长议程无效。
+            // 这里把同一份列表的 `dispatchRawDelta` 直接挂成语义滚动；概览态没有列表，不挂动作效果。
+            .semantics {
+                verticalScrollAxisRange = ScrollAxisRange(
+                    value = { if (state.listState?.canScrollBackward == true) 1f else 0f },
+                    maxValue = {
+                        val list = state.listState
+                        when {
+                            list == null -> 0f
+                            list.canScrollForward -> 2f
+                            list.canScrollBackward -> 1f
+                            else -> 0f
+                        }
+                    },
+                )
+                scrollBy { _, y ->
+                    val list = state.listState ?: return@scrollBy false
+                    list.dispatchRawDelta(y) != 0f
+                }
+            }
+            .pointerInput(state, density) {
             // 速度按**位移增量**采样，不用 `VelocityTracker`：这块面板自身在跟着
             // 日历高度上下移动，用节点局部绝对坐标会把面板的位移算成手指速度
             // （2026-11-11 实测 25 次里 20 次反号，见 `DragVelocitySampler`）。
@@ -177,8 +203,9 @@ fun MonthPanelDragArea(
                 // 抬手（点击）或被判成横向滑动：不接管、不消费，交回下面的行。
                 if (crossing == null) return@awaitEachGesture
 
-                // 越过阈值那一下也是真实的手指位移，进速度样本；否则短手势里
-                // 第一段位移会被漏掉，速度样本不足两个就退化成「看行程」。
+                // 越过阈值那一下也是真实的手指位移，进速度样本；按下点先作时间锚
+                //（第一个样本只当锚点，不先放锚的话这段位移会被丢掉）。
+                sampler.add(down.uptimeMillis, 0f)
                 sampler.add(crossing.uptimeMillis, overSlopPx)
                 dispatchDelta(overSlopPx)
 
@@ -190,7 +217,11 @@ fun MonthPanelDragArea(
                     if (used) change.consume()
                 }
 
-                val velocityDp = with(density) { sampler.velocityPerSecond().toDp().value }
+                // 以抬手事件的时刻为准：停住一会儿再松手，速度归零（不沿用停之前那一甩）。
+                val upTime = currentEvent.changes.firstOrNull()?.uptimeMillis ?: Long.MAX_VALUE
+                val velocityDp = with(density) {
+                    sampler.velocityPerSecond(nowMillis = upTime).toDp().value
+                }
                 if (gridTouched) {
                     // 网格吃过位移 → 按速度吸附到两端。
                     state.onCollapseEnd(velocityDp)

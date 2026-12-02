@@ -201,7 +201,7 @@ fun MonthPanelOverview(
             if (counts.isEmpty) {
                 // 整月没有任何安排：只留一块空态，不摆三个 0 ——
                 // 「0 节课 / 0 场考试 / 0 个日程」读起来像加载失败。
-                MonthEmptyMonthBody()
+                MonthEmptyMonthBody(MonthPanelModel.emptyMonthReason(grid))
             } else {
                 OverviewStatsBody(counts)
             }
@@ -236,7 +236,7 @@ fun MonthPanelOverview(
                 UpcomingCard(
                     slice = MonthPanelModel.upcomingSlice(
                         upcoming = taken,
-                        contentHeightDp = MonthMetrics.UPCOMING_ROW_HEIGHT * taken.size,
+                        contentHeightDp = MonthMetrics.upcomingListHeight(taken.size),
                     ),
                     onDayTap = onDayTap,
                 )
@@ -245,7 +245,7 @@ fun MonthPanelOverview(
     }
 }
 
-/** 「本月有安排的日子」那张卡（标题右端带「还有 N 天」）。 */
+/** 「本月有安排的日子」那张卡（标题右端带「另 N 天未列出」）。 */
 @Composable
 private fun UpcomingCard(
     slice: MonthUpcomingSlice,
@@ -256,7 +256,7 @@ private fun UpcomingCard(
     MonthPanelCard(
         title = MonthViewStrings.monthOverviewDaysTitle.text,
         modifier = modifier,
-        // 「还有 N 天」放在标题右端：语义从「这是哪一节」变成「这一节还有多少没列」，
+        // 「另 N 天未列出」放在标题右端：语义从「这是哪一节」变成「这一节还有多少没列」，
         // 信息量增加、高度不增。
         trailing = if (slice.remaining > 0) MonthViewStrings.monthOverviewMoreDays.filled("count", slice.remaining.toString()) else null,
     ) {
@@ -517,8 +517,14 @@ private fun StatCell(
  * 时候下面就是纯空白」。空态至少要说清「这个月确实没事」并给一个去处。
  */
 @Composable
-private fun MonthEmptyMonthBody() {
+private fun MonthEmptyMonthBody(reason: MonthEmptyReason) {
     val ink = MonthPanelSurface.ink()
+    // 说明句按原因三选一：学期没设 / 不在学期内时，「先加一节课」是做不到的承诺。
+    val hint = when (reason) {
+        MonthEmptyReason.NO_SEMESTER -> MonthViewStrings.monthViewEmptyMonthNoSemesterHint.text
+        MonthEmptyReason.OUTSIDE_SEMESTER -> MonthViewStrings.monthViewEmptyMonthOutsideSemesterHint.text
+        MonthEmptyReason.NOTHING_SCHEDULED -> MonthText.emptyMonthHint.text
+    }
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -538,7 +544,7 @@ private fun MonthEmptyMonthBody() {
         )
         Spacer(Modifier.height(MonthOverviewMetrics.EMPTY_HINT_GAP.dp))
         Text(
-            text = MonthText.emptyMonthHint.text,
+            text = hint,
             style = MiuixTheme.textStyles.footnote1,
             color = MonthPanelSurface.muted(ink),
             textAlign = TextAlign.Center,

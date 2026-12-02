@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuWeightDelta
@@ -30,6 +30,7 @@ import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.pages.timetable.day.DayViewStrings
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
@@ -97,7 +98,11 @@ fun MonthViewToolbar(
             muted = muted,
             fraction = pageFraction,
             modifier = Modifier
-                .width(MonthViewToolbarMetrics.TITLE_WIDTH.dp)
+                // 标题槽随系统字号放宽：固定 112dp 在 1.3 倍字号下会把「2026年10月」两端裁掉。
+                .width(
+                    (MonthViewToolbarMetrics.TITLE_WIDTH *
+                        LocalDensity.current.fontScale.coerceAtLeast(1f)).dp,
+                )
                 .height(MonthMetrics.CALENDAR_NAV_HEIGHT.dp),
         )
         MonthNavArrow(
@@ -153,6 +158,7 @@ object MonthViewToolbarMetrics {
  * 卡内箭头：**无底**的可点图标（小米日历 / 系统日历在这一行都是裸箭头）。
  *
  * 卡本身已经是一块明确容器，再垫一圈圆底会在白卡顶部画出一排灰点。
+ * 用 miuix `IconButton`（组件优先规范；以前是 `Box + clip + clickable` 自拼）。
  */
 @Composable
 private fun MonthNavArrow(
@@ -161,12 +167,9 @@ private fun MonthNavArrow(
     tint: Color,
     onTap: () -> Unit,
 ) {
-    Box(
-        modifier = Modifier
-            .size(MonthViewToolbarMetrics.ARROW_SIZE.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onTap),
-        contentAlignment = Alignment.Center,
+    IconButton(
+        onClick = onTap,
+        modifier = Modifier.size(MonthViewToolbarMetrics.ARROW_SIZE.dp),
     ) {
         Icon(
             imageVector = if (forward) MiuixIcons.ChevronForward else MiuixIcons.ChevronBackward,

@@ -216,13 +216,64 @@ fun MonthViewPage(
     var settleGeneration by remember { mutableIntStateOf(0) }
     // 拖拽起点：松手判「翻面还是弹回」的基准（判据在 settleTarget）。
     var dragStart by remember { mutableStateOf(1f) }
+    val settleScope = rememberCoroutineScope()
+
+    // 作废在跑的吸附（连同它**迟到的 finally**）：cancel 不等待，令牌才是判据。
+    fun cancelSettle() {
+        settleGeneration++
+        settleJob?.cancel()
+        settleJob = null
+    }
+
+    // 吸附到 [target]（0 = 收起、1 = 展开）。拖拽松手与读屏的「展开 / 收起日历」共用这一条。
+    fun settleTo(target: Float) {
+        settleJob?.cancel()
+        val generation = ++settleGeneration
+        settleTargetValue = target
+        settleJob = settleScope.launch {
+            try {
+                // 吸附曲线：**时长跟着剩余距离走**（70~220ms），而不是固定 260ms。
+                // 固定时长在两头都不对：快甩时前几帧近乎不动（掉一拍），只差
+                // 2% 时又拖了一整拍（过阻尼）。距离越短动画越短，松手即到。
+                val distance = abs(target - expandValue)
+                val durationMs = (SNAP_MS_MIN + SNAP_MS_PER_UNIT * distance)
+                    .toInt()
+                    .coerceIn(SNAP_MS_MIN, SNAP_MS_MAX)
+                animate(
+                    initialValue = expandValue,
+                    targetValue = target,
+                    animationSpec = tween(
+                        durationMillis = durationMs,
+                        easing = FastOutSlowInEasing,
+                    ),
+                ) { value, _ -> expandValue = value }
+            } finally {
+                // 端点写死放在 finally：正常落定、被新触摸打断、协程被取消都走这里。
+                // ⚠️ **只在本世代才写**：cancel 不等待，旧 job 的 finally 可能迟到一帧，
+                // 那时新手势已经跑过 update 了 —— 让它写就会把进度写回旧 target（一帧回跳）
+                // 并把可能已是新目标的 settleTargetValue 清掉（2026-11-11 复核结论）。
+                if (settleGeneration == generation) {
+                    // 浮点残差与中途打断都不会让「收起」停在 1.0001 行或 1.5 行
+                    //（几何侧还有一道 `dockedProgress` 兜底）。
+                    expandValue = target
+                    settleTargetValue = null
+                }
+            }
+        }
+    }
+    // 日历当前算「展开」还是「收起」（读屏的展开 / 收起动作据此取反）：只在越过中点时变，
+    // 拖拽中不会每帧重组。
+    val calendarExpanded by remember { derivedStateOf { expandValue >= 0.5f } }
 
     // 数据：只在年月 / 版本戳变化时重取（拖拽期间每帧重算 42 格是纯浪费）。
     val gridSource by rememberUpdatedState(gridProvider)
     val agendaSource by rememberUpdatedState(agendaProvider)
-    // 翻月缓存只留三页（Dart `MonthViewDataCache` 同口径）：滑动途中相邻页会被
-    // 组合，不缓存就等于每帧重算 42 格。
-    val gridCache = remember(dataRevision) { LinkedHashMap<Int, MonthGrid>() }
+    // 翻月缓存（「最近最少使用」淘汰，`accessOrder = true`）：滑动途中相邻页会被组合，
+    // 不缓存就等于每帧重算 42 格。容量 5 = 前一页 + 当前 + 后一页 + 翻页途中再露出的一页
+    // + 余量；以前容量 3 且按插入顺序淘汰，会把仍在屏上的页挤掉、测量阶段现建整月。
+    val gridCache = remember(dataRevision) {
+        LinkedHashMap<Int, MonthGrid>(GRID_CACHE_PAGES * 2, 0.75f, true)
+    }
     val gridForPage: (Int) -> MonthGrid = remember(dataRevision) {
         { page ->
             gridCache[page] ?: run {
@@ -338,7 +389,7 @@ fun MonthViewPage(
                     pagerState.currentPageOffsetFraction.toDouble()
             },
             showWeekNumbers = showWeekNumbers,
-            showChrome = !embedded,
+            showWeekdayHeader = !embedded,
             innerBottomPadding = bottomInset,
             // 顶栏玻璃的内容采样源：只录带子以下的正文（日历卡 + 面板），不含带子。
             // 嵌入态不录（宿主周页有自己的 bandContentBackdrop，带子由宿主画）。
@@ -354,6 +405,9 @@ fun MonthViewPage(
             // 的 snapshotFlow）。以前先把 appliedPage 写成目标月，于是面板 / 选中态 /
             // 「本月」药丸当帧就换到目标月，卡片却还在旧页——观感是「内容先跳、卡片后到」。
             onBackToCurrentMonth = {
+                // 药丸写的是「今天」：滑回本月的同时选中今天，面板直接给出今天的议程
+                //（以前只滑回本月、不选中，名字和行为对不上）。
+                selectedDate = LocalDateTime.of(today.year, today.monthValue, today.dayOfMonth, 0, 0)
                 slideToPage(MonthPagerModel.pageOf(today.year, today.monthValue))
             },
             onDayTap = { date ->
@@ -369,10 +423,8 @@ fun MonthViewPage(
             onOpenAgendaRow = onOpenAgendaRow,
             onAddCourse = onAddCourse,
             onDragStart = {
-                // 先作废在跑的吸附（连同它**迟到的 finally**）：cancel 不等待，令牌才是判据。
-                settleGeneration++
-                settleJob?.cancel()
-                settleJob = null
+                // 先作废在跑的吸附（连同它**迟到的 finally**）。
+                cancelSettle()
                 // 被打断的吸附**不留半行**（2026-11-11 用户报「收起后卡在两行中间」）：
                 // 旧写法只 cancel，进度就冻在动画中途（例如 0.1 ⇒ 窗口 1.5 行、横切行边界）。
                 // 现在直接补到它原本要去的那一端，再以那一端作为本次拖拽的起点。
@@ -401,39 +453,14 @@ fun MonthViewPage(
                     currentValue = expandValue.toDouble(),
                     velocityDy = velocityDy.toDouble(),
                 )
-                settleJob?.cancel()
-                val generation = ++settleGeneration
-                settleTargetValue = target.toFloat()
-                settleJob = scope.launch {
-                    try {
-                        // 吸附曲线：**时长跟着剩余距离走**（70~220ms），而不是固定 260ms。
-                        // 固定时长在两头都不对：快甩时前几帧近乎不动（掉一拍），只差
-                        // 2% 时又拖了一整拍（过阻尼）。距离越短动画越短，松手即到。
-                        val distance = abs(target.toFloat() - expandValue)
-                        val durationMs = (SNAP_MS_MIN + SNAP_MS_PER_UNIT * distance)
-                            .toInt()
-                            .coerceIn(SNAP_MS_MIN, SNAP_MS_MAX)
-                        animate(
-                            initialValue = expandValue,
-                            targetValue = target.toFloat(),
-                            animationSpec = tween(
-                                durationMillis = durationMs,
-                                easing = FastOutSlowInEasing,
-                            ),
-                        ) { value, _ -> expandValue = value }
-                    } finally {
-                        // 端点写死放在 finally：正常落定、被新触摸打断、协程被取消都走这里。
-                        // ⚠️ **只在本世代才写**：cancel 不等待，旧 job 的 finally 可能迟到一帧，
-                        // 那时新手势已经跑过 update 了 —— 让它写就会把进度写回旧 target（一帧回跳）
-                        // 并把可能已是新目标的 settleTargetValue 清掉（2026-11-11 复核结论）。
-                        if (settleGeneration == generation) {
-                            // 浮点残差与中途打断都不会让「收起」停在 1.0001 行或 1.5 行
-                            //（几何侧还有一道 `dockedProgress` 兜底）。
-                            expandValue = target.toFloat()
-                            settleTargetValue = null
-                        }
-                    }
-                }
+                settleTo(target.toFloat())
+            },
+            calendarExpanded = { calendarExpanded },
+            onToggleCalendar = {
+                // 读屏 / 键盘的非手势入口：与一次拖拽同样先作废在跑的吸附，再吸到另一端。
+                cancelSettle()
+                settleTargetValue = null
+                settleTo(if (calendarExpanded) 0f else 1f)
             },
         )
     }
@@ -445,7 +472,8 @@ fun MonthViewPage(
         // 系统返回：月视图是 c1.week 的第三种**页内态**，返回应该先回周视图，而不是
         // 直接退出 App（宿主给 embedded 页传的 onBack 就是 selectRoot(ROOT_WEEK)）。
         // 这里不画顶栏返回键（宿主顶栏已经有一条），只接管系统返回。
-        BackHandler { onBack() }
+        // 选中了某天时，返回先回到「本月概览」，再按一次才回周视图（与选中日的点按取消同义）。
+        BackHandler { if (selectedDate != null) selectedDate = null else onBack() }
         renderBody(0.dp)
         return
     }
@@ -562,8 +590,8 @@ private val MONTH_SLIDE_SPEC = tween<Float>(
     easing = CubicBezierEasing(0.215f, 0.61f, 0.355f, 1f),
 )
 
-/** 翻月网格缓存页数（Dart `MonthViewDataCache` 只留三页）。 */
-private const val GRID_CACHE_PAGES = 3
+/** 翻月网格缓存页数（LRU；见 `gridCache` 处的说明）。 */
+private const val GRID_CACHE_PAGES = 5
 
 // 月份切换不需要额外节流：连续快速点箭头时 `PagerState.animateScrollToPage`
 // 会从当前位置接续（新的目标覆盖旧的动画），不会叠成一串排队动画。
@@ -586,8 +614,13 @@ private fun MonthViewBody(
     /** 小数页号（`currentPage + offsetFraction`）。**只能是 lambda**：组合期读它会让整页逐帧重组。 */
     pageValue: () -> Double,
     showWeekNumbers: Boolean,
-    /** 是否画卡内月份行/星期表头；嵌入 c1.week 时为 false（顶部带已经画了）。 */
-    showChrome: Boolean,
+    /**
+     * 是否画卡内的星期表头；嵌入 c1.week 时为 false（宿主顶部那条星期栏按网格列几何画了）。
+     *
+     * 卡顶的月份导航行（‹ 年月 › 今天）两种形态**都画**（2026-12-03）：嵌入态以前连它一起
+     * 关掉，首页月视图于是没有翻月按钮、看不到年份、翻远了也回不到今天。
+     */
+    showWeekdayHeader: Boolean,
     /** Scaffold 的底部内边距（系统栏内边距）：与坞避让取 max 去重，不双计。 */
     innerBottomPadding: Dp,
     /** 顶栏玻璃的内容录制修饰（layerBackdrop）；嵌入态 / 非液态档传 Plain Modifier。 */
@@ -603,6 +636,10 @@ private fun MonthViewBody(
     onDragStart: () -> Unit,
     onDragUpdate: (dy: Float, rowHeightDp: Double, rowCount: Int) -> Unit,
     onDragEnd: (velocityDy: Float) -> Unit,
+    /** 日历是否算展开（读屏动作的文案据此取「收起 / 展开」）。lambda：只在拉杆语义里读。 */
+    calendarExpanded: () -> Boolean,
+    /** 读屏 / 键盘的非手势收放入口。 */
+    onToggleCalendar: () -> Unit,
 ) {
     // 诊断探针：这一层重组意味着拖拽把整页带进了组合（设计上不该发生）。
     // 非诊断包里 `bump` 第一行就返回，保留这个 SideEffect 只为让口径唯一。
@@ -613,17 +650,13 @@ private fun MonthViewBody(
     ) {
         val availableWidthDp = maxWidth.value.toDouble()
         val availableHeightDp = maxHeight.value.toDouble()
-        // 嵌入态：顶部带已经画了“月份 + 星期”，卡里不再画；周次轨的 40dp 竖槽仍保留，
-        // 给顶部角格的月份和网格的周次共用同一条列，列才能对齐。
-        val reserveRail = !showChrome
+        // 嵌入态：星期由宿主顶部那条栏画，卡里不再画；周次轨的 40dp 竖槽仍保留，
+        // 宿主栏的角格与网格的周次共用同一条列，列才能对齐（几何见 `MonthMetrics.embeddedHeader*`）。
+        val reserveRail = !showWeekdayHeader
         val weekNumberColumnVisible = reserveRail ||
             (showWeekNumbers && grid.days.any { it.weekIndex != null })
-        val headerHeight = if (showChrome) MonthGridMetrics.HEADER_HEIGHT else 0.0
-        val cardChrome = if (showChrome) {
-            MonthCalendarChrome.CARD_CHROME
-        } else {
-            MonthCalendarChrome.HANDLE_AREA_HEIGHT
-        }
+        val headerHeight = if (showWeekdayHeader) MonthGridMetrics.HEADER_HEIGHT else 0.0
+        val cardChrome = MonthCalendarChrome.CARD_CHROME
         val keptRow = MonthPanelModel.rowToKeep(
             dates = grid.days.map { it.date },
             year = focusedYear,
@@ -647,7 +680,16 @@ private fun MonthViewBody(
         // `graphicsLayer` 的绘图层里现取；`derivedStateOf` 让同一帧内多次读取只算一遍。
         // 公式、参数、返回的数值与改前**逐位相同**（同一个 `layout(...)`、同一组入参），
         // 变的只有「什么时候读」，所以观感、动画时长、缓动一律未动。
-        fun layoutAt(progress: Double, rowCount: Int, weekNumberVisible: Boolean): MonthPanelLayout =
+        //
+        // `keptRow` 必须**显式传参**（2026-12-03 修）：以前闭包里直接读聚焦月的 keptRow，
+        // 收起态翻到邻月时邻月页用的是聚焦月的保留行（露出的不是 1 号那行），而且
+        // `derivedStateOf` 把首组合时的闭包存住，落定后也不纠正。
+        fun layoutAt(
+            progress: Double,
+            rowCount: Int,
+            weekNumberVisible: Boolean,
+            rowToKeep: Int,
+        ): MonthPanelLayout =
             MonthPanelModel.layout(
                 progress = progress,
                 availableHeightDp = availableHeightDp,
@@ -656,7 +698,7 @@ private fun MonthViewBody(
                 weekLabelWidthDp = MonthGridMetrics.WEEK_LABEL_WIDTH,
                 minRowHeightDp = MonthGridMetrics.MIN_ROW_HEIGHT,
                 maxRowHeightDp = MonthGridMetrics.MAX_ROW_HEIGHT,
-                keptRow = keptRow,
+                keptRow = rowToKeep,
                 weekNumberColumnVisible = weekNumberVisible,
                 // 卡内非表格开销（导航 + 分隔线 + 拉杆）：嵌入态没有导航/分隔线，只剩拉杆。
                 handleHeightDp = cardChrome,
@@ -690,8 +732,11 @@ private fun MonthViewBody(
         // 一整行”与“落定瞬间缩回一整行”。以前把 `cardRowsExact` 当 remember 的 key，
         // 而它在滑动中每帧都变 → derivedStateOf 每帧被丢弃重建，同时把整页也带进重组。
         // 现在页号在 derivedStateOf 内部读，组合期一个页号都不看。
+        // 键里带 `gridForPage`（随 dataRevision 换新）：数据变了以后旧闭包还攥着旧的网格缓存表，
+        // 同一页会在新旧两张表里各建一次网格。
         val cardLayout by remember(
             availableHeightDp, availableWidthDp, keptRow, weekNumberColumnVisible,
+            gridForPage, headerHeight, cardChrome,
         ) {
             derivedStateOf {
                 layoutCardAt(
@@ -710,7 +755,8 @@ private fun MonthViewBody(
             val rows = MonthPagerModel.cardRowCount(pageValue()) { page ->
                 gridForPage(page).rowsInMonth
             }
-            return layoutAt(1.0, rows, weekNumberColumnVisible).rowHeight to rows
+            // 行高与保留行无关（只看可用宽高与行数），传聚焦月那份即可。
+            return layoutAt(1.0, rows, weekNumberColumnVisible, keptRow).rowHeight to rows
         }
         val dragUpdate: (Float) -> Unit = { dy ->
             val (height, rows) = dragMetrics()
@@ -736,21 +782,17 @@ private fun MonthViewBody(
                         MonthScrollProbe.bump(MonthScrollProbe.C_CARD_MEASURE)
                         (cardLayout.gridHeight + cardChrome).dp
                     },
-                    navigator = if (showChrome) {
-                        {
-                            // 标题跟手指连续滑动（Dart `month_view_toolbar.dart:235-266`
-                            // 读 `PageController.page` 的 floor + frac）。读页号的作用域只在
-                            // 这个子组件里：滑动时只重组标题行，卡片与网格不跟着重组。
-                            MonthNavigatorForPage(
-                                pageValue = pageValue,
-                                isCurrentMonth = isCurrentMonth,
-                                onPreviousMonth = onPreviousMonth,
-                                onNextMonth = onNextMonth,
-                                onBackToCurrentMonth = onBackToCurrentMonth,
-                            )
-                        }
-                    } else {
-                        null
+                    navigator = {
+                        // 标题跟手指连续滑动（Dart `month_view_toolbar.dart:235-266`
+                        // 读 `PageController.page` 的 floor + frac）。读页号的作用域只在
+                        // 这个子组件里：滑动时只重组标题行，卡片与网格不跟着重组。
+                        MonthNavigatorForPage(
+                            pageValue = pageValue,
+                            isCurrentMonth = isCurrentMonth,
+                            onPreviousMonth = onPreviousMonth,
+                            onNextMonth = onNextMonth,
+                            onBackToCurrentMonth = onBackToCurrentMonth,
+                        )
                     },
                     onDragStart = onDragStart,
                     // 行程按**跨页口径**：拖拽行程用两页中较大的行数；卡高用连续行数，
@@ -760,6 +802,8 @@ private fun MonthViewBody(
                     // 卡底拉杆带不在 pager 里：横向手势在那里自己转成翻月。
                     onSwipeLeft = onNextMonth,
                     onSwipeRight = onPreviousMonth,
+                    calendarExpanded = calendarExpanded,
+                    onToggleCalendar = onToggleCalendar,
                 ) {
                     // 窗口裁剪在我们这层：MonthGrid 画全部 4~6 行，窗口只露 visible 行，
                     // 超出的部分被裁掉 —— 正是「下面几行被面板盖住」那一半。
@@ -796,8 +840,11 @@ private fun MonthViewBody(
                                         latestDragUpdate.value(dragAmount.toDp().value)
                                     },
                                     onDragEnd = {
+                                        // `detectVerticalDragGestures` 不给抬手事件：取当前 uptime
+                                        // （与 `PointerInputChange.uptimeMillis` 同一时钟），停住再松手速度归零。
+                                        val upTime = android.os.SystemClock.uptimeMillis()
                                         latestDragEnd.value(
-                                            sampler.velocityPerSecond().toDp().value,
+                                            sampler.velocityPerSecond(nowMillis = upTime).toDp().value,
                                         )
                                     },
                                     onDragCancel = { latestDragEnd.value(0f) },
@@ -843,6 +890,7 @@ private fun MonthViewBody(
                                         progress = expandProgress().toDouble(),
                                         rowCount = pageRows,
                                         weekNumberVisible = pageWeekNumberVisible,
+                                        rowToKeep = pageKeptRow,
                                     )
                                 }
                             }
@@ -850,7 +898,7 @@ private fun MonthViewBody(
                             val pageRowHeightDp = remember(
                                 availableHeightDp, availableWidthDp, pageRows, pageWeekNumberVisible,
                             ) {
-                                layoutAt(1.0, pageRows, pageWeekNumberVisible).rowHeight
+                                layoutAt(1.0, pageRows, pageWeekNumberVisible, pageKeptRow).rowHeight
                             }.dp
                             Box(
                                 modifier = Modifier
@@ -868,7 +916,7 @@ private fun MonthViewBody(
                                     selectedDate = pageSelected,
                                     onDayTap = onDayTap,
                                     rowHeight = pageRowHeightDp,
-                                    showHeader = showChrome,
+                                    showHeader = showWeekdayHeader,
                                     reserveRail = reserveRail,
                                     // 窗口行数（含小数）跟着展开进度走：收起只露 1 行，
                                     // 拖拽时连续变化；MonthGrid 内部据此裁剪、内容整体上移。

@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
+import com.mutx163.qingyu.pages.timetable.TimetableStrings
 import com.mutx163.qingyu.pages.timetable.day.parseHexColorOrFallback
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -88,6 +89,9 @@ internal object MonthAgendaMetrics {
 
     /** 「加课」图标与文字之间。 */
     const val ACTION_ICON_GAP = 4.0
+
+    /** 标题与「停 / 假」角标之间。 */
+    const val BADGE_GAP = 6.0
 }
 
 /**
@@ -255,13 +259,32 @@ private fun AgendaRow(
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = row.title,
-                    style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-                    color = ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // 假期优先于停课（与周视图 `CourseGridCard` 同一优先级、同一枚 ARB 文案）；
+                // 不上的课标题降到副行墨色，与周视图「压淡」同义。
+                val badge = when {
+                    row.isHoliday -> TimetableStrings.holidayBadgeLabel.text
+                    row.isSuspended -> TimetableStrings.suspendedBadgeLabel.text
+                    else -> null
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = row.title,
+                        style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                        color = if (badge != null) secondary else ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (badge != null) {
+                        Spacer(Modifier.width(MonthAgendaMetrics.BADGE_GAP.dp))
+                        Text(
+                            text = badge,
+                            style = MiuixTheme.textStyles.footnote2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                            color = secondary,
+                            maxLines = 1,
+                        )
+                    }
+                }
                 val subtitle = row.subtitle
                 if (!subtitle.isNullOrEmpty()) {
                     Spacer(Modifier.height(MonthAgendaMetrics.SUBTITLE_GAP.dp))

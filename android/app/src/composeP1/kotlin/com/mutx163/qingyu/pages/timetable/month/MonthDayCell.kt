@@ -20,7 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -99,7 +101,7 @@ fun MonthDayCell(
     val filled = isToday
     val ringed = isSelected && !isToday
     val dayInk: Color = when {
-        isToday -> onPrimary
+        isToday -> readableOn(primary, onPrimary, Color(QingyuTheme.primaryText(false)))
         isSelected -> primary
         entry.isHoliday -> scheme.error
         else -> ink
@@ -120,14 +122,18 @@ fun MonthDayCell(
         (if (entry.examCount > 0) 1 else 0) +
         (if (entry.scheduleCount > 0) 1 else 0)
     val overflow = totalMarks > marks.size
-    val moreInk = ink.copy(alpha = MonthInk.TERTIARY.toFloat())
+    val moreInk = ink.copy(alpha = MonthInk.SECONDARY.toFloat())
 
-    val label = semanticsLabel(entry)
+    val label = semanticsLabel(entry, isToday)
 
     Box(
         modifier = modifier
-            .clickable(onClick = onTap)
-            .semantics { contentDescription = label },
+            .clickable(role = Role.Button, onClick = onTap)
+            // 读屏要能听到「今天」与「已选中」：以前只有日期与数量，选中 / 取消都没有任何播报。
+            .semantics {
+                contentDescription = label
+                selected = isSelected
+            },
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -139,6 +145,12 @@ fun MonthDayCell(
                     .size(MonthDayCellDefaults.STATE_CIRCLE.dp)
                     .then(
                         when {
+                            // 今天又被选中：实心圆外再套一圈描边（内缩一圈露出卡面），
+                            // 否则点今天打开 / 关闭议程时格子本身毫无变化。
+                            filled && isSelected -> Modifier
+                                .border(MonthDayCellDefaults.SELECTED_BORDER.dp, primary, CircleShape)
+                                .padding(MonthDayCellDefaults.TODAY_SELECTED_GAP.dp)
+                                .background(primary, CircleShape)
                             filled -> Modifier.background(primary, CircleShape)
                             ringed -> Modifier.background(
                                 primary.copy(alpha = MonthDayCellDefaults.SELECTED_FILL),
@@ -323,6 +335,12 @@ object MonthDayCellDefaults {
     /** 选中态描边宽度。 */
     const val SELECTED_BORDER = 1.5
 
+    /** 「今天且选中」时实心圆与外圈描边之间露出的卡面宽度。 */
+    const val TODAY_SELECTED_GAP = 2.5
+
+    /** 「今天」圆内数字墨色的最低对比度：低于它才考虑换深色墨（大号粗体字的 WCAG 门槛）。 */
+    const val MIN_TODAY_CONTRAST = 3.0f
+
     /** 标记行最多画几个（考试 / 日程先占位，课程补剩余）。 */
     const val MARK_BUDGET = 3
 
@@ -390,9 +408,28 @@ private fun contrastOf(a: Color, b: Color): Float {
     return (hi + 0.05f) / (lo + 0.05f)
 }
 
-/** 语义标签：`10月5日，休，1场考试，2个日程，3节课`。 */
-private fun semanticsLabel(entry: MonthDayEntry): String {
-    val parts = mutableListOf(MonthText.dayLabel(entry.date.monthValue, entry.date.dayOfMonth))
+/**
+ * 「今天」实心圆里的数字墨色：默认 [preferred]（主题 onPrimary，白），只有它压在用户自选的
+ * 浅色主题色（黄 / 浅绿）上对比度不到 3:1、且 [fallback]（深色正文墨）明显更清楚时才换。
+ * 默认蓝色主题下结果与改前一致。
+ */
+private fun readableOn(background: Color, preferred: Color, fallback: Color): Color {
+    val preferredContrast = contrastOf(preferred, background)
+    if (preferredContrast >= MonthDayCellDefaults.MIN_TODAY_CONTRAST) return preferred
+    return if (contrastOf(fallback, background) > preferredContrast) fallback else preferred
+}
+
+/**
+ * 语义标签：`今天，10月5日，周一，休，1场考试，2个日程，3节课`。
+ *
+ * 邻月补位格屏上不画标记，读屏也只念日期与星期——看到的和听到的保持一致。
+ */
+private fun semanticsLabel(entry: MonthDayEntry, isToday: Boolean): String {
+    val parts = mutableListOf<String>()
+    if (isToday) parts.add(MonthText.backToCurrentMonthShort.text)
+    parts.add(MonthText.dayLabel(entry.date.monthValue, entry.date.dayOfMonth))
+    parts.add(MonthText.weekday(entry.date.dayOfWeek.value))
+    if (entry.isOutsideMonth) return parts.joinToString(SEMANTICS_SEPARATOR)
     when {
         entry.isAdjustedWorkday -> parts.add(MonthText.adjustedWorkdayBadge.text)
         entry.isHoliday -> parts.add(MonthText.holidayBadge.text)

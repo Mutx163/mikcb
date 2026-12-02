@@ -99,8 +99,8 @@ import com.mutx163.qingyu.pages.timetable.day.LocalEmbeddedDayInkBands
 import com.mutx163.qingyu.pages.timetable.day.LocalEmbeddedDayWallpaperBackdrop
 import com.mutx163.qingyu.pages.timetable.day.LocalEmbeddedDayTransitionSettled
 import com.mutx163.qingyu.pages.timetable.day.LocalEmbeddedDayUnderlapBand
+import com.mutx163.qingyu.pages.timetable.month.MonthGridMetrics
 import com.mutx163.qingyu.pages.timetable.month.MonthMetrics
-import com.mutx163.qingyu.pages.timetable.month.MonthWeekdayHeader
 import com.mutx163.qingyu.pages.shell.HomeInkPolarity
 import com.mutx163.qingyu.core.Exam
 import com.mutx163.qingyu.core.ScheduleItem
@@ -1016,7 +1016,8 @@ fun TimetableWeekPage(
                         currentWeek = currentWeek,
                         todayDate = todayDate,
                         semesterStartDate = semesterStart,
-                        visibleDays = visibleDays,
+                        // 月视图恒为 7 列：月网格不跟「隐藏周末」走，列头也不能只画 5 列。
+                        visibleDays = if (monthMode) MONTH_HEADER_DAYS else visibleDays,
                         // 跨周平移时把页号夹在学期内（末周不会画出第 N+1 周）。
                         totalWeeks = totalWeeks,
                         style = style,
@@ -1027,9 +1028,18 @@ fun TimetableWeekPage(
                         wallpaperLuminance = wallpaperBands?.weekday?.takeIf {
                             bandOverWallpaper
                         },
-                        timeColumnWidth = style.timeColumnWidthDp.dp,
-                        // 月视图：同一条星期栏、同一套列宽/左右位置；只把左端周次换成月份，
-                        // 并把日期/今天/考试点关掉。
+                        timeColumnWidth = if (monthMode) {
+                            MonthGridMetrics.WEEK_LABEL_WIDTH.dp
+                        } else {
+                            style.timeColumnWidthDp.dp
+                        },
+                        // 月视图：列几何跟**月网格**走，不跟周视图的时间列走——网格在一张内缩的
+                        // 日历卡里（屏边 → 卡外沿 → 卡内边距 = GRID_HORIZONTAL_PADDING，再 40dp 周次轨），
+                        // 星期栏照同一套内缩，七个列头才落在七列日期正上方（2026-12-03 修：以前两端
+                        // 各错约半列）。角格里的月份落在周次轨正上方。
+                        rowInsetStart = if (monthMode) MonthMetrics.GRID_HORIZONTAL_PADDING.dp else 0.dp,
+                        rowInsetEnd = if (monthMode) MonthMetrics.GRID_HORIZONTAL_PADDING.dp else 0.dp,
+                        // 月视图只把左端周次换成月份，并把日期/今天/考试点关掉。
                         monthMode = monthMode,
                         monthLabel = monthLabel,
                         // 日视图用强调色标出正在看的那一天（Dart 同一条栏、同一个高亮）；
@@ -2090,3 +2100,6 @@ private fun TimetableWeekPagePreviewDark() {
 private fun TimetableWeekPagePreviewLargeText() {
     PreviewTimetableWeekPage(textScale = 1.3f)
 }
+
+/** 月视图星期栏的列：恒为周一…周日（月网格不跟「隐藏周末」走）。 */
+private val MONTH_HEADER_DAYS: List<Int> = (1..7).toList()

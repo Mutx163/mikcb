@@ -273,6 +273,12 @@ fun TimetableWeekdayHeader(
     /** 月视图左端显示的月份（如“11月”）；非月视图忽略。 */
     monthLabel: String? = null,
     timeColumnWidth: Dp = 34.dp,
+    /**
+     * 整行左右额外内缩（周 / 日视图为 0）。月视图的网格在一张内缩的卡里，星期栏要按
+     * 卡的几何内缩才能与日期列对齐（数值由 `MonthMetrics.GRID_HORIZONTAL_PADDING` 给出）。
+     */
+    rowInsetStart: Dp = 0.dp,
+    rowInsetEnd: Dp = 0.dp,
     height: Dp = WeekdayHeaderMetrics.HEIGHT_DP.dp,
     onDayClick: (dayOfWeek: Int) -> Unit = {},
     onWeekTitleClick: () -> Unit = {},
@@ -413,6 +419,8 @@ fun TimetableWeekdayHeader(
                     hasExamOnDate = hasExamOnDate,
                     hasScheduleOnDate = hasScheduleOnDate,
                     timeColumnWidth = timeColumnWidth,
+                    rowInsetStart = rowInsetStart,
+                    rowInsetEnd = rowInsetEnd,
                     height = height,
                     monthMode = monthMode,
                     monthLabel = monthLabel,
@@ -434,6 +442,8 @@ fun TimetableWeekdayHeader(
                     hasExamOnDate = hasExamOnDate,
                     hasScheduleOnDate = hasScheduleOnDate,
                     timeColumnWidth = timeColumnWidth,
+                    rowInsetStart = rowInsetStart,
+                    rowInsetEnd = rowInsetEnd,
                     height = height,
                     monthMode = monthMode,
                     monthLabel = monthLabel,
@@ -468,6 +478,8 @@ fun TimetableWeekdayHeader(
                 hasExamOnDate = hasExamOnDate,
                 hasScheduleOnDate = hasScheduleOnDate,
                 timeColumnWidth = timeColumnWidth,
+                rowInsetStart = rowInsetStart,
+                rowInsetEnd = rowInsetEnd,
                 height = height,
                 monthMode = monthMode,
                 monthLabel = monthLabel,
@@ -512,6 +524,8 @@ private fun WeekdayRow(
     hasExamOnDate: (LocalDate) -> Boolean,
     hasScheduleOnDate: (LocalDate) -> Boolean,
     timeColumnWidth: Dp,
+    rowInsetStart: Dp,
+    rowInsetEnd: Dp,
     height: Dp,
     monthMode: Boolean,
     monthLabel: String?,
@@ -522,7 +536,8 @@ private fun WeekdayRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(height)
-            .graphicsLayer { translationX = translationFraction * size.width },
+            .graphicsLayer { translationX = translationFraction * size.width }
+            .padding(start = rowInsetStart, end = rowInsetEnd),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // ── 左端：周次格（点开周次选择器） ──
@@ -578,11 +593,17 @@ private fun WeekdayRow(
                 },
         ) {
             for (dayOfWeek in visibleDays) {
-                val date = WeekdayHeaderMetrics.dateForWeekDay(
-                    semesterStartDate = semesterStartDate,
-                    week = rowWeek,
-                    dayOfWeek = dayOfWeek,
-                )
+                // 月视图：这条栏只是 7 列列头，不属于任何一周——日期、今天下划线、考试点
+                // 都不画（以前照画「选中日所在周」的日期，浏览别的月时与网格互相矛盾）。
+                val date = if (monthMode) {
+                    null
+                } else {
+                    WeekdayHeaderMetrics.dateForWeekDay(
+                        semesterStartDate = semesterStartDate,
+                        week = rowWeek,
+                        dayOfWeek = dayOfWeek,
+                    )
+                }
                 val isToday = date != null && date == todayDate
                 val isSelected = selectedDayOfWeek == dayOfWeek
                 // Dart `:246`：选中日不画今天下划线，两者互斥。
@@ -599,6 +620,7 @@ private fun WeekdayRow(
                     examDotColor = examDotColor,
                     hasExam = date != null && hasExamOnDate(date),
                     hasSchedule = date != null && hasScheduleOnDate(date),
+                    reserveDateLine = monthMode,
                     enabled = !monthMode,
                     onClick = { onDayClick(dayOfWeek) },
                     modifier = Modifier

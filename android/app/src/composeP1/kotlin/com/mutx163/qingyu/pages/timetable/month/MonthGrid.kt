@@ -26,7 +26,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextAlign
@@ -35,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.theme.QingyuTheme
-import com.mutx163.qingyu.pages.shell.HomeBackgroundModel
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDateTime
@@ -100,11 +98,12 @@ fun MonthGrid(
     // 锚点无关。现在统一用 SECONDARY（亮色约 5.7:1），11sp 小字也达标。
     val headerInk = Color(QingyuTheme.primaryText(dark))
         .copy(alpha = MonthInk.SECONDARY.toFloat())
-    // 周次轨是索引，不是内容：比表头再降一档（11sp 约 3.2:1），
-    // 并在它右侧画一条 12% 的细线，把“周次”与 7 列日期分开。
-    val railInk = Color(QingyuTheme.primaryText(dark))
-        .copy(alpha = MonthInk.TERTIARY.toFloat())
-    val railRule = headerInk.copy(alpha = 0.18f)
+    // 周次轨是索引，不是内容，但仍是 11sp 文字：按 [MonthInk.TERTIARY] 自己的规定
+    // （11sp 及以下文字一律 SECONDARY，TERTIARY 只约 3.2:1）与表头同档，层级靠右侧那条
+    // 细线与更窄的列表达（2026-12-03 改）。
+    val railInk = headerInk
+    val railRule = Color(QingyuTheme.primaryText(dark))
+        .copy(alpha = MonthInk.HAIRLINE.toFloat())
 
     // 周次行标列：嵌入态强制保留（顶部角格的月份与周次共用同一条列）；
     // 普通页面仍按“有周次才占位”收列。
@@ -317,59 +316,6 @@ private fun WeekRailLabel(
                     scaleY = scale
                 },
         )
-    }
-}
-
-/**
- * 顶部玻璃带里的月视图星期栏：只画 7 列周一…周日，左侧 40dp 角格留空，
- * 与月网格的「40dp 周次槽 + 7 列」严格对齐。
- *
- * 月份标题已上提到顶栏（与「轻屿课表」同一位置），所以角格不再放月份；
- * 这里只负责列头。字色按壁纸明暗自适应，避免深色壁纸上黑字看不见。
- */
-@Composable
-fun MonthWeekdayHeader(
-    wallpaperLuminance: Double? = null,
-    configuredInkArgb: Int? = null,
-    modifier: Modifier = Modifier,
-) {
-    val dark = isSystemInDarkThemeSafe()
-    val ink = Color(
-        HomeBackgroundModel.inkOverWallpaperArgb(
-            configuredArgb = configuredInkArgb,
-            fallbackArgb = MiuixTheme.colorScheme.onSurface.toArgb(),
-            wallpaperLuminance = wallpaperLuminance,
-            builtInDefaultArgb = if (dark) 0xFFFFFFFF.toInt() else 0xFF000000.toInt(),
-        ),
-    )
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(MonthMetrics.CALENDAR_NAV_HEIGHT.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .width(MonthGridMetrics.WEEK_LABEL_WIDTH.dp)
-                .fillMaxHeight(),
-        )
-        for (dayOfWeek in 1..MonthGridModel.DAYS_PER_ROW) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = MonthText.weekday(dayOfWeek),
-                    style = MiuixTheme.textStyles.footnote2.shiftWeight(
-                        QingyuWeightDelta.SEMIBOLD,
-                    ),
-                    color = ink,
-                    maxLines = 1,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
     }
 }
 
