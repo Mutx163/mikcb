@@ -175,6 +175,27 @@ class AddCourseFormModelTest {
         )
     }
 
+    @Test
+    fun `起始节改到止节之后 止节跟着抬到起始节`() {
+        // Dart add_course_screen.dart:1072-1078：倒置区间不得留在表单里。
+        val entry = AddCourseScheduleEntryData(id = "e1", startSection = 1, endSection = 2)
+        val moved = AddCourseFormLogic.withStartSection(entry, 5)
+        assertEquals(5, moved.startSection)
+        assertEquals(5, moved.endSection)
+        // 止节本来就不早于起始节时原样保留。
+        val kept = AddCourseFormLogic.withStartSection(entry.copy(endSection = 6), 3)
+        assertEquals(3, kept.startSection)
+        assertEquals(6, kept.endSection)
+    }
+
+    @Test
+    fun `止节候选只给不早于起始节的节次`() {
+        // Dart add_course_screen.dart:1085-1088 `minValue: entry.startSection`。
+        assertEquals((4..12).toList(), AddCourseFormLogic.endSectionChoices((1..12).toList(), 4))
+        // 起始节越出全部候选时退回全量，下拉框不能一项都没有。
+        assertEquals((1..12).toList(), AddCourseFormLogic.endSectionChoices((1..12).toList(), 20))
+    }
+
     // ==========================================
     // 3. 条目 <-> Course 互转（_ScheduleEntryData.fromCourse / toCourse）
     // ==========================================

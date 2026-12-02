@@ -549,7 +549,9 @@ fun AddCoursePage(
                         globalSectionCount = globalSectionCount,
                         entrySchemeSectionCount = entrySchemeSectionCount,
                         onDayOfWeekChange = { day -> updateEntry(index) { it.copy(dayOfWeek = day) } },
-                        onStartSectionChange = { section -> updateEntry(index) { it.copy(startSection = section) } },
+                        onStartSectionChange = { section ->
+                            updateEntry(index) { AddCourseFormLogic.withStartSection(it, section) }
+                        },
                         onEndSectionChange = { section -> updateEntry(index) { it.copy(endSection = section) } },
                         onTeacherChange = { teacher -> updateEntry(index) { it.copy(teacher = teacher) } },
                         onLocationChange = { location -> updateEntry(index) { it.copy(location = location) } },
@@ -959,12 +961,13 @@ private fun AddCourseEntryFields(
                     sectionNumbers.getOrNull(position)?.let(onStartSectionChange)
                 },
             )
+            val endSectionNumbers = AddCourseFormLogic.endSectionChoices(sectionNumbers, entry.startSection)
             WindowDropdownPreference(
-                items = sectionNumbers.map { AddCourseStrings.sectionLabel.filled("section", it.toString()) },
-                selectedIndex = sectionNumbers.indexOf(entry.endSection).coerceAtLeast(0),
+                items = endSectionNumbers.map { AddCourseStrings.sectionLabel.filled("section", it.toString()) },
+                selectedIndex = endSectionNumbers.indexOf(entry.endSection).coerceAtLeast(0),
                 title = AddCourseStrings.endSectionLabel.text,
                 onSelectedIndexChange = { position ->
-                    sectionNumbers.getOrNull(position)?.let(onEndSectionChange)
+                    endSectionNumbers.getOrNull(position)?.let(onEndSectionChange)
                 },
             )
             // 「哪些周上」行：官方 ArrowPreference，摘要仍走保存校验同一口径。

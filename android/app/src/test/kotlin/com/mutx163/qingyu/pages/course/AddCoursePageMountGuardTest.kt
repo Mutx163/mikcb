@@ -92,6 +92,29 @@ class AddCoursePageMountGuardTest {
         assertFalse("不许把候选写成空表冒充接线", source.contains("teacherSuggestions = emptyList()"))
     }
 
+    /**
+     * 起止节联动（Dart add_course_screen.dart:1072-1088）：改起始节必须走
+     * [AddCourseFormLogic.withStartSection]（抬止节），止节下拉必须只给
+     * [AddCourseFormLogic.endSectionChoices]。2026-12-02 前两处都是裸 `copy` / 全量候选，
+     * 能存出「起 5 止 3」的倒置区间。
+     */
+    @Test
+    fun `起止节联动必须接上 不许存出倒置区间`() {
+        val source = pageSource()
+        assertTrue(
+            "改起始节要走 AddCourseFormLogic.withStartSection",
+            source.contains("AddCourseFormLogic.withStartSection(it, section)"),
+        )
+        assertTrue(
+            "止节候选要走 AddCourseFormLogic.endSectionChoices",
+            source.contains("AddCourseFormLogic.endSectionChoices(sectionNumbers, entry.startSection)"),
+        )
+        assertFalse(
+            "起始节不许再裸 copy（止节不会跟着抬）",
+            source.contains("it.copy(startSection = section)"),
+        )
+    }
+
     /** 壳页索引：`ShellPageIndex.kt`（课程域宿主接线，读源码判，不上编译单元）。 */
     private fun shellIndexSource(): String =
         readKotlinSourceNoStrings("android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt")

@@ -274,6 +274,20 @@ object AddCourseFormLogic {
         return merged.sorted()
     }
 
+    /**
+     * 改起始节（Dart :1072-1078）：止节落到起始节之前时一并抬到起始节，
+     * 否则「起 5 止 3」这种倒置区间会原样存盘，课表上画不出来或画错。
+     */
+    fun withStartSection(entry: AddCourseScheduleEntryData, startSection: Int): AddCourseScheduleEntryData =
+        entry.copy(startSection = startSection, endSection = maxOf(entry.endSection, startSection))
+
+    /**
+     * 止节候选（Dart :1085-1088 `minValue: entry.startSection`）：只给不早于起始节的节次。
+     * 候选为空（起始节越出全部候选）时退回全量，免得下拉框一项都没有。
+     */
+    fun endSectionChoices(sectionNumbers: List<Int>, startSection: Int): List<Int> =
+        sectionNumbers.filter { it >= startSection }.ifEmpty { sectionNumbers }
+
     // ------------------------------------------------------------------
     // 3. 表单初始状态（Dart initState :291-340）
     // ------------------------------------------------------------------
