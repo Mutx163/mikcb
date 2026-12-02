@@ -137,7 +137,7 @@ fun AboutUpdatePage(
     onOpenAdvancedOptions: () -> Unit = {},
     onOpenUrl: (String?) -> Unit = {},
     onInAppDownload: (url: String, expectedApkSha256: String?, fallbackUrl: String?) -> Unit = { _, _, _ -> },
-    onSystemDownload: (url: String) -> Unit = {},
+    onSystemDownload: (url: String, expectedApkSha256: String?) -> Unit = { _, _ -> },
     onSystemDownloadUnavailable: () -> Unit = {},
     onCancelDownload: () -> Unit = {},
 ) {
@@ -321,7 +321,7 @@ private fun AboutUpdateReadyView(
     onRefresh: () -> Unit,
     onOpenUrl: (String?) -> Unit,
     onInAppDownload: (url: String, expectedApkSha256: String?, fallbackUrl: String?) -> Unit,
-    onSystemDownload: (url: String) -> Unit,
+    onSystemDownload: (url: String, expectedApkSha256: String?) -> Unit,
     onSystemDownloadUnavailable: () -> Unit,
 ) {
     val release = result.latestRelease
@@ -419,7 +419,7 @@ private fun AboutUpdateStatusCardFull(
     onRefresh: () -> Unit,
     onOpenUrl: (String?) -> Unit,
     onInAppDownload: (url: String, expectedApkSha256: String?, fallbackUrl: String?) -> Unit,
-    onSystemDownload: (url: String) -> Unit,
+    onSystemDownload: (url: String, expectedApkSha256: String?) -> Unit,
     onSystemDownloadUnavailable: () -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
@@ -445,7 +445,7 @@ private fun AboutUpdateStatusCardFull(
             AboutUpdatePrimaryAction.DOWNLOAD_IN_APP -> {
                 if (settings.useSystemDownloader) {
                     val direct = getSystemDownloaderUrl(release, channel)
-                    if (direct.isNullOrEmpty()) onSystemDownloadUnavailable() else onSystemDownload(direct)
+                    if (direct.isNullOrEmpty()) onSystemDownloadUnavailable() else onSystemDownload(direct, release?.expectedApkSha256)
                 } else if (effectiveUrl != null) {
                     val fallback = if (channel == AppUpdateDownloadChannel.GITCODE) release?.downloadUrl else null
                     onInAppDownload(effectiveUrl, release?.expectedApkSha256, fallback)

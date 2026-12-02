@@ -343,15 +343,16 @@ fun AboutUpdateHostPage(
     }
 
     /**
-     * **系统下载器**：把官方直连地址交给 `DownloadManager`。
+     * **系统下载器**：把官方直连地址交给 `DownloadManager`，下完同样过摘要闸门再装包。
      *
-     * 与 Dart 的分工差异（诚实登记，见审计 P1-7）：这条路 `expectedApkSha256` 为 null，
-     * 摘要判定落到 `NOT_DECLARED` 直接放行——用户显式选了「交给系统下载管理器」，
-     * 文件也落在公共 Downloads 里由用户自己处置，不与应用内下载抢同一套闸门。
+     * 摘要来自发布元数据（镜像渠道拿到的清单已被 `withDigestTrustMark` 剥掉摘要，
+     * 那时为 null ⇒ `NOT_DECLARED` 放行，与应用内下载同口径）。早先这里恒传 null，
+     * 系统下载的包从不校验（审计 P1-7 的诚实登记，2026-12-02 补上）。
      *
      * @param url 官方直连地址（镜像外壳会被 `isTrustedSystemDownloadUrl` 拒绝）
+     * @param expectedApkSha256 发布元数据里的 sha256；null = 没声明（放行）
      */
-    fun startSystemDownload(url: String?) {
+    fun startSystemDownload(url: String?, expectedApkSha256: String?) {
         val trimmed = url?.trim().orEmpty()
         if (trimmed.isEmpty()) return
         if (!isTrustedSystemDownloadUrl(trimmed)) {
@@ -395,7 +396,7 @@ fun AboutUpdateHostPage(
                 )
                 if (progress.status == DownloadManager.STATUS_SUCCESSFUL) {
                     download = null
-                    finishSystemDownload(manager, id, null)
+                    finishSystemDownload(manager, id, expectedApkSha256)
                     break
                 }
                 if (progress.status == DownloadManager.STATUS_FAILED) {
@@ -488,7 +489,7 @@ fun AboutUpdateHostPage(
             onInAppDownload = { url, expectedApkSha256, _ /* fallbackUrl 换源重试未移植 */ ->
                 startInAppDownload(url, expectedApkSha256)
             },
-            onSystemDownload = { startSystemDownload(it) },
+            onSystemDownload = { url, expectedApkSha256 -> startSystemDownload(url, expectedApkSha256) },
             onSystemDownloadUnavailable = { toast(AboutUpdatePageStrings.systemDownloaderFailed) },
             onCancelDownload = { cancelDownload() },
         )
