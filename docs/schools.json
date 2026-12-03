@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-11-30T10:25:59+00:00",
+  "updatedAt": "2026-12-02T23:14:43+00:00",
   "source": "https://github.com/Mutx163/qingyu_warehouse",
   "sourceRef": "main",
   "counts": {
-    "total": 291,
-    "schools": 286,
+    "total": 292,
+    "schools": 287,
     "generic": 5
   },
   "schools": [
@@ -1847,6 +1847,13 @@
       "name": "云南财经大学",
       "initial": "Y",
       "resourceFolder": "YNUFE",
+      "category": "school"
+    },
+    {
+      "id": "YLNU",
+      "name": "伊犁师范大学",
+      "initial": "Y",
+      "resourceFolder": "YLNU",
       "category": "school"
     },
     {
