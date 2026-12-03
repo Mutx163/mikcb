@@ -165,13 +165,11 @@ class DiagnosticsWiringGuardTest {
      *
      * 与 `ShellPageDispatchCoverageTest.dispatchSource()` 同一套做法：L0 脚本与
      * Gradle 的工作目录不同，所以按「向上找标志文件」而不是写死相对路径。
-     * 路径候选里保留已删除的 `composeUi` 只是为了给出更清楚的报错线索——
-     * **都不在仍判失败**，守卫不许因为「路径变了」静默跳过。
+     * **找不到仍判失败**，守卫不许因为「路径变了」静默跳过。
      */
     private fun dispatchSource(): File {
         val candidates = listOf(
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt",
-            "android/app/src/composeUi/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt",
         )
         var dir: File? = File("").absoluteFile
         repeat(8) {

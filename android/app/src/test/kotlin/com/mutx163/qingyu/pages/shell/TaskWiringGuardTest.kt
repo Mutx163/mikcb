@@ -134,7 +134,6 @@ class TaskWiringGuardTest {
         val candidates = listOf(
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/$name",
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/$name",
-            "android/app/src/composeUi/kotlin/com/mutx163/qingyu/pages/$name",
         )
         var dir: File? = File("").absoluteFile
         repeat(8) {

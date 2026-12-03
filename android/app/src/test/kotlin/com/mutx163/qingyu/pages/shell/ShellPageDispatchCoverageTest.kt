@@ -146,11 +146,9 @@ class ShellPageDispatchCoverageTest {
      * 的工作目录不同，所以按「向上找标志文件」而不是写死相对路径。
      */
     private fun dispatchSource(): File {
-        // 2026-10-29：壳的源集从 `composeUi/kotlin` 并进 `main/kotlin`（迁移期收尾）。
-        // 这里按候选顺序找，找到就用；**都不在仍判失败**——守卫不许因为「路径变了」静默跳过。
+        // `ShellPageIndex.kt` 已合入 `main/kotlin`；**找不到直接判失败**——守卫不许因为「路径变了」静默跳过。
         val candidates = listOf(
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt",
-            "android/app/src/composeUi/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt",
         )
         var dir: File? = File("").absoluteFile
         repeat(8) {

@@ -221,14 +221,12 @@ class MoreFeaturesNavigationGuardTest {
     private fun shellWiringSource(): String = locateSource(
         listOf(
             "main/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt",
-            "composeUi/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt",
         ),
     )
 
     private fun shellCatalogSource(): String = locateSource(
         listOf(
             "main/kotlin/com/mutx163/qingyu/pages/shell/ShellPageCatalog.kt",
-            "composeUi/kotlin/com/mutx163/qingyu/pages/shell/ShellPageCatalog.kt",
         ),
     )
 

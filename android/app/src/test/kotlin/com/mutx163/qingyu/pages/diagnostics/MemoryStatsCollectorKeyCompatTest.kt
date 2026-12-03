@@ -6,7 +6,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
@@ -436,9 +435,7 @@ class MemoryStatsCollectorKeyCompatTest {
      */
     @Test
     fun collectorHasNoFlutterRuntimeKeys() {
-        val source = collectorSource()
-        assumeTrue("未定位到 MemoryStatsCollector.kt，跳过", source != null)
-        val text = collectorText(source!!)
+        val text = collectorText(collectorSource())
 
         // 否定式断言在空读上恒真：先钉一个必须存在的正向锚，否则「路径写错」= 全绿。
         assertTrue(
@@ -507,16 +504,17 @@ class MemoryStatsCollectorKeyCompatTest {
         "atMillis", "javaHeapUsageRatio", "liveServiceRunning",
     )
 
-    /** 从任意工作目录向上找仓库根（L0 在仓库根跑，Gradle 单测在 `android/app` 跑）。 */
-    private fun collectorSource(): File? {
-        val relative = "android/app/src/main/kotlin/com/mutx163/qingyu/MemoryStatsCollector.kt"
+    /** 从任意工作目录向上找仓库根（L0 在仓库根跑，Gradle 单测在 `android/app` 跑）；找不到直接失败，绝不跳过。 */
+    private fun collectorSource(
+        relative: String = "android/app/src/main/kotlin/com/mutx163/qingyu/MemoryStatsCollector.kt",
+    ): File {
         var dir: File? = File("").absoluteFile
         while (dir != null) {
             val candidate = File(dir, relative)
             if (candidate.isFile) return candidate
             dir = dir.parentFile
         }
-        return null
+        error("未定位到 $relative（cwd=${File("").absolutePath}）：守卫不可静默跳过")
     }
 
     /**
@@ -532,10 +530,7 @@ class MemoryStatsCollectorKeyCompatTest {
 
     @Test
     fun collectorKeyTableMatchesModelReads() {
-        val source = collectorSource()
-        // 找不到源码（例如测试在别的目录跑）就跳过，不让它变成假红。
-        assumeTrue("未定位到 MemoryStatsCollector.kt，跳过源码级 key 对拍", source != null)
-        val text = collectorText(source!!)
+        val text = collectorText(collectorSource())
 
         val missing = modelReadKeys.filterNot { key -> text.contains("\"$key\"") }
         assertEquals(
@@ -552,9 +547,7 @@ class MemoryStatsCollectorKeyCompatTest {
      */
     @Test
     fun keyTableScanDetectsUnknownKey() {
-        val source = collectorSource()
-        assumeTrue("未定位到 MemoryStatsCollector.kt，跳过源码级 key 对拍", source != null)
-        val text = collectorText(source!!)
+        val text = collectorText(collectorSource())
 
         assertNotEquals(-1, text.indexOf("\"totalPssKb\""))
         assertEquals(-1, text.indexOf("\"definitelyNotACollectorKey\""))

@@ -59,7 +59,7 @@ class SettingsRouteWiringGuardTest {
     /**
      * 页面源码：`main` 与 `composeP1` 两个源集下的 `pages/` 目录，**递归**收集 `.kt`。
      *
-     * 壳的源集正在合并（`composeUi` → `main`），页面本体也分散在两个源集里；
+     * 页面与路由辅助分布在这两个源集里；
      * 只扫单层或只扫一个源集就会留下「常量在，壳不认」的盲区。缺任一源集都判失败。
      */
     private fun pageSourceFiles(): List<File> {
@@ -82,15 +82,13 @@ class SettingsRouteWiringGuardTest {
     /**
      * 壳路由表的源码文本。
      *
-     * 2026-10-29 起壳的源集正在合并：`composeUi/kotlin/.../pages/` 的文件被搬进
-     * `main/kotlin/.../pages/`（同一份 `ShellWiring.kt` 两种布局下都可能存在）。
-     * 所以这里按候选顺序找，**找到就用、都不在仍判失败**——守卫不许因为「路径变了」静默跳过。
+     * `composeUi` 源集已并入 `main`；在 `main` / `composeP1` 候选路径中定位，
+     * **都不在即判失败**——守卫不许因为「路径变了」静默跳过。
      */
     private fun shellWiringSource(): String {
         val candidates = listOf(
             "main/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt",
             "composeP1/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt",
-            "composeUi/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt",
         )
         val file = candidates.map { File(androidSrc(), it) }.firstOrNull { it.isFile }
         assertTrue(

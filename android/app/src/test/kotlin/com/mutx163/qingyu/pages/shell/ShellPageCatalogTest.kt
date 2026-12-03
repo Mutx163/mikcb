@@ -11,7 +11,7 @@ import org.junit.Test
  *
  * ## 为什么这份目录需要测试
  *
- * 它是索引界面与分派层（`composeUi` 的 `ShellPageIndex.kt`）**共用的唯一真源**：
+ * 它是索引界面与分派层（`main` 的 `ShellPageIndex.kt`）**共用的唯一真源**：
  * 索引按它渲染行，分派按它的 id 选 Composable。这里一旦出现重复 id、
  * 空标题、或「标了可进入但没写原因就进不去」，用户看到的就是点了没反应——
  * 而这种问题在 Compose 里只能靠人一页页点，测不出来。
