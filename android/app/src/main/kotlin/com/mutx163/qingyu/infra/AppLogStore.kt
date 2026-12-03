@@ -45,6 +45,34 @@ object AppLogStore {
     /** 写串行化（替代 Dart `_writeQueue`）。 */
     private val writeLock = Any()
 
+    /**
+     * 写盘门控（`LogGate.shouldRecordLog`）：
+     * - 默认全放行，避免只初始化目录的纯 JVM 测试被挡掉；
+     * - Android 进程启动在 `UmengApplication.onCreate` 接入隐私同意检查，同意前任何业务与崩溃写入一律拒收。
+     */
+    @Volatile
+    private var privacyConsentGate: () -> Boolean = { true }
+
+    @Volatile
+    private var loggingEnabledGate: () -> Boolean = { true }
+
+    // ---------- 门控配置 ----------
+
+    /** 接入隐私同意与诊断开关门控（`UmengApplication` 启动时挂载，单测也可显式覆盖）。 */
+    fun configureGates(
+        privacyAccepted: () -> Boolean,
+        loggingEnabled: () -> Boolean = { true },
+    ) {
+        privacyConsentGate = privacyAccepted
+        loggingEnabledGate = loggingEnabled
+    }
+
+    /** 复位为全放行（每次 `initialize(filesDir, ...)` 自动调用，防止单测之间串味）。 */
+    fun resetGates() {
+        privacyConsentGate = { true }
+        loggingEnabledGate = { true }
+    }
+
     // ---------- 初始化 ----------
 
     /** 纯目录入口（JVM 单测用这个；Android 侧也可在 `Application` 里传 `filesDir`）。 */
@@ -57,6 +85,7 @@ object AppLogStore {
      * 为空时头部不写 `version=` 行。
      */
     fun initialize(filesDir: File, version: String?) {
+        resetGates()
         val dir = File(filesDir, APP_LOG_DIR_NAME)
         logFile = File(dir, APP_LOG_FILE_NAME)
         nativeLogFile = File(dir, NATIVE_DIAGNOSTICS_FILE_NAME)
@@ -90,16 +119,26 @@ object AppLogStore {
     // ---------- 写 ----------
 
     /**
-     * 追加一条日志（Dart `log()` 的落盘段 :214-247）：先截断再追加，写失败返回 false。
+     * 追加一条日志（Dart `log()` 的落盘段 :214-247）：先过 [shouldRecordLog] 门控，
+     * 再截断并追加，未过门或写失败返回 false。
      *
-     * 返回 true 只代表「这次写没抛」，调用方不需要也不应该因此做业务分支。
+     * 返回 true 只代表「过门且这次写没抛」，调用方不需要也不应该因此做业务分支。
      */
     fun append(
         level: String,
         category: String,
         message: String,
         extras: Map<String, Any?> = emptyMap(),
+        force: Boolean = true,
     ): Boolean {
+        if (!shouldRecordLog(
+                privacyAccepted = privacyConsentGate(),
+                loggingEnabled = loggingEnabledGate(),
+                force = force,
+            )
+        ) {
+            return false
+        }
         val file = logFile ?: return false
         return try {
             synchronized(writeLock) {
@@ -126,9 +165,12 @@ object AppLogStore {
      * 追加一段**已格式化**的条目（崩溃落盘用：格式化与脱敏在纯函数
      * `formatCrashEntry`，见 `infra/CrashLog.kt`）。
      *
-     * 与 [append] 共用同一把写锁与截断逻辑；未初始化或写失败返回 false，不抛。
+     * 与 [append] 共用同一把写锁、截断逻辑与隐私同意门控；未同意、未初始化或写失败返回 false，不抛。
      */
     fun appendRawPayload(payload: String): Boolean {
+        if (!privacyConsentGate()) {
+            return false
+        }
         val file = logFile ?: return false
         return try {
             synchronized(writeLock) {

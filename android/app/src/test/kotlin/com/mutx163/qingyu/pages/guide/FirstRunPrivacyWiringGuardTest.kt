@@ -215,6 +215,49 @@ class FirstRunPrivacyWiringGuardTest {
         )
     }
 
+    @Test
+    fun `普通日志落盘接入隐私同意门控且同意后刷新放行`() {
+        val logStore = readKotlinSourceNoStrings(APP_LOG_STORE)
+        val appendAt = logStore.indexOf("fun append(")
+        assertTrue("找不到 AppLogStore.append 定义", appendAt >= 0)
+        val appendBody = logStore.substring(appendAt, matchingBrace(logStore, logStore.indexOf('{', appendAt)))
+        assertTrue(
+            "AppLogStore.append 必须经 LogGate.shouldRecordLog 判隐私同意",
+            "shouldRecordLog(" in appendBody,
+        )
+
+        val rawAt = logStore.indexOf("fun appendRawPayload(")
+        assertTrue("找不到 AppLogStore.appendRawPayload 定义", rawAt >= 0)
+        val rawBody = logStore.substring(rawAt, matchingBrace(logStore, logStore.indexOf('{', rawAt)))
+        assertTrue(
+            "AppLogStore.appendRawPayload 必须判隐私同意门控",
+            "privacyConsentGate()" in rawBody,
+        )
+
+        val umeng = readKotlinSourceNoStrings(UMENG_APPLICATION)
+        val onCreateAt = umeng.indexOf("override fun onCreate()")
+        assertTrue("找不到 UmengApplication.onCreate", onCreateAt >= 0)
+        val onCreateBody = umeng.substring(onCreateAt, matchingBrace(umeng, umeng.indexOf('{', onCreateAt)))
+        assertTrue(
+            "UmengApplication.onCreate 必须接入 AppLogStore.configureGates 隐私门控",
+            "AppLogStore.configureGates(" in onCreateBody && "hasAcceptedPrivacyPolicy()" in onCreateBody,
+        )
+
+        val initAt = umeng.indexOf("fun initializeAnalyticsIfNeeded(")
+        assertTrue("找不到 initializeAnalyticsIfNeeded", initAt >= 0)
+        val initBody = umeng.substring(initAt, matchingBrace(umeng, umeng.indexOf('{', initAt)))
+        assertTrue(
+            "initializeAnalyticsIfNeeded 校验同意后必须同步刷新内存门控",
+            "privacyConsentAccepted.set(true)" in initBody,
+        )
+
+        val gate = readKotlinSourceNoStrings(FIRST_RUN_GATE)
+        assertTrue(
+            "FirstRunPrivacyGate 同意落盘完成后必须立刻刷新应用日志门控",
+            "UmengApplication.refreshPrivacyConsentGate(" in gate,
+        )
+    }
+
     // ------------------------------------------------------------------ 工具
 
     // P6-G1（2026-11-11）：私有剥离器 `codeOf` 已删除，改用 testutil 共享件
@@ -253,6 +296,10 @@ class FirstRunPrivacyWiringGuardTest {
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt"
         const val UMENG_APPLICATION =
             "android/app/src/main/kotlin/com/mutx163/qingyu/UmengApplication.kt"
+        const val APP_LOG_STORE =
+            "android/app/src/main/kotlin/com/mutx163/qingyu/infra/AppLogStore.kt"
+        const val FIRST_RUN_GATE =
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/guide/FirstRunPrivacyGate.kt"
         val SOURCE_ROOTS = listOf(
             "android/app/src/main/kotlin",
             "android/app/src/composeP1/kotlin",

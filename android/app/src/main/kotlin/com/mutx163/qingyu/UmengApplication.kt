@@ -10,6 +10,7 @@ import com.mutx163.qingyu.pages.guide.AnalyticsOptOutPreferences
 import com.mutx163.qingyu.pages.guide.PrivacyConsentPreferences
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.umeng.commonsdk.UMConfigure
+import java.util.concurrent.atomic.AtomicBoolean
 
 class UmengApplication : Application() {
     override fun onCreate() {
@@ -36,7 +37,14 @@ class UmengApplication : Application() {
         // 应用日志写入层（诊断族的日志查看器、设置快照行都靠它落盘）。
         // 与 Flutter 侧 `AppLogService` **同一个文件、同一个格式**：`filesDir/logs/app_runtime.log`，
         // 所以在迁移期两边写的东西能互相读到；未初始化时 append 返回 false，不会崩、不会打断业务。
+        val privacyAccepted = PrivacyConsentPreferences(
+            PrefsKeyValueStore(applicationContext),
+        ).hasAcceptedPrivacyPolicy()
+        privacyConsentAccepted.set(privacyAccepted)
         AppLogStore.initialize(this)
+        AppLogStore.configureGates(
+            privacyAccepted = { privacyConsentAccepted.get() },
+        )
         // 本地崩溃落盘**不在 Application 启动时安装**（2026-11-10 B1 复核修正）：
         // 旧版 Dart 在未同意隐私政策前连崩溃都不落盘（`app_log_service.dart:424-426`
         // 的 `_shouldRecord` 直接返回 false），用户口径是「对齐发布版」。现在只在同意后、
@@ -74,7 +82,23 @@ class UmengApplication : Application() {
         @Volatile
         private var crashLogInstalled = false
 
+        /** 进程内缓存的隐私同意状态，供 [AppLogStore] 高频写盘门控零 I/O 读取。 */
+        private val privacyConsentAccepted = AtomicBoolean(false)
+
         fun isAnalyticsInitialized(): Boolean = initialized
+
+        /**
+         * 同意隐私后立刻放行应用日志落盘（无需重启进程或等异步初始化）。
+         * 只允许按盘上真值单向翻成 true，不提供把同意态改成 false 的入口。
+         */
+        fun refreshPrivacyConsentGate(context: Context) {
+            val accepted = PrivacyConsentPreferences(
+                PrefsKeyValueStore(context.applicationContext),
+            ).hasAcceptedPrivacyPolicy()
+            if (accepted) {
+                privacyConsentAccepted.set(true)
+            }
+        }
 
         /**
          * 「已同意隐私才初始化」的**语义化生产入口**（B1，2026-11-10）。
@@ -105,6 +129,7 @@ class UmengApplication : Application() {
             if (!PrivacyConsentPreferences(prefs).hasAcceptedPrivacyPolicy()) {
                 return false
             }
+            privacyConsentAccepted.set(true)
             // 错误上报开关（独立键，与同意键解耦）：关掉时**不初始化友盟**，但本地崩溃
             // 落盘照留——用户仍能在「应用日志」里自己导出，界面上那句「本地日志仍会记录」
             // 因此是事实而不是承诺。

@@ -35,6 +35,7 @@ class AppLogStoreTest {
 
     @After
     fun tearDown() {
+        AppLogStore.resetGates()
         AppLogStore.clear()
         AppLogStore.clearNative()
         tempDir.deleteRecursively()
@@ -142,5 +143,41 @@ class AppLogStoreTest {
         nativeFile().writeText("time=1\nmessage=n\n")
         assertNotNull(AppLogStore.nativeFingerprint())
         assertTrue(AppLogStore.readNativeText().contains("message=n"))
+    }
+
+    @Test
+    fun `未同意隐私前任何日志与 force 均不落盘_同意后放行`() {
+        var privacyAccepted = false
+        var loggingEnabled = true
+        AppLogStore.configureGates(
+            privacyAccepted = { privacyAccepted },
+            loggingEnabled = { loggingEnabled },
+        )
+
+        assertFalse(AppLogStore.append("info", "net", "blocked_normal", force = false))
+        assertFalse(AppLogStore.append("error", "net", "blocked_force", force = true))
+        assertFalse(AppLogStore.appendRawPayload("time=1\nmessage=blocked_crash\n\n"))
+        assertFalse("未同意隐私时不许创建日志文件", logFile().exists())
+
+        privacyAccepted = true
+        loggingEnabled = false
+        assertFalse(
+            "隐私已同意但本地诊断开关关闭时，force=false 仍应被拦",
+            AppLogStore.append("info", "net", "blocked_by_switch", force = false),
+        )
+        assertTrue(
+            "force=true 在隐私同意后应放行",
+            AppLogStore.append("info", "net", "allowed_force", force = true),
+        )
+        loggingEnabled = true
+        assertTrue(AppLogStore.append("info", "net", "allowed_normal", force = false))
+
+        val content = logFile().readText()
+        assertFalse(content.contains("blocked_normal"))
+        assertFalse(content.contains("blocked_force"))
+        assertFalse(content.contains("blocked_crash"))
+        assertFalse(content.contains("blocked_by_switch"))
+        assertTrue(content.contains("allowed_force"))
+        assertTrue(content.contains("allowed_normal"))
     }
 }

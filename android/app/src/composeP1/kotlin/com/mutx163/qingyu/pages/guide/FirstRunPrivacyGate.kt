@@ -11,6 +11,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.widget.Toast
+import com.mutx163.qingyu.UmengApplication
 import com.mutx163.qingyu.pages.ShellWiring
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 
@@ -65,7 +66,10 @@ fun FirstRunPrivacyGate(
     val requireConsent = FirstRunPrivacyFlow.requiresConsent(accepted)
     val finish: (String?) -> Unit = { route ->
         when (FirstRunPrivacyFlow.complete(privacy, startup, consentChecked, accepted)) {
-            FirstRunPrivacyCompletion.Completed -> onCompleted(route)
+            FirstRunPrivacyCompletion.Completed -> {
+                UmengApplication.refreshPrivacyConsentGate(context)
+                onCompleted(route)
+            }
             // 写盘失败必须停在这页给一句人话，绝不让 commit 异常在用户点「完成」时崩。
             FirstRunPrivacyCompletion.SaveFailed ->
                 Toast.makeText(context, GuideStrings.saveFailed.text, Toast.LENGTH_SHORT).show()
