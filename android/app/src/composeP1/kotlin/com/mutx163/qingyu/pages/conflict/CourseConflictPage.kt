@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.conflict
 
 import androidx.compose.foundation.clickable
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,7 +24,7 @@ import com.mutx163.qingyu.components.QingyuSectionTitle
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -45,7 +44,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *   标准左箭头）、`QingyuPageList`（官方滚动三件套 + 右侧滚动条）、`QingyuCard`（按压反馈 +
  *   语义圆角）、`QingyuSectionTitle`（官方 SmallTitle，自带 28dp 左缘）；
  * - Text / Icon 用官方 `top.yukonga.miuix.kmp.basic.*`，不自绘；
- * - 行尾箭头用官方图标包 `miuix-icons-android:0.8.8` 的 `MiuixIcons.Symbol.ChevronForward.toImageVector()`
+ * - 行尾箭头用官方图标包 `miuix-icons-android:0.8.8` 的 `MiuixIcons.ChevronForward`
  *   （依赖由用户 2026-10-26 批准新增，仍只挂 composeP1）；
  * - 0.8.8 没有 preference 模块（那套在 0.9.4 且要 Kotlin 2.4），列表用 QingyuCard + Row，
  *   与已合入的开源许可页同口径。
@@ -167,7 +166,7 @@ private fun CourseConflictRowView(
         }
         androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(12.dp))
         Icon(
-            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+            imageVector = MiuixIcons.ChevronForward,
             contentDescription = null,
             tint = colors.onSurfaceVariantActions,
             modifier = Modifier.size(18.dp),

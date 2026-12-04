@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.transfer
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +44,7 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -99,7 +98,7 @@ fun LanEditPage(
                         if (rememberShellShouldShowBackButton()) {
                             IconButton(onClick = onBack) {
                                 Icon(
-                                    imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
+                                    imageVector = MiuixIcons.ChevronBackward,
                                     contentDescription = model.title,
                                     tint = Color(QingyuTheme.actionIcon(dark)),
                                 )

@@ -1,9 +1,6 @@
 package com.mutx163.qingyu.app
 
 import android.util.Log
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -92,10 +89,11 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Copy
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.extended.Copy
+import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.extended.Edit
+import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -1077,8 +1075,7 @@ private fun AutoRefreshDailyTimeSheet(
  */
 @Composable
 private fun AutoRefreshRunNowNotice(show: Boolean, onDismiss: () -> Unit) {
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         insideMargin = DpSize(16.dp, 16.dp),
         show = show,
         title = SettingsStrings.courseAutoRefreshTryNowTitle.text,
@@ -1137,8 +1134,7 @@ internal fun SettingsConfirmResetDialog(
     // 用 remember 保留的最后一份非空作用域继续渲染正文。
     var shown by remember { mutableStateOf(pendingScope) }
     if (pendingScope != null) shown = pendingScope
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         show = pendingScope != null,
         title = SettingsStringsExt4.settingsResetDefaultsConfirmTitle.text,
         onDismissRequest = onDismiss,
@@ -1225,8 +1221,7 @@ private fun SettingsColorPickerDialog(
         }
     }
 
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         show = initialHex != null,
         title = SettingsStrings.textColorSelectColor.text,
         onDismissRequest = onDismiss,
@@ -1869,8 +1864,7 @@ internal fun SettingsThemeDialogHost(
             var text by remember { mutableStateOf(initial) }
             val opened = state != null
             LaunchedEffect(opened) { if (opened) text = initial }
-            GlassDialog(
-                backdrop = LocalQingyuPageBackdrop.current,
+            OverlayDialog(
                 insideMargin = DpSize(16.dp, 16.dp),
                 show = state != null,
                 title = if (current.mode == ThemeDialogMode.RENAME) {
@@ -1921,8 +1915,7 @@ internal fun SettingsThemeDialogHost(
             }
         }
 
-        ThemeDialogMode.DELETE -> GlassDialog(
-            backdrop = LocalQingyuPageBackdrop.current,
+        ThemeDialogMode.DELETE -> OverlayDialog(
             insideMargin = DpSize(16.dp, 16.dp),
             show = state != null,
             // Dart 同弹层标题是「确认删除」（confirmDeleteTitle），按钮才是「删除」；
@@ -1958,8 +1951,7 @@ internal fun SettingsThemeDialogHost(
 
         // 草稿态下应用另一份主题：先确认「会不会丢掉当前未保存的修改」（2026-11-10）。
         // 干净态根本不会走到这里（宿主在 runSavedThemeAction 里直接落盘）。
-        ThemeDialogMode.APPLY_CONFIRM -> GlassDialog(
-            backdrop = LocalQingyuPageBackdrop.current,
+        ThemeDialogMode.APPLY_CONFIRM -> OverlayDialog(
             insideMargin = DpSize(16.dp, 16.dp),
             show = state != null,
             title = SettingsStrings.themeUnsavedChangesTitle.text,
@@ -2061,16 +2053,16 @@ internal fun SettingsThemeDialogHost(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                ThemeActionRow(SettingsStrings.themeApply.text, icon = MiuixIcons.Symbol.Ok.toImageVector()) {
+                ThemeActionRow(SettingsStrings.themeApply.text, icon = MiuixIcons.Ok) {
                     current.themeId?.let { onAction(ThemeRowAction.APPLY, it) }
                 }
-                ThemeActionRow(SettingsStrings.themeRename.text, icon = MiuixIcons.Symbol.Edit.toImageVector()) {
+                ThemeActionRow(SettingsStrings.themeRename.text, icon = MiuixIcons.Edit) {
                     current.themeId?.let { onAction(ThemeRowAction.RENAME, it) }
                 }
-                ThemeActionRow(SettingsStrings.themeDuplicate.text, icon = MiuixIcons.Symbol.Copy.toImageVector()) {
+                ThemeActionRow(SettingsStrings.themeDuplicate.text, icon = MiuixIcons.Copy) {
                     current.themeId?.let { onAction(ThemeRowAction.DUPLICATE, it) }
                 }
-                ThemeActionRow(SettingsStrings.themeDelete.text, icon = MiuixIcons.Symbol.Delete.toImageVector(), destructive = true) {
+                ThemeActionRow(SettingsStrings.themeDelete.text, icon = MiuixIcons.Delete, destructive = true) {
                     current.themeId?.let { onAction(ThemeRowAction.DELETE, it) }
                 }
                 // 不加末尾 Spacer(8)：套件已补「手势区 + 16dp」让位，
@@ -2188,8 +2180,7 @@ private fun SettingsNoticeDialog(notice: SettingsNotice?, onDismiss: () -> Unit)
     // 退场期间用保留的最后一份非空 notice 继续渲染。
     var shown by remember { mutableStateOf(notice) }
     if (notice != null) shown = notice
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         insideMargin = DpSize(16.dp, 16.dp),
         show = notice != null,
         title = shown?.title,

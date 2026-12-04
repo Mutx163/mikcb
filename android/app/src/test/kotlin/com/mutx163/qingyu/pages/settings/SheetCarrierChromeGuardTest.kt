@@ -19,6 +19,8 @@ import org.junit.Test
 class SheetCarrierChromeGuardTest {
 
     private companion object {
+        const val MIUIX_SHEET_LAYOUT =
+            "android/third_party/miuix-ui/src/main/kotlin/top/yukonga/miuix/kmp/layout/BottomSheetContentLayout.kt"
         const val MATERIAL_SHEET_BODY =
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/MaterialSheetBody.kt"
         const val WALLPAPER_SHEET_BODY =
@@ -26,8 +28,27 @@ class SheetCarrierChromeGuardTest {
     }
 
     /** 中性化档：判的是代码骨架，注释里的历史数字不算数。 */
+    private val miuixCode by lazy { readKotlinSourceNoStrings(MIUIX_SHEET_LAYOUT) }
     private val materialCode by lazy { readKotlinSourceNoStrings(MATERIAL_SHEET_BODY) }
     private val wallpaperCode by lazy { readKotlinSourceNoStrings(WALLPAPER_SHEET_BODY) }
+
+    /** ① 三空 ⇒ 整行不画：早退必须在 `TitleAndActionsRow` 函数体内。 */
+    @Test
+    fun `三空时标题行必须早退不画`() {
+        val body = SourceSlice.functionBody(miuixCode, "private fun TitleAndActionsRow(")
+        assertSourceContains(
+            body,
+            "if (title == null && startAction == null && endAction == null) return",
+            "TitleAndActionsRow（三空早退）",
+        )
+    }
+
+    /** ② 把手条高度仍是 24dp。 */
+    @Test
+    fun `把手条高度仍是 24dp`() {
+        val body = SourceSlice.functionBody(miuixCode, "private fun DragHandleArea(")
+        assertSourceContains(body, ".height(24.dp)", "DragHandleArea（把手 24dp）")
+    }
 
     /** ③ 两块设置面板的载体高度常量都从 42 收到 24。 */
     @Test

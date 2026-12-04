@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.about
 
 import android.content.ContentValues
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -75,9 +74,9 @@ import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Favorites
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.icon.symbol.Show
+import top.yukonga.miuix.kmp.icon.extended.Favorites
+import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.extended.Show
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -168,7 +167,7 @@ fun SupportCreatorPage(
             QingyuGlassIconButton(
                 onClick = onReload,
                 contentDescription = SupportCreatorStrings.reloadAction,
-                icon = MiuixIcons.Symbol.Refresh.toImageVector(),
+                icon = MiuixIcons.Refresh,
                 tint = Color(QingyuTheme.actionIcon(dark)),
                 enabled = !isLoading,
                 content = if (isLoading) {
@@ -301,7 +300,7 @@ private fun SupportHeroCard() {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = MiuixIcons.Symbol.Favorites.toImageVector(),
+                    imageVector = MiuixIcons.Favorites,
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(10.dp),
@@ -470,7 +469,7 @@ private fun PaymentCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = MiuixIcons.Symbol.Show.toImageVector(),
+                imageVector = MiuixIcons.Show,
                 contentDescription = null,
                 tint = Color(QingyuTheme.secondaryText(dark)),
                 modifier = Modifier.size(14.dp),

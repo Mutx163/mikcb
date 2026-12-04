@@ -1,9 +1,6 @@
 package com.mutx163.qingyu.pages.schedule
 
 import androidx.compose.foundation.clickable
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,11 +45,12 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.Months
+import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.extended.Months
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 /**
@@ -110,7 +108,7 @@ fun ScheduleDateRulePage(
                     editorSession++
                 },
                 contentDescription = ScheduleStrings.scheduleDateRuleAdd.text,
-                icon = MiuixIcons.Symbol.Add.toImageVector(),
+                icon = MiuixIcons.Add,
                 tint = Color(QingyuTheme.actionIcon(dark)),
             )
         },
@@ -165,7 +163,7 @@ fun ScheduleDateRulePage(
                 // 判空与「去新建」的既有守卫逻辑原样搬进 action 槽，行为不变。
                 item(key = "empty") {
                     QingyuEmptyState(
-                        icon = MiuixIcons.Symbol.Months.toImageVector(),
+                        icon = MiuixIcons.Months,
                         title = ScheduleStrings.scheduleDateRuleEmpty.text,
                         action = {
                             ScheduleActionButton(
@@ -334,8 +332,7 @@ var dialogError by remember(session) { mutableStateOf<String?>(null) }
 // 不用 `Column + verticalScroll`（R2 守卫判红、且非惰性），走官方 LazyColumn + 滚动两件套。
 val maxFormHeight = rememberSheetMaxHeight(0.55f)
 
-GlassDialog(
-    backdrop = LocalQingyuPageBackdrop.current,
+OverlayDialog(
     show = currentDraft != null,
     title = if (isNew) {
         ScheduleStrings.scheduleDateRuleAdd.text
@@ -493,8 +490,7 @@ private fun RuleDeleteConfirmDialog(
     onDismiss: () -> Unit,
     onConfirm: (ScheduleDateRuleData) -> Unit,
 ) {
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         show = candidate != null,
         title = ScheduleStrings.scheduleDateRuleDeleteTitle.text,
         summary = candidate?.let {

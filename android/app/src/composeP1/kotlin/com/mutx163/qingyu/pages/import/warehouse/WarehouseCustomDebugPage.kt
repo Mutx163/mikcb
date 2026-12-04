@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import androidx.compose.foundation.layout.Arrangement
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,7 +36,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.extended.Add
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -116,7 +115,7 @@ fun WarehouseCustomDebugPage(
         onBack = onBack,
         actions = {
             IconButton(onClick = { openEditor(null) }) {
-                Icon(imageVector = MiuixIcons.Symbol.Add.toImageVector(), contentDescription = WarehouseStrings.addDebugRecordTooltip.text)
+                Icon(imageVector = MiuixIcons.Add, contentDescription = WarehouseStrings.addDebugRecordTooltip.text)
             }
         },
     ) {
@@ -212,7 +211,7 @@ fun WarehouseCustomDebugPage(
                     // C20：统一空态组件（发布版 `HyperosEmptyState` 几何：图标 48dp、标题 17sp、
                     // 说明 14sp、外边距 32/48，不再自拼 Box + 两行不同字阶的 Text）。
                     QingyuEmptyState(
-                        icon = MiuixIcons.Symbol.Add.toImageVector(),
+                        icon = MiuixIcons.Add,
                         title = WarehouseStrings.noSavedDebugRecords.text,
                         description = WarehouseStrings.noSavedDebugRecordsHint.text,
                         action = {

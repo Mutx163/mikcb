@@ -1,9 +1,6 @@
 package com.mutx163.qingyu.pages.transfer
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,7 +48,8 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Report
+import top.yukonga.miuix.kmp.icon.extended.Report
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -73,7 +71,7 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
  * 2. 日历组（**无 section label**，源码注释说标签已删）+ 单行导航
  * 3. section「完整导入」+ 卡（1 个通栏按钮，与上面同一套整宽按钮视觉）
  * 4. section「二维码面对面传输」+ 卡（说明句 → 独立警告横幅卡 → 3 个整宽按钮；
- *    红字警告不再挤在正文里，走全站既成的错误横幅形态：`MiuixIcons.Symbol.Report.toImageVector()` 图标 +
+ *    红字警告不再挤在正文里，走全站既成的错误横幅形态：`MiuixIcons.Report` 图标 +
  *    footnote1/error 文字，措辞一字未改）
  * 5. section「当前可迁移内容」+ 卡（7 行概览，行距 10、末行 0，**行间加分割线**，
  *    与日历导航行那种堆叠行视觉统一）
@@ -311,7 +309,7 @@ fun DataTransferPage(
  * 明文警告横幅（独立形态，不再挤在二维码说明正文里）。
  *
  * 全站既成错误横幅的排布（同 `MemoryStatsPage.MemoryHintBanner(isError)`）：
- * 整幅卡片 + 18dp 警示图标（`MiuixIcons.Symbol.Report.toImageVector()`，error 色）+ 10dp 间距 + footnote1/error
+ * 整幅卡片 + 18dp 警示图标（`MiuixIcons.Report`，error 色）+ 10dp 间距 + footnote1/error
  * 文字；只换 Alert 的卡片底色那层——这里用同色卡片承载，字色与措辞与发布版逐字相同。
  */
 @Composable
@@ -326,7 +324,7 @@ private fun QrPlaintextWarningBanner(dark: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = MiuixIcons.Symbol.Report.toImageVector(),
+                imageVector = MiuixIcons.Report,
                 contentDescription = null,
                 tint = Color(QingyuTheme.error(dark)),
                 modifier = Modifier.size(18.dp),
@@ -355,8 +353,7 @@ private fun QrScopeDialog(
     onDismiss: () -> Unit,
     onScopeChosen: (TransferScope?) -> Unit,
 ) {
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         show = show,
         // 本仓/Dart 的对话框横向口径是 16dp（官方默认 24 偏大，审核报告 P2 旧 :303）。
         insideMargin = DpSize(16.dp, 16.dp),
@@ -544,8 +541,7 @@ fun TransferPreviewDialog(
     val current = shown
     // 4 行头信息 + merge/overwrite 两段差异摘要可能很长：正文限高 + 可滚，动作按钮留在滚动区外。
     val maxBodyHeight = rememberSheetMaxHeight(0.45f)
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         show = content != null,
         // 与 QrScopeDialog 同一口径：对话框内缩收到 16dp（官方默认 24 偏大）。
         insideMargin = DpSize(16.dp, 16.dp),

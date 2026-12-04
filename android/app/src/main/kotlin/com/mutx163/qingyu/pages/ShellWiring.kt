@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages
 
 import android.app.Activity
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -130,9 +129,9 @@ import java.time.LocalDateTime
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Months
-import top.yukonga.miuix.kmp.icon.symbol.Notes
-import top.yukonga.miuix.kmp.icon.symbol.Weeks
+import top.yukonga.miuix.kmp.icon.extended.Months
+import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.extended.Weeks
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -1763,19 +1762,19 @@ private fun AddCourseActionSheet(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             AddSheetTile(
-                icon = MiuixIcons.Symbol.Weeks.toImageVector(),
+                icon = MiuixIcons.Weeks,
                 label = TimetableStrings.addCourseTitle.text,
                 modifier = Modifier.weight(1f),
                 onClick = onAddCourse,
             )
             AddSheetTile(
-                icon = MiuixIcons.Symbol.Months.toImageVector(),
+                icon = MiuixIcons.Months,
                 label = TimetableStrings.addScheduleAction.text,
                 modifier = Modifier.weight(1f),
                 onClick = onAddSchedule,
             )
             AddSheetTile(
-                icon = MiuixIcons.Symbol.Notes.toImageVector(),
+                icon = MiuixIcons.Notes,
                 label = TimetableStrings.addExam.text,
                 modifier = Modifier.weight(1f),
                 onClick = onAddExam,

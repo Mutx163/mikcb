@@ -1,9 +1,6 @@
 package com.mutx163.qingyu.pages.diagnostics
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -67,20 +64,21 @@ import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Copy
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
-import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
-import top.yukonga.miuix.kmp.icon.symbol.File
-import top.yukonga.miuix.kmp.icon.symbol.Filter
-import top.yukonga.miuix.kmp.icon.symbol.Help
-import top.yukonga.miuix.kmp.icon.symbol.Info
-import top.yukonga.miuix.kmp.icon.symbol.ListView
-import top.yukonga.miuix.kmp.icon.symbol.Notes
-import top.yukonga.miuix.kmp.icon.symbol.Report
-import top.yukonga.miuix.kmp.icon.symbol.Share
-import top.yukonga.miuix.kmp.icon.symbol.Tune
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
+import top.yukonga.miuix.kmp.icon.extended.Copy
+import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.extended.ExpandLess
+import top.yukonga.miuix.kmp.icon.extended.ExpandMore
+import top.yukonga.miuix.kmp.icon.extended.File
+import top.yukonga.miuix.kmp.icon.extended.Filter
+import top.yukonga.miuix.kmp.icon.extended.Help
+import top.yukonga.miuix.kmp.icon.extended.Info
+import top.yukonga.miuix.kmp.icon.extended.ListView
+import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.extended.Report
+import top.yukonga.miuix.kmp.icon.extended.Share
+import top.yukonga.miuix.kmp.icon.extended.Tune
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -150,20 +148,20 @@ fun LiveDiagnosticsLogPage(
                 QingyuGlassIconButton(
                     onClick = { showOptions = true },
                     contentDescription = DiagnosticsStrings.diagnosticsDisplayOptionsTitle.text,
-                    icon = MiuixIcons.Symbol.Tune.toImageVector(),
+                    icon = MiuixIcons.Tune,
                     tint = Color(QingyuTheme.actionIcon(dark)),
                 )
                 QingyuGlassIconButton(
                     onClick = onCopy,
                     contentDescription = DiagnosticsStrings.appLogsCopyAction.text,
-                    icon = MiuixIcons.Symbol.Copy.toImageVector(),
+                    icon = MiuixIcons.Copy,
                     tint = Color(QingyuTheme.actionIcon(dark)),
                     enabled = viewState.canCopy,
                 )
                 QingyuGlassIconButton(
                     onClick = onExport,
                     contentDescription = DiagnosticsStrings.appLogsExportAction.text,
-                    icon = MiuixIcons.Symbol.Share.toImageVector(),
+                    icon = MiuixIcons.Share,
                     tint = Color(QingyuTheme.actionIcon(dark)),
                     enabled = viewState.canExport,
                 ) {
@@ -175,7 +173,7 @@ fun LiveDiagnosticsLogPage(
                         QingyuLoadingInline(slot = QingyuLoadingSlot.IconSlot)
                     } else {
                         Icon(
-                            imageVector = MiuixIcons.Symbol.Share.toImageVector(),
+                            imageVector = MiuixIcons.Share,
                             contentDescription = null,
                             tint = Color(QingyuTheme.actionIcon(dark)),
                         )
@@ -184,7 +182,7 @@ fun LiveDiagnosticsLogPage(
                 QingyuGlassIconButton(
                     onClick = { showClearConfirm = true },
                     contentDescription = DiagnosticsStrings.appLogsClearAction.text,
-                    icon = MiuixIcons.Symbol.Delete.toImageVector(),
+                    icon = MiuixIcons.Delete,
                     tint = Color(QingyuTheme.actionIcon(dark)),
                     enabled = viewState.canClear,
                 ) {
@@ -194,7 +192,7 @@ fun LiveDiagnosticsLogPage(
                         QingyuLoadingInline(slot = QingyuLoadingSlot.IconSlot)
                     } else {
                         Icon(
-                            imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
+                            imageVector = MiuixIcons.Delete,
                             contentDescription = null,
                             tint = Color(QingyuTheme.actionIcon(dark)),
                         )
@@ -222,7 +220,7 @@ fun LiveDiagnosticsLogPage(
                 viewState.isLoading -> QingyuLoadingCenter()
 
                 viewState.isEmpty -> QingyuEmptyState(
-                    icon = MiuixIcons.Symbol.File.toImageVector(),
+                    icon = MiuixIcons.File,
                     title = DiagnosticsStrings.diagnosticsEmptyTitle.text,
                 )
 
@@ -249,7 +247,7 @@ fun LiveDiagnosticsLogPage(
 
                     if (viewState.showNoMatching) {
                         QingyuEmptyState(
-                            icon = MiuixIcons.Symbol.Filter.toImageVector(),
+                            icon = MiuixIcons.Filter,
                             title = DiagnosticsStrings.diagnosticsNoMatchingTitle.text,
                         )
                     } else {
@@ -324,8 +322,7 @@ fun LiveDiagnosticsLogPage(
         }
     }
 
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         show = showClearConfirm,
         title = DiagnosticsStrings.appLogsClearAction.text,
         onDismissRequest = { showClearConfirm = false },
@@ -554,7 +551,7 @@ private fun DiagnosticsDeviceInfoCard(
                 modifier = Modifier.weight(1f),
             )
             Icon(
-                imageVector = if (expanded) MiuixIcons.Symbol.ExpandLess.toImageVector() else MiuixIcons.Symbol.ExpandMore1.toImageVector(),
+                imageVector = if (expanded) MiuixIcons.ExpandLess else MiuixIcons.ExpandMore,
                 contentDescription = null,
                 tint = Color(QingyuTheme.actionIcon(dark)),
             )
@@ -617,7 +614,7 @@ private fun DiagnosticsLoadEarlierRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(
-                imageVector = if (expandingUp) MiuixIcons.Symbol.ExpandLess.toImageVector() else MiuixIcons.Symbol.ExpandMore1.toImageVector(),
+                imageVector = if (expandingUp) MiuixIcons.ExpandLess else MiuixIcons.ExpandMore,
                 contentDescription = null,
                 tint = Color(QingyuTheme.secondaryText(dark)),
                 modifier = Modifier.size(18.dp),
@@ -631,7 +628,7 @@ private fun DiagnosticsLoadEarlierRow(
                 modifier = Modifier.weight(1f),
             )
             Icon(
-                imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                imageVector = MiuixIcons.ChevronForward,
                 contentDescription = null,
                 tint = Color(QingyuTheme.actionIcon(dark)),
             )
@@ -725,7 +722,7 @@ private fun DiagnosticsEntryRow(
         },
         endActions = {
             Icon(
-                imageVector = if (entry.isExpanded) MiuixIcons.Symbol.ExpandLess.toImageVector() else MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                imageVector = if (entry.isExpanded) MiuixIcons.ExpandLess else MiuixIcons.ChevronForward,
                 contentDescription = null,
                 tint = Color(QingyuTheme.actionIcon(dark)),
                 modifier = Modifier.size(20.dp),
@@ -901,7 +898,7 @@ private fun DiagnosticsLoadErrorBody(
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(
-            imageVector = MiuixIcons.Symbol.Report.toImageVector(),
+            imageVector = MiuixIcons.Report,
             contentDescription = null,
             tint = Color(QingyuTheme.error(dark)),
             modifier = Modifier.size(40.dp),
@@ -957,12 +954,12 @@ private fun levelColor(level: DiagnosticsLogLevel, dark: Boolean): Color = when 
 
 /** 等级图标（Dart `_levelIcon` 1469-1478 行的 Miuix 近似物）。 */
 private fun levelIcon(level: DiagnosticsLogLevel) = when (level) {
-    DiagnosticsLogLevel.ALL -> MiuixIcons.Symbol.ListView.toImageVector()
-    DiagnosticsLogLevel.ERROR -> MiuixIcons.Symbol.Report.toImageVector()
-    DiagnosticsLogLevel.WARN -> MiuixIcons.Symbol.Help.toImageVector()
-    DiagnosticsLogLevel.INFO -> MiuixIcons.Symbol.Info.toImageVector()
-    DiagnosticsLogLevel.DEBUG -> MiuixIcons.Symbol.Notes.toImageVector()
-    DiagnosticsLogLevel.VERBOSE -> MiuixIcons.Symbol.File.toImageVector()
+    DiagnosticsLogLevel.ALL -> MiuixIcons.ListView
+    DiagnosticsLogLevel.ERROR -> MiuixIcons.Report
+    DiagnosticsLogLevel.WARN -> MiuixIcons.Help
+    DiagnosticsLogLevel.INFO -> MiuixIcons.Info
+    DiagnosticsLogLevel.DEBUG -> MiuixIcons.Notes
+    DiagnosticsLogLevel.VERBOSE -> MiuixIcons.File
 }
 
 // ── 预览 ──────────────────────────────────────────────────────────────────────

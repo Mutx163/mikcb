@@ -1,8 +1,6 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import android.os.Build
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
@@ -51,6 +49,7 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -2372,8 +2371,7 @@ fun WarehouseWebLoginHost(
         //   顶栏不再画那颗按钮，见 `WarehouseWebLoginPage` 的动作区）；
         // - 记住账号三项正好补上「清除」这个全仓都没有调用方的能力（2026-11-10 审核）。
         // 弹层用 miuix 官方 `OverlayDialog` + `TextButton`，与宏选择器/完成 sheet 同一套件。
-        GlassDialog(
-            backdrop = LocalQingyuPageBackdrop.current,
+        OverlayDialog(
             insideMargin = DpSize(16.dp, 16.dp),
             show = showMoreMenu,
             title = WarehouseStrings.moreActionsTooltip.text,
@@ -2571,8 +2569,7 @@ private fun WarehouseExecutionTimeoutDialog(
     onSwitchToManual: () -> Unit,
     onViewLog: () -> Unit,
 ) {
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         insideMargin = DpSize(16.dp, 16.dp),
         show = show,
         // 秒数与预算常量同源：改预算这里跟着变，不会出现「文案 30 秒、实际 60 秒」。

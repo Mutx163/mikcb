@@ -1,9 +1,6 @@
 package com.mutx163.qingyu.pages.exam
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -51,14 +48,15 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Link
-import top.yukonga.miuix.kmp.icon.symbol.Months
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Remove1
-import top.yukonga.miuix.kmp.icon.symbol.Timer
+import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
+import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.extended.Link
+import top.yukonga.miuix.kmp.icon.extended.Months
+import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.extended.Remove
+import top.yukonga.miuix.kmp.icon.extended.Timer
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -122,14 +120,14 @@ fun AddExamPage(
                 QingyuGlassIconButton(
                     onClick = { confirmDelete = true },
                     contentDescription = ExamStrings.deleteExam.text,
-                    icon = MiuixIcons.Symbol.Delete.toImageVector(),
+                    icon = MiuixIcons.Delete,
                     tint = Color(QingyuTheme.actionIcon(dark)),
                 )
             }
             QingyuGlassIconButton(
                 onClick = onSave,
                 contentDescription = ExamStrings.saveExam.text,
-                icon = MiuixIcons.Symbol.Ok.toImageVector(),
+                icon = MiuixIcons.Ok,
                 tint = Color(QingyuTheme.actionIcon(dark)),
             )
         },
@@ -184,7 +182,7 @@ fun AddExamPage(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = MiuixIcons.Symbol.Link.toImageVector(),
+                                    imageVector = MiuixIcons.Link,
                                     contentDescription = null,
                                     tint = Color(QingyuTheme.actionIcon(dark)),
                                     modifier = Modifier.size(18.dp),
@@ -208,7 +206,7 @@ fun AddExamPage(
                             }
                             if (!courseGroupsEmpty) {
                                 Icon(
-                                    imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                                    imageVector = MiuixIcons.ChevronForward,
                                     contentDescription = null,
                                     tint = Color(QingyuTheme.actionIcon(dark)),
                                     modifier = Modifier.size(16.dp),
@@ -255,21 +253,21 @@ fun AddExamPage(
                         Spacer(modifier = Modifier.height(4.dp))
                         ExamCardDivider(dark)
                         ExamSettingRow(
-                            icon = MiuixIcons.Symbol.Months.toImageVector(),
+                            icon = MiuixIcons.Months,
                             title = ExamStrings.examDateLabel.text,
                             value = dateDisplayText,
                             dark = dark,
                             onClick = onPickDate,
                         )
                         ExamSettingRow(
-                            icon = MiuixIcons.Symbol.Timer.toImageVector(),
+                            icon = MiuixIcons.Timer,
                             title = ExamStrings.examStartTimeLabel.text,
                             value = viewState.startTime,
                             dark = dark,
                             onClick = onPickStartTime,
                         )
                         ExamSettingRow(
-                            icon = MiuixIcons.Symbol.Timer.toImageVector(),
+                            icon = MiuixIcons.Timer,
                             title = ExamStrings.examEndTimeLabel.text,
                             value = viewState.endTime,
                             dark = dark,
@@ -363,7 +361,7 @@ fun AddExamPage(
                                     modifier = Modifier.size(36.dp),
                                 ) {
                                     Icon(
-                                        imageVector = MiuixIcons.Symbol.Remove1.toImageVector(),
+                                        imageVector = MiuixIcons.Remove,
                                         contentDescription = ExamStrings.deleteAction.text,
                                         tint = Color(QingyuTheme.error(dark)),
                                         modifier = Modifier.size(17.dp),
@@ -380,7 +378,7 @@ fun AddExamPage(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Symbol.Add.toImageVector(),
+                                imageVector = MiuixIcons.Add,
                                 contentDescription = null,
                                 tint = Color(QingyuTheme.primary(dark = dark)),
                                 modifier = Modifier.size(17.dp),
@@ -419,8 +417,7 @@ fun AddExamPage(
     // 常驻组合（2026-11-04 弹层债收口）：显隐只由 `show` 驱动，关闭不再整棵摘出组合，
     // 官方退场动画（fadeOut + scaleOut + slideOut）才能播完。正文取自 `viewState.name`，
     // 不是会被清空的瞬时状态，退场期间照常可读。
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         insideMargin = DpSize(16.dp, 16.dp),
         show = confirmDelete,
         title = ExamStrings.deleteExam.text,
@@ -501,7 +498,7 @@ private fun ExamSettingRow(
         )
         Spacer(modifier = Modifier.width(6.dp))
         Icon(
-            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+            imageVector = MiuixIcons.ChevronForward,
             contentDescription = null,
             tint = Color(QingyuTheme.actionIcon(dark)),
             modifier = Modifier.size(14.dp),

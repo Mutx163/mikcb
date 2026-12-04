@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,11 +20,11 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.AppRecording
-import top.yukonga.miuix.kmp.icon.symbol.More
-import top.yukonga.miuix.kmp.icon.symbol.Phone
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.icon.symbol.ScreenMirroring
+import top.yukonga.miuix.kmp.icon.extended.AppRecording
+import top.yukonga.miuix.kmp.icon.extended.More
+import top.yukonga.miuix.kmp.icon.extended.Phone
+import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.extended.ScreenMirroring
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -133,7 +132,7 @@ fun WarehouseWebLoginPage(
                     enabled = sessionState.stage != WarehouseWebLoginStage.EXECUTING,
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Symbol.AppRecording.toImageVector(),
+                        imageVector = MiuixIcons.AppRecording,
                         contentDescription = if (isRecording) {
                             WarehouseStrings.stopRecordingTooltip.text
                         } else {
@@ -160,9 +159,9 @@ fun WarehouseWebLoginPage(
                 }) {
                     Icon(
                         imageVector = if (webViewController.isDesktopMode) {
-                            MiuixIcons.Symbol.Phone.toImageVector()
+                            MiuixIcons.Phone
                         } else {
-                            MiuixIcons.Symbol.ScreenMirroring.toImageVector()
+                            MiuixIcons.ScreenMirroring
                         },
                         contentDescription = if (webViewController.isDesktopMode) {
                             WarehouseStrings.switchToMobileWebTooltip.text
@@ -177,14 +176,14 @@ fun WarehouseWebLoginPage(
                 webViewController.reload()
                 onReload()
             }) {
-                Icon(imageVector = MiuixIcons.Symbol.Refresh.toImageVector(), contentDescription = WarehouseStrings.reloadAction.text)
+                Icon(imageVector = MiuixIcons.Refresh, contentDescription = WarehouseStrings.reloadAction.text)
             }
             // 执行日志入口**不在这里**：它已收进顶栏最后一颗「更多」的菜单里
             // （`WarehouseWebLoginHost` 的 `OverlayDialog`，一行 miuix `TextButton`）。
             // 2026-11-14 用户实报：顶栏单独一颗玻璃球长得跟同页其它动作键不一样，
             // 且与「更多」并列两套入口，用户要猜哪个是完整的。入口只留菜单一处。
             IconButton(onClick = onMoreOptions) {
-                Icon(imageVector = MiuixIcons.Symbol.More.toImageVector(), contentDescription = WarehouseStrings.moreActionsTooltip.text)
+                Icon(imageVector = MiuixIcons.More, contentDescription = WarehouseStrings.moreActionsTooltip.text)
             }
         },
         bottomBar = {

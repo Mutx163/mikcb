@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.live
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -40,10 +39,10 @@ import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Alarm
-import top.yukonga.miuix.kmp.icon.symbol.Info
-import top.yukonga.miuix.kmp.icon.symbol.Notes
-import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.extended.Alarm
+import top.yukonga.miuix.kmp.icon.extended.Info
+import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -214,7 +213,7 @@ private fun FollowBadge(dark: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = MiuixIcons.Symbol.Info.toImageVector(),
+            imageVector = MiuixIcons.Info,
             contentDescription = null,
             tint = Color(QingyuTheme.secondaryText(dark)),
             modifier = Modifier.size(14.dp),
@@ -441,9 +440,9 @@ private fun ExpandedNotificationCard(
 
 /** 阶段矢量小图标（对应原生 ic_upcoming / ic_course / ic_countdown 的最接近 Miuix 字形）。 */
 private fun stageIcon(stage: LivePreviewStage) = when (stage) {
-    LivePreviewStage.BEFORE_CLASS -> MiuixIcons.Symbol.Alarm.toImageVector()
-    LivePreviewStage.DURING_CLASS -> MiuixIcons.Symbol.Notes.toImageVector()
-    LivePreviewStage.BEFORE_END -> MiuixIcons.Symbol.Ok.toImageVector()
+    LivePreviewStage.BEFORE_CLASS -> MiuixIcons.Alarm
+    LivePreviewStage.DURING_CLASS -> MiuixIcons.Notes
+    LivePreviewStage.BEFORE_END -> MiuixIcons.Ok
 }
 
 /** `#RRGGBB` / `#AARRGGBB` 解析，失败回落到 [fallback]。 */

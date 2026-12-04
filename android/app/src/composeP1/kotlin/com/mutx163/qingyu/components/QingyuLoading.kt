@@ -64,7 +64,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 2. **档 A / 档 B 不传 colors**：官方默认取 `primary` / `disabledPrimarySlider` / `secondaryContainer`
  *    （`ProgressIndicatorDefaults.progressIndicatorColors()`），明暗主题自动切换。传死色就丢了暗色适配。
  * 3. **档 C 必须显式给色**：`InfiniteProgressIndicator` 的默认色是写死的 `Color.Gray`
- *    （`miuix 0.9.5 官方 ProgressIndicator.kt:222`），**不跟主题**。压暗底用白，亮底用 onSurface。
+ *    （`third_party/miuix-ui/.../ProgressIndicator.kt:222`），**不跟主题**。压暗底用白，亮底用 onSurface。
  *
  * ## 尺寸默认值为什么不用官方默认
  *
@@ -279,7 +279,7 @@ fun QingyuLoadingAccentGlyph(
  * 档 B · 按钮内的加载圈（文字左侧，调用方在它后面补 8dp 间距）。
  *
  * 颜色取 `LocalContentColor`：miuix `Button` 已经在内部把 `LocalContentColor` 设成
- * `colors.contentColor` / `colors.disabledContentColor`（`miuix 0.9.5 官方 Button.kt:71-72`），
+ * `colors.contentColor` / `colors.disabledContentColor`（`third_party/miuix-ui/.../Button.kt:71-72`），
  * 所以主色按钮上拿到的是 `onPrimary`（白），不会再出现「蓝底蓝圈看不见」；
  * 按钮禁用时跟着降到禁用内容色，与文字同色。
  */

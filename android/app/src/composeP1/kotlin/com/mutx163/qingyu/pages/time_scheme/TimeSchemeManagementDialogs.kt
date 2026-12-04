@@ -1,8 +1,6 @@
 package com.mutx163.qingyu.pages.time_scheme
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,6 +58,7 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -219,8 +218,7 @@ fun TimeSchemeNameSheet(
     onConfirm: (String) -> Unit,
 ) {
     val current = rememberLastNonNull(sheet)
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         insideMargin = DpSize(16.dp, 16.dp),
         show = sheet != null,
         title = current?.title,
@@ -267,8 +265,7 @@ fun TimeSchemeDeleteSheet(
 ) {
     val dark = isSystemInDarkTheme()
     val current = rememberLastNonNull(check)
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         insideMargin = DpSize(16.dp, 16.dp),
         show = check != null,
         title = current?.title,
@@ -322,8 +319,7 @@ fun TimeSchemeDeleteBlockedSheet(
     val current = rememberLastNonNull(check)
     // 占用清单条数无上界：正文限高 + 可滚，两个动作按钮固定在外。
     val maxBodyHeight = rememberSheetMaxHeight(0.45f)
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         insideMargin = DpSize(16.dp, 16.dp),
         show = check != null,
         title = current?.title,
@@ -408,8 +404,7 @@ fun TimeSchemeUsageSheet(
     val current = rememberLastNonNull(view)
     // 清单限高按屏高走：矮屏不再被 380dp 硬上限顶掉「关闭」按钮。
     val maxListHeight = rememberSheetMaxHeight(0.42f)
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         insideMargin = DpSize(16.dp, 16.dp),
         show = view != null,
         title = current?.title,
@@ -519,8 +514,7 @@ fun TimeSchemeShareSheetDialog(
 ) {
     val dark = isSystemInDarkTheme()
     val current = rememberLastNonNull(sheet)
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         insideMargin = DpSize(16.dp, 16.dp),
         show = sheet != null,
         title = current?.title,

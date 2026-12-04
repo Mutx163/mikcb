@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.statistics.charts
 
 import androidx.compose.foundation.horizontalScroll
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,9 +23,9 @@ import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.GridView
-import top.yukonga.miuix.kmp.icon.symbol.Months
-import top.yukonga.miuix.kmp.icon.symbol.Report
+import top.yukonga.miuix.kmp.icon.extended.GridView
+import top.yukonga.miuix.kmp.icon.extended.Months
+import top.yukonga.miuix.kmp.icon.extended.Report
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -58,7 +57,7 @@ fun TrendChartCard(
             if (title != null) {
                 ChartCardHeader(
                     title = title,
-                    icon = MiuixIcons.Symbol.Months.toImageVector(),
+                    icon = MiuixIcons.Months,
                     accent = ChartPalette.Indigo,
                     dark = dark,
                 )
@@ -115,7 +114,7 @@ fun DailyChartCard(
             if (title != null) {
                 ChartCardHeader(
                     title = title,
-                    icon = MiuixIcons.Symbol.Report.toImageVector(),
+                    icon = MiuixIcons.Report,
                     accent = ChartPalette.Blue,
                     dark = dark,
                 )
@@ -179,7 +178,7 @@ fun SemesterHeatmapCard(
         Column {
             ChartCardHeader(
                 title = ChartsStrings.statisticsHeatmapTitle.text,
-                icon = MiuixIcons.Symbol.GridView.toImageVector(),
+                icon = MiuixIcons.GridView,
                 accent = ChartPalette.Indigo,
                 dark = dark,
                 trailing = ChartsStrings.statisticsHeatmapHint.text,

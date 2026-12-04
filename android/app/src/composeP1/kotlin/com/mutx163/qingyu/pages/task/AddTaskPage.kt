@@ -1,9 +1,6 @@
 package com.mutx163.qingyu.pages.task
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -41,8 +38,9 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -164,13 +162,13 @@ fun AddTaskPage(
         actions = {
             if (viewState.isEditing && onDelete != null) {
                 // B11：Dart 是线框 `Icons.delete_outline_rounded`（`:171`）。
-                // 解包核对：0.9.4 的 `MiuixIcons.Symbol.Delete.toImageVector()` 本身就是线框——
+                // 解包核对：0.9.4 的 `MiuixIcons.Delete` 本身就是线框——
                 // 路径是 5 条闭合轮廓（.kt 里 5×MoveTo/Close）+ EvenOdd 填充，
                 // 不是什么实心色块；没有比它更接近的线框变体，故保留。
                 QingyuGlassIconButton(
                     onClick = { showDeleteConfirm = true },
                     contentDescription = TaskStrings.taskDelete,
-                    icon = MiuixIcons.Symbol.Delete.toImageVector(),
+                    icon = MiuixIcons.Delete,
                     tint = Color(QingyuTheme.actionIcon(dark)),
                 )
             }
@@ -184,7 +182,7 @@ fun AddTaskPage(
             // `titleError`，框下红字出现。
             // B10：Dart 是 `Icons.check_rounded`（`:176`）。
             // `MiuixIcons.SelectAll`（勾 + 两条横线）语义是「全选」，不对。
-            // 改 `MiuixIcons.Symbol.Ok.toImageVector()`（`icon/extended/Ok.kt:15`，= Regular 权重）：
+            // 改 `MiuixIcons.Ok`（`icon/extended/Ok.kt:15`，= Regular 权重）：
             // 与课程表单保存键 `AddCoursePage.kt:233` 同形，同族「保存」只有一种长相。
             // 附：`miuix-icons` 里对勾类确实只有 `Ok`；更粗的圆头勾在 `miuix-ui` 的
             // `icon/basic/Check.kt`（仓库先例 `SettingsPageRenderers.kt:531` 用过
@@ -192,7 +190,7 @@ fun AddTaskPage(
             QingyuGlassIconButton(
                 onClick = onSave,
                 contentDescription = TaskStrings.saveTask,
-                icon = MiuixIcons.Symbol.Ok.toImageVector(),
+                icon = MiuixIcons.Ok,
                 tint = Color(QingyuTheme.actionIcon(dark)),
             )
         },
@@ -370,8 +368,7 @@ fun AddTaskPage(
     // 标题/正文均为常量字符串，退场期间不存在会被清空的状态，无需 remember 保底。
     // 正文走官方 summary 槽：该槽自带居中渲染（miuix DialogContentLayout 里
     // `textAlign = Center`），对齐 Dart `HyperosDialog` 的 message（同居中、同次级墨）。
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         insideMargin = DpSize(16.dp, 16.dp),
         show = showDeleteConfirm && onDelete != null,
         title = TaskStrings.taskDelete,

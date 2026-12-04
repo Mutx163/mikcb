@@ -175,7 +175,7 @@ class ScheduleDialogGuardTest {
         for ((path, expected) in expectedDialogCount) {
             val text = codeOnly.getValue(path)
             val dialogs = text.windowed(OVERLAY_CALL.length) { it }.count { it == OVERLAY_CALL } +
-                text.windowed("GlassDialog {".length) { it }.count { it == "GlassDialog {" }
+                text.windowed("OverlayDialog {".length) { it }.count { it == "OverlayDialog {" }
             if (dialogs != expected) {
                 offenders += "${path.replace('\\', '/')}：OverlayDialog $dialogs 处，期望 $expected 处"
             }
@@ -301,7 +301,7 @@ class ScheduleDialogGuardTest {
 
         const val LEGACY_WHITE_TEXT = "color = MiuixTheme.colorScheme.onPrimary"
         const val SHARED_CALL = "ScheduleActionButton("
-        const val OVERLAY_CALL = "GlassDialog("
+        const val OVERLAY_CALL = "OverlayDialog("
         const val INSIDE_MARGIN = "insideMargin = DpSize(16.dp, 16.dp)"
     }
 }

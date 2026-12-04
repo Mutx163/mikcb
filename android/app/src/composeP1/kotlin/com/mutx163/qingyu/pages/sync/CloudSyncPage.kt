@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.sync
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,8 +54,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
+import top.yukonga.miuix.kmp.icon.extended.Info
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
@@ -451,7 +450,7 @@ private fun HintCard(title: String, body: String, dark: Boolean) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(
-                imageVector = MiuixIcons.Symbol.Info.toImageVector(),
+                imageVector = MiuixIcons.Info,
                 contentDescription = null,
                 tint = Color(QingyuTheme.primary(dark = dark)),
                 modifier = Modifier.size(18.dp),
@@ -571,7 +570,7 @@ private fun BackupPreviewRow(row: CloudBackupRowView, dark: Boolean) {
             )
         }
         Icon(
-            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+            imageVector = MiuixIcons.ChevronForward,
             contentDescription = null,
             tint = Color(QingyuTheme.actionIcon(dark)),
             modifier = Modifier.size(16.dp),

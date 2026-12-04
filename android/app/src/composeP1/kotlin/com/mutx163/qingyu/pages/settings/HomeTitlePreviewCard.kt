@@ -13,7 +13,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.HomeBackdropChrome
-import com.mutx163.qingyu.components.glass.rememberCombinedBackdrop
+import com.mutx163.qingyu.components.liquid.rememberCombinedBackdrop
 import com.mutx163.qingyu.pages.timetable.TimetableChromeBandGlass
 import com.mutx163.qingyu.pages.timetable.TimetableTopBar
 import com.mutx163.qingyu.theme.QingyuTheme

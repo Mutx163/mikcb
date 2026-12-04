@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.course
 
 import androidx.compose.foundation.clickable
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -36,7 +35,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Clear
+import top.yukonga.miuix.kmp.icon.extended.Clear
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -109,7 +108,7 @@ fun CourseFieldPickerSheet(
                     if (text.isNotEmpty()) {
                         IconButton(onClick = { text = "" }) {
                             Icon(
-                                imageVector = MiuixIcons.Symbol.Clear.toImageVector(),
+                                imageVector = MiuixIcons.Clear,
                                 contentDescription = cancelLabel,
                                 tint = secondaryText,
                                 modifier = Modifier.size(18.dp),

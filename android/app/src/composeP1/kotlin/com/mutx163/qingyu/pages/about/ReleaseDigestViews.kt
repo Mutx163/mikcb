@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.about
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,7 +31,7 @@ import com.mutx163.qingyu.components.shiftWeight
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -212,7 +211,7 @@ internal fun ReleaseNotesExpandToggle(
         // 用真正的箭头（旋转 90°）：官方 `ExpandMore` 是一枚「方角展开」图标，
         // 16dp 下看着像个空方框，会让人以为字形没加载出来。
         Icon(
-            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+            imageVector = MiuixIcons.ChevronForward,
             contentDescription = null,
             tint = colors.primary,
             modifier = Modifier.size(14.dp).rotate(if (expanded) -90f else 90f),

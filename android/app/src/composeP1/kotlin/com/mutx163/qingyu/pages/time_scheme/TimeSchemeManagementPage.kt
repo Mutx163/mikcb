@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.time_scheme
 
 import androidx.compose.animation.Crossfade
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -54,11 +53,11 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.Location
-import top.yukonga.miuix.kmp.icon.symbol.Months
-import top.yukonga.miuix.kmp.icon.symbol.More
-import top.yukonga.miuix.kmp.icon.symbol.Timer
+import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.extended.Location
+import top.yukonga.miuix.kmp.icon.extended.Months
+import top.yukonga.miuix.kmp.icon.extended.More
+import top.yukonga.miuix.kmp.icon.extended.Timer
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -142,7 +141,7 @@ fun TimeSchemeManagementPage(
             QingyuGlassIconButton(
                 onClick = onCreate,
                 contentDescription = model.newSchemeTooltip,
-                icon = MiuixIcons.Symbol.Add.toImageVector(),
+                icon = MiuixIcons.Add,
                 tint = Color(QingyuTheme.actionIcon(dark)),
             )
         },
@@ -240,7 +239,7 @@ private fun EntryCard(
             title = TimeSchemeManagementStrings.locationTimeMatchEntryTitle.text,
             startAction = {
                 Box(modifier = Modifier.padding(end = 4.dp)) {
-                    LeadingIconBadge(icon = MiuixIcons.Symbol.Location.toImageVector(), accent = Color(QingyuIconColors.ORANGE))
+                    LeadingIconBadge(icon = MiuixIcons.Location, accent = Color(QingyuIconColors.ORANGE))
                 }
             },
             // 官方的 endActions 是**非空**槽位（`@Composable RowScope.() -> Unit`），
@@ -255,7 +254,7 @@ private fun EntryCard(
             title = TimeSchemeManagementStrings.scheduleDateRuleSectionTitle.text,
             startAction = {
                 Box(modifier = Modifier.padding(end = 4.dp)) {
-                    LeadingIconBadge(icon = MiuixIcons.Symbol.Months.toImageVector(), accent = Color(QingyuIconColors.TEAL))
+                    LeadingIconBadge(icon = MiuixIcons.Months, accent = Color(QingyuIconColors.TEAL))
                 }
             },
             endActions = {
@@ -326,7 +325,7 @@ private fun SchemeCard(
         insideMargin = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LeadingIconBadge(icon = MiuixIcons.Symbol.Timer.toImageVector(), accent = badgeAccent)
+            LeadingIconBadge(icon = MiuixIcons.Timer, accent = badgeAccent)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -353,7 +352,7 @@ private fun SchemeCard(
                 onClick = { onOpenMenu(menuAnchor) },
             ) {
                 Icon(
-                    imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                    imageVector = MiuixIcons.More,
                     contentDescription = TimeSchemeManagementStrings.moreActionsTooltip.text,
                     tint = Color(QingyuTheme.actionIcon(dark)),
                     modifier = Modifier.size(20.dp),

@@ -400,17 +400,3 @@ pwsh -File scripts/safe-gradle.ps1 :app:testProdDebugUnitTest --rerun-tasks  # p
 
 跑完看 `build/app/test-results/<变体>` 的 XML 汇总与本次新生成的 `.agents/diag/<时间戳>-<HEAD>-<变体>/summary.txt`。
 **指纹不同就是另一次运行**，不要拿旧 `summary.txt` 当本次证据（那正是 R20 第 ④ 类假绿）。
-
----
-
-## 2026-12-04 miuix 0.9.5 官方玻璃收口
-
-- miuix `0.9.4` → `0.9.5-rc04`；AGP `9.5.3` / Kotlin `2.5.0` / Compose `1.13.0` / `compileSdk 37.2`。
-- 删除 `android/third_party/miuix-ui` fork、`components/liquid/*`、`GlassDockSpecular`、
-  `core/DialogGlassSpec`；顶栏 / 底栏 / 弹层 / 对话框 / 玻璃面改用官方
-  `GlassTopAppBar` / `GlassNavigationBar` / `GlassBottomSheet` / `GlassDialog` /
-  `glassPanel`。
-- 图标从 `miuix-icons` 迁到 `miuix-icons-symbol`（97 文件 / 699 处）。
-- L1 `:app:compileDevDebugKotlin` 通过；L2 `testDevDebugUnitTest` 与
-  `testProdDebugUnitTest` 双全量通过：8250 例 / 0 failed。
-- 未做 L4 真机外观复核；顶栏/底栏/弹层的渐变模糊与材质需用户在设备上看一轮。

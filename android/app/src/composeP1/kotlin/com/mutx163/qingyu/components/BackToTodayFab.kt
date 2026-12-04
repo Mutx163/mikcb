@@ -9,6 +9,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,26 +19,36 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import com.mutx163.qingyu.components.glass.qingyuGlassPanel
-import com.mutx163.qingyu.core.GlassSpecResolver
+import com.mutx163.qingyu.components.liquid.InteractiveHighlight
+import com.mutx163.qingyu.components.liquid.lens
+import com.mutx163.qingyu.components.liquid.vibrancy
 import com.mutx163.qingyu.core.HomeMaterialRenderSpec
 import com.mutx163.qingyu.core.SurfaceMaterialState
-import com.mutx163.qingyu.core.dockGlassTuning
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.tanh
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.blur.blur
+import top.yukonga.miuix.kmp.blur.drawBackdrop
+import top.yukonga.miuix.kmp.blur.highlight.Highlight
+import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -46,20 +58,27 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * 用户口径是「玻璃胶囊上的一个『今』」——不是圆形/圆球，也不是实心色块，**更不是
  * 「回今日 / 回本周」+ 定位图标的宽条**：这颗钮是用户特意设计的单字形态，只放一个字。
- * 2026-11-10 迁移退化审计曾给它加过定位图标与全文字，用户当天报坏
- * （「我特意设计的，今字」）——本件按用户设计意图回退，**有意偏离发布版**。
+ * 2026-11-10 迁移退化审计曾按「对齐发布版」给它加过定位图标与全文字，用户当天报坏
+ * （「我特意设计的，今字」）——本件按用户设计意图回退，**有意偏离发布版 v2.1.4.1**
+ * （发布版日钮是「回今日」14sp 无图标、周钮是图标+「回本周」11sp）。
  *
  * | 层 | 做法 | 缺了会怎样 |
  * |---|---|---|
- * | 底 | 共享玻璃件 [qingyuGlassPanel]（官方 `glassPanel` + 官方材质） | 只剩一块蒙雾的半透明塑料片，没有折射与边缘厚度 |
+ * | 底 | `drawBackdrop` + `vibrancy()` + `blur()`，液态档再叠 `lens()` | 只剩一块蒙雾的半透明塑料片，没有折射与边缘厚度 |
  * | 染色 | 主题主色 `primary × liquidTintAlpha` | 玻璃退化成灰色 |
- * | 亮棱 | 官方 `EdgeStroke` 边光（由玻璃件按 spec 生成） | 胶囊与背景之间没有一条能读作「玻璃边缘」的细光 |
+ * | 亮棱 | 官方 `Highlight.GlassStrokeSmall*` | 胶囊与背景之间没有一条能读作「玻璃边缘」的细光 |
  * | 投影 | `dropShadow`（主色 40%、10dp、下移 4dp） | 钮像贴在卡片上，浮不起来 |
  * | 字 | `title3`（20sp）+ `shiftWeight(MEDIUM)`，主题 `onPrimary` | 小一号的字会让胶囊显得又矮又空 |
  *
  * 材质档跟随**玻璃坞**（`material.dock`），不是课卡：浮钮与底栏是同一族控件。
- * `FROST` 与 `LIQUID_GLASS` 都走玻璃；其余档（实体 / OFF）画实底，
+ * `FROST` 只模糊不折射，`LIQUID_GLASS` 才叠镜片；其余档（实体 / OFF）画实底，
  * 无壁纸或设备画不出着色器时同样回落实底——不对着空气做模糊。
+ *
+ * ## 手感
+ *
+ * 按下由 [InteractiveHighlight] 提亮并点亮指尖光斑，同时整块玻璃按 `pressProgress`
+ * 放大、按拖动方向轻微拉伸；外层 `graphicsLayer` 用 `tanh` 阻尼跟手（位移约为手指的
+ * 8%，越拖越钝）。松手后三者各自用弹簧归位。
  *
  * ## 出入场
  *
@@ -91,6 +110,7 @@ fun BackToTodayFab(
 ) {
     val shape = remember { RoundedCornerShape(percent = 50) }
     val opacity = alpha.coerceIn(0f, 1f)
+    val dark = isSystemInDarkTheme()
     val primary = MiuixTheme.colorScheme.primary
     val dockState = material?.dock
     // 与玻璃坞同一档：真有壁纸 + 设备支持 runtime shader + 坞本身就是玻璃材质。
@@ -98,10 +118,12 @@ fun BackToTodayFab(
         hasBackdrop &&
         isRuntimeShaderSupported() &&
         (dockState == SurfaceMaterialState.LIQUID_GLASS || dockState == SurfaceMaterialState.FROST)
+    val liquid = dockState == SurfaceMaterialState.LIQUID_GLASS
     val solidColor = primary.copy(alpha = opacity)
     val tint = primary.copy(
         alpha = ((material?.liquidTintAlpha ?: FAB_DEFAULT_TINT_ALPHA) * opacity).coerceIn(0f, 1f),
     )
+    val edgeLight = if (dark) Highlight.GlassStrokeSmallDark else Highlight.GlassStrokeSmallLight
     val shadow = remember(primary, opacity) {
         Shadow(
             radius = FAB_SHADOW_RADIUS_DP.dp,
@@ -110,9 +132,11 @@ fun BackToTodayFab(
             offset = DpOffset(0.dp, FAB_SHADOW_OFFSET_Y_DP.dp),
         )
     }
-    // 与玻璃坞同一套口径：模糊 / 染色 / 折射 / 边光都从同一份材质快照解释一次。
-    val glassSpec = remember(material) {
-        GlassSpecResolver.resolve((material ?: HomeMaterialRenderSpec()).dockGlassTuning())
+    val density = LocalDensity.current
+    val animationScope = rememberCoroutineScope()
+    val interactionSource = remember { MutableInteractionSource() }
+    val interactiveHighlight = remember(animationScope) {
+        InteractiveHighlight(animationScope = animationScope)
     }
 
     AnimatedVisibility(
@@ -137,7 +161,15 @@ fun BackToTodayFab(
             // 分数倍缩放 + α 合成，越界阴影位图的矩形边界会被露出来 → 读作「矩形框把阴影套住」，
             // 落定后（scale=1、瞬时层撤掉）又恢复正常。这里把阴影兜进动画节点自己的 bounds 内，
             // 任何瞬时 α/scale 层都框不到它。调用点再把底部边距减回同一值，胶囊屏上位置不变。
-            modifier = Modifier.padding(FAB_SHADOW_REACH_DP.dp),
+            modifier = Modifier
+                .graphicsLayer {
+                    // 阴影与玻璃一起跟手；画到布局边界之外也不裁。
+                    clip = false
+                    val side = size.minDimension.toFloat().coerceAtLeast(1f)
+                    translationX = side * tanh(FAB_DRAG_FOLLOW * interactiveHighlight.offset.x / side)
+                    translationY = side * tanh(FAB_DRAG_FOLLOW * interactiveHighlight.offset.y / side)
+                }
+                .padding(FAB_SHADOW_REACH_DP.dp),
         ) {
             Row(
                 modifier = Modifier
@@ -146,30 +178,99 @@ fun BackToTodayFab(
                     .dropShadow(shape, shadow)
                     .semantics { this.contentDescription = contentDescription }
                     .clickable(
-                        interactionSource = null,
+                        interactionSource = interactionSource,
                         indication = null,
                         role = Role.Button,
                         onClick = onClick,
                     )
                     .then(
                         if (glassActive && backdrop != null) {
-                            Modifier.qingyuGlassPanel(
+                            Modifier.drawBackdrop(
                                 backdrop = backdrop,
-                                spec = glassSpec,
-                                shape = shape,
-                                tintBrush = SolidColor(tint),
+                                shape = { shape },
+                                effects = {
+                                    // 窄件几何：带 / 位移都按矮边钳住，否则上下两条折射带
+                                    // 会连成一整圈轮廓（与 Dart `narrowSurfaceMaxRefraction`
+                                    // 同一口径：短边 × 0.28，钳在 8..14dp）。
+                                    val maxRefractionDp = (BACK_TO_TODAY_FAB_MIN_HEIGHT_DP *
+                                        FAB_NARROW_REFRACTION_RATIO)
+                                        .coerceIn(
+                                            FAB_NARROW_REFRACTION_MIN_DP,
+                                            FAB_NARROW_REFRACTION_MAX_DP,
+                                        )
+                                    val bandPx = if (liquid) {
+                                        with(density) {
+                                            minOf(
+                                                material?.liquidRefractionBand ?: 0f,
+                                                maxRefractionDp,
+                                            ).dp.toPx()
+                                        }
+                                    } else {
+                                        0f
+                                    }
+                                    val amountPx = if (liquid) {
+                                        with(density) {
+                                            minOf(
+                                                material?.liquidRefraction ?: 0f,
+                                                maxRefractionDp,
+                                            ).dp.toPx()
+                                        }
+                                    } else {
+                                        0f
+                                    }
+                                    // 折射朝形状外采样：采样层先按位移撑起来。
+                                    // ⚠️ 必须在 blur() 读 padding 之前抬。
+                                    if (amountPx > 0f) {
+                                        padding = maxOf(padding, amountPx)
+                                    }
+                                    vibrancy()
+                                    val sigmaPx = with(density) {
+                                        (material?.liquidBlurSigma ?: 0f).dp.toPx()
+                                    }
+                                    if (sigmaPx > 0f) blur(sigmaPx)
+                                    if (bandPx > 0f && amountPx > 0f) {
+                                        lens(
+                                            refractionHeight = bandPx,
+                                            refractionAmount = amountPx,
+                                            chromaticAberration = material?.liquidDispersion ?: 0f,
+                                        )
+                                    }
+                                },
+                                highlight = { edgeLight },
+                                layerBlock = {
+                                    val height = size.height.toFloat().coerceAtLeast(1f)
+                                    val width = size.width.toFloat().coerceAtLeast(1f)
+                                    val press = interactiveHighlight.pressProgress
+                                    val baseScale = 1f +
+                                        with(density) { FAB_PRESS_GROW_DP.dp.toPx() } / height * press
+                                    // 按拖动方向把胶囊拉长一点：横拖压扁高度、竖拖压窄宽度，
+                                    // 读起来像一块被手指挤动的玻璃，而不是整体平移。
+                                    val offset = interactiveHighlight.offset
+                                    val maxStretch = with(density) { 1.dp.toPx() } / height
+                                    val angle = atan2(offset.y, offset.x)
+                                    scaleX = baseScale +
+                                        maxStretch * abs(cos(angle) * offset.x / size.maxDimension) *
+                                        (width / height).coerceAtMost(1f)
+                                    scaleY = baseScale +
+                                        maxStretch * abs(sin(angle) * offset.y / size.maxDimension) *
+                                        (height / width).coerceAtMost(1f)
+                                },
+                                onDrawSurface = { drawRect(tint) },
                             )
                         } else {
                             Modifier.background(solidColor, shape)
                         },
                     )
+                    .then(interactiveHighlight.modifier)
+                    .then(interactiveHighlight.gestureModifier)
                     .padding(
                         horizontal = BACK_TO_TODAY_FAB_HORIZONTAL_PADDING_DP.dp,
                         vertical = BACK_TO_TODAY_FAB_VERTICAL_PADDING_DP.dp,
                     ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // 屏上只有这一个字（用户设计意图）：不允许再挂定位图标或全文字。
+                // 屏上只有这一个字（用户设计意图）：不允许再挂定位图标或全文字，
+                // 那不是「今」，是发布版里另一套宽条钮。
                 Text(
                     text = label,
                     style = MiuixTheme.textStyles.title3.shiftWeight(QingyuWeightDelta.MEDIUM),
@@ -208,10 +309,21 @@ private const val FAB_APPEAR_SCALE = 0.6f
 private const val FAB_ENTER_MS = 320
 private const val FAB_EXIT_MS = 200
 
+/** 按下时高度方向的放大量（dp）；换算成比例后与钮高无关。 */
+private const val FAB_PRESS_GROW_DP = 4f
+
+/** 跟手位移的初始斜率（约手指位移的 8%，与底栏顶栏按钮同一手感）。 */
+private const val FAB_DRAG_FOLLOW = 0.08f
+
 /** 投影：主色、40%、10dp 模糊、下移 4dp。 */
 private const val FAB_SHADOW_RADIUS_DP = 10f
 private const val FAB_SHADOW_OFFSET_Y_DP = 4f
 private const val FAB_SHADOW_ALPHA = 0.4f
+
+/** 窄件折射：短边 × 0.28，钳在 8..14dp（Dart `narrowSurfaceMaxRefraction` 同口径）。 */
+private const val FAB_NARROW_REFRACTION_RATIO = 0.28f
+private const val FAB_NARROW_REFRACTION_MIN_DP = 8f
+private const val FAB_NARROW_REFRACTION_MAX_DP = 14f
 
 // ─────────────────────────────────────────────────────────────────────────────
 // IDE 预览（2026-11-10 组件预览补齐批）：一屏档 400×900、预览名中文。

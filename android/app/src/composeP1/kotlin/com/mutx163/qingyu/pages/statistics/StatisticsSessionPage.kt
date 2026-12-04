@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.statistics
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,7 +51,7 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.TopDownloads
+import top.yukonga.miuix.kmp.icon.extended.TopDownloads
 
 /**
  * 单节课明细页 · Compose 渲染层（Phase 3）。
@@ -94,7 +93,7 @@ fun StatisticsSessionPage(
             ) {
                 // 方案 C08：图标 40→48、标题 body1→17N 收进共享件（观感变化在预览里看一屏）。
                 QingyuEmptyState(
-                    icon = MiuixIcons.Symbol.TopDownloads.toImageVector(),
+                    icon = MiuixIcons.TopDownloads,
                     title = viewState.emptyTitle,
                     description = viewState.emptySubtitle,
                 )

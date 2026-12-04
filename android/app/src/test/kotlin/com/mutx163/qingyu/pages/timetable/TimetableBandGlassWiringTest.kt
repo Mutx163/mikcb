@@ -76,6 +76,11 @@ class TimetableBandGlassWiringTest {
         assertSourceContains(surface, "fun safe(value: Float): Float = if (value.isFinite() && value > 0f) value else 0f", LABEL)
         assertSourceContains(surface, "val safePaddingDp = safe(samplingPaddingDp).coerceAtMost(64f)", LABEL)
         assertSourceContains(surface, "if (safePaddingDp > 0f)", LABEL)
+        val lens = readKotlinSourceNoStrings(LIQUID_LENS_PATH)
+        assertSourceContains(lens, "if (!refractionHeight.isFinite() || !refractionAmount.isFinite()) return", LABEL)
+        // 色散已开回（2026-11-16）：除 halfSize 的除零路径改由 lens 入口的零尺寸守卫兜底。
+        // 首帧 size=0 这一帧不挂折射，下一帧尺寸到位自然恢复。
+        assertSourceContains(lens, "if (size.width <= 0f || size.height <= 0f) return", LABEL)
         val band = readKotlinSourceNoStrings(BAND_GLASS_PATH)
         assertSourceLacks(band, "dispersion = 0f", LABEL)
         assertSourceContains(band, "GlassSpecResolver.resolve(material.bandGlassTuning())", LABEL)
@@ -86,6 +91,7 @@ class TimetableBandGlassWiringTest {
         const val BAND_GLASS_PATH =
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableChromeBandGlass.kt"
         const val GLASS_SURFACE_PATH = "android/app/src/composeP1/kotlin/com/mutx163/qingyu/components/glass/QingyuGlassSurface.kt"
+        const val LIQUID_LENS_PATH = "android/app/src/composeP1/kotlin/com/mutx163/qingyu/components/liquid/LiquidLens.kt"
         const val WEEK_PAGE_PATH =
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekPage.kt"
     }

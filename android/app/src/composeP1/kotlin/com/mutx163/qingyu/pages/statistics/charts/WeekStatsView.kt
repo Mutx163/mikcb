@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.statistics.charts
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,8 +30,8 @@ import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
-import top.yukonga.miuix.kmp.icon.symbol.Months
+import top.yukonga.miuix.kmp.icon.extended.ExpandMore
+import top.yukonga.miuix.kmp.icon.extended.Months
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -156,7 +155,7 @@ private fun WeekSelectorCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ChartIconBadge(
-                icon = MiuixIcons.Symbol.Months.toImageVector(),
+                icon = MiuixIcons.Months,
                 accent = Color(QingyuTheme.primary(dark = dark)),
                 dark = dark,
             )
@@ -183,7 +182,7 @@ private fun WeekSelectorCard(
                 Spacer(Modifier.width(6.dp))
             }
             Icon(
-                imageVector = MiuixIcons.Symbol.ExpandMore1.toImageVector(),
+                imageVector = MiuixIcons.ExpandMore,
                 contentDescription = null,
                 tint = Color(QingyuTheme.actionIcon(dark)),
                 modifier = Modifier.size(22.dp),

@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.settings
 
 import androidx.compose.animation.AnimatedVisibility
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
@@ -41,9 +40,9 @@ import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Search
-import top.yukonga.miuix.kmp.icon.symbol.SearchBoxClear
-import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.basic.Search
+import top.yukonga.miuix.kmp.icon.basic.SearchCleanup
+import top.yukonga.miuix.kmp.icon.extended.Add
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -160,7 +159,7 @@ private fun IconSearchField(
         // 自身已有 label，图标纯装饰 ⇒ 交回正文朗读。
         leadingIcon = {
             Icon(
-                imageVector = MiuixIcons.Symbol.Search.toImageVector(),
+                imageVector = MiuixIcons.Basic.Search,
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onSurfaceContainerHigh,
                 modifier = Modifier.padding(
@@ -187,7 +186,7 @@ private fun IconSearchField(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Symbol.SearchBoxClear.toImageVector(),
+                        imageVector = MiuixIcons.Basic.SearchCleanup,
                         contentDescription = SettingsStringsExt4.clearSearchAction.text,
                         tint = MiuixTheme.colorScheme.onSurfaceContainerHigh,
                         modifier = Modifier.size(20.dp),
@@ -241,7 +240,7 @@ private fun IconGridRow(
  * 一格：26dp 矢量图标 + 11sp 名称小字（Dart :243-313）。
  *
  * 选中态照 Dart：主色图标/文字 + 12% 主色底 + 1.6dp 主色描边。
- * 「默认加号」格没有矢量名，回落官方 [MiuixIcons.Symbol.Add.toImageVector()]。
+ * 「默认加号」格没有矢量名，回落官方 [MiuixIcons.Add]。
  *
  * 描边用官方 `squircleBorder`（而非 `Modifier.border`），与 `QingyuCard` 的
  * squircle 表面同一形状；卡片底色在选中时置透明，底层由 `squircleBackground`
@@ -299,7 +298,7 @@ private fun IconGridCell(
             } else {
                 // 默认格：Dart 用 Material 的 add_rounded；这里用官方 Miuix 加号。
                 Icon(
-                    imageVector = MiuixIcons.Symbol.Add.toImageVector(),
+                    imageVector = MiuixIcons.Add,
                     contentDescription = null,
                     tint = iconColor,
                     modifier = Modifier.size(DefaultIconSize),

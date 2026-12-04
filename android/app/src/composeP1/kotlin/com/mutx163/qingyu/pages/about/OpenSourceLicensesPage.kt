@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.about
 
 import androidx.compose.animation.AnimatedVisibility
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
@@ -41,9 +40,9 @@ import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Search
-import top.yukonga.miuix.kmp.icon.symbol.SearchBoxClear
-import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.basic.Search
+import top.yukonga.miuix.kmp.icon.basic.SearchCleanup
+import top.yukonga.miuix.kmp.icon.extended.File
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -105,7 +104,7 @@ fun OpenSourceLicensesPage(
                     // 图标纯装饰，交回正文朗读（同 GlassDockIconPicker 的写法）。
                     leadingIcon = {
                         Icon(
-                            imageVector = MiuixIcons.Symbol.Search.toImageVector(),
+                            imageVector = MiuixIcons.Basic.Search,
                             contentDescription = null,
                             tint = MiuixTheme.colorScheme.onSurfaceContainerHigh,
                             modifier = Modifier.padding(
@@ -123,7 +122,7 @@ fun OpenSourceLicensesPage(
                             exit = fadeOut(),
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Symbol.SearchBoxClear.toImageVector(),
+                                imageVector = MiuixIcons.Basic.SearchCleanup,
                                 contentDescription = SettingsStringsExt4.clearSearchAction.text,
                                 tint = MiuixTheme.colorScheme.onSurface,
                                 modifier = Modifier
@@ -192,7 +191,7 @@ fun OpenSourceLicensesPage(
                         subtitle = OpenSourceLicensesStrings.packageSubtitle(pkg.licenseBodies.size),
                         icon = {
                             Icon(
-                                imageVector = MiuixIcons.Symbol.File.toImageVector(),
+                                imageVector = MiuixIcons.File,
                                 contentDescription = null,
                                 tint = Color(QingyuIconColors.BLUE),
                             )

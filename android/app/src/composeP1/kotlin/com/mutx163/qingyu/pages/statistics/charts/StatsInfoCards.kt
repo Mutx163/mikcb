@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.statistics.charts
 
 import androidx.compose.foundation.Canvas
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,10 +34,10 @@ import com.mutx163.qingyu.statistics.VenueStats
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Community
-import top.yukonga.miuix.kmp.icon.symbol.Location
-import top.yukonga.miuix.kmp.icon.symbol.Months
-import top.yukonga.miuix.kmp.icon.symbol.Timer
+import top.yukonga.miuix.kmp.icon.extended.Community
+import top.yukonga.miuix.kmp.icon.extended.Location
+import top.yukonga.miuix.kmp.icon.extended.Months
+import top.yukonga.miuix.kmp.icon.extended.Timer
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -71,7 +70,7 @@ fun TimeUtilizationCard(
             if (!standalone) {
                 ChartCardHeader(
                     title = ChartsStrings.statisticsTimeUtilTitle.text,
-                    icon = MiuixIcons.Symbol.Timer.toImageVector(),
+                    icon = MiuixIcons.Timer,
                     accent = ChartPalette.Cyan,
                     dark = dark,
                 )
@@ -152,7 +151,7 @@ fun VenueStatsCard(
             if (!standalone) {
                 ChartCardHeader(
                     title = ChartsStrings.statisticsVenueTitle.text,
-                    icon = MiuixIcons.Symbol.Location.toImageVector(),
+                    icon = MiuixIcons.Location,
                     accent = ChartPalette.Purple,
                     dark = dark,
                 )
@@ -291,7 +290,7 @@ fun TeacherStatsCard(
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                 ChartCardHeader(
                     title = ChartsStrings.statisticsTeacherTitle.text,
-                    icon = MiuixIcons.Symbol.Community.toImageVector(),
+                    icon = MiuixIcons.Community,
                     accent = ChartPalette.Green,
                     dark = dark,
                 )
@@ -363,7 +362,7 @@ fun SemesterProgressCard(
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ChartIconBadge(
-                    icon = MiuixIcons.Symbol.Months.toImageVector(),
+                    icon = MiuixIcons.Months,
                     accent = Color(QingyuTheme.primary(dark = dark)),
                     dark = dark,
                 )

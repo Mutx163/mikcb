@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.timetable.month
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,8 +26,8 @@ import com.mutx163.qingyu.pages.timetable.day.parseHexColorOrFallback
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDateTime
 
@@ -190,7 +189,7 @@ private fun AddCourseAction(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = MiuixIcons.Symbol.Add.toImageVector(),
+                imageVector = MiuixIcons.Add,
                 contentDescription = null,
                 tint = secondary,
                 modifier = Modifier.size(MonthAgendaMetrics.ACTION_ICON_SIZE.dp),
@@ -300,7 +299,7 @@ private fun AgendaRow(
             }
             Spacer(Modifier.width(MonthAgendaMetrics.CHEVRON_GAP.dp))
             Icon(
-                imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                imageVector = MiuixIcons.ChevronForward,
                 contentDescription = null,
                 tint = MonthPanelSurface.muted(ink, MonthInk.TERTIARY),
                 modifier = Modifier.size(MonthAgendaMetrics.CHEVRON_SIZE.dp),

@@ -1,9 +1,6 @@
 package com.mutx163.qingyu.pages.schedule
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -60,16 +57,17 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.foundation.layout.imePadding
 import com.mutx163.qingyu.components.QingyuPageTheme
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Theme
+import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.extended.Theme
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.launch
@@ -227,7 +225,7 @@ fun AddScheduleItemPage(
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
-                                imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
+                                imageVector = MiuixIcons.ChevronBackward,
                                 contentDescription = ScheduleStrings.cancelAction.text,
                                 tint = Color(QingyuTheme.actionIcon(dark)),
                             )
@@ -240,14 +238,14 @@ fun AddScheduleItemPage(
                             QingyuGlassIconButton(
                                 onClick = { validateAndProceed(isDeleting = true) },
                                 contentDescription = ScheduleStrings.deleteAction.text,
-                                icon = MiuixIcons.Symbol.Delete.toImageVector(),
+                                icon = MiuixIcons.Delete,
                                 tint = Color(QingyuTheme.actionIcon(dark)),
                             )
                         }
                         QingyuGlassIconButton(
                             onClick = { validateAndProceed(isDeleting = false) },
                             contentDescription = ScheduleStrings.saveAction.text,
-                            icon = MiuixIcons.Symbol.Ok.toImageVector(),
+                            icon = MiuixIcons.Ok,
                             tint = Color(QingyuTheme.actionIcon(dark)),
                         )
                     },
@@ -538,7 +536,7 @@ fun AddScheduleItemPage(
                                 Spacer(modifier = Modifier.width(2.dp))
                                 // 行尾调色盘入口：发布版同一颗 32dp 方块（`_buildPaletteSwatch(colorHex = null)`），
                                 // 按压面用官方 IconButton（同色块那一套）；图标取语义最近的官方
-                                // `MiuixIcons.Symbol.Theme.toImageVector()`（miuix 0.9.4 没有 palette 图标）。
+                                // `MiuixIcons.Theme`（miuix 0.9.4 没有 palette 图标）。
                                 IconButton(
                                     onClick = { colorPickerOpen = true },
                                     modifier = Modifier.border(
@@ -552,7 +550,7 @@ fun AddScheduleItemPage(
                                     minHeight = 32.dp,
                                 ) {
                                     Icon(
-                                        imageVector = MiuixIcons.Symbol.Theme.toImageVector(),
+                                        imageVector = MiuixIcons.Theme,
                                         contentDescription = ScheduleStrings.customPaletteAction.text,
                                         tint = Color(QingyuTheme.secondaryText(dark)),
                                         modifier = Modifier.size(16.dp),
@@ -738,8 +736,7 @@ fun AddScheduleItemPage(
         ScheduleStrings.scheduleEditScopeAll.text
     }
 
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         show = showOccurrenceScopeDialog,
         title = scopeTitleText,
         // 发布版 `_chooseOccurrenceScope`（`add_schedule_item_screen.dart:824-849`）只给**编辑**
@@ -821,8 +818,7 @@ fun AddScheduleItemPage(
     // 发布版此前就是这么问的（Dart `_confirmDelete:1008-1019` → `showHyperosConfirmDialog`），
     // 之前这里直接 `onDelete` ⇒ 误触顶栏垃圾桶就把数据删了，且没有任何撤销途径。
     val deleteConfirmTarget = scheduleItem
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         show = showDeleteConfirmDialog,
         title = ScheduleStrings.deleteScheduleTitle.text,
         summary = deleteConfirmTarget?.let {

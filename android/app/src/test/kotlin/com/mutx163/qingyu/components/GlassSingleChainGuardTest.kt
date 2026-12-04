@@ -43,11 +43,21 @@ class GlassSingleChainGuardTest {
     private val allowedOwners = listOf(
         "components/glass/QingyuGlassSurface.kt",
         "components/glass/CourseCardGlassSurface.kt",
-        "components/glass/CombinedBackdrop.kt",
+        "components/liquid/LiquidVibrancy.kt",
+        "components/liquid/LiquidLens.kt",
+        "components/liquid/LiquidCombinedBackdrop.kt",
     )
 
     /** 待接力：迁移完成后必须删行。 */
     private val pending: List<Pending> = listOf(
+        Pending(
+            "pages/shell/GlassDockNavigationBar.kt",
+            "底栏坞：交互驱动折射/按压缩放，本轮未迁；下一批迁 QingyuGlassSurface",
+        ),
+        Pending(
+            "components/BackToTodayFab.kt",
+            "回今日/本周浮钮：本轮未迁；下一批迁 QingyuGlassSurface",
+        ),
         Pending(
             "pages/timetable/TimetableWeekPage.kt",
             "周视图预糊采样层：课表域在改，按用户要求本轮不碰",
@@ -59,6 +69,10 @@ class GlassSingleChainGuardTest {
         Pending(
             "pages/timetable/HomeFloatingChip.kt",
             "浮层胶囊：课表域在改，按用户要求本轮不碰",
+        ),
+        Pending(
+            "pages/showcase/MiuixShowcaseGlassSection.kt",
+            "showcase 演示页：官方 demo 形态，属演示豁免",
         ),
         Pending(
             "pages/settings/AppearanceEditorScreen.kt",

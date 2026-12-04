@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.timetable
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -63,17 +62,17 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.AddCircle
-import top.yukonga.miuix.kmp.icon.symbol.Favorites
-import top.yukonga.miuix.kmp.icon.symbol.FavoritesFill
-import top.yukonga.miuix.kmp.icon.symbol.GridView
-import top.yukonga.miuix.kmp.icon.symbol.Import
-import top.yukonga.miuix.kmp.icon.symbol.More
-import top.yukonga.miuix.kmp.icon.symbol.Notes
-import top.yukonga.miuix.kmp.icon.symbol.Promotions
-import top.yukonga.miuix.kmp.icon.symbol.Settings
-import top.yukonga.miuix.kmp.icon.symbol.Update
+import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.extended.AddCircle
+import top.yukonga.miuix.kmp.icon.extended.Favorites
+import top.yukonga.miuix.kmp.icon.extended.FavoritesFill
+import top.yukonga.miuix.kmp.icon.extended.GridView
+import top.yukonga.miuix.kmp.icon.extended.Import
+import top.yukonga.miuix.kmp.icon.extended.More
+import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.extended.Promotions
+import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.icon.extended.Update
 import top.yukonga.miuix.kmp.menu.OverlayIconCascadingDropdownMenu
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -406,9 +405,9 @@ fun TimetableTopBar(
             IconButton(onClick = topBarState.onToggleCoupleOverlay) {
                 Icon(
                     imageVector = if (topBarState.coupleOverlayEnabled) {
-                        MiuixIcons.Symbol.FavoritesFill.toImageVector()
+                        MiuixIcons.FavoritesFill
                     } else {
-                        MiuixIcons.Symbol.Favorites.toImageVector()
+                        MiuixIcons.Favorites
                     },
                     contentDescription = if (topBarState.coupleOverlayEnabled) {
                         coupleOverlayDisableLabel
@@ -496,7 +495,7 @@ fun TimetableTopBar(
                                 badge = { if (topBarState.hasAvailableUpdate) Badge() },
                                 content = {
                                     Icon(
-                                        imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                                        imageVector = MiuixIcons.More,
                                         contentDescription = TimetableStrings.moreTooltip.text,
                                         tint = primaryText,
                                         modifier = Modifier.size(TimetableTopBarMetrics.ICON.dp),
@@ -519,7 +518,7 @@ fun TimetableTopBar(
                         badge = { if (topBarState.hasAvailableUpdate) Badge() },
                         content = {
                             Icon(
-                                imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                                imageVector = MiuixIcons.More,
                                 contentDescription = TimetableStrings.moreTooltip.text,
                                 tint = primaryText,
                                 modifier = Modifier.size(TimetableTopBarMetrics.ICON.dp),
@@ -595,28 +594,28 @@ object TimetableMenuDefaults {
         TimetableMenuItem(
             "update",
             TimetableStrings.homeMenuUpdateTitle.text,
-            MiuixIcons.Symbol.Update.toImageVector(),
+            MiuixIcons.Update,
         ),
         TimetableMenuItem(
             "overview",
             TimetableStrings.homeMenuOverviewTitle.text,
-            MiuixIcons.Symbol.GridView.toImageVector(),
+            MiuixIcons.GridView,
         ),
         TimetableMenuItem(
             "statistics",
             TimetableStrings.homeMenuStatisticsTitle.text,
-            MiuixIcons.Symbol.Promotions.toImageVector(),
+            MiuixIcons.Promotions,
         ),
         TimetableMenuItem(
             "addCourse",
             TimetableStrings.homeMenuAddCourseTitle.text,
-            MiuixIcons.Symbol.Add.toImageVector(),
+            MiuixIcons.Add,
             children = addCourseSubmenu(),
         ),
-        TimetableMenuItem("exams", TimetableStrings.examListTitle.text, MiuixIcons.Symbol.Notes.toImageVector()),
-        TimetableMenuItem("importCourses", TimetableStrings.homeMenuImportTitle.text, MiuixIcons.Symbol.Import.toImageVector()),
-        TimetableMenuItem("settings", TimetableStrings.homeMenuSettingsTitle.text, MiuixIcons.Symbol.Settings.toImageVector()),
-        TimetableMenuItem("support", TimetableStrings.homeMenuCoffeeTitle.text, MiuixIcons.Symbol.Favorites.toImageVector()),
+        TimetableMenuItem("exams", TimetableStrings.examListTitle.text, MiuixIcons.Notes),
+        TimetableMenuItem("importCourses", TimetableStrings.homeMenuImportTitle.text, MiuixIcons.Import),
+        TimetableMenuItem("settings", TimetableStrings.homeMenuSettingsTitle.text, MiuixIcons.Settings),
+        TimetableMenuItem("support", TimetableStrings.homeMenuCoffeeTitle.text, MiuixIcons.Favorites),
     )
 
     /**
@@ -634,17 +633,17 @@ object TimetableMenuDefaults {
         TimetableMenuItem(
             "addCourse:course",
             TimetableStrings.addCourseTitle.text,
-            MiuixIcons.Symbol.Add.toImageVector(),
+            MiuixIcons.Add,
         ),
         TimetableMenuItem(
             "addCourse:schedule",
             TimetableStrings.addScheduleAction.text,
-            MiuixIcons.Symbol.AddCircle.toImageVector(),
+            MiuixIcons.AddCircle,
         ),
         TimetableMenuItem(
             "addCourse:exam",
             TimetableStrings.addExam.text,
-            MiuixIcons.Symbol.AddCircle.toImageVector(),
+            MiuixIcons.AddCircle,
         ),
     )
 

@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.a11y
 
 import java.io.File
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -353,13 +352,13 @@ class AccessibilitySemanticsGuardTest {
 
         const val UNLABELED_SAMPLE = """
             IconButton(onClick = {}) {
-                Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = null)
+                Icon(imageVector = MiuixIcons.Close, contentDescription = null)
             }
         """
 
         const val LABELED_SAMPLE = """
             IconButton(onClick = {}) {
-                Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = "关闭")
+                Icon(imageVector = MiuixIcons.Close, contentDescription = "关闭")
             }
         """
 
@@ -370,9 +369,9 @@ class AccessibilitySemanticsGuardTest {
         """
 
         const val COMMENTED_SAMPLE = """
-            // IconButton(onClick = {}) { Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector()) }
+            // IconButton(onClick = {}) { Icon(imageVector = MiuixIcons.Close) }
             /* IconButton(onClick = {}) {
-                Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = null)
+                Icon(imageVector = MiuixIcons.Close, contentDescription = null)
             } */
         """
     }

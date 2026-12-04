@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.timetable.day
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,8 +30,8 @@ import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Notes
-import top.yukonga.miuix.kmp.icon.symbol.Tasks
+import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.extended.Tasks
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -131,7 +130,7 @@ fun DayAgendaHomeworkDot(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = MiuixIcons.Symbol.Tasks.toImageVector(),
+            imageVector = MiuixIcons.Tasks,
             // ARB `courseTaskAction` =「作业」，不再写死字面量（CJK 门禁账）
             contentDescription = DayViewStrings.courseTaskAction.text,
             modifier = Modifier.size(11.dp),
@@ -165,7 +164,7 @@ fun DayAgendaNoteAction(
             horizontalArrangement = Arrangement.Center,
         ) {
             Icon(
-                imageVector = MiuixIcons.Symbol.Notes.toImageVector(),
+                imageVector = MiuixIcons.Notes,
                 contentDescription = null,
                 modifier = Modifier.size(13.dp),
                 tint = ink,
@@ -206,7 +205,7 @@ fun DayAgendaTaskAction(
             horizontalArrangement = Arrangement.Center,
         ) {
             Icon(
-                imageVector = MiuixIcons.Symbol.Tasks.toImageVector(),
+                imageVector = MiuixIcons.Tasks,
                 contentDescription = null,
                 modifier = Modifier.size(13.dp),
                 tint = ink,

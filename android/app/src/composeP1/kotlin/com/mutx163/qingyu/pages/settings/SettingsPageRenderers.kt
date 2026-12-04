@@ -1,9 +1,6 @@
 package com.mutx163.qingyu.pages.settings
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
@@ -83,35 +80,36 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Alarm
-import top.yukonga.miuix.kmp.icon.symbol.All
-import top.yukonga.miuix.kmp.icon.symbol.Background
-import top.yukonga.miuix.kmp.icon.symbol.Backup
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.CloudFill
-import top.yukonga.miuix.kmp.icon.symbol.ConvertFile
-import top.yukonga.miuix.kmp.icon.symbol.Favorites
-import top.yukonga.miuix.kmp.icon.symbol.FavoritesFill
-import top.yukonga.miuix.kmp.icon.symbol.GridView
-import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
-import top.yukonga.miuix.kmp.icon.symbol.Info
-import top.yukonga.miuix.kmp.icon.symbol.Layers
-import top.yukonga.miuix.kmp.icon.symbol.Link
-import top.yukonga.miuix.kmp.icon.symbol.ListView
-import top.yukonga.miuix.kmp.icon.symbol.Location
-import top.yukonga.miuix.kmp.icon.symbol.Months
-import top.yukonga.miuix.kmp.icon.symbol.Notes
-import top.yukonga.miuix.kmp.icon.symbol.Pin
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.icon.symbol.Report
-import top.yukonga.miuix.kmp.icon.symbol.Show
-import top.yukonga.miuix.kmp.icon.symbol.Sidebar
-import top.yukonga.miuix.kmp.icon.symbol.Stopwatch
-import top.yukonga.miuix.kmp.icon.symbol.Theme
-import top.yukonga.miuix.kmp.icon.symbol.Timer
-import top.yukonga.miuix.kmp.icon.symbol.Tune
-import top.yukonga.miuix.kmp.icon.symbol.Weeks
+import top.yukonga.miuix.kmp.icon.basic.ArrowRight
+import top.yukonga.miuix.kmp.icon.extended.Alarm
+import top.yukonga.miuix.kmp.icon.extended.All
+import top.yukonga.miuix.kmp.icon.extended.Background
+import top.yukonga.miuix.kmp.icon.extended.Backup
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
+import top.yukonga.miuix.kmp.icon.extended.CloudFill
+import top.yukonga.miuix.kmp.icon.extended.ConvertFile
+import top.yukonga.miuix.kmp.icon.extended.Favorites
+import top.yukonga.miuix.kmp.icon.extended.FavoritesFill
+import top.yukonga.miuix.kmp.icon.extended.GridView
+import top.yukonga.miuix.kmp.icon.extended.Home
+import top.yukonga.miuix.kmp.icon.extended.Info
+import top.yukonga.miuix.kmp.icon.extended.Layers
+import top.yukonga.miuix.kmp.icon.extended.Link
+import top.yukonga.miuix.kmp.icon.extended.ListView
+import top.yukonga.miuix.kmp.icon.extended.Location
+import top.yukonga.miuix.kmp.icon.extended.Months
+import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.extended.Pin
+import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.extended.Report
+import top.yukonga.miuix.kmp.icon.extended.Show
+import top.yukonga.miuix.kmp.icon.extended.Sidebar
+import top.yukonga.miuix.kmp.icon.extended.Stopwatch
+import top.yukonga.miuix.kmp.icon.extended.Theme
+import top.yukonga.miuix.kmp.icon.extended.Timer
+import top.yukonga.miuix.kmp.icon.extended.Tune
+import top.yukonga.miuix.kmp.icon.extended.Weeks
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
@@ -279,7 +277,7 @@ fun SettingsPageScreen(
                     },
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
+                        imageVector = MiuixIcons.Tune,
                         contentDescription = topAction.semanticsLabel,
                         tint = Color(QingyuTheme.actionIcon(dark)),
                     )
@@ -659,7 +657,7 @@ private fun StackedRow(row: SettingsRow) {
     if (row.compact) {
         // 紧凑档（评审 三-09）：**不走 `BasicComponent`**。
         // 官方 `BasicComponent` 内部写死 `.heightIn(min = 56.dp)`
-        // （`miuix 0.9.5 官方 basic/Component.kt:161`），行高永远压不到发布版那条
+        // （`third_party/miuix-ui/.../basic/Component.kt:161`），行高永远压不到发布版那条
         // 「一卡多条目」的节奏（更新日志一条约 36dp = 两行 14sp + 2dp 缝）。
         // 发布版这里本来就不是「一行 preference」，而是卡内一组 Text 列
         // （`settings_holiday.dart:736-767`），所以直接照它排：左右 16dp、上下 0，
@@ -774,7 +772,7 @@ private fun RowScope.ArrowEndAction(enabled: Boolean) {
         MiuixTheme.colorScheme.disabledOnSecondaryVariant
     }
     Icon(
-        imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+        imageVector = MiuixIcons.Basic.ArrowRight,
         contentDescription = null,
         tint = tint,
         modifier = Modifier
@@ -859,7 +857,7 @@ private fun SummaryCardRow(
             if (click != null) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(
-                    imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                    imageVector = MiuixIcons.ChevronForward,
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.size(20.dp),
@@ -920,36 +918,36 @@ internal fun SettingsIconBadge(glyph: ImageVector, tintHex: String?) {
  * 认不出的名字退回 Info；新增图标时**两边一起加**，并有守卫测试扫源码防漏。
  */
 private fun miuixIconByName(name: String): ImageVector = when (name) {
-    "pin" -> MiuixIcons.Symbol.Pin.toImageVector()
-    "location" -> MiuixIcons.Symbol.Location.toImageVector()
-    "refresh" -> MiuixIcons.Symbol.Refresh.toImageVector()
-    "layers" -> MiuixIcons.Symbol.Layers.toImageVector()
-    "timer" -> MiuixIcons.Symbol.Timer.toImageVector()
-    "favorites" -> MiuixIcons.Symbol.Favorites.toImageVector()
-    "favoritesFill" -> MiuixIcons.Symbol.FavoritesFill.toImageVector()
-    "gridView" -> MiuixIcons.Symbol.GridView.toImageVector()
-    "months" -> MiuixIcons.Symbol.Months.toImageVector()
-    "weeks" -> MiuixIcons.Symbol.Weeks.toImageVector()
-    "cloudFill" -> MiuixIcons.Symbol.CloudFill.toImageVector()
-    "alarm" -> MiuixIcons.Symbol.Alarm.toImageVector()
-    "home" -> MiuixIcons.Symbol.HomeScreen.toImageVector()
-    "theme" -> MiuixIcons.Symbol.Theme.toImageVector()
-    "sidebar" -> MiuixIcons.Symbol.Sidebar.toImageVector()
-    "tune" -> MiuixIcons.Symbol.Tune.toImageVector()
-    "convertFile" -> MiuixIcons.Symbol.ConvertFile.toImageVector()
-    "backup" -> MiuixIcons.Symbol.Backup.toImageVector()
-    "link" -> MiuixIcons.Symbol.Link.toImageVector()
-    "notes" -> MiuixIcons.Symbol.Notes.toImageVector()
-    "report" -> MiuixIcons.Symbol.Report.toImageVector()
-    "info" -> MiuixIcons.Symbol.Info.toImageVector()
-    "background" -> MiuixIcons.Symbol.Background.toImageVector()
-    "stopwatch" -> MiuixIcons.Symbol.Stopwatch.toImageVector()
-    "listView" -> MiuixIcons.Symbol.ListView.toImageVector()
+    "pin" -> MiuixIcons.Pin
+    "location" -> MiuixIcons.Location
+    "refresh" -> MiuixIcons.Refresh
+    "layers" -> MiuixIcons.Layers
+    "timer" -> MiuixIcons.Timer
+    "favorites" -> MiuixIcons.Favorites
+    "favoritesFill" -> MiuixIcons.FavoritesFill
+    "gridView" -> MiuixIcons.GridView
+    "months" -> MiuixIcons.Months
+    "weeks" -> MiuixIcons.Weeks
+    "cloudFill" -> MiuixIcons.CloudFill
+    "alarm" -> MiuixIcons.Alarm
+    "home" -> MiuixIcons.Home
+    "theme" -> MiuixIcons.Theme
+    "sidebar" -> MiuixIcons.Sidebar
+    "tune" -> MiuixIcons.Tune
+    "convertFile" -> MiuixIcons.ConvertFile
+    "backup" -> MiuixIcons.Backup
+    "link" -> MiuixIcons.Link
+    "notes" -> MiuixIcons.Notes
+    "report" -> MiuixIcons.Report
+    "info" -> MiuixIcons.Info
+    "background" -> MiuixIcons.Background
+    "stopwatch" -> MiuixIcons.Stopwatch
+    "listView" -> MiuixIcons.ListView
     // 「HyperOS 组件展示」入口行（开发者选项，调试构建可见）：与坞图标表
-    // `GlassDockIconVectors.kt:184` 的 `"all" to MiuixIcons.Symbol.All.toImageVector()` 同源，别用别的字形。
-    "all" -> MiuixIcons.Symbol.All.toImageVector()
-    "show" -> MiuixIcons.Symbol.Show.toImageVector()
-    else -> MiuixIcons.Symbol.Info.toImageVector()
+    // `GlassDockIconVectors.kt:184` 的 `"all" to MiuixIcons.All` 同源，别用别的字形。
+    "all" -> MiuixIcons.All
+    "show" -> MiuixIcons.Show
+    else -> MiuixIcons.Info
 }
 
 private fun parseHexColor(hex: String?): Color? {
@@ -1087,8 +1085,7 @@ private fun SliderValueDialog(
             invalid = false
         }
     }
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         show = show,
         title = title,
         onDismissRequest = onDismiss,

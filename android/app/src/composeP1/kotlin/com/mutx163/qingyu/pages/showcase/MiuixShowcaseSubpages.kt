@@ -1,9 +1,6 @@
 package com.mutx163.qingyu.pages.showcase
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,21 +51,22 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.blur.BlurDefaults
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.icon.symbol.Favorites
-import top.yukonga.miuix.kmp.icon.symbol.Info
-import top.yukonga.miuix.kmp.icon.symbol.More
-import top.yukonga.miuix.kmp.icon.symbol.Remove1
-import top.yukonga.miuix.kmp.icon.symbol.Settings
-import top.yukonga.miuix.kmp.icon.symbol.Share
+import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.extended.Edit
+import top.yukonga.miuix.kmp.icon.extended.Favorites
+import top.yukonga.miuix.kmp.icon.extended.Info
+import top.yukonga.miuix.kmp.icon.extended.More
+import top.yukonga.miuix.kmp.icon.extended.Remove
+import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.icon.extended.Share
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
@@ -232,17 +230,17 @@ private fun ShowcaseButtonsSection(
                 horizontalArrangement = Arrangement.SpaceAround
             ) {
                 IconButton(onClick = { onStateChange(state.onButtonClick("Favorites")) }) {
-                    Icon(imageVector = MiuixIcons.Symbol.Favorites.toImageVector(), contentDescription = "收藏", tint = primaryColor)
+                    Icon(imageVector = MiuixIcons.Favorites, contentDescription = "收藏", tint = primaryColor)
                 }
                 IconButton(onClick = { onStateChange(state.onButtonClick("Share")) }) {
-                    Icon(imageVector = MiuixIcons.Symbol.Share.toImageVector(), contentDescription = "分享", tint = primaryColor)
+                    Icon(imageVector = MiuixIcons.Share, contentDescription = "分享", tint = primaryColor)
                 }
                 IconButton(onClick = { onStateChange(state.onButtonClick("Settings")) }) {
-                    Icon(imageVector = MiuixIcons.Symbol.Settings.toImageVector(), contentDescription = "设置", tint = primaryColor)
+                    Icon(imageVector = MiuixIcons.Settings, contentDescription = "设置", tint = primaryColor)
                 }
                 IconButton(onClick = { onStateChange(state.onButtonClick("Delete")) }) {
                     Icon(
-                        imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
+                        imageVector = MiuixIcons.Delete,
                         contentDescription = "删除",
                         // 危险色取固定 token（亮暗同值），不再写字面量（R5）。
                         tint = Color(QingyuFixedTokens.DESTRUCTIVE)
@@ -444,7 +442,7 @@ private fun ShowcaseMenusSection(
                         }
                         if (state.dropdownSelectedIndex == index) {
                             Icon(
-                                imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
+                                imageVector = MiuixIcons.Ok,
                                 contentDescription = "已选",
                                 tint = primaryColor,
                                 modifier = Modifier.size(18.dp)
@@ -496,7 +494,7 @@ private fun ShowcaseDisplaySection(
                 summary = "支持 startAction 与 endActions 自由插槽",
                 startAction = {
                     Icon(
-                        imageVector = MiuixIcons.Symbol.Info.toImageVector(),
+                        imageVector = MiuixIcons.Info,
                         contentDescription = null,
                         tint = primaryColor,
                         modifier = Modifier.size(20.dp)
@@ -602,11 +600,11 @@ private fun ShowcasePickersSection(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         IconButton(onClick = { onStateChange(state.adjustHour(1)) }) {
-                            Icon(imageVector = MiuixIcons.Symbol.Add.toImageVector(), contentDescription = "+1小时")
+                            Icon(imageVector = MiuixIcons.Add, contentDescription = "+1小时")
                         }
                         Text("${state.pickerHour} 时", style = MiuixTheme.textStyles.body1, fontWeight = FontWeight.SemiBold)
                         IconButton(onClick = { onStateChange(state.adjustHour(-1)) }) {
-                            Icon(imageVector = MiuixIcons.Symbol.Remove1.toImageVector(), contentDescription = "-1小时")
+                            Icon(imageVector = MiuixIcons.Remove, contentDescription = "-1小时")
                         }
                     }
 
@@ -614,11 +612,11 @@ private fun ShowcasePickersSection(
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         IconButton(onClick = { onStateChange(state.adjustMinute(5)) }) {
-                            Icon(imageVector = MiuixIcons.Symbol.Add.toImageVector(), contentDescription = "+5分")
+                            Icon(imageVector = MiuixIcons.Add, contentDescription = "+5分")
                         }
                         Text("${state.pickerMinute} 分", style = MiuixTheme.textStyles.body1, fontWeight = FontWeight.SemiBold)
                         IconButton(onClick = { onStateChange(state.adjustMinute(-5)) }) {
-                            Icon(imageVector = MiuixIcons.Symbol.Remove1.toImageVector(), contentDescription = "-5分")
+                            Icon(imageVector = MiuixIcons.Remove, contentDescription = "-5分")
                         }
                     }
                 }
@@ -727,8 +725,7 @@ private fun ShowcaseFeedbackSection(
         }
 
         // 弹窗对话框实体
-        GlassDialog(
-            backdrop = LocalQingyuPageBackdrop.current,
+        OverlayDialog(
             insideMargin = DpSize(16.dp, 16.dp),
             show = state.isBasicDialogOpen,
             title = ShowcaseStrings.feedbackDialogTitle.text,
@@ -743,8 +740,7 @@ private fun ShowcaseFeedbackSection(
             }
         }
 
-        GlassDialog(
-            backdrop = LocalQingyuPageBackdrop.current,
+        OverlayDialog(
             insideMargin = DpSize(16.dp, 16.dp),
             show = state.isConfirmDialogOpen,
             title = ShowcaseStrings.feedbackConfirmTitle.text,
@@ -809,10 +805,10 @@ private fun ShowcaseOverlaysSection(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     IconButton(onClick = { onStateChange(state.decrementCounter()) }) {
-                        Icon(imageVector = MiuixIcons.Symbol.Remove1.toImageVector(), contentDescription = "-1")
+                        Icon(imageVector = MiuixIcons.Remove, contentDescription = "-1")
                     }
                     IconButton(onClick = { onStateChange(state.incrementCounter()) }) {
-                        Icon(imageVector = MiuixIcons.Symbol.Add.toImageVector(), contentDescription = "+1")
+                        Icon(imageVector = MiuixIcons.Add, contentDescription = "+1")
                     }
                 }
             }
@@ -948,7 +944,7 @@ private fun ShowcaseThemingSection(
                         ) {
                             if (isSelected) {
                                 Icon(
-                                    imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
+                                    imageVector = MiuixIcons.Ok,
                                     contentDescription = "选中",
                                     tint = Color.White,
                                     modifier = Modifier.size(20.dp)

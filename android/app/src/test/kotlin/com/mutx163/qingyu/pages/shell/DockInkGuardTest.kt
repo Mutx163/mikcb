@@ -12,14 +12,15 @@ import org.junit.Test
  * 防的是四类编译期看不出来的静默回退：
  *
  * 1. 墨色又回到固定主题色（`onBackground` / `tabContentColor`）——壁纸一亮一暗就翻车；
- * 2. 选中与未选中色不走共用判据（各自写死主题色）——壁纸一亮一暗就翻车；
+ * 2. 标签与图标各吃一套颜色（图标读 `LocalContentColor`、文字走别的 provider），
+ *   真机上就会「图标还行、字发灰」；
  * 3. 壳没有把「这一页底下是不是壁纸」告诉坞，内嵌实色页被按壁纸亮度判；
  * 4. 壁纸亮度取错带（用正文带 0.22~0.72 代替坞自己压住的 0.78~0.96）。
  */
 class DockInkGuardTest {
 
     @Test
-    fun `坞的墨色必须走唯一判据并分别喂给选中与未选中`() {
+    fun `坞的墨色必须走唯一判据且标签图标共用`() {
         val bar = codeOnly(source(BAR))
         assertTrue(
             "GlassDockNavigationBar 没有接 DockInkRule（effectiveLuminance + resolve）：" +
@@ -31,10 +32,10 @@ class DockInkGuardTest {
             "咬合探针失效：摘掉 DockInkRule.resolve 后判据仍为真",
             sharedInkResolution(bar.replace("DockInkRule.resolve(", "X(")),
         )
-        // 反向探针 2：未选中色绕过共用判定（改回固定色），必须红。
+        // 反向探针 2：文字绕过共用判定（改回整条统一色），必须红。
         assertFalse(
-            "咬合探针失效：把 unselectedInk 换回固定色后判据仍为真",
-            sharedInkResolution(bar.replace("unselectedColor = unselectedInk", "unselectedColor = Color.Unspecified")),
+            "咬合探针失效：把 itemInk 换回统一色后判据仍为真",
+            sharedInkResolution(bar.replace("provides itemInk", "provides unselectedInk")),
         )
     }
 
@@ -89,20 +90,15 @@ class DockInkGuardTest {
 
     // ------------------------------------------------------------------ 判据
 
-    /**
-     * 墨色判据 + 官方组件的两个色槽。
-     *
-     * 2026-12-04：底栏改用 miuix 0.9.5 官方 `GlassNavigationBar`，图标与文案不再由本仓绘制。
-     * 「两者共用同一份色」由官方组件保证（它把同一个 `ColorProducer` 同时喂给 Icon 与 Text），
-     * 本仓仍必须把 DockInkRule 的结果分别接到 `selectedColor` / `unselectedColor`。
-     */
     private fun sharedInkResolution(text: String): Boolean {
         if (!text.contains("DockInkRule.effectiveLuminance(")) return false
         if (!text.contains("DockInkRule.resolve(")) return false
-        if (!text.contains("selectedColor = if (hasSelection) selectedInk else unselectedInk")) return false
-        if (!text.contains("unselectedColor = unselectedInk")) return false
+        if (!text.contains("CompositionLocalProvider(LocalContentColor provides itemInk)")) return false
         if (text.contains("onBackground") || text.contains("tabContentColor")) return false
-        return true
+        // 图标与文字必须都在同一个 provider 里面（两者都继承 LocalContentColor）。
+        val providerIndex = text.indexOf("CompositionLocalProvider(LocalContentColor provides itemInk)")
+        val block = text.substring(providerIndex)
+        return block.contains("Icon(") && block.contains("Text(")
     }
 
     private fun shellFlagsOverWallpaper(text: String): Boolean =

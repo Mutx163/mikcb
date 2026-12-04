@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.statistics
 
 import androidx.compose.foundation.Canvas
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -70,15 +69,15 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Community
-import top.yukonga.miuix.kmp.icon.symbol.Location
-import top.yukonga.miuix.kmp.icon.symbol.Notes
-import top.yukonga.miuix.kmp.icon.symbol.Replace
-import top.yukonga.miuix.kmp.icon.symbol.Report
-import top.yukonga.miuix.kmp.icon.symbol.Settings
-import top.yukonga.miuix.kmp.icon.symbol.Share
-import top.yukonga.miuix.kmp.icon.symbol.Timer
-import top.yukonga.miuix.kmp.icon.symbol.TopDownloads
+import top.yukonga.miuix.kmp.icon.extended.Community
+import top.yukonga.miuix.kmp.icon.extended.Location
+import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.extended.Replace
+import top.yukonga.miuix.kmp.icon.extended.Report
+import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.icon.extended.Share
+import top.yukonga.miuix.kmp.icon.extended.Timer
+import top.yukonga.miuix.kmp.icon.extended.TopDownloads
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -163,7 +162,7 @@ fun CourseStatisticsPage(
             if (viewState.showHeaderActions) {
                 IconButton(onClick = onOpenSettings) {
                     Icon(
-                        imageVector = MiuixIcons.Symbol.Settings.toImageVector(),
+                        imageVector = MiuixIcons.Settings,
                         contentDescription = StatisticsStrings.statisticsSettingsTitle.text,
                         tint = Color(QingyuTheme.actionIcon(dark)),
                     )
@@ -171,7 +170,7 @@ fun CourseStatisticsPage(
                 if (onOpenShare != null) {
                     IconButton(onClick = { if (!isExporting) onOpenShare.invoke() }) {
                         Icon(
-                            imageVector = MiuixIcons.Symbol.Share.toImageVector(),
+                            imageVector = MiuixIcons.Share,
                             contentDescription = StatisticsStrings.statisticsShareLabel.text,
                             tint = Color(QingyuTheme.actionIcon(dark)),
                         )
@@ -190,7 +189,7 @@ fun CourseStatisticsPage(
                 contentAlignment = Alignment.Center,
             ) {
                 QingyuEmptyState(
-                    icon = MiuixIcons.Symbol.Report.toImageVector(),
+                    icon = MiuixIcons.Report,
                     title = viewState.emptyTitle,
                     description = viewState.emptyHint,
                 )
@@ -907,14 +906,14 @@ private fun accentFor(target: StatisticsEntryTarget): Color = when (target) {
 }
 
 private fun iconFor(target: StatisticsEntryTarget) = when (target) {
-    is StatisticsEntryTarget.Sessions -> MiuixIcons.Symbol.Notes.toImageVector()
+    is StatisticsEntryTarget.Sessions -> MiuixIcons.Notes
     is StatisticsEntryTarget.Analysis -> when (target.module) {
-        StatisticsAnalysisModule.TREND -> MiuixIcons.Symbol.Report.toImageVector()
-        StatisticsAnalysisModule.TIME_UTIL -> MiuixIcons.Symbol.Timer.toImageVector()
-        StatisticsAnalysisModule.VENUE -> MiuixIcons.Symbol.Location.toImageVector()
-        StatisticsAnalysisModule.TEACHER -> MiuixIcons.Symbol.Community.toImageVector()
-        StatisticsAnalysisModule.RANKING -> MiuixIcons.Symbol.TopDownloads.toImageVector()
-        StatisticsAnalysisModule.COMPARE -> MiuixIcons.Symbol.Replace.toImageVector()
+        StatisticsAnalysisModule.TREND -> MiuixIcons.Report
+        StatisticsAnalysisModule.TIME_UTIL -> MiuixIcons.Timer
+        StatisticsAnalysisModule.VENUE -> MiuixIcons.Location
+        StatisticsAnalysisModule.TEACHER -> MiuixIcons.Community
+        StatisticsAnalysisModule.RANKING -> MiuixIcons.TopDownloads
+        StatisticsAnalysisModule.COMPARE -> MiuixIcons.Replace
     }
 }
 

@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.exam
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +45,7 @@ import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -194,7 +193,7 @@ fun ExamDatePickerSheet(
                         }
                         if (isSelected) {
                             Icon(
-                                imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
+                                imageVector = MiuixIcons.Ok,
                                 contentDescription = null,
                                 tint = Color(QingyuTheme.primary(dark = dark)),
                                 modifier = Modifier.size(18.dp),
@@ -593,7 +592,7 @@ fun ExamCoursePickerSheet(
                     }
                     if (option.selected) {
                         Icon(
-                            imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
+                            imageVector = MiuixIcons.Ok,
                             contentDescription = null,
                             tint = Color(QingyuTheme.primary(dark = dark)),
                             modifier = Modifier.size(18.dp),

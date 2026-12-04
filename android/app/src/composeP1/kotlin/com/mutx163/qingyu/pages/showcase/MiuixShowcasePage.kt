@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.showcase
 
 import androidx.compose.animation.AnimatedVisibility
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -50,17 +49,17 @@ import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Search
-import top.yukonga.miuix.kmp.icon.symbol.SearchBoxClear
-import top.yukonga.miuix.kmp.icon.symbol.Search as ExtendedSearch
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Create
-import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.icon.symbol.GridView
-import top.yukonga.miuix.kmp.icon.symbol.Image
-import top.yukonga.miuix.kmp.icon.symbol.Info
-import top.yukonga.miuix.kmp.icon.symbol.ListView
-import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.basic.Search
+import top.yukonga.miuix.kmp.icon.basic.SearchCleanup
+import top.yukonga.miuix.kmp.icon.extended.Search as ExtendedSearch
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
+import top.yukonga.miuix.kmp.icon.extended.Create
+import top.yukonga.miuix.kmp.icon.extended.Edit
+import top.yukonga.miuix.kmp.icon.extended.GridView
+import top.yukonga.miuix.kmp.icon.extended.Image
+import top.yukonga.miuix.kmp.icon.extended.Info
+import top.yukonga.miuix.kmp.icon.extended.ListView
+import top.yukonga.miuix.kmp.icon.extended.Settings
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -149,7 +148,7 @@ fun MiuixShowcasePage(
                         // 图标纯装饰 ⇒ 交回正文朗读。
                         leadingIcon = {
                             Icon(
-                                imageVector = MiuixIcons.Symbol.Search.toImageVector(),
+                                imageVector = MiuixIcons.Basic.Search,
                                 contentDescription = null,
                                 tint = MiuixTheme.colorScheme.onSurfaceContainerHigh,
                                 modifier = Modifier.padding(
@@ -166,7 +165,7 @@ fun MiuixShowcasePage(
                                 exit = fadeOut(),
                             ) {
                                 Icon(
-                                    imageVector = MiuixIcons.Symbol.SearchBoxClear.toImageVector(),
+                                    imageVector = MiuixIcons.Basic.SearchCleanup,
                                     contentDescription = SettingsStringsExt4.clearSearchAction.text,
                                     tint = MiuixTheme.colorScheme.onSurface,
                                     modifier = Modifier
@@ -254,7 +253,7 @@ fun MiuixShowcasePage(
                 if (filteredEntries.isEmpty()) {
                     item(key = "empty") {
                         QingyuEmptyState(
-                            icon = MiuixIcons.Symbol.Info.toImageVector(),
+                            icon = MiuixIcons.Info,
                             title = ShowcaseStrings.showcaseSearchNoResults.text,
                         )
                     }
@@ -309,14 +308,14 @@ private fun ShowcaseEntryCard(
                 contentAlignment = Alignment.Center
             ) {
                 val iconVector = when (entry.iconName) {
-                    "create" -> MiuixIcons.Symbol.Create.toImageVector()
-                    "edit" -> MiuixIcons.Symbol.Edit.toImageVector()
-                    "listView" -> MiuixIcons.Symbol.ListView.toImageVector()
-                    "gridView" -> MiuixIcons.Symbol.GridView.toImageVector()
-                    "info" -> MiuixIcons.Symbol.Info.toImageVector()
-                    "image" -> MiuixIcons.Symbol.Image.toImageVector()
-                    "search" -> MiuixIcons.Symbol.ExtendedSearch.toImageVector()
-                    else -> MiuixIcons.Symbol.Settings.toImageVector()
+                    "create" -> MiuixIcons.Create
+                    "edit" -> MiuixIcons.Edit
+                    "listView" -> MiuixIcons.ListView
+                    "gridView" -> MiuixIcons.GridView
+                    "info" -> MiuixIcons.Info
+                    "image" -> MiuixIcons.Image
+                    "search" -> MiuixIcons.ExtendedSearch
+                    else -> MiuixIcons.Settings
                 }
                 Icon(
                     imageVector = iconVector,
@@ -348,7 +347,7 @@ private fun ShowcaseEntryCard(
             Spacer(modifier = Modifier.width(8.dp))
 
             Icon(
-                imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                imageVector = MiuixIcons.ChevronForward,
                 contentDescription = "查看",
                 tint = Color(QingyuTheme.secondaryText(dark)).copy(alpha = 0.6f),
                 modifier = Modifier.size(18.dp)

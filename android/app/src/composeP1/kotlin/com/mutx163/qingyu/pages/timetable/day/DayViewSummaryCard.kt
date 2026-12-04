@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.timetable.day
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -56,7 +55,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.extended.Close
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -197,7 +196,7 @@ fun DayViewSummaryCard(
                     modifier = Modifier.size(28.dp),
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
+                        imageVector = MiuixIcons.Close,
                         contentDescription = DayViewStrings.backToWeekViewAction.text,
                         tint = summaryInk,
                         modifier = Modifier.size(16.dp),

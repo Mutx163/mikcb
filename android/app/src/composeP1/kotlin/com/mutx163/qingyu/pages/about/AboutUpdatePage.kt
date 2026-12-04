@@ -1,9 +1,6 @@
 package com.mutx163.qingyu.pages.about
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +61,8 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Tune
+import top.yukonga.miuix.kmp.icon.extended.Tune
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Locale
@@ -203,7 +201,7 @@ fun AboutUpdatePage(
                         QingyuGlassIconButton(
                             onClick = onOpenAdvancedOptions,
                             contentDescription = AboutUpdatePageStrings.advancedOptionsTitle,
-                            icon = MiuixIcons.Symbol.Tune.toImageVector(),
+                            icon = MiuixIcons.Tune,
                         )
                     }
                 }
@@ -712,13 +710,12 @@ private fun DownloadProgressDialog(download: AboutUpdateDownloadUi, onCancel: ()
         else -> AboutUpdatePageStrings.downloadingBytes(formatBytes(download.downloadedBytes))
     }
 
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         show = true,
         // 16dp 口径见 ComposeSheetGuardTest S1D（官方默认 24dp 与本仓不一致）：
         insideMargin = DpSize(16.dp, 16.dp),
         title = title,
-        onDismissRequest = {},
+        onDismissRequest = null,
         // 本页不走页面骨架，没有根 Scaffold 可挂；直接投到自己的窗口里。
         renderInRootScaffold = false,
     ) {

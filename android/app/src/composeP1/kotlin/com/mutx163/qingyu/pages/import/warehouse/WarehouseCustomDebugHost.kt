@@ -1,8 +1,6 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import android.util.Log
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +28,7 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val CUSTOM_DEBUG_LOG_TAG = "WarehouseCustomDebugHost"
@@ -116,8 +115,7 @@ fun WarehouseCustomDebugHost(onBack: () -> Unit) {
         // 「空板退场」。弹层常驻组合，show 仍由 pendingDelete 驱动。
         var shownDelete by remember { mutableStateOf<WarehouseCustomDebugRecord?>(null) }
         if (target != null) shownDelete = target
-        GlassDialog(
-            backdrop = LocalQingyuPageBackdrop.current,
+        OverlayDialog(
             insideMargin = DpSize(16.dp, 16.dp),
             show = target != null,
             title = WarehouseStrings.deleteDebugRecordTitle.text,

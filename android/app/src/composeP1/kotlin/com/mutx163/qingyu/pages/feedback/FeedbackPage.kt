@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.feedback
 
 import androidx.compose.foundation.Image
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,7 +41,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.extended.Copy
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -60,7 +59,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * - Scaffold / Card / Text / Icon / IconButton 走官方 Miuix；两张多色 PNG 徽标用
  *   Compose 官方 `Image`（Miuix `Icon` 的 KDoc 明确建议多色图用 `Image`，避免被染色）；
- * - 返回键由共享骨架 `QingyuPageScaffold` 提供；复制用官方图标 `MiuixIcons.Symbol.Copy.toImageVector()`
+ * - 返回键由共享骨架 `QingyuPageScaffold` 提供；复制用官方图标 `MiuixIcons.Copy`
  *   （依赖 `miuix-icons-android:0.8.8`，用户 2026-10-26 批准）；
  * - **品牌徽标用 Flutter 真图**：github/xiaohongshu/qq 三张 SVG 已转成
  *   `res/drawable/ic_brand_*.xml` 单色 vector，coolapk/launcher_icon 两张 PNG 放在
@@ -148,7 +147,7 @@ private fun FeedbackChannelRow(
         }
         IconButton(onClick = onCopy, backgroundColor = Color.Transparent) {
             Icon(
-                imageVector = MiuixIcons.Symbol.Copy.toImageVector(),
+                imageVector = MiuixIcons.Copy,
                 contentDescription = "复制 ${channel.copyValue}",
                 tint = colors.onSurfaceVariantActions,
                 modifier = Modifier.size(20.dp),

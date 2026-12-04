@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages
 
 import android.content.ActivityNotFoundException
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import android.os.Build
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -275,7 +274,7 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -2891,7 +2890,7 @@ private fun ShellMissingPage(pageId: String, onBack: () -> Unit) {
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = MiuixIcons.Symbol.Back.toImageVector(),
+                            imageVector = MiuixIcons.Back,
                             contentDescription = "返回",
                             tint = Color(QingyuTheme.primaryText(dark)),
                         )

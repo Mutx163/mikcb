@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.course
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -52,15 +51,15 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Clear
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Location
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Pause
-import top.yukonga.miuix.kmp.icon.symbol.Play
-import top.yukonga.miuix.kmp.icon.symbol.Remove1
+import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
+import top.yukonga.miuix.kmp.icon.extended.Clear
+import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.extended.Location
+import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.extended.Pause
+import top.yukonga.miuix.kmp.icon.extended.Play
+import top.yukonga.miuix.kmp.icon.extended.Remove
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -230,7 +229,7 @@ private fun FollowupOptionRow(
                 }
             }
             Icon(
-                imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                imageVector = MiuixIcons.ChevronForward,
                 contentDescription = null,
                 tint = chevronColor,
                 modifier = Modifier.size(18.dp),
@@ -290,7 +289,7 @@ private fun FollowupFieldCard(
                 modifier = Modifier.weight(1f),
             )
             Icon(
-                imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                imageVector = MiuixIcons.ChevronForward,
                 contentDescription = null,
                 tint = secondaryText,
                 modifier = Modifier.size(16.dp),
@@ -417,7 +416,7 @@ private fun FollowupPickerSheet(
                     )
                     if (option.selected) {
                         Icon(
-                            imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
+                            imageVector = MiuixIcons.Ok,
                             contentDescription = null,
                             tint = accent,
                             modifier = Modifier.size(18.dp),
@@ -478,7 +477,7 @@ private fun FollowupLocationSheet(
                     if (text.text.isNotEmpty()) {
                         IconButton(onClick = { text = TextFieldValue("") }) {
                             Icon(
-                                imageVector = MiuixIcons.Symbol.Clear.toImageVector(),
+                                imageVector = MiuixIcons.Clear,
                                 contentDescription = CourseFollowupStrings.clearAction.text,
                                 tint = secondaryText,
                                 modifier = Modifier.size(18.dp),
@@ -570,7 +569,7 @@ fun CourseDeleteScopeSheet(
 
     FollowupSheet(show = show, onDismiss = onDismiss) {
         FollowupHeader(
-            icon = MiuixIcons.Symbol.Delete.toImageVector(),
+            icon = MiuixIcons.Delete,
             iconTint = destructive,
             title = CourseFollowupStrings.deleteModeTitle.text,
             subtitle = null,
@@ -580,9 +579,9 @@ fun CourseDeleteScopeSheet(
             if (index > 0) Spacer(modifier = Modifier.height(8.dp))
             FollowupOptionRow(
                 icon = if (option.scope == CourseDeleteScope.WHOLE_COURSE) {
-                    MiuixIcons.Symbol.Delete.toImageVector()
+                    MiuixIcons.Delete
                 } else {
-                    MiuixIcons.Symbol.Remove1.toImageVector()
+                    MiuixIcons.Remove
                 },
                 title = option.title,
                 subtitle = option.subtitle.ifEmpty { null },
@@ -620,7 +619,7 @@ fun CourseSuspendScopeSheet(
 
     FollowupSheet(show = show, onDismiss = onDismiss) {
         FollowupHeader(
-            icon = if (suspendedThisWeek) MiuixIcons.Symbol.Play.toImageVector() else MiuixIcons.Symbol.Pause.toImageVector(),
+            icon = if (suspendedThisWeek) MiuixIcons.Play else MiuixIcons.Pause,
             iconTint = foreground,
             title = CourseFollowupStrings.suspendSheetTitle.text,
             subtitle = CourseFollowupStrings.suspendSheetSubtitle.text,
@@ -629,7 +628,7 @@ fun CourseSuspendScopeSheet(
         options.forEachIndexed { index, option ->
             if (index > 0) Spacer(modifier = Modifier.height(8.dp))
             FollowupOptionRow(
-                icon = if (option.resuming) MiuixIcons.Symbol.Play.toImageVector() else MiuixIcons.Symbol.Pause.toImageVector(),
+                icon = if (option.resuming) MiuixIcons.Play else MiuixIcons.Pause,
                 title = option.title,
                 subtitle = option.subtitle,
                 enabled = true,
@@ -664,7 +663,7 @@ fun CourseDeleteConfirmSheet(
 
     FollowupSheet(show = show, onDismiss = onDismiss) {
         FollowupHeader(
-            icon = MiuixIcons.Symbol.Delete.toImageVector(),
+            icon = MiuixIcons.Delete,
             iconTint = destructive,
             title = title,
             subtitle = null,
@@ -822,7 +821,7 @@ fun CourseRescheduleSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         FollowupStepButton(
-                            icon = MiuixIcons.Symbol.Remove1.toImageVector(),
+                            icon = MiuixIcons.Remove,
                             contentDescription = CourseFollowupStrings.reschedulePreviousWeekAction.text,
                             enabled = view.canDecrementWeek,
                             onClick = { draft = draft.previousWeek(weekCount) },
@@ -835,7 +834,7 @@ fun CourseRescheduleSheet(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         FollowupStepButton(
-                            icon = MiuixIcons.Symbol.Add.toImageVector(),
+                            icon = MiuixIcons.Add,
                             contentDescription = CourseFollowupStrings.rescheduleNextWeekAction.text,
                             enabled = view.canIncrementWeek,
                             onClick = { draft = draft.nextWeek(weekCount) },
@@ -898,7 +897,7 @@ fun CourseRescheduleSheet(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Symbol.Location.toImageVector(),
+                                imageVector = MiuixIcons.Location,
                                 contentDescription = null,
                                 tint = secondaryText,
                                 modifier = Modifier.size(16.dp),
@@ -913,7 +912,7 @@ fun CourseRescheduleSheet(
                                 modifier = Modifier.weight(1f),
                             )
                             Icon(
-                                imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                                imageVector = MiuixIcons.ChevronForward,
                                 contentDescription = null,
                                 tint = secondaryText,
                                 modifier = Modifier.size(16.dp),

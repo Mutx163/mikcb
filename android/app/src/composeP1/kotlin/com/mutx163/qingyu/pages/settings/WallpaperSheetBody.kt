@@ -55,7 +55,7 @@ internal const val WALLPAPER_SHEET_MAX_HEIGHT_FACTOR = 0.62f
 
 /**
  * 官方弹层载体在**内容之外**占掉的高度：只剩把手条 24
- * （`miuix 0.9.5 官方 layout/BottomSheetContentLayout.kt:643-651`）。
+ * （`third_party/miuix-ui/.../layout/BottomSheetContentLayout.kt:643-651`）。
  *
  * 2026-11-14 改库后，`title` / `startAction` / `endAction` **三空**时不再画那行 6+12dp 的
  * 空标题行（原先合计 42），所以这里从 42 收成 24。

@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.app
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,7 +62,7 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDateTime
@@ -575,7 +574,7 @@ private fun ColorGroupPickerContent(
                     // Dart `HyperosSelectedCheckmark(size = 22)`（dialog 变体）。
                     Spacer(modifier = Modifier.width(GROUP_CHECK_GAP))
                     Icon(
-                        imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
+                        imageVector = MiuixIcons.Ok,
                         contentDescription = null,
                         tint = colors.primary,
                         modifier = Modifier.size(GROUP_CHECK_SIZE),

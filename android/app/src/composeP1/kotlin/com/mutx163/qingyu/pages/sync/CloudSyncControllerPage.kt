@@ -1,8 +1,6 @@
 package com.mutx163.qingyu.pages.sync
 
 import android.widget.Toast
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +38,7 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -329,8 +328,7 @@ fun CloudSyncPage(
     )
 
     // 明文 http 二次确认框（verdict = NEED_HTTP_CONFIRM 时弹；文案来自 viewState 模型字段）。
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         insideMargin = DpSize(16.dp, 16.dp),
         show = showHttpConfirm,
         title = viewState.httpConfirmTitle,
@@ -369,8 +367,7 @@ fun CloudSyncPage(
     // 断开确认框（成员八复核⑤）：现成文案已说清「清 WebDAV 凭据、课表数据保留」；
     // 确认后挪 IO 执行。结果提示：无「已断开」现成键（发布版亦静默、界面状态翻转即
     // 反馈），缺键已报 Chief。
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         insideMargin = DpSize(16.dp, 16.dp),
         show = showDisconnectConfirm,
         title = viewState.disconnectTitle,
@@ -499,8 +496,7 @@ private fun SyncConflictChoiceDialog(
     val shown = rememberLastNonNull(info)
     val view = CloudSyncLogic.conflictDialog(isFirstSyncDivergence = shown?.isFirstSyncDivergence == true)
     val dark = isSystemInDarkTheme()
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         insideMargin = DpSize(16.dp, 16.dp),
         show = info != null,
         title = view.title,

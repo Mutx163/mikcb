@@ -56,7 +56,7 @@ class DataTransferPageLayoutGuardTest {
     fun `明文警告是独立横幅且措辞原样`() {
         assertTrue(
             "警告横幅必须有警示图标 MiuixIcons.Report（独立提示形态）",
-            pageSource.contains("MiuixIcons.Symbol.Report.toImageVector()"),
+            pageSource.contains("MiuixIcons.Report"),
         )
         assertTrue(
             "警告文字必须仍取 TransferStrings.qrTransferPlaintextWarning（措辞不改）",

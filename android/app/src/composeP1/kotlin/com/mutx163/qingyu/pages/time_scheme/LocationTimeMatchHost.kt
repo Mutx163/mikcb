@@ -1,8 +1,6 @@
 package com.mutx163.qingyu.pages.time_scheme
 
 import android.widget.Toast
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +20,7 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 
 /**
  * 地点作息匹配页（`d3.locationMatch`）的**真宿主**：列表 ⇄ 编辑子页切换 + 真数据 + 真动作。
@@ -231,8 +230,7 @@ fun LocationTimeMatchHost(
         shownDelete = pendingDelete
     }
     val deleting = shownDelete
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         insideMargin = DpSize(16.dp, 16.dp),
         show = pendingDelete != null,
         title = deleting?.let { LocationTimeMatchStrings.deleteTitle.text },
@@ -296,8 +294,7 @@ fun LocationTimeMatchHost(
     // 仓储写盘失败抛异常由这里接住），所以不需要额外的中间态。
     val applyCount = pendingApplyCount
     val applyExecutor = onApplyActive
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         insideMargin = DpSize(16.dp, 16.dp),
         show = applyCount != null,
         title = applyCount?.let { listModel.applyTitle },

@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.timetable.month
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -32,12 +31,12 @@ import com.mutx163.qingyu.pages.time_scheme.TimeSchemeManagementStrings
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Alarm
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Months
-import top.yukonga.miuix.kmp.icon.symbol.Notes
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Report
+import top.yukonga.miuix.kmp.icon.extended.Alarm
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
+import top.yukonga.miuix.kmp.icon.extended.Months
+import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.extended.Report
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDateTime
 
@@ -350,7 +349,7 @@ private fun UpcomingDayRow(
             }
             Spacer(Modifier.width(MonthOverviewMetrics.ROW_CHEVRON_GAP.dp))
             Icon(
-                imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                imageVector = MiuixIcons.ChevronForward,
                 contentDescription = null,
                 tint = MonthPanelSurface.muted(ink, MonthInk.TERTIARY),
                 modifier = Modifier.size(MonthOverviewMetrics.ROW_CHEVRON_SIZE.dp),
@@ -392,7 +391,7 @@ private fun OverviewStatsBody(counts: MonthOverviewCounts) {
                 ink = ink,
                 mutedInk = mutedInk,
                 cardFill = cardFill,
-                icon = MiuixIcons.Symbol.Notes.toImageVector(),
+                icon = MiuixIcons.Notes,
                 iconColor = MiuixTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f),
             )
@@ -403,7 +402,7 @@ private fun OverviewStatsBody(counts: MonthOverviewCounts) {
                 ink = ink,
                 mutedInk = mutedInk,
                 cardFill = cardFill,
-                icon = MiuixIcons.Symbol.Report.toImageVector(),
+                icon = MiuixIcons.Report,
                 iconColor = MonthPanelAccents.examInk(),
                 modifier = Modifier.weight(1f),
             )
@@ -414,7 +413,7 @@ private fun OverviewStatsBody(counts: MonthOverviewCounts) {
                 ink = ink,
                 mutedInk = mutedInk,
                 cardFill = cardFill,
-                icon = MiuixIcons.Symbol.Alarm.toImageVector(),
+                icon = MiuixIcons.Alarm,
                 iconColor = MonthPanelAccents.scheduleInk(),
                 modifier = Modifier.weight(1f),
             )
@@ -423,7 +422,7 @@ private fun OverviewStatsBody(counts: MonthOverviewCounts) {
         Spacer(Modifier.height(MonthOverviewMetrics.STAT_FOOTNOTE_GAP.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
+                imageVector = MiuixIcons.Ok,
                 contentDescription = null,
                 tint = MonthPanelSurface.muted(ink, MonthInk.TERTIARY),
                 modifier = Modifier.size(MonthOverviewMetrics.FOOTNOTE_ICON_SIZE.dp),
@@ -531,7 +530,7 @@ private fun MonthEmptyMonthBody(reason: MonthEmptyReason) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
-            imageVector = MiuixIcons.Symbol.Months.toImageVector(),
+            imageVector = MiuixIcons.Months,
             contentDescription = null,
             tint = MonthPanelSurface.muted(ink, MonthInk.TERTIARY),
             modifier = Modifier.size(MonthOverviewMetrics.EMPTY_ICON_SIZE.dp),

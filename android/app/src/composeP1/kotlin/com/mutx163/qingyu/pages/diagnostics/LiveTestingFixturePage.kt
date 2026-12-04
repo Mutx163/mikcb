@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.diagnostics
 
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -37,10 +36,10 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Download
-import top.yukonga.miuix.kmp.icon.symbol.Forward
-import top.yukonga.miuix.kmp.icon.symbol.Play
+import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.extended.Download
+import top.yukonga.miuix.kmp.icon.extended.Forward
+import top.yukonga.miuix.kmp.icon.extended.Play
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -109,7 +108,7 @@ fun LiveTestingFixturePage(
                         insideMargin = PaddingValues(vertical = 4.dp),
                     ) {
                         FixtureActionRow(
-                            icon = MiuixIcons.Symbol.Download.toImageVector(),
+                            icon = MiuixIcons.Download,
                             // Dart `HyperosListTile(iconAccent: HyperosIconColors.indigo)`
                             iconTint = Color(QingyuIconColors.INDIGO),
                             title = viewState.installTitle,
@@ -119,7 +118,7 @@ fun LiveTestingFixturePage(
                             dark = dark,
                         )
                         FixtureActionRow(
-                            icon = MiuixIcons.Symbol.Delete.toImageVector(),
+                            icon = MiuixIcons.Delete,
                             iconTint = Color(QingyuIconColors.ORANGE),
                             title = viewState.clearTitle,
                             details = viewState.clearDetails,
@@ -170,7 +169,7 @@ fun LiveTestingFixturePage(
                     ) {
                         viewState.sendRows.forEachIndexed { index, row ->
                             FixtureActionRow(
-                                icon = if (index == 0) MiuixIcons.Symbol.Play.toImageVector() else MiuixIcons.Symbol.Forward.toImageVector(),
+                                icon = if (index == 0) MiuixIcons.Play else MiuixIcons.Forward,
                                 // Dart：play_circle_outline 蓝 / skip_next 紫
                                 iconTint = if (index == 0) {
                                     Color(QingyuIconColors.BLUE)

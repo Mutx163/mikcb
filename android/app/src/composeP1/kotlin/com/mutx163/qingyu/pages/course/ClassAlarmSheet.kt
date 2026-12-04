@@ -1,9 +1,6 @@
 package com.mutx163.qingyu.pages.course
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,7 +33,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Alarm
+import top.yukonga.miuix.kmp.icon.extended.Alarm
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -125,7 +123,7 @@ fun ClassAlarmSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Symbol.Alarm.toImageVector(),
+                        imageVector = MiuixIcons.Alarm,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                         tint = Color(QingyuTheme.primary(dark = dark)),
@@ -263,8 +261,7 @@ fun ClassAlarmSheet(
             weeks = course?.let { ClassAlarmPlanLogic.weeksSummary(it) } ?: "—",
         )
     } ?: ""
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         insideMargin = DpSize(16.dp, 16.dp),
         show = pendingConfirm != null,
         title = CourseActionStrings.classAlarmCourseConfirmTitle.text,

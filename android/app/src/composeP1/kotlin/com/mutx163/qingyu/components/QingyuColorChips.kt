@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.components
 
 import androidx.compose.foundation.clickable
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 
@@ -269,7 +268,7 @@ fun QingyuColorChip(
             if (selected) {
                 // 亮底用黑勾、暗底用白勾（发布版 `_contrastIconColor` 阈值 0.55）。
                 Icon(
-                    imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
+                    imageVector = MiuixIcons.Ok,
                     contentDescription = null,
                     tint = if (color.luminance() > 0.55f) Color.Black else Color.White,
                     modifier = Modifier.size(size.checkSize),

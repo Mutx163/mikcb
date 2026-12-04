@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.timetable.day
 
 import androidx.compose.foundation.clickable
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +39,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -172,7 +171,7 @@ fun DayViewTaskBandCard(
                         )
                         Spacer(modifier = Modifier.width(2.dp))
                         Icon(
-                            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                            imageVector = MiuixIcons.ChevronForward,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
                             tint = secondaryTextColor,
@@ -322,7 +321,7 @@ private fun TaskBandItemRow(
         // 尾部箭头指示器：只在「点得动」时才画
         if (onEdit != null) {
             Icon(
-                imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                imageVector = MiuixIcons.ChevronForward,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
                 tint = actionColor,

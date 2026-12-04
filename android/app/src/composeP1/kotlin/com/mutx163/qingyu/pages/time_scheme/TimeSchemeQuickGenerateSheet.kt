@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.time_scheme
 
 import androidx.compose.foundation.layout.Arrangement
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -38,7 +37,7 @@ import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -678,7 +677,7 @@ private fun BreakRuleRow(
         )
         IconButton(onClick = onRemove) {
             Icon(
-                imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
+                imageVector = MiuixIcons.Delete,
                 contentDescription = TimeSchemeManagementStrings.deleteRuleTooltip.text,
                 tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
             )

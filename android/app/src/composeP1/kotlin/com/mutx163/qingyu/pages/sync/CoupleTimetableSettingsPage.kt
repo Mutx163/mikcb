@@ -1,9 +1,6 @@
 package com.mutx163.qingyu.pages.sync
 
 import androidx.compose.foundation.border
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,9 +53,10 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Remove1
+import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.extended.Remove
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -268,10 +266,9 @@ fun CoupleTimetableSettingsPage(
     }
 
     // 解绑确认框常驻组合、show 由状态驱动（2026-11-03 弹层审计）：
-    // 原先 `if (showUnlinkConfirm) { GlassDialog(show = true) }` 条件挂载，退场动画永不播；
+    // 原先 `if (showUnlinkConfirm) { OverlayDialog(show = true) }` 条件挂载，退场动画永不播；
     // 标题/正文来自 viewState（页面级状态，非空），退场期间不会闪空。
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
+    OverlayDialog(
         insideMargin = DpSize(16.dp, 16.dp),
         show = showUnlinkConfirm,
         title = viewState.unlinkConfirmTitle,
@@ -391,7 +388,7 @@ private fun StepButton(
         minHeight = 44.dp,
     ) {
         Icon(
-            imageVector = if (isPlus) MiuixIcons.Symbol.Add.toImageVector() else MiuixIcons.Symbol.Remove1.toImageVector(),
+            imageVector = if (isPlus) MiuixIcons.Add else MiuixIcons.Remove,
             contentDescription = if (isPlus) {
                 CoupleStrings.increaseAction.text
             } else {
@@ -482,7 +479,7 @@ private fun ColorChip(
                 // Dart `_contrastIconColor`：亮底用黑、暗底用白（阈值 0.55）。
                 val iconColor = if (color.luminance() > 0.55f) Color.Black else Color.White
                 Icon(
-                    imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
+                    imageVector = MiuixIcons.Ok,
                     contentDescription = null,
                     tint = iconColor,
                     modifier = Modifier.size(ColorChipSize * 0.45f),
