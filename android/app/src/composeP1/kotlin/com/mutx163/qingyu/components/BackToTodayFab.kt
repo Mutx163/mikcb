@@ -51,7 +51,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * | 层 | 做法 | 缺了会怎样 |
  * |---|---|---|
- * | 底 | 共享玻璃件 [qingyuGlassPanel]（官方 `glassPanel` + 官方材质） | 只剩一块蒙雾的半透明塑料片，没有折射与边缘厚度 |
+ * | 底 | 共享玻璃件 [qingyuGlassPanel]（液态 `drawBackdrop` + `lens`） | 只剩一块蒙雾的半透明塑料片，没有折射与边缘厚度 |
  * | 染色 | 主题主色 `primary × liquidTintAlpha` | 玻璃退化成灰色 |
  * | 亮棱 | 官方 `EdgeStroke` 边光（由玻璃件按 spec 生成） | 胶囊与背景之间没有一条能读作「玻璃边缘」的细光 |
  * | 投影 | `dropShadow`（主色 40%、10dp、下移 4dp） | 钮像贴在卡片上，浮不起来 |
