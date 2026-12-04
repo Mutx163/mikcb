@@ -28,18 +28,25 @@ class HomeTopBarMenuBallGuardTest {
     fun `两个菜单档都必须画玻璃球`() {
         val listBranch = branch("if (homeMenuStyle == HomeMenuStyle.LIST)")
         assertTrue(
-            "列表档没有把 `HomeTopBarActionBallChrome(` 垫在官方级联菜单下面：右上角又会变回裸图标。",
-            listBranch.contains("HomeTopBarActionBallChrome("),
+            "列表档没有用官方 `GlassIconButton(`：右上角又会变回裸图标或非玻璃按钮。",
+            listBranch.contains("GlassIconButton("),
         )
-        // 列表档的点击归官方菜单，所以球只画视觉层；球体整件（自带点击）属于八宫格档。
         assertTrue(
-            "列表档没有调用官方级联菜单（`OverlayIconCascadingDropdownMenu(`）",
-            listBranch.contains("OverlayIconCascadingDropdownMenu("),
+            "列表档按钮没有挂官方弹出锚点（`glassPopupAnchor(`）——菜单无法从球变形展开。",
+            listBranch.contains("glassPopupAnchor("),
+        )
+        assertTrue(
+            "列表档按钮内容没有挂 `glassPopupAnchorContent(`——展开时球里的图标不会参与变形。",
+            listBranch.contains("glassPopupAnchorContent("),
         )
         assertTrue(
             "八宫格档没有用 `HomeTopBarActionBall(` 画球（自带点击的那件）：" +
                 "又退回裸 `IconButton` 了吗？",
             source.contains("HomeTopBarActionBall("),
+        )
+        assertTrue(
+            "列表档没有调用官方玻璃菜单（`GlassIconDropdownMenu(`）",
+            source.contains("GlassIconDropdownMenu("),
         )
     }
 
@@ -53,18 +60,29 @@ class HomeTopBarMenuBallGuardTest {
     }
 
     @Test
-    fun `列表档的官方菜单必须让出圆底`() {
-        val menuBlock = callBlock(source, "OverlayIconCascadingDropdownMenu(")
+    fun `列表档的玻璃菜单必须从按钮锚点展开`() {
+        val menuBlock = callBlock(source, "GlassIconDropdownMenu(")
         assertTrue(
-            "官方级联菜单没有 `backgroundColor = Color.Transparent`：它自己会画一层 squircle 圆底，" +
-                "套在玻璃球里就是「双重圈圈」（2026-11-08 实报）。",
-            menuBlock.contains("backgroundColor = Color.Transparent"),
+            "玻璃菜单没有绑定按钮锚点 `anchor = menuAnchor`：会从屏幕角落长出来，而不是从球展开。",
+            menuBlock.contains("anchor = menuAnchor"),
         )
         assertTrue(
-            "官方级联菜单的按钮尺寸没有对齐球（`minWidth` / `minHeight` = HomeTopBarBallSize）：" +
-                "尺寸不一致时球与按钮会错位半个身位。",
-            menuBlock.contains("minWidth = HomeTopBarBallSize") &&
-                menuBlock.contains("minHeight = HomeTopBarBallSize"),
+            "玻璃菜单没有传 `anchorContent = moreIcon`：收起时不会缩回球里的「更多」图标。",
+            menuBlock.contains("anchorContent = moreIcon"),
+        )
+        assertTrue(
+            "玻璃菜单没有接页面采样源 `backdrop = ballBackdrop`：玻璃面板与模糊会退化成实底。",
+            menuBlock.contains("backdrop = ballBackdrop"),
+        )
+        assertTrue(
+            "玻璃菜单没有接模型条目 `entries = menuEntries`。",
+            menuBlock.contains("entries = menuEntries"),
+        )
+        val listBranch = branch("if (homeMenuStyle == HomeMenuStyle.LIST)")
+        assertFalse(
+            "列表档又垫了 `HomeTopBarActionBallChrome(`：官方 `GlassIconButton` 自带玻璃圆底，" +
+                "再垫一层就是「双重圈圈」。",
+            listBranch.contains("HomeTopBarActionBallChrome("),
         )
     }
 

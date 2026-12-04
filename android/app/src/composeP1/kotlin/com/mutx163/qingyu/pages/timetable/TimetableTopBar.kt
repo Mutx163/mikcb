@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.timetable
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.border
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,7 +77,13 @@ import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Promotions
 import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.icon.symbol.Update
-import top.yukonga.miuix.kmp.menu.OverlayIconCascadingDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
+import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -355,6 +364,58 @@ fun TimetableTopBar(
     // 宿主注入的附加状态（默认全关 = 预览 / 独立页行为不变）。
     val topBarState = LocalTimetableHomeTopBarState.current
 
+    // 右上角菜单：官方玻璃弹出从这颗球变形展开，二级「添加」由官方级联子菜单接管。
+    val menuAnchor = rememberGlassPopupAnchor()
+    val menuMounted = remember { mutableStateOf(false) }
+    LaunchedEffect(showMenu) {
+        if (showMenu) {
+            menuMounted.value = true
+        } else if (menuMounted.value) {
+            // 等官方收起弹簧结束再卸载，避免截断退场。
+            delay(1200)
+            menuMounted.value = false
+        }
+    }
+    val menuSelectState = rememberUpdatedState(onMenuSelect)
+    val menuEntries = remember(menuItems, topBarState.hasAvailableUpdate, updateBadgeLabel) {
+        listOf(
+            DropdownEntry(
+                items = menuItems.map { item ->
+                    DropdownItem(
+                        text = item.label,
+                        summary = updateBadgeLabel.takeIf {
+                            topBarState.hasAvailableUpdate && item.id == TimetableMenuDefaults.UPDATE_ID
+                        },
+                        children = item.children
+                            .takeIf { it.isNotEmpty() }
+                            ?.map { child ->
+                                DropdownItem(
+                                    text = child.label,
+                                    onClick = { menuSelectState.value(child.id) },
+                                )
+                            },
+                        onClick = item.children
+                            .takeIf { it.isEmpty() }
+                            ?.let { { menuSelectState.value(item.id) } },
+                    )
+                },
+            ),
+        )
+    }
+    val moreIcon: @Composable () -> Unit = {
+        BadgedBox(
+            badge = { if (topBarState.hasAvailableUpdate) Badge() },
+            content = {
+                Icon(
+                    imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                    contentDescription = TimetableStrings.moreTooltip.text,
+                    tint = primaryText,
+                    modifier = Modifier.size(TimetableTopBarMetrics.ICON.dp),
+                )
+            },
+        )
+    }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -426,85 +487,21 @@ fun TimetableTopBar(
 
         if (menuItems.isNotEmpty()) {
             if (homeMenuStyle == HomeMenuStyle.LIST) {
-                // 列表档 = miuix **官方级联菜单**，一行自研动画都没有：
-                //  * 弹层按 `scale 0.15→1 + 方向性裁剪揭示` 弹出来（官方 `ListPopupContent`）；
-                //  * 「添加」展开时**一级列表缩到 0.95 让位、二级在新卡片里弹出**
-                //   （官方 `CascadingListPopupLayout` 的 `PRIMARY_SHRUNK_SCALE`）；
-                //  * 菜单开着期间按钮保持按下态（官方 `holdDownState`）。
-                val selectState = rememberUpdatedState(onMenuSelect)
-                // ⚠️ **一个 `DropdownEntry` 装全部条目**，不是"一项一个 entry"：
-                // 官方 `CascadingPrimaryContent` 会在**每两个 entry 之间**插一条分隔线
-                // （`HorizontalDivider`，上下各 4dp）—— 拆成 8 个 entry 就变成 7 条
-                // 横线 + 每行都算首末行（上下 20dp 大内边距），菜单会被撑得又高又碎。
-                // 单组 = 只有最上一行与最下一行享受首末内边距，行距紧凑。
-                val updateLabel = updateBadgeLabel
-                // `updateLabel` 进 key：语言切换时「更新」副文案要跟着换。
-                val entries = remember(menuItems, topBarState.hasAvailableUpdate, updateLabel) {
-                    listOf(
-                        DropdownEntry(
-                            items = menuItems.map { item ->
-                                DropdownItem(
-                                    text = item.label,
-                                    // 「更新」有新版时给一行副文案（发布版行尾点状角标
-                                    // `home_top_menu_popup.dart:524-539`）。miuix 官方
-                                    // `DropdownItem` 没有行尾槽位（尾槽恒为选中勾），副文案
-                                    // 是等价的可达提示，不自绘行尾点。
-                                    summary = updateLabel.takeIf {
-                                        topBarState.hasAvailableUpdate &&
-                                            item.id == TimetableMenuDefaults.UPDATE_ID
-                                    },
-                                    // children 非空 = 二级触发器：点它一级让位、二级弹出。
-                                    children = item.children
-                                        .takeIf { it.isNotEmpty() }
-                                        ?.map { child ->
-                                            DropdownItem(
-                                                text = child.label,
-                                                onClick = { selectState.value(child.id) },
-                                            )
-                                        },
-                                    onClick = item.children
-                                        .takeIf { it.isEmpty() }
-                                        ?.let { { selectState.value(item.id) } },
-                                )
-                            },
-                        ),
-                    )
-                }
-                Box(
+                // 官方玻璃菜单：从这颗球变形展开；「添加」二级由官方 GlassIconDropdownMenu 接管。
+                GlassIconButton(
+                    onClick = { showMenu = true },
                     modifier = Modifier
                         .size(HomeTopBarBallSize)
-                        .shadow(elevation = 2.dp, shape = CircleShape, clip = false),
-                    contentAlignment = Alignment.Center,
+                        .glassPopupAnchor(
+                            anchor = menuAnchor,
+                            cornerRadius = HomeTopBarBallSize / 2,
+                            floating = true,
+                        ),
+                    size = HomeTopBarBallSize,
                 ) {
-                    // 玻璃球视觉层在下，官方菜单的按钮在上：视觉只有这一个圈。
-                    HomeTopBarActionBallChrome(dark = dark, backdrop = ballBackdrop)
-                    OverlayIconCascadingDropdownMenu(
-                        entries = entries,
-                        // 跟着壳的 Scaffold（`PagesShellActivity` 的根 Scaffold 包在
-                        // NavDisplay 外面）：弹层挂它下面才不会被玻璃底栏盖住。
-                        renderInRootScaffold = false,
-                        // 官方这颗按钮自带一层 squircle 圆底（`IconButton` 默认 40dp 圆角 +
-                        // `squircleSurface`）：套进玻璃球里就是「双重圈圈」（2026-11-08 实报）。
-                        // 底色让给外层玻璃球、尺寸与球对齐，剩下这颗按钮只负责点击与按下态。
-                        modifier = Modifier.size(HomeTopBarBallSize),
-                        minWidth = HomeTopBarBallSize,
-                        minHeight = HomeTopBarBallSize,
-                        backgroundColor = Color.Transparent,
-                        content = {
-                            // 「更多」图标 + 待更新红点（发布版 `_buildMoreActionIcon`）。
-                            BadgedBox(
-                                badge = { if (topBarState.hasAvailableUpdate) Badge() },
-                                content = {
-                                    Icon(
-                                        imageVector = MiuixIcons.Symbol.More.toImageVector(),
-                                        contentDescription = TimetableStrings.moreTooltip.text,
-                                        tint = primaryText,
-                                        modifier = Modifier.size(TimetableTopBarMetrics.ICON.dp),
-                                    )
-                                },
-                            )
-                        },
-                    )
+                    Box(modifier = Modifier.glassPopupAnchorContent(menuAnchor)) {
+                        moreIcon()
+                    }
                 }
             } else {
                 // 八宫格档：**同一颗玻璃球**，只是点击自己接（官方级联菜单那颗按钮不在这里）。
@@ -527,6 +524,28 @@ fun TimetableTopBar(
                         },
                     )
                 }
+            }
+        }
+    }
+
+    if (menuItems.isNotEmpty() && homeMenuStyle == HomeMenuStyle.LIST) {
+        PopupLayout(
+            visible = menuMounted,
+            enableWindowDim = false,
+            enableBackHandler = false,
+            enterTransition = EnterTransition.None,
+            exitTransition = ExitTransition.None,
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                GlassIconDropdownMenu(
+                    show = showMenu,
+                    onDismissRequest = { showMenu = false },
+                    anchor = menuAnchor,
+                    anchorContent = moreIcon,
+                    entries = menuEntries,
+                    backdrop = ballBackdrop,
+                    collapseOnSelection = true,
+                )
             }
         }
     }
