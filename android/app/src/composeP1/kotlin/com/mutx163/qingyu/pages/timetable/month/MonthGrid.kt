@@ -80,7 +80,7 @@ fun MonthGrid(
      * 改成 lambda 后进度变化只让测量的那几层重新测量 / 重放绘图层，数值不变。
      */
     rowOffset: () -> Dp = { 0.dp },
-    /** 是否画 24dp 的星期表头；嵌入 c1.week 时为 false（顶部带已经画了）。 */
+    /** 是否画星期表头（高度 = [MonthGridMetrics.HEADER_HEIGHT]，与周/日星期栏同高）；嵌入 c1.week 时为 false（顶部带已经画了）。 */
     showHeader: Boolean = true,
     /** 是否无论有没有周次都保留 40dp 竖槽（嵌入态给顶部角格的月份用同一条列）。 */
     reserveRail: Boolean = false,
@@ -323,11 +323,15 @@ private fun WeekRailLabel(
 object MonthGridMetrics {
 
     /**
-     * 星期表头行高度（标题 + 下内边距）。
+     * 星期表头行高度。
+     *
+     * 取 40 = 周/日视图星期栏高度（`WeekdayHeaderMetrics.HEIGHT_DP`），三视图顶栏不分家
+     * ——2026-10-20 卡顶导航行同款口径（用户报过「顶栏不一样高」），2026-12-04 用户又报
+     * 「月视图星期栏比其他小很多」：表头沿用旧版 Dart 的 24dp，独立月视图页因此矮一截。
      *
      * 页面算「可用高度 → 行高」时要扣掉它；收起态裁剪窗口的上沿也是它。
      */
-    const val HEADER_HEIGHT = 24.0
+    const val HEADER_HEIGHT = 40.0
 
     /**
      * 周次行标列宽（Dart 从 34 提到 40 的实测结论：34dp 里「第 17 周」会折成
