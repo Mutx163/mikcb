@@ -45,6 +45,8 @@ import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Image
@@ -254,54 +256,21 @@ private fun CapsuleButton(label: String, emphasized: Boolean, onClick: () -> Uni
  */
 @Composable
 private fun DayWeekSegmented(dayView: Boolean, onDayViewChange: (Boolean) -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(percent = 50),
-        color = Color.White.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-        shadowElevation = 0.dp,
-    ) {
-        Row(modifier = Modifier.padding(3.dp)) {
-            SegmentItem(
-                label = SettingsStringsExt1.glassDockTabDay.text,
-                selected = dayView,
-                onClick = { onDayViewChange(true) },
-            )
-            SegmentItem(
-                label = SettingsStringsExt1.glassDockTabWeek.text,
-                selected = !dayView,
-                onClick = { onDayViewChange(false) },
-            )
-        }
-    }
-}
-
-/** 单段：未选中透明（露外壳的白 12%），选中白 92% + 深字；尺寸 78×34 由 H18 V7 + 字宽推出。 */
-@Composable
-private fun SegmentItem(label: String, selected: Boolean, onClick: () -> Unit) {
-    // 14sp 正好是主题 body2（Dart `:1977`）；只改颜色与字重，字体族/注入照常。
-    val labelStyle = MiuixTheme.textStyles.body2
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(percent = 50),
-        color = if (selected) Color.White.copy(alpha = 0.92f) else Color.Transparent,
-        shadowElevation = 0.dp,
-    ) {
-        Box(
-            modifier = Modifier
-                .defaultMinSize(minWidth = 78.dp, minHeight = 34.dp)
-                .padding(horizontal = 18.dp, vertical = 7.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = label,
-                style = labelStyle.shiftWeight(
-                    if (selected) QingyuWeightDelta.SEMIBOLD else 0,
-                ),
-                color = if (selected) SegmentSelectedInk else Color.White,
-                maxLines = 1,
-            )
-        }
-    }
+    TabRow(
+        tabs = listOf(
+            SettingsStringsExt1.glassDockTabDay.text,
+            SettingsStringsExt1.glassDockTabWeek.text,
+        ),
+        selectedTabIndex = if (dayView) 0 else 1,
+        onTabSelected = { onDayViewChange(it == 0) },
+        height = 40.dp,
+        colors = TabRowDefaults.tabRowColors(
+            backgroundColor = Color.White.copy(alpha = 0.12f),
+            contentColor = Color.White,
+            selectedBackgroundColor = Color.White.copy(alpha = 0.92f),
+            selectedContentColor = SegmentSelectedInk,
+        ),
+    )
 }
 
 // ─────────────────────────────────────────────── 底部 chrome

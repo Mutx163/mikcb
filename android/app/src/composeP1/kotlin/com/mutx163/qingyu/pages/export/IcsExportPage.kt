@@ -53,7 +53,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDate
@@ -138,7 +138,8 @@ fun IcsExportPage(
                             val values = viewState.profileItems.values.toList()
                             val selectedIndex = values.indexOf(viewState.selectedProfileId)
                                 .let { if (it < 0) 0 else it }
-                            OverlayDropdownPreference(
+                            GlassDropdownPreference(
+                                backdrop = LocalQingyuPageBackdrop.current,
                                 items = labels,
                                 selectedIndex = selectedIndex,
                                 title = ExportStrings.icsExportProfileLabel.text,

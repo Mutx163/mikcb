@@ -63,6 +63,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SnackbarHost
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
@@ -162,14 +164,14 @@ fun TimetableProfilesPage(
     var localToast by remember { mutableStateOf<String?>(null) }
 
     val currentToast = toastMessage ?: localToast
+    val snackbarHostState = remember { SnackbarHostState() }
     // ⚠️ key 必须是 [currentToast]（两条来源的合集），不能只写 `localToast`：
     // 宿主喂的是 `toastMessage`（控制器算好的「已创建 / 已切换 / 已删除」），
     // 只拿 localToast 当 key 时宿主文案变化不会重启本 effect ⇒ 底部那条黑胶囊**永远不走**。
     LaunchedEffect(currentToast) {
         if (currentToast != null) {
-            delay(2200)
-            // 两条来源都要清：localToast 是页内提示（「至少保留一个课表」），
-            // toastMessage 由宿主持有、靠 onDismissToast 交还。
+            // 官方 SnackbarHost 负责显示、超时与滑走；这里只负责把两条来源清干净。
+            snackbarHostState.showSnackbar(currentToast)
             localToast = null
             onDismissToast?.invoke()
         }
@@ -208,6 +210,7 @@ fun TimetableProfilesPage(
                 },
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         // 页面级主滚动走共享列表（2026-11-04 收口）：原先 Box(padding(innerPadding)) 里再套
         // Column 的裸 LazyColumn。外层 Box 继续留着——Toast 要压在列表上（align BottomCenter）。
@@ -250,32 +253,6 @@ fun TimetableProfilesPage(
                 }
             }
 
-            // ── 底部 Toast 提示浮层 ──
-            AnimatedVisibility(
-                visible = currentToast != null,
-                enter = fadeIn() + slideInVertically { it / 2 },
-                exit = fadeOut() + slideOutVertically { it / 2 },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(
-                        start = 24.dp,
-                        end = 24.dp,
-                        bottom = innerPadding.calculateBottomPadding() + 32.dp,
-                    ),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color(if (dark) 0xFF383838 else 0xFF222222))
-                        .padding(horizontal = 20.dp, vertical = 10.dp),
-                ) {
-                    Text(
-                        text = currentToast.orEmpty(),
-                        color = Color.White,
-                        style = MiuixTheme.textStyles.body2,
-                    )
-                }
-            }
         }
     }
 

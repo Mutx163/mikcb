@@ -30,11 +30,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mutx163.qingyu.components.QingyuLoadingProgressBar
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.pages.settings.HomeMaterialRenderSpec
 import com.mutx163.qingyu.pages.timetable.CourseCardInk
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -111,18 +114,18 @@ fun DayViewScheduleCard(
             )
             .then(if (onTap != null) Modifier.clickable(onClick = onTap) else Modifier),
     ) {
-        // 进行中状态 600ms 动态进度背景填充
+        // 进行中：官方线性进度条，叠在卡片底边（不再自绘整块填充）。
         if (progress != null) {
             val animatedProgress by animateFloatAsState(
                 targetValue = progress.quantizedProgress.toFloat().coerceIn(0f, 1f),
                 animationSpec = tween(durationMillis = 600, easing = LinearOutSlowInEasing),
                 label = "ScheduleCardProgress",
             )
-            Box(
+            QingyuLoadingProgressBar(
+                progress = animatedProgress,
                 modifier = Modifier
-                    .matchParentSize()
-                    .fillMaxWidth(animatedProgress)
-                    .background(ink.copy(alpha = 0.14f)),
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(),
             )
         }
 

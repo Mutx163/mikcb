@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuColorChipSize
 import com.mutx163.qingyu.components.QingyuColorChips
@@ -80,7 +81,7 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import kotlin.math.roundToInt
 
@@ -305,7 +306,8 @@ fun DisplaySettingsPage(
                             )
                             if (state.beforeClassQuickAction != LiveBeforeClassQuickAction.NONE) {
                                 val autoOptions = LiveDisplayLogic.quickActionAutoMinuteOptions()
-                                OverlayDropdownPreference(
+                                GlassDropdownPreference(
+                                    backdrop = LocalQingyuPageBackdrop.current,
                                     items = autoOptions.map { DisplaySettingsStrings.quickActionAutoMinuteLabel(it) },
                                     selectedIndex = autoOptions.indexOf(state.beforeClassQuickActionAutoMinutes).coerceAtLeast(0),
                                     title = DisplaySettingsStrings.beforeClassQuickActionAutoTitle.text,
@@ -651,7 +653,8 @@ private fun <T> EnumDropdown(
     onSelect: (T) -> Unit,
     summary: String? = null,
 ) {
-    OverlayDropdownPreference(
+    GlassDropdownPreference(
+        backdrop = LocalQingyuPageBackdrop.current,
         items = values.map(label),
         selectedIndex = values.indexOf(selected).coerceAtLeast(0),
         title = title,

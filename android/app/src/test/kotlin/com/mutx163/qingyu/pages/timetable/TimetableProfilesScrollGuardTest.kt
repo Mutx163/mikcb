@@ -75,14 +75,15 @@ class TimetableProfilesScrollGuardTest {
     }
 
     @Test
-    fun `Toast 必须自己补 innerPadding 底部偏移`() {
-        // 列表不再由外层 Box 吃 innerPadding，Toast 也就失去了那份底部内边距；
-        // 漏补的话 Toast 会压到系统手势条上。
+    fun `Toast 必须由官方 SnackbarHost 承载`() {
         val text = read()
         assertTrue(
-            "Toast 浮层没有补 innerPadding.calculateBottomPadding() 的底部偏移（会压到手势条上）。",
-            Regex("""padding\([\s\S]{0,120}?bottom = innerPadding\.calculateBottomPadding\(\)""")
-                .containsMatchIn(text),
+            "TimetableProfilesPage 没有使用官方 SnackbarHost（snackbarHost = { SnackbarHost(...) }）。",
+            Regex("""snackbarHost\s*=\s*\{\s*SnackbarHost\(""").containsMatchIn(text),
+        )
+        assertTrue(
+            "TimetableProfilesPage 没有把提示交给 snackbarHostState.showSnackbar(...)。",
+            Regex("""showSnackbar\(\s*currentToast\s*\)""").containsMatchIn(text),
         )
         assertTrue(
             "QingyuPageList 调用里没有 scrollBehavior（折叠大标题收不起来）。",

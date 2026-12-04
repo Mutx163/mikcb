@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuPageList
@@ -21,7 +22,7 @@ import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuSliderPreference
 import com.mutx163.qingyu.theme.QingyuShapes
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import kotlin.math.roundToInt
 
@@ -37,7 +38,7 @@ import kotlin.math.roundToInt
  *   3) 时间阈值组：上课前弹出时间下拉 / 下课前秒级阈值下拉 / 课中时间样式下拉；
  *   4) 时间校正组：铃声时间矫正滑杆（−30..30 秒，b5 回归，见 `live_settings_subpages.dart:256-274`）。
  * - 控件形态照抄 Dart：`HyperosSwitchTile` → 官方 `SwitchPreference`；
- *   `HyperosSelectTile` → 官方 `OverlayDropdownPreference`（标题 + 副标题 + 下拉）。
+ *   `HyperosSelectTile` → 官方 `GlassDropdownPreference`（标题 + 副标题 + 下拉）。
  * - 所有文案取 [ReminderTimingStrings]（与 `lib/l10n/app_zh.arb` 逐字一致）；
  *   联动/摘要/边界口径全部走 [ReminderTimingLogic]，本层不写业务判断。
  *
@@ -102,7 +103,8 @@ fun LiveReminderTimingPage(
                         val leadIndex = leadOptions
                             .indexOf(state.liveClassReminderStartMinutes)
                             .coerceAtLeast(0)
-                        OverlayDropdownPreference(
+                        GlassDropdownPreference(
+                            backdrop = LocalQingyuPageBackdrop.current,
                             items = leadLabels,
                             selectedIndex = leadIndex,
                             title = ReminderTimingStrings.liveClassReminderLeadTitle.text,
@@ -153,7 +155,8 @@ fun LiveReminderTimingPage(
                     val beforeClassIndex = beforeClassOptions
                         .indexOf(state.liveShowBeforeClassMinutes)
                         .coerceAtLeast(0)
-                    OverlayDropdownPreference(
+                    GlassDropdownPreference(
+                        backdrop = LocalQingyuPageBackdrop.current,
                         items = beforeClassOptions.map { minutes ->
                             ReminderTimingStrings.formatBeforeClassMinutesOption(minutes)
                         },
@@ -172,7 +175,8 @@ fun LiveReminderTimingPage(
                     val endSecondsIndex = endSecondsOptions
                         .indexOf(state.liveEndSecondsCountdownThreshold)
                         .coerceAtLeast(0)
-                    OverlayDropdownPreference(
+                    GlassDropdownPreference(
+                        backdrop = LocalQingyuPageBackdrop.current,
                         items = endSecondsOptions.map { seconds ->
                             ReminderTimingStrings.formatBeforeEndSecondsOption(seconds)
                         },
@@ -191,7 +195,8 @@ fun LiveReminderTimingPage(
                     val displayModeIndex = displayModes
                         .indexOf(state.liveDuringEndTimeDisplayMode)
                         .coerceAtLeast(0)
-                    OverlayDropdownPreference(
+                    GlassDropdownPreference(
+                        backdrop = LocalQingyuPageBackdrop.current,
                         items = displayModes.map { mode ->
                             ReminderTimingStrings.displayModeText(mode)
                         },
