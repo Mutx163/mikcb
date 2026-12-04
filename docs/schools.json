@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-12-02T23:14:43+00:00",
+  "updatedAt": "2026-12-04T02:26:29+00:00",
   "source": "https://github.com/Mutx163/qingyu_warehouse",
   "sourceRef": "main",
   "counts": {
-    "total": 292,
-    "schools": 287,
+    "total": 293,
+    "schools": 288,
     "generic": 5
   },
   "schools": [
@@ -531,6 +531,13 @@
       "name": "广州理工学院",
       "initial": "G",
       "resourceFolder": "GZIST",
+      "category": "school"
+    },
+    {
+      "id": "GZPYP",
+      "name": "广州职业技术大学",
+      "initial": "G",
+      "resourceFolder": "GZPYP",
       "category": "school"
     },
     {
