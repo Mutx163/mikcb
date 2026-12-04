@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.statistics
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -43,9 +44,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Report
-import top.yukonga.miuix.kmp.icon.extended.TopDownloads
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Report
+import top.yukonga.miuix.kmp.icon.symbol.TopDownloads
 
 /**
  * 深度分析二级页 · Compose 渲染层（Phase 3）。
@@ -108,7 +109,7 @@ fun StatisticsAnalysisPage(
                 contentAlignment = Alignment.Center,
             ) {
                 QingyuEmptyState(
-                    icon = MiuixIcons.Report,
+                    icon = MiuixIcons.Symbol.Report.toImageVector(),
                     title = viewState.emptyTitle,
                     description = viewState.emptySubtitle,
                 )
@@ -370,7 +371,7 @@ private fun RankingRows(viewState: StatisticsAnalysisViewState, onOpenCourse: ((
             )
             if (canOpen) {
                 Icon(
-                    imageVector = MiuixIcons.ChevronForward,
+                    imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                     contentDescription = null,
                     tint = Color(QingyuTheme.secondaryText(dark)),
                     modifier = Modifier.size(14.dp),

@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.live
 
 import android.animation.ValueAnimator
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,9 +60,7 @@ import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuSliderPreference
 import com.mutx163.qingyu.components.QingyuWeightDelta
-import com.mutx163.qingyu.components.glass.GlassDockSpecular
 import com.mutx163.qingyu.components.glass.QingyuGlassSurface
-import com.mutx163.qingyu.components.glass.glassRimAlpha
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.core.GlassSpec
 import com.mutx163.qingyu.core.GlassSpecResolver
@@ -74,9 +73,9 @@ import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Sort
+import top.yukonga.miuix.kmp.icon.symbol.Sort1
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -941,7 +940,7 @@ private fun DetailRow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = MiuixIcons.Sort,
+                imageVector = MiuixIcons.Symbol.Sort1.toImageVector(),
                 contentDescription = null,
                 tint = secondary,
                 modifier = Modifier.size(20.dp),
@@ -1067,9 +1066,6 @@ private fun StagePreviewFab(
                 shape = shape,
                 // 染色就是坞面的 `surfaceContainer × liquidTintAlpha`，不是另调一个色。
                 tintBrush = SolidColor(surface.copy(alpha = StagePreviewFabGlassSpec.tintAlpha)),
-                highlight = GlassDockSpecular.copy(
-                    alpha = glassRimAlpha(StagePreviewFabGlassSpec.rimStrength),
-                ),
             )
             content()
         }

@@ -50,9 +50,7 @@ import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.app.HomeTitleStyle
 import com.mutx163.qingyu.components.BackToTodayFab
 import com.mutx163.qingyu.components.FAB_SHADOW_REACH_DP
-import com.mutx163.qingyu.components.liquid.lens
-import com.mutx163.qingyu.components.liquid.rememberCombinedBackdrop
-import com.mutx163.qingyu.components.liquid.vibrancy
+import com.mutx163.qingyu.components.glass.rememberCombinedBackdrop
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseTask
 import com.mutx163.qingyu.pages.settings.HomeMaterialRenderSpec
@@ -85,9 +83,10 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.blur.colorControls
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -780,7 +779,7 @@ fun DayViewPage(
                         shape = { RectangleShape },
                         effects = {
                             blur(cardBlurSigmaPx)
-                            vibrancy()
+                            colorControls(saturation = 1.5f)
                         },
                     ),
             )

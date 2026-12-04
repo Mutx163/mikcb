@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.settings
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,38 +51,38 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Alarm
-import top.yukonga.miuix.kmp.icon.extended.Email
-import top.yukonga.miuix.kmp.icon.extended.Favorites
-import top.yukonga.miuix.kmp.icon.extended.File
-import top.yukonga.miuix.kmp.icon.extended.GridView
-import top.yukonga.miuix.kmp.icon.extended.Help
-import top.yukonga.miuix.kmp.icon.extended.Home
-import top.yukonga.miuix.kmp.icon.extended.Image
-import top.yukonga.miuix.kmp.icon.extended.Import
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Link
-import top.yukonga.miuix.kmp.icon.extended.ListView
-import top.yukonga.miuix.kmp.icon.extended.Location
-import top.yukonga.miuix.kmp.icon.extended.Messages
-import top.yukonga.miuix.kmp.icon.extended.Months
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.Notes
-import top.yukonga.miuix.kmp.icon.extended.Promotions
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.extended.Remove
-import top.yukonga.miuix.kmp.icon.extended.Replace
-import top.yukonga.miuix.kmp.icon.extended.Report
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.icon.extended.Share
-import top.yukonga.miuix.kmp.icon.extended.Stopwatch
-import top.yukonga.miuix.kmp.icon.extended.Store
-import top.yukonga.miuix.kmp.icon.extended.Tasks
-import top.yukonga.miuix.kmp.icon.extended.Theme
-import top.yukonga.miuix.kmp.icon.extended.Update
-import top.yukonga.miuix.kmp.icon.extended.UploadCloud
-import top.yukonga.miuix.kmp.icon.extended.Weeks
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Alarm
+import top.yukonga.miuix.kmp.icon.symbol.Email
+import top.yukonga.miuix.kmp.icon.symbol.Favorites
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.icon.symbol.Help
+import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.Image
+import top.yukonga.miuix.kmp.icon.symbol.Import
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Link
+import top.yukonga.miuix.kmp.icon.symbol.ListView
+import top.yukonga.miuix.kmp.icon.symbol.Location
+import top.yukonga.miuix.kmp.icon.symbol.Messages
+import top.yukonga.miuix.kmp.icon.symbol.Months
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Notes
+import top.yukonga.miuix.kmp.icon.symbol.Promotions
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Remove1
+import top.yukonga.miuix.kmp.icon.symbol.Replace
+import top.yukonga.miuix.kmp.icon.symbol.Report
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Share
+import top.yukonga.miuix.kmp.icon.symbol.Stopwatch
+import top.yukonga.miuix.kmp.icon.symbol.Store
+import top.yukonga.miuix.kmp.icon.symbol.Tasks
+import top.yukonga.miuix.kmp.icon.symbol.Theme
+import top.yukonga.miuix.kmp.icon.symbol.Update
+import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
+import top.yukonga.miuix.kmp.icon.symbol.Weeks
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
@@ -134,7 +135,7 @@ import kotlin.math.roundToInt
  *
  * 目录条目模型（[DockCatalogEntry] / [SettingsHomeNavigationPage.CatalogEntry]）没有 icon 字段，
  * 本文件用 [dockGlyph] 建了一张 `id -> ImageVector` 的**近似**映射（语义接近的 Miuix 图标），
- * 未知 id 回退通用图标 [MiuixIcons.Info]。**精确图标需要后续补一张完整的 id→icon 表**，
+ * 未知 id 回退通用图标 [MiuixIcons.Symbol.Info.toImageVector()]。**精确图标需要后续补一张完整的 id→icon 表**，
  * 本版只保证结构、行样式、交互一致，不保证图标逐项对齐 Flutter。
  *
  * ## 契约
@@ -587,7 +588,7 @@ private fun DockSlotRow(
                 enabled = canRemove,
             ) {
                 Icon(
-                    imageVector = MiuixIcons.Remove,
+                    imageVector = MiuixIcons.Symbol.Remove1.toImageVector(),
                     contentDescription = tooltip,
                     tint = if (canRemove) {
                         MiuixTheme.colorScheme.error
@@ -740,59 +741,59 @@ private fun homeMenuCategoryLabelZh(category: String): String = when (category) 
 
 /**
  * 入口 id → 近似图标。**精确图标需后续补一张 id→icon 表，本版为近似映射**；
- * 未收录的 id 回退到通用图标 [MiuixIcons.Info]。
+ * 未收录的 id 回退到通用图标 [MiuixIcons.Symbol.Info.toImageVector()]。
  */
 private fun dockGlyph(id: String): ImageVector = when (id) {
-    "day" -> MiuixIcons.Notes
-    "week" -> MiuixIcons.Weeks
-    "tasks" -> MiuixIcons.Tasks
-    "update" -> MiuixIcons.Update
-    "pickupCode" -> MiuixIcons.Store
-    "overview" -> MiuixIcons.ListView
-    "statistics" -> MiuixIcons.Promotions
-    "addCourse" -> MiuixIcons.Add
-    "exams" -> MiuixIcons.Alarm
-    "importCourses" -> MiuixIcons.Import
-    "courseRecolor" -> MiuixIcons.Theme
-    "shareTimetable" -> MiuixIcons.Share
-    "addExam" -> MiuixIcons.Add
-    "addTask" -> MiuixIcons.Add
-    "addScheduleItem" -> MiuixIcons.Add
-    "scheduleList" -> MiuixIcons.Notes
-    "courseConflict" -> MiuixIcons.Report
-    "locationTimeMatch" -> MiuixIcons.Location
-    "scheduleDateRule" -> MiuixIcons.Months
-    "icsExport" -> MiuixIcons.File
-    "monthView" -> MiuixIcons.Months
-    "timeSchemes" -> MiuixIcons.Stopwatch
-    "profiles" -> MiuixIcons.ListView
-    "quickSwitchTimetable" -> MiuixIcons.Refresh
-    "more" -> MiuixIcons.More
-    "dataTransfer" -> MiuixIcons.Replace
-    "cloudSync" -> MiuixIcons.UploadCloud
-    "lanEdit" -> MiuixIcons.Link
-    "coupleTimetable" -> MiuixIcons.Favorites
-    "settings" -> MiuixIcons.Settings
-    "homeNavigation" -> MiuixIcons.Home
-    "generalSettings" -> MiuixIcons.Settings
-    "appearanceSettings" -> MiuixIcons.Theme
-    "appearanceEditor" -> MiuixIcons.Theme
-    "timetablePageSettings" -> MiuixIcons.ListView
-    "courseCardSettings" -> MiuixIcons.Notes
-    "weatherSettings" -> MiuixIcons.Image
-    "liveSettings" -> MiuixIcons.Messages
-    "holidaySettings" -> MiuixIcons.Months
-    "homeWidgetSettings" -> MiuixIcons.GridView
-    "diagnosticsSettings" -> MiuixIcons.Report
-    "statisticsSettings" -> MiuixIcons.Promotions
-    "support" -> MiuixIcons.Email
-    "aboutApp" -> MiuixIcons.Info
-    "changelog" -> MiuixIcons.Notes
-    "userGuide" -> MiuixIcons.Help
-    "feedback" -> MiuixIcons.Messages
-    "openSourceLicenses" -> MiuixIcons.File
-    "memoryStats" -> MiuixIcons.Report
-    else -> MiuixIcons.Info
+    "day" -> MiuixIcons.Symbol.Notes.toImageVector()
+    "week" -> MiuixIcons.Symbol.Weeks.toImageVector()
+    "tasks" -> MiuixIcons.Symbol.Tasks.toImageVector()
+    "update" -> MiuixIcons.Symbol.Update.toImageVector()
+    "pickupCode" -> MiuixIcons.Symbol.Store.toImageVector()
+    "overview" -> MiuixIcons.Symbol.ListView.toImageVector()
+    "statistics" -> MiuixIcons.Symbol.Promotions.toImageVector()
+    "addCourse" -> MiuixIcons.Symbol.Add.toImageVector()
+    "exams" -> MiuixIcons.Symbol.Alarm.toImageVector()
+    "importCourses" -> MiuixIcons.Symbol.Import.toImageVector()
+    "courseRecolor" -> MiuixIcons.Symbol.Theme.toImageVector()
+    "shareTimetable" -> MiuixIcons.Symbol.Share.toImageVector()
+    "addExam" -> MiuixIcons.Symbol.Add.toImageVector()
+    "addTask" -> MiuixIcons.Symbol.Add.toImageVector()
+    "addScheduleItem" -> MiuixIcons.Symbol.Add.toImageVector()
+    "scheduleList" -> MiuixIcons.Symbol.Notes.toImageVector()
+    "courseConflict" -> MiuixIcons.Symbol.Report.toImageVector()
+    "locationTimeMatch" -> MiuixIcons.Symbol.Location.toImageVector()
+    "scheduleDateRule" -> MiuixIcons.Symbol.Months.toImageVector()
+    "icsExport" -> MiuixIcons.Symbol.File.toImageVector()
+    "monthView" -> MiuixIcons.Symbol.Months.toImageVector()
+    "timeSchemes" -> MiuixIcons.Symbol.Stopwatch.toImageVector()
+    "profiles" -> MiuixIcons.Symbol.ListView.toImageVector()
+    "quickSwitchTimetable" -> MiuixIcons.Symbol.Refresh.toImageVector()
+    "more" -> MiuixIcons.Symbol.More.toImageVector()
+    "dataTransfer" -> MiuixIcons.Symbol.Replace.toImageVector()
+    "cloudSync" -> MiuixIcons.Symbol.UploadCloud.toImageVector()
+    "lanEdit" -> MiuixIcons.Symbol.Link.toImageVector()
+    "coupleTimetable" -> MiuixIcons.Symbol.Favorites.toImageVector()
+    "settings" -> MiuixIcons.Symbol.Settings.toImageVector()
+    "homeNavigation" -> MiuixIcons.Symbol.HomeScreen.toImageVector()
+    "generalSettings" -> MiuixIcons.Symbol.Settings.toImageVector()
+    "appearanceSettings" -> MiuixIcons.Symbol.Theme.toImageVector()
+    "appearanceEditor" -> MiuixIcons.Symbol.Theme.toImageVector()
+    "timetablePageSettings" -> MiuixIcons.Symbol.ListView.toImageVector()
+    "courseCardSettings" -> MiuixIcons.Symbol.Notes.toImageVector()
+    "weatherSettings" -> MiuixIcons.Symbol.Image.toImageVector()
+    "liveSettings" -> MiuixIcons.Symbol.Messages.toImageVector()
+    "holidaySettings" -> MiuixIcons.Symbol.Months.toImageVector()
+    "homeWidgetSettings" -> MiuixIcons.Symbol.GridView.toImageVector()
+    "diagnosticsSettings" -> MiuixIcons.Symbol.Report.toImageVector()
+    "statisticsSettings" -> MiuixIcons.Symbol.Promotions.toImageVector()
+    "support" -> MiuixIcons.Symbol.Email.toImageVector()
+    "aboutApp" -> MiuixIcons.Symbol.Info.toImageVector()
+    "changelog" -> MiuixIcons.Symbol.Notes.toImageVector()
+    "userGuide" -> MiuixIcons.Symbol.Help.toImageVector()
+    "feedback" -> MiuixIcons.Symbol.Messages.toImageVector()
+    "openSourceLicenses" -> MiuixIcons.Symbol.File.toImageVector()
+    "memoryStats" -> MiuixIcons.Symbol.Report.toImageVector()
+    else -> MiuixIcons.Symbol.Info.toImageVector()
 }
 
 // ── Android Studio 预览（@Preview）────────────────────────────────────────────

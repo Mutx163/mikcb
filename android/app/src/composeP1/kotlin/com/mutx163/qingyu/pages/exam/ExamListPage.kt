@@ -1,6 +1,9 @@
 package com.mutx163.qingyu.pages.exam
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -49,16 +52,15 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Alarm
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Location
-import top.yukonga.miuix.kmp.icon.extended.Months
-import top.yukonga.miuix.kmp.icon.extended.ContactsBook
-import top.yukonga.miuix.kmp.icon.extended.Notes
-import top.yukonga.miuix.kmp.icon.extended.Timer
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Alarm
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Location
+import top.yukonga.miuix.kmp.icon.symbol.Months
+import top.yukonga.miuix.kmp.icon.symbol.ContactsBook
+import top.yukonga.miuix.kmp.icon.symbol.Notes
+import top.yukonga.miuix.kmp.icon.symbol.Timer
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 进行中徽标用的橙色（取应用层彩豆 token，对齐 Dart `HyperosIconColors.orange`）。 */
@@ -101,7 +103,7 @@ fun ExamListPage(
         actions = {
             IconButton(onClick = onAddExam) {
                 Icon(
-                    imageVector = MiuixIcons.Add,
+                    imageVector = MiuixIcons.Symbol.Add.toImageVector(),
                     contentDescription = ExamStrings.addExam.text,
                     tint = Color(QingyuTheme.actionIcon(dark)),
                 )
@@ -121,7 +123,7 @@ fun ExamListPage(
                         // 方案 C02：几何/字阶收进共享件；图标按 §7.2 统一 `ContactsBook`
                         //（与课程总览同源 Dart `school_outlined`，miuix 无学校字形，取语义更近者）。
                         QingyuEmptyState(
-                            icon = MiuixIcons.ContactsBook,
+                            icon = MiuixIcons.Symbol.ContactsBook.toImageVector(),
                             title = ExamStrings.noExams.text,
                             action = {
                                 Button(
@@ -191,7 +193,8 @@ fun ExamListPage(
     // 常驻组合（2026-11-04 弹层债收口）：显隐只由 show 驱动，关闭不再整棵摘出组合，
     // 官方退场动画才能播完；正文用 rememberLastNonNull 钉住最后一份快照。
     val deleteTarget = rememberLastNonNull(pendingDelete)
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
         show = pendingDelete != null,
         title = ExamStrings.deleteExam.text,
@@ -318,7 +321,7 @@ private fun ExamOverviewCard(overview: ExamOverviewView, dark: Boolean, onClick:
 
             Row(verticalAlignment = Alignment.Top) {
                 Icon(
-                    imageVector = MiuixIcons.Alarm,
+                    imageVector = MiuixIcons.Symbol.Alarm.toImageVector(),
                     contentDescription = null,
                     tint = secondaryText,
                     modifier = Modifier.size(16.dp),
@@ -389,7 +392,7 @@ private fun ExamRow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = MiuixIcons.Notes,
+                imageVector = MiuixIcons.Symbol.Notes.toImageVector(),
                 contentDescription = null,
                 tint = accent,
                 modifier = Modifier.size(19.dp),
@@ -439,14 +442,14 @@ private fun ExamRow(
 
             Spacer(modifier = Modifier.height(8.dp))
             ExamMetaLine(
-                icon = MiuixIcons.Months,
+                icon = MiuixIcons.Symbol.Months.toImageVector(),
                 text = row.dateLabel,
                 color = mutedSecondary,
                 emphasis = false,
             )
             Spacer(modifier = Modifier.height(4.dp))
             ExamMetaLine(
-                icon = MiuixIcons.Timer,
+                icon = MiuixIcons.Symbol.Timer.toImageVector(),
                 text = row.timeRangeText,
                 color = mutedPrimary,
                 emphasis = !row.isPast,
@@ -456,7 +459,7 @@ private fun ExamRow(
             if (!meta.isNullOrEmpty()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 ExamMetaLine(
-                    icon = MiuixIcons.Location,
+                    icon = MiuixIcons.Symbol.Location.toImageVector(),
                     text = meta,
                     color = mutedSecondary,
                     emphasis = false,
@@ -467,7 +470,7 @@ private fun ExamRow(
             if (!reminder.isNullOrEmpty()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 ExamMetaLine(
-                    icon = MiuixIcons.Alarm,
+                    icon = MiuixIcons.Symbol.Alarm.toImageVector(),
                     text = reminder,
                     color = mutedSecondary,
                     emphasis = false,
@@ -477,7 +480,7 @@ private fun ExamRow(
 
         IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
             Icon(
-                imageVector = MiuixIcons.Delete,
+                imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
                 contentDescription = ExamStrings.deleteExam.text,
                 tint = if (row.isPast) mutedSecondary else Color(QingyuTheme.actionIcon(dark)),
                 modifier = Modifier.size(17.dp),
@@ -486,7 +489,7 @@ private fun ExamRow(
         // 删除键与右箭头之间留 8dp：两颗 36/16dp 的触控目标贴着会让「想进详情」误删。
         Spacer(modifier = Modifier.width(8.dp))
         Icon(
-            imageVector = MiuixIcons.ChevronForward,
+            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
             contentDescription = null,
             tint = mutedSecondary.copy(alpha = if (row.isPast) 0.45f else 0.6f),
             modifier = Modifier

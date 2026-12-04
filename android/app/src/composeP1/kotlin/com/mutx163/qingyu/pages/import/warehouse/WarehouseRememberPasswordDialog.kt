@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import androidx.compose.foundation.layout.Arrangement
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -12,7 +14,6 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 
 /**
  * 「记住密码」确认弹窗（对齐发布版 `showAppConfirmDialog`）。
@@ -31,7 +32,8 @@ fun WarehouseRememberPasswordDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
         show = show,
         title = WarehouseStrings.rememberPasswordTitle.text,

@@ -1,78 +1,79 @@
 package com.mutx163.qingyu.pages.shell
 
 import androidx.compose.ui.graphics.vector.ImageVector
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import com.mutx163.qingyu.pages.SHELL_PAGE_INDEX_TITLE
 import com.mutx163.qingyu.pages.settings.SettingsGlassDockEditorPage
 import com.mutx163.qingyu.pages.timetable.TimetableMenuDefaults
 import com.mutx163.qingyu.pages.timetable.TimetableMenuItem
 import java.time.LocalDate
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.AddCircle
-import top.yukonga.miuix.kmp.icon.extended.Album
-import top.yukonga.miuix.kmp.icon.extended.All
-import top.yukonga.miuix.kmp.icon.extended.Create
-import top.yukonga.miuix.kmp.icon.extended.Download
-import top.yukonga.miuix.kmp.icon.extended.Favorites
-import top.yukonga.miuix.kmp.icon.extended.File
-import top.yukonga.miuix.kmp.icon.extended.GridView
-import top.yukonga.miuix.kmp.icon.extended.Help
-import top.yukonga.miuix.kmp.icon.extended.Import
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Layers
-import top.yukonga.miuix.kmp.icon.extended.Link
-import top.yukonga.miuix.kmp.icon.extended.ListView
-import top.yukonga.miuix.kmp.icon.extended.Location
-import top.yukonga.miuix.kmp.icon.extended.Messages
-import top.yukonga.miuix.kmp.icon.extended.Months
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.MoveFile
-import top.yukonga.miuix.kmp.icon.extended.Notes
-import top.yukonga.miuix.kmp.icon.extended.Play
-import top.yukonga.miuix.kmp.icon.extended.Promotions
-import top.yukonga.miuix.kmp.icon.extended.Report
-import top.yukonga.miuix.kmp.icon.extended.Replace
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.icon.extended.Share
-import top.yukonga.miuix.kmp.icon.extended.Sidebar
-import top.yukonga.miuix.kmp.icon.extended.Tasks
-import top.yukonga.miuix.kmp.icon.extended.Theme
-import top.yukonga.miuix.kmp.icon.extended.Th1
-import top.yukonga.miuix.kmp.icon.extended.Th2
-import top.yukonga.miuix.kmp.icon.extended.Th3
-import top.yukonga.miuix.kmp.icon.extended.Th4
-import top.yukonga.miuix.kmp.icon.extended.Th5
-import top.yukonga.miuix.kmp.icon.extended.Th6
-import top.yukonga.miuix.kmp.icon.extended.Th7
-import top.yukonga.miuix.kmp.icon.extended.Th8
-import top.yukonga.miuix.kmp.icon.extended.Th9
-import top.yukonga.miuix.kmp.icon.extended.Th10
-import top.yukonga.miuix.kmp.icon.extended.Th11
-import top.yukonga.miuix.kmp.icon.extended.Th12
-import top.yukonga.miuix.kmp.icon.extended.Th13
-import top.yukonga.miuix.kmp.icon.extended.Th14
-import top.yukonga.miuix.kmp.icon.extended.Th15
-import top.yukonga.miuix.kmp.icon.extended.Th16
-import top.yukonga.miuix.kmp.icon.extended.Th17
-import top.yukonga.miuix.kmp.icon.extended.Th18
-import top.yukonga.miuix.kmp.icon.extended.Th19
-import top.yukonga.miuix.kmp.icon.extended.Th20
-import top.yukonga.miuix.kmp.icon.extended.Th21
-import top.yukonga.miuix.kmp.icon.extended.Th22
-import top.yukonga.miuix.kmp.icon.extended.Th23
-import top.yukonga.miuix.kmp.icon.extended.Th24
-import top.yukonga.miuix.kmp.icon.extended.Th25
-import top.yukonga.miuix.kmp.icon.extended.Th26
-import top.yukonga.miuix.kmp.icon.extended.Th27
-import top.yukonga.miuix.kmp.icon.extended.Th28
-import top.yukonga.miuix.kmp.icon.extended.Th29
-import top.yukonga.miuix.kmp.icon.extended.Th30
-import top.yukonga.miuix.kmp.icon.extended.Th31
-import top.yukonga.miuix.kmp.icon.extended.Timer
-import top.yukonga.miuix.kmp.icon.extended.Tune
-import top.yukonga.miuix.kmp.icon.extended.Update
-import top.yukonga.miuix.kmp.icon.extended.UploadCloud
-import top.yukonga.miuix.kmp.icon.extended.Weeks
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.AddCircle
+import top.yukonga.miuix.kmp.icon.symbol.Album1
+import top.yukonga.miuix.kmp.icon.symbol.All
+import top.yukonga.miuix.kmp.icon.symbol.Create
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.Favorites
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.icon.symbol.Help
+import top.yukonga.miuix.kmp.icon.symbol.Import
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Layers
+import top.yukonga.miuix.kmp.icon.symbol.Link
+import top.yukonga.miuix.kmp.icon.symbol.ListView
+import top.yukonga.miuix.kmp.icon.symbol.Location
+import top.yukonga.miuix.kmp.icon.symbol.Messages
+import top.yukonga.miuix.kmp.icon.symbol.Months
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.MoveFile
+import top.yukonga.miuix.kmp.icon.symbol.Notes
+import top.yukonga.miuix.kmp.icon.symbol.Play
+import top.yukonga.miuix.kmp.icon.symbol.Promotions
+import top.yukonga.miuix.kmp.icon.symbol.Report
+import top.yukonga.miuix.kmp.icon.symbol.Replace
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Share
+import top.yukonga.miuix.kmp.icon.symbol.Sidebar
+import top.yukonga.miuix.kmp.icon.symbol.Tasks
+import top.yukonga.miuix.kmp.icon.symbol.Theme
+import top.yukonga.miuix.kmp.icon.symbol.Th1
+import top.yukonga.miuix.kmp.icon.symbol.Th2
+import top.yukonga.miuix.kmp.icon.symbol.Th3
+import top.yukonga.miuix.kmp.icon.symbol.Th4
+import top.yukonga.miuix.kmp.icon.symbol.Th5
+import top.yukonga.miuix.kmp.icon.symbol.Th6
+import top.yukonga.miuix.kmp.icon.symbol.Th7
+import top.yukonga.miuix.kmp.icon.symbol.Th8
+import top.yukonga.miuix.kmp.icon.symbol.Th9
+import top.yukonga.miuix.kmp.icon.symbol.Th10
+import top.yukonga.miuix.kmp.icon.symbol.Th11
+import top.yukonga.miuix.kmp.icon.symbol.Th12
+import top.yukonga.miuix.kmp.icon.symbol.Th13
+import top.yukonga.miuix.kmp.icon.symbol.Th14
+import top.yukonga.miuix.kmp.icon.symbol.Th15
+import top.yukonga.miuix.kmp.icon.symbol.Th16
+import top.yukonga.miuix.kmp.icon.symbol.Th17
+import top.yukonga.miuix.kmp.icon.symbol.Th18
+import top.yukonga.miuix.kmp.icon.symbol.Th19
+import top.yukonga.miuix.kmp.icon.symbol.Th20
+import top.yukonga.miuix.kmp.icon.symbol.Th21
+import top.yukonga.miuix.kmp.icon.symbol.Th22
+import top.yukonga.miuix.kmp.icon.symbol.Th23
+import top.yukonga.miuix.kmp.icon.symbol.Th24
+import top.yukonga.miuix.kmp.icon.symbol.Th25
+import top.yukonga.miuix.kmp.icon.symbol.Th26
+import top.yukonga.miuix.kmp.icon.symbol.Th27
+import top.yukonga.miuix.kmp.icon.symbol.Th28
+import top.yukonga.miuix.kmp.icon.symbol.Th29
+import top.yukonga.miuix.kmp.icon.symbol.Th30
+import top.yukonga.miuix.kmp.icon.symbol.Th31
+import top.yukonga.miuix.kmp.icon.symbol.Timer
+import top.yukonga.miuix.kmp.icon.symbol.Tune
+import top.yukonga.miuix.kmp.icon.symbol.Update
+import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
+import top.yukonga.miuix.kmp.icon.symbol.Weeks
 
 /**
  * 首页导航（底栏 + 右上「更多」菜单）的 **id → 文案 / 图标** 解析 —— 渲染层唯一落点。
@@ -87,7 +88,7 @@ import top.yukonga.miuix.kmp.icon.extended.Weeks
  * ## 图标选型口径
  *
  * 优先挑**语义最近**的官方 miuix 图标；同一语义族（如两个统计入口）允许复用，
- * 但不允许把「设置」画成「加号」这类误导。找不到贴切图标的走 [MiuixIcons.More]
+ * 但不允许把「设置」画成「加号」这类误导。找不到贴切图标的走 [MiuixIcons.Symbol.More.toImageVector()]
  * ——宁可模糊，不给错暗示。日视图用「带日号的日历」（按今天几号选 `Th1`…`Th31`，
  * 见 [dayIconOf]），周视图用「周历」(`Weeks`)，对应 Dart 的
  * `Icons.today_rounded` / `Icons.calendar_view_week_rounded`。
@@ -114,7 +115,7 @@ object HomeNavIcons {
      * 「日」格按今天几号选 `Th{d}`、「周」格把「开学第几周」写进日历主体的口径原本只落在
      * `HomeGlassDock` 的调用点里（`HomeGlassDock.kt` 那段 `dockIds.map { when { … } }`）；
      * 侧边导航栏（宽屏档）走的是 `iconOf(id)`，而 [iconOf] 对 `ACTION_DAY` 恒返回
-     * [MiuixIcons.Th1]、对 `ACTION_WEEK` 恒返回 `Weeks` —— 于是**同一个 bug 在平板上复现**：
+     * [MiuixIcons.Symbol.Th1.toImageVector()]、对 `ACTION_WEEK` 恒返回 `Weeks` —— 于是**同一个 bug 在平板上复现**：
      * 日课表图标中间永远是「1」，周格也没有周数。现在两条渲染路径都调本函数，
      * 「id → 图标」只在这里算一次。
      *
@@ -150,54 +151,54 @@ object HomeNavIcons {
     }
 
     /**
-     * **日视图**底栏图标：按「今天几号」选 miuix 带日号的日历图标（[MiuixIcons.Th1]…[MiuixIcons.Th31]）。
+     * **日视图**底栏图标：按「今天几号」选 miuix 带日号的日历图标（[MiuixIcons.Symbol.Th1.toImageVector()]…[MiuixIcons.Symbol.Th31.toImageVector()]）。
      *
-     * 底栏「日课表」那一格原先写死 [MiuixIcons.Th1] —— 日历中间永远是「1」，用户报
+     * 底栏「日课表」那一格原先写死 [MiuixIcons.Symbol.Th1.toImageVector()] —— 日历中间永远是「1」，用户报
      * 「图标永远显示 1」。改成跟着**本机本地日期**走：`LocalDate.now().dayOfMonth` →
      * `Th{d}`。同族 1…31 逐日一套，外观与原 Th1 完全一致，纯 miuix 图标、零自绘。
      * `dayOfMonth` 恒为 1…31；越界（理论上不会发生）兜底 Th1，绝不返回空白。
      */
     fun dayIconOf(dayOfMonth: Int): ImageVector = when (dayOfMonth) {
-        1 -> MiuixIcons.Th1
-        2 -> MiuixIcons.Th2
-        3 -> MiuixIcons.Th3
-        4 -> MiuixIcons.Th4
-        5 -> MiuixIcons.Th5
-        6 -> MiuixIcons.Th6
-        7 -> MiuixIcons.Th7
-        8 -> MiuixIcons.Th8
-        9 -> MiuixIcons.Th9
-        10 -> MiuixIcons.Th10
-        11 -> MiuixIcons.Th11
-        12 -> MiuixIcons.Th12
-        13 -> MiuixIcons.Th13
-        14 -> MiuixIcons.Th14
-        15 -> MiuixIcons.Th15
-        16 -> MiuixIcons.Th16
-        17 -> MiuixIcons.Th17
-        18 -> MiuixIcons.Th18
-        19 -> MiuixIcons.Th19
-        20 -> MiuixIcons.Th20
-        21 -> MiuixIcons.Th21
-        22 -> MiuixIcons.Th22
-        23 -> MiuixIcons.Th23
-        24 -> MiuixIcons.Th24
-        25 -> MiuixIcons.Th25
-        26 -> MiuixIcons.Th26
-        27 -> MiuixIcons.Th27
-        28 -> MiuixIcons.Th28
-        29 -> MiuixIcons.Th29
-        30 -> MiuixIcons.Th30
-        31 -> MiuixIcons.Th31
-        else -> MiuixIcons.Th1
+        1 -> MiuixIcons.Symbol.Th1.toImageVector()
+        2 -> MiuixIcons.Symbol.Th2.toImageVector()
+        3 -> MiuixIcons.Symbol.Th3.toImageVector()
+        4 -> MiuixIcons.Symbol.Th4.toImageVector()
+        5 -> MiuixIcons.Symbol.Th5.toImageVector()
+        6 -> MiuixIcons.Symbol.Th6.toImageVector()
+        7 -> MiuixIcons.Symbol.Th7.toImageVector()
+        8 -> MiuixIcons.Symbol.Th8.toImageVector()
+        9 -> MiuixIcons.Symbol.Th9.toImageVector()
+        10 -> MiuixIcons.Symbol.Th10.toImageVector()
+        11 -> MiuixIcons.Symbol.Th11.toImageVector()
+        12 -> MiuixIcons.Symbol.Th12.toImageVector()
+        13 -> MiuixIcons.Symbol.Th13.toImageVector()
+        14 -> MiuixIcons.Symbol.Th14.toImageVector()
+        15 -> MiuixIcons.Symbol.Th15.toImageVector()
+        16 -> MiuixIcons.Symbol.Th16.toImageVector()
+        17 -> MiuixIcons.Symbol.Th17.toImageVector()
+        18 -> MiuixIcons.Symbol.Th18.toImageVector()
+        19 -> MiuixIcons.Symbol.Th19.toImageVector()
+        20 -> MiuixIcons.Symbol.Th20.toImageVector()
+        21 -> MiuixIcons.Symbol.Th21.toImageVector()
+        22 -> MiuixIcons.Symbol.Th22.toImageVector()
+        23 -> MiuixIcons.Symbol.Th23.toImageVector()
+        24 -> MiuixIcons.Symbol.Th24.toImageVector()
+        25 -> MiuixIcons.Symbol.Th25.toImageVector()
+        26 -> MiuixIcons.Symbol.Th26.toImageVector()
+        27 -> MiuixIcons.Symbol.Th27.toImageVector()
+        28 -> MiuixIcons.Symbol.Th28.toImageVector()
+        29 -> MiuixIcons.Symbol.Th29.toImageVector()
+        30 -> MiuixIcons.Symbol.Th30.toImageVector()
+        31 -> MiuixIcons.Symbol.Th31.toImageVector()
+        else -> MiuixIcons.Symbol.Th1.toImageVector()
     }
 
     /**
-     * **周视图**底栏图标：与日图标同族——`MiuixIcons.Th1`…`Th31`，把「开学第几周」这个数字
+     * **周视图**底栏图标：与日图标同族——`MiuixIcons.Symbol.Th1.toImageVector()`…`Th31`，把「开学第几周」这个数字
      * 直接作为日历主体内容显示（和 [dayIconOf] 同一套日历数字图标，纯 miuix、零自绘）。
      *
      * 不用通知角标（Badge）那种「角落红点」观感——用户反馈那看起来像「9 条未读消息」。
-     * 越界 / 未开学 / 无学期数据时调用方不调用本函数，保持原 `MiuixIcons.Weeks` 图标。
+     * 越界 / 未开学 / 无学期数据时调用方不调用本函数，保持原 `MiuixIcons.Symbol.Weeks.toImageVector()` 图标。
      * 周数在 1..31 内（学期最多三十来周），直接复用 [dayIconOf] 的 1…31 映射。
      */
     fun weekIconOf(weekNumber: Int): ImageVector = dayIconOf(weekNumber)
@@ -229,69 +230,69 @@ object HomeNavIcons {
         else -> SettingsGlassDockEditorPage.labelOf(id).text
     }
 
-    /** 该 id 的图标。未登记的一律 [MiuixIcons.More]。 */
+    /** 该 id 的图标。未登记的一律 [MiuixIcons.Symbol.More.toImageVector()]。 */
     fun iconOf(id: String): ImageVector = when (id) {
         // 开发壳的页面索引（「全部」语义最接近）。
-        HomeDockNavModel.DEV_INDEX_ID -> MiuixIcons.All
+        HomeDockNavModel.DEV_INDEX_ID -> MiuixIcons.Symbol.All.toImageVector()
         // ── 视图动作（Dart `glassDockActionIcon`）──
-        HomeDockNavModel.ACTION_DAY -> MiuixIcons.Th1
-        HomeDockNavModel.ACTION_WEEK -> MiuixIcons.Weeks
+        HomeDockNavModel.ACTION_DAY -> MiuixIcons.Symbol.Th1.toImageVector()
+        HomeDockNavModel.ACTION_WEEK -> MiuixIcons.Symbol.Weeks.toImageVector()
 
         // ── 功能入口（`kHomeMenuCatalog` 功能组）──
-        "update" -> MiuixIcons.Update
-        "pickupCode" -> MiuixIcons.File
-        "overview" -> MiuixIcons.GridView
-        "statistics" -> MiuixIcons.Promotions
-        "addCourse" -> MiuixIcons.Add
-        "exams" -> MiuixIcons.Notes
-        "importCourses" -> MiuixIcons.Import
-        "courseRecolor" -> MiuixIcons.Theme
-        "shareTimetable" -> MiuixIcons.Share
-        "tasks" -> MiuixIcons.Tasks
-        "addExam" -> MiuixIcons.AddCircle
-        "addTask" -> MiuixIcons.AddCircle
-        "addScheduleItem" -> MiuixIcons.AddCircle
-        "scheduleList" -> MiuixIcons.ListView
-        "courseConflict" -> MiuixIcons.Report
-        "locationTimeMatch" -> MiuixIcons.Location
-        "scheduleDateRule" -> MiuixIcons.Months
-        "icsExport" -> MiuixIcons.Download
-        "monthView" -> MiuixIcons.Months
-        "timeSchemes" -> MiuixIcons.Timer
-        "profiles" -> MiuixIcons.Layers
-        "quickSwitchTimetable" -> MiuixIcons.Replace
-        "more" -> MiuixIcons.More
+        "update" -> MiuixIcons.Symbol.Update.toImageVector()
+        "pickupCode" -> MiuixIcons.Symbol.File.toImageVector()
+        "overview" -> MiuixIcons.Symbol.GridView.toImageVector()
+        "statistics" -> MiuixIcons.Symbol.Promotions.toImageVector()
+        "addCourse" -> MiuixIcons.Symbol.Add.toImageVector()
+        "exams" -> MiuixIcons.Symbol.Notes.toImageVector()
+        "importCourses" -> MiuixIcons.Symbol.Import.toImageVector()
+        "courseRecolor" -> MiuixIcons.Symbol.Theme.toImageVector()
+        "shareTimetable" -> MiuixIcons.Symbol.Share.toImageVector()
+        "tasks" -> MiuixIcons.Symbol.Tasks.toImageVector()
+        "addExam" -> MiuixIcons.Symbol.AddCircle.toImageVector()
+        "addTask" -> MiuixIcons.Symbol.AddCircle.toImageVector()
+        "addScheduleItem" -> MiuixIcons.Symbol.AddCircle.toImageVector()
+        "scheduleList" -> MiuixIcons.Symbol.ListView.toImageVector()
+        "courseConflict" -> MiuixIcons.Symbol.Report.toImageVector()
+        "locationTimeMatch" -> MiuixIcons.Symbol.Location.toImageVector()
+        "scheduleDateRule" -> MiuixIcons.Symbol.Months.toImageVector()
+        "icsExport" -> MiuixIcons.Symbol.Download.toImageVector()
+        "monthView" -> MiuixIcons.Symbol.Months.toImageVector()
+        "timeSchemes" -> MiuixIcons.Symbol.Timer.toImageVector()
+        "profiles" -> MiuixIcons.Symbol.Layers.toImageVector()
+        "quickSwitchTimetable" -> MiuixIcons.Symbol.Replace.toImageVector()
+        "more" -> MiuixIcons.Symbol.More.toImageVector()
 
         // ── 数据与同步 ──
-        "dataTransfer" -> MiuixIcons.MoveFile
-        "cloudSync" -> MiuixIcons.UploadCloud
-        "lanEdit" -> MiuixIcons.Link
-        "coupleTimetable" -> MiuixIcons.Favorites
+        "dataTransfer" -> MiuixIcons.Symbol.MoveFile.toImageVector()
+        "cloudSync" -> MiuixIcons.Symbol.UploadCloud.toImageVector()
+        "lanEdit" -> MiuixIcons.Symbol.Link.toImageVector()
+        "coupleTimetable" -> MiuixIcons.Symbol.Favorites.toImageVector()
 
         // ── 偏好设置 ──
-        "settings" -> MiuixIcons.Settings
-        "homeNavigation" -> MiuixIcons.Sidebar
-        "generalSettings" -> MiuixIcons.Settings
-        "appearanceSettings" -> MiuixIcons.Theme
-        "appearanceEditor" -> MiuixIcons.Create
-        "timetablePageSettings" -> MiuixIcons.Tune
-        "courseCardSettings" -> MiuixIcons.Layers
-        "weatherSettings" -> MiuixIcons.Th1
-        "liveSettings" -> MiuixIcons.Play
-        "holidaySettings" -> MiuixIcons.Album
-        "homeWidgetSettings" -> MiuixIcons.GridView
-        "diagnosticsSettings" -> MiuixIcons.Report
-        "statisticsSettings" -> MiuixIcons.Promotions
+        "settings" -> MiuixIcons.Symbol.Settings.toImageVector()
+        "homeNavigation" -> MiuixIcons.Symbol.Sidebar.toImageVector()
+        "generalSettings" -> MiuixIcons.Symbol.Settings.toImageVector()
+        "appearanceSettings" -> MiuixIcons.Symbol.Theme.toImageVector()
+        "appearanceEditor" -> MiuixIcons.Symbol.Create.toImageVector()
+        "timetablePageSettings" -> MiuixIcons.Symbol.Tune.toImageVector()
+        "courseCardSettings" -> MiuixIcons.Symbol.Layers.toImageVector()
+        "weatherSettings" -> MiuixIcons.Symbol.Th1.toImageVector()
+        "liveSettings" -> MiuixIcons.Symbol.Play.toImageVector()
+        "holidaySettings" -> MiuixIcons.Symbol.Album1.toImageVector()
+        "homeWidgetSettings" -> MiuixIcons.Symbol.GridView.toImageVector()
+        "diagnosticsSettings" -> MiuixIcons.Symbol.Report.toImageVector()
+        "statisticsSettings" -> MiuixIcons.Symbol.Promotions.toImageVector()
 
         // ── 关于与支持 ──
-        "support" -> MiuixIcons.Favorites
-        "aboutApp" -> MiuixIcons.Info
-        "changelog" -> MiuixIcons.Notes
-        "userGuide" -> MiuixIcons.Help
-        "feedback" -> MiuixIcons.Messages
-        "openSourceLicenses" -> MiuixIcons.File
-        "memoryStats" -> MiuixIcons.Layers
+        "support" -> MiuixIcons.Symbol.Favorites.toImageVector()
+        "aboutApp" -> MiuixIcons.Symbol.Info.toImageVector()
+        "changelog" -> MiuixIcons.Symbol.Notes.toImageVector()
+        "userGuide" -> MiuixIcons.Symbol.Help.toImageVector()
+        "feedback" -> MiuixIcons.Symbol.Messages.toImageVector()
+        "openSourceLicenses" -> MiuixIcons.Symbol.File.toImageVector()
+        "memoryStats" -> MiuixIcons.Symbol.Layers.toImageVector()
 
-        else -> MiuixIcons.More
+        else -> MiuixIcons.Symbol.More.toImageVector()
     }
 }

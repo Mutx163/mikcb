@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.time_scheme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,7 +38,7 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
@@ -97,7 +98,7 @@ fun LocationTimeMatchPage(
             QingyuGlassIconButton(
                 onClick = onCreateGroup,
                 contentDescription = model.createGroupLabel,
-                icon = MiuixIcons.Add,
+                icon = MiuixIcons.Symbol.Add.toImageVector(),
                 tint = Color(QingyuTheme.actionIcon(dark)),
             )
         },

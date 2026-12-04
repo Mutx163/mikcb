@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import androidx.compose.foundation.layout.Arrangement
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -11,7 +13,6 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 
 /**
  * 录制完成后的「是否保存这份导入路径」确认（对齐 Dart
@@ -36,7 +37,8 @@ fun WarehouseMacroSaveRecordingDialog(
     onSave: () -> Unit,
     onDiscard: () -> Unit,
 ) {
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
         show = show,
         title = WarehouseStrings.courseImportSaveRecordingTitle.text,

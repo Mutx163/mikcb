@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.HomeMenuStyle
 import com.mutx163.qingyu.app.HomeTitleStyle
 import com.mutx163.qingyu.components.LocalGlassDockScrollRelief
-import com.mutx163.qingyu.components.liquid.rememberCombinedBackdrop
+import com.mutx163.qingyu.components.glass.rememberCombinedBackdrop
 import com.mutx163.qingyu.components.QingyuBackIconButton
 import com.mutx163.qingyu.components.rememberShellShouldShowBackButton
 import com.mutx163.qingyu.pages.timetable.TimetableMenuItem
@@ -68,7 +68,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import java.time.LocalDate

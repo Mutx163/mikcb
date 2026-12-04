@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.course
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -50,19 +51,19 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Alarm
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.CloudFill
-import top.yukonga.miuix.kmp.icon.extended.Contacts
-import top.yukonga.miuix.kmp.icon.extended.ExpandLess
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
-import top.yukonga.miuix.kmp.icon.extended.Favorites
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Location
-import top.yukonga.miuix.kmp.icon.extended.Notes
-import top.yukonga.miuix.kmp.icon.extended.Report
-import top.yukonga.miuix.kmp.icon.extended.Tasks
-import top.yukonga.miuix.kmp.icon.extended.Timer
+import top.yukonga.miuix.kmp.icon.symbol.Alarm
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.CloudFill
+import top.yukonga.miuix.kmp.icon.symbol.Contacts
+import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
+import top.yukonga.miuix.kmp.icon.symbol.Favorites
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Location
+import top.yukonga.miuix.kmp.icon.symbol.Notes
+import top.yukonga.miuix.kmp.icon.symbol.Report
+import top.yukonga.miuix.kmp.icon.symbol.Tasks
+import top.yukonga.miuix.kmp.icon.symbol.Timer
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -380,18 +381,18 @@ private val RELATED_DOT_SIZE = 8.dp
  * 取语义最接近的一枚（映射表见各分支注释）。
  */
 private fun courseActionIcon(icon: CourseActionIcon): ImageVector = when (icon) {
-    CourseActionIcon.COURSE -> MiuixIcons.Notes
-    CourseActionIcon.COUPLE_HEART -> MiuixIcons.Favorites
-    CourseActionIcon.PARTNER_PERSON -> MiuixIcons.Contacts
-    CourseActionIcon.TIME -> MiuixIcons.Timer
-    CourseActionIcon.TEACHER -> MiuixIcons.Contacts
-    CourseActionIcon.LOCATION -> MiuixIcons.Location
-    CourseActionIcon.WEATHER -> MiuixIcons.CloudFill
-    CourseActionIcon.NOTE -> MiuixIcons.Notes
-    CourseActionIcon.TASK -> MiuixIcons.Tasks
-    CourseActionIcon.ALARM -> MiuixIcons.Alarm
-    CourseActionIcon.INFO -> MiuixIcons.Info
-    CourseActionIcon.CONFLICT_BADGE -> MiuixIcons.Report
+    CourseActionIcon.COURSE -> MiuixIcons.Symbol.Notes.toImageVector()
+    CourseActionIcon.COUPLE_HEART -> MiuixIcons.Symbol.Favorites.toImageVector()
+    CourseActionIcon.PARTNER_PERSON -> MiuixIcons.Symbol.Contacts.toImageVector()
+    CourseActionIcon.TIME -> MiuixIcons.Symbol.Timer.toImageVector()
+    CourseActionIcon.TEACHER -> MiuixIcons.Symbol.Contacts.toImageVector()
+    CourseActionIcon.LOCATION -> MiuixIcons.Symbol.Location.toImageVector()
+    CourseActionIcon.WEATHER -> MiuixIcons.Symbol.CloudFill.toImageVector()
+    CourseActionIcon.NOTE -> MiuixIcons.Symbol.Notes.toImageVector()
+    CourseActionIcon.TASK -> MiuixIcons.Symbol.Tasks.toImageVector()
+    CourseActionIcon.ALARM -> MiuixIcons.Symbol.Alarm.toImageVector()
+    CourseActionIcon.INFO -> MiuixIcons.Symbol.Info.toImageVector()
+    CourseActionIcon.CONFLICT_BADGE -> MiuixIcons.Symbol.Report.toImageVector()
 }
 
 /** 头部块（Dart `:708-757`）。 */
@@ -537,7 +538,7 @@ private fun CourseDetailTile(
             if (row.showsChevron) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(
-                    imageVector = MiuixIcons.ChevronForward,
+                    imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = secondaryText,
@@ -625,7 +626,7 @@ private fun RelatedCoursesPanel(
             }
             Spacer(modifier = Modifier.width(6.dp))
             Icon(
-                imageVector = if (expanded) MiuixIcons.ExpandLess else MiuixIcons.ExpandMore,
+                imageVector = if (expanded) MiuixIcons.Symbol.ExpandLess.toImageVector() else MiuixIcons.Symbol.ExpandMore1.toImageVector(),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = secondaryText,

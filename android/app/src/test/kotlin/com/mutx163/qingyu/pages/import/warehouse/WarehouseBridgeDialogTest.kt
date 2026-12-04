@@ -390,7 +390,7 @@ class WarehouseBridgeDialogTest {
     @Test
     fun `对话框宿主必须常驻组合且 show 由请求驱动`() {
         assertTrue("弹层必须常驻组合（不许条件挂载）", dialogHostSource.contains("var shown by remember"))
-        assertTrue("confirm 必须用官方 OverlayDialog", dialogHostSource.contains("OverlayDialog("))
+        assertTrue("confirm 必须用官方 OverlayDialog", dialogHostSource.contains("GlassDialog("))
         assertTrue("OverlayDialog 必须显式传本仓 insideMargin", dialogHostSource.contains("DpSize(16.dp, 16.dp)"))
         assertTrue("prompt 与单选必须走共享弹层套件", dialogHostSource.contains("QingyuSheet("))
         assertTrue("替换/合并弹窗必须显式 insideMargin", importDialogsSource.contains("DpSize(16.dp, 16.dp)"))
@@ -484,7 +484,7 @@ class WarehouseBridgeDialogTest {
             page.contains("rememberPasswordTitle"),
         )
         val dialog = readSource("composeP1", "WarehouseRememberPasswordDialog.kt")
-        assertTrue("必须是官方 OverlayDialog", dialog.contains("OverlayDialog("))
+        assertTrue("必须是官方 OverlayDialog", dialog.contains("GlassDialog("))
         assertTrue("底部必须有「不记住」", dialog.contains("dontRememberAction"))
         assertTrue("底部必须有「记住并自动填充」", dialog.contains("rememberAndAutofillAction"))
     }
@@ -502,7 +502,7 @@ class WarehouseBridgeDialogTest {
             page.contains("rememberedAccountLabel"),
         )
         val dialog = readSource("composeP1", "WarehouseAutofillLoginDialog.kt")
-        assertTrue("必须是官方 OverlayDialog", dialog.contains("OverlayDialog("))
+        assertTrue("必须是官方 OverlayDialog", dialog.contains("GlassDialog("))
         assertTrue("底部必须有「暂不」", dialog.contains("notNowAction"))
         assertTrue("底部必须有「自动填充」", dialog.contains("autofillAction"))
     }

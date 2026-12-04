@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,8 +34,8 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.ListView
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.ListView
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -87,7 +88,7 @@ fun ShellPageIndexScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = MiuixIcons.Back,
+                            imageVector = MiuixIcons.Symbol.Back.toImageVector(),
                             contentDescription = CommonUiStrings.back,
                             tint = Color(QingyuTheme.primaryText(dark)),
                         )
@@ -203,7 +204,7 @@ private fun PageRow(
                 )
             } else {
                 Icon(
-                    imageVector = MiuixIcons.ListView,
+                    imageVector = MiuixIcons.Symbol.ListView.toImageVector(),
                     contentDescription = null,
                     tint = subTextColor,
                     modifier = Modifier.size(14.dp),

@@ -112,9 +112,9 @@ class CloudSyncFeedbackWiringGuardTest {
         // 空态分支：错误态那一支必须走统一空态组件（C17 的 `QingyuEmptyState`），并且
         // 「重试动作词 + 真调用」必须落在**同一个 QingyuEmptyState 调用的实参里**——
         // 键挪去分支别处当死文案、或 onClick 被掏空，都要红。
-        val errorIconIndex = emptyBranch.indexOf("MiuixIcons.Info")
+        val errorIconIndex = emptyBranch.indexOf("MiuixIcons.Symbol.Info.toImageVector()")
         assertTrue(
-            "空态分支没走统一空态组件（找不到 `QingyuEmptyState` + 错误态图标 `MiuixIcons.Info`）：" +
+            "空态分支没走统一空态组件（找不到 `QingyuEmptyState` + 错误态图标 `MiuixIcons.Symbol.Info.toImageVector()`）：" +
                 "C17 的空态统一被回退成自拼 Box。",
             errorIconIndex >= 0 && "QingyuEmptyState(" in emptyBranch,
         )

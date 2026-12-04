@@ -39,7 +39,7 @@ import java.io.File
  * - 把 `layout(constraints.maxWidth, constraints.maxHeight)` 改回 `layout(0, 0)`
  *   → 断言 2 必红（这就是「模糊跑到右半边」那个事故的写法）；
  * - 把带盒高改回 `bandSize.height` 常量 / 改用 `size.height` 不减外溢 → 断言 4 必红；
- * - 删掉 `drawBackdrop(` / `lens(` → 断言 5 必红（组件被掏空也算失败）。
+ * - 删掉 `QingyuGlassSurface(` / `samplingPaddingDp` → 断言 5 必红（组件被掏空也算失败）。
  *
  * ## 为什么读源码文本
  *
@@ -144,8 +144,9 @@ class BandGlassFirstFrameGuardTest {
             bandGlassSource.contains("dispersion = 0f"),
         )
         assertTrue(
-            "LiquidLens 的零尺寸守卫不在场——首帧 size=0 时色散着色器会除 halfSize 出非法坐标。",
-            stripComments(readAndroidSource(LENS_PATH)).contains("if (size.width <= 0f || size.height <= 0f) return"),
+            "共享玻璃件的参数硬保护不在场——NaN / ±Inf / 负值会直接进着色器采样。",
+            stripComments(readAndroidSource(GLASS_SURFACE_PATH))
+                .contains("fun safe(value: Float): Float = if (value.isFinite() && value > 0f) value else 0f"),
         )
         assertFalse(
             "带子又开始自己调 timetableBandRefraction 了——折射统一走共享件的 lens。",
@@ -213,7 +214,7 @@ class BandGlassFirstFrameGuardTest {
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableChromeBandGlass.kt"
         const val OVERHANG_PATH =
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/BandGlassOverhang.kt"
-        const val LENS_PATH =
-            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/components/liquid/LiquidLens.kt"
+        const val GLASS_SURFACE_PATH =
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/components/glass/QingyuGlassSurface.kt"
     }
 }

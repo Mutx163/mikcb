@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.timetable
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
@@ -45,8 +46,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Alarm
-import top.yukonga.miuix.kmp.icon.extended.Tasks
+import top.yukonga.miuix.kmp.icon.symbol.Alarm
+import top.yukonga.miuix.kmp.icon.symbol.Tasks
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -124,14 +125,13 @@ fun calculateInk(backgroundColor: Color): Color {
  * - 高斯/液态玻璃卡面的**降级**：没有壁纸、模糊总闸关或设备不支持 runtime shader 时，
  *   两档都退化成半透明实体（与 Dart 无壁纸时一致）。**液态档已接真采样 + 模糊 + 折射**
  *   （折射 2026-11-01 补）：卡片从整页共享的预糊层取背景（见 [glassBackdrop]），
- *   不是每卡一次实时模糊；边缘折射与色散走 miuix `lens()`，参数取**卡片自己那套**
- *   （`courseCardRefraction` / `courseCardRefractionBand` / `courseCardDispersion`）。
- *   **仍未接**（官方 API 没有对应物，不是遗忘）：
- *   `refractionEdgePow` —— miuix 镜片的截面写死是圆弧（`LiquidLens.kt` 的 `circleMap`），
- *   没有「圆弧之上的陡缓指数」这根旋钮，只有默认值 2.5 恰好等于圆弧那一点能对上；
- *   边缘高光 `rimStrength` / `rimWidth` —— miuix 的边光是 `drawBackdrop(highlight = …)`
- *   的 BloomStroke，与 Dart 着色器里那条「峰在带内的整圈均匀鼓包」不是同一个机制，
- *   接它是一次独立的观感决定（会多出一条带光来向的白描边）；
+ *   不是每卡一次实时模糊；边缘折射与色散由官方玻璃组件 `glassPanel` 的材质完成，
+ *   参数取**卡片自己那套**（`courseCardRefraction` / `courseCardRefractionBand` /
+ *   `courseCardDispersion`）。**仍未接**（官方 API 没有对应物，不是遗忘）：
+ *   `refractionEdgePow` —— 官方折射截面由 `GlassStyle` 的 `GlassEdge` 决定，
+ *   没有「圆弧之上的陡缓指数」这根旋钮；
+ *   边缘高光 `rimStrength` / `rimWidth` —— 由官方 `EdgeStroke` 边光承载，
+ *   与卡面染色不是同一个机制；
  * - 每行的 flex 比例（Dart 用 `flex: 4/2/3` 分配高度）：这里用 maxLines + 省略号，
  *   视觉接近，但「格子很高时各行按比例拉长」这层没有。
  */
@@ -580,7 +580,7 @@ fun CourseGridCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = MiuixIcons.Alarm,
+                            imageVector = MiuixIcons.Symbol.Alarm.toImageVector(),
                             contentDescription = null,
                             modifier = Modifier.size(10.dp),
                             tint = MiuixTheme.colorScheme.primary,
@@ -619,7 +619,7 @@ fun CourseGridCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = MiuixIcons.Tasks,
+                    imageVector = MiuixIcons.Symbol.Tasks.toImageVector(),
                     contentDescription = TimetableStrings.courseTaskAction.text,
                     modifier = Modifier.size(9.dp),
                     tint = Color(QingyuTheme.destructive()),

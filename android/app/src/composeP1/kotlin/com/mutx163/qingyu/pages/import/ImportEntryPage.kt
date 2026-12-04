@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.import
 
 import androidx.compose.foundation.layout.Arrangement
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,11 +16,11 @@ import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Community
-import top.yukonga.miuix.kmp.icon.extended.Favorites
-import top.yukonga.miuix.kmp.icon.extended.GridView
-import top.yukonga.miuix.kmp.icon.extended.Image
-import top.yukonga.miuix.kmp.icon.extended.Months
+import top.yukonga.miuix.kmp.icon.symbol.Community
+import top.yukonga.miuix.kmp.icon.symbol.Favorites
+import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.icon.symbol.Image
+import top.yukonga.miuix.kmp.icon.symbol.Months
 
 /**
  * 课程导入入口页 · Compose 渲染层（P3-G1）。
@@ -126,18 +127,18 @@ fun ImportEntryPage(
 /** 四种导入方式的图标（Dart Material 图标 → 最接近的官方 Miuix 图标）。 */
 private fun entryIcon(destination: ImportEntryDestination): ImageVector = when (destination) {
     // Dart Icons.event_note_rounded（带笔记的日历）
-    ImportEntryDestination.ICS -> MiuixIcons.Months
+    ImportEntryDestination.ICS -> MiuixIcons.Symbol.Months.toImageVector()
     // Dart Icons.auto_awesome_rounded（✨）；Miuix 无 sparkle，识图语义取 Image
-    ImportEntryDestination.AI -> MiuixIcons.Image
+    ImportEntryDestination.AI -> MiuixIcons.Symbol.Image.toImageVector()
     // Dart Icons.school_outlined（学校）
-    ImportEntryDestination.WAREHOUSE -> MiuixIcons.Community
+    ImportEntryDestination.WAREHOUSE -> MiuixIcons.Symbol.Community.toImageVector()
     // Dart Icons.table_chart_outlined（表格）
-    ImportEntryDestination.SPREADSHEET -> MiuixIcons.GridView
+    ImportEntryDestination.SPREADSHEET -> MiuixIcons.Symbol.GridView.toImageVector()
 }
 
 /** 入口页图标槽位（集中声明，避免在行构建处散落 when 分支）。 */
 private object ImportEntryIcons {
-    val randomColor: ImageVector = MiuixIcons.Favorites
+    val randomColor: ImageVector = MiuixIcons.Symbol.Favorites.toImageVector()
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

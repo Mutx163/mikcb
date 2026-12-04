@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import androidx.compose.animation.AnimatedVisibility
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -50,11 +51,11 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.SearchCleanup
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.Play
-import top.yukonga.miuix.kmp.icon.extended.Search
+import top.yukonga.miuix.kmp.icon.symbol.SearchBoxClear
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Play
+import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -131,7 +132,7 @@ fun WarehouseCourseImportPage(
         onBack = onBack,
         actions = {
             IconButton(onClick = { showMoreMenu = !showMoreMenu }) {
-                Icon(imageVector = MiuixIcons.More, contentDescription = WarehouseStrings.moreActionsTooltip.text)
+                Icon(imageVector = MiuixIcons.Symbol.More.toImageVector(), contentDescription = WarehouseStrings.moreActionsTooltip.text)
             }
         },
     ) {
@@ -168,7 +169,7 @@ fun WarehouseCourseImportPage(
                             exit = fadeOut(),
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Basic.SearchCleanup,
+                                imageVector = MiuixIcons.Symbol.SearchBoxClear.toImageVector(),
                                 contentDescription = WarehouseStrings.clearSearchTooltip.text,
                                 tint = MiuixTheme.colorScheme.onSurface,
                                 modifier = Modifier
@@ -219,7 +220,7 @@ fun WarehouseCourseImportPage(
                         QingyuLoadingCenter(fillPage = false)
                     } else {
                         QingyuEmptyState(
-                            icon = MiuixIcons.Search,
+                            icon = MiuixIcons.Symbol.Search.toImageVector(),
                             title = if (phase == WarehouseListPhase.Failed) {
                                 WarehouseStrings.warehouseRootLoadFailedTitle.text
                             } else if (isSearching) {
@@ -313,7 +314,7 @@ fun WarehouseCourseImportPage(
                                     )
                                 }
                                 Icon(
-                                    imageVector = MiuixIcons.ChevronForward,
+                                    imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                                     contentDescription = null,
                                     tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                                 )
@@ -351,7 +352,7 @@ private fun QuickImportIconBadge() {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = MiuixIcons.Play,
+            imageVector = MiuixIcons.Symbol.Play.toImageVector(),
             contentDescription = null,
             tint = accent,
             modifier = Modifier.size(18.dp),

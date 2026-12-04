@@ -48,7 +48,7 @@ class SettingsDialogOverlayGuardTest {
         assertEquals("应扫描到 2 个弹窗函数，实际 ${blocks.size}", 2, blocks.size)
 
         blocks.forEach { (marker, block) ->
-            assertTrue("$marker 必须用官方 OverlayDialog", "OverlayDialog(" in block)
+            assertTrue("$marker 必须用官方 OverlayDialog", "GlassDialog(" in block)
             assertTrue(
                 "$marker 必须把关闭交给官方 onDismissRequest（返回键 / 点遮罩都靠它）",
                 "onDismissRequest = onDismiss" in block,

@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.guide
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -43,8 +44,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Search
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -127,7 +128,7 @@ fun MoreFeaturesSearchOverlay(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Search,
+                                imageVector = MiuixIcons.Symbol.Search.toImageVector(),
                                 contentDescription = null,
                                 tint = primaryColor,
                                 modifier = Modifier.size(28.dp)
@@ -235,7 +236,7 @@ private fun SearchResultRow(
         }
 
         Icon(
-            imageVector = MiuixIcons.ChevronForward,
+            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
             contentDescription = null,
             tint = Color(QingyuTheme.secondaryText(dark)),
             modifier = Modifier.size(16.dp)

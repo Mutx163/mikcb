@@ -260,10 +260,10 @@ class TimetableProfilesDialogGuardTest {
 
         /** 函数标记 → 它必须使用的容器。 */
         val EXPECTED_CONTAINERS = mapOf(
-            CREATE to "OverlayDialog(",
-            RENAME to "OverlayDialog(",
-            CLEAR to "OverlayDialog(",
-            DELETE to "OverlayDialog(",
+            CREATE to "GlassDialog(",
+            RENAME to "GlassDialog(",
+            CLEAR to "GlassDialog(",
+            DELETE to "GlassDialog(",
             MORE_ACTIONS to "QingyuSheet(",
         )
     }

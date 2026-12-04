@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.timetable.day
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -33,9 +34,9 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Alarm
-import top.yukonga.miuix.kmp.icon.extended.File
-import top.yukonga.miuix.kmp.icon.extended.Location
+import top.yukonga.miuix.kmp.icon.symbol.Alarm
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.Location
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -125,7 +126,7 @@ fun DayViewExamCard(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = MiuixIcons.File,
+                            imageVector = MiuixIcons.Symbol.File.toImageVector(),
                             contentDescription = null,
                             modifier = Modifier.size(12.dp),
                             tint = ink,
@@ -165,7 +166,7 @@ fun DayViewExamCard(
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = MiuixIcons.Alarm,
+                        imageVector = MiuixIcons.Symbol.Alarm.toImageVector(),
                         contentDescription = null,
                         modifier = Modifier.size(13.dp),
                         tint = ink.copy(alpha = 0.9f),
@@ -194,7 +195,7 @@ fun DayViewExamCard(
             if (locationAndSeat.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 DayAgendaInfoRow(
-                    icon = MiuixIcons.Location,
+                    icon = MiuixIcons.Symbol.Location.toImageVector(),
                     text = locationAndSeat,
                     ink = ink,
                 )

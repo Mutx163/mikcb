@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.timetable.month
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -33,8 +34,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDate
 
@@ -172,7 +173,7 @@ private fun MonthNavArrow(
         modifier = Modifier.size(MonthViewToolbarMetrics.ARROW_SIZE.dp),
     ) {
         Icon(
-            imageVector = if (forward) MiuixIcons.ChevronForward else MiuixIcons.ChevronBackward,
+            imageVector = if (forward) MiuixIcons.Symbol.ChevronForward.toImageVector() else MiuixIcons.Symbol.ChevronBackward.toImageVector(),
             contentDescription = contentDescription,
             tint = tint,
             modifier = Modifier.size(MonthViewToolbarMetrics.ICON_SIZE.dp),

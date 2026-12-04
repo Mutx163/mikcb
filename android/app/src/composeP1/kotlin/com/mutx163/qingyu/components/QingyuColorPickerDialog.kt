@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.components
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,7 +25,6 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.ColorPicker
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -37,7 +38,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * ## 常驻组合
  *
  * 调用方**常驻组合**本弹窗、只用 [show] 开关（与全仓弹层口径一致）：
- * `if (open) { OverlayDialog(show = true) }` 会在关闭那一帧把整棵树摘出组合，
+ * `if (open) { GlassDialog(show = true) }` 会在关闭那一帧把整棵树摘出组合，
  * 官方淡出 / 缩放退场一次都播不出来。重开时 [LaunchedEffect] 把草稿色重置回 [initialHex]，
  * 上一次被取消的颜色不会残留。
  *
@@ -66,7 +67,8 @@ fun QingyuColorPickerDialog(
         if (show) pickerColor = parseChipColor(initialHex, fallback)
     }
 
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         show = show,
         title = title,
         onDismissRequest = onDismiss,

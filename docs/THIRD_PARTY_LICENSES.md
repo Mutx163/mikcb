@@ -12,13 +12,13 @@
 | 组件 | 用途 | 版本 | 许可 |
 |------|------|------|------|
 | AndroidX（core / activity / lifecycle / work / camera 等） | 系统 API 封装、相机、后台任务 | 随 AGP 解析 | Apache-2.0 |
-| Kotlin 标准库 / kotlinx.coroutines | 语言运行时与协程 | 2.4.21 / 传递依赖 | Apache-2.0 |
-| Jetpack Compose（runtime / ui / foundation） | 声明式 UI | 1.12 | Apache-2.0 |
-| miuix（ui / preference / icons / blur / nav） | HyperOS 风格组件、导航运行时与玻璃效果（其中 `miuix-ui` 为本地 fork：`android/third_party/miuix-ui`） | 0.9.4 | Apache-2.0 |
+| Kotlin 标准库 / kotlinx.coroutines | 语言运行时与协程 | 2.5.0 / 传递依赖 | Apache-2.0 |
+| Jetpack Compose（runtime / ui / foundation） | 声明式 UI | 1.13 | Apache-2.0 |
+| miuix（ui / preference / icons-symbol / blur / material / glass / nav） | HyperOS 风格组件、导航运行时与玻璃效果 | 0.9.5-rc04 | Apache-2.0 |
 | OkHttp / Okio | HTTP 客户端 | 4.12.0 / 传递依赖 | Apache-2.0 |
 | CameraX（core / camera2 / lifecycle / view） | 相机预览与扫码取流 | 1.6.1 | Apache-2.0 |
 | androidx.core:core-splashscreen | 启动画面兼容 | 1.0.1 | Apache-2.0 |
-| androidx.compose.ui:ui-tooling-preview | `@Preview` 注解（渲染器 `ui-tooling` 只在 debug 变体，不进正式包） | 1.12.1 | Apache-2.0 |
+| androidx.compose.ui:ui-tooling-preview | `@Preview` 注解（渲染器 `ui-tooling` 只在 debug 变体，不进正式包） | 1.13.0 | Apache-2.0 |
 
 > 上表只列直接声明的组件；传递依赖的完整清单与逐条许可正文以 App 内许可页为准。
 

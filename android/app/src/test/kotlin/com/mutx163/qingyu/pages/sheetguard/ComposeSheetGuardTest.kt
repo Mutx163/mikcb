@@ -94,12 +94,12 @@ class ComposeSheetGuardTest {
             files.size >= 40,
         )
         assertTrue(
-            "一个 OverlayBottomSheet 调用点都没扫到，判据已失效",
-            files.any { File(it).readText().contains("OverlayBottomSheet(") },
+            "一个 GlassBottomSheet 调用点都没扫到，判据已失效",
+            files.any { val text = File(it).readText(); text.contains("GlassBottomSheet(") || text.contains("OverlayBottomSheet(") },
         )
         assertTrue(
-            "一个 OverlayDialog 调用点都没扫到，S1D 判据已失效",
-            files.any { File(it).readText().contains("OverlayDialog(") },
+            "一个 GlassDialog / OverlayDialog 调用点都没扫到，S1D 判据已失效",
+            files.any { val t = File(it).readText(); t.contains("GlassDialog(") || t.contains("OverlayDialog(") },
         )
     }
 
@@ -110,7 +110,7 @@ class ComposeSheetGuardTest {
 
         val regressions = actual.keys.filter { it !in baseline }
         assertTrue(
-            "新增了弹层守卫违规（`OverlayBottomSheet(` 只允许出现在套件文件里，" +
+            "新增了弹层守卫违规（`GlassBottomSheet(` / `OverlayBottomSheet(` 只允许出现在套件文件里，" +
                 "应改用 `QingyuSheet(...)`——统一给 16dp 侧边距 + 底部手势区让位；" +
                 "`OverlayDialog` 须显式传 `insideMargin`，官方默认 24dp 不合本仓 16dp 口径）：\n" +
                 regressions.joinToString("\n") { "    $it —— ${actual[it]}" },
@@ -333,7 +333,7 @@ class ComposeSheetGuardTest {
                 code.lineSequence().forEachIndexed { index, line ->
                     if (SHEET_CALL.containsMatchIn(line)) {
                         result["$relative|S1"] =
-                            "第 ${index + 1} 行直接调 `OverlayBottomSheet`，应改用 `QingyuSheet`"
+                            "第 ${index + 1} 行直接调弹层组件，应改用 `QingyuSheet`"
                     }
                 }
             }
@@ -458,32 +458,28 @@ class ComposeSheetGuardTest {
      * `S1D 判据必须剥掉注释`。
      */
     private fun dialogInsideMarginViolations(text: String): List<Int> {
-        // 判据看的是**代码**，不是「代码+注释」：整篇先剥注释、再找调用。注释里写的
-        // `OverlayDialog(show = true)`（讲历史的注释 / KDoc 示例）不算调用——否则守卫会
-        // 被注释骗出**假红**（2026-11-03 弹层审计第二批踩中：同步域两份注释里引用了
-        // 旧的条件挂载写法，守卫对着注释里的假调用报 S1D）。da6d312f 只修了
-        // 「实参区注释写 insideMargin 的假绿」，没修「注释里写假调用的假红」。
-        // 「旧版假绿盲区」与「新版假红盲区」都靠先剥注释堵上。
         val code = stripKotlinComments(text)
         val hits = mutableListOf<Int>()
-        var from = 0
-        while (true) {
-            val start = code.indexOf(DIALOG_CALL, from)
-            if (start < 0) break
-            // `XxxOverlayDialog(` 这类自定义名字的尾巴也是 `OverlayDialog(` —— 卡词边界。
-            if (start > 0 && (code[start - 1].isLetterOrDigit() || code[start - 1] == '_')) {
-                from = start + DIALOG_CALL.length
-                continue
+        for (call in listOf("OverlayDialog(", "GlassDialog(")) {
+            var from = 0
+            while (true) {
+                val start = code.indexOf(call, from)
+                if (start < 0) break
+                // `XxxOverlayDialog(` 这类自定义名字的尾巴不算官方对话框架调用。
+                if (start > 0 && (code[start - 1].isLetterOrDigit() || code[start - 1] == '_')) {
+                    from = start + call.length
+                    continue
+                }
+                val openParen = start + call.length - 1
+                val close = matchingParen(code, openParen)
+                if (close < 0) break
+                if (!INSIDE_MARGIN_NAMED_ARG.containsMatchIn(code.substring(openParen + 1, close))) {
+                    hits += code.take(start).count { it == '\n' } + 1
+                }
+                from = close
             }
-            val openParen = start + DIALOG_CALL.length - 1
-            val close = matchingParen(code, openParen)
-            if (close < 0) break
-            if (!INSIDE_MARGIN_NAMED_ARG.containsMatchIn(code.substring(openParen + 1, close))) {
-                hits += code.take(start).count { it == '\n' } + 1
-            }
-            from = close
         }
-        return hits
+        return hits.distinct().sorted()
     }
 
     /**
@@ -729,10 +725,10 @@ class ComposeSheetGuardTest {
          */
         const val SHOWCASE_PREFIX = "pages/showcase/"
 
-        val SHEET_CALL = Regex("""\bOverlayBottomSheet\s*\(""")
+        val SHEET_CALL = Regex("""\b(?:Overlay|Glass)BottomSheet\s*\(""")
 
         /** `OverlayDialog(` 调用标记（规则 S1D，取实参用，按括号配平）。 */
-        const val DIALOG_CALL = "OverlayDialog("
+        const val DIALOG_CALL = "Dialog("
 
         /**
          * S1D 的「真传了」判据：命名参数形态 `\binsideMargin\s*=`。

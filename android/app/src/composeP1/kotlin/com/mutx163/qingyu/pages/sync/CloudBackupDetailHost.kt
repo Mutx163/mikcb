@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.pages.sync
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +31,6 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -89,7 +90,7 @@ fun CloudBackupDetailHost(
 
     // 弹层常驻组合（2026-11-03 弹层审计）：entryId 置空时**不再整棵摘除**宿主，
     // 详情弹层与两个确认框的 260ms 退场动画才能播完。宿主原先 `if (entryId == null) return`
-    // + 两个 `if (confirm*) { OverlayDialog(show = true) }`，关闭时全部无退场。
+    // + 两个 `if (confirm*) { GlassDialog(show = true) }`，关闭时全部无退场。
     val detailView = remember(entryId, controller.revision) {
         entryId?.let { id -> controller.backupEntry(id)?.let(CloudBackupListLogic::buildDetail) }
     }
@@ -186,7 +187,8 @@ fun CloudBackupDetailHost(
         }
     }
 
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
         show = showRestoreConfirm,
         title = SyncStrings.cloudBackupRestoreTitle.text,
@@ -240,8 +242,9 @@ fun CloudBackupDetailHost(
     }
 
     // 删除确认框同样常驻：`show` 由 confirmDelete 驱动，退场期间用 shownDeleteMessage
-    // 继续渲染（原先是 `if (confirmDelete) { OverlayDialog(show = true) }` 条件挂载）。
-    OverlayDialog(
+    // 继续渲染（原先是 `if (confirmDelete) { GlassDialog(show = true) }` 条件挂载）。
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
         show = confirmDelete,
         title = SyncStrings.cloudBackupDeleteTitle.text,

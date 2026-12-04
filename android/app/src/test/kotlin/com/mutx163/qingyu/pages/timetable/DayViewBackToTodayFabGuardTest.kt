@@ -14,9 +14,9 @@ import java.io.File
  *
  * 1. **两处必须引用同一个组件**：`DayViewPage` / `TimetableWeekPage` 都必须是
  *    `BackToTodayFab(` 调用，且谁都不许再直接调 `FloatingActionButton(` 自己画一份；
- * 2. **玻璃底**：共用件内部必须是 `drawBackdrop` + `vibrancy()` + `blur()` + `lens()`
- *    + 官方 `Highlight.GlassStrokeSmall*`；旧的 `homeFloatingChipSurface` 自拼面
- *    与实心 `FloatingActionButton` 不得回流；
+ * 2. **玻璃底**：共用件内部必须走共享玻璃件（官方 `glassPanel` + 官方材质，
+ *    模糊 / 染色 / 折射 / 边光都从 `GlassSpec` 解释一次）；旧的 `homeFloatingChipSurface`
+ *    自拼面与实心 `FloatingActionButton` 不得回流；
  * 3. **形状**：`RoundedCornerShape(percent = 50)` 胶囊（不是用户否掉的「圆球」），
  *    且不许出现 CircleShape；
  * 4. **投影与亮棱同时在**（任一项被删即红）；
@@ -106,29 +106,17 @@ class DayViewBackToTodayFabGuardTest {
     @Test
     fun `共用件内部必须是玻璃胶囊且旧自拼面不得回流`() {
         assertTrue(
-            "共用件里没有 drawBackdrop(——玻璃底被换成了实心色块。" +
+            "共用件里没有 qingyuGlassPanel(——玻璃底被换成了实心色块。" +
                 "user.dir=${System.getProperty("user.dir")}",
-            fabSource.contains("drawBackdrop("),
+            fabSource.contains("qingyuGlassPanel("),
         )
         assertTrue(
-            "共用件没有 vibrancy()——玻璃会发灰。",
-            fabSource.contains("vibrancy()"),
+            "共用件没有把材质口径交给共享玻璃件（spec = glassSpec）——模糊 / 染色 / 折射会各写一份。",
+            fabSource.contains("spec = glassSpec"),
         )
         assertTrue(
-            "共用件没有 blur(——模糊层被删了。",
-            fabSource.contains("blur("),
-        )
-        assertTrue(
-            "共用件没有 lens(——液态档的折射被删了。",
-            fabSource.contains("lens("),
-        )
-        assertTrue(
-            "共用件没有官方 Highlight.GlassStrokeSmall*——玻璃亮棱被删了。",
-            fabSource.contains("Highlight.GlassStrokeSmall"),
-        )
-        assertTrue(
-            "共用件没有 InteractiveHighlight(——按压提亮 / 指尖光斑被删了。",
-            fabSource.contains("InteractiveHighlight("),
+            "共用件没有把染色交给共享玻璃件（tintBrush）——压色层丢了。",
+            fabSource.contains("tintBrush = SolidColor(tint)"),
         )
         assertTrue(
             "共用件没有 title3（20sp）——字号被改小了，胶囊会显得又矮又空。",
@@ -206,8 +194,8 @@ class DayViewBackToTodayFabGuardTest {
             fabSource.contains("Shadow("),
         )
         assertTrue(
-            "共用件没有官方 Highlight.GlassStrokeSmall*——玻璃亮棱被删了。",
-            fabSource.contains("Highlight.GlassStrokeSmall"),
+            "共用件没有共享玻璃件（qingyuGlassPanel）——亮棱由它按 spec 生成官方 EdgeStroke。",
+            fabSource.contains("qingyuGlassPanel("),
         )
     }
 

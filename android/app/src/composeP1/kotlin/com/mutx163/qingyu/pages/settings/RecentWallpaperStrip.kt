@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.settings
 
 import android.graphics.BitmapFactory
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.Image as BitmapImage
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -55,8 +56,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Image
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Image
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -503,7 +504,7 @@ internal fun WallpaperThumbImage(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = MiuixIcons.Image,
+                imageVector = MiuixIcons.Symbol.Image.toImageVector(),
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.size(20.dp),
@@ -547,7 +548,7 @@ private fun RecentWallpaperRemoveBadge() {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = MiuixIcons.Close,
+            imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
             // 读屏只听得出「按钮」时不知道删的是什么（`:390-397`）。
             contentDescription = SettingsRecentWallpaperSection.BADGE_TOOLTIP.text,
             tint = Color.White,

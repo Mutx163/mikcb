@@ -3,6 +3,10 @@
 > 状态：**生效**。由用户于 2026-10-28 明确拍板。适用于本项目全部前端界面（Flutter 端按 `flutter_miuix`/官方口径对齐；Compose 端 `composeP1` / `composeUi` 全部页面）。
 > 关联：`docs/reference/miuix-api-mapping.md`、`docs/reference/miuix-demo/`（官方 demo 只读副本）、`AGENTS.md`。
 
+> 2026-12-04：项目已升级到 miuix 0.9.5-rc04，移除本地 `miuix-ui` fork。
+> 顶栏 / 底栏 / 底部弹层 / 对话框 / 玻璃面已改用官方 `miuix-glass` + `miuix-material` 组件；
+> 旧的「弹窗玻璃试点」「液态坞自绘」例外登记随之关闭，历史行只作记录。
+
 ## 一句话标准
 
 **能用 miuix 组件的，一律用 miuix 组件。不自研。**
@@ -10,8 +14,8 @@
 ## 硬规则
 
 1. **组件**：所有可见 UI（按钮、卡片、列表、顶栏、底栏、弹层、对话框、开关、选择器、图标等）
-   必须来自 `top.yukonga.miuix.kmp.*`（`miuix-ui` / `miuix-preference` / `miuix-icons` /
-   `miuix-blur` / `miuix-squircle` / `miuix-shader` / `miuix-nav` 等官方 artifact），
+   必须来自 `top.yukonga.miuix.kmp.*`（`miuix-ui` / `miuix-preference` / `miuix-icons-symbol` /
+   `miuix-blur` / `miuix-material` / `miuix-glass` / `miuix-squircle` / `miuix-shader` / `miuix-nav` 等官方 artifact），
    或官方 demo 里对它们的直接用法。
 2. **交互与动画/转场**：必须使用 miuix 官方能力，**不得**用底层 Compose/Flutter 原语
    手搓一套替代品。典型禁止项：
