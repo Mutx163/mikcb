@@ -187,19 +187,19 @@ $SkipFiles = @()
 
 $cache = Join-Path $env:USERPROFILE ".gradle/caches/modules-2/files-2.1"
 $wanted = @(
-    @{ g = "androidx.compose.runtime"; a = "runtime-android"; v = "1.12.0" },
-    @{ g = "androidx.compose.runtime"; a = "runtime-annotation-android"; v = "1.12.0" },
-    @{ g = "androidx.compose.runtime"; a = "runtime-saveable-android"; v = "1.12.0" },
-    @{ g = "androidx.compose.ui"; a = "ui-android"; v = "1.12.0" },
-    @{ g = "androidx.compose.ui"; a = "ui-graphics-android"; v = "1.12.0" },
-    @{ g = "androidx.compose.ui"; a = "ui-geometry-android"; v = "1.12.0" },
-    @{ g = "androidx.compose.ui"; a = "ui-text-android"; v = "1.12.0" },
-    @{ g = "androidx.compose.ui"; a = "ui-unit-android"; v = "1.12.0" },
-    @{ g = "androidx.compose.ui"; a = "ui-util-android"; v = "1.12.0" },
-    @{ g = "androidx.compose.foundation"; a = "foundation-android"; v = "1.12.0" },
-    @{ g = "androidx.compose.foundation"; a = "foundation-layout-android"; v = "1.12.0" },
-    @{ g = "androidx.compose.animation"; a = "animation-android"; v = "1.12.0" },
-    @{ g = "androidx.compose.animation"; a = "animation-core-android"; v = "1.12.0" },
+    @{ g = "androidx.compose.runtime"; a = "runtime-android"; v = "1.13.0" },
+    @{ g = "androidx.compose.runtime"; a = "runtime-annotation-android"; v = "1.13.0" },
+    @{ g = "androidx.compose.runtime"; a = "runtime-saveable-android"; v = "1.13.0" },
+    @{ g = "androidx.compose.ui"; a = "ui-android"; v = "1.13.0" },
+    @{ g = "androidx.compose.ui"; a = "ui-graphics-android"; v = "1.13.0" },
+    @{ g = "androidx.compose.ui"; a = "ui-geometry-android"; v = "1.13.0" },
+    @{ g = "androidx.compose.ui"; a = "ui-text-android"; v = "1.13.0" },
+    @{ g = "androidx.compose.ui"; a = "ui-unit-android"; v = "1.13.0" },
+    @{ g = "androidx.compose.ui"; a = "ui-util-android"; v = "1.13.0" },
+    @{ g = "androidx.compose.foundation"; a = "foundation-android"; v = "1.13.0" },
+    @{ g = "androidx.compose.foundation"; a = "foundation-layout-android"; v = "1.13.0" },
+    @{ g = "androidx.compose.animation"; a = "animation-android"; v = "1.13.0" },
+    @{ g = "androidx.compose.animation"; a = "animation-core-android"; v = "1.13.0" },
     @{ g = "androidx.activity"; a = "activity"; v = "1.13.0" },
     @{ g = "androidx.activity"; a = "activity-compose"; v = "1.13.0" },
     # 页面里普遍用 `androidx.lifecycle.compose.LocalLifecycleOwner`（AppearanceEditorHost 等），
@@ -232,7 +232,7 @@ $wanted = @(
     # `@Preview` 注解与 `androidx.compose.ui.tooling.*` 在页面里大量使用（main 源集里的
     # 预览批 2026-11-08 铺开），缺这个 AAR 时每条 import + 每个 @Preview 都报
     # unresolved（实测 422 条假错，占全部报错 64%）。
-    @{ g = "androidx.compose.ui"; a = "ui-tooling-preview-android"; v = "1.12.1" },
+    @{ g = "androidx.compose.ui"; a = "ui-tooling-preview-android"; v = "1.13.0" },
     # 扫码页（`pages/transfer/QrCameraHost.kt`）：CameraX + ML Kit 条码扫描。
     # 这些都是 app 真实 implementation 依赖（`android/app/build.gradle`），缓存里是 AAR；
     # 不挂就会把整页 63 条报成 unresolved（含 `camera` / `Barcode` / `google` 包）。
