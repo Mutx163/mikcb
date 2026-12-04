@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.weather
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,10 +47,10 @@ import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Search
-import top.yukonga.miuix.kmp.icon.basic.SearchCleanup
-import top.yukonga.miuix.kmp.icon.extended.Location
-import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.SearchBoxClear
+import top.yukonga.miuix.kmp.icon.symbol.Location
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -138,7 +139,7 @@ fun WeatherCityPickerPage(
                         // （`tiles.dart:310-316`、`indicators.dart:142-163`、`hyperos_tokens.dart:63-65`）。
                         // 直接复用设置族的同一块 `SettingsIconBadge`（几何逐字对齐、白字形写死），
                         // 不在这页另抄一份 26/7/14——抄两份迟早分叉。
-                        SettingsIconBadge(glyph = MiuixIcons.Location, tintHex = ICON_BADGE_BLUE)
+                        SettingsIconBadge(glyph = MiuixIcons.Symbol.Location.toImageVector(), tintHex = ICON_BADGE_BLUE)
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             // 标题：发布版 `listTitle` = 17sp w400（`hyperos_theme.dart:497-505`
@@ -304,7 +305,7 @@ private fun WeatherCityRow(
         }
         if (selected) {
             Icon(
-                imageVector = MiuixIcons.Ok,
+                imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
                 tint = colors.primary,
@@ -440,7 +441,7 @@ private fun WeatherSearchField(
         label = WeatherStrings.weatherCitySearchHint.text,
         leadingIcon = {
             Icon(
-                imageVector = MiuixIcons.Basic.Search,
+                imageVector = MiuixIcons.Symbol.Search.toImageVector(),
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onSurfaceContainerHigh,
                 modifier = Modifier.padding(
@@ -465,7 +466,7 @@ private fun WeatherSearchField(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Basic.SearchCleanup,
+                        imageVector = MiuixIcons.Symbol.SearchBoxClear.toImageVector(),
                         contentDescription = SettingsStringsExt4.clearSearchAction.text,
                         tint = MiuixTheme.colorScheme.onSurfaceContainerHigh,
                         modifier = Modifier.size(20.dp),

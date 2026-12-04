@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.diagnostics
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -41,17 +42,17 @@ import com.mutx163.qingyu.theme.QingyuIconColors
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Download
-import top.yukonga.miuix.kmp.icon.extended.File
-import top.yukonga.miuix.kmp.icon.extended.Help
-import top.yukonga.miuix.kmp.icon.extended.Layers
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.extended.Replace
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.icon.extended.Stopwatch
-import top.yukonga.miuix.kmp.icon.extended.Tune
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.Help
+import top.yukonga.miuix.kmp.icon.symbol.Layers
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Replace
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Stopwatch
+import top.yukonga.miuix.kmp.icon.symbol.Tune
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 
@@ -103,7 +104,7 @@ fun PerfReportPage(
             QingyuGlassIconButton(
                 onClick = onRefresh,
                 contentDescription = PerfReportStrings.refreshTooltip,
-                icon = MiuixIcons.Refresh,
+                icon = MiuixIcons.Symbol.Refresh.toImageVector(),
                 tint = Color(QingyuTheme.actionIcon(dark)),
             )
             // Dart `:110-114`：`onPressed: snapshot == null ? null : _exportFiles`
@@ -112,7 +113,7 @@ fun PerfReportPage(
                 onClick = onExport,
                 contentDescription = PerfReportStrings.exportTooltip,
                 // Dart 是 `Icons.save_alt_rounded`（存盘），不是上传。
-                icon = MiuixIcons.Download,
+                icon = MiuixIcons.Symbol.Download.toImageVector(),
                 tint = Color(QingyuTheme.actionIcon(dark)),
                 enabled = viewState.isAvailable,
             )
@@ -214,7 +215,7 @@ fun PerfReportPage(
                     ) {
                         viewState.startupRows.forEach { row ->
                             PerfRow(
-                                icon = MiuixIcons.Stopwatch,
+                                icon = MiuixIcons.Symbol.Stopwatch.toImageVector(),
                                 // Dart `:155`：`iconAccent: HyperosIconColors.teal`
                                 iconTint = Color(QingyuIconColors.TEAL),
                                 title = row.phase,
@@ -269,7 +270,7 @@ fun PerfReportPage(
                     insideMargin = PaddingValues(vertical = 4.dp),
                 ) {
                     PerfRow(
-                        icon = MiuixIcons.Delete,
+                        icon = MiuixIcons.Symbol.Delete.toImageVector(),
                         iconTint = Color(QingyuIconColors.ORANGE),
                         title = PerfReportStrings.clearLedger,
                         details = viewState.clearLedgerDetails,
@@ -278,7 +279,7 @@ fun PerfReportPage(
                         dark = dark,
                     )
                     PerfRow(
-                        icon = MiuixIcons.File,
+                        icon = MiuixIcons.Symbol.File.toImageVector(),
                         iconTint = Color(QingyuIconColors.INDIGO),
                         title = viewState.rawToggleText,
                         details = "",
@@ -311,7 +312,7 @@ fun PerfReportPage(
                             verticalArrangement = Arrangement.spacedBy(0.dp),
                         ) {
                             PerfRow(
-                                icon = MiuixIcons.Copy,
+                                icon = MiuixIcons.Symbol.Copy.toImageVector(),
                                 iconTint = Color(QingyuIconColors.BLUE),
                                 title = PerfReportStrings.copyText,
                                 details = "",
@@ -320,7 +321,7 @@ fun PerfReportPage(
                                 dark = dark,
                             )
                             PerfRow(
-                                icon = MiuixIcons.Tune,
+                                icon = MiuixIcons.Symbol.Tune.toImageVector(),
                                 iconTint = Color(QingyuIconColors.PURPLE),
                                 title = PerfReportStrings.copyJson,
                                 details = "",
@@ -353,7 +354,7 @@ fun PerfReportPage(
  * 26dp 实色蓝底 + 圆角 7 + 14dp 白字形。
  *
  * Dart 的 `Icons.speed_rounded` 在本仓 miuix 图标集里没有同名件，取语义最近的
- * [MiuixIcons.Tune]（仪表/调节，与「性能判据」同义）。
+ * [MiuixIcons.Symbol.Tune.toImageVector()]（仪表/调节，与「性能判据」同义）。
  */
 @Composable
 private fun PerfIconBadge() {
@@ -365,7 +366,7 @@ private fun PerfIconBadge() {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = MiuixIcons.Tune,
+            imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
             contentDescription = null,
             tint = Color.White,
             modifier = Modifier.size(14.dp),
@@ -479,10 +480,10 @@ private fun accentColor(accent: PerfAccent, dark: Boolean): Color = when (accent
 
 /** 卡在哪一线程 → 图标（Dart `_iconForVerdict`）。 */
 private fun verdictIcon(verdict: PerfVerdict): ImageVector = when (verdict) {
-    PerfVerdict.UI_BOUND -> MiuixIcons.Settings
-    PerfVerdict.RASTER_BOUND -> MiuixIcons.Layers
-    PerfVerdict.BOTH -> MiuixIcons.Replace
-    PerfVerdict.UNKNOWN -> MiuixIcons.Help
+    PerfVerdict.UI_BOUND -> MiuixIcons.Symbol.Settings.toImageVector()
+    PerfVerdict.RASTER_BOUND -> MiuixIcons.Symbol.Layers.toImageVector()
+    PerfVerdict.BOTH -> MiuixIcons.Symbol.Replace.toImageVector()
+    PerfVerdict.UNKNOWN -> MiuixIcons.Symbol.Help.toImageVector()
 }
 
 // ── 预览 ──────────────────────────────────────────────────────────────────────

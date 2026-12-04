@@ -84,7 +84,7 @@ import com.mutx163.qingyu.weather.DailyApplyOutcome
 import com.mutx163.qingyu.weather.DailyWallpaperMapper
 import com.mutx163.qingyu.weather.WallpaperTargetSize
 import com.mutx163.qingyu.weather.WeatherProvider
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import java.io.File

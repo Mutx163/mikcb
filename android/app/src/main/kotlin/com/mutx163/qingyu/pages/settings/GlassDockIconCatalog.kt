@@ -8,7 +8,7 @@ package com.mutx163.qingyu.pages.settings
  * Dart 侧 `MiuixExtendedIcons.names` 读的是 flutter_miuix
  * `lib/src/theme/miuix/icon/miuix_extended_icons.dart` 里自动生成的 `_data` 键表；
  * Kotlin 侧同名数据由 `miuix-icons-android:0.9.4` 的
- * `top.yukonga.miuix.kmp.icon.extended.*` 逐一提供。两边 156 个键逐个对得上：
+ * `top.yukonga.miuix.kmp.icon.symbol.*` 逐一提供。两边 156 个键逐个对得上：
  * 小驼峰 → 首字母大写即 Kotlin 属性名（`addCircle` → `MiuixIcons.AddCircle`），
  * 已用「Dart `_data` 键表 → 首字母大写 → 与 AAR 类名做 comm 差集」核对过，无单边残留。
  *

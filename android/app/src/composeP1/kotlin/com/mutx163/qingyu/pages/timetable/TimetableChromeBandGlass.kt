@@ -16,7 +16,7 @@ import com.mutx163.qingyu.core.bandGlassTuning
 import com.mutx163.qingyu.pages.settings.HomeMaterialRenderSpec
 import com.mutx163.qingyu.pages.settings.SurfaceMaterialState
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -43,7 +43,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * ## 形状与外溢
  *
- * 带子上 / 左 / 右三条边压在屏幕边上，`lens()` 在这些边朝外推会采到画布之外
+ * 带子上 / 左 / 右三条边压在屏幕边上，折射在这些边朝外推会采到画布之外
  * （真机读成一条淡竖边）。[bandGlassOverhang] 把玻璃节点整体推到屏幕外一圈，
  * 于是可见区里只有**底边**在折射——这一层几何仍在，与布局无关（带子尺寸、高度、
  * 内容与交互都不受影响）。
@@ -90,10 +90,8 @@ fun TimetableChromeBandGlass(
                 backdrop = glassBackdrop,
                 // 玻璃参数只在一处解释：设置快照 → GlassTuning → GlassSpecResolver.resolve
                 // （GlassSingleChainGuardTest 咬的就是这条：页面不许自己拼 GlassSpec）。
-                // 带子用 bandGlassTuning()（与坞同一份旋钮）。色散曾排查期覆盖成 0（除零风险），
-                // 现由 LiquidLens 的零尺寸守卫兜底，已开回（见下方 spec 处注释）。
-                // 色散随材质快照走（2026-11-16 开回）：首帧 size=0 的除零路径已由
-                // LiquidLens 入口的零尺寸守卫挡住，不再需要在这里覆盖成 0。
+                // 带子用 bandGlassTuning()（与坞同一份旋钮）。
+                // 色散随材质快照走（2026-11-16 开回）。
                 spec = GlassSpecResolver.resolve(material.bandGlassTuning()),
                 // 外溢几何仍在这边算：节点推到屏幕外一圈，只让底边参与折射。
                 modifier = Modifier

@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.statistics.charts
 
 import androidx.compose.foundation.Canvas
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,9 +36,9 @@ import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.ExpandLess
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -154,7 +155,7 @@ private fun CourseRankingTile(
             }
             Spacer(Modifier.width(4.dp))
             Icon(
-                imageVector = if (expanded) MiuixIcons.ExpandLess else MiuixIcons.ExpandMore,
+                imageVector = if (expanded) MiuixIcons.Symbol.ExpandLess.toImageVector() else MiuixIcons.Symbol.ExpandMore1.toImageVector(),
                 contentDescription = null,
                 tint = Color(QingyuTheme.actionIcon(dark)),
                 modifier = Modifier
@@ -183,7 +184,7 @@ private fun CourseRankingTile(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = MiuixIcons.Edit,
+                            imageVector = MiuixIcons.Symbol.Edit.toImageVector(),
                             contentDescription = null,
                             tint = Color(QingyuTheme.actionIcon(dark)),
                             modifier = Modifier.size(16.dp),

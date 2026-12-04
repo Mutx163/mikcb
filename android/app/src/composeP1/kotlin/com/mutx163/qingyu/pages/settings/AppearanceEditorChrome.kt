@@ -1,6 +1,9 @@
 package com.mutx163.qingyu.pages.settings
 
 import androidx.compose.animation.AnimatedVisibility
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
@@ -10,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,8 +47,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Image
-import top.yukonga.miuix.kmp.icon.extended.Theme
+import top.yukonga.miuix.kmp.icon.symbol.Image
+import top.yukonga.miuix.kmp.icon.symbol.Theme
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -209,27 +213,26 @@ internal fun AppearanceEditorTopChrome(
  */
 @Composable
 private fun CapsuleButton(label: String, emphasized: Boolean, onClick: () -> Unit) {
-    // 15sp / 恒白：Dart `:1947-1948`；字重取消 w400、完成 w600（同一段）。
-    val labelStyle = MiuixTheme.textStyles.body2.copy(fontSize = CapsuleLabelSize, color = Color.White)
-    Surface(
+    // 官方 Button：外圈胶囊（圆角 = 半高）+ 主题按压反馈；字重只在「完成」上加重。
+    Button(
         onClick = onClick,
-        shape = RoundedCornerShape(percent = 50),
-        color = Color.White.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
-        shadowElevation = 0.dp,
+        modifier = Modifier.size(width = 84.dp, height = 40.dp),
+        cornerRadius = 20.dp,
+        minWidth = 84.dp,
+        minHeight = 40.dp,
+        insideMargin = PaddingValues(0.dp),
+        colors = ButtonDefaults.buttonColors(
+            color = Color.White.copy(alpha = 0.14f),
+            contentColor = Color.White,
+        ),
     ) {
-        Box(
-            modifier = Modifier.size(width = 84.dp, height = 40.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = label,
-                style = labelStyle.shiftWeight(
-                    if (emphasized) QingyuWeightDelta.SEMIBOLD else 0,
-                ),
-                maxLines = 1,
-            )
-        }
+        Text(
+            text = label,
+            style = MiuixTheme.textStyles.body2
+                .copy(fontSize = CapsuleLabelSize, color = Color.White)
+                .shiftWeight(if (emphasized) QingyuWeightDelta.SEMIBOLD else 0),
+            maxLines = 1,
+        )
     }
 }
 
@@ -329,13 +332,13 @@ internal fun AppearanceEditorBottomChrome(
             verticalAlignment = Alignment.Top,
         ) {
             CircleAction(
-                icon = MiuixIcons.Image,
+                icon = MiuixIcons.Symbol.Image.toImageVector(),
                 label = SettingsStringsExt1.appearanceEditorWallpaperAction.text,
                 onClick = onAdjustWallpaper,
             )
             Spacer(modifier = Modifier.width(40.dp))
             CircleAction(
-                icon = MiuixIcons.Theme,
+                icon = MiuixIcons.Symbol.Theme.toImageVector(),
                 label = SettingsStringsExt1.appearanceEditorMaterialAction.text,
                 onClick = onMaterial,
             )
@@ -352,8 +355,8 @@ internal fun AppearanceEditorBottomChrome(
  * 的按压反馈，按名字也接得住，但名字上不会凭空多出一块方形涟漪。
  *
  * 图标：Dart 用 `Icons.image_outlined` / `Icons.auto_awesome_outlined`（`:2032` / `:2040`）。
- * miuix-icons 0.9.4 里 `image_outlined` 对应 `MiuixIcons.Image`；**没有** auto_awesome
- * （星光）这一枚，取语义最近的 `MiuixIcons.Theme`（主题/外观），这是本页唯一的图标偏离。
+ * miuix-icons 0.9.4 里 `image_outlined` 对应 `MiuixIcons.Symbol.Image.toImageVector()`；**没有** auto_awesome
+ * （星光）这一枚，取语义最近的 `MiuixIcons.Symbol.Theme.toImageVector()`（主题/外观），这是本页唯一的图标偏离。
  */
 @Composable
 private fun CircleAction(icon: ImageVector, label: String, onClick: () -> Unit) {

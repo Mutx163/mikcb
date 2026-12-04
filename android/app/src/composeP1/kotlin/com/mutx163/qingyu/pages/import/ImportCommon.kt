@@ -1,6 +1,9 @@
 package com.mutx163.qingyu.pages.import
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -58,8 +61,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -466,7 +468,8 @@ fun ImportSpreadsheetWarningsDialog(
     val dark = isSystemInDarkTheme()
     // 提醒条数无上界：正文限高 + 可滚，动作按钮留在滚动区外（小屏/大字号仍能点到「继续」）。
     val maxBodyHeight = rememberSheetMaxHeight(0.5f)
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
         show = show,
         title = ImportStrings.spreadsheetImportWarningsTitle.text,
@@ -591,7 +594,8 @@ fun ImportPreviewDialog(
         }
     }
 
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
         show = show,
         title = ImportStrings.importReplaceExistingTitle.text,
@@ -780,7 +784,8 @@ fun ImportCapacityDialog(
     val dark = isSystemInDarkTheme()
     // 常驻组合、show 驱动显隐：提前 return 会让官方 260ms 退场动画一次都不播
     //（与 ImportPreviewDialog 同一条规矩）。
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
         show = show,
         title = ImportStrings.courseImportSectionCountInsufficientTitle.text,
@@ -885,7 +890,7 @@ fun ImportColorGroupSheet(
                         // Dart `HyperosSelectedCheckmark(size = 22)`（dialog 变体）。
                         Spacer(modifier = Modifier.width(COLOR_GROUP_CHECK_GAP))
                         Icon(
-                            imageVector = MiuixIcons.Ok,
+                            imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
                             contentDescription = null,
                             modifier = Modifier.size(COLOR_GROUP_CHECK_SIZE),
                             tint = colors.primary,

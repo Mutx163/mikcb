@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.settings
 
 import android.util.Log
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -54,7 +55,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -260,7 +261,7 @@ fun BingGalleryHost(
         actions = {
             IconButton(onClick = { if (!state.loading) load() }) {
                 Icon(
-                    imageVector = MiuixIcons.Refresh,
+                    imageVector = MiuixIcons.Symbol.Refresh.toImageVector(),
                     contentDescription = SettingsStringsExt1.bingWallpaperGalleryRetry.text,
                     modifier = Modifier.size(24.dp),
                 )

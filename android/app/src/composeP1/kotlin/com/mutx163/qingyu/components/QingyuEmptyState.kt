@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.components
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +26,7 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Info
+import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -228,7 +229,7 @@ private fun emptyStateColors(ink: EmptyStateInk): EmptyStateColors {
 private fun PreviewEmptyStatePage() {
     QingyuPageTheme(isDark = false) {
         QingyuEmptyState(
-            icon = MiuixIcons.Info,
+            icon = MiuixIcons.Symbol.Info.toImageVector(),
             title = "空态标题（17sp 常规，允许折行）",
             description = "这里是说明：一句讲清为什么空、下一步能做什么。",
             action = {

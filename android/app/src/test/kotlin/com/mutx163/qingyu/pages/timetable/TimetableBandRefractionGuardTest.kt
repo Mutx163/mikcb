@@ -80,28 +80,12 @@ class TimetableBandRefractionGuardTest {
         )
         assertSourceContains(surface, "coerceAtMost(64f)", GLASS_SURFACE_PATH)
 
-        // 调用点必须**自己也**守一次：`safe()` 只保证进 spec 的值干净，`lens(` 这一处
-        // 仍要显式 isFinite，否则以后有人拿别处的值直接调 lens 就又漏了。
-        assertSourceContains(
-            surface,
-            "refractionBandPx.isFinite() && refractionAmountPx.isFinite()",
-            GLASS_SURFACE_PATH,
-        )
-
-        val lensIndex = surface.indexOf("lens(")
-        assertTrue("QingyuGlassSurface 里已经没有 lens( 调用 —— 折射链被删了。", lensIndex >= 0)
-        assertSourceContains(
-            surface.substring(0, lensIndex),
-            "isFinite()",
-            "$GLASS_SURFACE_PATH 的 lens( 之前",
-        )
-
-        // 底层再守一次：NaN 骗得过 `<= 0`，所以入口必须显式 isFinite 拒绝。
-        val lensSource = readKotlinSourceNoStrings(LIQUID_LENS_PATH)
-        assertSourceContains(
-            lensSource,
-            "if (!refractionHeight.isFinite() || !refractionAmount.isFinite()) return",
-            LIQUID_LENS_PATH,
+        // 折射已交给官方玻璃组件（`glassPanel` + `GlassMaterial`）：参数硬保护仍在入口一次，
+        // 不能再出现自研折射入口（那会把 NaN / 负值直接喂着色器）。
+        assertSourceContains(surface, "glassPanel(", GLASS_SURFACE_PATH)
+        assertTrue(
+            "QingyuGlassSurface 里又出现了自研折射 lens( —— 折射只许走官方材质。",
+            !surface.contains("lens("),
         )
     }
 
@@ -194,7 +178,5 @@ class TimetableBandRefractionGuardTest {
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/timetable/TimetableBandRefraction.kt"
         const val GLASS_SURFACE_PATH =
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/components/glass/QingyuGlassSurface.kt"
-        const val LIQUID_LENS_PATH =
-            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/components/liquid/LiquidLens.kt"
     }
 }

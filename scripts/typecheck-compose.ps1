@@ -6,7 +6,7 @@
 .DESCRIPTION
     ## 它是什么
 
-    用 **真实 classpath**（compose 1.12 / miuix 0.9.4 / activity / lifecycle / android.jar）
+    用 **真实 classpath**（compose 1.13 / miuix 0.9.5-rc04 / activity / lifecycle / android.jar）
     直接跑 `kotlinc` 编一遍指定源码根，再把 kotlinc 的 error 与一份**基线**做差量，
     只报「**新增 / 消失**」。不是语法解析——类型检查、重载解析、可见性都走真编译器。
 
@@ -169,13 +169,9 @@ $SourceRoots += @(
 )
 
 # 包根顶层 .kt：去 Flutter 化后由下方「包根顶层 .kt 纳入」一段统一纳入（含 R/BuildConfig 桩）；
-# 这里只放**必须显式加入**的单个文件（当前：纯 Kotlin 的偏好编解码 + miuix fork 的 DialogGlass）。
+# 这里只放**必须显式加入**的单个文件（当前：纯 Kotlin 的偏好编解码）。
 $Files = @(
     "android/app/src/main/kotlin/com/mutx163/qingyu/FlutterPrefsCodec.kt",
-    # 本仓 fork 的 miuix 新增件（上游 0.9.4 AAR 里没有）：纯 Kotlin data class，不带
-    # @Composable，能直接进早筛源集；否则 `AddCoursePage.kt` 的两处 `DialogGlass(...)`
-    # 会被报 unresolved（同族的 `glass =` 具名参数仍解不了，见已知类别）。
-    "android/third_party/miuix-ui/src/main/kotlin/top/yukonga/miuix/kmp/layout/DialogGlass.kt"
 )
 
 # 排除表：**需要生成资源 / 外部 embedding 的宿主壳文件**。
@@ -210,14 +206,16 @@ $wanted = @(
     # 旧的通道没挂这个 jar，把真引用报成 unresolved。
     @{ g = "androidx.lifecycle"; a = "lifecycle-runtime-compose-android"; v = "2.9.4" },
     @{ g = "androidx.lifecycle"; a = "lifecycle-viewmodel-compose-android"; v = "2.9.4" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-ui-android"; v = "0.9.4" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-preference-android"; v = "0.9.4" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-icons-android"; v = "0.9.4" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-core-android"; v = "0.9.4" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-squircle-android"; v = "0.9.4" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-blur-android"; v = "0.9.4" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-nav-android"; v = "0.9.4" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-shader-android"; v = "0.9.4" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-ui-android"; v = "0.9.5-rc04" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-preference-android"; v = "0.9.5-rc04" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-icons-symbol-android"; v = "0.9.5-rc04" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-glass-android"; v = "0.9.5-rc04" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-material-android"; v = "0.9.5-rc04" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-core-android"; v = "0.9.5-rc04" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-squircle-android"; v = "0.9.5-rc04" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-blur-android"; v = "0.9.5-rc04" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-nav-android"; v = "0.9.5-rc04" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-shader-android"; v = "0.9.5-rc04" },
     @{ g = "androidx.lifecycle"; a = "lifecycle-runtime-android"; v = "2.9.4" },
     # 宿主 Activity / ComponentActivity 的父类链：缺一个就会连锁报
     # 「cannot access 'androidx.core.app.ComponentActivity' which is a supertype of …」几十条。
@@ -229,7 +227,7 @@ $wanted = @(
     @{ g = "androidx.lifecycle"; a = "lifecycle-viewmodel-android"; v = "2.9.4" },
     @{ g = "androidx.lifecycle"; a = "lifecycle-viewmodel-savedstate-android"; v = "2.9.4" },
     @{ g = "androidx.savedstate"; a = "savedstate-android"; v = "1.3.3" },
-    @{ g = "androidx.navigationevent"; a = "navigationevent-android"; v = "1.1.2" },
+    @{ g = "androidx.navigationevent"; a = "navigationevent-android"; v = "1.2.0" },
     # ---- 2026-11-10 早筛修复（用户/Chief 派工）----
     # `@Preview` 注解与 `androidx.compose.ui.tooling.*` 在页面里大量使用（main 源集里的
     # 预览批 2026-11-08 铺开），缺这个 AAR 时每条 import + 每个 @Preview 都报

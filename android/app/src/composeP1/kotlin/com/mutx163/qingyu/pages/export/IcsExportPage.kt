@@ -1,6 +1,9 @@
 package com.mutx163.qingyu.pages.export
 
 import androidx.compose.foundation.clickable
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,9 +49,8 @@ import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Folder
-import top.yukonga.miuix.kmp.icon.extended.Share
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
@@ -291,13 +293,13 @@ fun IcsExportPage(
             // 只剩两颗满宽 TextButton，读起来像两个「取消」。
             ExportActionRow(
                 title = ExportStrings.icsExportActionShare.text,
-                icon = MiuixIcons.Share,
+                icon = MiuixIcons.Symbol.Share.toImageVector(),
                 dark = dark,
                 onClick = onShareExported,
             )
             ExportActionRow(
                 title = ExportStrings.icsExportActionSave.text,
-                icon = MiuixIcons.Folder,
+                icon = MiuixIcons.Symbol.Folder.toImageVector(),
                 dark = dark,
                 onClick = onSaveExported,
             )
@@ -305,7 +307,8 @@ fun IcsExportPage(
     }
 
     // ── 同步前的一次性说明（Dart `_calendarSyncNoticePrefsKey`：确认过就不再问） ──
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
         show = syncNoticeVisible,
         title = ExportStrings.icsExportSyncCalendarTitle.text,
@@ -334,7 +337,8 @@ fun IcsExportPage(
     }
 
     // ── 移除已同步日程的确认（Dart `_removeFromSystemCalendar` 每次都问） ──
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
         show = removeConfirmVisible,
         title = ExportStrings.icsExportRemoveCalendarTitle.text,

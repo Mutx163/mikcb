@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.statistics.charts
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +29,7 @@ import com.mutx163.qingyu.theme.QingyuTheme
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -194,7 +195,7 @@ fun WeeklyComparisonCard(
         Column {
             ChartCardHeader(
                 title = ChartsStrings.statisticsComparisonTitle.text,
-                icon = MiuixIcons.Notes,
+                icon = MiuixIcons.Symbol.Notes.toImageVector(),
                 accent = ChartPalette.Orange,
                 dark = dark,
                 trailing = WeekStatsModel.weekSelectorLabel(currentWeek),

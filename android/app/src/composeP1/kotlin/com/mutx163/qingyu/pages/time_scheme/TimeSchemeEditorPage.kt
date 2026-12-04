@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.time_scheme
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,7 +40,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Timer
+import top.yukonga.miuix.kmp.icon.symbol.Timer
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -351,7 +352,7 @@ private fun SectionTimeBadge() {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = MiuixIcons.Timer,
+            imageVector = MiuixIcons.Symbol.Timer.toImageVector(),
             // 装饰性图标：同一行里已经有「第 N 节」的文字，读屏不必再念一遍。
             contentDescription = null,
             tint = Color.White,

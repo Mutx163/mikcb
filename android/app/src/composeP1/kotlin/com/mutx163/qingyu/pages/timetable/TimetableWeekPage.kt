@@ -79,9 +79,7 @@ import com.mutx163.qingyu.app.HomeMenuStyle
 import com.mutx163.qingyu.app.HomeTitleStyle
 import com.mutx163.qingyu.components.BackToTodayFab
 import com.mutx163.qingyu.components.FAB_SHADOW_REACH_DP
-import com.mutx163.qingyu.components.liquid.lens
-import com.mutx163.qingyu.components.liquid.rememberCombinedBackdrop
-import com.mutx163.qingyu.components.liquid.vibrancy
+import com.mutx163.qingyu.components.glass.rememberCombinedBackdrop
 import com.mutx163.qingyu.components.rememberQingyuWindowAdaptive
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseSessionNote
@@ -119,9 +117,10 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.blur.colorControls
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -913,7 +912,7 @@ fun TimetableWeekPage(
                         effects = {
                             blur(cardBlurSigmaPx)
                             // 与顶栏带同一条：少了它玻璃会发灰。
-                            vibrancy()
+                            colorControls(saturation = 1.5f)
                         },
                     ),
             )

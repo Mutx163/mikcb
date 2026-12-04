@@ -1,6 +1,9 @@
 package com.mutx163.qingyu.pages.schedule
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,12 +52,11 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Months
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Months
 
 /**
  * 日程列表页 · Compose 渲染层（Phase 3）。
@@ -86,7 +88,7 @@ fun ScheduleListPage(
             QingyuGlassIconButton(
                 onClick = onAddSchedule,
                 contentDescription = ScheduleStrings.addScheduleAction.text,
-                icon = MiuixIcons.Add,
+                icon = MiuixIcons.Symbol.Add.toImageVector(),
                 tint = Color(QingyuTheme.actionIcon(dark)),
             )
         },
@@ -115,7 +117,7 @@ fun ScheduleListPage(
                 // 最近；miuix 0.9.4 无「带勾日历」字形。
                 item(key = "empty") {
                     QingyuEmptyState(
-                        icon = MiuixIcons.Months,
+                        icon = MiuixIcons.Symbol.Months.toImageVector(),
                         title = ScheduleStrings.scheduleListEmptyTitle.text,
                         action = {
                             ScheduleActionButton(
@@ -182,7 +184,8 @@ fun ScheduleListPage(
     // 删除确认框：官方 OverlayDialog（遮罩 + 点外部 / 返回键关闭 + 居中）。
     // 原来是一张裸 QingyuCard 直接画在页面里，既不遮罩也不居中，返回键会退掉整页。
     val candidate = deleteCandidate
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         show = candidate != null,
         title = ScheduleStrings.deleteScheduleTitle.text,
         summary = candidate?.let { ScheduleStrings.deleteScheduleMessage.filled("title", it.title) },
@@ -354,7 +357,7 @@ private fun ScheduleListCard(
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Icon(
-                    imageVector = MiuixIcons.ChevronForward,
+                    imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                     contentDescription = null,
                     tint = Color(QingyuTheme.actionIcon(dark)).copy(alpha = primaryAlpha),
                 )

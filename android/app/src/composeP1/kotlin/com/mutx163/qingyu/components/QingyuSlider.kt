@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.components
 
 import androidx.compose.foundation.Image
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +37,7 @@ import top.yukonga.miuix.kmp.basic.SliderColors
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -288,7 +289,7 @@ private fun RowScope.QingyuSliderPreferenceArrowIcon(
                 scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
             }
             .align(Alignment.CenterVertically),
-        imageVector = MiuixIcons.Basic.ArrowRight,
+        imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
         contentDescription = null,
         colorFilter = tintFilter,
     )

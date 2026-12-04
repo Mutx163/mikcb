@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.course
 
 import android.widget.Toast
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -54,7 +54,6 @@ import com.mutx163.qingyu.components.rememberSheetMaxHeight
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseNature
-import com.mutx163.qingyu.core.DialogGlassSpec
 import com.mutx163.qingyu.core.TimeScheme
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -65,13 +64,12 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.extended.Remove
-import top.yukonga.miuix.kmp.layout.DialogGlass
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Remove1
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -270,14 +268,14 @@ fun AddCoursePage(
                 QingyuGlassIconButton(
                     onClick = { confirmDelete = true },
                     contentDescription = AddCourseStrings.deleteAction.text,
-                    icon = MiuixIcons.Delete,
+                    icon = MiuixIcons.Symbol.Delete.toImageVector(),
                     tint = Color(QingyuTheme.actionIcon(dark)),
                 )
             }
             QingyuGlassIconButton(
                 onClick = ::save,
                 contentDescription = AddCourseStrings.saveAction.text,
-                icon = MiuixIcons.Ok,
+                icon = MiuixIcons.Symbol.Ok.toImageVector(),
                 tint = Color(QingyuTheme.actionIcon(dark)),
             )
         },
@@ -304,7 +302,7 @@ fun AddCoursePage(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = MiuixIcons.Info,
+                                imageVector = MiuixIcons.Symbol.Info.toImageVector(),
                                 contentDescription = null,
                                 tint = Color(QingyuTheme.error(dark)),
                                 modifier = Modifier.size(18.dp),
@@ -608,7 +606,7 @@ fun AddCoursePage(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Add,
+                                imageVector = MiuixIcons.Symbol.Add.toImageVector(),
                                 contentDescription = null,
                                 tint = Color(QingyuTheme.primary(dark = dark)),
                                 modifier = Modifier.size(18.dp),
@@ -653,7 +651,8 @@ fun AddCoursePage(
     // 在状态置 false 的同一帧把整棵 OverlayDialog 摘出组合，官方退场动画
     // （miuix 0.9.4 `DialogLayout` 的 fadeOut + scaleOut + slideOut）一次都播不出来。
     // 标题/正文均为常量文案，退场期间没有会被清空的数据，无需 `rememberLastNonNull`。
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
         show = confirmDiscard,
         title = AddCourseStrings.courseFormDiscardTitle.text,
@@ -688,38 +687,16 @@ fun AddCoursePage(
         }
     }
 
-    // 删除确认弹层常驻组合（`show` 由实时状态驱动，关闭不再整棵摘出组合），并保留
-    // 本仓玻璃试点（2026-11-03，用户批准「改库」）：玻璃画在官方容器同一节点，取值在
-    // core/DialogGlassSpec；DialogGlassSpec.enabled=false 一键回退官方实心板。本试点由
-    // QingyuGlassDialogGuardTest 钉住，不许铺开。
+    // 删除确认弹层常驻组合（`show` 由实时状态驱动，关闭不再整棵摘出组合）。
+    // 材质走官方 GlassDialog：与顶栏共用页面录像带，无采样源时官方自动退回底色面板。
     val deleteTargetName = courseGroup?.name ?: initialCourse?.name.orEmpty()
-    val schemeBackground = MiuixTheme.colorScheme.background
-    val glassDark = DialogGlassSpec.isDarkBackground(schemeBackground.toArgb())
-    val glassOn = DialogGlassSpec.enabled
-    OverlayDialog(
-        insideMargin = DpSize(16.dp, 16.dp),
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         show = confirmDelete && isEditing,
+        onDismissRequest = { confirmDelete = false },
         title = AddCourseStrings.deleteCourseTitle.text,
         summary = AddCourseStrings.confirmDeleteCourseMessage.filled("name", deleteTargetName),
-        // 圆角钉 32dp：官方贴底档下限，玻璃面与面板同值（容器内两者共用推导值）。
-        cornerRadius = DialogGlassSpec.CORNER_RADIUS_DP.dp,
-        // 要玻璃时底色必须半透明（压色落在模糊层上）；关玻璃就退回实心，观感与官方一致。
-        backgroundColor = if (glassOn) {
-            schemeBackground.copy(alpha = DialogGlassSpec.tintAlpha(glassDark))
-        } else {
-            schemeBackground
-        },
-        glass = if (glassOn) {
-            DialogGlass(
-                backdrop = LocalQingyuPageBackdrop.current,
-                blurRadius = DialogGlassSpec.BLUR_RADIUS_DP.dp,
-                saturation = DialogGlassSpec.SATURATION,
-                dark = glassDark,
-            )
-        } else {
-            null
-        },
-        onDismissRequest = { confirmDelete = false },
+        insideMargin = DpSize(16.dp, 16.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -937,7 +914,7 @@ private fun AddCourseEntryFields(
                 if (entryCount > 1) {
                     IconButton(onClick = onRemoveEntry, modifier = Modifier.size(36.dp)) {
                         Icon(
-                            imageVector = MiuixIcons.Remove,
+                            imageVector = MiuixIcons.Symbol.Remove1.toImageVector(),
                             contentDescription = AddCourseStrings.deleteAction.text,
                             tint = Color(QingyuTheme.error(dark)),
                             modifier = Modifier.size(17.dp),
@@ -1059,13 +1036,14 @@ private fun AddCourseWeekPickerDialog(
         else -> availableWeeks
     }.ifEmpty { availableWeeks }
 
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
         show = show,
         title = AddCourseStrings.weekPickerTitle.text,
         onDismissRequest = onDismiss,
     ) {
-        val draft = currentDraft ?: return@OverlayDialog
+        val draft = currentDraft ?: return@GlassDialog
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1709,7 +1687,7 @@ private fun TimeSchemeOptionRow(
         )
         if (selected) {
             Icon(
-                imageVector = MiuixIcons.Ok,
+                imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
                 contentDescription = null,
                 tint = accentColor,
                 modifier = Modifier.size(18.dp),

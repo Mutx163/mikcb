@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.statistics.charts
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,20 +39,20 @@ import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Alarm
-import top.yukonga.miuix.kmp.icon.extended.Location
-import top.yukonga.miuix.kmp.icon.extended.Months
-import top.yukonga.miuix.kmp.icon.extended.Notes
-import top.yukonga.miuix.kmp.icon.extended.NotesFill
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.extended.Recent
-import top.yukonga.miuix.kmp.icon.extended.Sort
-import top.yukonga.miuix.kmp.icon.extended.Stopwatch
-import top.yukonga.miuix.kmp.icon.extended.Store
-import top.yukonga.miuix.kmp.icon.extended.Tasks
-import top.yukonga.miuix.kmp.icon.extended.Timer
-import top.yukonga.miuix.kmp.icon.extended.TopDownloads
-import top.yukonga.miuix.kmp.icon.extended.WorldClock
+import top.yukonga.miuix.kmp.icon.symbol.Alarm
+import top.yukonga.miuix.kmp.icon.symbol.Location
+import top.yukonga.miuix.kmp.icon.symbol.Months
+import top.yukonga.miuix.kmp.icon.symbol.Notes
+import top.yukonga.miuix.kmp.icon.symbol.NotesFill
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Recent
+import top.yukonga.miuix.kmp.icon.symbol.Sort1
+import top.yukonga.miuix.kmp.icon.symbol.Stopwatch
+import top.yukonga.miuix.kmp.icon.symbol.Store
+import top.yukonga.miuix.kmp.icon.symbol.Tasks
+import top.yukonga.miuix.kmp.icon.symbol.Timer
+import top.yukonga.miuix.kmp.icon.symbol.TopDownloads
+import top.yukonga.miuix.kmp.icon.symbol.WorldClock
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -198,11 +199,11 @@ private fun storyToneColor(tone: StoryTone, dark: Boolean): Color = when (tone) 
  * 只求方向一致、不误导。
  */
 private fun storyIcon(tone: StoryTone): androidx.compose.ui.graphics.vector.ImageVector = when (tone) {
-    StoryTone.RED -> MiuixIcons.Notes
-    StoryTone.TEAL -> MiuixIcons.Ok
-    StoryTone.BLUE -> MiuixIcons.Location
-    StoryTone.PURPLE -> MiuixIcons.Months
-    StoryTone.ORANGE -> MiuixIcons.Recent
+    StoryTone.RED -> MiuixIcons.Symbol.Notes.toImageVector()
+    StoryTone.TEAL -> MiuixIcons.Symbol.Ok.toImageVector()
+    StoryTone.BLUE -> MiuixIcons.Symbol.Location.toImageVector()
+    StoryTone.PURPLE -> MiuixIcons.Symbol.Months.toImageVector()
+    StoryTone.ORANGE -> MiuixIcons.Symbol.Recent.toImageVector()
 }
 
 /**
@@ -488,18 +489,18 @@ fun AchievementDetailContent(
  * 在 [AchievementModel.iconOf] 已回落 STAR）。
  */
 fun achievementIconVector(icon: AchievementIcon): ImageVector = when (icon) {
-    AchievementIcon.SUN -> MiuixIcons.Alarm
-    AchievementIcon.STAR -> MiuixIcons.Ok
-    AchievementIcon.TROPHY -> MiuixIcons.TopDownloads
-    AchievementIcon.MEDAL -> MiuixIcons.Tasks
-    AchievementIcon.BOOK -> MiuixIcons.NotesFill
-    AchievementIcon.BALANCE -> MiuixIcons.Sort
-    AchievementIcon.MOON -> MiuixIcons.WorldClock
-    AchievementIcon.COMPASS -> MiuixIcons.Location
-    AchievementIcon.FIRE -> MiuixIcons.Stopwatch
-    AchievementIcon.BUILDING -> MiuixIcons.Store
-    AchievementIcon.SUNRISE -> MiuixIcons.Recent
-    AchievementIcon.TIMER -> MiuixIcons.Timer
+    AchievementIcon.SUN -> MiuixIcons.Symbol.Alarm.toImageVector()
+    AchievementIcon.STAR -> MiuixIcons.Symbol.Ok.toImageVector()
+    AchievementIcon.TROPHY -> MiuixIcons.Symbol.TopDownloads.toImageVector()
+    AchievementIcon.MEDAL -> MiuixIcons.Symbol.Tasks.toImageVector()
+    AchievementIcon.BOOK -> MiuixIcons.Symbol.NotesFill.toImageVector()
+    AchievementIcon.BALANCE -> MiuixIcons.Symbol.Sort1.toImageVector()
+    AchievementIcon.MOON -> MiuixIcons.Symbol.WorldClock.toImageVector()
+    AchievementIcon.COMPASS -> MiuixIcons.Symbol.Location.toImageVector()
+    AchievementIcon.FIRE -> MiuixIcons.Symbol.Stopwatch.toImageVector()
+    AchievementIcon.BUILDING -> MiuixIcons.Symbol.Store.toImageVector()
+    AchievementIcon.SUNRISE -> MiuixIcons.Symbol.Recent.toImageVector()
+    AchievementIcon.TIMER -> MiuixIcons.Symbol.Timer.toImageVector()
 }
 
 /** 成就语义色 → 实际颜色（主页徽章与分析页共用同一套映射）。 */

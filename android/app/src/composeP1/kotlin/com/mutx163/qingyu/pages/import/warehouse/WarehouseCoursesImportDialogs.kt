@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import androidx.compose.foundation.layout.Arrangement
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,7 +31,6 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDate
 import java.time.YearMonth
@@ -68,7 +69,8 @@ fun WarehouseReplaceExistingDialog(
     onPick: (Boolean) -> Unit,
     onCancel: () -> Unit,
 ) {
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
         show = show,
         title = WarehouseStrings.courseImportTitle.text,
@@ -112,7 +114,8 @@ fun WarehouseSectionExpansionDialog(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
         show = show,
         title = WarehouseStrings.courseImportSectionCountInsufficientTitle.text,

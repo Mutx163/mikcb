@@ -1,6 +1,9 @@
 package com.mutx163.qingyu.pages.live
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -46,10 +49,9 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Background
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.extended.VolumeOff
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.icon.symbol.Background
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.VolumeOff
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -238,7 +240,7 @@ private fun LiveKeepAliveServiceRow(
             // Dart 用 `accessibility_new_rounded`（无障碍小人）；miuix 图标集没有对位件，
             // 按语义取 `Background`（后台），别拿 `Settings` 齿轮冒充——那会让徽标读成
             // 「设置入口」。已开启仍用官方 `Ok` 绿勾（Dart `check_circle_rounded` 的对位）。
-            icon = if (enabled) MiuixIcons.Ok else MiuixIcons.Background,
+            icon = if (enabled) MiuixIcons.Symbol.Ok.toImageVector() else MiuixIcons.Symbol.Background.toImageVector(),
             accent = Color(
                 toneColor(
                     LiveKeepAliveModel.resolveServiceTone(enabled),
@@ -293,7 +295,7 @@ private fun LiveDoNotDisturbAccessRow(
         LiveKeepAliveIconBadge(
             // Dart 用 `do_not_disturb_on_outlined`（禁止圆圈）；miuix 无同形，取
             // `VolumeOff`（静音≈勿扰）。已授权用绿勾，未知态同为静音图标但走蓝色。
-            icon = if (grantedVisual) MiuixIcons.Ok else MiuixIcons.VolumeOff,
+            icon = if (grantedVisual) MiuixIcons.Symbol.Ok.toImageVector() else MiuixIcons.Symbol.VolumeOff.toImageVector(),
             accent = Color(toneColor(LiveKeepAliveModel.resolveTone(status))),
         )
         Spacer(modifier = Modifier.width(12.dp))
@@ -332,7 +334,8 @@ private fun LiveKeepAliveConfirmDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
         show = show,
         title = LiveKeepAliveStrings.keepAliveConfirmTitle.text,

@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.guide
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -70,9 +71,9 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -326,7 +327,7 @@ private fun GuideParagraph(text: String, dark: Boolean) {
 /**
  * 带图标的一行提示条（发布版 `HyperosHintBanner`：自适应卡片 + 18dp 图标 + 10dp 间距 + 一句说明）。
  *
- * 图标用 [MiuixIcons.Info]：miuix 图标集里没有发布版那颗 lightbulb，同仓 `CloudSyncPage`
+ * 图标用 [MiuixIcons.Symbol.Info.toImageVector()]：miuix 图标集里没有发布版那颗 lightbulb，同仓 `CloudSyncPage`
  * 的 `HintCard` 也是用 Info，保持一致。
  */
 @Composable
@@ -341,7 +342,7 @@ private fun GuideHintBanner(text: String, dark: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = MiuixIcons.Info,
+                imageVector = MiuixIcons.Symbol.Info.toImageVector(),
                 contentDescription = null,
                 tint = Color(QingyuTheme.primary(dark = dark)),
                 modifier = Modifier.size(18.dp),
@@ -379,7 +380,7 @@ private fun GuideActionRow(
         insideMargin = PaddingValues(0.dp),
         endActions = {
             Icon(
-                imageVector = MiuixIcons.ChevronForward,
+                imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                 contentDescription = null,
                 tint = if (emphasized) {
                     accent.copy(alpha = 0.85f)
@@ -631,7 +632,7 @@ private fun PermissionsPage(
             GuideHeader(title, pageIndex, onBack, action = {
                 IconButton(onClick = onRefresh) {
                     Icon(
-                        imageVector = MiuixIcons.Refresh,
+                        imageVector = MiuixIcons.Symbol.Refresh.toImageVector(),
                         contentDescription = GuideStrings.refreshStatusTooltip.text,
                         tint = Color(QingyuTheme.actionIcon(dark)),
                     )
@@ -746,7 +747,7 @@ private fun GuidePermissionRow(
             }
             Spacer(Modifier.width(4.dp))
             Icon(
-                imageVector = MiuixIcons.ChevronForward,
+                imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                 contentDescription = null,
                 tint = Color(QingyuTheme.secondaryText(dark)).copy(alpha = 0.5f),
                 modifier = Modifier.size(15.dp),

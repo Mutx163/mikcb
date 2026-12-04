@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.sync
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -47,10 +48,10 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Backup
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Backup
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -119,7 +120,7 @@ fun CloudBackupListPage(
                         // 仍是静态文字；非空列表的出口见下方错误条窗口。
                         val error = viewState.errorText
                         QingyuEmptyState(
-                            icon = MiuixIcons.Info,
+                            icon = MiuixIcons.Symbol.Info.toImageVector(),
                             title = error,
                             action = {
                                 Button(
@@ -132,7 +133,7 @@ fun CloudBackupListPage(
                         )
                     } else {
                         QingyuEmptyState(
-                            icon = MiuixIcons.Backup,
+                            icon = MiuixIcons.Symbol.Backup.toImageVector(),
                             title = viewState.emptyText,
                         )
                     }
@@ -167,7 +168,7 @@ fun CloudBackupListPage(
                                     color = Color(QingyuTheme.error(dark)),
                                 )
                                 Icon(
-                                    imageVector = MiuixIcons.Refresh,
+                                    imageVector = MiuixIcons.Symbol.Refresh.toImageVector(),
                                     contentDescription = null,
                                     tint = Color(QingyuTheme.error(dark)),
                                     modifier = Modifier.size(18.dp),
@@ -251,7 +252,7 @@ private fun CloudBackupRowCard(
             }
 
             Icon(
-                imageVector = MiuixIcons.ChevronForward,
+                imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                 contentDescription = null,
                 tint = Color(QingyuTheme.actionIcon(dark)),
                 modifier = Modifier.size(18.dp),

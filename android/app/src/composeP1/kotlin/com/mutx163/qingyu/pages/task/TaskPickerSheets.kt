@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.task
 
 import androidx.compose.foundation.clickable
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,7 +36,7 @@ import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -142,7 +143,7 @@ fun TaskCoursePickerSheet(
                         // `HyperosSelectedCheckmark(size = 22)`（dialog 变体，`tiles.dart:658-660`）。
                         Spacer(modifier = Modifier.width(CHOICE_CHECK_GAP))
                         Icon(
-                            imageVector = MiuixIcons.Ok,
+                            imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
                             contentDescription = null,
                             modifier = Modifier.size(CHOICE_CHECK_SIZE),
                             tint = colors.primary,

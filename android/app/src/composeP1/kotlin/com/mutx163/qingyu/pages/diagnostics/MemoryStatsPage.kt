@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.diagnostics
 
 import androidx.compose.foundation.LocalIndication
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -56,24 +57,24 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.extended.Background
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.File
-import top.yukonga.miuix.kmp.icon.extended.GridView
-import top.yukonga.miuix.kmp.icon.extended.Image
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Layers
-import top.yukonga.miuix.kmp.icon.extended.ListView
-import top.yukonga.miuix.kmp.icon.extended.MindMap
-import top.yukonga.miuix.kmp.icon.extended.Notes
-import top.yukonga.miuix.kmp.icon.extended.Phone
-import top.yukonga.miuix.kmp.icon.extended.Promotions
-import top.yukonga.miuix.kmp.icon.extended.RecordingTape
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.extended.Report
-import top.yukonga.miuix.kmp.icon.extended.Stopwatch
-import top.yukonga.miuix.kmp.icon.extended.Tune
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Background
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.icon.symbol.Image
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Layers
+import top.yukonga.miuix.kmp.icon.symbol.ListView
+import top.yukonga.miuix.kmp.icon.symbol.MindMap
+import top.yukonga.miuix.kmp.icon.symbol.Notes
+import top.yukonga.miuix.kmp.icon.symbol.Phone
+import top.yukonga.miuix.kmp.icon.symbol.Promotions
+import top.yukonga.miuix.kmp.icon.symbol.RecordingTape
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Report
+import top.yukonga.miuix.kmp.icon.symbol.Stopwatch
+import top.yukonga.miuix.kmp.icon.symbol.Tune
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -141,7 +142,7 @@ fun MemoryStatsPage(
             QingyuGlassIconButton(
                 onClick = onRefresh,
                 contentDescription = MemoryStatsStrings.refreshTooltip,
-                icon = MiuixIcons.Refresh,
+                icon = MiuixIcons.Symbol.Refresh.toImageVector(),
                 tint = Color(QingyuTheme.actionIcon(dark)),
                 enabled = !viewState.isLoading,
             ) {
@@ -151,7 +152,7 @@ fun MemoryStatsPage(
                     QingyuLoadingInline(slot = QingyuLoadingSlot.IconSlot)
                 } else {
                     Icon(
-                        imageVector = MiuixIcons.Refresh,
+                        imageVector = MiuixIcons.Symbol.Refresh.toImageVector(),
                         contentDescription = null,
                         tint = Color(QingyuTheme.actionIcon(dark)),
                     )
@@ -160,7 +161,7 @@ fun MemoryStatsPage(
             QingyuGlassIconButton(
                 onClick = onCopyJson,
                 contentDescription = MemoryStatsStrings.copyJsonTooltip,
-                icon = MiuixIcons.Copy,
+                icon = MiuixIcons.Symbol.Copy.toImageVector(),
                 tint = Color(QingyuTheme.actionIcon(dark)),
                 enabled = viewState.hasSnapshot,
             )
@@ -218,7 +219,7 @@ fun MemoryStatsPage(
                         onCheckedChange = onToggleAutoRefresh,
                         startAction = {
                             MemoryStartIcon(
-                                icon = MiuixIcons.Refresh,
+                                icon = MiuixIcons.Symbol.Refresh.toImageVector(),
                                 tint = accentColor(autoRefreshRow.accent, viewState.pressure, dark),
                             )
                         },
@@ -395,7 +396,7 @@ private fun MemorySummaryCard(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Icon(
-                imageVector = MiuixIcons.Stopwatch,
+                imageVector = MiuixIcons.Symbol.Stopwatch.toImageVector(),
                 contentDescription = null,
                 tint = pressureColor(viewState.pressure, dark),
                 modifier = Modifier.size(26.dp),
@@ -518,7 +519,7 @@ private fun TrailingText(text: String) {
 @Composable
 private fun RowScope.ArrowEndAction(enabled: Boolean) {
     Icon(
-        imageVector = MiuixIcons.Basic.ArrowRight,
+        imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
         contentDescription = null,
         tint = if (enabled) {
             MiuixTheme.colorScheme.onSurfaceVariantActions
@@ -553,7 +554,7 @@ private fun MemoryHintBanner(
                 QingyuLoadingInline(slot = QingyuLoadingSlot.IconSlot)
             } else if (isError) {
                 Icon(
-                    imageVector = MiuixIcons.Report,
+                    imageVector = MiuixIcons.Symbol.Report.toImageVector(),
                     contentDescription = null,
                     tint = Color(QingyuTheme.error(dark)),
                     modifier = Modifier.size(18.dp),
@@ -872,22 +873,22 @@ private fun cleanableColor(cleanable: MemoryCleanability, dark: Boolean): Color 
 
 /** 行图标（对应 Dart 源里每行的 Material 图标语义）。 */
 private fun iconOf(row: MemoryStatsRow): ImageVector = when (row) {
-    MemoryStatsRow.AUTO_REFRESH -> MiuixIcons.Refresh
-    MemoryStatsRow.PERF_REPORT -> MiuixIcons.Stopwatch
-    MemoryStatsRow.JAVA_HEAP -> MiuixIcons.Layers
-    MemoryStatsRow.PSS_BREAKDOWN -> MiuixIcons.GridView
-    MemoryStatsRow.DEBUG_MEMORY -> MiuixIcons.Tune
-    MemoryStatsRow.IMAGE_CACHE -> MiuixIcons.Image
-    MemoryStatsRow.SYSTEM_MEMORY -> MiuixIcons.Phone
-    MemoryStatsRow.APP_OVERVIEW -> MiuixIcons.ListView
-    MemoryStatsRow.BACKGROUND_SAMPLING -> MiuixIcons.Background
-    MemoryStatsRow.LIVE_ISLAND -> MiuixIcons.Promotions
-    MemoryStatsRow.PROCESS_LIST -> MiuixIcons.MindMap
-    MemoryStatsRow.ANALYSIS -> MiuixIcons.Report
-    MemoryStatsRow.HISTORY -> MiuixIcons.RecordingTape
-    MemoryStatsRow.MEMORY_STATS -> MiuixIcons.Notes
-    MemoryStatsRow.RAW_JSON -> MiuixIcons.File
-    MemoryStatsRow.FAIR_MEMORY -> MiuixIcons.Info
+    MemoryStatsRow.AUTO_REFRESH -> MiuixIcons.Symbol.Refresh.toImageVector()
+    MemoryStatsRow.PERF_REPORT -> MiuixIcons.Symbol.Stopwatch.toImageVector()
+    MemoryStatsRow.JAVA_HEAP -> MiuixIcons.Symbol.Layers.toImageVector()
+    MemoryStatsRow.PSS_BREAKDOWN -> MiuixIcons.Symbol.GridView.toImageVector()
+    MemoryStatsRow.DEBUG_MEMORY -> MiuixIcons.Symbol.Tune.toImageVector()
+    MemoryStatsRow.IMAGE_CACHE -> MiuixIcons.Symbol.Image.toImageVector()
+    MemoryStatsRow.SYSTEM_MEMORY -> MiuixIcons.Symbol.Phone.toImageVector()
+    MemoryStatsRow.APP_OVERVIEW -> MiuixIcons.Symbol.ListView.toImageVector()
+    MemoryStatsRow.BACKGROUND_SAMPLING -> MiuixIcons.Symbol.Background.toImageVector()
+    MemoryStatsRow.LIVE_ISLAND -> MiuixIcons.Symbol.Promotions.toImageVector()
+    MemoryStatsRow.PROCESS_LIST -> MiuixIcons.Symbol.MindMap.toImageVector()
+    MemoryStatsRow.ANALYSIS -> MiuixIcons.Symbol.Report.toImageVector()
+    MemoryStatsRow.HISTORY -> MiuixIcons.Symbol.RecordingTape.toImageVector()
+    MemoryStatsRow.MEMORY_STATS -> MiuixIcons.Symbol.Notes.toImageVector()
+    MemoryStatsRow.RAW_JSON -> MiuixIcons.Symbol.File.toImageVector()
+    MemoryStatsRow.FAIR_MEMORY -> MiuixIcons.Symbol.Info.toImageVector()
 }
 
 // ── 预览 ──────────────────────────────────────────────────────────────────────

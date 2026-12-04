@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.timetable.day
 
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -47,11 +48,11 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Alarm
-import top.yukonga.miuix.kmp.icon.extended.Background
-import top.yukonga.miuix.kmp.icon.extended.ContactsCircle
-import top.yukonga.miuix.kmp.icon.extended.Location
-import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.symbol.Alarm
+import top.yukonga.miuix.kmp.icon.symbol.Background
+import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
+import top.yukonga.miuix.kmp.icon.symbol.Location
+import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -255,7 +256,7 @@ fun DayViewCourseCard(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = MiuixIcons.Alarm,
+                                imageVector = MiuixIcons.Symbol.Alarm.toImageVector(),
                                 contentDescription = null,
                                 modifier = Modifier.size(12.dp),
                                 tint = ink,
@@ -394,7 +395,7 @@ fun DayViewCourseCard(
             val section = DayViewStrings.sectionRangeLabel(entry.course.startSection, entry.course.endSection)
             val teacherLabel = "${DayViewStrings.teacherPrefix(teacher)} · $section"
             DayAgendaInfoRow(
-                icon = MiuixIcons.ContactsCircle,
+                icon = MiuixIcons.Symbol.ContactsCircle.toImageVector(),
                 text = teacherLabel,
                 ink = ink,
                 textModifier = flightAnchor(
@@ -411,7 +412,7 @@ fun DayViewCourseCard(
             val locationLabel = DayViewStrings.locationPrefix(location)
             Spacer(modifier = Modifier.height(4.dp))
             DayAgendaInfoRow(
-                icon = MiuixIcons.Location,
+                icon = MiuixIcons.Symbol.Location.toImageVector(),
                 text = locationLabel,
                 ink = ink,
                 textModifier = flightAnchor(
@@ -436,7 +437,7 @@ fun DayViewCourseCard(
                 WeatherCardSlotState.TEXT -> {
                     Spacer(modifier = Modifier.height(4.dp))
                     DayAgendaInfoRow(
-                        icon = MiuixIcons.Background,
+                        icon = MiuixIcons.Symbol.Background.toImageVector(),
                         text = weatherText.orEmpty(),
                         ink = ink,
                         textModifier = flightAnchor(
@@ -454,7 +455,7 @@ fun DayViewCourseCard(
                 WeatherCardSlotState.LOADING -> {
                     Spacer(modifier = Modifier.height(4.dp))
                     DayAgendaInfoRow(
-                        icon = MiuixIcons.Background,
+                        icon = MiuixIcons.Symbol.Background.toImageVector(),
                         // 空串：整行高度由图标位与字号决定，与真文字行一致。
                         text = "",
                         ink = ink,
@@ -472,7 +473,7 @@ fun DayViewCourseCard(
             if (!sessionNote.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 DayAgendaInfoRow(
-                    icon = MiuixIcons.Notes,
+                    icon = MiuixIcons.Symbol.Notes.toImageVector(),
                     text = sessionNote,
                     ink = ink,
                     textModifier = flightAnchor(

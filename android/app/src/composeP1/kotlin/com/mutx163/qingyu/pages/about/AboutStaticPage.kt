@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.about
 
 import android.content.ClipData
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -50,16 +51,16 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Community
-import top.yukonga.miuix.kmp.icon.extended.Favorites
-import top.yukonga.miuix.kmp.icon.extended.Import
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Link
-import top.yukonga.miuix.kmp.icon.extended.Messages
-import top.yukonga.miuix.kmp.icon.extended.Notes
-import top.yukonga.miuix.kmp.icon.extended.Recent
-import top.yukonga.miuix.kmp.icon.extended.Report
-import top.yukonga.miuix.kmp.icon.extended.Update
+import top.yukonga.miuix.kmp.icon.symbol.Community
+import top.yukonga.miuix.kmp.icon.symbol.Favorites
+import top.yukonga.miuix.kmp.icon.symbol.Import
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Link
+import top.yukonga.miuix.kmp.icon.symbol.Messages
+import top.yukonga.miuix.kmp.icon.symbol.Notes
+import top.yukonga.miuix.kmp.icon.symbol.Recent
+import top.yukonga.miuix.kmp.icon.symbol.Report
+import top.yukonga.miuix.kmp.icon.symbol.Update
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -237,16 +238,16 @@ private fun AboutEntryRow(entry: AboutInfoEntry, onClick: () -> Unit) {
 
 /** 模型层的语义图标 → 官方图标包里的矢量（模型层不依赖 Compose，翻译只能在渲染层做）。 */
 private fun AboutRowIcon.toMiuixIcon(): ImageVector = when (this) {
-    AboutRowIcon.FAVORITES -> MiuixIcons.Favorites
-    AboutRowIcon.MESSAGES -> MiuixIcons.Messages
-    AboutRowIcon.UPDATE -> MiuixIcons.Update
-    AboutRowIcon.RECENT -> MiuixIcons.Recent
-    AboutRowIcon.NOTES -> MiuixIcons.Notes
-    AboutRowIcon.INFO -> MiuixIcons.Info
-    AboutRowIcon.IMPORT -> MiuixIcons.Import
-    AboutRowIcon.COMMUNITY -> MiuixIcons.Community
-    AboutRowIcon.LINK -> MiuixIcons.Link
-    AboutRowIcon.REPORT -> MiuixIcons.Report
+    AboutRowIcon.FAVORITES -> MiuixIcons.Symbol.Favorites.toImageVector()
+    AboutRowIcon.MESSAGES -> MiuixIcons.Symbol.Messages.toImageVector()
+    AboutRowIcon.UPDATE -> MiuixIcons.Symbol.Update.toImageVector()
+    AboutRowIcon.RECENT -> MiuixIcons.Symbol.Recent.toImageVector()
+    AboutRowIcon.NOTES -> MiuixIcons.Symbol.Notes.toImageVector()
+    AboutRowIcon.INFO -> MiuixIcons.Symbol.Info.toImageVector()
+    AboutRowIcon.IMPORT -> MiuixIcons.Symbol.Import.toImageVector()
+    AboutRowIcon.COMMUNITY -> MiuixIcons.Symbol.Community.toImageVector()
+    AboutRowIcon.LINK -> MiuixIcons.Symbol.Link.toImageVector()
+    AboutRowIcon.REPORT -> MiuixIcons.Symbol.Report.toImageVector()
 }
 
 /** 读本机安装版本；读不到返回 null（IDE 预览 / 包信息异常时不画假版本行）。 */

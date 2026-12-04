@@ -24,9 +24,6 @@ class TimetableBandUnderlapGuardTest {
     private val weekPageSource: String by lazy {
         stripKotlinComments(readAndroidSource(WEEK_PAGE_PATH))
     }
-    private val liquidLensSource: String by lazy {
-        stripKotlinComments(readAndroidSource(LIQUID_LENS_PATH))
-    }
     private val bandGlassSource: String by lazy {
         stripKotlinComments(readAndroidSource(BAND_GLASS_PATH))
     }
@@ -128,21 +125,16 @@ class TimetableBandUnderlapGuardTest {
     }
 
     /**
-     * 色散开回的前提：首帧尺寸为 0 时必须跳过折射（2026-11-16）。
+     * 色散随材质快照走，不许在接线处悄悄关成 0（2026-11-16）。
      *
-     * 色散着色器里有 `(x*y)/(halfSize.x*halfSize.y)`，`size` 为 0 会算出 NaN/Inf 采样坐标；
-     * 之前靠 `dispersion = 0f` 回避，现在按材质快照走，就必须在 `lens` 入口挡住零尺寸。
+     * 折射与色散由官方玻璃组件的材质完成，参数只经 `GlassSpecResolver` 解释一次；
+     * 要关必须改判据并跑探针，不能靠一行 `dispersion = 0f` 回避。
      */
     @Test
-    fun `色散开回的前提是零尺寸跳过折射`() {
+    fun `色散不许在接线处被强制关闭`() {
         assertFalse(
             "带子又把色散强制关成 0f 了 —— 要关必须先改这条判据并跑探针，不能悄悄关。",
             bandGlassSource.contains("dispersion = 0f"),
-        )
-        assertTrue(
-            "LiquidLens 没有零尺寸守卫（size.width/height <= 0f 就 return）——" +
-                "色散着色器会除零，算出 NaN/Inf 采样坐标（RenderThread 原生崩溃）。",
-            liquidLensSource.contains("if (size.width <= 0f || size.height <= 0f) return"),
         )
     }
 
@@ -230,8 +222,6 @@ class TimetableBandUnderlapGuardTest {
     private companion object {
         const val WEEK_PAGE_PATH =
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekPage.kt"
-        const val LIQUID_LENS_PATH =
-            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/components/liquid/LiquidLens.kt"
         const val BAND_GLASS_PATH =
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableChromeBandGlass.kt"
     }

@@ -40,6 +40,7 @@ def overrideVersionName = project.findProperty("OVERRIDE_VERSION_NAME") ?: Syste
 android {
     namespace = "com.mutx163.qingyu"
     compileSdk = 37
+    compileSdkMinor = 2
     ndkVersion = "28.2.13676358"
 
     buildFeatures {
@@ -277,10 +278,10 @@ androidComponents {
 // 运行时 classpath，非 P1 变体的行为与加这条之前完全一致。
 // 体积影响：compileOnly 不打包，APK 零变化（已用 aapt2 对比核对）。
 dependencies {
-    compileOnly "org.jetbrains.compose.runtime:runtime-android:1.12.0"
+    compileOnly "org.jetbrains.compose.runtime:runtime-android:1.13.0"
     // 单测源集同样会被 Compose 编译器插件扫到（testProdDebugUnitTestKotlin），
     // testImplementation 把 runtime 也递给测试 classpath（不进 APK）。
-    testImplementation "org.jetbrains.compose.runtime:runtime-android:1.12.0"
+    testImplementation "org.jetbrains.compose.runtime:runtime-android:1.13.0"
 }
 
 // UmengCrashRedaction 靠反射改写 Throwable.detailMessage（java.lang 的私有
@@ -430,33 +431,35 @@ dependencies {
     // Compose 页面源码自 2026-10-29 起全部挂在 `main` 源集（composeP1 / composeUi 两个
     // 迁移期变体已删），所以下面这些依赖对**所有**变体生效。
     //
-    // miuix 0.9.4（2026-10-27 用户拍板「按最新状态对齐，不顾一切」）：
+    // miuix 0.9.5-rc04（2026-10-27 用户拍板「按最新状态对齐，不顾一切」）：
     // 0.9.x 是模块化发布——miuix-ui（基础）/ miuix-preference（官方设置行）/
-    // miuix-icons（图标）/ miuix-squircle / miuix-shader 各自独立。
-    // 代价（已确认可承受）：其依赖的 Compose 1.12 硬要求 AGP 9.1+ 与 compileSdk 37，
-    // 因此本工程同步抬到 AGP 9.4.1 + Gradle 9.8.2 + Kotlin 2.4.21 + compileSdk 37。
+    // miuix-icons-symbol（图标）/ miuix-squircle / miuix-shader 各自独立。
+    // 代价（已确认可承受）：其依赖的 Compose 1.13 硬要求 AGP 9.1+ 与 compileSdk 37，
+    // 因此本工程同步抬到 AGP 9.5.3 + Gradle 9.8.2 + Kotlin 2.5.0 + compileSdk 37。
     // miuix-blur 是**独立 artifact**（包名 `top.yukonga.miuix.kmp.blur`），不在 miuix-ui 的
-    // 传递依赖里（实测 0.9.4 的 miuix-ui POM 只带 core / squircle / compose-foundation）。
+    // 传递依赖里（实测 0.9.5-rc04 的 miuix-ui POM 只带 core / squircle / compose-foundation）。
     // 玻璃材质的整套引擎都在这里：LayerBackdrop 抓下层、blur/colorControls/blendColors
     // 效果链、Highlight + BloomStroke 边缘扫光、TiltLight 倾斜光感。
     // 不引它，miuix-ui 的 NavigationBar 只能画纯色（`squircleBackground(color = surface)`）。
-    def miuixVersion = '0.9.4'
+    def miuixVersion = '0.9.5-rc04'
     implementation 'androidx.activity:activity-compose:1.13.0'
     implementation "top.yukonga.miuix.kmp:miuix-ui-android:$miuixVersion"
     implementation "top.yukonga.miuix.kmp:miuix-preference-android:$miuixVersion"
-    implementation "top.yukonga.miuix.kmp:miuix-icons-android:$miuixVersion"
+    implementation "top.yukonga.miuix.kmp:miuix-icons-symbol-android:$miuixVersion"
+    implementation "top.yukonga.miuix.kmp:miuix-glass-android:$miuixVersion"
+    implementation "top.yukonga.miuix.kmp:miuix-material-android:$miuixVersion"
     implementation "top.yukonga.miuix.kmp:miuix-blur-android:$miuixVersion"
     // miuix-nav：官方导航运行时（NavDisplay + 返回栈 + 转场），页面跳转动画只能用它（不自研）。
-    // 与 miuix-ui 同版本 0.9.4。其产物是 Java21 字节码、entry DSL 是 inline，
+    // 与 miuix-ui 同版本 0.9.5-rc04。其产物是 Java21 字节码、entry DSL 是 inline，
     // 故 :app 的 Kotlin 目标必须是 21（见根 android/build.gradle 的 subprojects 特殊分支）。
     implementation "top.yukonga.miuix.kmp:miuix-nav-android:$miuixVersion"
 
     // ── IDE 预览（2026-11-08）────────────────────────────────────────────────
     // `@Preview` 注解在 ui-tooling-preview 里，源码已并入 main 源集 ⇒ 必须对所有变体可见；
     // 真正负责渲染的 ui-tooling 只挂 debug 变体，不进正式包。
-    // 版本跟随 miuix 0.9.4 传递要求的 compose 1.12.x 同线，取本机已缓存的 1.12.1 patch。
-    implementation "androidx.compose.ui:ui-tooling-preview:1.12.1"
-    debugImplementation "androidx.compose.ui:ui-tooling:1.12.1"
+    // 版本跟随 miuix 0.9.5-rc04 传递要求的 compose 1.13.x 同线，取 1.13.0。
+    implementation "androidx.compose.ui:ui-tooling-preview:1.13.0"
+    debugImplementation "androidx.compose.ui:ui-tooling:1.13.0"
 
     // 页面开发壳（PagesShellActivity）已搬进 main 源集，见上方依赖。
 

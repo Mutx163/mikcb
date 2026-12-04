@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.guide
 
 import androidx.compose.animation.AnimatedVisibility
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -55,10 +56,10 @@ import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ExpandLess
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Tune
+import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Tune
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -126,7 +127,7 @@ fun HyperosShowcasePage(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = MiuixIcons.Tune,
+                                    imageVector = MiuixIcons.Symbol.Tune.toImageVector(),
                                     contentDescription = null,
                                     tint = Color.White,
                                     modifier = Modifier.size(24.dp)
@@ -161,7 +162,7 @@ fun HyperosShowcasePage(
                             // 提示横幅
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = MiuixIcons.Info,
+                                    imageVector = MiuixIcons.Symbol.Info.toImageVector(),
                                     contentDescription = null,
                                     tint = primaryColor,
                                     modifier = Modifier.size(18.dp)
@@ -438,7 +439,7 @@ private fun AccordionRow(
                 color = Color(QingyuTheme.primaryText(dark))
             )
             Icon(
-                imageVector = if (expanded) MiuixIcons.ExpandLess else MiuixIcons.ExpandMore,
+                imageVector = if (expanded) MiuixIcons.Symbol.ExpandLess.toImageVector() else MiuixIcons.Symbol.ExpandMore1.toImageVector(),
                 contentDescription = null,
                 tint = Color(QingyuTheme.secondaryText(dark))
             )

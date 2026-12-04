@@ -1,6 +1,9 @@
 package com.mutx163.qingyu.pages.timetable
 
 import androidx.compose.animation.AnimatedVisibility
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -64,16 +67,15 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Clear
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Clear
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -188,7 +190,7 @@ fun TimetableProfilesPage(
                     if (rememberShellShouldShowBackButton()) {
                         IconButton(onClick = onBack) {
                             Icon(
-                                imageVector = MiuixIcons.ChevronBackward,
+                                imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
                                 contentDescription = TimetableStrings.cancelAction.text,
                                 tint = Color(QingyuTheme.actionIcon(dark)),
                             )
@@ -200,7 +202,7 @@ fun TimetableProfilesPage(
                     QingyuGlassIconButton(
                         onClick = { showCreateDialog = true },
                         contentDescription = TimetableStrings.createTimetableTooltip.text,
-                        icon = MiuixIcons.Add,
+                        icon = MiuixIcons.Symbol.Add.toImageVector(),
                         tint = Color(QingyuTheme.actionIcon(dark)),
                     )
                 },
@@ -468,7 +470,7 @@ private fun TimetableProfileRow(
                 modifier = Modifier.size(36.dp),
             ) {
                 Icon(
-                    imageVector = MiuixIcons.More,
+                    imageVector = MiuixIcons.Symbol.More.toImageVector(),
                     contentDescription = TimetableStrings.moreActionsTooltip.text,
                     tint = Color(QingyuTheme.actionIcon(dark)),
                 )
@@ -483,14 +485,14 @@ private fun TimetableProfileRow(
             ) {
                 if (profile.isActive) {
                     Icon(
-                        imageVector = MiuixIcons.Ok,
+                        imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
                         contentDescription = TimetableStrings.timetableProfileActiveBadge.text,
                         tint = Color(QingyuTheme.primary(dark = dark)),
                         modifier = Modifier.size(20.dp),
                     )
                 } else {
                     Icon(
-                        imageVector = MiuixIcons.ChevronForward,
+                        imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                         contentDescription = null,
                         tint = Color(QingyuTheme.actionIcon(dark)),
                         modifier = Modifier.size(16.dp),
@@ -535,7 +537,8 @@ private fun CreateProfileDialog(
         if (show) nameInput = ""
     }
 
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         show = show,
         title = TimetableStrings.createTimetableTitle.text,
         onDismissRequest = onDismiss,
@@ -609,13 +612,14 @@ private fun RenameProfileDialog(
         if (show && current != null) nameInput = current.name
     }
 
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         show = show,
         title = TimetableStrings.renameTimetableTitle.text,
         onDismissRequest = onDismiss,
         insideMargin = DpSize(16.dp, 16.dp),
     ) {
-        val profile = current ?: return@OverlayDialog
+        val profile = current ?: return@GlassDialog
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -678,7 +682,8 @@ private fun ClearCoursesConfirmDialog(
 ) {
     // 常驻组合：退场动画期间仍用最后一份非空快照渲染正文。
     val current = rememberLastNonNull(profileOrNull)
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         show = show,
         title = TimetableStrings.clearCurrentTimetableTitle.text,
         summary = current?.let { TimetableStrings.formatClearCurrentTimetableMessage(it.name) },
@@ -725,7 +730,8 @@ private fun DeleteProfileConfirmDialog(
 ) {
     // 常驻组合：退场动画期间仍用最后一份非空快照渲染正文。
     val current = rememberLastNonNull(profileOrNull)
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         show = show,
         title = TimetableStrings.deleteTimetableTitle.text,
         summary = current?.let { TimetableStrings.formatDeleteTimetableMessage(it.name) },
@@ -791,7 +797,7 @@ private fun ProfileMoreActionsDialog(
             if (!profile.isActive) {
                 ActionMenuItem(
                     title = TimetableStrings.switchToThisTimetable.text,
-                    icon = MiuixIcons.Ok,
+                    icon = MiuixIcons.Symbol.Ok.toImageVector(),
                     onClick = onSwitch,
                     dark = dark,
                 )
@@ -800,7 +806,7 @@ private fun ProfileMoreActionsDialog(
             // 2. 重命名
             ActionMenuItem(
                 title = TimetableStrings.renameAction.text,
-                icon = MiuixIcons.Edit,
+                icon = MiuixIcons.Symbol.Edit.toImageVector(),
                 onClick = onRename,
                 dark = dark,
             )
@@ -808,7 +814,7 @@ private fun ProfileMoreActionsDialog(
             // 3. 复制
             ActionMenuItem(
                 title = TimetableStrings.duplicateAction.text,
-                icon = MiuixIcons.Copy,
+                icon = MiuixIcons.Symbol.Copy.toImageVector(),
                 onClick = onDuplicate,
                 dark = dark,
             )
@@ -818,7 +824,7 @@ private fun ProfileMoreActionsDialog(
                 val canClear = profile.courseCount > 0
                 ActionMenuItem(
                     title = TimetableStrings.clearCoursesAction.text,
-                    icon = MiuixIcons.Clear,
+                    icon = MiuixIcons.Symbol.Clear.toImageVector(),
                     isDestructive = true,
                     enabled = canClear,
                     onClick = onClear,
@@ -832,7 +838,7 @@ private fun ProfileMoreActionsDialog(
             // 看起来就是「点了没反应」。现在可删 → 走确认；不可删 → 弹「至少保留一个课表」。
             ActionMenuItem(
                 title = TimetableStrings.deleteAction.text,
-                icon = MiuixIcons.Delete,
+                icon = MiuixIcons.Symbol.Delete.toImageVector(),
                 isDestructive = true,
                 onClick = {
                     if (canDelete) {

@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +32,6 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -122,7 +123,8 @@ fun WarehouseBridgeDialogHost(
     // confirm：居中确认框（Dart showHyperosConfirmDialog 的对应物）
     // ------------------------------------------------------------------
     val confirm = current as? WarehouseBridgeDialogRequest.Confirm
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
         // show 判**当前挂起请求**（request 非空且是这一类），不判 shown 保留值：
         // 否则宿主把 pendingDialog 置 null 后弹层仍收不起来（永远关不掉）。
@@ -267,7 +269,8 @@ fun WarehouseBridgeDialogHost(
         edits = edits.map { if (it.key == key) transform(it) else it }
     }
 
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
         // 同上：show 判当前挂起请求，不判 shown 保留值。
         show = request is WarehouseBridgeDialogRequest.SaveConfig,

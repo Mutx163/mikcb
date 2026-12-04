@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.guide
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +46,7 @@ import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Info
+import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -220,7 +221,7 @@ private fun MigrationGuideContent(
             ) {
                 Row(verticalAlignment = Alignment.Top) {
                     Icon(
-                        imageVector = MiuixIcons.Info,
+                        imageVector = MiuixIcons.Symbol.Info.toImageVector(),
                         contentDescription = null,
                         tint = primaryColor,
                         modifier = Modifier.size(20.dp)

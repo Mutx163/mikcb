@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.settings
 
 import org.junit.Assert.assertEquals
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -33,7 +34,7 @@ class GlassDockIconCatalogTest {
         val names = GlassDockIconCatalog.names
         assertEquals("add", names.first())
         assertEquals("zoomOut", names.last())
-        assertTrue("home 在 Kotlin 侧是 MiuixIcons.Home，容易漏", "home" in names)
+        assertTrue("home 在 Kotlin 侧是 MiuixIcons.Symbol.HomeScreen.toImageVector()，容易漏", "home" in names)
         assertTrue("th31 是数字后缀，首字母大写后是 MiuixIcons.Th31", "th31" in names)
         assertTrue("close2 带数字后缀", "close2" in names)
     }

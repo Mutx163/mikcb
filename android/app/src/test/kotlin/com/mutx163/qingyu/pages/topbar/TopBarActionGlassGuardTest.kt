@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.topbar
 
 import com.mutx163.qingyu.testutil.stripKotlinComments
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -85,16 +86,16 @@ class TopBarActionGlassGuardTest {
      */
     private val expectedActions: Map<String, List<ExpectedAction>> = mapOf(
         "pages/course/AddCoursePage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Delete", "AddCourseStrings.deleteAction.text"),
-            ExpectedAction("MiuixIcons.Ok", "AddCourseStrings.saveAction.text"),
+            ExpectedAction("MiuixIcons.Symbol.Delete.toImageVector()", "AddCourseStrings.deleteAction.text"),
+            ExpectedAction("MiuixIcons.Symbol.Ok.toImageVector()", "AddCourseStrings.saveAction.text"),
         ),
         "pages/course/CourseOverviewPage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Sort", "CourseOverviewStrings.sortAction.text"),
-            ExpectedAction("MiuixIcons.Add", "CourseOverviewStrings.addNewCourseTooltip.text"),
+            ExpectedAction("MiuixIcons.Symbol.Sort1.toImageVector()", "CourseOverviewStrings.sortAction.text"),
+            ExpectedAction("MiuixIcons.Symbol.Add.toImageVector()", "CourseOverviewStrings.addNewCourseTooltip.text"),
         ),
         "pages/diagnostics/LiveDiagnosticsLogPage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Tune", "DiagnosticsStrings.diagnosticsDisplayOptionsTitle.text"),
-            ExpectedAction("MiuixIcons.Copy", "DiagnosticsStrings.appLogsCopyAction.text"),
+            ExpectedAction("MiuixIcons.Symbol.Tune.toImageVector()", "DiagnosticsStrings.diagnosticsDisplayOptionsTitle.text"),
+            ExpectedAction("MiuixIcons.Symbol.Copy.toImageVector()", "DiagnosticsStrings.appLogsCopyAction.text"),
             // 导出中换成转圈 ⇒ 内容槽；只钉文案。
             ExpectedAction(null, "DiagnosticsStrings.appLogsExportAction.text"),
             // 清空中换成转圈 ⇒ 内容槽；只钉文案。
@@ -103,41 +104,41 @@ class TopBarActionGlassGuardTest {
         "pages/diagnostics/MemoryStatsPage.kt" to listOf(
             // 加载中换成转圈 ⇒ 内容槽；只钉文案。
             ExpectedAction(null, "MemoryStatsStrings.refreshTooltip"),
-            ExpectedAction("MiuixIcons.Copy", "MemoryStatsStrings.copyJsonTooltip"),
+            ExpectedAction("MiuixIcons.Symbol.Copy.toImageVector()", "MemoryStatsStrings.copyJsonTooltip"),
         ),
         "pages/diagnostics/PerfReportPage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Refresh", "PerfReportStrings.refreshTooltip"),
-            ExpectedAction("MiuixIcons.Download", "PerfReportStrings.exportTooltip"),
+            ExpectedAction("MiuixIcons.Symbol.Refresh.toImageVector()", "PerfReportStrings.refreshTooltip"),
+            ExpectedAction("MiuixIcons.Symbol.Download.toImageVector()", "PerfReportStrings.exportTooltip"),
         ),
         "pages/exam/AddExamPage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Delete", "ExamStrings.deleteExam.text"),
-            ExpectedAction("MiuixIcons.Ok", "ExamStrings.saveExam.text"),
+            ExpectedAction("MiuixIcons.Symbol.Delete.toImageVector()", "ExamStrings.deleteExam.text"),
+            ExpectedAction("MiuixIcons.Symbol.Ok.toImageVector()", "ExamStrings.saveExam.text"),
         ),
         "pages/schedule/AddScheduleItemPage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Delete", "ScheduleStrings.deleteAction.text"),
-            ExpectedAction("MiuixIcons.Ok", "ScheduleStrings.saveAction.text"),
+            ExpectedAction("MiuixIcons.Symbol.Delete.toImageVector()", "ScheduleStrings.deleteAction.text"),
+            ExpectedAction("MiuixIcons.Symbol.Ok.toImageVector()", "ScheduleStrings.saveAction.text"),
         ),
         "pages/schedule/ScheduleDateRulePage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Add", "ScheduleStrings.scheduleDateRuleAdd.text"),
+            ExpectedAction("MiuixIcons.Symbol.Add.toImageVector()", "ScheduleStrings.scheduleDateRuleAdd.text"),
         ),
         "pages/schedule/ScheduleListPage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Add", "ScheduleStrings.addScheduleAction.text"),
+            ExpectedAction("MiuixIcons.Symbol.Add.toImageVector()", "ScheduleStrings.addScheduleAction.text"),
         ),
         "pages/task/AddTaskPage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Delete", "TaskStrings.taskDelete"),
-            ExpectedAction("MiuixIcons.Ok", "TaskStrings.saveTask"),
+            ExpectedAction("MiuixIcons.Symbol.Delete.toImageVector()", "TaskStrings.taskDelete"),
+            ExpectedAction("MiuixIcons.Symbol.Ok.toImageVector()", "TaskStrings.saveTask"),
         ),
         "pages/task/TaskListPage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Add", "TaskStrings.addTask"),
+            ExpectedAction("MiuixIcons.Symbol.Add.toImageVector()", "TaskStrings.addTask"),
         ),
         "pages/timetable/TimetableProfilesPage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Add", "TimetableStrings.createTimetableTooltip.text"),
+            ExpectedAction("MiuixIcons.Symbol.Add.toImageVector()", "TimetableStrings.createTimetableTooltip.text"),
         ),
         "pages/time_scheme/LocationTimeMatchPage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Add", "model.createGroupLabel"),
+            ExpectedAction("MiuixIcons.Symbol.Add.toImageVector()", "model.createGroupLabel"),
         ),
         "pages/time_scheme/TimeSchemeManagementPage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Add", "model.newSchemeTooltip"),
+            ExpectedAction("MiuixIcons.Symbol.Add.toImageVector()", "model.newSchemeTooltip"),
         ),
     )
 
@@ -151,7 +152,7 @@ class TopBarActionGlassGuardTest {
      */
     private val customTopZonePinned: Map<String, List<ExpectedAction>> = mapOf(
         "pages/about/AboutUpdatePage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Tune", "AboutUpdatePageStrings.advancedOptionsTitle"),
+            ExpectedAction("MiuixIcons.Symbol.Tune.toImageVector()", "AboutUpdatePageStrings.advancedOptionsTitle"),
         ),
     )
 
@@ -268,7 +269,8 @@ class TopBarActionGlassGuardTest {
         assertTrue(
             "顶栏图标按钮必须按 `LocalQingyuBackButtonGlass` 门控：静止停在页顶时不画圆底。" +
                 "用户口径是「右上和返回键一样」，而发布版返回键只在内容压到顶栏带下时才出圆底。",
-            code.contains("if (!LocalQingyuBackButtonGlass.current)"),
+            code.contains("val surfaceAlpha = if (LocalQingyuBackButtonGlass.current) 1f else 0f") &&
+                code.contains("surfaceAlpha = surfaceAlpha"),
         )
         assertFalse(
             "门控被改成恒真（`LocalQingyuBackButtonGlass.current || true`）等于回到「静止也挂圆底」：" +
@@ -295,92 +297,24 @@ class TopBarActionGlassGuardTest {
         )
     }
 
-    /**
-     * 裸图标分支（门控 `false` = **默认态**）必须透传调用方的 `modifier`。
-     *
-     * 2026-11-05 回归：裸图标分支一度只写 `Modifier.semantics { … }`，把调用方传进来的
-     * `modifier` 静默丢掉——课程总览页的排序键靠它做 `onGloballyPositioned` 测锚点，丢了之后
-     * 弹层锚点永远为 null、只能退到窗口右上角。这种丢失编译过、测试过、视觉上还「看着正常」。
-     *
-     * 判据盯**门控 if 块内部那颗 `IconButton` 的 `modifier` 实参**：必须以小写 `modifier.`
-     * 开头（透传参数），且**不许**是 `Modifier…`（丢掉调用方）。只判「出现 modifier 这个词」
-     * 抓不住——`Modifier.semantics { … }` 里也满是 modifier。
-     */
     @Test
-    fun `裸图标分支必须透传调用方 modifier`() {
-        val code = codeOf(File(composeRoot(), "components/QingyuPageScaffold.kt").readText())
-        val gateStart = code.indexOf(GATE_IF)
-        assertTrue("共享件里找不到门控判据 `$GATE_IF`——断言无法验证，按失败处理。", gateStart >= 0)
-        val gateBrace = code.indexOf('{', gateStart)
-        val gateClose = if (gateBrace >= 0) matchingClose(code, gateBrace, '{', '}') else -1
-        assertTrue("门控 if 块的花括号不配对。", gateClose > gateBrace && gateBrace >= 0)
-        val gateBlock = code.substring(gateBrace, gateClose + 1)
-
-        val callStart = gateBlock.indexOf("IconButton(")
-        assertTrue("门控分支里找不到 `IconButton(` 调用。", callStart >= 0)
-        val callParen = gateBlock.indexOf('(', callStart)
-        val callParenClose = matchingClose(gateBlock, callParen, '(', ')')
-        assertTrue("门控分支的 `IconButton(` 括号不配对。", callParenClose > callParen)
-        val lambdaBrace = gateBlock.indexOf('{', callParenClose)
-        val lambdaClose = if (lambdaBrace >= 0) matchingClose(gateBlock, lambdaBrace, '{', '}') else -1
-        val callBlock = if (lambdaClose > lambdaBrace && lambdaBrace >= 0) {
-            gateBlock.substring(callStart, lambdaClose + 1)
-        } else {
-            gateBlock.substring(callStart, callParenClose + 1)
-        }
-
-        assertTrue(
-            "裸图标分支丢了调用方的 `modifier`：`IconButton` 的 modifier 实参必须以 `modifier.` " +
-                "开头（透传参数），不能是 `Modifier…`。丢了之后，靠 modifier 测量/占位的调用方" +
-                "（课程总览排序键的 `onGloballyPositioned`）会静默失效。实际调用块：\n$callBlock",
-            Regex("""modifier\s*=\s*modifier\s*\.""").containsMatchIn(callBlock),
-        )
-        assertFalse(
-            "裸图标分支的 modifier 实参写成了 `Modifier…`——调用方那个被丢掉了。实际调用块：\n$callBlock",
-            Regex("""modifier\s*=\s*Modifier\b""").containsMatchIn(callBlock),
-        )
-    }
-
-    /**
-     * 圆底分支只许画一层玻璃圆底：不许再套官方 `IconButton`（2026-11-08 用户实报「双重圈圈」）。
-     *
-     * miuix `IconButton` 自带圆底容器（40dp squircle + 水波圈），把它塞进外层 44dp 玻璃圆底里
-     * 会同心叠成两圈。圆底分支改成普通 clickable Box 承载图标，静止时只有外层那层玻璃圈。
-     * 裸图标分支不受影响（仍用官方 `IconButton`，静止不画圈）。
-     *
-     * 咬合探针：把圆底分支的可点击 Box 改回 `IconButton(` → 本条变红；改回 Box → 变绿。
-     */
-    @Test
-    fun `圆底分支不再套第二层图标容器`() {
+    fun `共享件透传 modifier 并委托官方玻璃钮`() {
         val code = codeOf(File(composeRoot(), "components/QingyuPageScaffold.kt").readText())
         val fnStart = code.indexOf("fun QingyuGlassIconButton(")
         assertTrue("找不到 `fun QingyuGlassIconButton(`——守卫无法验证，按失败处理。", fnStart >= 0)
         val fnOpen = code.indexOf('(', fnStart)
         val fnClose = matchingClose(code, fnOpen, '(', ')')
-        assertTrue("`fun QingyuGlassIconButton(` 签名括号不配对。", fnClose > fnOpen)
         val fnBodyStart = code.indexOf('{', fnClose)
         val fnBodyClose = matchingClose(code, fnBodyStart, '{', '}')
-        assertTrue("`QingyuGlassIconButton` 函数体花括号不配对。", fnBodyClose > fnBodyStart)
+        assertTrue("QingyuGlassIconButton 函数体括号不配对。", fnBodyClose > fnBodyStart)
         val fnBody = code.substring(fnBodyStart, fnBodyClose + 1)
-        val glassStart = fnBody.indexOf("val backdrop = LocalQingyuPageBackdrop.current")
-        assertTrue("圆底分支的采样源取值不见了——守卫无法定位圆底分支，按失败处理。", glassStart >= 0)
-        val glass = fnBody.substring(glassStart)
-        assertFalse(
-            "圆底分支里又出现了 `IconButton(`：官方图标按钮自带一层 40dp 圆底，塞进外层 " +
-                "44dp 玻璃圆底里就是双重圆圈。圆底分支要换成普通可点击 Box 承载图标，" +
-                "裸图标分支才用 IconButton。",
-            glass.contains("IconButton("),
-        )
+        assertTrue("共享件必须委托官方 GlassIconButton。", fnBody.contains("GlassIconButton("))
         assertTrue(
-            "圆底分支的可点击节点丢了无障碍文案（`contentDescription = label`）：图标容器换了，" +
-                "但读屏标签不能跟着丢。",
-            glass.contains("contentDescription = label"),
+            "共享件必须把调用方的 modifier 透传给官方按钮：`modifier = modifier.semantics`。",
+            Regex("""modifier\s*=\s*modifier\.semantics""").containsMatchIn(fnBody),
         )
-        assertTrue(
-            "圆底分支必须仍然是圆底：`.size(44.dp)` 与 `.clip(CircleShape)` 不在，就退化成裸图标，" +
-                "与返回键分叉。实际圆底分支：\n$glass",
-            glass.contains(".size(44.dp)") && glass.contains(".clip(CircleShape)"),
-        )
+        assertTrue("共享件必须保留无障碍文案（contentDescription = label）。", fnBody.contains("contentDescription = label"))
+        assertTrue("共享件必须把门控结果喂给官方 surfaceAlpha。", fnBody.contains("surfaceAlpha = surfaceAlpha"))
     }
 
     /** 取某个函数声明的参数列表原文（从函数名到配对 `)`），把断言限定在这个函数自身。 */    private fun functionSignature(code: String, head: String): String {

@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.timetable.day
 
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -37,9 +38,9 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Alarm
-import top.yukonga.miuix.kmp.icon.extended.Location
-import top.yukonga.miuix.kmp.icon.extended.Notes
+import top.yukonga.miuix.kmp.icon.symbol.Alarm
+import top.yukonga.miuix.kmp.icon.symbol.Location
+import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -145,7 +146,7 @@ fun DayViewScheduleCard(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = MiuixIcons.Alarm,
+                            imageVector = MiuixIcons.Symbol.Alarm.toImageVector(),
                             contentDescription = null,
                             modifier = Modifier.size(12.dp),
                             tint = ink,
@@ -207,7 +208,7 @@ fun DayViewScheduleCard(
             entry.scheduleItem.location?.takeIf { it.isNotBlank() }?.let { loc ->
                 Spacer(modifier = Modifier.height(8.dp))
                 DayAgendaInfoRow(
-                    icon = MiuixIcons.Location,
+                    icon = MiuixIcons.Symbol.Location.toImageVector(),
                     text = DayViewStrings.locationPrefix(loc.trim()),
                     ink = ink,
                 )
@@ -217,7 +218,7 @@ fun DayViewScheduleCard(
             entry.scheduleItem.note?.takeIf { it.isNotBlank() }?.let { noteText ->
                 Spacer(modifier = Modifier.height(4.dp))
                 DayAgendaInfoRow(
-                    icon = MiuixIcons.Notes,
+                    icon = MiuixIcons.Symbol.Notes.toImageVector(),
                     text = noteText.trim(),
                     ink = ink,
                 )

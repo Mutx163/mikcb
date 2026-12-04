@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.pages.about
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -35,7 +37,6 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -237,7 +238,8 @@ fun AdvancedOptionsPage(
     }
 
     // 镜像地址输入弹窗（Dart `showAppTextInputDialog`，`:2259-2272`）。
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
         show = editingMirror,
         title = AboutUpdatePageStrings.setMirrorSourceTitle,
         onDismissRequest = { editingMirror = false },

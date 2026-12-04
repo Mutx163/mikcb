@@ -48,10 +48,10 @@ class AchievementIconVectorGuardTest {
         val real = cardsSource()
         assertTrue("真实源码应通过 distinct 判据", distinct12(real))
         val broken = real.replace(
-            "AchievementIcon.STAR -> MiuixIcons.Ok",
-            "AchievementIcon.STAR -> MiuixIcons.Alarm",
+            "AchievementIcon.STAR -> MiuixIcons.Symbol.Ok.toImageVector()",
+            "AchievementIcon.STAR -> MiuixIcons.Symbol.Alarm.toImageVector()",
         )
-        assertTrue("负例构造失败：没找到 `AchievementIcon.STAR -> MiuixIcons.Ok` 行", broken != real)
+        assertTrue("负例构造失败：没找到 `AchievementIcon.STAR -> MiuixIcons.Symbol.Ok.toImageVector()` 行", broken != real)
         assertFalse("把 STAR 改成和 SUN 同图标(Alarm)应判红（两枚同图标）", distinct12(broken))
     }
 
@@ -71,7 +71,7 @@ class AchievementIconVectorGuardTest {
         // 截到函数体第一个闭合花括号（when 体，无嵌套花括号），避免扫到后续代码。
         val close = tail.indexOf("\n}")
         val body = if (close >= 0) tail.substring(0, close) else tail
-        return Regex("""AchievementIcon\.([A-Z]+)\s*->\s*MiuixIcons\.([A-Za-z]+)""")
+        return Regex("""AchievementIcon\.([A-Z]+)\s*->\s*MiuixIcons\.Symbol\.([A-Za-z0-9]+)\.toImageVector\(\)""")
             .findAll(body)
             .map { it.groupValues[1] to it.groupValues[2] }
             .toList()
