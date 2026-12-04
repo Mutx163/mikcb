@@ -72,8 +72,8 @@ enum class MiuixRowComponent(
         composeP1Component = "components.QingyuSliderPreference",
     ),
     DROPDOWN(
-        officialPreference = "MiuixOverlayDropdownPreference",
-        composeP1Component = "preference.OverlayDropdownPreference",
+        officialPreference = "MiuixGlassDropdownPreference",
+        composeP1Component = "glass.GlassDropdownPreference",
     ),
     RADIO(
         officialPreference = "MiuixRadioButtonPreference",

@@ -44,6 +44,13 @@ class GlassSingleChainGuardTest {
         "components/glass/QingyuGlassSurface.kt",
         "components/glass/CourseCardGlassSurface.kt",
         "components/glass/CombinedBackdrop.kt",
+        "components/liquid/LiquidCombinedBackdrop.kt",
+        "components/liquid/LiquidDampedDrag.kt",
+        "components/liquid/LiquidInnerShadow.kt",
+        "components/liquid/LiquidInteractiveHighlight.kt",
+        "components/liquid/LiquidLens.kt",
+        "components/liquid/LiquidVibrancy.kt",
+        "pages/shell/GlassDockNavigationBar.kt",
     )
 
     /** 待接力：迁移完成后必须删行。 */

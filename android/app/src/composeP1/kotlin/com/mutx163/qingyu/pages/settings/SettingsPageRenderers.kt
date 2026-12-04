@@ -114,7 +114,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Tune
 import top.yukonga.miuix.kmp.icon.symbol.Weeks
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -548,12 +548,18 @@ private fun SettingsRowView(
 
         MiuixRowComponent.SLIDER -> SliderRow(row = row, onAction = onAction)
 
-        MiuixRowComponent.DROPDOWN -> OverlayDropdownPreference(
+        MiuixRowComponent.DROPDOWN -> GlassDropdownPreference(
+            backdrop = LocalQingyuPageBackdrop.current,
             items = row.options.map { it.label },
             selectedIndex = row.options.indexOfFirst { it.id == row.selectedOptionId },
             title = row.title,
             summary = row.subtitle,
             enabled = row.enabled,
+            startAction = if (icon != null) {
+                { SettingsLeadingBadge(icon) }
+            } else {
+                null
+            },
             onSelectedIndexChange = { index ->
                 val option = row.options.getOrNull(index)
                 onAction(

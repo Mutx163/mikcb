@@ -86,6 +86,8 @@ class SettingsRowComponentGuardTest {
                 "import top.yukonga.miuix.kmp.preference.$symbol"
             component.startsWith("basic.") ->
                 "import top.yukonga.miuix.kmp.basic.$symbol"
+            component.startsWith("glass.") ->
+                "import top.yukonga.miuix.kmp.glass.$symbol"
             component.startsWith("components.") ->
                 "import com.mutx163.qingyu.components.$symbol"
             else -> null

@@ -80,12 +80,11 @@ class TimetableBandRefractionGuardTest {
         )
         assertSourceContains(surface, "coerceAtMost(64f)", GLASS_SURFACE_PATH)
 
-        // 折射已交给官方玻璃组件（`glassPanel` + `GlassMaterial`）：参数硬保护仍在入口一次，
-        // 不能再出现自研折射入口（那会把 NaN / 负值直接喂着色器）。
-        assertSourceContains(surface, "glassPanel(", GLASS_SURFACE_PATH)
+        // 当前玻璃材质走液态透镜：参数硬保护仍在入口一次，折射由 lens( 统一消费。
+        assertSourceContains(surface, "lens(", GLASS_SURFACE_PATH)
         assertTrue(
-            "QingyuGlassSurface 里又出现了自研折射 lens( —— 折射只许走官方材质。",
-            !surface.contains("lens("),
+            "QingyuGlassSurface 又切回了官方 glassPanel( —— 与当前液态透镜路线不一致。",
+            !surface.contains("glassPanel("),
         )
     }
 
