@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-12-06T09:20:58+00:00",
+  "updatedAt": "2026-12-07T10:24:30+00:00",
   "source": "https://github.com/Mutx163/qingyu_warehouse",
   "sourceRef": "main",
   "counts": {
-    "total": 293,
-    "schools": 288,
+    "total": 295,
+    "schools": 290,
     "generic": 5
   },
   "schools": [
@@ -230,6 +230,13 @@
       "name": "重庆科技大学",
       "initial": "C",
       "resourceFolder": "CQUST",
+      "category": "school"
+    },
+    {
+      "id": "CQHT",
+      "name": "重庆航天职业技术学院",
+      "initial": "C",
+      "resourceFolder": "CQHT",
       "category": "school"
     },
     {
@@ -1875,6 +1882,13 @@
       "name": "扬州大学",
       "initial": "Y",
       "resourceFolder": "YZU",
+      "category": "school"
+    },
+    {
+      "id": "YZPC",
+      "name": "扬州职业技术大学",
+      "initial": "Y",
+      "resourceFolder": "YZPC",
       "category": "school"
     },
     {
