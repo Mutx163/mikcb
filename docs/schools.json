@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-07T10:24:30+00:00",
+  "updatedAt": "2026-12-08T12:15:38+00:00",
   "source": "https://github.com/Mutx163/qingyu_warehouse",
   "sourceRef": "main",
   "counts": {
@@ -219,6 +219,13 @@
       "category": "school"
     },
     {
+      "id": "CQEPC",
+      "name": "重庆电力高等专科学校",
+      "initial": "C",
+      "resourceFolder": "CQEPC",
+      "category": "school"
+    },
+    {
       "id": "CQUET",
       "name": "重庆电子科技职业大学",
       "initial": "C",
@@ -237,13 +244,6 @@
       "name": "重庆航天职业技术学院",
       "initial": "C",
       "resourceFolder": "CQHT",
-      "category": "school"
-    },
-    {
-      "id": "CQEPC",
-      "name": "重庆航天职业技术学院",
-      "initial": "C",
-      "resourceFolder": "CQEPC",
       "category": "school"
     },
     {
