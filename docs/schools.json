@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-12-13T14:54:15+00:00",
+  "updatedAt": "2026-12-14T16:14:00+00:00",
   "source": "https://github.com/Mutx163/qingyu_warehouse",
   "sourceRef": "main",
   "counts": {
-    "total": 295,
-    "schools": 290,
+    "total": 296,
+    "schools": 291,
     "generic": 5
   },
   "schools": [
@@ -1042,6 +1042,13 @@
       "name": "江西师范大学",
       "initial": "J",
       "resourceFolder": "JXNU",
+      "category": "school"
+    },
+    {
+      "id": "JUWP",
+      "name": "江西水利电力大学",
+      "initial": "J",
+      "resourceFolder": "JUWP",
       "category": "school"
     },
     {
