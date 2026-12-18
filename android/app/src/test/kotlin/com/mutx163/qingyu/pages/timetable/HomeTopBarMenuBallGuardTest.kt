@@ -40,6 +40,11 @@ class HomeTopBarMenuBallGuardTest {
             listBranch.contains("glassPopupAnchorContent("),
         )
         assertTrue(
+            "列表档 `GlassIconButton` 没传 `backdrop = ballBackdrop`：" +
+                "顶栏外没采样源会退化成白实心 fill，玻璃态看起来就是纯白球。",
+            listBranch.contains("backdrop = ballBackdrop"),
+        )
+        assertTrue(
             "八宫格档没有用 `HomeTopBarActionBall(` 画球（自带点击的那件）：" +
                 "又退回裸 `IconButton` 了吗？",
             source.contains("HomeTopBarActionBall("),
@@ -47,6 +52,16 @@ class HomeTopBarMenuBallGuardTest {
         assertTrue(
             "列表档没有调用官方玻璃菜单（`GlassIconDropdownMenu(`）",
             source.contains("GlassIconDropdownMenu("),
+        )
+    }
+
+    @Test
+    fun `选中菜单条目先撤弹出层再换页`() {
+        assertTrue(
+            "菜单条目被选中后没有先撤掉 PopupLayout 遮罩（`menuMounted.value = false` 应紧跟 " +
+                "`menuSelectState.value(id)`）：那层全屏遮罩挂在壳的根 Scaffold 上、盖住所有页面，" +
+                "会继续吞掉目标页头几次点击 —— 表现就是「进设置页后要等一会才点得动」。",
+            Regex("""menuMounted\.value = false\s*menuSelectState\.value\(id\)""").containsMatchIn(source),
         )
     }
 

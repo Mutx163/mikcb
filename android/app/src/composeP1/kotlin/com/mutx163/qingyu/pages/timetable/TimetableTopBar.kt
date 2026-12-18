@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -35,9 +37,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -267,15 +275,12 @@ private fun HomeTopBarActionBall(
  * 两档分别用官方 `IconButton` / 官方级联菜单自带按钮，两者默认 `backgroundColor = Unspecified`
  *（miuix `IconButton` 不画底）⇒ 用户看到的就是"没有圆圈底"。
  *
- * 现在两档共用 [HomeTopBarActionBall] 那套球（44dp 正圆 + 小浮影 + 0.75dp 细边 + 白纱，
- * 有 [backdrop] 时走磨砂玻璃），差别只在点击归谁：
+ * 列表档用官方 [GlassIconButton] + [GlassIconDropdownMenu]（从球变形展开）；八宫格档仍用
+ * [HomeTopBarActionBall] 那套常驻玻璃球 + 底部弹层。列表档按钮必须传 [backdrop]，否则官方
+ * 组件会退化成白实心 fill（「有玻璃设置却看起来是纯白球」）。
  *
- * * `LIST`：点击仍归官方级联菜单（它自己把 content 套进一颗 `IconButton`），所以球画成
- *   **兄弟层垫在下面**、那颗按钮的底色让成透明 —— 视觉只有一个圈，按下态/涟漪不受影响；
- * * `GRID`：点「更多」弹底部弹层（`QingyuSheet`），4 列图标瓷贴，球自带点击。
- *
- * 这两档与全站顶栏玻璃钮（`QingyuGlassIconButton`）配方同值，区别只有一条：那颗是**门控**的
- *（内容压到顶栏带下面才出现），首页这颗是**常驻**的（发布版就是一直浮着）。
+ * 八宫格档与全站顶栏玻璃钮配方同值，区别：骨架那颗是**门控**的（内容压到顶栏带下面才出现），
+ * 首页八宫格这颗是**常驻**的。
  *
  * ## 「添加」是二级菜单，不是普通行
  *
@@ -367,16 +372,38 @@ fun TimetableTopBar(
     // 右上角菜单：官方玻璃弹出从这颗球变形展开，二级「添加」由官方级联子菜单接管。
     val menuAnchor = rememberGlassPopupAnchor()
     val menuMounted = remember { mutableStateOf(false) }
+    // 自己记球的窗口坐标（官方 GlassPopupAnchor.containerBounds 是 internal，调用方读不到）。
+    var ballBoundsInWindow by remember { mutableStateOf(Rect.Zero) }
     LaunchedEffect(showMenu) {
         if (showMenu) {
             menuMounted.value = true
         } else if (menuMounted.value) {
-            // 等官方收起弹簧结束再卸载，避免截断退场。
-            delay(1200)
-            menuMounted.value = false
+            // 官方 transformCenter 退场 response≈0.4s；再留一点余量后卸 PopupLayout。
+            // 注意：PopupLayout 在 mounted 期间会全屏吞点击（即便 enableWindowDim=false），
+            // 退场中靠下面热区保证球还能立刻再开；点别处会提前卸掉遮罩。
+            delay(480)
+            if (!showMenu) menuMounted.value = false
         }
     }
     val menuSelectState = rememberUpdatedState(onMenuSelect)
+    /**
+     * 选中菜单条目：**先撤弹出层，再换页**。
+     *
+     * PopupLayout 注册在壳的根 Scaffold 上（`PagesShellActivity` 那层根 Scaffold），
+     * 所以它盖在**所有页面**之上，包括刚推入的设置页；mounted 期间那层全屏
+     * `pointerInput` 会把事件全部吃掉（官方 `MiuixPopupUtils.PopupEntry`，
+     * 即便 `enableWindowDim = false` 也照样吞）。
+     *
+     * 只靠上面那个 480ms 的退场延时是不够的：页面已经换到设置页，遮罩却还压着，
+     * 用户头几次点击全被吃掉 —— 表现就是「进设置页以后要等一会才点得动」。
+     * 选中条目本来就要离开本页，收起动画没人看，直接卸掉。
+     */
+    val selectMenuEntry: (String) -> Unit = remember {
+        { id ->
+            menuMounted.value = false
+            menuSelectState.value(id)
+        }
+    }
     val menuEntries = remember(menuItems, topBarState.hasAvailableUpdate, updateBadgeLabel) {
         listOf(
             DropdownEntry(
@@ -391,12 +418,12 @@ fun TimetableTopBar(
                             ?.map { child ->
                                 DropdownItem(
                                     text = child.label,
-                                    onClick = { menuSelectState.value(child.id) },
+                                    onClick = { selectMenuEntry(child.id) },
                                 )
                             },
                         onClick = item.children
                             .takeIf { it.isEmpty() }
-                            ?.let { { menuSelectState.value(item.id) } },
+                            ?.let { { selectMenuEntry(item.id) } },
                     )
                 },
             ),
@@ -488,10 +515,13 @@ fun TimetableTopBar(
         if (menuItems.isNotEmpty()) {
             if (homeMenuStyle == HomeMenuStyle.LIST) {
                 // 官方玻璃菜单：从这颗球变形展开；「添加」二级由官方 GlassIconDropdownMenu 接管。
+                // backdrop 必传：顶栏外的 GlassIconButton 没采样源会退化成白实心 fill。
                 GlassIconButton(
                     onClick = { showMenu = true },
+                    backdrop = ballBackdrop,
                     modifier = Modifier
                         .size(HomeTopBarBallSize)
+                        .onGloballyPositioned { ballBoundsInWindow = it.boundsInWindow() }
                         .glassPopupAnchor(
                             anchor = menuAnchor,
                             cornerRadius = HomeTopBarBallSize / 2,
@@ -536,7 +566,15 @@ fun TimetableTopBar(
             enterTransition = EnterTransition.None,
             exitTransition = ExitTransition.None,
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            // PopupLayout 即便关了 dim，仍有一层全屏 pointerInput 吞事件；退场动画期间
+            // 真球又被 glassPopupAnchor 藏起来，所以这里自己接点击：点在球位 → 立刻再开，
+            // 点别处 → 立刻卸掉遮罩，别让用户干等退场弹簧。
+            val hostOrigin = remember { mutableStateOf(Offset.Zero) }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onGloballyPositioned { hostOrigin.value = it.positionInWindow() },
+            ) {
                 GlassIconDropdownMenu(
                     show = showMenu,
                     onDismissRequest = { showMenu = false },
@@ -546,6 +584,32 @@ fun TimetableTopBar(
                     backdrop = ballBackdrop,
                     collapseOnSelection = true,
                 )
+                if (!showMenu) {
+                    val bounds = ballBoundsInWindow
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(bounds, hostOrigin.value) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown()
+                                    down.consume()
+                                    val origin = hostOrigin.value
+                                    val inWindow = Offset(
+                                        down.position.x + origin.x,
+                                        down.position.y + origin.y,
+                                    )
+                                    if (bounds.width > 0f &&
+                                        bounds.height > 0f &&
+                                        bounds.contains(inWindow)
+                                    ) {
+                                        showMenu = true
+                                    } else {
+                                        menuMounted.value = false
+                                    }
+                                }
+                            },
+                    )
+                }
             }
         }
     }
