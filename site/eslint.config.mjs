@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // fumadocs-mdx 生成的内容索引（.gitignore 里同样不入库）
+    ".source/**",
   ]),
 ]);
 
