@@ -50,17 +50,16 @@
 #
 # 下列依赖已内置 consumer proguard 规则（AGP 自动合并），重开 R8 时不需要在项目里
 # 再抄一遍；重复 keep 只会无谓地卡住裁剪：
-#   · androidx.work:work-runtime 2.10.1 —— proguard.txt 有
+#   · androidx.work:work-runtime 2.12.0 —— proguard.txt 有
 #     `-keepnames class * extends androidx.work.ListenableWorker` + 保构造，
 #     LiveUpdateRefreshWorker / WidgetRefreshWorker 这类按类名被 WorkManager
 #     从库里反实例化的 Worker 已覆盖（类名写进 WorkManager 的库，改名会断）。
 #   · androidx.room:room-runtime 2.6.1 —— proguard.txt；上面那条 RoomDatabase
 #     构造 keep 是补它在 AGP 9.4.1 下「只保类名不保 <init>()」的实测缺口。
-#   · com.google.mlkit:barcode-scanning 17.3.0、androidx.camera:* 1.6.1 —— 均带
+#   · com.google.mlkit:barcode-scanning 17.3.0、androidx.camera:* 1.7.0 —— 均带
 #     proguard.txt（扫码/相机链不需要额外 keep）。
-#   · com.squareup.okhttp3:okhttp 4.12.0 —— jar 内 META-INF/proguard/okhttp3.pro。
+#   · com.squareup.okhttp3:okhttp 4.12.1 —— jar 内 META-INF/proguard/okhttp3.pro。
 #   · com.umeng.umsdk:apm 2.1.0 / uyumao 1.1.2 —— 带 proguard.txt；common / asms
 #     没有规则，由上面 `-keep class com.umeng.** { *; }` 兜住。
-#   · miuix 0.9.4（含本地 fork）：纯 Compose 直调，fork 源码里 0 处
-#     Class.forName/getMethod/JavascriptInterface，不需要 keep。
+#   · miuix 0.9.5-rc06 —— 纯 Compose 直调，不需要 keep。
 #   · androidx.core:core、androidx.startup:startup-runtime —— 均带 proguard.txt。

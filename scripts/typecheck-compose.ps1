@@ -6,7 +6,7 @@
 .DESCRIPTION
     ## 它是什么
 
-    用 **真实 classpath**（compose 1.13 / miuix 0.9.5-rc04 / activity / lifecycle / android.jar）
+    用 **真实 classpath**（compose 1.13 / miuix 0.9.5-rc06 / activity / lifecycle / android.jar）
     直接跑 `kotlinc` 编一遍指定源码根，再把 kotlinc 的 error 与一份**基线**做差量，
     只报「**新增 / 消失**」。不是语法解析——类型检查、重载解析、可见性都走真编译器。
 
@@ -171,7 +171,7 @@ $SourceRoots += @(
 # 包根顶层 .kt：去 Flutter 化后由下方「包根顶层 .kt 纳入」一段统一纳入（含 R/BuildConfig 桩）；
 # 这里只放**必须显式加入**的单个文件（当前：纯 Kotlin 的偏好编解码）。
 $Files = @(
-    "android/app/src/main/kotlin/com/mutx163/qingyu/FlutterPrefsCodec.kt",
+    "android/app/src/main/kotlin/com/mutx163/qingyu/FlutterPrefsCodec.kt"
 )
 
 # 排除表：**需要生成资源 / 外部 embedding 的宿主壳文件**。
@@ -204,30 +204,31 @@ $wanted = @(
     @{ g = "androidx.activity"; a = "activity-compose"; v = "1.13.0" },
     # 页面里普遍用 `androidx.lifecycle.compose.LocalLifecycleOwner`（AppearanceEditorHost 等），
     # 旧的通道没挂这个 jar，把真引用报成 unresolved。
-    @{ g = "androidx.lifecycle"; a = "lifecycle-runtime-compose-android"; v = "2.9.4" },
-    @{ g = "androidx.lifecycle"; a = "lifecycle-viewmodel-compose-android"; v = "2.9.4" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-ui-android"; v = "0.9.5-rc04" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-preference-android"; v = "0.9.5-rc04" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-icons-symbol-android"; v = "0.9.5-rc04" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-glass-android"; v = "0.9.5-rc04" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-material-android"; v = "0.9.5-rc04" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-core-android"; v = "0.9.5-rc04" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-squircle-android"; v = "0.9.5-rc04" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-blur-android"; v = "0.9.5-rc04" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-nav-android"; v = "0.9.5-rc04" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-shader-android"; v = "0.9.5-rc04" },
-    @{ g = "androidx.lifecycle"; a = "lifecycle-runtime-android"; v = "2.9.4" },
+    @{ g = "androidx.lifecycle"; a = "lifecycle-runtime-compose-android"; v = "2.11.0" },
+    @{ g = "androidx.lifecycle"; a = "lifecycle-viewmodel-compose-android"; v = "2.11.0" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-ui-android"; v = "0.9.5-rc06" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-preference-android"; v = "0.9.5-rc06" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-icons-symbol-android"; v = "0.9.5-rc06" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-glass-android"; v = "0.9.5-rc06" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-material-android"; v = "0.9.5-rc06" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-core-android"; v = "0.9.5-rc06" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-squircle-android"; v = "0.9.5-rc06" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-blur-android"; v = "0.9.5-rc06" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-nav-android"; v = "0.9.5-rc06" },
+    @{ g = "androidx.lifecycle"; a = "lifecycle-runtime-android"; v = "2.11.0" },
     # 宿主 Activity / ComponentActivity 的父类链：缺一个就会连锁报
     # 「cannot access 'androidx.core.app.ComponentActivity' which is a supertype of …」几十条。
     # 版本跟 app 实际解析口径（activity-compose 1.13.0 拉的是 core 1.18+）：
     # 1.15.0 缺 `PictureInPictureProvider`，会连锁报「cannot access … supertype」
     # （2026-11-10 实测：纳入宿主 Activity 后 44 条）。
-    @{ g = "androidx.core"; a = "core"; v = "1.19.1" },
-    @{ g = "androidx.core"; a = "core-ktx"; v = "1.19.1" },
-    @{ g = "androidx.lifecycle"; a = "lifecycle-viewmodel-android"; v = "2.9.4" },
-    @{ g = "androidx.lifecycle"; a = "lifecycle-viewmodel-savedstate-android"; v = "2.9.4" },
-    @{ g = "androidx.savedstate"; a = "savedstate-android"; v = "1.3.3" },
-    @{ g = "androidx.navigationevent"; a = "navigationevent-android"; v = "1.2.0" },
+    @{ g = "androidx.core"; a = "core"; v = "1.18.0" },
+    @{ g = "androidx.core"; a = "core-ktx"; v = "1.18.0" },
+    @{ g = "androidx.lifecycle"; a = "lifecycle-viewmodel-android"; v = "2.11.0" },
+    @{ g = "androidx.lifecycle"; a = "lifecycle-viewmodel-savedstate-android"; v = "2.11.0" },
+    @{ g = "androidx.savedstate"; a = "savedstate-android"; v = "1.5.0" },
+    @{ g = "androidx.savedstate"; a = "savedstate-compose-android"; v = "1.5.0" },
+    @{ g = "androidx.navigationevent"; a = "navigationevent-android"; v = "1.0.0" },
+    @{ g = "androidx.navigationevent"; a = "navigationevent-compose-android"; v = "1.0.0" },
     # ---- 2026-11-10 早筛修复（用户/Chief 派工）----
     # `@Preview` 注解与 `androidx.compose.ui.tooling.*` 在页面里大量使用（main 源集里的
     # 预览批 2026-11-08 铺开），缺这个 AAR 时每条 import + 每个 @Preview 都报
@@ -236,10 +237,11 @@ $wanted = @(
     # 扫码页（`pages/transfer/QrCameraHost.kt`）：CameraX + ML Kit 条码扫描。
     # 这些都是 app 真实 implementation 依赖（`android/app/build.gradle`），缓存里是 AAR；
     # 不挂就会把整页 63 条报成 unresolved（含 `camera` / `Barcode` / `google` 包）。
-    @{ g = "androidx.camera"; a = "camera-core"; v = "1.6.1" },
-    @{ g = "androidx.camera"; a = "camera-camera2"; v = "1.6.1" },
-    @{ g = "androidx.camera"; a = "camera-lifecycle"; v = "1.6.1" },
-    @{ g = "androidx.camera"; a = "camera-view"; v = "1.6.1" },
+    @{ g = "androidx.camera"; a = "camera-core"; v = "1.7.0" },
+    @{ g = "androidx.camera"; a = "camera-camera2"; v = "1.7.0" },
+    @{ g = "androidx.camera"; a = "camera-lifecycle"; v = "1.7.0" },
+    @{ g = "androidx.camera"; a = "camera-view"; v = "1.7.0" },
+    @{ g = "androidx.camera"; a = "camera-common"; v = "1.7.0" },
     @{ g = "com.google.mlkit"; a = "barcode-scanning"; v = "17.3.0" },
     @{ g = "com.google.mlkit"; a = "barcode-scanning-common"; v = "17.0.0" },
     @{ g = "com.google.mlkit"; a = "common"; v = "18.11.0" },
@@ -251,8 +253,15 @@ $wanted = @(
     @{ g = "com.google.android.gms"; a = "play-services-basement"; v = "18.4.0" },
     # 包根顶层 .kt 纳入后才需要的宿主依赖：WorkManager（`*Worker.kt`）、友盟 SDK
     # （`UmengApplication.kt` 的 `UMConfigure`）。不挂就是「挂源根换一批新假错」。
-    @{ g = "androidx.work"; a = "work-runtime-ktx"; v = "2.10.1" },
-    @{ g = "androidx.work"; a = "work-runtime"; v = "2.10.1" },
+    @{ g = "androidx.work"; a = "work-runtime-ktx"; v = "2.12.0" },
+    @{ g = "androidx.work"; a = "work-runtime"; v = "2.12.0" },
+    # 图片加载（`AndroidImageLoader.kt` 与 `AndroidImageLoaderMemoryStatsTest.kt`）：Coil 3。
+    @{ g = "io.coil-kt.coil3"; a = "coil-compose-android"; v = "3.7.0" },
+    @{ g = "io.coil-kt.coil3"; a = "coil-compose-core-android"; v = "3.7.0" },
+    @{ g = "io.coil-kt.coil3"; a = "coil-core-android"; v = "3.7.0" },
+    @{ g = "io.coil-kt.coil3"; a = "coil-android"; v = "3.7.0" },
+    @{ g = "io.coil-kt.coil3"; a = "coil-network-core-android"; v = "3.7.0" },
+    @{ g = "io.coil-kt.coil3"; a = "coil-network-okhttp-android"; v = "3.7.0" },
     @{ g = "com.umeng.umsdk"; a = "common"; v = "9.6.3" }
 )
 
@@ -319,13 +328,16 @@ $plainWanted = @(
     @{ g = "org.jetbrains.kotlinx"; a = "kotlinx-coroutines-android" },
     @{ g = "androidx.annotation"; a = "annotation-jvm" },
     @{ g = "androidx.collection"; a = "collection-jvm" },
-    @{ g = "androidx.lifecycle"; a = "lifecycle-common-jvm" },
-    # WorkManager 的 `ListenableWorker` 父类型是 guava 的 `ListenableFuture`；
-    # 缓存里 9999.0-empty 那个 jar 是空壳（只用来压依赖冲突），要钉 1.0 那个真实现。
-    @{ g = "com.google.guava"; a = "listenablefuture"; v = "1.0" },
+    @{ g = "androidx.lifecycle"; a = "lifecycle-common-jvm"; v = "2.11.0" },
+    # WorkManager 的 `ListenableWorker` 父类型是 guava 的 `ListenableFuture`。
+    # 缓存里 `listenablefuture:9999.0-empty` 是空壳（压依赖冲突用）；32.x 起类并入 guava 本体。
+    @{ g = "com.google.guava"; a = "guava"; v = "32.0.1-android" },
     # ML Kit 的 API 签名带 `org.jspecify.annotations.NonNull`：缺这个注解 jar 时
     # `QrCameraHost` 会报「type annotation ... is inaccessible」。
-    @{ g = "org.jspecify"; a = "jspecify"; v = "1.0.0" }
+    @{ g = "org.jspecify"; a = "jspecify"; v = "1.0.0" },
+    # 平台层直接用到的纯 jar 依赖：HTTP（`QingyuHttp` 等）与二维码编码（`ZxingQrEncoder`）。
+    @{ g = "com.squareup.okhttp3"; a = "okhttp"; v = "4.12.1" },
+    @{ g = "com.google.zxing"; a = "core"; v = "3.5.4" }
 )
 foreach ($w in $plainWanted) {
     $dir = Join-Path $cache $w.g

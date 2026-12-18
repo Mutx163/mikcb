@@ -64,8 +64,8 @@ class AndroidImageLoader(
         if (imageLoader != null) return
         imageLoader = ImageLoader.Builder(context.applicationContext)
             .components {
-                // 3.6.3 的 Kotlin 入口是 OkHttpNetworkFetcherFactory(...)；JVM 字节码里它落在
-                // OkHttpNetworkFetcher.factory(...)（从 coil-network-okhttp-3.6.3 的 aar 里查的）。
+                // 3.7.0 的 Kotlin 入口是 OkHttpNetworkFetcherFactory(...)；JVM 字节码里它落在
+                // OkHttpNetworkFetcher.factory(...)（从 coil-network-okhttp-3.7.0 的 aar 里查的）。
                 add(OkHttpNetworkFetcherFactory(callFactory = { QingyuHttp.client }))
             }
             .diskCache(null)
@@ -127,7 +127,7 @@ class AndroidImageLoader(
             .data(url)
             .size(targetWidthPx, targetHeightPx)
             .target(
-                // 3.6.3 的 target 成功回调收的是 coil3.Image（不是 SuccessResult）。
+                // 3.7.0 的 target 成功回调收的是 coil3.Image（不是 SuccessResult）。
                 onSuccess = { image ->
                     val bitmap = image.toBitmapOrNull()
                     mainHandler.post { callback(bitmap) }

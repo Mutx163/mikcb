@@ -414,7 +414,7 @@ dependencies {
     // 不调用对应开关时不会启动。
     implementation 'com.umeng.umsdk:apm:2.1.0'
     implementation 'com.umeng.umsdk:uyumao:1.1.2'
-    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.1'
     // ── 自研基础设施换成熟库（2026-11-14 用户拍板，审计只批准这两项）──────────────
     // 二维码编码：手写编码器（版本选择 / 纠错等级 / 掩码 / RS）换成 ZXing core。
     // 纯 Java、无 Android 依赖 ⇒ JVM 单测里可以「编码 → 用 ZXing 解码」做往返验证。
@@ -422,26 +422,26 @@ dependencies {
     // 图片加载：手写 LruCache + 线程池 + 在途去重 + BitmapFactory 换 Coil 3。
     // 网络层引 coil-network-okhttp，但**必须复用全软件唯一的 QingyuHttp.client**
     // （Coil 自建客户端会被门禁官的 NetworkArchitectureGuardTest 判红）。
-    // 3.6.3 的 coil-network-okhttp 依赖 okhttp 4.12.0，与本行上面的版本一致，无冲突。
-    implementation 'io.coil-kt.coil3:coil-compose:3.6.3'
-    implementation 'io.coil-kt.coil3:coil-network-okhttp:3.6.3'
-    implementation 'androidx.work:work-runtime-ktx:2.10.1'
+    // 3.7.0 的 coil-network-okhttp 依赖 okhttp 4.12.1，与本行上面的版本一致，无冲突。
+    implementation 'io.coil-kt.coil3:coil-compose:3.7.0'
+    implementation 'io.coil-kt.coil3:coil-network-okhttp:3.7.0'
+    implementation 'androidx.work:work-runtime-ktx:2.12.0'
     testImplementation 'junit:junit:4.13.2'
 
     // Compose 页面源码自 2026-10-29 起全部挂在 `main` 源集（composeP1 / composeUi 两个
     // 迁移期变体已删），所以下面这些依赖对**所有**变体生效。
     //
-    // miuix 0.9.5-rc04（2026-10-27 用户拍板「按最新状态对齐，不顾一切」）：
+    // miuix 0.9.5-rc06（2026-10-27 用户拍板「按最新状态对齐，不顾一切」）：
     // 0.9.x 是模块化发布——miuix-ui（基础）/ miuix-preference（官方设置行）/
-    // miuix-icons-symbol（图标）/ miuix-squircle / miuix-shader 各自独立。
+    // miuix-icons-symbol（图标）/ miuix-core / miuix-squircle 各自独立。
     // 代价（已确认可承受）：其依赖的 Compose 1.13 硬要求 AGP 9.1+ 与 compileSdk 37，
     // 因此本工程同步抬到 AGP 9.5.3 + Gradle 9.8.2 + Kotlin 2.5.0 + compileSdk 37。
     // miuix-blur 是**独立 artifact**（包名 `top.yukonga.miuix.kmp.blur`），不在 miuix-ui 的
-    // 传递依赖里（实测 0.9.5-rc04 的 miuix-ui POM 只带 core / squircle / compose-foundation）。
+    // 传递依赖里（实测 0.9.5-rc06 的 miuix-ui POM 只带 core / squircle / compose-foundation）。
     // 玻璃材质的整套引擎都在这里：LayerBackdrop 抓下层、blur/colorControls/blendColors
     // 效果链、Highlight + BloomStroke 边缘扫光、TiltLight 倾斜光感。
     // 不引它，miuix-ui 的 NavigationBar 只能画纯色（`squircleBackground(color = surface)`）。
-    def miuixVersion = '0.9.5-rc04'
+    def miuixVersion = '0.9.5-rc06'
     implementation 'androidx.activity:activity-compose:1.13.0'
     implementation "top.yukonga.miuix.kmp:miuix-ui-android:$miuixVersion"
     implementation "top.yukonga.miuix.kmp:miuix-preference-android:$miuixVersion"
@@ -450,14 +450,14 @@ dependencies {
     implementation "top.yukonga.miuix.kmp:miuix-material-android:$miuixVersion"
     implementation "top.yukonga.miuix.kmp:miuix-blur-android:$miuixVersion"
     // miuix-nav：官方导航运行时（NavDisplay + 返回栈 + 转场），页面跳转动画只能用它（不自研）。
-    // 与 miuix-ui 同版本 0.9.5-rc04。其产物是 Java21 字节码、entry DSL 是 inline，
+    // 与 miuix-ui 同版本 0.9.5-rc06。其产物是 Java21 字节码、entry DSL 是 inline，
     // 故 :app 的 Kotlin 目标必须是 21（见根 android/build.gradle 的 subprojects 特殊分支）。
     implementation "top.yukonga.miuix.kmp:miuix-nav-android:$miuixVersion"
 
     // ── IDE 预览（2026-11-08）────────────────────────────────────────────────
     // `@Preview` 注解在 ui-tooling-preview 里，源码已并入 main 源集 ⇒ 必须对所有变体可见；
     // 真正负责渲染的 ui-tooling 只挂 debug 变体，不进正式包。
-    // 版本跟随 miuix 0.9.5-rc04 传递要求的 compose 1.13.x 同线，取 1.13.0。
+    // 版本跟随 miuix 0.9.5-rc06 传递要求的 compose 1.13.x 同线，取 1.13.0。
     implementation "androidx.compose.ui:ui-tooling-preview:1.13.0"
     debugImplementation "androidx.compose.ui:ui-tooling:1.13.0"
 
@@ -486,7 +486,7 @@ dependencies {
     //    所以这里不是给正式包额外新增一份体积。
     // ⚠️ 用到这些依赖的适配器代码放在 `composeP1/` 源树（如
     //    `pages/transfer/QrCameraHost.kt`），该源树由本文件的整树挂载并入 main 源集。
-    def cameraxVersion = '1.6.1'
+    def cameraxVersion = '1.7.0'
     implementation "androidx.camera:camera-core:$cameraxVersion"
     implementation "androidx.camera:camera-camera2:$cameraxVersion"
     implementation "androidx.camera:camera-lifecycle:$cameraxVersion"

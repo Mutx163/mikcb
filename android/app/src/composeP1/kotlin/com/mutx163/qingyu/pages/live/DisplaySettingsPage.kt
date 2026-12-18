@@ -141,15 +141,12 @@ fun DisplaySettingsPage(
     //
     // 采的是**列表这一层**，不用骨架的 `LocalQingyuPageBackdrop`：那层把 FAB 自己也录进去
     // （miuix 是“先录后采”，玻璃会一点点把自己上一帧糊进底座），而这里 FAB 是列表的兄弟节点，
-    // 只采它底下的卡片与页底色。`drawRect(pageBackground)` 不能省——`layerBackdrop` 只录
+    // 只采它底下的卡片与页底色。`backgroundColor` 不能省——`layerBackdrop` 只录
     // 自己这一层、不含 Scaffold 底色，透明区进了模糊会扩成色块。
     val pageBackground = Color(QingyuTheme.scaffoldBackground(dark))
     val fabGlassEnabled = isRuntimeShaderSupported() && ValueAnimator.areAnimatorsEnabled()
     val fabBackdrop = if (fabGlassEnabled) {
-        rememberLayerBackdrop {
-            drawRect(pageBackground)
-            drawContent()
-        }
+        rememberLayerBackdrop(backgroundColor = pageBackground)
     } else {
         null
     }

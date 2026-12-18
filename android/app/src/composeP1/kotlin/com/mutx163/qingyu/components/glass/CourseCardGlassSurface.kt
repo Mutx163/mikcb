@@ -130,10 +130,7 @@ private val PreviewCourseCardMaterial: HomeMaterialRenderSpec =
 private fun CourseCardGlassSurfacePreview() {
     QingyuPageTheme {
         val pageBackground = Color(QingyuTheme.scaffoldBackground(false))
-        val backdrop = rememberLayerBackdrop {
-            drawRect(pageBackground)
-            drawContent()
-        }
+        val backdrop = rememberLayerBackdrop(backgroundColor = pageBackground)
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier

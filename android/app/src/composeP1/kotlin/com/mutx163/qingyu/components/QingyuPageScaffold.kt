@@ -479,7 +479,7 @@ private fun isContentUnderTopBar(
  * - 系统「关闭动画 / 移除动画」（`ValueAnimator.areAnimatorsEnabled()` 为 false）：
  *   系统级「减少动效」偏好，不再额外做实时模糊。
  *
- * `drawRect(pageBackground)` 不能省：`layerBackdrop` 只录自己这一层，不含父级底色；
+ * `backgroundColor` 不能省：`layerBackdrop` 只录自己这一层，不含父级底色；
  * 内容若有透明区，模糊会把颜色扩散成色块。
  */
 @Composable
@@ -488,8 +488,5 @@ private fun rememberQingyuBlurBackdrop(pageBackground: Color, enabled: Boolean =
     // `layerBackdrop`、不逐帧重录内容，顶栏只画页面底色的渐变带。
     if (!enabled) return null
     if (!isRuntimeShaderSupported() || !ValueAnimator.areAnimatorsEnabled()) return null
-    return rememberLayerBackdrop {
-        drawRect(pageBackground)
-        drawContent()
-    }
+    return rememberLayerBackdrop(backgroundColor = pageBackground)
 }

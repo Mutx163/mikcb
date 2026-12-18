@@ -337,12 +337,15 @@ fun HomeWallpaperBackdrop(
                 // ① 那一格只负责录制、**不上屏**（空内容 + 那个 modifier），屏幕上看到的是 ②。
                 // 底栏玻璃（`GlassDockNavigationBar`）用的是同一条管线。
                 val sampleLayer = rememberGraphicsLayer()
-                val sampleBackdrop = rememberLayerBackdrop(graphicsLayer = sampleLayer) {
-                    if (drawUnderlay) {
-                        drawWallpaperStrip(underlay, snapshot, pageOffsets)
-                    }
-                    drawWallpaperStrip(image, snapshot, pageOffsets, alpha = imageAlpha)
-                }
+                val sampleBackdrop = rememberLayerBackdrop(
+                    graphicsLayer = sampleLayer,
+                    onDrawUnderlay = {
+                        if (drawUnderlay) {
+                            drawWallpaperStrip(underlay, snapshot, pageOffsets)
+                        }
+                        drawWallpaperStrip(image, snapshot, pageOffsets, alpha = imageAlpha)
+                    },
+                )
                 Box(modifier = Modifier.fillMaxSize().layerBackdrop(sampleBackdrop))
                 Box(
                     modifier = Modifier

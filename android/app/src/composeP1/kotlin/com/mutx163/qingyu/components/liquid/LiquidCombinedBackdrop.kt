@@ -102,11 +102,8 @@ private val PreviewCombinedGlassSpec: GlassSpec =
 private fun LiquidCombinedBackdropPreview() {
     QingyuPageTheme {
         val pageBackground = Color(QingyuTheme.scaffoldBackground(false))
-        val pageLayer = rememberLayerBackdrop {
-            drawRect(pageBackground)
-            drawContent()
-        }
-        val tintLayer = rememberLayerBackdrop { drawContent() }
+        val pageLayer = rememberLayerBackdrop(backgroundColor = pageBackground)
+        val tintLayer = rememberLayerBackdrop()
         val combined = rememberCombinedBackdrop(pageLayer, tintLayer)
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
