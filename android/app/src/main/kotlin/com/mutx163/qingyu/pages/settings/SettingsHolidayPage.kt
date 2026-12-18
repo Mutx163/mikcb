@@ -135,20 +135,9 @@ object SettingsHolidayPage {
                 ),
                 SettingsGap("holiday.gap.custom"),
 
-                // ── 区块 3：法定节假日（:596-629）
-                SettingsLabel(
-                    id = "holiday.section.official",
-                    textKey = officialSectionLabel(data).key,
-                    // :601 `holidayDataYearLabel(holidayData?.year ?? '')`——年份缺失时
-                    // Dart 会渲染成「 年法定节假日」（前导空格 + 空年份）。加载中 / 没数据
-                    // 的时候直接退回不带年份的那句「法定节假日」，别把半个模板摆上屏。
-                    text = officialSectionLabel(data).text,
-                ),
-                SettingsGroup(
-                    id = "holiday.group.official",
-                    children = officialHolidayRows(data),
-                ),
-            ) + advancedEntryFallbackNodes(showAdvancedEntryFallback),
+                // ── 区块 3：法定节假日（:596-629；跨年预取多份年度数据时按年份拆成多张卡，
+                // 避免「2026 年法定节假日」标题下混入不带年份的 2027 元旦）
+            ) + officialSectionNodes(data) + advancedEntryFallbackNodes(showAdvancedEntryFallback),
             // 顶栏右上角齿轮（:466-478）：原版是 `suffixes: [FHeaderAction(...)]`，
             // 这里表达成渲染层的 action 槽（点击等价一次 NAVIGATE 到 ROUTE_ADVANCED）。
             topBarAction = SettingsTopAction(
@@ -252,50 +241,88 @@ object SettingsHolidayPage {
         }
     }
 
-    /** 法定节假日：加载态一行、空态一行，否则逐条（:603-627）。 */
-    private fun officialHolidayRows(data: HolidayPageData): List<SettingsNode> {
+    /**
+     * 法定节假日区块节点（标题 + 卡片）。
+     *
+     * - 加载中 / 空态：保持单个 `holiday.section.official` + `holiday.group.official`；
+     * - 有条目：按 `endDate` 所在年份分组（如 `2026-12-31～2027-01-02` 归到 2027 元旦），
+     *   每组各自用现成的 `holidayDataYearLabel` 模板与独立卡片；
+     * - 分组排序：仍有未过假期的年份排前（例如 12 月末 2026 全过完时，2027 排在最上面，
+     *   不必先划过一整屏灰掉的旧假期），同类按年份升序；组内保持原有顺序；
+     * - 节点 ID：第一组沿用 `holiday.section.official` / `holiday.group.official`（单年时与既往
+     *   结构完全一致），后续组附带 `.$year`；行 ID 用全局递增 `holiday.official.$index` 避免重 key。
+     */
+    private fun officialSectionNodes(data: HolidayPageData): List<SettingsNode> {
         val s = SettingsStringsExt3
-        // 加载中优先于空态：远端超时 8 秒（`HolidayService.TIMEOUT_MILLIS`），这段时间
-        // 显示「近期没有节假日」等于告诉用户一件假事（他确实可能在放假）。
-        // 只在**没有条目**时顶掉空态：真拿到了就先显示条目，不拿加载行盖住真数据。
-        if (data.isLoading && data.officialHolidays.isEmpty()) {
-            return listOf(
+        if (data.officialHolidays.isEmpty()) {
+            val label = officialSectionLabel(data)
+            val placeholder = if (data.isLoading) {
                 settingsRow(
                     id = "holiday.loading",
                     component = MiuixRowComponent.ARROW,
                     title = s.holidayDataLoading,
                     enabled = false,
-                ),
-            )
-        }
-        if (data.officialHolidays.isEmpty()) {
-            return listOf(
+                )
+            } else {
                 settingsRow(
                     id = "holiday.officialEmpty",
                     component = MiuixRowComponent.ARROW,
                     title = s.holidayNoUpcoming,
                     // :606 `HyperosNavTile(title: …, enabled: false)`
                     enabled = false,
-                ),
+                )
+            }
+            return listOf(
+                SettingsLabel(id = "holiday.section.official", textKey = label.key, text = label.text),
+                SettingsGroup(id = "holiday.group.official", children = listOf(placeholder)),
             )
         }
-        return data.officialHolidays.mapIndexed { index, item ->
-            val range = formatRange(item.startDate, item.endDate)
-            settingsRow(
-                id = "holiday.official.$index",
-                component = MiuixRowComponent.ARROW,
-                // 节日名走本地化表（`holiday_name_localizer.dart:3-18`）：已收录的
-                // 带自己的 ARB 键，未收录的原样显示（`NON_ARB_TEXT`，对拍时跳过）
-                title = ArbText(item.nameKey, item.name),
-                valueKey = range.key,
-                value = range.text,
-                // :615-624 `showChevron: false` 且没有 onTap —— 纯展示
-                action = null,
-                // :613-614 `Opacity(opacity: holiday.isPast ? 0.55 : 1)`：
-                // 已经过去的节假日变淡但仍显示（与 enabled 不同，不是禁用语义）
-                dimmed = item.isPast,
+
+        val byYear = LinkedHashMap<Int, MutableList<HolidayItem>>()
+        for (item in data.officialHolidays) {
+            val year = parseDate(item.endDate).year
+            byYear.getOrPut(year) { mutableListOf() }.add(item)
+        }
+        val orderedGroups = byYear.entries.sortedWith(
+            compareBy<Map.Entry<Int, MutableList<HolidayItem>>>(
+                { entry -> entry.value.all { it.isPast } },
+                { entry -> entry.key },
+            ),
+        )
+
+        val nodes = mutableListOf<SettingsNode>()
+        var rowIndex = 0
+        for ((groupIndex, entry) in orderedGroups.withIndex()) {
+            val year = entry.key
+            val label = s.holidayDataYearLabel.withArguments("year", year.toString())
+            val sectionId = if (groupIndex == 0) "holiday.section.official" else "holiday.section.official.$year"
+            val groupId = if (groupIndex == 0) "holiday.group.official" else "holiday.group.official.$year"
+            if (groupIndex > 0) {
+                nodes += SettingsGap("holiday.gap.official.$year")
+            }
+            nodes += SettingsLabel(id = sectionId, textKey = label.key, text = label.text)
+            nodes += SettingsGroup(
+                id = groupId,
+                children = entry.value.map { item ->
+                    val range = formatRange(item.startDate, item.endDate)
+                    settingsRow(
+                        id = "holiday.official.${rowIndex++}",
+                        component = MiuixRowComponent.ARROW,
+                        // 节日名走本地化表（`holiday_name_localizer.dart:3-18`）：已收录的
+                        // 带自己的 ARB 键，未收录的原样显示（`NON_ARB_TEXT`，对拍时跳过）
+                        title = ArbText(item.nameKey, item.name),
+                        valueKey = range.key,
+                        value = range.text,
+                        // :615-624 `showChevron: false` 且没有 onTap —— 纯展示
+                        action = null,
+                        // :613-614 `Opacity(opacity: holiday.isPast ? 0.55 : 1)`：
+                        // 已经过去的节假日变淡但仍显示（与 enabled 不同，不是禁用语义）
+                        dimmed = item.isPast,
+                    )
+                },
             )
         }
+        return nodes
     }
 
     /** 类型标签（:542-544）。 */

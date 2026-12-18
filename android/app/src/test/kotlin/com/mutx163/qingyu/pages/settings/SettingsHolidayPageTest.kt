@@ -384,6 +384,64 @@ class SettingsHolidayPageTest {
     }
 
     @Test
+    fun `当年全过完时跨年数据拆成独立卡片且次年排在前面`() {
+        val data = HolidayPageData(
+            year = "2026",
+            officialHolidays = listOf(
+                HolidayItem("元旦", "2026-01-01", "2026-01-03", HolidayKind.VACATION, isPast = true, nameKey = "holidayNameNewYear"),
+                HolidayItem("国庆节", "2026-10-01", "2026-10-07", HolidayKind.VACATION, isPast = true, nameKey = "holidayNameNationalDay"),
+                HolidayItem("元旦", "2027-01-01", "2027-01-03", HolidayKind.VACATION, isPast = false, nameKey = "holidayNameNewYear"),
+            ),
+        )
+        val spec = page(data)
+        val labels = spec.flatten().filterIsInstance<SettingsLabel>()
+            .filter { it.id.startsWith("holiday.section.official") }
+        assertEquals(listOf("2027 年法定节假日", "2026 年法定节假日"), labels.map { it.text })
+        assertEquals(listOf("holiday.section.official", "holiday.section.official.2026"), labels.map { it.id })
+
+        val firstRows = spec.group("holiday.group.official").children.filterIsInstance<SettingsRow>()
+        val secondRows = spec.group("holiday.group.official.2026").children.filterIsInstance<SettingsRow>()
+        assertEquals(listOf("元旦"), firstRows.map { it.title })
+        assertEquals(listOf(false), firstRows.map { it.dimmed })
+        assertEquals(listOf("元旦", "国庆节"), secondRows.map { it.title })
+        assertEquals(listOf(true, true), secondRows.map { it.dimmed })
+
+        val allIds = (firstRows + secondRows).map { it.id }
+        assertEquals("跨组行 id 必须全局唯一，避免 LazyColumn 重 key", allIds.toSet().size, allIds.size)
+    }
+
+    @Test
+    fun `当年仍有未过假期时按年份升序先当年后次年`() {
+        val data = HolidayPageData(
+            year = "2026",
+            officialHolidays = listOf(
+                HolidayItem("国庆节", "2026-10-01", "2026-10-07", HolidayKind.VACATION, isPast = false, nameKey = "holidayNameNationalDay"),
+                HolidayItem("元旦", "2027-01-01", "2027-01-03", HolidayKind.VACATION, isPast = false, nameKey = "holidayNameNewYear"),
+            ),
+        )
+        val labels = page(data).flatten().filterIsInstance<SettingsLabel>()
+            .filter { it.id.startsWith("holiday.section.official") }
+        assertEquals(listOf("2026 年法定节假日", "2027 年法定节假日"), labels.map { it.text })
+    }
+
+    @Test
+    fun `跨年元旦归到结束日期所在年份`() {
+        val data = HolidayPageData(
+            year = "2026",
+            officialHolidays = listOf(
+                HolidayItem("国庆节", "2026-10-01", "2026-10-07", HolidayKind.VACATION, isPast = true, nameKey = "holidayNameNationalDay"),
+                HolidayItem("元旦", "2026-12-31", "2027-01-02", HolidayKind.VACATION, isPast = false, nameKey = "holidayNameNewYear"),
+            ),
+        )
+        val spec = page(data)
+        val labels = spec.flatten().filterIsInstance<SettingsLabel>()
+            .filter { it.id.startsWith("holiday.section.official") }
+        assertEquals(listOf("2027 年法定节假日", "2026 年法定节假日"), labels.map { it.text })
+        val row2027 = spec.group("holiday.group.official").children.filterIsInstance<SettingsRow>().single()
+        assertEquals("12 月 31 日～1 月 2 日", row2027.value)
+    }
+
+    @Test
     fun `自定义假期行点按编辑 长按删除 两种意图可区分`() {
         // settings_holiday.dart:556-570：`onTap` 打开编辑弹层、`onLongPress` 走删除确认。
         // 宿主靠 (action, rowId) 分辨：SHEET + holiday.custom.* = 编辑，DIALOG + 同一个 id = 删除确认。
