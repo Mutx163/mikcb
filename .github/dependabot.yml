@@ -10,9 +10,50 @@ updates:
         patterns:
           - '*'
 
-  - package-ecosystem: pub
-    directory: /
+  - package-ecosystem: gradle
+    directory: /android
     schedule:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    groups:
+      gradle-minor-patch:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-patch:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # 跨大版本需人工评估，先不自动提 PR
+      - dependency-name: fumadocs-core
+        update-types:
+          - version-update:semver-major
+      - dependency-name: fumadocs-mdx
+        update-types:
+          - version-update:semver-major
+      - dependency-name: fumadocs-ui
+        update-types:
+          - version-update:semver-major
+      - dependency-name: eslint
+        update-types:
+          - version-update:semver-major
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+      - dependency-name: '@types/node'
+        update-types:
+          - version-update:semver-major
