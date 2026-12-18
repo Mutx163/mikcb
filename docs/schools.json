@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-12-02T23:14:43+00:00",
+  "updatedAt": "2026-12-18T07:01:36+00:00",
   "source": "https://github.com/Mutx163/qingyu_warehouse",
   "sourceRef": "main",
   "counts": {
-    "total": 292,
-    "schools": 287,
+    "total": 296,
+    "schools": 291,
     "generic": 5
   },
   "schools": [
@@ -219,6 +219,13 @@
       "category": "school"
     },
     {
+      "id": "CQEPC",
+      "name": "重庆电力高等专科学校",
+      "initial": "C",
+      "resourceFolder": "CQEPC",
+      "category": "school"
+    },
+    {
       "id": "CQUET",
       "name": "重庆电子科技职业大学",
       "initial": "C",
@@ -233,10 +240,10 @@
       "category": "school"
     },
     {
-      "id": "CQEPC",
+      "id": "CQHT",
       "name": "重庆航天职业技术学院",
       "initial": "C",
-      "resourceFolder": "CQEPC",
+      "resourceFolder": "CQHT",
       "category": "school"
     },
     {
@@ -531,6 +538,13 @@
       "name": "广州理工学院",
       "initial": "G",
       "resourceFolder": "GZIST",
+      "category": "school"
+    },
+    {
+      "id": "GZPYP",
+      "name": "广州职业技术大学",
+      "initial": "G",
+      "resourceFolder": "GZPYP",
       "category": "school"
     },
     {
@@ -1028,6 +1042,13 @@
       "name": "江西师范大学",
       "initial": "J",
       "resourceFolder": "JXNU",
+      "category": "school"
+    },
+    {
+      "id": "JUWP",
+      "name": "江西水利电力大学",
+      "initial": "J",
+      "resourceFolder": "JUWP",
       "category": "school"
     },
     {
@@ -1868,6 +1889,13 @@
       "name": "扬州大学",
       "initial": "Y",
       "resourceFolder": "YZU",
+      "category": "school"
+    },
+    {
+      "id": "YZPC",
+      "name": "扬州职业技术大学",
+      "initial": "Y",
+      "resourceFolder": "YZPC",
       "category": "school"
     },
     {
