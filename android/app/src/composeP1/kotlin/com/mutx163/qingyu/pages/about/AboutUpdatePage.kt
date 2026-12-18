@@ -680,21 +680,6 @@ private fun ExpandedDigest(digest: ReleaseNotesDigest) {
     }
 }
 
-/**
- * 给重点行补上分类标签：同分类的第一条带 label、其余为空串，直接渲染就变成
- * 「胶囊 / 圆点 / 胶囊」的错位。这里按 kind 把同组的标签借过来——标签本来就取自正文
- * 的分组标题（见 `ReleaseChangeEntry.label` 的注释），同一组共用同一个词是准确的，
- * 不是另造文案。找不到标签的 kind（老版本无分组标题）继续走圆点回退。
- */
-private fun highlightsWithLabels(digest: ReleaseNotesDigest): List<ReleaseChangeEntry> {
-    val labelByKind = digest.entries
-        .filter { it.label.isNotEmpty() }
-        .associate { it.kind to it.label }
-    return digest.highlights.map { entry ->
-        if (entry.label.isNotEmpty()) entry else entry.copy(label = labelByKind[entry.kind].orEmpty())
-    }
-}
-
 /** 下载进度弹窗：官方 `OverlayDialog` + D1 档 D 进度条（`QingyuLoadingProgressBar`）。
  *
  * 2026-11-08：原先是一条钉在页底的进度条，切页/滑一半都还挂在那里，不像系统行为；

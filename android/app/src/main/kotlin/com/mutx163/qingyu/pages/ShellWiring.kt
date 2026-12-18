@@ -387,6 +387,14 @@ class ShellWiring(context: Context) {
      */
     var homePagerScrolling by mutableStateOf(false)
 
+    /**
+     * 主屏 Pager 当前是否停在课表首页（`c1.week`）。
+     *
+     * 首页更新弹窗只在这个值为 true 时出现：用户在其它底栏页时检查完成，不该被弹窗打断
+     *（旧 Flutter 版用 `ModalRoute.of(context)?.isCurrent` 表达同一件事）。
+     */
+    var homeDockActive by mutableStateOf(true)
+
     /** 日视图「正看着」的那一周（底栏「日」进入时取当前浏览周）。 */
     var homeSelectedWeek: Int by mutableIntStateOf(
         timetable.snapshot.currentWeek.coerceAtLeast(1),
@@ -1198,6 +1206,8 @@ fun TimetableWithCourseActions(
         daySwitchHorizontal = wiring.homeViewSwitchHorizontal,
         // 接线 E（2026-11-12）：外层 Pager 滑行中 ⇒ 页内当帧落定，避免叠动画。
         homePagerScrolling = wiring.homePagerScrolling,
+        // 首页更新弹窗只在主屏停在课表页时出现（其它底栏页不打扰）。
+        homeActive = wiring.homeDockActive,
         onSelectDay = { selectedWeek, selectedDayOfWeek ->
             wiring.setHomeSelection(selectedWeek, selectedDayOfWeek)
             wiring.switchHomeViewMode(TimetableHomeViewMode.DAY)

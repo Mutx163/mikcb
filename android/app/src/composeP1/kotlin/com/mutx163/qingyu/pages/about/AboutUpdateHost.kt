@@ -1,13 +1,10 @@
 package com.mutx163.qingyu.pages.about
 
-import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.Uri
-import android.os.Environment
 import androidx.activity.compose.BackHandler
-import androidx.core.content.FileProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,17 +26,13 @@ import com.mutx163.qingyu.infra.AppUpdateManifestSource
 import com.mutx163.qingyu.infra.appUpdateManifestCandidates
 import com.mutx163.qingyu.infra.buildCheckResult
 import com.mutx163.qingyu.infra.buildDownloadUrl
-import com.mutx163.qingyu.infra.isTrustedApkDownloadUrl
 import com.mutx163.qingyu.infra.isTrustedManifestUrl
 import com.mutx163.qingyu.infra.recordingEnabledFromPrefs
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt2
-import com.mutx163.qingyu.platform.AndroidApkDownloader
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.platform.QingyuHttp
-import com.mutx163.qingyu.isTrustedSystemDownloadUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -54,13 +47,15 @@ import kotlinx.coroutines.withContext
  *
  * ## 两条下载路径（由高级选项「下载安装包方式」决定）
  *
- * - **应用内下载**（[startInAppDownload]）：App 自己走 [QingyuHttp.stream] 流式下载到
- *   `cacheDir/update-apk/`，边写边算 SHA-256，过摘要闸门后用 FileProvider 换 content Uri
- *   拉起系统安装器。进度只在页面弹窗，不发系统通知。
- * - **系统下载管理器**（[startSystemDownload]）：官方直连地址交给 `DownloadManager`，
- *   落公共 Downloads、走系统通知，完成后同样校验摘要再装包。
+ * 下载执行本身已抽到 [UpdateDownloadHandle]（首页更新弹窗共用同一份实现）：
  *
- * 两者共用摘要闸门（[acceptDigest]）与装包段（[launchInstaller]）。
+ * - **应用内下载**：App 自己走 [QingyuHttp.stream] 流式下载到 `cacheDir/update-apk/`，
+ *   边写边算 SHA-256，过摘要闸门后用 FileProvider 换 content Uri 拉起系统安装器。
+ *   进度只在页面弹窗，不发系统通知。
+ * - **系统下载管理器**：官方直连地址交给 `DownloadManager`，落公共 Downloads、走系统通知，
+ *   完成后同样校验摘要再装包。
+ *
+ * 本文件只把页面设置、Snackbar 与日志开关接给 [UpdateDownloadHandle]。
  *
  * ## 诚实边界（真机验收前别当成全链路）
  *
@@ -91,15 +86,9 @@ fun AboutUpdateHostPage(
     var settings by remember { mutableStateOf(AppUpdateSettings.fromJson(store.loadSettingsJson())) }
     var result by remember { mutableStateOf<AppUpdateCheckResult?>(null) }
     var checking by remember { mutableStateOf(packageInfo != null) }
-    var download by remember { mutableStateOf<AboutUpdateDownloadUi?>(null) }
     var showAdvanced by remember { mutableStateOf(false) }
     var probing by remember { mutableStateOf(false) }
     var probeStates by remember { mutableStateOf<Map<MirrorPreset, DownloadProbeResult>>(emptyMap()) }
-    var cancelPolling by remember { mutableStateOf(false) }
-    // 正在轮询的系统下载任务（取消时要 remove 它，不然「取消」只停了 UI、APK 继续下）。
-    var activeDownload by remember { mutableStateOf<Pair<DownloadManager, Long>?>(null) }
-    // 正在跑的应用内下载器（取消时让它下一块就停）。
-    var inAppDownloader by remember { mutableStateOf<AndroidApkDownloader?>(null) }
     // 没有壳出口时的页内日志查看器（真实 DiagnosticsLogHost，MERGED 源）。
     var showLogs by remember { mutableStateOf(false) }
     // 「记录应用日志」开关的真值（IO 线程读一次；见 [appendLog]）。
@@ -174,6 +163,19 @@ fun AboutUpdateHostPage(
 
     fun toast(msg: String) = appSnackbar.show(msg)
 
+    // 下载执行与首页更新弹窗共用同一份（见 [UpdateDownloadHandle] KDoc）：
+    // 这里只负责把页面级设置与提示出口接进去。
+    val downloadHandle = remember(context, scope) {
+        UpdateDownloadHandle(
+            context = context,
+            scope = scope,
+            settingsProvider = { settings },
+            appendLog = { level, category, message -> appendLog(level, category, message) },
+            toast = { msg -> toast(msg) },
+        )
+    }
+    val download = downloadHandle.ui
+
     fun openUrl(url: String?) {
         val trimmed = url?.trim().orEmpty()
         if (trimmed.isEmpty()) return
@@ -182,242 +184,6 @@ fun AboutUpdateHostPage(
                 Intent(Intent.ACTION_VIEW, Uri.parse(trimmed))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
-        }
-    }
-
-    /**
-     * 摘要判定（两条下载路径共用）：不符 / 算不出来都拒绝安装，提示区分开。
-     *
-     * @return true = 可以继续装包
-     */
-    fun acceptDigest(expectedApkSha256: String?, actualSha256: String?): Boolean =
-        when (apkDigestVerdict(expectedApkSha256, actualSha256)) {
-            ApkDigestVerdict.MATCH, ApkDigestVerdict.NOT_DECLARED -> true
-            ApkDigestVerdict.MISMATCH -> {
-                toast(AboutUpdatePageStrings.hashMismatch)
-                appendLog("error", UPDATE_LOG_CATEGORY_DOWNLOAD, UPDATE_LOG_HASH_MISMATCH)
-                false
-            }
-            ApkDigestVerdict.UNVERIFIABLE -> {
-                toast(AboutUpdatePageStrings.sha256Unverified)
-                appendLog("error", UPDATE_LOG_CATEGORY_DOWNLOAD, UPDATE_LOG_SHA_UNVERIFIED)
-                false
-            }
-        }
-
-    /** 拉起系统安装器；打不开时提示并落日志。 */
-    fun launchInstaller(uri: Uri) {
-        val install = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, AppUpdateDownloadContract.MIME_APK)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        if (runCatching { context.startActivity(install) }.isSuccess) {
-            toast(AboutUpdatePageStrings.installReady)
-        } else {
-            toast(AboutUpdatePageStrings.openInstallerFailed("no-activity"))
-            appendLog("warn", UPDATE_LOG_CATEGORY_DOWNLOAD, UPDATE_LOG_INSTALLER_FAILED)
-        }
-    }
-
-    /** 系统下载完成后的**校验 + 装包**（Dart `app_update_service.downloadAndInstallUpdate` 的等价段）。 */
-    suspend fun finishSystemDownload(manager: DownloadManager, id: Long, expectedApkSha256: String?) {
-        val uri = runCatching { manager.getUriForDownloadedFile(id) }.getOrNull()
-        val actual = uri?.let { downloadUri ->
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(downloadUri)?.use { sha256Hex(it) }
-                }.getOrNull()
-            }
-        }
-        if (!acceptDigest(expectedApkSha256, actual)) {
-            runCatching { manager.remove(id) }
-            return
-        }
-        if (uri == null) {
-            toast(AboutUpdatePageStrings.openInstallerFailed("no-uri"))
-            return
-        }
-        launchInstaller(uri)
-    }
-
-    /**
-     * 真取消：系统下载器 `remove` 任务、应用内下载让下一块就停，两条路径都真停传输
-     *（Dart `_cancelDownload` 等价物）。取消要等下载器确认，所以先把弹窗切成「正在取消」。
-     */
-    fun cancelDownload() {
-        cancelPolling = true
-        val active = activeDownload
-        if (active != null) {
-            runCatching { active.first.remove(active.second) }
-        }
-        activeDownload = null
-        val downloader = inAppDownloader
-        if (downloader == null) {
-            download = null
-        } else {
-            download = download?.copy(cancelling = true)
-            downloader.cancel()
-        }
-    }
-
-    /**
-     * **应用内下载**：App 自己走 [QingyuHttp.stream] 把 APK 流式写进
-     * `cacheDir/update-apk/`，边写边算 SHA-256，完成后过摘要闸门、用 FileProvider
-     * 换成 content Uri 拉起安装器。
-     *
-     * 与 Dart `AppUpdateDownloadController` 行为对齐的部分：进度条在页面里、可取消、
-     * 下载完自动拉起安装、摘要不符拒绝安装；主地址**下载失败**（非取消、非摘要不符）时
-     * 自动换 [fallbackUrl] 重试一次（Dart 的 `fallbackUrl` 换源，目前只有 GitCode 渠道给
-     * GitHub 直连作备用），备用地址同样要过信任根与摘要闸门。
-     *
-     * 与「系统下载管理器」选项的区别：不落公共 Downloads、不发系统通知、不走系统断点续传，
-     * 一条 `useSystemDownloader` 设置决定走本函数还是 [startSystemDownload]。
-     *
-     * @param url 应用内下载地址（可带镜像外壳）
-     * @param expectedApkSha256 发布元数据里的 sha256；null = 没声明（放行，Dart 同口径）
-     * @param fallbackUrl 主地址失败后换用的备用地址；null / 与主地址相同 = 不重试
-     */
-    fun startInAppDownload(url: String?, expectedApkSha256: String?, fallbackUrl: String? = null) {
-        val trimmed = url?.trim().orEmpty()
-        if (trimmed.isEmpty()) return
-        if (!isTrustedApkDownloadUrl(trimmed, mirrorUrlPrefix = resolveMirrorUrlPrefix(settings.mirrorPreset, settings.mirrorUrlPrefix))) {
-            // 不在信任根里的地址绝不下：与系统下载器通道的「不信任就不下」同义。
-            toast(AboutUpdatePageStrings.downloadUrlUntrusted)
-            appendLog("warn", UPDATE_LOG_CATEGORY_DOWNLOAD, UPDATE_LOG_URL_UNTRUSTED)
-            return
-        }
-        val downloader = AndroidApkDownloader(context)
-        inAppDownloader = downloader
-        download = AboutUpdateDownloadUi(downloadedBytes = 0, totalBytes = null)
-        scope.launch {
-            // 进度由主线程按帧读下载器的 volatile 快照：IO 线程只写原子字段，
-            // 不直接写 Compose 状态（跨线程写快照会丢更新，且状态写入本就该在主线程）。
-            val poller = launch {
-                while (true) {
-                    // `cancelling` 由 [cancelDownload] 置位，轮询只保留它、不覆盖回 false。
-                    download = AboutUpdateDownloadUi(
-                        downloadedBytes = downloader.receivedBytes,
-                        totalBytes = downloader.totalBytes,
-                        cancelling = download?.cancelling == true,
-                    )
-                    delay(PROGRESS_POLL_MS)
-                }
-            }
-            val outcome = withContext(Dispatchers.IO) { downloader.download(trimmed) }
-            poller.cancel()
-            inAppDownloader = null
-            download = null
-            when (outcome) {
-                is AndroidApkDownloader.Outcome.Cancelled -> {
-                    toast(AboutUpdatePageStrings.downloadCancelled)
-                }
-
-                is AndroidApkDownloader.Outcome.Failed -> {
-                    appendLog("warn", UPDATE_LOG_CATEGORY_DOWNLOAD, UPDATE_LOG_DOWNLOAD_FAILED)
-                    val retryUrl = fallbackUrl?.trim()?.takeIf { it.isNotEmpty() && it != trimmed }
-                    if (retryUrl != null) {
-                        // 换源只试一次：备用地址再失败就按失败提示，不再递归。
-                        startInAppDownload(retryUrl, expectedApkSha256, fallbackUrl = null)
-                        return@launch
-                    }
-                    if (outcome.status != null) {
-                        toast(AboutUpdatePageStrings.downloadHttpFailed(outcome.status))
-                    } else {
-                        toast(AboutUpdatePageStrings.downloadInstallError(outcome.detail.orEmpty()))
-                    }
-                }
-
-                is AndroidApkDownloader.Outcome.Success -> {
-                    if (!acceptDigest(expectedApkSha256, outcome.sha256)) {
-                        outcome.file.delete()
-                        return@launch
-                    }
-                    val uri = runCatching {
-                        FileProvider.getUriForFile(
-                            context,
-                            AppUpdateDownloadContract.providerAuthority(context.packageName),
-                            outcome.file,
-                        )
-                    }.getOrNull()
-                    if (uri == null) {
-                        outcome.file.delete()
-                        toast(AboutUpdatePageStrings.openInstallerFailed("provider"))
-                        appendLog("warn", UPDATE_LOG_CATEGORY_DOWNLOAD, UPDATE_LOG_INSTALLER_FAILED)
-                        return@launch
-                    }
-                    launchInstaller(uri)
-                }
-            }
-        }
-    }
-
-    /**
-     * **系统下载器**：把官方直连地址交给 `DownloadManager`，下完同样过摘要闸门再装包。
-     *
-     * 摘要来自发布元数据（镜像渠道拿到的清单已被 `withDigestTrustMark` 剥掉摘要，
-     * 那时为 null ⇒ `NOT_DECLARED` 放行，与应用内下载同口径）。早先这里恒传 null，
-     * 系统下载的包从不校验（审计 P1-7 的诚实登记，2026-12-02 补上）。
-     *
-     * @param url 官方直连地址（镜像外壳会被 `isTrustedSystemDownloadUrl` 拒绝）
-     * @param expectedApkSha256 发布元数据里的 sha256；null = 没声明（放行）
-     */
-    fun startSystemDownload(url: String?, expectedApkSha256: String?) {
-        val trimmed = url?.trim().orEmpty()
-        if (trimmed.isEmpty()) return
-        if (!isTrustedSystemDownloadUrl(trimmed)) {
-            openUrl(trimmed)
-            return
-        }
-        val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager
-        if (manager == null) {
-            toast(AboutUpdatePageStrings.systemDownloaderFailed)
-            return
-        }
-        val fileName = AppUpdateDownloadContract.fileName(System.currentTimeMillis())
-        val request = DownloadManager.Request(Uri.parse(trimmed)).apply {
-            setMimeType(AppUpdateDownloadContract.MIME_APK)
-            setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
-        }
-        val id = runCatching { manager.enqueue(request) }.getOrNull()
-        if (id == null) {
-            toast(AboutUpdatePageStrings.systemDownloaderFailed)
-            appendLog("warn", UPDATE_LOG_CATEGORY_DOWNLOAD, UPDATE_LOG_DOWNLOAD_ENQUEUE_FAILED)
-            return
-        }
-        toast(AboutUpdatePageStrings.systemDownloaderQueued)
-        cancelPolling = false
-        activeDownload = manager to id
-        scope.launch {
-            while (true) {
-                if (cancelPolling) {
-                    download = null
-                    return@launch
-                }
-                val progress = withContext(Dispatchers.IO) { queryDownload(manager, id) }
-                if (progress == null) {
-                    download = null
-                    break
-                }
-                download = AboutUpdateDownloadUi(
-                    downloadedBytes = progress.downloadedBytes,
-                    totalBytes = progress.totalBytes.takeIf { it > 0 },
-                )
-                if (progress.status == DownloadManager.STATUS_SUCCESSFUL) {
-                    download = null
-                    finishSystemDownload(manager, id, expectedApkSha256)
-                    break
-                }
-                if (progress.status == DownloadManager.STATUS_FAILED) {
-                    download = null
-                    toast(AboutUpdatePageStrings.systemDownloaderFailed)
-                    appendLog("warn", UPDATE_LOG_CATEGORY_DOWNLOAD, UPDATE_LOG_DOWNLOAD_FAILED)
-                    break
-                }
-                delay(500)
-            }
-            activeDownload = null
         }
     }
 
@@ -497,11 +263,13 @@ fun AboutUpdateHostPage(
             // 系统下载管理器（DownloadManager）。见两个 start* 的 KDoc。
             // 绝不丢弃 expectedApkSha256：Dart 那条「摘要不符就拒绝安装」的判据必须跟着搬过来。
             onInAppDownload = { url, expectedApkSha256, fallbackUrl ->
-                startInAppDownload(url, expectedApkSha256, fallbackUrl)
+                downloadHandle.startInAppDownload(url, expectedApkSha256, fallbackUrl)
             },
-            onSystemDownload = { url, expectedApkSha256 -> startSystemDownload(url, expectedApkSha256) },
+            onSystemDownload = { url, expectedApkSha256 ->
+                downloadHandle.startSystemDownload(url, expectedApkSha256)
+            },
             onSystemDownloadUnavailable = { toast(AboutUpdatePageStrings.systemDownloaderFailed) },
-            onCancelDownload = { cancelDownload() },
+            onCancelDownload = { downloadHandle.cancel() },
         )
     }
 }
@@ -521,49 +289,61 @@ fun AboutUpdateHostPage(
  *    列表档「更新」行提示；
  * 3. **调试构建**：与发布版一致——`!kReleaseMode` 直接把「有更新」置真
  *    （`timetable_screen.dart:7467-7475`），开发包不必真发一版就能验红点/角标；
- *    正式包走真检查，检查失败静默（不打扰用户，版本页自己有失败态）。
+ *    正式包走真检查，检查失败静默（不打扰用户，版本页自己有失败态）；
+ * 4. **交给弹窗**：同一份 [AppUpdateCheckResult] 通过 [HomeUpdateState] 返回给
+ *    [HomeUpdatePromptHost]，不重复发网络请求。
  *
  * @param enabled `false` = 完全不查（外观编辑页的缩尺预览：[TimetableHost] 传
  *   `!previewMode`）。
  */
 @Composable
-fun rememberHomeUpdateAvailability(enabled: Boolean = true): Boolean {
+fun rememberHomeUpdateAvailability(enabled: Boolean = true): HomeUpdateState {
     val context = LocalContext.current
     val store = remember(context) { TimetableStore(PrefsKeyValueStore(context)) }
     // 与版本更新页同一份读侧口径（`appUpdateIncludePrerelease` 等 7 键）；首页只读一次。
     val updateSettings = remember { AppUpdateSettings.fromJson(store.loadSettingsJson()) }
     val packageInfo = remember(context) { readHostPackageInfo(context) }
     var hasUpdate by remember { mutableStateOf(AppUpdateDotShare.hasUpdate) }
+    var latestResult by remember { mutableStateOf<AppUpdateCheckResult?>(null) }
 
     LaunchedEffect(enabled, updateSettings.includePrerelease, packageInfo?.version) {
         if (!enabled) return@LaunchedEffect
         if (!isDebuggableBuild(context)) {
             val info = packageInfo
-            val latest = if (info == null) {
-                false
+            val check = if (info == null) {
+                null
             } else {
                 // 与版本更新页同一条竞速链路（渠道取同一份设置），首页红点不再单独写一套。
                 // R-3 同口径：任何异常都只当「这次没查到」，不许把 LaunchedEffect 炸掉
                 //（首页红点是旁路功能，失败静默，不打扰用户）。
-                val check = runCatching {
+                runCatching {
                     checkForUpdatesAcrossManifestSources(
                         currentVersion = info.version,
                         channel = updateSettings.downloadChannel,
                         includePrerelease = updateSettings.includePrerelease,
                     )
                 }.getOrNull()
-                check?.hasUpdate == true
             }
+            latestResult = check
+            val latest = check?.hasUpdate == true
             AppUpdateDotShare.publish(latest)
             hasUpdate = latest
         } else {
             // 发布版同口径：非 release 构建把「有更新」当作真，供人工验红点/角标。
+            // 调试包没有真实 release 信息，所以不弹首页更新弹窗。
+            latestResult = null
             AppUpdateDotShare.publish(true)
             hasUpdate = true
         }
     }
-    return hasUpdate
+    return HomeUpdateState(hasUpdate = hasUpdate, result = latestResult)
 }
+
+/** 首页更新检查结果：红点只读 [hasUpdate]，弹窗还需要 [result] 里的 release。 */
+data class HomeUpdateState(
+    val hasUpdate: Boolean,
+    val result: AppUpdateCheckResult?,
+)
 
 /**
  * 调试/性能包判据（发布版 `!kReleaseMode` 的等价物）：debuggable 包 = 调试/性能包。
@@ -583,14 +363,7 @@ private fun isDebuggableBuild(context: Context): Boolean =
  * 会被 i18n 棘轮当作待翻译的中文字面量计入（2026-10-29 质量审核发现并搬走）。
  */
 private const val UPDATE_LOG_CATEGORY_CHECK = "update_check"
-private const val UPDATE_LOG_CATEGORY_DOWNLOAD = "update_download"
 private const val UPDATE_LOG_CHECK_FAILED = DiagnosticLogMessages.LOG_UPDATE_CHECK_FAILED
-private const val UPDATE_LOG_DOWNLOAD_ENQUEUE_FAILED = DiagnosticLogMessages.LOG_UPDATE_DOWNLOAD_ENQUEUE_FAILED
-private const val UPDATE_LOG_DOWNLOAD_FAILED = DiagnosticLogMessages.LOG_UPDATE_DOWNLOAD_FAILED
-private const val UPDATE_LOG_HASH_MISMATCH = DiagnosticLogMessages.LOG_UPDATE_HASH_MISMATCH
-private const val UPDATE_LOG_SHA_UNVERIFIED = DiagnosticLogMessages.LOG_UPDATE_SHA_UNVERIFIED
-private const val UPDATE_LOG_INSTALLER_FAILED = DiagnosticLogMessages.LOG_UPDATE_INSTALLER_FAILED
-private const val UPDATE_LOG_URL_UNTRUSTED = DiagnosticLogMessages.LOG_UPDATE_URL_UNTRUSTED
 
 private data class HostPackageInfo(val appName: String, val version: String)
 
@@ -739,9 +512,6 @@ private const val MANIFEST_READ_TIMEOUT_MS: Long = 6_000L
  */
 private const val DIGEST_BACKFILL_WINDOW_MS: Long = 1600L
 
-/** 应用内下载的进度读数间隔（弹窗里的小数百分比不需要更密）。 */
-private const val PROGRESS_POLL_MS: Long = 200L
-
 /** 按来源分派到对应的纯解析核；解析不出来返回 null（该路让位给兄弟策略）。 */
 private fun parseManifestBody(
     candidate: AppUpdateManifestCandidate,
@@ -781,23 +551,6 @@ private fun parseGithubResponses(
 ) {
     is AppUpdateCheckOutcome.Success -> outcome.result
     AppUpdateCheckOutcome.Malformed -> null
-}
-
-private data class DownloadProgressSnapshot(
-    val status: Int,
-    val downloadedBytes: Long,
-    val totalBytes: Long,
-)
-
-private fun queryDownload(manager: DownloadManager, id: Long): DownloadProgressSnapshot? {
-    val cursor = runCatching { manager.query(DownloadManager.Query().setFilterById(id)) }.getOrNull() ?: return null
-    cursor.use {
-        if (!it.moveToFirst()) return null
-        val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-        val downloaded = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
-        val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
-        return DownloadProgressSnapshot(status, downloaded, total)
-    }
 }
 
 /**

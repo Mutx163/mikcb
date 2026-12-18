@@ -1006,6 +1006,8 @@ private fun TimetablePreviewPage(
                     screenshotSharePromptEnabled = false,
                     // 玻璃开关（方案②恒开，由调用方传 true）。
                     glassSurfacesEnabled = glassSurfacesEnabled,
+                    // 外观编辑的缩尺预览不弹首页更新窗（真首页那一份已经接了）。
+                    homeUpdatePromptEnabled = false,
                 )
             }
         }

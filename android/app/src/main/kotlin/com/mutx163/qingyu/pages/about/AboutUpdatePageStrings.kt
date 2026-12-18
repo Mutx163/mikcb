@@ -33,6 +33,35 @@ object AboutUpdatePageStrings {
     /** aboutUpdateNoUpdateHint */
     val noUpdateHint: String get() = AppLocaleRuntime.text("aboutUpdateNoUpdateHint", "当前版本已经可正常使用；如果你要体验测试版，可以在后面的高级选项里打开测试版检测")
 
+    // ---------- 首页更新弹窗 ----------
+
+    /** aboutUpdateAvailableHeadline */
+    val updateAvailableHeadline: String get() = AppLocaleRuntime.text("aboutUpdateAvailableHeadline", "发现新版本")
+
+    /** aboutUpdateAvailableHint */
+    val updateAvailableHint: String get() = AppLocaleRuntime.text("aboutUpdateAvailableHint", "可直接点击立即下载。线路切换与高级选项已整合至下方。")
+
+    /** aboutViewReleaseAction */
+    val viewReleaseAction: String get() = AppLocaleRuntime.text("aboutViewReleaseAction", "查看 Release")
+
+    /** aboutDownloadNowAction */
+    val downloadNowAction: String get() = AppLocaleRuntime.text("aboutDownloadNowAction", "立即下载")
+
+    /** aboutOpenDownloadPageAction */
+    val openDownloadPageAction: String get() = AppLocaleRuntime.text("aboutOpenDownloadPageAction", "打开下载页")
+
+    /** aboutOpenReleasePageAction */
+    val openReleasePageAction: String get() = AppLocaleRuntime.text("aboutOpenReleasePageAction", "打开 Release 页面")
+
+    /** aboutContinueDownloadAction */
+    val continueDownloadAction: String get() = AppLocaleRuntime.text("aboutContinueDownloadAction", "继续下载")
+
+    /** aboutDismissDialogAction */
+    val dismissDialogAction: String get() = AppLocaleRuntime.text("aboutDismissDialogAction", "关闭弹窗")
+
+    /** laterAction */
+    val laterAction: String get() = AppLocaleRuntime.text("laterAction", "稍后再说")
+
     /** aboutUpdatedAt = `更新于 {time}` */
     val updatedAtTemplate: String get() = AppLocaleRuntime.text("aboutUpdatedAt", "更新于 {time}")
     fun updatedAt(time: String): String = updatedAtTemplate.replace("{time}", time)

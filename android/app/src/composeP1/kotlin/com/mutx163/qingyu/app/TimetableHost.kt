@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.Dp
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.pages.shell.HomeNavIcons
 import com.mutx163.qingyu.pages.shell.rememberHomeFloatingInsets
+import com.mutx163.qingyu.pages.about.HomeUpdatePromptHost
 import com.mutx163.qingyu.pages.about.rememberHomeUpdateAvailability
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt2
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
@@ -178,6 +179,18 @@ fun TimetableHost(
      */
     previewMode: Boolean = false,
     /**
+     * 首页是否**当前停在底栏主屏**（更新弹窗只在用户真的看着首页时出现）。
+     *
+     * 由壳按外层 Pager 当前页写入；默认 true 只对没接壳的调用方（预览 / 单测）生效。
+     */
+    homeActive: Boolean = true,
+    /**
+     * 首页更新弹窗总开关（外观编辑页缩尺预览传 false）。
+     *
+     * 与 [previewMode] 分开：外观编辑预览为了版式没有开 previewMode，但仍然不该弹更新窗。
+     */
+    homeUpdatePromptEnabled: Boolean = true,
+    /**
      * 预览里单独放开「点星期栏 → 日视图」（2026-11-10 用户指令，课程卡片设置页预览）。
      *
      * 只透传给 [TimetableWeekPage] 的 `previewAllowsDaySwitch`：预览里除这一条外的交互
@@ -319,7 +332,8 @@ fun TimetableHost(
     // ── 首页「待更新」检查（发布版 `_scheduleUpdateCheckIfNeeded`/`_runUpdateCheck`）──
     // 结果驱动三处提示：顶栏「更多」红点、八宫格「更新」瓷贴角标、列表档「更新」行提示。
     // 预览（外观编辑页缩尺预览）不跑网络检查。
-    val hasAvailableUpdate = rememberHomeUpdateAvailability(enabled = !previewMode)
+    val homeUpdate = rememberHomeUpdateAvailability(enabled = !previewMode)
+    val hasAvailableUpdate = homeUpdate.hasUpdate
     val holidayPrefs = remember(appContext) { HolidayPreferences(PrefsKeyValueStore(appContext)) }
 
     // ⚠️ 假期这块必须**跟着变**（2026-11-05 修）：节假日两个设置页是**另一个宿主**
@@ -606,4 +620,12 @@ fun TimetableHost(
         previewSectionBasisDp = previewSectionBasisDp,
     )
     }
+
+    // 首页更新弹窗：与顶栏红点 / 八宫格角标共用同一次检查结果（[homeUpdate]），
+    // 不再单独发网络请求。开关与「弹窗提醒」设置都在宿主里判。
+    HomeUpdatePromptHost(
+        state = homeUpdate,
+        enabled = !previewMode && homeUpdatePromptEnabled,
+        homeActive = homeActive,
+    )
 }

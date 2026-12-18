@@ -737,6 +737,10 @@ private fun PagesShell(
     // 不再叠加一段页内动画（否则「滑行中又抖一下」）。惰性默认 false：不接也不改变现有行为，
     // 详见 `ShellWiring.homePagerScrolling` 的注释。
     SideEffect { wiring.homePagerScrolling = pagerState.isScrollInProgress }
+    SideEffect {
+        wiring.homeDockActive =
+            dockPageIds.getOrNull(pagerState.currentPage) == ROOT_WEEK_PAGE_ID
+    }
     val backStack = remember { navBackStackOf(ShellRoute.Dock) }
 
     // 底栏切换动画的启动器（官方 demo `MainPagerState.animateToPage` 的壳侧等价）：
