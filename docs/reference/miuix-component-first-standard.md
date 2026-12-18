@@ -40,7 +40,7 @@
   出现在页面导航处），把本文件变成可执行的闸门；在守卫落地前，由评审人工把关。
 - 本文件由 `AGENTS.md` 引用；新增/修改页面时先读本文件。
 
-## 例外审批登记（当前 25 条：桌面小组件「效果预览」轮播 2026-10-31；壁纸取景页平移/捏合手势 2026-11-01；数值滑杆「点轨道跳值」2026-11-02；首页周/日页内展开 2026-11-02；弹窗玻璃表面 2026-11-03；外观编辑页预览卡柔和浮影 2026-11-04；显示设置展开详情拖动排序 2026-11-10；用户指南分页 + 展示册手风琴 + 三处搜索栏清空键覆盖 2026-11-14；首页「今」浮钮玻璃胶囊 + 月视图两段面板拖拽 + 底栏/八宫格拖动排序 + 周视图空档长按拖选 + 外观编辑页加载罩 2026-12-18；分页容器五处 + 两处搜索栏清空键 + 统计图表 + 二维码 + 周/月网格绘制 + 月视图药丸/加课/日历卡投影 + 显示设置页浮钮 + 三处阴影 2026-12-18）
+## 例外审批登记（当前 26 条：桌面小组件「效果预览」轮播 2026-10-31；壁纸取景页平移/捏合手势 2026-11-01；数值滑杆「点轨道跳值」2026-11-02；首页周/日页内展开 2026-11-02；弹窗玻璃表面 2026-11-03；外观编辑页预览卡柔和浮影 2026-11-04；显示设置展开详情拖动排序 2026-11-10；用户指南分页 + 展示册手风琴 + 三处搜索栏清空键覆盖 2026-11-14；首页「今」浮钮玻璃胶囊 + 月视图两段面板拖拽 + 底栏/八宫格拖动排序 + 周视图空档长按拖选 + 外观编辑页加载罩 2026-12-18；分页容器五处 + 两处搜索栏清空键 + 统计图表 + 二维码 + 周/月网格绘制 + 月视图药丸/加课/日历卡投影 + 显示设置页浮钮 + 两处阴影 + 首页顶栏菜单球 2026-12-18）
 
 | 日期 | 位置（文件:行） | 自研内容 | 为什么 miuix 不行（出处） | 影响范围 | 负责人/审批 |
 |---|---|---|---|---|---|
@@ -68,7 +68,8 @@
 | 2026-12-18 | `pages/timetable/TimetableWeekdayHeader.kt:314`、`pages/settings/SettingsWeekPreview.kt:117`、`pages/timetable/TimetableWeekGrid.kt` | 周视图星期栏、设置页本周缩略图、周网格的**自绘布局与绘制**：格子、分隔线、当前周高亮都按实测尺寸画 | 0.9.5 sources 无课表网格 / 星期栏组件；旧选型白名单（`docs/plans/2026-10-26-compose-miuix-components.md` §「必须自绘」②）已认定课表网格必须自绘，本行把它迁入登记表 | 首页周视图与设置页周预览；不涉及月视图（另一行） | 用户 2026-12-18 指示「继续做」；本会话登记。替换计划：随课表网格整体迁移时处理 |
 | 2026-12-18 | `pages/timetable/month/MonthCalendarCard.kt:91`（投影）、`MonthViewToolbar.kt:257`（「今」药丸）、`MonthDayAgenda.kt:169`（「加课」胶囊）、`MonthGrid.kt:116` / `:131`、`MonthDayCell.kt`（月历网格） | 月视图的**日历卡 + 投影、今天药丸、加课胶囊、月历网格与格子**：卡用 `QingyuCard` + `Modifier.shadow`，药丸是 32dp 圆角胶囊，加课是 1dp 描边胶囊，网格自绘分隔线与日期格 | 0.9.5 无日历 / 月历网格组件；官方 `TextButton` 的最小高度 40dp、squircle 轮廓与默认按压反馈会改变 32dp 药丸和 1dp 描边胶囊的观感；官方 `Card` 无 elevation/shadow，投影只能用 `Modifier.shadow`（同 2026-10-31 / 2026-11-04 两行）。2026-12-03 月视图审计笔记已点名这三项 | 仅月视图页；不涉及周/日视图与页面壳 | 用户 2026-12-18 指示「继续做」；本会话登记。替换计划：官方出日历网格 / 胶囊件时迁移 |
 | 2026-12-18 | `pages/live/DisplaySettingsPage.kt:1004-1075`（`StagePreviewFab`） | 上课前/课中显示页底部的**玻璃浮钮**：`QingyuGlassSurface`（液态玻璃）+ `dropShadow`（10dp）+ 48dp 触区 + 文案；不入场动画、不模拟按压反馈 | 官方 `GlassFloatingActionButton` 固定正方形/圆形（`glass/GlassFloatingActionButton.kt:79-90`，`GlassButtonSurface` 内 `.size(size)` 锁死宽高），官方 `basic/FloatingActionButton` 只有实心色 + elevation；本钮是带文案的宽胶囊，放不进正方形（同 `BackToTodayFab` 行） | 仅显示设置页底部动作钮；不影响其它 FAB | 用户 2026-12-18 指示「继续做」；本会话登记。替换计划：官方 `GlassFloatingActionButton` 支持非正方形尺寸后迁移 |
-| 2026-12-18 | `components/QingyuColorChips.kt:249`、`pages/sync/CoupleTimetableSettingsPage.kt:459`、`pages/timetable/TimetableTopBar.kt:236` | 三处 `Modifier.shadow` 投影：颜色色块、情侣课表设置卡、首页右上角菜单球；只画静态 elevation 阴影，不写模糊 / 圆角 / 折射 | 官方 `Card` 无 elevation / shadow 参数（2026-10-31 行实证：`basic/Card.kt` 的 `BasicCard` 只画 `squircleSurface`）；`Modifier.shadow` 是平台 elevation，唯一能贴近 Dart 柔和投影的做法（同 2026-10-31 轮播行、2026-11-04 预览卡行） | 外观编辑页色块、情侣页卡片、首页顶栏菜单球；不涉及页面壳 | 用户 2026-12-18 指示「继续做」；本会话登记。替换计划：官方 Card 暴露 elevation/shadow 时迁移 |
+| 2026-12-18 | `components/QingyuColorChips.kt:249`、`pages/sync/CoupleTimetableSettingsPage.kt:459` | 两处 `Modifier.shadow` 投影：颜色色块、情侣课表设置卡；只画静态 elevation 阴影，不写模糊 / 圆角 / 折射 | 官方 `Card` 无 elevation / shadow 参数（2026-10-31 行实证：`basic/Card.kt` 的 `BasicCard` 只画 `squircleSurface`）；`Modifier.shadow` 是平台 elevation，唯一能贴近 Dart 柔和投影的做法（同 2026-10-31 轮播行、2026-11-04 预览卡行） | 外观编辑页色块、情侣页卡片；不涉及页面壳 | 用户 2026-12-18 指示「继续做」；本会话登记。替换计划：官方 Card 暴露 elevation/shadow 时迁移 |
+| 2026-12-18 | `pages/timetable/TimetableTopBar.kt:216-256`（`HomeTopBarActionBall` / `HomeTopBarActionBallChrome`） | 首页右上角**菜单球**：自绘圆形玻璃钮（`QingyuGlassSurface` 液态玻璃）+ `Modifier.shadow`（2dp）+ `clickable`，内部放官方图标 | 官方 `IconButton` 会在球的圆形玻璃外再叠一层 squircle 圆底，真机成「双圈」（KDoc `:216-222`，2026-11-08 用户实报）；官方 `GlassIconButton` 的材质与按压反馈是官方玻璃，无法沿用本项目已批准的液态 lens / vibrancy 材质 | 仅首页顶栏右侧菜单球；不影响菜单弹出、顶栏其它动作与其它页面 | 用户 2026-12-18 指示「继续做」；本会话登记。替换计划：官方玻璃钮支持自定义材质且不叠双圈时迁移 |
 
 ## 2026-11-01 例外复核记录（只记录，不是审批）
 
@@ -147,7 +148,7 @@ grep -rniE "transformable|crop|pinch|zoom" docs/reference/miuix-demo --include='
 - `pages/transfer/PickupCodesPage.kt:149` 的行透明度、`pages/shell/HomeWallpaperBackdrop.kt:196` 的位图淡入：都是 `animateFloatAsState` 驱动的**值动画**（alpha / 位图交叉淡化），不替代任何 miuix 组件；官方 miuix 自身在 0.9.5-rc04 sources 的 60 处使用同一原语，属「同款 Compose 值动画」，不占登记表。
 - `BackToTodayFab.kt:118-132` 的 `fadeIn` / `scaleIn`：与官方 `SearchBar` / `Tooltip` 的显隐同一套原语；该行登记的例外是**胶囊形态与玻璃材质**，不是动画原语。
 
-**C 类同日并入登记（2026-12-18）**：分页容器 5 处、搜索栏清空键覆盖 2 处、统计图表 7 个文件、二维码 1 处、周/月网格绘制、月视图药丸 / 加课 / 日历卡投影、显示设置页浮钮、三处阴影。登记行见上表 2026-12-18。
+**C 类同日并入登记（2026-12-18）**：分页容器 5 处、搜索栏清空键覆盖 2 处、统计图表 7 个文件、二维码 1 处、周/月网格绘制、月视图药丸 / 加课 / 日历卡投影、显示设置页浮钮、两处阴影、首页顶栏菜单球。登记行见上表 2026-12-18。
 
 ## 当前落地状态（2026-10-28，已落地）
 
