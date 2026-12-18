@@ -40,7 +40,7 @@
   出现在页面导航处），把本文件变成可执行的闸门；在守卫落地前，由评审人工把关。
 - 本文件由 `AGENTS.md` 引用；新增/修改页面时先读本文件。
 
-## 例外审批登记（当前 12 条：桌面小组件「效果预览」轮播 2026-10-31；壁纸取景页平移/捏合手势 2026-11-01；数值滑杆「点轨道跳值」2026-11-02；首页周/日页内展开 2026-11-02；弹窗玻璃表面 2026-11-03；外观编辑页预览卡柔和浮影 2026-11-04；显示设置展开详情拖动排序 2026-11-10；用户指南分页 + 展示册手风琴 + 三处搜索栏清空键覆盖 2026-11-14）
+## 例外审批登记（当前 17 条：桌面小组件「效果预览」轮播 2026-10-31；壁纸取景页平移/捏合手势 2026-11-01；数值滑杆「点轨道跳值」2026-11-02；首页周/日页内展开 2026-11-02；弹窗玻璃表面 2026-11-03；外观编辑页预览卡柔和浮影 2026-11-04；显示设置展开详情拖动排序 2026-11-10；用户指南分页 + 展示册手风琴 + 三处搜索栏清空键覆盖 2026-11-14；首页「今」浮钮玻璃胶囊 + 月视图两段面板拖拽 + 底栏/八宫格拖动排序 + 周视图空档长按拖选 + 外观编辑页加载罩 2026-12-18）
 
 | 日期 | 位置（文件:行） | 自研内容 | 为什么 miuix 不行（出处） | 影响范围 | 负责人/审批 |
 |---|---|---|---|---|---|
@@ -56,6 +56,11 @@
 | 2026-11-14 | `android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/GlassDockIconPickerScreen.kt:174-177`（官方 `SearchBar` 的 `trailingIcon` 内） | **覆盖官方默认清空键**：官方默认实现就在 `android/third_party/miuix-ui/src/main/kotlin/top/yukonga/miuix/kmp/basic/SearchBar.kt:188-208`——`AnimatedVisibility(visible = query.isNotEmpty(), enter = fadeIn(), exit = fadeOut())` + `SearchCleanup` 图标；本处动画逐字复用官方默认，只把键换成 48×44dp 触区、可本地化的「清空」朗读、无涟漪（默认触区仅图标大小 + 默认内边距、朗读写死英文 `Search Cleanup`、带涟漪） | 显隐动画**不是自研**，与官方默认同款；覆盖点是官方默认做不到的三项：48×44dp 触区、可本地化朗读、去涟漪——`SearchBar` 只把 `trailingIcon` 整体开放（`SearchBar.kt:170`），默认键这三项写死在 `:195-205`。可核对的 demo 同款用法：`docs/reference/miuix-demo/example/shared/src/commonMain/kotlin/component/SuperSearchBar.kt:164`（栏内动作横向展开 / 收起）、`:198`（结果浮层 `fadeIn` / `fadeOut`） | 仅该页搜索栏清空键的显隐、触区与朗读；不影响滚动、路由、主题 | Chief 2026-11-14 批准登记。**替换计划**：向 miuix 提 PR，让默认 `trailingIcon` 支持 ≥44dp 触区 + 可传无障碍文案；合并后删掉本仓三处覆盖、整体回收 |
 | 2026-11-14 | `android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/OpenSourceLicensesPage.kt:119-122`（官方 `SearchBar` 的 `trailingIcon` 内） | **覆盖官方默认清空键**（同上）：官方默认（同一文件，完整路径见上一条）`SearchBar.kt:188-208` 本身就是同一套 `AnimatedVisibility + fadeIn/fadeOut`；本处只换 44dp 触区、可本地化朗读、无涟漪，动画参数不变 | 动画与官方默认同款，不构成自研；官方默认触区不足 44dp、可本地化朗读、去涟漪三项（`SearchBar.kt:195-205` 写死）。demo 同款用法见 `docs/reference/miuix-demo/example/shared/src/commonMain/kotlin/component/SuperSearchBar.kt:164`、`:198` | 仅该页搜索栏清空键的显隐、触区与朗读；不影响列表、加载态、路由 | Chief 2026-11-14 批准登记。**替换计划**：同族三处一并回收——等上游默认 `trailingIcon` 支持 ≥44dp 触区 + 可传无障碍文案后删除本仓覆盖；在那之前**不单独替换**（三处口径必须一致） |
 | 2026-11-14 | `android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/showcase/MiuixShowcasePage.kt:162-165`（官方 `SearchBar` 的 `trailingIcon` 内） | **覆盖官方默认清空键**（同上）：官方默认 `SearchBar.kt:188-208` 同款动画（同一官方文件，完整路径见上两条）；本处只换 44dp 触区、可本地化朗读、无涟漪。展示册对 R1/R3/R7 有豁免，**动画标准不在豁免内**，故与同族一并登记 | 动画与官方默认同款，不构成自研；官方默认触区不足 44dp、可本地化朗读、去涟漪三项（`SearchBar.kt:195-205`）。demo 同款用法见 `docs/reference/miuix-demo/example/shared/src/commonMain/kotlin/component/SuperSearchBar.kt:164`、`:198` | 仅展示册搜索栏清空键的显隐、触区与朗读；不影响展厅其它示例、路由 | Chief 2026-11-14 批准登记。**替换计划**：同族三处一并回收（同 `OpenSourceLicensesPage` 那条）；在那之前**不替换** |
+| 2026-12-18 | `android/app/src/composeP1/kotlin/com/mutx163/qingyu/components/BackToTodayFab.kt:118-180`（出入场）、`:142-178`（胶囊本体）、`:206-214`（投影常量） | 首页日/周视图「今」浮钮的**自绘玻璃胶囊**：`qingyuGlassPanel` 液态玻璃 + `dropShadow`（主色 40% / 10dp / 下移 4dp）+ 单字 20sp；`AnimatedVisibility` + `fadeIn` / `scaleIn` 出入场（320ms / 200ms，底边中心 0.6→1），点击用 `clickable(indication = null)`，不画图标、不做按压反馈 | 官方 0.9.5 `GlassFloatingActionButton` 是**固定正方形/圆形**：参数只有单个 `size`（`glass/GlassFloatingActionButton.kt:79-90`），`GlassButtonSurface` 内部 `.size(size)` 锁死宽高（`glass/GlassIconButton.kt:186`），放不下「单字宽胶囊」；官方 `basic/FloatingActionButton` 只有实心 `containerColor` + `shadowElevation`（`basic/FloatingActionButton.kt:36-52`），无 backdrop / 玻璃。用户口径是「玻璃胶囊上的单字『今』」（`BackToTodayFab.kt:45-51`），明确不是圆形/圆球；2026-11-10 迁移退化审计加图标 + 全文字当天被用户报坏 | 仅首页日/周视图一颗浮钮；不影响底栏、页面壳 | 用户 2026-12-18 指示「把 B 里面的都做一下」；本会话登记。替换计划：官方 `GlassFloatingActionButton` 支持非正方形尺寸后迁移回官方件 |
+| 2026-12-18 | `android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/month/MonthPanelDragArea.kt:132-230`、`MonthGridHandle.kt:136-210`、`MonthViewPage.kt:198-232` / `:436-462` | 月视图「日历 + 议程」两段式面板的**单指纵向拖拽路由 + 松手吸附**：`awaitEachGesture` 自判 touch slop，同一位移先给面板、面板吃完再转给议程列表；松手按 `MonthPanelModel.settleTarget` 选 0/1，`animate(tween 70~220ms)` 落定 | 官方 0.9.5 无折叠 / 两段式面板容器；`GlassBottomSheet` 是 **Scaffold 内的模态浮层**（`glass/GlassBottomSheet.kt:56-58` 明写 Scaffold-hosted + scrim + drag dismissal），不能做页内两段布局；`anchoredDraggable` 只出现在官方 `Snackbar.kt:298-344` 内部，未作为公共组件导出；`PullToRefresh` 是刷新语义 | 仅月视图页；不涉及其它页面 | 用户 2026-12-18 指示「把 B 里面的都做一下」；本会话登记。替换计划：官方出页内可折叠面板时迁移 |
+| 2026-12-18 | `android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/DockMenuEditors.kt:527-570`（`detectDragGesturesAfterLongPress` 在 `:535`） | 底栏 / 八宫格「已启用」列表的**长按拖动排序**：`detectDragGesturesAfterLongPress` 跟手位移，拖动行 `graphicsLayer` 放大 1.02 + 8dp 投影，松手按 `round(delta / pitch)` 换算目标位；读屏走行上的「上移 / 下移」自定义动作 | 0.9.5 全部 sources 无列表重排：`Reorder` 仅 1 处普通英文注释命中（`PullToRefresh.kt:474`），`reorderable` / `sortable` / `detectDragGesturesAfterLongPress` 均 0 命中；`miuix-preference` 的 `*Preference` 无重排参数 | 首页底栏与八宫格编辑器共用 `EnabledReorderList`；不涉及页面壳 | 用户 2026-12-18 指示「把 B 里面的都做一下」；本会话登记。替换计划：官方出重排组件时迁移 |
+| 2026-12-18 | `android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekGrid.kt:240-300` | 周视图空档的**长按拖选区间**：`detectDragGesturesAfterLongPress` 抓起始格，拖动扫过的格实时改 `markerEnd` 并触感反馈；抬手把区间交给加课表单。网格本身按旧选型白名单自绘（`docs/plans/2026-10-26-compose-miuix-components.md` §「必须自绘」②） | 官方 0.9.5 无课表网格 / 区间选择组件；网格是自绘布局，官方没有可挂接的格子命中与选区能力，手势无法单独换成官方控件 | 仅首页周视图空档手势；不影响课表渲染、长按菜单与其它手势 | 用户 2026-12-18 指示「把 B 里面的都做一下」；本会话登记。替换计划：随课表网格整体迁移时一并处理 |
+| 2026-12-18 | `android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/AppearanceEditorChrome.kt:392-440` | 外观编辑页的**全屏加载罩**：`AnimatedVisibility`（入场瞬时、退场 `fadeOut(260ms)`）包 `fillMaxSize` 半透明底 + 官方 `InfiniteProgressIndicator`（共享 `QingyuLoadingScrim`）+ 14sp 文案 | 官方 0.9.5 无通用全屏加载罩 / 遮罩组件；`Scrim` 只作为 `GlassBottomSheet` 内部实现（`glass/GlassBottomSheet.kt:92-121` 的 `dimColor`，只服务模态浮层），`WindowDialog` 是模态对话框，都不等价 | 仅外观编辑页；其它加载态已统一到 `QingyuLoading*` | 用户 2026-12-18 指示「把 B 里面的都做一下」；本会话登记。替换计划：官方出加载罩 / 遮罩组件时迁移 |
 
 ## 2026-11-01 例外复核记录（只记录，不是审批）
 
@@ -82,20 +87,20 @@ grep -rniE "transformable|crop|pinch|zoom" docs/reference/miuix-demo --include='
 
 | # | 位置 | 自研内容 | 0.9.4 核对结论 | 建议 |
 |---|---|---|---|---|
-| 1 | `pages/timetable/month/MonthPanelDragArea.kt:81-90`、`MonthGridHandle.kt:72-84`、`MonthViewPage.kt:97` / `:206-210` | 日历/议程两段式面板的纵向拖拽 + 松手吸附（`pointerInput` + `Animatable`） | 无折叠面板组件；`OverlayBottomSheet` 是浮层，`PullToRefresh` 是刷新，`Snackbar` 内部的 `anchoredDraggable` 不是公共组件 | 补审批或改官方方案 |
-| 2 | `pages/settings/DockMenuEditors.kt:524-544` | 底栏 / 八宫格「已启用」长按拖动排序（`detectDragGesturesAfterLongPress` + `graphicsLayer`） | 无 reorderable list / 拖动排序组件（`Reorder` 0 命中） | 补审批或改官方方案 |
+| 1 | `pages/timetable/month/MonthPanelDragArea.kt:81-90`、`MonthGridHandle.kt:72-84`、`MonthViewPage.kt:97` / `:206-210` | 日历/议程两段式面板的纵向拖拽 + 松手吸附（`pointerInput` + `Animatable`） | 无折叠面板组件；`OverlayBottomSheet` 是浮层，`PullToRefresh` 是刷新，`Snackbar` 内部的 `anchoredDraggable` 不是公共组件 | 补审批或改官方方案（2026-12-18 已按原样登记，见上表） |
+| 2 | `pages/settings/DockMenuEditors.kt:524-544` | 底栏 / 八宫格「已启用」长按拖动排序（`detectDragGesturesAfterLongPress` + `graphicsLayer`） | 无 reorderable list / 拖动排序组件（`Reorder` 0 命中） | 补审批或改官方方案（2026-12-18 已按原样登记，见上表） |
 | 3 | `pages/statistics/charts/*.kt`、`pages/statistics/CourseStatisticsPage.kt:441` / `:772` / `:915` | 统计图表 `Canvas` 自绘（柱 / 环 / 折线 / 排名等） | 无 chart / plot / graph 组件（词边界搜 0 命中） | 补审批（图表属数据可视化，不是设置行） |
 | 4 | `pages/transfer/QrMatrixCanvas.kt:38` | 二维码矩阵 `Canvas` 绘制 | 无 QR / barcode 组件（0 命中） | 补审批或记为已知差异 |
 | 5 | `pages/guide/UserGuidePage.kt:145`、`pages/timetable/TimetableWeekPage.kt:207`、`pages/timetable/day/DayViewPage.kt:331`、`pages/settings/MaterialSheetBody.kt:208`、`pages/settings/WallpaperSheetBody.kt:346` | 页面 / 内容分页用 Compose `HorizontalPager` | 无分页容器；`PagerGestureUtils.kt` 只接管 `HorizontalPager` 手势 | 已登记行只覆盖 `HomeWidgetPreviewCarousel`；其余需补登记或归入同一条「分页容器」例外 |
-| 6 | `pages/timetable/TimetableWeekdayHeader.kt:314`、`pages/settings/SettingsWeekPreview.kt:117`、`pages/timetable/TimetableWeekGrid.kt` | 星期栏 / 本周课表缩略图 / 周网格自绘 | 无课表网格组件 | 旧选型白名单（`docs/plans/2026-10-26-compose-miuix-components.md` §「必须自绘」②）有依据，但未迁入本表 |
+| 6 | `pages/timetable/TimetableWeekdayHeader.kt:314`、`pages/settings/SettingsWeekPreview.kt:117`、`pages/timetable/TimetableWeekGrid.kt` | 星期栏 / 本周课表缩略图 / 周网格自绘 | 无课表网格组件 | 旧选型白名单（`docs/plans/2026-10-26-compose-miuix-components.md` §「必须自绘」②）有依据，但**绘制**未迁入本表；周网格的**长按拖选手势** 2026-12-18 已登记 |
 
 **待核清单（可能可直接换官方件，优先整改而不是登记）**：
 
 | # | 位置 | 现状 | 官方可替代 |
 |---|---|---|---|
-| 1 | `pages/timetable/TimetableProfilesPage.kt:291-301` | 自绘 Toast 浮层 + `AnimatedVisibility` | `basic/Snackbar.kt`（需确认壳里有无统一宿主） |
-| 2 | `pages/timetable/day/DayViewCourseCard.kt:96-105`、`DayViewScheduleCard.kt:76-85` | `animateFloatAsState` 驱动的卡片内进度填充 | `basic/ProgressIndicator.kt`（视觉是否必须为卡片内填充需拍板） |
-| 3 | `pages/guide/HyperosShowcasePage.kt:499-502`、`pages/settings/AppearanceEditorChrome.kt:410-416` | 内容展开 / 加载罩的 `AnimatedVisibility` | 无展开/收起组件；若判定属「自研动画」，需补登记 |
+| 1 | `pages/timetable/TimetableProfilesPage.kt:291-301` | **已整改**（2026-12-04）：自绘 Toast 浮层换成官方 `SnackbarHost` + `snackbarHostState.showSnackbar` | `basic/Snackbar.kt`（已接入） |
+| 2 | `pages/timetable/day/DayViewCourseCard.kt:96-105`、`DayViewScheduleCard.kt:76-85` | **已整改**（2026-12-04）：卡片内进度改共享 `QingyuLoadingProgressBar`（官方 `LinearProgressIndicator`） | `basic/ProgressIndicator.kt`（已接入） |
+| 3 | `pages/guide/HyperosShowcasePage.kt:499-502`、`pages/settings/AppearanceEditorChrome.kt:410-416` | 展示册手风琴 **2026-11-14 已登记**；加载罩 **2026-12-18 已登记**（只登记罩体，`AnimatedVisibility` 与官方 `SearchBar` / `Tooltip` 同款原语，不另计） | 无展开/收起组件，按例外登记 |
 
 > 已移除：`pages/course/CourseOverviewPage.kt` 排序弹层（2026-11-03 换成官方 `WindowListPopup` + `ListPopupColumn` + `DropdownImpl`，常驻组合 + `show` 驱动）。
 
@@ -115,6 +120,26 @@ grep -rniE "transformable|crop|pinch|zoom" docs/reference/miuix-demo --include='
 | ③ 中间凸起 notched 导航 | **已不使用**：`grep notch` 只命中外观编辑页的转场预览，不是底栏 | 旧条目可删或标「未采用」 |
 | ④ 骨架屏 shimmer | **已不使用**：`composeP1` 里 `shimmer` 0 命中（搜到的「骨架」都是页面骨架） | 旧条目可删或标「未采用」 |
 | ⑤ 滚动顶栏实时模糊 | **已过期**：`components/QingyuPageScaffold.kt:82-98` 已按官方 demo 接线 `layerBackdrop` + `textureBlur`，属官方 `miuix-blur` 能力 + 自行接线，不是「必须自绘」 | 从必须自绘里删掉 |
+
+## 2026-12-18 复核（B 类并入登记）
+
+本轮把「自研控件 / 手势 / 动画（未登记）」的 6 项全部处理完，结论基于 miuix **0.9.5-rc04** 的 sources（`miuix-ui` / `miuix-glass` / `miuix-material`）：
+
+| B 项 | 处理 | 依据 |
+|---|---|---|
+| 首页「今」浮钮玻璃胶囊 + 出入场 | **登记**（见上表 2026-12-18） | 官方 `GlassFloatingActionButton` 固定正方形/圆形（`GlassButtonSurface` 内 `.size(size)`），官方 `basic/FloatingActionButton` 只有实心色 + elevation，均放不下单字胶囊 |
+| 月视图两段式面板拖拽 + 吸附 | **登记** | 无页内折叠面板；`GlassBottomSheet` 是模态浮层，`anchoredDraggable` 仅 `Snackbar` 内部 |
+| 底栏 / 八宫格拖动排序 | **登记** | `Reorder` / `reorderable` / `sortable` / `detectDragGesturesAfterLongPress` 在 0.9.5 sources 均无公共件 |
+| 周视图空档长按拖选 | **登记**（仅手势；网格绘制仍按旧白名单②待办） | 无课表网格 / 区间选择组件 |
+| 外观编辑页全屏加载罩 | **登记** | 无通用遮罩；`Scrim` 只服务 `GlassBottomSheet` |
+| 行透明度 / 壁纸位图淡入 | **判为非例外**（见下） | 值动画，不替代 miuix 组件；官方自己 60 处用 `animateFloatAsState`（如 `GlassFloatingActionButton.kt:89`） |
+
+**判为非例外（2026-12-18 补充，不登记）**：
+
+- `pages/transfer/PickupCodesPage.kt:149` 的行透明度、`pages/shell/HomeWallpaperBackdrop.kt:196` 的位图淡入：都是 `animateFloatAsState` 驱动的**值动画**（alpha / 位图交叉淡化），不替代任何 miuix 组件；官方 miuix 自身在 0.9.5-rc04 sources 的 60 处使用同一原语，属「同款 Compose 值动画」，不占登记表。
+- `BackToTodayFab.kt:118-132` 的 `fadeIn` / `scaleIn`：与官方 `SearchBar` / `Tooltip` 的显隐同一套原语；该行登记的例外是**胶囊形态与玻璃材质**，不是动画原语。
+
+**仍未登记（C 类，另行处理）**：分页容器 5 处、搜索栏清空键覆盖 2 处、统计图表 7 个文件、二维码 1 处、课表网格 / 星期栏 / 周预览绘制 3 个文件。
 
 ## 当前落地状态（2026-10-28，已落地）
 
