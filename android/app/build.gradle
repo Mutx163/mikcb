@@ -401,9 +401,9 @@ kotlin {
 }
 
 dependencies {
-    implementation 'androidx.core:core-splashscreen:1.0.1'
+    implementation 'androidx.core:core-splashscreen:1.2.0'
     implementation 'com.umeng.umsdk:common:9.6.3'
-    implementation 'com.umeng.umsdk:asms:1.8.0'
+    implementation 'com.umeng.umsdk:asms:1.8.7.2'
     // U-APM 1.5.2 → 2.1.0（2026-11-01，为 16KB 页对齐）：1.x 的
     // jni/arm64-v8a/libcrashsdk.so 是 4KB 页对齐（readelf -l 的 LOAD p_align=0x1000），
     // 在 16KB 页设备上加载失败，且 Google Play 自 2025-11-01 起要求 targetSdk 35+ 的
@@ -413,7 +413,7 @@ dependencies {
     // 注意 2.x 的 AAR 清单多一个 :u_heap 进程的 UMonitorService（内存泄漏监控），
     // 不调用对应开关时不会启动。
     implementation 'com.umeng.umsdk:apm:2.1.0'
-    implementation 'com.umeng.umsdk:uyumao:1.1.2'
+    implementation 'com.umeng.umsdk:uyumao:1.1.4'
     implementation 'com.squareup.okhttp3:okhttp:4.12.1'
     // ── 自研基础设施换成熟库（2026-11-14 用户拍板，审计只批准这两项）──────────────
     // 二维码编码：手写编码器（版本选择 / 纠错等级 / 掩码 / RS）换成 ZXing core。
