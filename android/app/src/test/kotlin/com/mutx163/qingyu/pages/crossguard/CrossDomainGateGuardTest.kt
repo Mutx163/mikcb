@@ -255,6 +255,31 @@ class CrossDomainGateGuardTest {
         )
     }
 
+    @Test
+    fun `miuix 例外登记表自检必须是绿`() {
+        val root = repoRoot()
+        val python = requireExecutable(PYTHON_NAME, "miuix 例外登记表门禁要调 python 起 verify-miuix-exception-registry.py")
+        val script = File(root, MIUIX_EXCEPTION_SCRIPT)
+        assertTrue(
+            "依赖未落地：$MIUIX_EXCEPTION_SCRIPT 不存在，登记表结构/路径校验无法执行",
+            script.isFile,
+        )
+        val run = runGate(
+            "verify-miuix-exception-registry",
+            root,
+            python, script.absolutePath,
+        )
+        assertTrue(
+            buildString {
+                appendLine("miuix 例外登记表自检红了：编号/计数/必填字段/路径/已关闭条目有误。")
+                appendLine("判据由 scripts/verify-miuix-exception-registry.py 给出，本守卫不重写规则；下面是它的原始输出。")
+                appendLine(run.report())
+                appendLine("修法：改 docs/reference/miuix-component-first-standard.md 的表行，不要改松脚本。")
+            },
+            run.exitCode == 0,
+        )
+    }
+
     /**
      * 文案缺口判据：`i18n-copy-gap.py --check` 必须 exit 0。
      *
@@ -841,6 +866,7 @@ class CrossDomainGateGuardTest {
         const val STYLE_SCRIPT = "scripts/compose-style-lint.ps1"
         const val CJK_SCRIPT = "scripts/i18n-cjk-baseline.py"
         const val COPY_GAP_SCRIPT = "scripts/i18n-copy-gap.py"
+        const val MIUIX_EXCEPTION_SCRIPT = "scripts/verify-miuix-exception-registry.py"
 
         /** 两份 CJK 基线：`--check` 的比对对象，缺一份就没有棘轮可判。 */
         const val CJK_BASELINE_COMPOSE = "android/app/src/test/kotlin/com/mutx163/qingyu/i18n/cjk-literal-baseline.txt"
