@@ -414,7 +414,7 @@ dependencies {
     // 不调用对应开关时不会启动。
     implementation 'com.umeng.umsdk:apm:2.1.0'
     implementation 'com.umeng.umsdk:uyumao:1.1.2'
-    implementation 'com.squareup.okhttp3:okhttp:4.12.1'
+    implementation 'com.squareup.okhttp3:okhttp:5.5.1'
     // ── 自研基础设施换成熟库（2026-11-14 用户拍板，审计只批准这两项）──────────────
     // 二维码编码：手写编码器（版本选择 / 纠错等级 / 掩码 / RS）换成 ZXing core。
     // 纯 Java、无 Android 依赖 ⇒ JVM 单测里可以「编码 → 用 ZXing 解码」做往返验证。
