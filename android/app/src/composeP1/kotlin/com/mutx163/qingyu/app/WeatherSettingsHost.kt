@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.app
 
 import android.Manifest
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -13,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.core.permission.PermissionFlow
 import com.mutx163.qingyu.core.permission.PermissionStep
 import com.mutx163.qingyu.pages.settings.SettingsAction
@@ -68,6 +68,8 @@ fun WeatherSettingsHost(
     onBack: () -> Unit,
     onNavigate: (String) -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var model by remember(store) { mutableStateOf(store.load()) }
@@ -92,17 +94,13 @@ fun WeatherSettingsHost(
         runCatching { store.save(next) }.fold(
             onSuccess = { model = next },
             onFailure = {
-                Toast.makeText(
-                    context,
-                    SettingsStringsExt2.saveFailed.text,
-                    Toast.LENGTH_SHORT,
-                ).show()
+                appSnackbar.show(SettingsStringsExt2.saveFailed.text)
             },
         )
     }
 
     fun showToast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(message)
     }
 
     fun locate() {

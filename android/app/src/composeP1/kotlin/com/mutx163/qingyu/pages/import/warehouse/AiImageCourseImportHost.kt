@@ -3,7 +3,6 @@ package com.mutx163.qingyu.pages.import.warehouse
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.core.WeekCalculator
 import com.mutx163.qingyu.pages.import.ImportCapacityDialog
@@ -78,6 +78,8 @@ fun AiImageCourseImportHost(
     repository: TimetableRepository,
     onBack: () -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val colorStore = remember(context) { ImportRandomColorStore(PrefsKeyValueStore(context)) }
@@ -93,7 +95,7 @@ fun AiImageCourseImportHost(
     }
 
     fun toast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(message)
     }
 
     fun runImport(

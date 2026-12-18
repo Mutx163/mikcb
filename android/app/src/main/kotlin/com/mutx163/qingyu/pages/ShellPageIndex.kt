@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.pages
 
 import android.content.ActivityNotFoundException
+import com.mutx163.qingyu.components.LocalAppSnackbar
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import android.os.Build
 import android.content.ClipData
@@ -10,7 +12,6 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import android.provider.Settings
-import android.widget.Toast
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -80,10 +80,6 @@ import com.mutx163.qingyu.app.TimeSchemeManagementHost
 import com.mutx163.qingyu.app.TimetableHostLogic
 import com.mutx163.qingyu.app.WeeklyReportScheduleLogic
 import com.mutx163.qingyu.components.QingyuCard
-import com.mutx163.qingyu.components.QingyuCardDefaults
-import com.mutx163.qingyu.components.QingyuPageCardMargin
-import com.mutx163.qingyu.components.QingyuPageList
-import com.mutx163.qingyu.components.QingyuPageScaffold
 import com.mutx163.qingyu.components.QingyuPreviewCutout
 import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.core.WeekCalculator
@@ -97,10 +93,8 @@ import com.mutx163.qingyu.pages.about.AboutStaticPage
 import com.mutx163.qingyu.pages.about.AboutUpdateHostPage
 import com.mutx163.qingyu.pages.about.ChangelogPage
 import com.mutx163.qingyu.pages.about.ContributorsHostPage
-import com.mutx163.qingyu.pages.about.ContributorsPage
 import com.mutx163.qingyu.pages.about.OpenSourceLicensesHost
 import com.mutx163.qingyu.pages.about.SupportCreatorHostPage
-import com.mutx163.qingyu.pages.about.SupportCreatorPage
 import com.mutx163.qingyu.pages.conflict.CourseConflictPage
 import com.mutx163.qingyu.pages.conflict.buildCourseConflictView
 import com.mutx163.qingyu.pages.course.AddCourseEntryClock
@@ -152,43 +146,27 @@ import com.mutx163.qingyu.pages.import.warehouse.WarehouseWebLoginHost
 import com.mutx163.qingyu.pages.live.LiveKeepAliveSettingsPage
 import com.mutx163.qingyu.pages.schedule.ScheduleEditHost
 import com.mutx163.qingyu.pages.schedule.ScheduleItemBridge
-import com.mutx163.qingyu.pages.settings.BackdropFlowState
 import com.mutx163.qingyu.pages.settings.BingGalleryHost
-import com.mutx163.qingyu.pages.settings.GlassDockEditorState
 import com.mutx163.qingyu.pages.settings.MaterialSheetPages
-import com.mutx163.qingyu.pages.settings.RecentWallpaperState
 import com.mutx163.qingyu.pages.settings.SettingsAppearanceEditorPage
 import com.mutx163.qingyu.pages.settings.SettingsAppearancePage
-import com.mutx163.qingyu.pages.settings.SettingsBackdropFlowPage
 import com.mutx163.qingyu.pages.import.ImportRandomColorStore
 import com.mutx163.qingyu.pages.import.CourseRecolorHistoryStore
 import com.mutx163.qingyu.pages.settings.SettingsCourseCardPage
 import com.mutx163.qingyu.pages.settings.SettingsDiagnosticsPage
 import com.mutx163.qingyu.pages.settings.SettingsGeneralPage
-import com.mutx163.qingyu.pages.settings.SettingsGlassDockEditorPage
-import com.mutx163.qingyu.pages.settings.SettingsGlassDockIconEditorPage
-import com.mutx163.qingyu.pages.settings.SettingsHolidayAdvancedPage
 import com.mutx163.qingyu.pages.settings.SettingsHolidayPage
-import com.mutx163.qingyu.pages.settings.SettingsHomeMenuEditorPage
-import com.mutx163.qingyu.pages.settings.SettingsHomeMenuEditorState
-import com.mutx163.qingyu.pages.settings.SettingsHomeNavigationPage
-import com.mutx163.qingyu.pages.settings.SettingsHomeNavigationState
-import com.mutx163.qingyu.pages.settings.SettingsMaterialCourseCardPage
-import com.mutx163.qingyu.pages.settings.SettingsMaterialGeneralPage
 import com.mutx163.qingyu.pages.settings.SettingsPageScreen
 import com.mutx163.qingyu.pages.settings.SettingsPageState
-import com.mutx163.qingyu.pages.settings.SettingsRecentWallpaperSection
 import com.mutx163.qingyu.pages.settings.SettingsResetPage
 import com.mutx163.qingyu.pages.settings.SettingsThemeManagePage
 import com.mutx163.qingyu.pages.settings.GlassDockIconEditorHost
 import com.mutx163.qingyu.pages.settings.WallpaperPositionPickerHost
 import com.mutx163.qingyu.pages.settings.WallpaperSheetPages
-import com.mutx163.qingyu.pages.settings.SettingsWeatherPage
 import com.mutx163.qingyu.pages.shell.ShellPageCatalog
 import com.mutx163.qingyu.pages.shell.HomeMenuNavModel
 import com.mutx163.qingyu.pages.showcase.MiuixShowcasePage
 import com.mutx163.qingyu.WeeklyReportScheduler
-import com.mutx163.qingyu.pages.statistics.CourseStatisticsLogic
 import com.mutx163.qingyu.pages.statistics.CourseStatisticsPage
 import com.mutx163.qingyu.pages.statistics.charts.StatisticsExportContent
 import com.mutx163.qingyu.pages.statistics.charts.StatisticsExportSheet
@@ -197,7 +175,6 @@ import com.mutx163.qingyu.pages.statistics.StatisticsAnalysisModule
 import com.mutx163.qingyu.pages.statistics.StatisticsAnalysisPage
 import com.mutx163.qingyu.pages.statistics.StatisticsFeed
 import com.mutx163.qingyu.pages.statistics.StatisticsRankingLinkModel
-import com.mutx163.qingyu.pages.statistics.StatisticsSessionModel
 import com.mutx163.qingyu.pages.statistics.StatisticsSessionPage
 import com.mutx163.qingyu.pages.statistics.StatisticsSettingsLogic
 import com.mutx163.qingyu.pages.statistics.StatisticsSettingsPage
@@ -206,25 +183,17 @@ import com.mutx163.qingyu.pages.statistics.WeeklyReportToggleLogic
 import com.mutx163.qingyu.pages.statistics.shareStatisticsExport
 import com.mutx163.qingyu.pages.sync.CloudBackupDetailHost
 import com.mutx163.qingyu.pages.sync.CloudBackupListPage
-import com.mutx163.qingyu.pages.sync.CloudBackupListViewState
 import com.mutx163.qingyu.pages.sync.CloudSyncController
-import com.mutx163.qingyu.pages.sync.CloudSyncLogic
 import com.mutx163.qingyu.pages.sync.CloudSyncPage
-import com.mutx163.qingyu.pages.sync.CloudSyncStatusSource
 import com.mutx163.qingyu.pages.sync.DeviceLabelResolver
 import com.mutx163.qingyu.pages.sync.CoupleTimetableSettingsHost
-import com.mutx163.qingyu.pages.sync.CoupleTimetableSettingsLogic
-import com.mutx163.qingyu.pages.sync.CoupleTimetableSettingsPage
 import com.mutx163.qingyu.pages.sync.SyncStrings
 import com.mutx163.qingyu.pages.sync.WebdavConnectSheet
 import com.mutx163.qingyu.platform.AppLocalSnapshotStore
 import com.mutx163.qingyu.platform.KeystoreSecretCipher
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.platform.WebdavConfigStoreImpl
-import com.mutx163.qingyu.sync.CoupleWebdavConfig
-import com.mutx163.qingyu.sync.WebdavSyncConfig
 import com.mutx163.qingyu.pages.task.AddTaskPage
-import com.mutx163.qingyu.pages.task.AddTaskViewState
 // 2026-10-29：任务清单渲染改走宿主 `app/TaskHost.kt`（`TaskListHost`），本文件不再直接引用
 // `TaskListPage` / `TaskListController` / `TaskListViewState` / `TaskDateFilter`。
 import com.mutx163.qingyu.pages.task.TaskFilterLogic
@@ -245,10 +214,8 @@ import com.mutx163.qingyu.pages.timetable.day.DayViewStrings
 import com.mutx163.qingyu.pages.timetable.day.DayViewWeather
 import com.mutx163.qingyu.pages.timetable.day.dayViewPageDataOf
 import com.mutx163.qingyu.widgetdata.CoupleOverlaySource
-import com.mutx163.qingyu.pages.timetable.day.DayAgendaEntry
 import com.mutx163.qingyu.pages.timetable.day.DayViewPage
 import com.mutx163.qingyu.pages.timetable.day.DayViewPageData
-import com.mutx163.qingyu.pages.timetable.day.DayViewSummaryLogic
 import com.mutx163.qingyu.pages.timetable.month.MonthAgendaKind
 import com.mutx163.qingyu.pages.timetable.month.MonthViewHost
 import com.mutx163.qingyu.pages.transfer.DataTransferHost
@@ -387,6 +354,8 @@ fun ShellPageContent(
     /** 月视图选中日期回传，供首页顶部星期栏显示选中周。 */
     onMonthSelectedDateChanged: ((java.time.LocalDateTime?) -> Unit)? = null,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     // 单一天气 provider（设备级状态：开关/城市/预报缓存）。2026-10-29 起实例住在
     // `ShellWiring.weather`（`by lazy`），不再在这里 `remember` 一份 —— 因为**底部坞**那条
     // 课表入口（`PagesShellActivity` 的 `DockSlot.TIMETABLE`）也要用它（弹层的天气行），
@@ -629,7 +598,7 @@ fun ShellPageContent(
                     historyStore = recolorHistoryStore,
                     onDismiss = { showRecolorSheet = false },
                     onToast = { message ->
-                        Toast.makeText(recolorContext, message, Toast.LENGTH_SHORT).show()
+                        appSnackbar.show(message)
                     },
                 )
             }
@@ -773,7 +742,7 @@ fun ShellPageContent(
                     historyStore = recolorHistoryStore,
                     onDismiss = { showRecolorSheet = false },
                     onToast = { message ->
-                        Toast.makeText(recolorContext, message, Toast.LENGTH_SHORT).show()
+                        appSnackbar.show(message)
                     },
                 )
             }
@@ -898,7 +867,7 @@ fun ShellPageContent(
                     historyStore = recolorHistoryStore,
                     onDismiss = { showRecolorSheet = false },
                     onToast = { message ->
-                        Toast.makeText(recolorContext, message, Toast.LENGTH_SHORT).show()
+                        appSnackbar.show(message)
                     },
                 )
             }
@@ -1171,11 +1140,7 @@ fun ShellPageContent(
                 onToggleTask = { task ->
                     runCatching { taskController.toggleTask(task) }
                         .onFailure {
-                            Toast.makeText(
-                                shellContext,
-                                DayViewStrings.saveFailed.text,
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                            appSnackbar.show(DayViewStrings.saveFailed.text)
                         }
                 },
                 // 「还有 N 项逾期 ›」→ 任务清单（Dart `pushHomeMenuPage(context, homePage('taskListPage'))`）。
@@ -1228,11 +1193,7 @@ fun ShellPageContent(
                                 sessionNoteText = sessionNote,
                             )
                         }.onFailure {
-                            Toast.makeText(
-                                shellContext,
-                                DayViewStrings.saveFailed.text,
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                            appSnackbar.show(DayViewStrings.saveFailed.text)
                         }
                     }
                 },
@@ -1321,11 +1282,7 @@ fun ShellPageContent(
                             onBack()
                         }
                         .onFailure {
-                            Toast.makeText(
-                                shellContext,
-                                AddCourseStrings.saveFailed.text,
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                            appSnackbar.show(AddCourseStrings.saveFailed.text)
                         }
                 },
                 onDelete = {
@@ -1494,7 +1451,7 @@ fun ShellPageContent(
                             wiring.pendingTaskForEdit = null
                             onBack()
                         }.onFailure {
-                            Toast.makeText(shellContext, TaskStrings.saveFailed, Toast.LENGTH_SHORT).show()
+                            appSnackbar.show(TaskStrings.saveFailed)
                         }
                     }
                 } else {
@@ -1524,11 +1481,7 @@ fun ShellPageContent(
                             onBack()
                         }.onFailure { error ->
                             // 与 Dart 一致：标题必填 / 关联课程不存在 / 落盘失败分三种说法。
-                            Toast.makeText(
-                                shellContext,
-                                TaskFilterLogic.mapSaveError(error),
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                            appSnackbar.show(TaskFilterLogic.mapSaveError(error))
                         }
                     }
                 },
@@ -1831,11 +1784,7 @@ fun ShellPageContent(
                     // 列表由仓储通知刷新，失败时列表保持不变。
                     runCatching { examService.deleteExam(exam.id) }
                         .onFailure {
-                            Toast.makeText(
-                                shellContext,
-                                ExamStrings.saveFailed.text,
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                            appSnackbar.show(ExamStrings.saveFailed.text)
                         }
                 },
             )
@@ -1923,6 +1872,7 @@ fun ShellPageContent(
                             // 图与文本降级路径的字同源，不会出现「图里一套、文字里一套」。
                             text = StatisticsShareText.build(homeState),
                             subject = StatisticsShareText.subject(),
+                            notify = appSnackbar::show,
                         )
                     },
                 )
@@ -2141,11 +2091,7 @@ fun ShellPageContent(
                             if (!ok) {
                                 // 失败不关弹层：错误码已写进 status（页面 lastErrorText 同步可见），
                                 // Toast 沿用本分支既有提示通道给一句本地化的人话。
-                                Toast.makeText(
-                                    context,
-                                    SyncStrings.localizeSyncError(controller.lastErrorCode),
-                                    Toast.LENGTH_SHORT,
-                                ).show()
+                                appSnackbar.show(SyncStrings.localizeSyncError(controller.lastErrorCode))
                             }
                         }
                     },
@@ -2158,11 +2104,7 @@ fun ShellPageContent(
                                 // 只在成功时关弹层；失败留在弹层里改完重试，错误码已进 status。
                                 showConnect = false
                             } else {
-                                Toast.makeText(
-                                    context,
-                                    SyncStrings.localizeSyncError(result.errorCode),
-                                    Toast.LENGTH_SHORT,
-                                ).show()
+                                appSnackbar.show(SyncStrings.localizeSyncError(result.errorCode))
                             }
                         }
                     },
@@ -2449,11 +2391,7 @@ fun ShellPageContent(
                             am?.appTasks?.forEach { it.setExcludeFromRecents(hidden) }
                         }.onFailure { Log.w("ShellPageIndex", "hideFromRecents: 应用到 appTasks 失败", it) }
                     } else {
-                        Toast.makeText(
-                            context,
-                            com.mutx163.qingyu.pages.live.LiveKeepAliveStrings.saveFailed.text,
-                            Toast.LENGTH_SHORT,
-                        ).show()
+                        appSnackbar.show(com.mutx163.qingyu.pages.live.LiveKeepAliveStrings.saveFailed.text)
                     }
                     saved
                 },
@@ -2526,12 +2464,12 @@ fun ShellPageContent(
                         plan = feedbackOpenPlanFor(channel),
                         launch = { url -> FeedbackChannelHost.open(context, url) },
                         copy = { value -> FeedbackChannelHost.copy(context, value) },
-                        notify = { message -> FeedbackChannelHost.toast(context, message) },
+                        notify = { message -> appSnackbar.show(message) },
                     )
                 },
                 onCopyChannel = { channel ->
                     FeedbackChannelHost.copy(context, channel.copyValue)
-                    FeedbackChannelHost.toast(context, channel.copyToast)
+                    appSnackbar.show(channel.copyToast)
                 },
             )
         }
@@ -2798,6 +2736,8 @@ private fun StartupFlowHost(
     onBack: () -> Unit,
     onOpenPage: (String) -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     val snapshot = remember(repository) { mutableStateOf(repository.snapshot) }
     DisposableEffect(repository) {
@@ -2821,7 +2761,7 @@ private fun StartupFlowHost(
         onBack = onBack,
         onOpenOldApp = {
             if (!openLegacyApp(context, STARTUP_LEGACY_PACKAGE_CANDIDATES)) {
-                Toast.makeText(context, GuideStrings.openOldAppFailed.text, Toast.LENGTH_LONG).show()
+                appSnackbar.show(GuideStrings.openOldAppFailed.text, duration = SnackbarDuration.Long)
             }
         },
         onGoImportBackup = { onOpenPage("f.backupList") },
@@ -2829,7 +2769,7 @@ private fun StartupFlowHost(
             val plan = planStartupSemesterWrite(date, weeks)
             if (plan == null) {
                 // 非法输入不写半截数据：页面上的确认按钮本身有校验，这里是兜底。
-                Toast.makeText(context, GuideStrings.saveFailed.text, Toast.LENGTH_SHORT).show()
+                appSnackbar.show(GuideStrings.saveFailed.text)
             } else {
                 val saved = runCatching {
                     // 与学期设置页同一个写入入口（没有第二条通道）。
@@ -2847,7 +2787,7 @@ private fun StartupFlowHost(
                 if (!saved) {
                     // 写不进去就**不许**显示成功：否则用户下次启动又被拉来重填，
                     // 而且这次他还以为自己已经设好了。
-                    Toast.makeText(context, GuideStrings.saveFailed.text, Toast.LENGTH_SHORT).show()
+                    appSnackbar.show(GuideStrings.saveFailed.text)
                 } else {
                     onBack()
                 }
@@ -3048,11 +2988,5 @@ private object FeedbackChannelHost {
         // 走 ARB 反而要为一个不渲染的字符串加键；也避免撞渲染层的 CJK 字面量门禁。
         runCatching { manager.setPrimaryClip(ClipData.newPlainText("qingyu-feedback", value)) }
             .onFailure { Log.w(TAG, "copy: 写剪贴板失败", it) }
-    }
-
-    /** 短 Toast 回执（只有一句话，不弹对话框——反馈页不宜打断用户）。 */
-    fun toast(context: Context, message: String) {
-        if (message.isEmpty()) return
-        runCatching { Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
     }
 }

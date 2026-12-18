@@ -1,8 +1,6 @@
 package com.mutx163.qingyu.pages.schedule
 
 import android.Manifest
-import android.content.Context
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -11,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.core.permission.PermissionFlow
 import com.mutx163.qingyu.core.permission.PermissionStep
 import com.mutx163.qingyu.platform.permission.PermissionSystemActions
@@ -78,10 +77,11 @@ fun ScheduleEditHost(
     successToast: Boolean = true,
 ) {
     val context = LocalContext.current
+    val appSnackbar = LocalAppSnackbar.current
 
     /** 成功路径的统一出口：按 [successToast] 决定要不要弹。 */
     fun toastOnSuccess(message: String) {
-        if (successToast) toast(context, message)
+        if (successToast) appSnackbar.show(message)
     }
 
     // ── 通知权限（对齐旧版 add_schedule_item_screen.dart:552-597）──
@@ -152,7 +152,7 @@ fun ScheduleEditHost(
                 )
             } else {
                 // 失败**不关页**：用户填的内容还在，改完可以再点保存。
-                toast(context, ScheduleStrings.saveFailed.text)
+                appSnackbar.show(ScheduleStrings.saveFailed.text)
             }
         },
         onDelete = { item, applyToAll ->
@@ -160,18 +160,8 @@ fun ScheduleEditHost(
                 onFinish()
                 toastOnSuccess(ScheduleStrings.scheduleDeletedHint.text)
             } else {
-                toast(context, ScheduleStrings.deleteFailed.text)
+                appSnackbar.show(ScheduleStrings.deleteFailed.text)
             }
         },
     )
-}
-
-/**
- * 一条短提示。
- *
- * 本仓 Compose 侧既有的同类反馈（`ShellPageIndex` 的任务族、日程域）都用 `Toast`，
- * 这里保持一致；`showAppToast` 是 Dart 侧的名字，Kotlin 侧没有同名封装。
- */
-private fun toast(context: Context, message: String) {
-    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }

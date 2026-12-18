@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.app
 
 import android.util.Log
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.MemoryStatsCollector
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.infra.AppLogStore
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsRecordingLogic
@@ -65,6 +65,8 @@ fun DiagnosticsSettingsHost(
     onBack: () -> Unit,
     onNavigate: (String) -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     // 诊断包门控：Kotlin 同步判定，所以后两行「该出现就出现」。
     val isDiagnosticsBuild = remember(context) { MemoryStatsCollector.isDiagnosticsPackage(context) }
@@ -73,7 +75,7 @@ fun DiagnosticsSettingsHost(
     var model by remember(store) { mutableStateOf(store.load()) }
 
     fun toast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(message)
     }
 
     /** 开关写回：合并写失败或被规则拒绝时，一律把界面拨回盘上的真值（Dart 的回滚等价物）。 */

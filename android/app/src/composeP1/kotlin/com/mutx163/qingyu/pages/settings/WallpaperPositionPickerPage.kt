@@ -3,7 +3,6 @@ package com.mutx163.qingyu.pages.settings
 import android.graphics.BitmapFactory
 import android.media.ExifInterface
 import android.util.Log
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -48,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.TimetableSettingsModelStore
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.glass.QingyuGlassSurface
@@ -172,6 +172,8 @@ fun WallpaperPositionPickerHost(
     store: TimetableSettingsModelStore,
     onBack: () -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     // 进页那一刻的取景就是初值（Dart `_alignX = widget.initialAlignX`，`:287-289`）。
     // 只读一次：本页存活期间没有别人能改这份设置。
@@ -240,11 +242,7 @@ fun WallpaperPositionPickerHost(
             }
             if (stored == null) {
                 // 无读权限 / 空文件 / 写盘失败：不把不存在的路径写进设置。
-                Toast.makeText(
-                    context,
-                    SettingsStringsExt2.saveFailed.text,
-                    Toast.LENGTH_SHORT,
-                ).show()
+                appSnackbar.show(SettingsStringsExt2.saveFailed.text)
                 return@launch
             }
             pickedPaths = pickedPaths + stored
@@ -423,11 +421,7 @@ fun WallpaperPositionPickerHost(
         val saved = runCatching { store.save(next) }
         if (saved.isFailure) {
             Log.e(LOG_TAG, "save wallpaper framing failed", saved.exceptionOrNull())
-            Toast.makeText(
-                context,
-                SettingsStringsExt2.saveFailed.text,
-                Toast.LENGTH_SHORT,
-            ).show()
+            appSnackbar.show(SettingsStringsExt2.saveFailed.text)
             return
         }
         // 落盘成功后再清：新路径此刻已被设置 / 历史引用，留下的只有真正没人用的。

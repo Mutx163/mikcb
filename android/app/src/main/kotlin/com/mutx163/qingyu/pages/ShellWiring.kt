@@ -1,9 +1,9 @@
 package com.mutx163.qingyu.pages
 
 import android.app.Activity
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,12 +11,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -32,8 +29,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.mutx163.qingyu.pages.timetable.TimetableTopBarMetrics
-import com.mutx163.qingyu.pages.timetable.WeekdayHeaderMetrics
 import com.mutx163.qingyu.app.CourseActionDispatcher
 import com.mutx163.qingyu.app.KeyValueStore
 import com.mutx163.qingyu.app.NativePrefReconcileLogic
@@ -916,6 +911,8 @@ fun TimetableWithCourseActions(
     onNavigate: (String) -> Unit,
     weatherProvider: WeatherProvider? = null,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val repository = wiring.timetable
     var snapshot by remember(repository) { mutableStateOf(repository.snapshot) }
     DisposableEffect(repository) {
@@ -1137,7 +1134,7 @@ fun TimetableWithCourseActions(
     val onPullSettled: (HomePullQuickImportPrep) -> Unit = { prep ->
         when (prep) {
             is HomePullQuickImportPrep.Blocked ->
-                Toast.makeText(context, prep.tip, Toast.LENGTH_SHORT).show()
+                appSnackbar.show(prep.tip)
 
             is HomePullQuickImportPrep.Ready -> prep.commit()
         }
@@ -1339,7 +1336,7 @@ fun TimetableWithCourseActions(
             colorStore = recolorColorStore,
             historyStore = recolorHistoryStore,
             onDismiss = { showRecolorSheet = false },
-            onToast = { message -> Toast.makeText(context, message, Toast.LENGTH_SHORT).show() },
+            onToast = { message -> appSnackbar.show(message) },
         )
     }
 
@@ -1352,7 +1349,7 @@ fun TimetableWithCourseActions(
         val target = actionTarget ?: return
         val date = repository.dateForCourseOccurrence(target, week)?.toLocalDate()
         if (date == null) {
-            Toast.makeText(context, TimetableStrings.saveFailed.text, Toast.LENGTH_SHORT).show()
+            appSnackbar.show(TimetableStrings.saveFailed.text)
             return
         }
         try {
@@ -1365,14 +1362,10 @@ fun TimetableWithCourseActions(
             // 课卡铃铛与统计「设过提醒」跟着刷新。
             val updated = ClassReminderLogic.remove(current.classReminders, target.id, dateText)
             repository.updateSettings(current.copy(classReminders = updated))
-            Toast.makeText(
-                context,
-                com.mutx163.qingyu.app.CourseActionStrings.classAlarmRemovedToast.text,
-                Toast.LENGTH_SHORT,
-            ).show()
+            appSnackbar.show(com.mutx163.qingyu.app.CourseActionStrings.classAlarmRemovedToast.text)
             actionTarget = null
         } catch (_: Exception) {
-            Toast.makeText(context, TimetableStrings.saveFailed.text, Toast.LENGTH_SHORT).show()
+            appSnackbar.show(TimetableStrings.saveFailed.text)
         }
     }
 
@@ -1431,7 +1424,7 @@ fun TimetableWithCourseActions(
                                 CourseActionDispatcher.deleteOccurrence(repository, target.id, week)
                         }
                     } catch (_: Exception) {
-                        Toast.makeText(context, TimetableStrings.deleteFailed.text, Toast.LENGTH_SHORT).show()
+                        appSnackbar.show(TimetableStrings.deleteFailed.text)
                     }
                     is CourseActionEvent.Suspend -> try {
                         when (event.scope) {
@@ -1447,7 +1440,7 @@ fun TimetableWithCourseActions(
                                 }
                         }
                     } catch (_: Exception) {
-                        Toast.makeText(context, TimetableStrings.saveFailed.text, Toast.LENGTH_SHORT).show()
+                        appSnackbar.show(TimetableStrings.saveFailed.text)
                     }
                     is CourseActionEvent.Reschedule -> try {
                         CourseActionDispatcher.rescheduleOccurrence(
@@ -1461,7 +1454,7 @@ fun TimetableWithCourseActions(
                             targetLocation = event.target.targetLocation,
                         )
                     } catch (_: Exception) {
-                        Toast.makeText(context, TimetableStrings.saveFailed.text, Toast.LENGTH_SHORT).show()
+                        appSnackbar.show(TimetableStrings.saveFailed.text)
                     }
                     is CourseActionEvent.SaveNotes -> try {
                         // `hasHomework` 由分派器保留原值（Dart `course_note_sheet.dart:160-175`）。
@@ -1473,7 +1466,7 @@ fun TimetableWithCourseActions(
                             sessionNoteText = event.sessionNote,
                         )
                     } catch (_: Exception) {
-                        Toast.makeText(context, TimetableStrings.saveFailed.text, Toast.LENGTH_SHORT).show()
+                        appSnackbar.show(TimetableStrings.saveFailed.text)
                     }
                 }
             }
@@ -1499,24 +1492,16 @@ fun TimetableWithCourseActions(
                         )
                     }
                     val ok = outcome?.launched == true
-                    Toast.makeText(
-                        context,
-                        (if (ok) {
+                    appSnackbar.show((if (ok) {
                             com.mutx163.qingyu.app.CourseActionStrings.classAlarmAddedToast
                         } else {
                             com.mutx163.qingyu.app.CourseActionStrings.classAlarmLaunchFailedToast
-                        }).text,
-                        Toast.LENGTH_SHORT,
-                    ).show()
+                        }).text)
                 }
                 ClassAlarmEvent.OpenSystemClock -> {
                     val ok = activity?.let { SystemAlarmHelper.fireShowAlarms(it) } ?: false
                     if (!ok) {
-                        Toast.makeText(
-                            context,
-                            com.mutx163.qingyu.app.CourseActionStrings.classAlarmLaunchFailedToast.text,
-                            Toast.LENGTH_SHORT,
-                        ).show()
+                        appSnackbar.show(com.mutx163.qingyu.app.CourseActionStrings.classAlarmLaunchFailedToast.text)
                     }
                 }
             }
@@ -1833,7 +1818,6 @@ private fun AddSheetTile(
         }
     }
 }
-
 
 
 

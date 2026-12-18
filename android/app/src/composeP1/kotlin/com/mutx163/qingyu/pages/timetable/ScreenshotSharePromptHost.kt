@@ -1,19 +1,17 @@
 package com.mutx163.qingyu.pages.timetable
 
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.mutx163.qingyu.pages.transfer.AppToastCapsule
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.platform.ScreenCaptureWatcher
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
 
 /**
  * 截屏「分享课表图」提示宿主（Dart `timetable_screen.dart:935-963` 的移植）。
@@ -23,7 +21,7 @@ import com.mutx163.qingyu.platform.ScreenCaptureWatcher
  * 壳 `PagesShellActivity` 挂的 [ScreenCaptureWatcher] 检测到截屏（Android 14+ 官方
  * `registerScreenCaptureCallback`）→ 本宿主经 `ScreenCaptureWatcher.activeWatcher`
  * 接住事件 → [ScreenshotSharePromptGate] 过三道门（设置开关 / 本页置顶 / 6 秒冷却）
- * → 浮一条「要分享一张干净的课表图吗」胶囊（[AppToastCapsule]，5 秒自动消失）。
+ * → 浮一条「要分享一张干净的课表图吗」提示（全站唯一的 AppSnackbar，5 秒自动消失）。
  *
  * ## 三道门的 Compose 对位
  *
@@ -54,18 +52,18 @@ import com.mutx163.qingyu.platform.ScreenCaptureWatcher
  * @param enabled 总开关（设置 × 宿主意愿，与门控的 enabled 同源）。
  * @param onShare 点「分享」的动作（直接导出当前视图的干净课表图并拉起系统分享，
  *   Dart `_shareTimetableImage` 同口径）。null = 不画按钮。
- * @param modifier 胶囊的摆放（调用方用 `align(BottomCenter)` + 内边距定位）。
  */
 @Composable
 fun ScreenshotSharePromptHost(
     enabled: Boolean,
-    modifier: Modifier = Modifier,
     onShare: (() -> Unit)? = null,
 ) {
     if (!enabled) return
-    val dark = isSystemInDarkTheme()
+    val appSnackbar = LocalAppSnackbar.current
     val entryLifecycle = LocalLifecycleOwner.current
-    var promptVisible by remember { mutableStateOf(false) }
+    // 动作要取「最新一帧」的回调：监听器只在 DisposableEffect 里装一次，
+    // 直接闭包会拿住首次组合时的 lambda（列表重排后分享的是旧周次）。
+    val currentShare by rememberUpdatedState(onShare)
     // 上次弹出时刻（elapsedRealtime 口径）；0 = 从没弹过（Dart _lastScreenshotPromptAt 的可空语义）。
     var lastPromptAtMillis by remember { mutableStateOf(0L) }
 
@@ -86,27 +84,22 @@ fun ScreenshotSharePromptHost(
                 ) {
                     // 先记账再弹（Dart :952-952 同一顺序）。
                     lastPromptAtMillis = now
-                    promptVisible = true
+                    appSnackbar.show(
+                        message = TimetableStrings.timetableSharePromptMessage.text,
+                        // 5 秒档（Dart `_screenshotPromptDuration`），比普通提示停得久一点。
+                        duration = SnackbarDuration.Custom(
+                            ScreenshotSharePromptGate.PROMPT_DURATION_MILLIS,
+                        ),
+                        // 「分享」按钮只在动作有去处时画（Dart showAppToastWithAction 的 actionLabel 同位）。
+                        actionLabel = currentShare?.let {
+                            TimetableStrings.timetableSharePromptAction.text
+                        },
+                        onAction = { currentShare?.invoke() },
+                    )
                 }
             }
             onDispose { watcher.onScreenshot = null }
         }
     }
 
-    // 可见性由状态驱动；胶囊本体（样式 / 自动消失 / 读屏播报）在共享件 AppToastCapsule，
-    // 「数据备份」「情侣课表」页同款。这里传 5 秒档（Dart _screenshotPromptDuration）。
-    // 「分享」按钮只在动作有去处时画（Dart showAppToastWithAction 的 actionLabel 同位）。
-    if (!promptVisible) return
-    AppToastCapsule(
-        message = TimetableStrings.timetableSharePromptMessage.text,
-        dark = dark,
-        modifier = modifier.padding(horizontal = 16.dp),
-        actionLabel = onShare?.let { TimetableStrings.timetableSharePromptAction.text },
-        onAction = {
-            promptVisible = false
-            onShare?.invoke()
-        },
-        autoDismissMillis = ScreenshotSharePromptGate.PROMPT_DURATION_MILLIS,
-        onDismiss = { promptVisible = false },
-    )
 }

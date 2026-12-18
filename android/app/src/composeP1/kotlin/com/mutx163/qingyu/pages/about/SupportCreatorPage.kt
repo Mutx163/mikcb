@@ -1,13 +1,14 @@
 package com.mutx163.qingyu.pages.about
 
 import android.content.ContentValues
+import com.mutx163.qingyu.components.AppSnackbarController
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Environment
 import android.provider.MediaStore
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -397,6 +398,8 @@ private fun PaymentCard(
     onMethodSelected: (SupportMethod) -> Unit,
     onOpenPreview: () -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val dark = isSystemInDarkTheme()
     val context = LocalContext.current
     val assetPath = if (method == SupportMethod.WECHAT) wechatQrAsset else alipayQrAsset
@@ -483,7 +486,7 @@ private fun PaymentCard(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(
-                onClick = { saveQrAndToast(context, assetPath, fileName) },
+                onClick = { saveQrAndToast(appSnackbar, context, assetPath, fileName) },
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColorsPrimary(),
             ) {
@@ -491,11 +494,7 @@ private fun PaymentCard(
             }
             Button(
                 onClick = {
-                    Toast.makeText(
-                        context,
-                        SupportCreatorStrings.completeThanks,
-                        Toast.LENGTH_SHORT,
-                    ).show()
+                    appSnackbar.show(SupportCreatorStrings.completeThanks)
                 },
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(),
@@ -524,6 +523,7 @@ private fun QrPreview(
 ) {
     val dark = isSystemInDarkTheme()
     val context = LocalContext.current
+    val appSnackbar = LocalAppSnackbar.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -558,7 +558,7 @@ private fun QrPreview(
             color = Color(QingyuTheme.secondaryText(dark)),
         )
         Button(
-            onClick = { saveQrAndToast(context, assetPath, fileName) },
+            onClick = { saveQrAndToast(appSnackbar, context, assetPath, fileName) },
             modifier = Modifier.fillMaxWidth(),
             // Dart `_showQrPreview`：保存是普通动作（非 primary），关闭才是 isPrimary。
             colors = ButtonDefaults.buttonColors(),
@@ -908,14 +908,15 @@ private fun decodeAssetBitmap(context: Context, assetPath: String): ImageBitmap?
     context.assets.open(assetPath).use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
 }.getOrNull()
 
-/** 保存二维码到相册并弹提示（保留原有的 Toast 反馈，不在本任务范围内改动）。 */
-private fun saveQrAndToast(context: Context, assetPath: String, fileName: String) {
+/** 保存二维码到相册并弹提示（保留原有的提示反馈，不在本任务范围内改动）。 */
+private fun saveQrAndToast(
+    appSnackbar: AppSnackbarController,
+    context: Context,
+    assetPath: String,
+    fileName: String,
+) {
     val ok = saveQrToGallery(context, assetPath, fileName)
-    Toast.makeText(
-        context,
-        if (ok) SupportCreatorStrings.savedToGallery else SupportCreatorStrings.saveToGalleryFailed,
-        Toast.LENGTH_SHORT,
-    ).show()
+    appSnackbar.show(if (ok) SupportCreatorStrings.savedToGallery else SupportCreatorStrings.saveToGalleryFailed)
 }
 
 /** 保存二维码到相册（MediaStore，minSdk 33 直接插 `Pictures/qingyu`）。 */

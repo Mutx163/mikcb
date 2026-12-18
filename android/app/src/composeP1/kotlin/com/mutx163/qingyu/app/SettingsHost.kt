@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.app
 
 import android.util.Log
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -54,17 +55,13 @@ import com.mutx163.qingyu.pages.settings.HomeMenuEditorScreen
 import com.mutx163.qingyu.pages.settings.MiuixRowComponent
 import com.mutx163.qingyu.pages.settings.SettingsAction
 import com.mutx163.qingyu.pages.settings.SettingsGlassDockEditorPage
-import com.mutx163.qingyu.pages.settings.SettingsGroup
 import com.mutx163.qingyu.pages.settings.SettingsHomeMenuEditorPage
 import com.mutx163.qingyu.pages.settings.SettingsHomeMenuEditorState
 import com.mutx163.qingyu.pages.settings.HomeTitlePreviewCard
 import com.mutx163.qingyu.pages.settings.SettingsHomeNavigationPage
-import com.mutx163.qingyu.pages.settings.SettingsNode
 import com.mutx163.qingyu.pages.settings.SettingsPageBridge
 import com.mutx163.qingyu.pages.settings.SettingsPageScreen
-import com.mutx163.qingyu.pages.settings.SettingsPageSpec
 import com.mutx163.qingyu.pages.settings.SettingsResetScope
-import com.mutx163.qingyu.pages.settings.SettingsRow
 import com.mutx163.qingyu.pages.settings.SettingsRowRenderTable
 import com.mutx163.qingyu.pages.settings.SettingsStrings
 import com.mutx163.qingyu.pages.settings.SettingsThemeManagePage
@@ -81,7 +78,6 @@ import com.mutx163.qingyu.platform.ScreenCaptureWatcher
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -210,6 +206,8 @@ fun SettingsHost(
      */
     onModelChanged: (TimetableSettingsModel) -> Unit = {},
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     var model by remember(store) { mutableStateOf(store.load()) }
     // 防抖写盘器是 `remember` 的长生命周期对象，拿不到后续重组的新回调；
     // 用 `rememberUpdatedState` 让它始终调用**最新**那一个。
@@ -239,7 +237,7 @@ fun SettingsHost(
     /** 一次提示（Dart `showAppToast` / `showThemeFeedbackToast` 的对应物，宿主用系统 Toast）。 */
     fun toast(message: String) {
         if (message.isBlank()) return
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(message)
     }
 
     // 「上次 X / 下次约 Y」两段标签（`course_auto_refresh_settings.dart:226-240`）。
@@ -1302,13 +1300,15 @@ fun HomeNavigationHost(
     onBack: () -> Unit,
     onNavigate: (route: String) -> Unit = {},
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     var model by remember(store) { mutableStateOf(store.load()) }
     /** 等待二次确认的重置作用域；null = 没有弹窗（Dart `settings_reset.dart:249-258`）。 */
     var pendingReset by remember { mutableStateOf<SettingsResetScope?>(null) }
     val context = LocalContext.current
 
     fun toast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(message)
     }
 
     fun apply(newModel: TimetableSettingsModel): Boolean {
@@ -1444,6 +1444,8 @@ fun TimetablePageSettingsHost(
     /** 顶部预览槽（4:6 分栏）；null = 不画预览。入参是**本宿主当前草稿**（与 `SettingsHost` 同一口径）。 */
     preview: (@Composable (TimetableSettingsModel) -> Unit)? = null,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     var model by remember(store) { mutableStateOf(store.load()) }
     var pendingReset by remember { mutableStateOf<SettingsResetScope?>(null) }
     var pendingColor by remember { mutableStateOf<ColorEdit?>(null) }
@@ -1452,7 +1454,7 @@ fun TimetablePageSettingsHost(
 
     fun toast(message: String) {
         if (message.isNotBlank()) {
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            appSnackbar.show(message)
         }
     }
 
@@ -1671,6 +1673,8 @@ fun GlassDockEditorHost(
     store: TimetableSettingsModelStore,
     onBack: () -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     var model by remember(store) { mutableStateOf(store.load()) }
     // 写盘失败要说话：底栏编辑器的状态类没有错误通道（也不该为了这件事膨胀结构），
     // 宿主持有 Context 就在这里补一句 toast —— 与设置页其它行同一条口径、同一个键。
@@ -1694,7 +1698,7 @@ fun GlassDockEditorHost(
             } else {
                 Log.e(LOG_TAG, "glass dock editor save did not land")
                 // 以前只有日志：用户点了「加/删/移」看不出没生效。model 保持不动（没落盘就不改界面）。
-                Toast.makeText(context, SettingsStringsExt2.saveFailed.text, Toast.LENGTH_SHORT).show()
+                appSnackbar.show(SettingsStringsExt2.saveFailed.text)
             }
         }
     }
@@ -1717,6 +1721,8 @@ fun HomeMenuEditorHost(
     store: TimetableSettingsModelStore,
     onBack: () -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     var model by remember(store) { mutableStateOf(store.load()) }
     // 同底栏编辑器：菜单编辑器也没有错误通道，写盘失败在宿主这里给一句 toast。
     val context = LocalContext.current
@@ -1735,7 +1741,7 @@ fun HomeMenuEditorHost(
                 model = result.model
             } else {
                 Log.e(LOG_TAG, "home menu editor save did not land")
-                Toast.makeText(context, SettingsStringsExt2.saveFailed.text, Toast.LENGTH_SHORT).show()
+                appSnackbar.show(SettingsStringsExt2.saveFailed.text)
             }
         }
     }

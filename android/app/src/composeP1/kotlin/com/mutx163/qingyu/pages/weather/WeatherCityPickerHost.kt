@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.weather
 
 import android.Manifest
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -13,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.core.permission.PermissionFlow
 import com.mutx163.qingyu.core.permission.PermissionStep
 import com.mutx163.qingyu.platform.permission.PermissionSystemActions
@@ -45,6 +45,8 @@ fun WeatherCityPickerHost(
     provider: WeatherProvider,
     onBack: () -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val activity = remember(context) { PermissionSystemActions.findHostActivity(context) }
@@ -91,7 +93,7 @@ fun WeatherCityPickerHost(
     }
 
     fun toast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(message)
     }
 
     fun doLocate() {

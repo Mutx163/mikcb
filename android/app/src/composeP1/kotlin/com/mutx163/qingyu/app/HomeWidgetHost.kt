@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.app
 
 import android.util.Log
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -19,6 +18,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mutx163.qingyu.HomeWidgetInstanceInfo
 import com.mutx163.qingyu.TodayWidgetSupport
 import com.mutx163.qingyu.WidgetSystemActions
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.pages.settings.HomeWidgetInstanceSpec
 import com.mutx163.qingyu.pages.settings.HomeWidgetPreviewHost
@@ -32,6 +32,7 @@ import com.mutx163.qingyu.pages.settings.SettingsStringsExt2
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt4
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
 
 private const val LOG_TAG = "HomeWidgetHost"
 
@@ -73,6 +74,8 @@ fun HomeWidgetHost(
     repository: TimetableRepository,
     onBack: () -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -155,11 +158,7 @@ fun HomeWidgetHost(
             return true
         }
         Log.e(LOG_TAG, "home widget settings save did not land")
-        Toast.makeText(
-            context,
-            SettingsStringsExt2.saveFailed.text,
-            Toast.LENGTH_SHORT,
-        ).show()
+        appSnackbar.show(SettingsStringsExt2.saveFailed.text)
         return false
     }
 
@@ -169,11 +168,7 @@ fun HomeWidgetHost(
             WidgetSystemActions.setWidgetBinding(context, appWidgetId, profileId)
         }.isSuccess
         if (!ok) {
-            Toast.makeText(
-                context,
-                SettingsStringsExt2.homeWidgetBindingSaveFailed.text,
-                Toast.LENGTH_SHORT,
-            ).show()
+            appSnackbar.show(SettingsStringsExt2.homeWidgetBindingSaveFailed.text)
         }
         // Dart 无论成败都重查一次列表（:904-914）：失败时界面停在旧值。
         refreshInstances()
@@ -195,7 +190,7 @@ fun HomeWidgetHost(
                 "invalid_widget_type" -> SettingsStringsExt2.homeWidgetInvalidType.text
                 else -> SettingsStringsExt2.homeWidgetPinFailedManual.filled("label", label)
             }
-            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            appSnackbar.show(message, duration = SnackbarDuration.Long)
             // 真正「已确认添加」发生在系统弹窗之后，由 ON_RESUME 兜底重查；
             // 这里即时查一次拿到最常见的结果（Dart :1124-1125）。
             refreshInstances()
@@ -207,17 +202,9 @@ fun HomeWidgetHost(
             WidgetSystemActions.requestScheduleExactAlarm(context)
         }.getOrDefault("failed")
         when (status) {
-            "fallback" -> Toast.makeText(
-                context,
-                SettingsStringsExt2.homeWidgetExactAlarmFallbackHint.text,
-                Toast.LENGTH_LONG,
-            ).show()
+            "fallback" -> appSnackbar.show(SettingsStringsExt2.homeWidgetExactAlarmFallbackHint.text, duration = SnackbarDuration.Long)
 
-            "failed" -> Toast.makeText(
-                context,
-                SettingsStringsExt2.homeWidgetExactAlarmOpenFailed.text,
-                Toast.LENGTH_LONG,
-            ).show()
+            "failed" -> appSnackbar.show(SettingsStringsExt2.homeWidgetExactAlarmOpenFailed.text, duration = SnackbarDuration.Long)
             // launched / not_required：回到前台时 ON_RESUME 会重查授权状态。
             else -> Unit
         }
@@ -309,11 +296,7 @@ fun HomeWidgetHost(
                 scope?.let {
                     SettingsActionDispatcher.applyResetScope(model, it.arg)?.let { next ->
                         if (applyModel(next)) {
-                            Toast.makeText(
-                                context,
-                                SettingsStringsExt4.settingsResetDoneMessage.text,
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                            appSnackbar.show(SettingsStringsExt4.settingsResetDoneMessage.text)
                         }
                     }
                 }

@@ -1,6 +1,5 @@
 package com.mutx163.qingyu.app
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -11,6 +10,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.R
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.TimetableSettings
@@ -66,6 +66,8 @@ fun LiveTestingFixtureHost(
     repository: TimetableRepository,
     onBack: () -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -96,7 +98,7 @@ fun LiveTestingFixtureHost(
     version
 
     fun showToast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(message)
     }
 
     fun detailOf(error: Throwable): String =

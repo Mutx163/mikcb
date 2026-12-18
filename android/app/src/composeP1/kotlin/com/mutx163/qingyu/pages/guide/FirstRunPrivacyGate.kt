@@ -10,8 +10,8 @@ import androidx.compose.ui.platform.LocalContext
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.widget.Toast
 import com.mutx163.qingyu.UmengApplication
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.pages.ShellWiring
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 
@@ -49,6 +49,8 @@ fun FirstRunPrivacyGate(
     wiring: ShellWiring,
     onCompleted: (routePageId: String?) -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     val privacy = remember { PrivacyConsentPreferences(PrefsKeyValueStore(context)) }
     val startup = remember { StartupFlowPreferences(PrefsKeyValueStore(context)) }
@@ -72,7 +74,7 @@ fun FirstRunPrivacyGate(
             }
             // 写盘失败必须停在这页给一句人话，绝不让 commit 异常在用户点「完成」时崩。
             FirstRunPrivacyCompletion.SaveFailed ->
-                Toast.makeText(context, GuideStrings.saveFailed.text, Toast.LENGTH_SHORT).show()
+                appSnackbar.show(GuideStrings.saveFailed.text)
             // 必须勾选却没勾：用户停在隐私页，什么都不写、也不放行。
             FirstRunPrivacyCompletion.ConsentMissing -> Unit
         }

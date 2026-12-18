@@ -10,8 +10,9 @@ import java.io.File
  * ## 钉的是什么
  *
  * `TimetableProfilesPage` 原本是 `Box(padding(innerPadding))` → `Column` → 裸 `LazyColumn`，
- * Toast 浮层也一起躺在带内边距的 Box 里。收口后列表走 `QingyuPageList`，
- * 外层 Box 只负责把 Toast 压上去（Toast 自己补 `innerPadding` 底部偏移）。
+ * 提示浮层也一起躺在带内边距的 Box 里。收口后列表走 `QingyuPageList`。
+ * 2026-12-18 起提示改走全站唯一出口（壳里挂一次的官方 Snackbar），本页不再自建
+ * `SnackbarHostState`——守卫同时钉这一条，防止又长出第二套队列。
  *
  * ## 判据
  *
@@ -75,15 +76,19 @@ class TimetableProfilesScrollGuardTest {
     }
 
     @Test
-    fun `Toast 必须由官方 SnackbarHost 承载`() {
+    fun `提示必须走全站唯一出口`() {
         val text = read()
         assertTrue(
-            "TimetableProfilesPage 没有使用官方 SnackbarHost（snackbarHost = { SnackbarHost(...) }）。",
-            Regex("""snackbarHost\s*=\s*\{\s*SnackbarHost\(""").containsMatchIn(text),
+            "TimetableProfilesPage 没有接全站提示出口（LocalAppSnackbar.current）。",
+            Regex("""LocalAppSnackbar\.current""").containsMatchIn(text),
         )
         assertTrue(
-            "TimetableProfilesPage 没有把提示交给 snackbarHostState.showSnackbar(...)。",
-            Regex("""showSnackbar\(\s*currentToast\s*\)""").containsMatchIn(text),
+            "TimetableProfilesPage 没有把提示发出去（appSnackbar.show(currentToast)）。",
+            Regex("""appSnackbar\.show\(\s*currentToast\s*\)""").containsMatchIn(text),
+        )
+        assertTrue(
+            "页面自己又建了一套 SnackbarHostState —— 提示只允许壳里挂一次（会有第二套队列）。",
+            !Regex("""SnackbarHostState\s*\(\s*\)""").containsMatchIn(text),
         )
         assertTrue(
             "QingyuPageList 调用里没有 scrollBehavior（折叠大标题收不起来）。",

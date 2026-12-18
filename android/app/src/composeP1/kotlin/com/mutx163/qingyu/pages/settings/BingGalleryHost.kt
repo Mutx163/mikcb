@@ -1,8 +1,8 @@
 package com.mutx163.qingyu.pages.settings
 
 import android.util.Log
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.symbol.toImageVector
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -116,6 +116,8 @@ fun BingGalleryHost(
     bingHttp: BingGalleryHttp,
     bingBinaryHttp: BingGalleryBinaryHttp,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // 只读：溢出回收前拿盘上所有档案的壁纸路径（与外观编辑页同一份 prefs 口径）。
@@ -140,7 +142,7 @@ fun BingGalleryHost(
     }
 
     fun toast(text: String) {
-        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(text)
     }
 
     fun load() {

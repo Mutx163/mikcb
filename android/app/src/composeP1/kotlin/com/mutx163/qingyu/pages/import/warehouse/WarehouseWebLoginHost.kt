@@ -1,11 +1,11 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import android.os.Build
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import android.os.SystemClock
 import android.util.Log
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -184,6 +184,8 @@ fun WarehouseWebLoginHost(
     repository: TimetableRepository? = null,
     fetch: WarehouseFetch,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // 壳给每个路由条目单独 `remember { WarehouseShellState() }`（条目彼此是独立组合作用域），
@@ -340,15 +342,13 @@ fun WarehouseWebLoginHost(
         // 不能把旧应答泄漏进新宏（Dart _startMacroRecording 的防泄漏注释同款）。
         macroDialogResponses.clear()
         controller.injectJavaScript(WarehouseMacroRecorderJs.INJECT_SCRIPT)
-        Toast.makeText(
-            context,
+        appSnackbar.show(
             if (autoRecord) {
                 WarehouseStrings.courseImportAutoRecordingStartedTip.text
             } else {
                 WarehouseStrings.courseImportRecordingStartedTip.text
             },
-            Toast.LENGTH_SHORT,
-        ).show()
+        )
     }
 
     /** dump 补收：把页面缓冲里的尾部事件并进已收列表（桥不可用时的兜底，失败留痕不中断）。 */
@@ -383,11 +383,7 @@ fun WarehouseWebLoginHost(
             if (steps.isEmpty()) {
                 // 未录到任何操作：回 IDLE + 提示，不问保存（Dart 同款）。
                 resetMacroRecording()
-                Toast.makeText(
-                    context,
-                    WarehouseStrings.courseImportRecordingEmptyTip.text,
-                    Toast.LENGTH_SHORT,
-                ).show()
+                appSnackbar.show(WarehouseStrings.courseImportRecordingEmptyTip.text)
             } else {
                 macroSavePrompt = WarehouseMacroSavePrompt(steps = steps, autoRecord = false)
             }
@@ -451,17 +447,15 @@ fun WarehouseWebLoginHost(
             macroSavePrompt = null
             resetMacroRecording()
             if (saved) {
-                Toast.makeText(
-                    context,
+                appSnackbar.show(
                     WarehouseStrings.courseImportRecordingSavedStatus
                         .filled("count", prompt.steps.size.toString()),
-                    Toast.LENGTH_SHORT,
-                ).show()
+                )
                 // 只有「导入成功自动完成」（autoRecord=true）才回首页；
                 // 手动停止录制保存宏不离开原页——用户可能还要继续操作。
                 if (prompt.autoRecord) onImported()
             } else {
-                Toast.makeText(context, WarehouseStrings.saveFailed.text, Toast.LENGTH_SHORT).show()
+                appSnackbar.show(WarehouseStrings.saveFailed.text)
             }
         }
     }
@@ -809,7 +803,7 @@ fun WarehouseWebLoginHost(
                     }
 
                     override fun onShowTip(message: String) {
-                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                        appSnackbar.show(message)
                     }
 
                     override fun onComplete(success: Boolean, errorMessage: String?) {
@@ -1029,7 +1023,7 @@ fun WarehouseWebLoginHost(
                     WarehouseScriptBlockReason.PAGE_NOT_LOADED ->
                         WarehouseStrings.macroReplayWaitPageLoad.text
                 }
-                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                appSnackbar.show(message)
                 // 闸门拒了也是「这一轮没跑起来」：日志必须落到 failure 而不是永远 running，
                 // 且表头已经有 school / adapter（beginAttempt 在进闸门之前）。
                 WarehouseImportLogLifecycle.recordFailure(
@@ -1069,7 +1063,7 @@ fun WarehouseWebLoginHost(
                         // 回放等课程阶段的「上一轮脚本还活着」也是失败出口之一：
                         // 只弹 toast 的话覆盖层会一直转（W1 / P0-1 同类）。
                         finishPlaybackWaitingWithError(message)
-                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                        appSnackbar.show(message)
                         isExecuting = false
                         return@launch
                     }
@@ -1117,7 +1111,7 @@ fun WarehouseWebLoginHost(
                             // 回放等课程阶段拉脚本失败：覆盖层收掉再提示（以前只 toast，
                             // 覆盖层永远停在「正在执行导入脚本」——W1 / P0-1 第 1 条）。
                             finishPlaybackWaitingWithError(message)
-                            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                            appSnackbar.show(message)
                         }
                     }
                     isExecuting = false
@@ -1126,10 +1120,15 @@ fun WarehouseWebLoginHost(
         }
     }
 
+    /**
+     * 一批提示（导入完成常同时给「已导入 N 门」+「已跳过 M 条」两句）。
+     *
+     * 合成一条发出：提示出口是「后到顶掉前到」的口径（见 AppSnackbarController），
+     * 逐条发只会剩下最后一句，前一句用户永远看不到。
+     */
     fun showToasts(messages: List<String>) {
-        for (message in messages) {
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-        }
+        val text = messages.filter { it.isNotBlank() }.joinToString("\n")
+        if (text.isNotEmpty()) appSnackbar.show(text)
     }
 
     // ---- 超时弹窗的两个真按钮 ----
@@ -1248,11 +1247,7 @@ fun WarehouseWebLoginHost(
             session = session.copy(hasPromptedSave = true)
             // 页面上还没填账号/密码（菜单「记住当前输入」被点、或卡片弹出后用户把输入
             // 清空了）：给一句实话，否则点了没反应（发布版 `noUsernameOrPasswordRecognized`）。
-            Toast.makeText(
-                context,
-                WarehouseStrings.noUsernameOrPasswordRecognized.text,
-                Toast.LENGTH_SHORT,
-            ).show()
+            appSnackbar.show(WarehouseStrings.noUsernameOrPasswordRecognized.text)
             return
         }
         // 已绑定的 host 保持不变（同一份凭据不因为换了子域就悄悄改绑）；新凭据绑当前页 host。
@@ -1281,11 +1276,7 @@ fun WarehouseWebLoginHost(
             ) {
                 controller.injectJavaScript(warehouseAutofillLoginScript(bound))
             }
-            Toast.makeText(
-                context,
-                WarehouseStrings.rememberedCurrentLoginSuccess.text,
-                Toast.LENGTH_SHORT,
-            ).show()
+            appSnackbar.show(WarehouseStrings.rememberedCurrentLoginSuccess.text)
         }
     }
 
@@ -1316,11 +1307,7 @@ fun WarehouseWebLoginHost(
                 // 清完不追问自动填充：否则卡片刚消失又弹一句「要不要帮你填」。
                 hasPromptedAutofill = true,
             )
-            Toast.makeText(
-                context,
-                WarehouseStrings.clearedRememberedLoginSuccess.text,
-                Toast.LENGTH_SHORT,
-            ).show()
+            appSnackbar.show(WarehouseStrings.clearedRememberedLoginSuccess.text)
         }
     }
 
@@ -1328,10 +1315,10 @@ fun WarehouseWebLoginHost(
     fun copyCurrentWarehouseUrl() {
         val url = controller.liveUrl() ?: session.currentUrl
         if (url.isBlank()) {
-            toastUnavailable(context, "copy address: empty current url")
+            toastUnavailable(appSnackbar, "copy address: empty current url")
         } else {
             copyTextToClipboard(context, "warehouse-current-url", url)
-            Toast.makeText(context, WarehouseStrings.copiedCurrentAddress.text, Toast.LENGTH_SHORT).show()
+            appSnackbar.show(WarehouseStrings.copiedCurrentAddress.text)
         }
     }
 
@@ -1953,7 +1940,7 @@ fun WarehouseWebLoginHost(
                     (isWarehouseScriptImportSuccessToast(text) ||
                         isWarehouseScriptImportProgressToast(text))
                 if (text != null && !suppressedByReplay) {
-                    Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+                    appSnackbar.show(text)
                 }
             }
 
@@ -2607,4 +2594,3 @@ private fun WarehouseExecutionTimeoutDialog(
         }
     }
 }
-

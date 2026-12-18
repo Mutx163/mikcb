@@ -1,6 +1,6 @@
 package com.mutx163.qingyu.pages.statistics
 
-import android.widget.Toast
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.PaddingValues
@@ -58,6 +58,8 @@ fun StatisticsSettingsPage(
     onBack: () -> Unit,
     onWeeklyReportToggle: (Boolean) -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val dark = isSystemInDarkTheme()
 
     // 开关的显示值必须在本页落地：壳（ShellPageIndex.kt 的 `e.statisticsSettings`）
@@ -102,11 +104,7 @@ fun StatisticsSettingsPage(
                             enabled = want
                             try {
                                 onWeeklyReportToggle(want)
-                                Toast.makeText(
-                                    context,
-                                    StatisticsSettingsLogic.toggleResultMessage(want),
-                                    Toast.LENGTH_SHORT,
-                                ).show()
+                                appSnackbar.show(StatisticsSettingsLogic.toggleResultMessage(want))
                             } catch (error: Throwable) {
                                 // 落盘/调度失败：开关回滚 + 诚实提示（Dart 同语义，
                                 // `_setWeeklyReportEnabled` 的 catch 分支）。
@@ -114,11 +112,7 @@ fun StatisticsSettingsPage(
                                 // 通知不可达 → 「去开通知」；其余 → 「保存失败」。
                                 // 不在这里认 message 字符串——那是两处各解析一次的老毛病。
                                 enabled = previous
-                                Toast.makeText(
-                                    context,
-                                    StatisticsSettingsLogic.failureMessage(error),
-                                    Toast.LENGTH_SHORT,
-                                ).show()
+                                appSnackbar.show(StatisticsSettingsLogic.failureMessage(error))
                             }
                         },
                         title = viewState.tileTitle,

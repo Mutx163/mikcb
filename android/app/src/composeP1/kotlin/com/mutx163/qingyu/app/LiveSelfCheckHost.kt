@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -38,6 +37,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.BuildConfig
 import com.mutx163.qingyu.R
+import com.mutx163.qingyu.components.AppSnackbarController
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.LiveUpdateService
 import com.mutx163.qingyu.UmengApplication
@@ -184,6 +185,7 @@ fun LiveSelfCheckHost(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val appSnackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
     val timetableStore = remember(context) { TimetableStore(PrefsKeyValueStore(context)) }
 
@@ -223,7 +225,7 @@ fun LiveSelfCheckHost(
             override fun startSession() {
                 scope.launch {
                     showToast(
-                        context,
+                        appSnackbar,
                         when (testTrigger.startProductionSession()) {
                             LiveTestTrigger.ProductionOutcome.STARTED,
                             LiveTestTrigger.ProductionOutcome.STARTED_WITH_PRESET,
@@ -240,7 +242,7 @@ fun LiveSelfCheckHost(
                 scope.launch {
                     testTrigger.cancelProductionSession()
                     sessionActive = false
-                    showToast(context, SettingsStringsExt3.liveTestingSessionCanceled.text)
+                    showToast(appSnackbar, SettingsStringsExt3.liveTestingSessionCanceled.text)
                 }
             }
 
@@ -249,14 +251,14 @@ fun LiveSelfCheckHost(
                     val course = timetableRepository.snapshot.courses
                         .firstOrNull { it.id == courseId }
                     if (course == null) {
-                        showToast(context, SettingsStringsExt3.liveTestingNoCourseAvailable.text)
+                        showToast(appSnackbar, SettingsStringsExt3.liveTestingNoCourseAvailable.text)
                         return@launch
                     }
                     val display = displayStore.loadDisplay(
                         forDuringEnd = stage == LiveCourseTestStage.DURING_CLASS,
                     )
                     showToast(
-                        context,
+                        appSnackbar,
                         when (testTrigger.startCourseTest(course, stage, display)) {
                             is LiveTestTrigger.Outcome.Started,
                             LiveTestTrigger.Outcome.InFlight,
@@ -274,7 +276,7 @@ fun LiveSelfCheckHost(
                     testTrigger.cancelStagePreview()
                     courseTestLabel = null
                     showToast(
-                        context,
+                        appSnackbar,
                         SettingsStringsExt3.liveTestingCourseTestStoppedToast.text,
                     )
                 }
@@ -373,7 +375,7 @@ fun LiveSelfCheckHost(
             }
             clearingDiagnostics = false
             showToast(
-                context,
+                appSnackbar,
                 if (cleared) {
                     DiagnosticsStrings.appLogsCleared.text
                 } else {
@@ -399,7 +401,7 @@ fun LiveSelfCheckHost(
             when (outcome) {
                 DiagnosticsExportOutcome.SHARED -> Unit
                 DiagnosticsExportOutcome.NOTHING_TO_EXPORT ->
-                    showToast(context, DiagnosticsStrings.liveDiagnosticsNothingToExport.text)
+                    showToast(appSnackbar, DiagnosticsStrings.liveDiagnosticsNothingToExport.text)
                 // 没有「分享面板拉不起来」的 ARB 键（与日志查看器同一处缺口），
                 // 宁可只留 logcat，也不弹一句假的「已导出」。
                 DiagnosticsExportOutcome.SHARE_NOT_LAUNCHED ->
@@ -427,7 +429,7 @@ fun LiveSelfCheckHost(
             }
             if (!landed && analyticsOptOutEnabled == optedOut) {
                 analyticsOptOutEnabled = previous
-                showToast(context, SettingsStringsExt2.saveFailed.text)
+                showToast(appSnackbar, SettingsStringsExt2.saveFailed.text)
             }
         }
     }
@@ -452,7 +454,7 @@ fun LiveSelfCheckHost(
             // 只有「这次点击仍是最新一次」时才回滚，避免慢写的旧请求盖掉新点击。
             if (!landed && holidayOverrideEnabled == enabled) {
                 holidayOverrideEnabled = previous
-                showToast(context, SettingsStringsExt2.saveFailed.text)
+                showToast(appSnackbar, SettingsStringsExt2.saveFailed.text)
             }
         }
     }
@@ -467,10 +469,10 @@ fun LiveSelfCheckHost(
     fun triggerTestCrash() {
         if (!BuildConfig.DEBUG) {
             // 页面本来就只在 debug 渲染这两颗按钮；通道层也有一道同样的门。
-            showToast(context, SettingsStrings.aboutUnavailable.text)
+            showToast(appSnackbar, SettingsStrings.aboutUnavailable.text)
             return
         }
-        showToast(context, SettingsStringsExt3.liveTestingCrashSoon.text)
+        showToast(appSnackbar, SettingsStringsExt3.liveTestingCrashSoon.text)
         scope.launch {
             delay(TEST_TRIGGER_DELAY_MILLIS)
             UmengApplication.initializeAnalyticsIfNeeded(context.applicationContext)
@@ -483,10 +485,10 @@ fun LiveSelfCheckHost(
     /** 异常卡顿测试：同上（`MainActivity.triggerTestAnr`：主线程睡 30 秒）。 */
     fun triggerTestAnr() {
         if (!BuildConfig.DEBUG) {
-            showToast(context, SettingsStrings.aboutUnavailable.text)
+            showToast(appSnackbar, SettingsStrings.aboutUnavailable.text)
             return
         }
-        showToast(context, SettingsStringsExt3.liveTestingAnrSoon.text)
+        showToast(appSnackbar, SettingsStringsExt3.liveTestingAnrSoon.text)
         scope.launch {
             delay(TEST_TRIGGER_DELAY_MILLIS)
             UmengApplication.initializeAnalyticsIfNeeded(context.applicationContext)
@@ -527,7 +529,7 @@ fun LiveSelfCheckHost(
             when (rowId) {
                 ROW_LOCAL_LOGS_CLEAR -> clearLogs()
                 ROW_LOCAL_LOGS_VIEW -> onOpenPage(LOG_VIEWER_PAGE_ID)
-                ROW_LOCAL_LOGS_MORE -> showToast(context, SettingsStrings.aboutUnavailable.text)
+                ROW_LOCAL_LOGS_MORE -> showToast(appSnackbar, SettingsStrings.aboutUnavailable.text)
                 ROW_ISLAND_REFRESH -> reloadTick += 1
                 ROW_ISLAND_AUTO_REFRESH -> autoRefreshEnabled = !autoRefreshEnabled
                 ROW_ISLAND_EXPORT -> exportDiagnostics()
@@ -948,6 +950,6 @@ private fun formatDebugValue(value: Any?): String = when (value) {
 private fun formatClock(millis: Long): String =
     SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(millis))
 
-private fun showToast(context: Context, message: String) {
-    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+private fun showToast(appSnackbar: AppSnackbarController, message: String) {
+    appSnackbar.show(message)
 }

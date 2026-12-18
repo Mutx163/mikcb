@@ -1,6 +1,5 @@
 package com.mutx163.qingyu.app
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,11 +21,11 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.calendar.ScheduleDateRuleLogic
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.core.SectionTime
-import com.mutx163.qingyu.core.TimeScheme
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeAction
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeDeleteCheck
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeEditorModel
@@ -65,7 +64,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -128,6 +126,8 @@ fun TimeSchemeManagementHost(
     onOpenDateRules: () -> Unit,
     onRequestQrSend: (() -> Unit)? = null,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     // 2026-11-10（A2/A3）：**不再有加载门**。三处改动一起把「进页转圈」拆掉：
     // 1. 首帧直接用内存快照（`repository.snapshot` 是纯内存 getter，不读盘）——
     //    原先还 `withContext(Dispatchers.IO)` 绕一圈去读它，纯属多一次主线程挂起（A3）；
@@ -171,7 +171,7 @@ fun TimeSchemeManagementHost(
     // 新建成功后要直接进编辑器（Dart `_createScheme` 末尾 `_openEditor(scheme.id)`），
     // 但编辑器是**另一条壳路由**，所以用一次性意图把 id 带过去。
     fun toast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(message)
     }
 
     /** 打包 / 分享失败 → 提示。码经 [TransferServiceMessages] 翻成人话（与数据备份页同口径）。 */
@@ -599,6 +599,8 @@ fun TimeSchemeEditorHost(
     schemeId: String,
     onBack: () -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     var snapshot by remember(repository) { mutableStateOf(repository.snapshot) }
     DisposableEffect(repository) {
         val subscription = repository.observe { updated -> snapshot = updated }
@@ -662,7 +664,7 @@ fun TimeSchemeEditorHost(
     }
 
     fun toast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(message)
     }
 
     var pickPhase by remember { mutableStateOf<SectionPickPhase>(SectionPickPhase.None) }

@@ -1,6 +1,5 @@
 package com.mutx163.qingyu.app
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.calendar.HolidayProvider
 import com.mutx163.qingyu.calendar.HolidaySnapshot
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.pages.settings.SettingsHolidayAdvancedPage
 import com.mutx163.qingyu.pages.settings.SettingsPageScreen
 import com.mutx163.qingyu.pages.settings.SettingsPageState
@@ -60,6 +60,8 @@ fun SettingsHolidayAdvancedHost(
     provider: HolidayProvider,
     onBack: () -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var version by remember { mutableIntStateOf(0) }
@@ -115,7 +117,7 @@ fun SettingsHolidayAdvancedHost(
             } else {
                 SettingsStringsExt3.holidayDataUpdated.text
             }
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            appSnackbar.show(message)
         }
     }
 

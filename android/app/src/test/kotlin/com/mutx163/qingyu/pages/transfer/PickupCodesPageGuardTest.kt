@@ -87,8 +87,8 @@ class PickupCodesPageGuardTest {
             pageSource.contains("clearAndSetSemantics") && pageSource.contains("Role.Button"),
         )
         assertTrue(
-            "宿主没有使用本族共享的 AppToastCapsule",
-            hostSource.contains("AppToastCapsule("),
+            "宿主没有走全站唯一的提示出口（AppSnackbar）",
+            hostSource.contains("LocalAppSnackbar.current") && hostSource.contains("appSnackbar.show("),
         )
         assertFalse(
             "宿主又用回系统 Toast（样式/位置与全站不一致，还会盖在目标 App 上）",

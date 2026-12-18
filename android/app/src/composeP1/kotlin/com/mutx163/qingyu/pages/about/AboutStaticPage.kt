@@ -1,12 +1,12 @@
 package com.mutx163.qingyu.pages.about
 
 import android.content.ClipData
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -96,6 +96,8 @@ fun AboutStaticPage(
     onOpenPage: (String) -> Unit,
     versionOverride: String? = null,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val sections = aboutInfoSections()
     var infoSheetEntry by remember { mutableStateOf<AboutInfoEntry?>(null) }
     var repositorySheetOpen by remember { mutableStateOf(false) }
@@ -180,11 +182,7 @@ fun AboutStaticPage(
         onOpenWarehouseRepo = { openUrl(context, AboutRepositoryStrings.warehouseRepoUrl) },
         onCopyAddress = {
             copyToClipboard(context, AboutRepositoryStrings.mainRepoUrl)
-            Toast.makeText(
-                context,
-                AboutRepositoryStrings.copiedAddress,
-                Toast.LENGTH_SHORT,
-            ).show()
+            appSnackbar.show(AboutRepositoryStrings.copiedAddress)
         },
     )
 }

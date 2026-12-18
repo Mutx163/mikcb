@@ -3,7 +3,6 @@ package com.mutx163.qingyu.app
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -17,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mutx163.qingyu.MemoryStatsCollector
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.pages.diagnostics.DEFAULT_REFRESH_INTERVAL_SECONDS
 import com.mutx163.qingyu.pages.diagnostics.MemoryStatsPage
 import com.mutx163.qingyu.pages.diagnostics.MemoryStatsStrings
@@ -87,6 +87,8 @@ fun MemoryStatsHost(
     onBack: () -> Unit,
     onOpenPerfReport: () -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -135,11 +137,11 @@ fun MemoryStatsHost(
         val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         if (manager == null) {
             // 拿不到剪贴板就明说，不弹「已复制」——那是骗用户。
-            Toast.makeText(context, MemoryStatsStrings.copiedJsonFailedToast, Toast.LENGTH_SHORT).show()
+            appSnackbar.show(MemoryStatsStrings.copiedJsonFailedToast)
             return
         }
         manager.setPrimaryClip(ClipData.newPlainText(MemoryStatsStrings.pageTitle, text))
-        Toast.makeText(context, MemoryStatsStrings.copiedJsonToast, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(MemoryStatsStrings.copiedJsonToast)
     }
 
     // 首帧立刻采一次（Dart `:39` 的 `_refresh(showLoading: true)`）。

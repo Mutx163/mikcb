@@ -1,6 +1,5 @@
 package com.mutx163.qingyu.pages.statistics.charts
 
-import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -34,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.R
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.components.QingyuWeightDelta
@@ -43,7 +43,6 @@ import com.mutx163.qingyu.statistics.Achievement
 import com.mutx163.qingyu.statistics.CourseSemesterStat
 import com.mutx163.qingyu.statistics.DataStory
 import com.mutx163.qingyu.statistics.SemesterStats
-import com.mutx163.qingyu.statistics.StatisticsExportModule
 import com.mutx163.qingyu.statistics.StatisticsExportOptions
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Button
@@ -571,6 +570,8 @@ fun StatisticsExportSheet(
     onDismissRequest: () -> Unit,
     onConfirm: (StatisticsExportOptions) -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     QingyuSheet(
         show = show,
@@ -583,11 +584,7 @@ fun StatisticsExportSheet(
             dark = dark,
             onConfirm = onConfirm,
             onEmptySelection = {
-                Toast.makeText(
-                    context,
-                    ExportSheetModel.submitHintOrNull(emptySet()).orEmpty(),
-                    Toast.LENGTH_SHORT,
-                ).show()
+                appSnackbar.show(ExportSheetModel.submitHintOrNull(emptySet()).orEmpty())
             },
         )
     }

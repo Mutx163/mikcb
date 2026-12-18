@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.sync
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import androidx.compose.foundation.layout.Arrangement
@@ -9,20 +10,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.mutx163.qingyu.pages.transfer.AppToastCapsule
 import com.mutx163.qingyu.theme.QingyuTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -79,6 +77,7 @@ fun CloudBackupDetailHost(
     onDismiss: () -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
+    val appSnackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
 
     var busy by remember { mutableStateOf(false) }
@@ -105,12 +104,20 @@ fun CloudBackupDetailHost(
     }
     val shownRestoreTime = rememberLastNonNull(restoreBodyTime)
 
-    // 提示胶囊（成员八复核③/统一提示形态）：系统 Toast 换成应用内胶囊——
-    // isError 样式 + 动作位（恢复成功的「撤销」按钮由此可点）。
-    var capsule by remember { mutableStateOf<SyncToast?>(null) }
-
+    // 提示（统一走全站唯一的 AppSnackbar）：动作位（恢复成功的「撤销」）与
+    // 「提示看完再收详情」的 onDismiss 顺序都照旧。
     fun toast(toast: SyncToast) {
-        capsule = toast
+        appSnackbar.show(
+            message = toast.message,
+            actionLabel = toast.actionLabel,
+            onAction = {
+                scope.launch {
+                    val ok = withContext(Dispatchers.IO) { controller.undoLastRestore() }
+                    toast(SyncResultToasts.forUndoRestore(ok, controller.lastErrorCode))
+                }
+            },
+            onDismiss = onDismiss,
+        )
     }
 
     fun restore() {
@@ -164,27 +171,6 @@ fun CloudBackupDetailHost(
             onDelete = { confirmDelete = true },
         )
 
-        // 提示胶囊（成员八复核③：系统 Toast → 应用内胶囊，isError 样式 + 动作位）。
-        // 挂在宿主内：胶囊消失（2s 自动）才回调 onDismiss 收详情——宿主被壳摘除时胶囊
-        // 会跟着消失，所以「先弹胶囊、后关详情」；点「撤销」则撤销后再弹撤销结果。
-        capsule?.let { capsuleToast ->
-            AppToastCapsule(
-                message = capsuleToast.message,
-                dark = dark,
-                isError = capsuleToast.isError,
-                actionLabel = capsuleToast.actionLabel,
-                onAction = {
-                    scope.launch {
-                        val ok = withContext(Dispatchers.IO) { controller.undoLastRestore() }
-                        capsule = SyncResultToasts.forUndoRestore(ok, controller.lastErrorCode)
-                    }
-                },
-                onDismiss = onDismiss,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 16.dp, vertical = 32.dp),
-            )
-        }
     }
 
     GlassDialog(

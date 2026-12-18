@@ -1,6 +1,6 @@
 package com.mutx163.qingyu.pages.time_scheme
 
-import android.widget.Toast
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import androidx.compose.foundation.layout.Arrangement
@@ -84,6 +84,8 @@ fun LocationTimeMatchHost(
     matchedCourseCount: (List<LocationTimeGroup>) -> Int = { 0 },
     onApplyActive: ((List<LocationTimeGroup>) -> LocationTimeApplyLogic.Stats)? = null,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
 
     // 壳推来新快照（结构不等）时重置本地回显；等值重组不会冲掉刚保存的结果。
@@ -110,7 +112,7 @@ fun LocationTimeMatchHost(
     }
 
     fun toast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(message)
     }
 
     /**

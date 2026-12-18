@@ -1,6 +1,5 @@
 package com.mutx163.qingyu.pages.import
 
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -22,6 +21,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mutx163.qingyu.app.TimetableHostLogic
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.app.TimetableSnapshot
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.FormatException
 import com.mutx163.qingyu.core.TimeSchemeLogic
@@ -85,6 +85,8 @@ fun ImportEntryHost(
     onBack: () -> Unit,
     onOpenPage: (String) -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val store = remember(context) { ImportRandomColorStore(PrefsKeyValueStore(context)) }
@@ -153,14 +155,12 @@ fun ImportEntryHost(
     LaunchedEffect(Unit) {
         val payload = ShellExternalEntryHub.consumeImport(ShellExternalEntry.IMPORT_KIND_TOO_LARGE)
         if (payload is ShellExternalEntry.ImportPayload.TooLarge) {
-            Toast.makeText(
-                context,
+            appSnackbar.show(
                 ImportStrings.importFileTooLarge.filled(
                     "size",
                     ImportFlowModel.formatSizeLimit(payload.maxBytes.toInt()),
                 ),
-                Toast.LENGTH_SHORT,
-            ).show()
+            )
         }
     }
 
@@ -246,6 +246,8 @@ fun IcsImportHost(
     repository: TimetableRepository,
     onBack: () -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val reader = remember(context) { AndroidImportDocumentReader(context) }
@@ -268,7 +270,7 @@ fun IcsImportHost(
         // Dart 用 `utf8.decode(allowMalformed: true)`：坏字节变 U+FFFD，不整份失败。
         val parsed = runCatching { IcsImportModel.parseWakeUpSchedule(payload.text) }.getOrNull()
         if (parsed == null || parsed.courses.isEmpty()) {
-            Toast.makeText(context, ImportStrings.importNoCoursesRecognized.text, Toast.LENGTH_SHORT).show()
+            appSnackbar.show(ImportStrings.importNoCoursesRecognized.text)
             return@LaunchedEffect
         }
         val snapshot = repository.snapshot
@@ -284,7 +286,7 @@ fun IcsImportHost(
     }
 
     fun showToast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(message)
     }
 
     fun runImport(request: ApplyRequest, expandSections: Boolean) {
@@ -420,6 +422,8 @@ fun SpreadsheetImportHost(
     repository: TimetableRepository,
     onBack: () -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val reader = remember(context) { AndroidImportDocumentReader(context) }
@@ -449,15 +453,11 @@ fun SpreadsheetImportHost(
         }.getOrElse { error ->
             // 解析失败要说清原因（格式不识别 / 编码不识别 / xlsx 容器读不出来），与 SAF 同口径。
             val code = (error as? FormatException)?.message
-            Toast.makeText(
-                context,
-                ImportServiceMessages.localize(code ?: error.message),
-                Toast.LENGTH_SHORT,
-            ).show()
+            appSnackbar.show(ImportServiceMessages.localize(code ?: error.message))
             return@LaunchedEffect
         }
         if (parsed.courses.isEmpty()) {
-            Toast.makeText(context, ImportStrings.importNoCoursesRecognized.text, Toast.LENGTH_SHORT).show()
+            appSnackbar.show(ImportStrings.importNoCoursesRecognized.text)
             return@LaunchedEffect
         }
         // 提醒先看，再确认导入（Dart `_executeSpreadsheetImport` 同顺序）。
@@ -480,7 +480,7 @@ fun SpreadsheetImportHost(
     }
 
     fun showToast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(message)
     }
 
     fun runImport(request: ApplyRequest, expandSections: Boolean) {

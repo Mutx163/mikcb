@@ -1,9 +1,9 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import android.util.Log
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +58,8 @@ private const val CUSTOM_DEBUG_LOG_TAG = "WarehouseCustomDebugHost"
  */
 @Composable
 fun WarehouseCustomDebugHost(onBack: () -> Unit) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     val store = remember(context) { WarehouseCustomDebugStore(PrefsKeyValueStore(context)) }
 
@@ -86,14 +88,12 @@ fun WarehouseCustomDebugHost(onBack: () -> Unit) {
                     CUSTOM_DEBUG_LOG_TAG,
                     "script execution unavailable record=${record.id} (engine not ported, F08-8c)",
                 )
-                Toast.makeText(
-                    context,
+                appSnackbar.show(
                     WarehouseStrings.executeFailedWithError.filled(
                         "error",
                         SettingsStrings.aboutUnavailable.text,
                     ),
-                    Toast.LENGTH_SHORT,
-                ).show()
+                )
             },
             onSaveRecord = { record ->
                 val saved = runCatching { store.save(record) }.getOrElse { error ->
@@ -175,13 +175,9 @@ fun WarehouseCustomDebugHost(onBack: () -> Unit) {
                                     records = runCatching { store.load() }.getOrDefault(
                                         records.filterNot { it.id == record.id },
                                     )
-                                    Toast.makeText(
-                                        context,
-                                        WarehouseStrings.deletedDebugRecord.filled("name", record.name),
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
+                                    appSnackbar.show(WarehouseStrings.deletedDebugRecord.filled("name", record.name))
                                 } else {
-                                    Toast.makeText(context, WarehouseStrings.saveFailed.text, Toast.LENGTH_SHORT).show()
+                                    appSnackbar.show(WarehouseStrings.saveFailed.text)
                                 }
                             }
                         },

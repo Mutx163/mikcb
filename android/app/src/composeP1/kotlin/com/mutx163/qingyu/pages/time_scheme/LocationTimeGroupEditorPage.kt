@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.time_scheme
 
-import android.widget.Toast
-import top.yukonga.miuix.kmp.symbol.toImageVector
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +40,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -78,6 +75,8 @@ fun LocationTimeGroupEditorPage(
     onBack: () -> Unit,
     onSave: (name: String, timeSchemeId: String, enabled: Boolean, keywords: List<LocationKeyword>) -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val dark = isSystemInDarkTheme()
     val context = LocalContext.current
     val model = remember(allGroups) { LocationTimeMatchModel(groups = allGroups) }
@@ -88,7 +87,7 @@ fun LocationTimeGroupEditorPage(
     // 深处，横幅渲染在屏幕外时用户看到的是「点了没反应」。Dart 侧同一个入口全部走
     // `showAppToast`（`location_time_match_screen.dart:1036-1069`、`:521-535`）。
     fun toast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(message)
     }
 
     var name by remember { mutableStateOf(existing?.name ?: "") }

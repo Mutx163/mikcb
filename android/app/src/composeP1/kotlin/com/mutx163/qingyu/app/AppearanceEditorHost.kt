@@ -2,7 +2,6 @@ package com.mutx163.qingyu.app
 
 import android.net.Uri
 import android.util.Log
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.core.CourseTask
 import com.mutx163.qingyu.core.MiniJson
@@ -45,7 +45,6 @@ import com.mutx163.qingyu.pages.settings.RECENT_WALLPAPER_UNDO_WINDOW_MS
 import com.mutx163.qingyu.pages.settings.SelectionPageState
 import com.mutx163.qingyu.pages.settings.SettingsAction
 import com.mutx163.qingyu.pages.settings.SettingsBackdropFlowPage
-import com.mutx163.qingyu.pages.settings.SettingsBingWallpaperGalleryPage
 import com.mutx163.qingyu.pages.settings.SettingsMaterialCourseCardPage
 import com.mutx163.qingyu.pages.settings.SettingsMaterialGeneralPage
 import com.mutx163.qingyu.pages.settings.SettingsPageBridge
@@ -65,7 +64,6 @@ import com.mutx163.qingyu.pages.settings.parseWallpaperSheetTarget
 import com.mutx163.qingyu.pages.settings.wallpaperSheetBottomGap
 import com.mutx163.qingyu.pages.shell.HomeDockNavModel
 import com.mutx163.qingyu.pages.shell.HomeGlassDock
-import com.mutx163.qingyu.pages.shell.homeDockVisible
 import com.mutx163.qingyu.pages.shell.rememberHomeDockUsesBackdrop
 import com.mutx163.qingyu.pages.shell.rememberHomeFloatingInsets
 import com.mutx163.qingyu.pages.shellTimetableMenuPageId
@@ -228,6 +226,8 @@ fun AppearanceEditorHost(
     bingHttp: BingGalleryHttp,
     bingBinaryHttp: BingGalleryBinaryHttp,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     // 草稿：一进页就从盘上读一份。
     var model by remember(store) { mutableStateOf(store.load()) }
     // 「取消」要回滚到的那份进页快照（`:179-182`）。
@@ -345,7 +345,7 @@ fun AppearanceEditorHost(
 
     /** 一次提示（Dart `showAppToast` 的对应物；设置族宿主统一用系统 Toast）。 */
     fun toast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(message)
     }
 
     /**

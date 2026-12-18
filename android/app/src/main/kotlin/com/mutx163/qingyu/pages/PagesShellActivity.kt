@@ -12,7 +12,6 @@ import android.provider.Settings
 import android.view.Choreographer
 import android.view.View
 import android.view.WindowManager
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -27,7 +26,9 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.pager.HorizontalPager
@@ -67,9 +68,12 @@ import com.mutx163.qingyu.app.AppThemeMode
 import com.mutx163.qingyu.app.TimetableSettingsModel
 import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.app.rememberHomeBackdropChrome
+import com.mutx163.qingyu.components.AppSnackbarHost
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.components.QingyuLocalWindowAdaptive
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.LocalQingyuPageIsRootEntry
+import com.mutx163.qingyu.components.rememberAppSnackbarController
 import com.mutx163.qingyu.components.rememberQingyuShellRailAdaptive
 import com.mutx163.qingyu.app.TimetableHomeViewMode
 import com.mutx163.qingyu.pages.schedule.ScheduleDateRuleAutoApplyHost
@@ -92,6 +96,7 @@ import com.mutx163.qingyu.pages.shell.ShellNavigationRail
 import com.mutx163.qingyu.pages.shell.homeDockVisible
 import com.mutx163.qingyu.pages.shell.localeTagFromRawSettingsJson
 import com.mutx163.qingyu.pages.shell.rememberHomeDockUsesBackdrop
+import com.mutx163.qingyu.pages.shell.rememberHomeFloatingInsets
 import kotlin.math.roundToInt
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -391,30 +396,49 @@ class PagesShellActivity : ComponentActivity() {
                 fontFamily = fontFamily,
                 textScale = settingsModel.appTextScale.toFloat(),
             ) {
-                // 语言切走的是「重组」而不是「重建壳」：`ArbText.text` 每次取值都会读
-                // `AppLocaleUiBridge` 的 revision state，语言一变，正在显示的文案自动重组；
-                // 返回栈、滚动位置、表单草稿都保留（不会弹回首页）。
-                if (firstRunDone) {
-                    PagesShell(
-                        wiring = wiring,
-                        settingsModel = settingsModel,
-                        onReloadSettings = {
-                            settingsModel = it
-                            AppLocaleRuntime.set(it.appLocaleTag)
-                        },
-                    )
-                } else {
-                    FirstRunPrivacyGate(
-                        wiring = wiring,
-                        onCompleted = { routePageId ->
-                            firstRunDone = true
-                            // 指南里的「导入 / 恢复 / 课程总览」入口：首启门完成后把目标页
-                            // 交给壳的进程级落点通道（`ShellExternalEntryEffect` 消费；
-                            // 壳还没挂载时 post 不会丢）。
-                            if (routePageId != null) {
-                                ShellExternalEntryHub.post(routePageId, null)
-                            }
-                        },
+                // 全站提示的唯一宿主（2026-12-18 收口 112 处系统 Toast + 9 处自绘胶囊）：
+                // state 跟着壳的组合走，页面只通过 `LocalAppSnackbar.current.show(...)` 发消息。
+                // 宿主画在本层 Box 的最后一个子节点上 ⇒ 压在所有页面与 miuix 弹层之上
+                //（官方 Scaffold 的 snackbarHost 槽反而在弹层下面，见 AppSnackbar 类注释）。
+                // 底部让位用 `contentBottom`：玻璃坞形态 = 药丸占用 + 系统手势条，经典形态 = 手势条，
+                // 与首页滚动避让、浮钮同一份算术。
+                val snackbar = rememberAppSnackbarController()
+                val snackbarDockRelief = rememberHomeFloatingInsets(settingsModel).contentBottom
+                Box(modifier = Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalAppSnackbar provides snackbar) {
+                        // 语言切走的是「重组」而不是「重建壳」：`ArbText.text` 每次取值都会读
+                        // `AppLocaleUiBridge` 的 revision state，语言一变，正在显示的文案自动重组；
+                        // 返回栈、滚动位置、表单草稿都保留（不会弹回首页）。
+                        if (firstRunDone) {
+                            PagesShell(
+                                wiring = wiring,
+                                settingsModel = settingsModel,
+                                onReloadSettings = {
+                                    settingsModel = it
+                                    AppLocaleRuntime.set(it.appLocaleTag)
+                                },
+                            )
+                        } else {
+                            FirstRunPrivacyGate(
+                                wiring = wiring,
+                                onCompleted = { routePageId ->
+                                    firstRunDone = true
+                                    // 指南里的「导入 / 恢复 / 课程总览」入口：首启门完成后把目标页
+                                    // 交给壳的进程级落点通道（`ShellExternalEntryEffect` 消费；
+                                    // 壳还没挂载时 post 不会丢）。
+                                    if (routePageId != null) {
+                                        ShellExternalEntryHub.post(routePageId, null)
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    AppSnackbarHost(
+                        controller = snackbar,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .padding(bottom = snackbarDockRelief),
                     )
                 }
             }
@@ -724,6 +748,8 @@ private fun PagesShell(
     //（`ANIMATOR_DURATION_SCALE` ≤ 0，判据 `DockPagerMotion.reducedMotion`）时直接落定、
     // 零中间帧；系统值只在组合期读一次，改开发者选项后壳会重建取新值。
     val context = LocalContext.current
+    // 全站提示出口（壳在 setContent 注入同一个控制器，见 AppSnackbar 类注释）。
+    val appSnackbar = LocalAppSnackbar.current
     val pagerReducedMotion = remember(context) {
         DockPagerMotion.reducedMotion(
             Settings.Global.getFloat(
@@ -911,7 +937,7 @@ private fun PagesShell(
             colorStore = recolorColorStore,
             historyStore = recolorHistoryStore,
             onDismiss = { pendingMenuAction = null },
-            onToast = { message -> Toast.makeText(context, message, Toast.LENGTH_SHORT).show() },
+            onToast = { message -> appSnackbar.show(message) },
         )
     }
     // 分享是「一次性动作」：定位到本周周图、发起系统分享，然后把待办动作清掉。

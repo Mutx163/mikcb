@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -19,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.ExternalImportReader
 import com.mutx163.qingyu.R
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.pages.import.ImportSharedModel
 import com.mutx163.qingyu.pages.import.ImportStrings
 import com.mutx163.qingyu.pages.live.DisplaySettingsPage
@@ -81,6 +81,8 @@ fun LiveDisplayHost(
     forDuringEnd: Boolean,
     onBack: () -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val store = remember(context) { liveDisplayStore(context) }
@@ -117,7 +119,7 @@ fun LiveDisplayHost(
     val latestState by rememberUpdatedState(state)
 
     fun showToast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(message)
     }
 
     // ── 试弹（速览）管线：Context 侧调度器 + 页面按钮态 ──

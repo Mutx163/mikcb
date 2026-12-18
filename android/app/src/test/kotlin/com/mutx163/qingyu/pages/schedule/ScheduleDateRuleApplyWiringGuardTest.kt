@@ -23,7 +23,7 @@ import org.junit.Test
  * 前提就是这条返回值被交到判据里。
  *
  * 现在这条链收在 `ScheduleHost.kt` 的 `ScheduleDateRuleHost` 内：写盘 → `applyDue` →
- * `ScheduleDateRuleSavedFeedbackLogic.resolve` → 提示胶囊（失败档警示）。本守卫钉两件事：
+ * `ScheduleDateRuleSavedFeedbackLogic.resolve` → 提示（全站唯一的 AppSnackbar）。本守卫钉两件事：
  * **返回值必须被消费**、**壳不许再自己跑一次**（两处各跑一次会让同一档期先套一次、
  * 提示再按 NotDue 说成「已保存」）。
  *
@@ -35,7 +35,7 @@ import org.junit.Test
  *
  * 仓储 `updateScheduleDateRules` 落盘失败是**抛异常**的（「先落盘、成功才改内存」）。
  * 宿主原先是裸调用 ⇒ 弹框关了、列表还是旧规则、一句话都没有（Dart 侧有 catch + 保存失败提示）。
- * 现在统一经 `writeRules`：`runCatching` + 失败提示 `SettingsStringsExt2.saveFailed`（警示样式），
+ * 现在统一经 `writeRules`：`runCatching` + 失败提示 `SettingsStringsExt2.saveFailed`，
  * 且失败时**不跑**自动套用/四态（没保存成功不许说「已保存」）。
  *
  * ## 读法：剥注释 + **中性化档**，而且**先切片再剥离**（2026-11-12 B3 批）
@@ -95,21 +95,21 @@ class ScheduleDateRuleApplyWiringGuardTest {
     }
 
     @Test
-    fun `失败档走警示样式`() {
-        // 2026-11-05：提示内容由 `RuleToast`（文案 + 是否警示）承载，四态的 `isWarning` 在
-        // `applyDueAndReport` 里就翻进 `RuleToast`；胶囊读 `current.isError`。
-        // 语义没变（失败档仍走警示样式），载体换了一层，所以判据从 `current.isWarning` 改成 `current.isError`。
+    fun `四态结果必须真的发成提示`() {
+        // 2026-12-18：提示形态收口到官方 Snackbar（全站唯一 AppSnackbar）后，单条提示
+        // 不再带错误配色（用户拍板「全用官方默认」），失败的语义由文案本身承担。
+        // 这里改为守「四态文案真的发出去」：结果被翻成一句话并交给提示出口。
         assertTrue(
-            "宿主把四态的 isWarning 翻进 RuleToast 的那一步没了：失败态会与成功态长得一样",
-            host.contains("RuleToast(resolved.message, resolved.isWarning)"),
+            "宿主把四态结果翻成提示文案的那一步没了：套用失败会一个字都不说",
+            host.contains("val resolved = ScheduleDateRuleSavedFeedbackLogic.resolve("),
         )
         assertTrue(
-            "提示胶囊没把警示标记接到错误/警示样式（`isError = current.isError`）",
-            host.contains("isError = current.isError"),
+            "四态文案没有交给提示出口（appSnackbar.show(resolved.message)）",
+            host.contains("appSnackbar.show(resolved.message)"),
         )
         assertTrue(
-            "宿主没有渲染提示胶囊（AppToastCapsule），四态文案没有落点",
-            host.contains("AppToastCapsule("),
+            "宿主没有接全站提示出口（LocalAppSnackbar.current）",
+            host.contains("LocalAppSnackbar.current"),
         )
     }
 
@@ -141,8 +141,8 @@ class ScheduleDateRuleApplyWiringGuardTest {
             window.contains("SettingsStringsExt2.saveFailed"),
         )
         assertTrue(
-            "写盘失败分支没有走警示样式（isError = true）",
-            window.contains("isError = true"),
+            "写盘失败分支没有真的发出去（2026-12-18 起走全站唯一出口 appSnackbar.show(...)）",
+            window.contains("appSnackbar.show(SettingsStringsExt2.saveFailed.text)"),
         )
         val failureBranch = window.substringBefore("} else {")
         assertTrue(

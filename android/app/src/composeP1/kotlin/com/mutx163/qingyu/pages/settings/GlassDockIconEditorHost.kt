@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.settings
 
 import android.util.Log
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.app.SettingsActionDispatcher
 import com.mutx163.qingyu.app.TimetableSettingsModelStore
+import com.mutx163.qingyu.components.LocalAppSnackbar
 
 /**
  * 圆钮图标挑选页的真宿主：读 `glassDockButtonIconName`，选中后合并落盘并返回。
@@ -39,6 +39,8 @@ fun GlassDockIconEditorHost(
     store: TimetableSettingsModelStore,
     onBack: () -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     var model by remember(store) { mutableStateOf(store.load()) }
 
@@ -54,11 +56,7 @@ fun GlassDockIconEditorHost(
                 onBack()
             } else {
                 Log.e(LOG_TAG, "glass dock icon did not land: $name")
-                Toast.makeText(
-                    context,
-                    SettingsStringsExt4.saveFailed.text,
-                    Toast.LENGTH_SHORT,
-                ).show()
+                appSnackbar.show(SettingsStringsExt4.saveFailed.text)
             }
         },
     )

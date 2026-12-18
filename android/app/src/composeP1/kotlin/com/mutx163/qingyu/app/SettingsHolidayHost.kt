@@ -1,6 +1,5 @@
 package com.mutx163.qingyu.app
 
-import android.widget.Toast
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.calendar.HolidayProvider
 import com.mutx163.qingyu.calendar.HolidayType
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.components.rememberCappedSheetHeight
 import com.mutx163.qingyu.pages.settings.HolidayEditorLogic
@@ -107,6 +107,8 @@ fun SettingsHolidayHost(
     onBack: () -> Unit,
     onNavigate: (String) -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var model by remember(store) { mutableStateOf(store.load()) }
@@ -140,7 +142,7 @@ fun SettingsHolidayHost(
     var deleteGroupId by remember { mutableStateOf<String?>(null) }
 
     fun notify(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(message)
     }
 
     /** 总开关写回（Dart `:512-514` `_updateDraft(copyWith(enableHolidayMarking: value))`）。 */

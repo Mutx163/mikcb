@@ -2,7 +2,6 @@ package com.mutx163.qingyu.app
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -16,6 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.pages.shell.HomeNavIcons
 import com.mutx163.qingyu.pages.shell.rememberHomeFloatingInsets
 import com.mutx163.qingyu.pages.about.rememberHomeUpdateAvailability
@@ -206,6 +206,8 @@ fun TimetableHost(
      */
     coupleOverlayRevision: Int = 0,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     // 首帧直接用仓储当前快照，避免「先画空网格再跳成有课」的闪一下。
     // ⚠️ 这不是优化，是**接口语义**：`TimetableRepository.observe` 只在**后续变更**时回调，
     // 订阅那一刻**不会**推一次当前值（见 `TimetableRepository.kt:56-61` 的通知语义）。
@@ -305,7 +307,7 @@ fun TimetableHost(
             repository.updateSettingsPatch(mapOf("coupleTimetableOverlayEnabled" to enabled))
         }.onFailure {
             coupleOverlayEnabled = !enabled
-            Toast.makeText(appContext, SettingsStringsExt2.saveFailed.text, Toast.LENGTH_SHORT).show()
+            appSnackbar.show(SettingsStringsExt2.saveFailed.text)
         }
     }
     val coupleOverlay = if (previewMode || !coupleOverlayEnabled || !hasPartnerBinding) {

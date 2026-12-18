@@ -13,7 +13,6 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.util.Log
-import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.mutx163.qingyu.pages.statistics.charts.BarChartSpec
 import com.mutx163.qingyu.pages.statistics.charts.ChartsStrings
@@ -79,8 +78,13 @@ private const val LOG_TAG = "[statistics-share]"
  * 分支（**不在本批写作用域**），改名会让那一行编译不过。语义已经不是「只发文本」了，
  * 所以口径写在这里，并已报 Lead 同步壳里的旧注释。
  */
-fun shareStatisticsText(context: Context, text: String, subject: String) {
-    if (shareStatisticsImage(context, text, subject)) return
+fun shareStatisticsText(
+    context: Context,
+    text: String,
+    subject: String,
+    notify: (String) -> Unit,
+) {
+    if (shareStatisticsImage(context, text, subject, notify)) return
     shareStatisticsTextOnly(context, text, subject)
 }
 
@@ -92,7 +96,12 @@ fun shareStatisticsText(context: Context, text: String, subject: String) {
  *
  * @return 是否**真的**拉起过带 PNG 附件的分享面板；false = 调用方应降级成纯文本分享。
  */
-internal fun shareStatisticsImage(context: Context, text: String, subject: String): Boolean {
+internal fun shareStatisticsImage(
+    context: Context,
+    text: String,
+    subject: String,
+    notify: (String) -> Unit,
+): Boolean {
     val payload = StatisticsShareImageModel.payload(
         text = text,
         subject = subject,
@@ -123,18 +132,16 @@ internal fun shareStatisticsImage(context: Context, text: String, subject: Strin
             // （statistics_share_service.dart:78-117 的 showAppToast），这里补齐同一条。
             // EMPTY_CONTENT 不提示：那不是失败，是没有内容（payload 为 null 的诚实出口）。
             if (decision.reason != StatisticsShareImageDecision.FallbackReason.EMPTY_CONTENT) {
-                Toast.makeText(
-                    context,
+                notify(
                     ChartsStrings.serviceMsgStatisticsShareFailed
                         .filled("detail", decision.reason.toDetailCode()),
-                    Toast.LENGTH_SHORT,
-                ).show()
+                )
             }
             false
         }
 
         is StatisticsShareImageDecision.Decision.ShareImage ->
-            launchImageShare(context, decision.payload, decision.uri)
+            launchImageShare(context, decision.payload, decision.uri, notify)
     }
 }
 
@@ -181,6 +188,7 @@ private fun launchImageShare(
     context: Context,
     payload: StatisticsShareImageModel.Payload,
     uri: String,
+    notify: (String) -> Unit,
 ): Boolean {
     val contentUri = Uri.parse(uri)
     val intent = Intent(Intent.ACTION_SEND).apply {
@@ -205,14 +213,12 @@ private fun launchImageShare(
         // NO_TARGET 发生在判决之后、永远走不到）。补齐同一条提示，
         // 文案复用 ARB 既有键 `serviceMsgStatisticsShareFailed`。
         Log.w(LOG_TAG, "没有能接收图片分享的应用，降级成纯文本分享", it)
-        Toast.makeText(
-            context,
+        notify(
             ChartsStrings.serviceMsgStatisticsShareFailed.filled(
                 "detail",
                 StatisticsShareImageDecision.FallbackReason.NO_TARGET.toDetailCode(),
             ),
-            Toast.LENGTH_SHORT,
-        ).show()
+        )
         false
     }
 }
@@ -274,6 +280,7 @@ fun shareStatisticsExport(
     content: StatisticsExportContent,
     text: String,
     subject: String,
+    notify: (String) -> Unit,
 ) {
     val png = StatisticsExportImageRender.renderPng(
         context = context,
@@ -296,17 +303,15 @@ fun shareStatisticsExport(
     val uri = file?.let { resolveShareUri(context, it) }
 
     if (payload == null || file == null || uri == null) {
-        Toast.makeText(
-            context,
+        notify(
             ChartsStrings.serviceMsgStatisticsShareFailed
                 .filled("detail", EXPORT_FAILED_DETAIL),
-            Toast.LENGTH_SHORT,
-        ).show()
+        )
         shareStatisticsTextOnly(context, text, subject)
         return
     }
     // `launchImageShare` 在「没有能收图的应用」时自己弹提示并回 false → 再降级成纯文本。
-    if (!launchImageShare(context, payload, uri)) {
+    if (!launchImageShare(context, payload, uri, notify)) {
         shareStatisticsTextOnly(context, text, subject)
     }
 }

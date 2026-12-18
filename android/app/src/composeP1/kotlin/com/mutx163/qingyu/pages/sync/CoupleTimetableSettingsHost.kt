@@ -5,7 +5,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -13,15 +12,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.pages.ShellWiring
-import com.mutx163.qingyu.pages.transfer.AppToastCapsule
 import com.mutx163.qingyu.platform.AndroidLegacyCredentialProbe
 import com.mutx163.qingyu.platform.AndroidTransferShareAdapter
 import com.mutx163.qingyu.platform.CoupleConfigStoreImpl
@@ -63,8 +60,8 @@ import kotlinx.coroutines.withContext
  *
  * ## 提示样式
  *
- * 用同族的共享件 [AppToastCapsule]（Dart `showAppToast` 的自绘胶囊），不再用系统
- * `android.widget.Toast`：Dart 侧两页都是应用内胶囊，系统 Toast 位置与样式都不同。
+ * 走全站唯一的官方 Snackbar（[com.mutx163.qingyu.components.AppSnackbarController]），
+ * 不再用系统 `android.widget.Toast`：系统 Toast 位置与样式都与全站不一致。
  */
 @Composable
 fun CoupleTimetableSettingsHost(
@@ -73,6 +70,7 @@ fun CoupleTimetableSettingsHost(
 ) {
     val appContext = LocalContext.current.applicationContext
     val dark = isSystemInDarkTheme()
+    val appSnackbar = LocalAppSnackbar.current
     val prefs = remember(appContext) { PrefsKeyValueStore(appContext) }
     val configStore = remember(prefs) {
         CoupleConfigStoreImpl(
@@ -104,10 +102,9 @@ fun CoupleTimetableSettingsHost(
     val transfer = remember(appContext) { CoupleTransferAdapter(appContext) }
     val shareAdapter = remember(appContext) { AndroidTransferShareAdapter(appContext) }
 
-    // 应用内提示（一次一条，2 秒自动消失）。null = 不显示。
-    var toast by remember { mutableStateOf<String?>(null) }
+    // 应用内轻提示（一次一条）：全站唯一的 AppSnackbar，壳里挂一次。
     fun notify(message: String) {
-        toast = message
+        appSnackbar.show(message)
     }
 
     // 导出两段式保底：分享面板起不来时，正文经这一格交给 SAF 回调。
@@ -232,17 +229,6 @@ fun CoupleTimetableSettingsHost(
             },
         )
 
-        val currentToast = toast
-        if (currentToast != null) {
-            AppToastCapsule(
-                message = currentToast,
-                dark = dark,
-                onDismiss = { toast = null },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 16.dp, vertical = 32.dp),
-            )
-        }
     }
 
     // 弹层常驻组合（2026-11-03 弹层审计）：`show` 由 showConnectSheet 驱动，

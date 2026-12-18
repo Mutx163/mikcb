@@ -5,7 +5,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import android.widget.Toast
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +17,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.infra.AppLogStore
 import com.mutx163.qingyu.infra.DIAGNOSTICS_LOG_TIME_SORT_KEY
 import com.mutx163.qingyu.infra.DiagnosticsLogLevel
@@ -96,6 +96,7 @@ fun DiagnosticsLogHost(
     source: AppLogSource = AppLogSource.MERGED,
 ) {
     val context = LocalContext.current
+    val appSnackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
     val config = remember(source) { LogViewerEntryLogic.configFor(source) }
     val listState = rememberLazyListState()
@@ -169,7 +170,7 @@ fun DiagnosticsLogHost(
     // 空态退出（只有 live 源：Dart `onLoadEmpty` 会 toast + pop）。
     LaunchedEffect(loadedOnce, feed.body, feed.parsed.entries.size) {
         if (loadedOnce && DiagnosticsLogFeedLogic.shouldPopOnEmpty(feed, config.popsOnEmpty)) {
-            config.emptyLoadMessage?.let { toast(context, it) }
+            config.emptyLoadMessage?.let { appSnackbar.show(it) }
             onBack()
         }
     }
@@ -314,7 +315,7 @@ fun DiagnosticsLogHost(
             clipboard.setPrimaryClip(ClipData.newPlainText(CLIP_LABEL, text))
         }.isSuccess
         if (copied) {
-            toast(context, DiagnosticsStrings.appLogsCopied.text)
+            appSnackbar.show(DiagnosticsStrings.appLogsCopied.text)
         } else {
             // 失败路径的专用文案还没有 ARB 键（已记「ARB 新增请求」）；
             // 宁可「只留 logcat」也不假装复制成功。
@@ -329,7 +330,7 @@ fun DiagnosticsLogHost(
         val text = buildDiagnosticsFullLogText(feed.parsed, selectedLevel)
         if (text.trim().isEmpty()) {
             // Dart `_shareViewedLogText` 93-102 行：空文本只提示、不拉起分享。
-            config.emptyExportMessage?.let { toast(context, it) }
+            config.emptyExportMessage?.let { appSnackbar.show(it) }
             return
         }
         isExporting = true
@@ -375,8 +376,7 @@ fun DiagnosticsLogHost(
                 viewport = DiagnosticsLogViewport()
             }
             isClearing = false
-            toast(
-                context,
+            appSnackbar.show(
                 if (cleared) {
                     DiagnosticsStrings.appLogsCleared.text
                 } else {
@@ -499,6 +499,3 @@ internal fun shareLogText(
     }.getOrDefault(false)
 }
 
-private fun toast(context: Context, message: String) {
-    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-}

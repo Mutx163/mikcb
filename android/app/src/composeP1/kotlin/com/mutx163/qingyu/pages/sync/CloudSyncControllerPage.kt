@@ -1,6 +1,6 @@
 package com.mutx163.qingyu.pages.sync
 
-import android.widget.Toast
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -19,14 +18,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.mutx163.qingyu.pages.transfer.AppToastCapsule
 import com.mutx163.qingyu.platform.AndroidLegacyCredentialProbe
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.sync.SyncConflictChoice
@@ -100,6 +97,7 @@ fun CloudSyncPage(
     val viewState = remember(controller, revision) { controller.cloudSyncViewState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val appSnackbar = LocalAppSnackbar.current
     // 胶囊与确认框的明暗样式用（此前该组合体没用过 dark，新胶囊接线后补声明）。
     val dark = isSystemInDarkTheme()
 
@@ -127,9 +125,11 @@ fun CloudSyncPage(
     var conflictInfo by remember { mutableStateOf<SyncConflictInfo?>(null) }
     var conflictBusy by remember { mutableStateOf(false) }
 
-    // 页内提示胶囊（2026-11-05 云同步反馈修复）：替代四处系统 Toast——胶囊带
-    // isError 样式与动作位（「以本机为准备份」直达），Dart showAppToastWithAction 同形。
-    var cloudToast by remember { mutableStateOf<PageToast?>(null) }
+    // 提示统一走全站唯一的 AppSnackbar（壳里挂一次）：动作位（「以本机为准备份」直达）
+    // 照旧，Dart showAppToastWithAction 同形。
+    fun showToast(toast: SyncToast) {
+        appSnackbar.show(toast.message, actionLabel = toast.actionLabel)
+    }
 
     // 高级设置保存：verdict 分流 + 明文二次确认（成员八复核①）
     var showHttpConfirm by remember { mutableStateOf(false) }
@@ -156,7 +156,7 @@ fun CloudSyncPage(
             null -> lastConnected = connected
             false -> if (connected) {
                 lastConnected = true
-                cloudToast = PageToast(CloudSyncLogic.connectSuccessFeedback())
+                showToast(CloudSyncLogic.connectSuccessFeedback())
             }
             true -> if (!connected) lastConnected = false
         }
@@ -165,7 +165,7 @@ fun CloudSyncPage(
     // 提示走胶囊（isError 样式 + 动作位）。CANCELLED 不带动作：冲突语义由选边框承接
     // （挂起冲突时弹「选边」框、不弹 toast），放弃选边后动作是空转（2026-11-06 返工③）。
     fun toastSyncResult(kind: SyncResultKind) {
-        cloudToast = PageToast(SyncResultToasts.forSyncNow(kind, controller.lastErrorCode))
+        showToast(SyncResultToasts.forSyncNow(kind, controller.lastErrorCode))
     }
 
     // 立即同步：返回后有挂起冲突就弹选边框（不弹「已取消」，避免两个提示打架）。
@@ -195,7 +195,7 @@ fun CloudSyncPage(
     fun undoRestore() {
         scope.launch {
             val success = withContext(Dispatchers.IO) { controller.undoLastRestore() }
-            cloudToast = PageToast(SyncResultToasts.forUndoRestore(success, controller.lastErrorCode))
+            showToast(SyncResultToasts.forUndoRestore(success, controller.lastErrorCode))
         }
     }
 
@@ -225,7 +225,7 @@ fun CloudSyncPage(
                     when (verdict) {
                         BaseUrlVerdict.INVALID, BaseUrlVerdict.PROCEED ->
                             CloudSyncLogic.advancedSaveFeedback(verdict)?.let { feedback ->
-                                cloudToast = PageToast(feedback)
+                                showToast(feedback)
                             }
                         BaseUrlVerdict.NEED_HTTP_CONFIRM -> showHttpConfirm = true
                     }
@@ -234,7 +234,7 @@ fun CloudSyncPage(
                     // 落盘失败（commitOrThrow IOException 等）：不崩、界面保持原状，
                     // 并弹「保存失败」错误胶囊（2026-11-06 ARB 批：不再静默）。
                     Log.w("CloudSyncPage", "saveAdvanced failed", error)
-                    cloudToast = PageToast(CloudSyncLogic.advancedSaveFailureFeedback())
+                    showToast(CloudSyncLogic.advancedSaveFailureFeedback())
                 },
             )
         }
@@ -264,7 +264,7 @@ fun CloudSyncPage(
                 scope.launch {
                     val kind = withContext(Dispatchers.IO) { controller.createBackup() }
                     // 立即备份接结果（成员八复核②）：成功/失败都弹（forCreateBackup 分好样式）。
-                    cloudToast = PageToast(SyncResultToasts.forCreateBackup(kind, controller.lastErrorCode))
+                    showToast(SyncResultToasts.forCreateBackup(kind, controller.lastErrorCode))
                 }
             },
             onOpenBackup = onOpenBackup,
@@ -275,23 +275,6 @@ fun CloudSyncPage(
             onManualProtectedChange = { controller.setManualBackupProtected(it) },
         )
 
-        // 页内提示胶囊（isError 样式 + 动作位），替代系统 Toast。
-        cloudToast?.let { pageToast ->
-            AppToastCapsule(
-                message = pageToast.toast.message,
-                dark = dark,
-                isError = pageToast.toast.isError,
-                actionLabel = pageToast.toast.actionLabel,
-                onAction = {
-                    pageToast.onAction?.invoke()
-                    cloudToast = null
-                },
-                onDismiss = { cloudToast = null },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 16.dp, vertical = 32.dp),
-            )
-        }
     }
 
     // 弹层常驻组合：显隐在对话框内部由 info 判空驱动，这里不再条件挂载。
@@ -426,9 +409,11 @@ fun CloudBackupListPage(
     val viewState = remember(controller, revision) { controller.backupListViewState() }
     val scope = rememberCoroutineScope()
 
-    // 页内提示胶囊（成员八复核②）：立即备份结果在这里弹（成功/失败都提示）。
-    var backupToast by remember { mutableStateOf<SyncToast?>(null) }
-    val dark = isSystemInDarkTheme()
+    // 立即备份结果在这里弹（成功/失败都提示），走全站唯一的 AppSnackbar。
+    val appSnackbar = LocalAppSnackbar.current
+    fun showBackupToast(toast: SyncToast) {
+        appSnackbar.show(toast.message, actionLabel = toast.actionLabel)
+    }
 
     // 同云同步页：进页首次加载，避免整页恒空。
     LaunchedEffect(controller) {
@@ -438,7 +423,7 @@ fun CloudBackupListPage(
     fun undoRestore() {
         scope.launch {
             val success = withContext(Dispatchers.IO) { controller.undoLastRestore() }
-            backupToast = SyncResultToasts.forUndoRestore(success, controller.lastErrorCode)
+            showBackupToast(SyncResultToasts.forUndoRestore(success, controller.lastErrorCode))
         }
     }
 
@@ -450,7 +435,7 @@ fun CloudBackupListPage(
                 scope.launch {
                     val kind = withContext(Dispatchers.IO) { controller.createBackup() }
                     // 立即备份接结果（成员八复核②，备份列表页 ：247 同修）：成功/失败都提示。
-                    backupToast = SyncResultToasts.forCreateBackup(kind, controller.lastErrorCode)
+                    showBackupToast(SyncResultToasts.forCreateBackup(kind, controller.lastErrorCode))
                 }
             },
             onOpenBackup = onOpenBackup,
@@ -460,17 +445,6 @@ fun CloudBackupListPage(
             },
         )
 
-        backupToast?.let { toast ->
-            AppToastCapsule(
-                message = toast.message,
-                dark = dark,
-                isError = toast.isError,
-                onDismiss = { backupToast = null },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 16.dp, vertical = 32.dp),
-            )
-        }
     }
 }
 

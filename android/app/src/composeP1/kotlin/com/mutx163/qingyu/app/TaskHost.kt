@@ -1,6 +1,5 @@
 package com.mutx163.qingyu.app
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -8,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseTask
 import com.mutx163.qingyu.pages.task.TaskListController
@@ -50,6 +50,8 @@ fun TaskListHost(
     /** 行尾「查看课程」：进课程编辑页；`sourceWeek` 为这条作业的来源周（Dart 同款透传）。 */
     onOpenCourse: (Course, Int?) -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val shellContext = LocalContext.current
 
     // observe 回调里 tick++ 无条件触发重组：勾选/删除任务后会 notifyStateChanged，列表据此即时刷新。
@@ -82,13 +84,13 @@ fun TaskListHost(
         onToggleTask = { task ->
             runCatching { controller.toggleTask(task) }
                 .onFailure {
-                    Toast.makeText(shellContext, TaskStrings.saveFailed, Toast.LENGTH_SHORT).show()
+                    appSnackbar.show(TaskStrings.saveFailed)
                 }
         },
         onDeleteTask = { task ->
             runCatching { controller.deleteTask(task) }
                 .onFailure {
-                    Toast.makeText(shellContext, TaskStrings.saveFailed, Toast.LENGTH_SHORT).show()
+                    appSnackbar.show(TaskStrings.saveFailed)
                 }
         },
         // 课程直达：与课程总览点课程同一落点（`d1.addCourse`），并带上来源周次。

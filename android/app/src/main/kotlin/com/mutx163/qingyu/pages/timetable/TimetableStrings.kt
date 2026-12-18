@@ -129,7 +129,7 @@ object TimetableStrings {
     // timetable_share_service.dart 的分享正文 + timetable_export_document.dart 的图内标题）──
     // 提示壳见 composeP1 的 ScreenshotSharePromptHost。导出面板已随 2026-11-03 的
     // 「干净课表图」落地（TimetableShareImageModel/Render/Launcher），动作按钮接
-    // AppToastCapsule 的 actionLabel/onAction，动作 = 直接分享当前视图的图（Dart
+    // 官方 Snackbar 的 actionLabel/onAction，动作 = 直接分享当前视图的图（Dart
     // _shareTimetableImage 同口径：没有中间面板）。
     val timetableSharePromptMessage = ArbText("timetableSharePromptMessage", "要分享一张干净的课表图吗？")
     val timetableSharePromptAction = ArbText("timetableSharePromptAction", "分享")

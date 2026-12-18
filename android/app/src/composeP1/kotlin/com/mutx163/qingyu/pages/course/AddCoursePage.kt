@@ -1,6 +1,6 @@
 package com.mutx163.qingyu.pages.course
 
-import android.widget.Toast
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -146,6 +146,8 @@ fun AddCoursePage(
     /** 编辑态删除（组名/单课名由壳层按入口上下文决定）。 */
     onDelete: () -> Unit = {},
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val dark = isSystemInDarkTheme()
     val groupData = courseGroup?.let { AddCourseGroupData(name = it.name, courses = it.courses) }
     val isEditing = !AddCourseFormLogic.isCreatingNewCourse(initialCourse, groupData)
@@ -362,11 +364,7 @@ fun AddCoursePage(
                                             text = AddCourseStrings.reuseExistingCourseLabel.text,
                                             onClick = {
                                                 if (templateGroups.isEmpty()) {
-                                                    Toast.makeText(
-                                                        context,
-                                                        AddCourseStrings.noTemplateCoursesHint.text,
-                                                        Toast.LENGTH_SHORT,
-                                                    ).show()
+                                                    appSnackbar.show(AddCourseStrings.noTemplateCoursesHint.text)
                                                 } else {
                                                     templatePickerOpen = true
                                                 }

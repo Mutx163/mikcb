@@ -1,6 +1,5 @@
 package com.mutx163.qingyu.app
 
-import android.widget.Toast
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,6 +27,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mutx163.qingyu.BuildConfig
 import com.mutx163.qingyu.MemoryStatsCollector
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
@@ -99,6 +99,8 @@ fun SettingsSemesterHost(
     onBack: () -> Unit,
     onNavigate: (route: String) -> Unit = {},
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
 
     // 订阅照仓储 KDoc：先读 snapshot 拿初值，再 observe（与 ShellPageIndex 里其它宿主同形）。
@@ -112,7 +114,7 @@ fun SettingsSemesterHost(
     var showWeekSheet by remember { mutableStateOf(false) }
 
     fun notify(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(message)
     }
 
     /**

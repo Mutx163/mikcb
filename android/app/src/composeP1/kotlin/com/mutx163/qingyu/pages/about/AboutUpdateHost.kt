@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Environment
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.core.content.FileProvider
 import androidx.compose.runtime.Composable
@@ -20,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.DiagnosticLogMessages
 import com.mutx163.qingyu.app.DiagnosticsLogHost
 import com.mutx163.qingyu.app.TimetableStore
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.infra.AppLogStore
 import com.mutx163.qingyu.infra.AppUpdateCheckResult
 import com.mutx163.qingyu.infra.AppUpdateDotShare
@@ -81,6 +81,8 @@ fun AboutUpdateHostPage(
      */
     onOpenPage: ((String) -> Unit)? = null,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val store = remember(context) { TimetableStore(PrefsKeyValueStore(context)) }
@@ -120,7 +122,7 @@ fun AboutUpdateHostPage(
         if (!saved) {
             // 写盘失败必须让用户知道，并把界面退回旧值：不能停在「看着改了、其实没存」的假成功态。
             settings = previous
-            Toast.makeText(context, SettingsStringsExt2.saveFailed.text, Toast.LENGTH_SHORT).show()
+            appSnackbar.show(SettingsStringsExt2.saveFailed.text)
         }
     }
 
@@ -170,7 +172,7 @@ fun AboutUpdateHostPage(
         if (packageInfo != null) runCheck() else checking = false
     }
 
-    fun toast(msg: String) = Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+    fun toast(msg: String) = appSnackbar.show(msg)
 
     fun openUrl(url: String?) {
         val trimmed = url?.trim().orEmpty()

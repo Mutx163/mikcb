@@ -3,13 +3,8 @@ package com.mutx163.qingyu.pages.transfer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -19,16 +14,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.AppGlobalSettingsStore
 import com.mutx163.qingyu.app.TimetableHostLogic
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.app.TimetableSnapshot
-import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.core.TimeScheme
 import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.pages.ShellExternalEntryHub
@@ -41,16 +33,11 @@ import com.mutx163.qingyu.share.TransferChannel
 import com.mutx163.qingyu.share.TransferEnvelope
 import com.mutx163.qingyu.share.TransferScope
 import com.mutx163.qingyu.share.TransferShareContract
-import com.mutx163.qingyu.theme.QingyuTheme
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -84,6 +71,7 @@ fun DataTransferHost(
     onRequestQrScan: () -> Unit,
 ) {
     val context = LocalContext.current
+    val appSnackbar = LocalAppSnackbar.current
     val coroutineScope = rememberCoroutineScope()
     val dark = isSystemInDarkTheme()
 
@@ -101,9 +89,8 @@ fun DataTransferHost(
     var pendingImport by remember { mutableStateOf<PendingImport?>(null) }
     var undoToken by remember { mutableStateOf<TransferUndoToken?>(null) }
 
-    var toastState by remember { mutableStateOf<TransferToastState?>(null) }
     fun showToast(message: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
-        toastState = TransferToastState(message, actionLabel, onAction)
+        appSnackbar.show(message, actionLabel = actionLabel, onAction = onAction)
     }
 
     val shareAdapter = remember(context) { AndroidTransferShareAdapter(context) }
@@ -436,15 +423,6 @@ fun DataTransferHost(
             },
         )
 
-        // 提示胶囊：底部居中、2 秒自动消失（Dart `HyperosMiuixSnackbar.durationShortMs = 2000`）。
-        TransferToastCapsule(
-            state = toastState,
-            dark = dark,
-            onDismiss = { toastState = null },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = 16.dp, vertical = 32.dp),
-        )
     }
 }
 
@@ -1059,36 +1037,4 @@ object TransferShellBridge {
     }
 }
 
-/** 一条提示（带可选动作）。 */
-private data class TransferToastState(
-    val message: String,
-    val actionLabel: String? = null,
-    val onAction: (() -> Unit)? = null,
-)
 
-/**
- * 提示胶囊（Dart `HyperosToastCapsule`）：底部浮层、圆角 16、2 秒自动消失、动作在右侧。
- *
- * 用 Compose 浮层而不是 `android.widget.Toast`：系统 Toast 挂不了动作按钮，
- * 而 Dart 的「撤销」正挂在提示尾部；且 Dart 那个提示本来就是自绘胶囊，不是系统 Toast。
- *
- * 样式本体在共享件 [AppToastCapsule]（情侣课表页也用同一颗，见
- * `CoupleTimetableSettingsHost`），这里只把「可能为 null 的一次性状态」翻成它。
- */
-@Composable
-private fun TransferToastCapsule(
-    state: TransferToastState?,
-    dark: Boolean,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val current = state ?: return
-    AppToastCapsule(
-        message = current.message,
-        dark = dark,
-        modifier = modifier,
-        actionLabel = current.actionLabel,
-        onAction = current.onAction,
-        onDismiss = onDismiss,
-    )
-}

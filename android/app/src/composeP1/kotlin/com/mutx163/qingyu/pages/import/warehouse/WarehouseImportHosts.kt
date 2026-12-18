@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.util.Log
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -17,6 +16,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.app.KeyValueStore
 import com.mutx163.qingyu.app.TimetableStore
+import com.mutx163.qingyu.components.AppSnackbarController
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.infra.AppUpdateDownloadChannel
 import com.mutx163.qingyu.infra.AppUpdateDownloadSource
 import com.mutx163.qingyu.pages.about.AppUpdateSettings
@@ -130,6 +131,7 @@ fun WarehouseImportPickerHost(
     fetch: WarehouseFetch,
 ) {
     val context = LocalContext.current
+    val appSnackbar = LocalAppSnackbar.current
     // 拉取偏好（更新下载渠道 → GitCode / 镜像前缀）。按设置的「渠道」选源，
     // 以前这里写死 GitHub raw 主地址，设置里切 GitCode 对适配仓毫无作用（见 WarehouseFetchOptions）。
     val fetchOptions = remember(context) {
@@ -325,7 +327,7 @@ fun WarehouseImportPickerHost(
         onQuickImportClick = {
             when {
                 macroRecords.isEmpty() ->
-                    toastUnavailable(context, "quick import: no saved macro records")
+                    toastUnavailable(appSnackbar, "quick import: no saved macro records")
 
                 macroRecords.size == 1 -> startQuickImport(macroRecords.first())
                 else -> showMacroPicker = true
@@ -363,6 +365,7 @@ fun WarehouseSchoolAdaptersHost(
     fetch: WarehouseFetch,
 ) {
     val context = LocalContext.current
+    val appSnackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
     // 从选校页推进来时，学校经交接件带过来（壳给每个路由条目独立的 WarehouseShellState，
     // 见 WarehouseImportHandoff）；同一组合实例内（选校页 → 本页）则直接读 state。
@@ -512,7 +515,7 @@ fun WarehouseSchoolAdaptersHost(
                 }
                 if (record == null) {
                     // 宏在列表加载后、点击前被删等边缘：给实话，不画空转。
-                    toastUnavailable(context, "quick import: macro record missing")
+                    toastUnavailable(appSnackbar, "quick import: macro record missing")
                 } else {
                     state.adapter = adapter
                     state.autoRecordMacro = false
@@ -534,6 +537,8 @@ fun WarehouseAdapterDetailHost(
     onOpenPage: (String) -> Unit,
     fetch: WarehouseFetch,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     // 壳给每页的是独立实例：目标经交接件带过来（见 [WarehouseImportHandoff]）。
     val handoff = remember { WarehouseImportHandoff.take() }
@@ -600,22 +605,22 @@ fun WarehouseAdapterDetailHost(
             val text = customImportUrl ?: adapter.importUrl
             if (text.isBlank()) {
                 // 仓库条目本身没有 import_url 时不许「复制成功」骗用户。
-                Toast.makeText(context, SettingsStrings.aboutUnavailable.text, Toast.LENGTH_SHORT).show()
+                appSnackbar.show(SettingsStrings.aboutUnavailable.text)
             } else {
                 copyTextToClipboard(context, "warehouse-login-url", text)
-                Toast.makeText(context, WarehouseStrings.copiedImportLoginUrl.text, Toast.LENGTH_SHORT).show()
+                appSnackbar.show(WarehouseStrings.copiedImportLoginUrl.text)
             }
         },
         onCopyScriptUrl = {
             if (adapter.script.isBlank()) {
-                Toast.makeText(context, SettingsStrings.aboutUnavailable.text, Toast.LENGTH_SHORT).show()
+                appSnackbar.show(SettingsStrings.aboutUnavailable.text)
             } else {
                 val rawUrl = WarehouseRepositoryUrls.rawGitHubUrl(
                     WarehouseRepositorySource.DEFAULT,
                     adapter.script,
                 )
                 copyTextToClipboard(context, "warehouse-script-url", rawUrl)
-                Toast.makeText(context, WarehouseStrings.copiedScriptRawUrl.text, Toast.LENGTH_SHORT).show()
+                appSnackbar.show(WarehouseStrings.copiedScriptRawUrl.text)
             }
         },
         onOpenWebLogin = {
@@ -646,9 +651,9 @@ fun WarehouseAdapterDetailHost(
  * 还要过死键基线，代价与收益不成比例）。**先例**：`SettingsHost` 对未移植的弹层
  * 就是这么说的（"点下去给一句实话"）。真实原因进 `Log.w`，不往用户脸上堆行话。
  */
-internal fun toastUnavailable(context: Context, reason: String) {
+internal fun toastUnavailable(appSnackbar: AppSnackbarController, reason: String) {
     Log.w(LOG_TAG, reason)
-    Toast.makeText(context, SettingsStrings.aboutUnavailable.text, Toast.LENGTH_SHORT).show()
+    appSnackbar.show(SettingsStrings.aboutUnavailable.text)
 }
 
 internal fun copyTextToClipboard(context: Context, label: String, text: String) {

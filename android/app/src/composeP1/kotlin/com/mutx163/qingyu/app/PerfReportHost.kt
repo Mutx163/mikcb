@@ -3,7 +3,6 @@ package com.mutx163.qingyu.app
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -12,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.pages.diagnostics.PerfReportPage
 import com.mutx163.qingyu.pages.diagnostics.PerfReportStrings
 import com.mutx163.qingyu.pages.diagnostics.buildPerfReportViewState
@@ -63,6 +63,8 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun PerfReportHost(onBack: () -> Unit) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
 
     // 在**组合期**装一次（`remember` 的 lambda 在首次组合时同步执行）。
@@ -85,7 +87,7 @@ fun PerfReportHost(onBack: () -> Unit) {
 
     fun toast(message: String, description: String? = null) {
         val text = if (description.isNullOrEmpty()) message else "$message\n$description"
-        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+        appSnackbar.show(text)
     }
 
     fun copyToClipboard(text: String) {

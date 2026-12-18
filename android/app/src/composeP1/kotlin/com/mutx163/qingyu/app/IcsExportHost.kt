@@ -3,7 +3,6 @@ package com.mutx163.qingyu.app
 import android.Manifest
 import android.content.Context
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -15,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.CalendarSync
 import com.mutx163.qingyu.calendar.HolidayData
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.platform.ResultSink
 import com.mutx163.qingyu.calendar.HolidayPreferences
 import com.mutx163.qingyu.pages.ShellWiring
@@ -38,6 +38,7 @@ import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
 
 /**
  * 「导出日历」页（`g3.icsExport`）的**真宿主**。
@@ -93,6 +94,8 @@ fun IcsExportHost(
     onBack: () -> Unit,
     today: LocalDate = LocalDate.now(),
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val appContext = LocalContext.current.applicationContext
     val repository = wiring.timetable
 
@@ -203,7 +206,7 @@ fun IcsExportHost(
     val shellPreferences: KeyValueStore = remember(appContext) { PrefsKeyValueStore(appContext) }
 
     val toast: (String) -> Unit = { message ->
-        Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
+        appSnackbar.show(message, duration = SnackbarDuration.Long)
     }
     val shareAdapter = remember(appContext) { AndroidShareAdapter(appContext) }
 

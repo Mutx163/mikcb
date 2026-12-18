@@ -1,9 +1,7 @@
 package com.mutx163.qingyu.app
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -11,21 +9,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.core.ScheduleDateRule
 import com.mutx163.qingyu.pages.schedule.ScheduleDateRuleAutoApplyHost
 import com.mutx163.qingyu.pages.schedule.ScheduleDateRuleData
 import com.mutx163.qingyu.pages.schedule.ScheduleDateRulePage
-import com.mutx163.qingyu.pages.schedule.ScheduleDateRuleSavedFeedback
 import com.mutx163.qingyu.pages.schedule.ScheduleDateRuleSavedFeedbackLogic
 import com.mutx163.qingyu.pages.schedule.ScheduleItemBridge
 import com.mutx163.qingyu.pages.schedule.ScheduleItemData
 import com.mutx163.qingyu.pages.schedule.ScheduleListPage
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt2
-import com.mutx163.qingyu.pages.transfer.AppToastCapsule
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -74,21 +69,6 @@ fun ScheduleListHost(
 }
 
 /**
- * 提示胶囊要显示的内容：文案 + 是否警示。
- *
- * ## 为什么需要这个类型（而不是只留四态）
- *
- * 四态 [ScheduleDateRuleSavedFeedback] 的前提是「规则**写盘成功**」——写盘抛错时那四档一句话
- * 都不成立（说「已保存」就是假成功）。但**落点必须是同一条胶囊**：留两个并行状态
- * （`feedback` + `saveFailure`）在「失败后紧接着成功」这类交替里会互相盖掉，看起来像提示丢了。
- * 所以统一成一个可空状态，谁写进来就显示谁。
- *
- * 「保存失败」一句复用 `SettingsStringsExt2.saveFailed`（零 ARB 改动，与设置域三处保存提示同一句）；
- * `scheduleDateRuleSaveFailed` 那条复合键留着，等文案决策把 reason 体系建起来再接。
- */
-private data class RuleToast(val message: String, val isError: Boolean)
-
-/**
  * 日程日期规则页宿主：读仓储里的 `schedule_date_rules`，保存/删除写回，**并负责保存后的
  * 「自动套用 + 四态提示」**（发布版 `schedule_date_rule_screen.dart:380-430`）。
  *
@@ -117,12 +97,11 @@ fun ScheduleDateRuleHost(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
-    val dark = isSystemInDarkTheme()
+    val appSnackbar = LocalAppSnackbar.current
     // 「已套用签名」按 Dart 的原键存 prefs（`schedule_date_rule_last_applied_signature`），
     // 同一档期只套一次靠的就是它。
     val prefs = remember(context) { PrefsKeyValueStore(context) }
     val scope = rememberCoroutineScope()
-    var toast by remember { mutableStateOf<RuleToast?>(null) }
 
     var snapshot by remember(repository) { mutableStateOf(repository.snapshot) }
     DisposableEffect(repository) {
@@ -147,7 +126,7 @@ fun ScheduleDateRuleHost(
                 applyResult = applyResult,
                 todayIso = todayIso,
             )
-            toast = RuleToast(resolved.message, resolved.isWarning)
+            appSnackbar.show(resolved.message)
         }
     }
 
@@ -166,7 +145,7 @@ fun ScheduleDateRuleHost(
         if (landed.isFailure) {
             // 文案复用 `SettingsStringsExt2.saveFailed`（「保存失败」，零 ARB 改动）。
             // 四态那三句复合键的前提都是「已保存」，这里一句都不能用。
-            toast = RuleToast(SettingsStringsExt2.saveFailed.text, isError = true)
+            appSnackbar.show(SettingsStringsExt2.saveFailed.text)
         } else {
             onLanded()
         }
@@ -206,17 +185,5 @@ fun ScheduleDateRuleHost(
                 }
             },
         )
-        // 提示胶囊：复用共享件（Dart `showAppToast` 的对位），失败档（四态的套用失败、写盘失败）走警示样式。
-        toast?.let { current ->
-            AppToastCapsule(
-                message = current.message,
-                dark = dark,
-                isError = current.isError,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 16.dp, vertical = 24.dp),
-                onDismiss = { toast = null },
-            )
-        }
     }
 }

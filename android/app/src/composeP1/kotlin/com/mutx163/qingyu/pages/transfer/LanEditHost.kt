@@ -5,7 +5,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -19,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.LanEditForegroundService
 import com.mutx163.qingyu.app.KeyValueStore
 import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.pages.ShellWiring
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.share.LanAddressScoring
@@ -77,6 +77,8 @@ fun LanEditHost(
     wiring: ShellWiring,
     onBack: () -> Unit,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val context = LocalContext.current
     val appContext = context.applicationContext
     val repository = wiring.timetable
@@ -169,7 +171,7 @@ fun LanEditHost(
             if (address != null) {
                 val clipboard = appContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 clipboard?.setPrimaryClip(ClipData.newPlainText(model.addressLabel, address))
-                Toast.makeText(appContext, model.copiedMessage, Toast.LENGTH_SHORT).show()
+                appSnackbar.show(model.copiedMessage)
             }
         },
         onKeepAliveChange = { enabled ->

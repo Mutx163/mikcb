@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.timetable
 
 import androidx.compose.animation.AnimatedVisibility
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -63,8 +64,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SnackbarHost
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
@@ -163,15 +162,15 @@ fun TimetableProfilesPage(
     var deletingProfile by remember { mutableStateOf<TimetableProfileItem?>(null) }
     var localToast by remember { mutableStateOf<String?>(null) }
 
+    val appSnackbar = LocalAppSnackbar.current
     val currentToast = toastMessage ?: localToast
-    val snackbarHostState = remember { SnackbarHostState() }
     // ⚠️ key 必须是 [currentToast]（两条来源的合集），不能只写 `localToast`：
     // 宿主喂的是 `toastMessage`（控制器算好的「已创建 / 已切换 / 已删除」），
-    // 只拿 localToast 当 key 时宿主文案变化不会重启本 effect ⇒ 底部那条黑胶囊**永远不走**。
+    // 只拿 localToast 当 key 时宿主文案变化不会重启本 effect ⇒ 提示**永远不走**。
     LaunchedEffect(currentToast) {
         if (currentToast != null) {
-            // 官方 SnackbarHost 负责显示、超时与滑走；这里只负责把两条来源清干净。
-            snackbarHostState.showSnackbar(currentToast)
+            // 宿主（壳里挂一次的官方 Snackbar）负责显示、超时与滑走；这里只负责把两条来源清干净。
+            appSnackbar.show(currentToast)
             localToast = null
             onDismissToast?.invoke()
         }
@@ -210,7 +209,6 @@ fun TimetableProfilesPage(
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         // 页面级主滚动走共享列表（2026-11-04 收口）：原先 Box(padding(innerPadding)) 里再套
         // Column 的裸 LazyColumn。外层 Box 继续留着——Toast 要压在列表上（align BottomCenter）。

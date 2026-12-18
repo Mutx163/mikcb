@@ -5,7 +5,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuLoadingCenter
@@ -79,6 +79,8 @@ fun ContributorsPage(
      */
     cachedAt: String? = null,
 ) {
+    val appSnackbar = LocalAppSnackbar.current
+
     val dark = isSystemInDarkTheme()
     val context = LocalContext.current
     val groups = sortedContributorGroups(maintainers)
@@ -283,11 +285,7 @@ fun ContributorsPage(
                             Button(
                                 onClick = {
                                     copyToClipboard(context, ContributorsStrings.warehouseRepoUrl)
-                                    Toast.makeText(
-                                        context,
-                                        ContributorsStrings.copiedAddress,
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
+                                    appSnackbar.show(ContributorsStrings.copiedAddress)
                                 },
                                 colors = ButtonDefaults.buttonColors(),
                             ) {
