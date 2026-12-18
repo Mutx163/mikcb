@@ -21,7 +21,8 @@ import org.junit.Test
 class HolidayServiceTest {
 
     // 端点字面量独立写在测试里：生产代码若改了 URL，这里立刻红（契约钉住）。
-    private val primary2026 = "https://publicapi.xiaoai.me/holiday/year?year=2026"
+    // 主端点查询参数必须为 `date`（实测 `?year=` 会被忽略并回退成服务器当前年）。
+    private val primary2026 = "https://publicapi.xiaoai.me/holiday/year?date=2026"
     private val fallback2026 = "https://holiday.ailcc.com/api/holiday/year/2026"
 
     @Test
@@ -177,10 +178,78 @@ class HolidayServiceTest {
     }
 
     @Test
-    fun `端点地址与超时常量与 Dart 逐字一致`() {
+    fun `主端点返回错年数据时判失败并退到备用端点`() {
+        val primary2027 = "https://publicapi.xiaoai.me/holiday/year?date=2027"
+        val fallback2027 = "https://holiday.ailcc.com/api/holiday/year/2027"
+        val stale2026 = """
+            {"code":0,"msg":"ok","data":[
+              {"date":"2026-01-01","daytype":1,"rest":1},
+              {"date":"2026-01-02","daytype":1,"rest":1}
+            ]}
+        """.trimIndent()
+        val ailcc2027 = """
+            {"code":0,"holiday":{
+              "01-01":{"holiday":true,"name":"元旦（休）","date":"2027-01-01"}
+            }}
+        """.trimIndent()
+        val http = FakeHttp(
+            primary2027 to HolidayHttpResponse(200, stale2026),
+            fallback2027 to HolidayHttpResponse(200, ailcc2027),
+        )
+        val logs = mutableListOf<String>()
+
+        val data = HolidayService(http).fetchYear(2027) { logs += it }
+
+        assertNotNull("主端点错年时必须退到备用端点拿到 2027 数据", data)
+        assertEquals(2027, data!!.year)
+        assertEquals(listOf("2027-01-01"), data.entries.map { it.date.toLocalDate().toString() })
+        assertEquals(listOf(primary2027, fallback2027), http.requests)
+        assertTrue(logs.contains("holiday_log_no_valid_entries"))
+        assertTrue(logs.contains("holiday_log_primary_api_failed"))
+    }
+
+    @Test
+    fun `两端都返回错年数据时返回 null`() {
+        val primary2027 = "https://publicapi.xiaoai.me/holiday/year?date=2027"
+        val fallback2027 = "https://holiday.ailcc.com/api/holiday/year/2027"
+        val stalePrimary = """{"code":0,"data":[{"date":"2026-01-01","daytype":1,"rest":1}]}"""
+        val staleFallback = """{"code":0,"holiday":{"01-01":{"holiday":true,"name":"元旦","date":"2026-01-01"}}}"""
+        val http = FakeHttp(
+            primary2027 to HolidayHttpResponse(200, stalePrimary),
+            fallback2027 to HolidayHttpResponse(200, staleFallback),
+        )
+        val logs = mutableListOf<String>()
+
+        val data = HolidayService(http).fetchYear(2027) { logs += it }
+
+        assertNull("两端都错年不能当成成功写进缓存", data)
+        assertEquals(2, logs.count { it == "holiday_log_no_valid_entries" })
+    }
+
+    @Test
+    fun `跨年假期含邻年条目但仍包含目标年份时视为有效`() {
+        val primary2027 = "https://publicapi.xiaoai.me/holiday/year?date=2027"
+        val crossYear = """
+            {"code":0,"msg":"ok","data":[
+              {"date":"2026-12-31","daytype":1,"rest":1},
+              {"date":"2027-01-01","daytype":1,"rest":1}
+            ]}
+        """.trimIndent()
+        val http = FakeHttp(primary2027 to HolidayHttpResponse(200, crossYear))
+
+        val data = HolidayService(http).fetchYear(2027) {}
+
+        assertNotNull(data)
+        assertEquals(2, data!!.entries.size)
+        assertEquals(listOf(primary2027), http.requests)
+    }
+
+    @Test
+    fun `端点地址与超时常量`() {
         assertEquals("https://publicapi.xiaoai.me/holiday/year", HolidayService.PRIMARY_BASE_URL)
         assertEquals("https://holiday.ailcc.com/api/holiday/year", HolidayService.FALLBACK_BASE_URL)
         assertEquals(primary2026, HolidayService.primaryUrl(2026))
+        assertEquals("https://publicapi.xiaoai.me/holiday/year?date=2027", HolidayService.primaryUrl(2027))
         assertEquals(fallback2026, HolidayService.fallbackUrl(2026))
         assertEquals("Dart .timeout(Duration(seconds: 8))", 8_000, HolidayService.TIMEOUT_MILLIS)
         assertEquals(1, HolidayService.REMOTE_VERSION)

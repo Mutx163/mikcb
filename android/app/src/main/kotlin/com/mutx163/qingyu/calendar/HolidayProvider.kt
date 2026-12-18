@@ -321,17 +321,22 @@ class HolidayProvider(
             }
             val cachedOnDisk = preferences.loadYear(year)
             if (cachedOnDisk != null) {
-                memoryCache[year] = cachedOnDisk
-                log("$KEY_LOCAL_CACHE_HIT|year=$year|count=${cachedOnDisk.entries.size}")
-                return cachedOnDisk
+                if (cachedOnDisk.year == year && containsEntriesForYear(cachedOnDisk.entries, year)) {
+                    memoryCache[year] = cachedOnDisk
+                    log("$KEY_LOCAL_CACHE_HIT|year=$year|count=${cachedOnDisk.entries.size}")
+                    return cachedOnDisk
+                }
+                // 历史版本把 `?year=` 错传给主端点会导致当年数据被写进次年缓存键；
+                // 读到不含目标年份的缓存直接清掉，重新走远端拉取自愈。
+                preferences.clearYear(year)
             }
         }
 
         log("$KEY_NO_CACHE_FETCHING|year=$year")
         report?.attempted = true
         val remote = service.fetchYear(year) { raw -> log(raw) }
-        // 空条目不算成功（网关已保证，这里再兜一层，防止假网关回空列表被写进缓存）。
-        if (remote != null && remote.entries.isNotEmpty()) {
+        // 空条目或全部为非目标年份都不算成功（防止网关/假件返回错年数据被写进缓存）。
+        if (remote != null && containsEntriesForYear(remote.entries, year)) {
             report?.succeeded = true
             memoryCache[year] = remote
             preferences.saveYear(year, remote)
@@ -358,7 +363,12 @@ class HolidayProvider(
             null
         } ?: return HolidayData(year = year, version = 1, entries = emptyList())
         return try {
-            HolidayData.fromJsonString(json)
+            val parsed = HolidayData.fromJsonString(json)
+            if (parsed.year == year && containsEntriesForYear(parsed.entries, year)) {
+                parsed
+            } else {
+                HolidayData(year = year, version = 1, entries = emptyList())
+            }
         } catch (_: Exception) {
             HolidayData(year = year, version = 1, entries = emptyList())
         }

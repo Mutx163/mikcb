@@ -391,6 +391,68 @@ class HolidayProviderTest {
         assertFalse("官方数据里没有 10-08", provider.snapshot.data!!.isHoliday(at(2026, 10, 8)))
         assertTrue("合并后月视图/小组件才认得出校庆", provider.mergedData()!!.isHoliday(at(2026, 10, 8)))
     }
+
+    @Test
+    fun `本地缓存不含目标年份条目时自动清理并重拉远端`() {
+        // 复现 2026-11 之后老版本把 ?year=2027 返的 2026 数据写进 holiday_data_2027。
+        val preferences = HolidayPreferences(InMemoryKeyValueStore())
+        preferences.saveYear(
+            2026,
+            HolidayData(2026, 1, listOf(entry(2026, 10, 1, "国庆节", HolidayType.Vacation, "holiday-2026-0"))),
+        )
+        preferences.saveYear(
+            2027,
+            HolidayData(2027, 1, listOf(entry(2026, 1, 1, "元旦", HolidayType.Vacation, "holiday-2027-0"))),
+        )
+        val gateway = FakeGateway(
+            mapOf(
+                2027 to HolidayData(
+                    2027,
+                    1,
+                    listOf(entry(2027, 1, 1, "holiday_name:new_year", HolidayType.Vacation, "holiday-2027-0")),
+                ),
+            ),
+        )
+        val provider = HolidayProvider(
+            gateway,
+            preferences,
+            { null },
+            { LocalDate.of(2026, 12, 18) },
+            timeNineSharp,
+        )
+
+        provider.initialize()
+
+        assertEquals("2026 命中缓存不重拉，2027 脏缓存被清后只重拉 2027", listOf(2027), gateway.fetched)
+        assertTrue("合并结果必须包含 2027-01-01 元旦", provider.snapshot.data!!.isHoliday(at(2027, 1, 1)))
+        assertEquals(
+            "本地缓存必须被真 2027 覆盖",
+            listOf(at(2027, 1, 1)),
+            preferences.loadYear(2027)!!.entries.map { it.date },
+        )
+    }
+
+    @Test
+    fun `内置 2027 资产包含 34 条且覆盖元旦与调休`() {
+        var dir = java.io.File(System.getProperty("user.dir")).absoluteFile
+        var asset: java.io.File? = null
+        repeat(8) {
+            val candidate = java.io.File(dir, "android/app/src/main/assets/holidays/2027.json")
+            if (candidate.isFile) {
+                asset = candidate
+                return@repeat
+            }
+            dir = dir.parentFile ?: return@repeat
+        }
+        val file = requireNotNull(asset) { "找不到 android/app/src/main/assets/holidays/2027.json" }
+        val data = HolidayData.fromJsonString(file.readText(Charsets.UTF_8))
+
+        assertEquals(2027, data.year)
+        assertEquals(34, data.entries.size)
+        assertTrue("2027 元旦 1-1~1-3 为假期", data.isHoliday(at(2027, 1, 1)) && data.isHoliday(at(2027, 1, 3)))
+        assertTrue("2027-01-31 为春节调休上班", data.isAdjustedWorkday(at(2027, 1, 31)))
+        assertTrue("2027-10-09 为国庆调休上班", data.isAdjustedWorkday(at(2027, 10, 9)))
+    }
 }
 
 /** 假网关：记录被问过哪几年，按年份查表返回（查不到 = 远端失败）。 */

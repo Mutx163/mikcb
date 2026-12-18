@@ -1,0 +1,46 @@
+{
+  "year": 2027,
+  "version": 1,
+  "entries": [
+    { "date": "2027-01-01", "name": "元旦", "type": "vacation", "groupId": "new-year-2027" },
+    { "date": "2027-01-02", "name": "元旦", "type": "vacation", "groupId": "new-year-2027" },
+    { "date": "2027-01-03", "name": "元旦", "type": "vacation", "groupId": "new-year-2027" },
+
+    { "date": "2027-01-31", "name": "调休上班", "type": "adjusted_workday", "groupId": "spring-festival-2027" },
+    { "date": "2027-02-05", "name": "春节", "type": "vacation", "groupId": "spring-festival-2027" },
+    { "date": "2027-02-06", "name": "春节", "type": "vacation", "groupId": "spring-festival-2027" },
+    { "date": "2027-02-07", "name": "春节", "type": "vacation", "groupId": "spring-festival-2027" },
+    { "date": "2027-02-08", "name": "春节", "type": "vacation", "groupId": "spring-festival-2027" },
+    { "date": "2027-02-09", "name": "春节", "type": "vacation", "groupId": "spring-festival-2027" },
+    { "date": "2027-02-10", "name": "春节", "type": "vacation", "groupId": "spring-festival-2027" },
+    { "date": "2027-02-11", "name": "春节", "type": "vacation", "groupId": "spring-festival-2027" },
+    { "date": "2027-02-12", "name": "春节", "type": "vacation", "groupId": "spring-festival-2027" },
+    { "date": "2027-02-13", "name": "春节", "type": "vacation", "groupId": "spring-festival-2027" },
+    { "date": "2027-02-14", "name": "调休上班", "type": "adjusted_workday", "groupId": "spring-festival-2027" },
+
+    { "date": "2027-04-03", "name": "清明节", "type": "vacation", "groupId": "qingming-2027" },
+    { "date": "2027-04-04", "name": "清明节", "type": "vacation", "groupId": "qingming-2027" },
+    { "date": "2027-04-05", "name": "清明节", "type": "vacation", "groupId": "qingming-2027" },
+
+    { "date": "2027-05-01", "name": "劳动节", "type": "vacation", "groupId": "labor-day-2027" },
+    { "date": "2027-05-02", "name": "劳动节", "type": "vacation", "groupId": "labor-day-2027" },
+    { "date": "2027-05-03", "name": "劳动节", "type": "vacation", "groupId": "labor-day-2027" },
+    { "date": "2027-05-04", "name": "劳动节", "type": "vacation", "groupId": "labor-day-2027" },
+    { "date": "2027-05-05", "name": "劳动节", "type": "vacation", "groupId": "labor-day-2027" },
+    { "date": "2027-05-08", "name": "调休上班", "type": "adjusted_workday", "groupId": "labor-day-2027" },
+
+    { "date": "2027-06-09", "name": "端午节", "type": "vacation", "groupId": "dragon-boat-2027" },
+
+    { "date": "2027-09-15", "name": "中秋节", "type": "vacation", "groupId": "mid-autumn-2027" },
+
+    { "date": "2027-09-26", "name": "调休上班", "type": "adjusted_workday", "groupId": "national-day-2027" },
+    { "date": "2027-10-01", "name": "国庆节", "type": "vacation", "groupId": "national-day-2027" },
+    { "date": "2027-10-02", "name": "国庆节", "type": "vacation", "groupId": "national-day-2027" },
+    { "date": "2027-10-03", "name": "国庆节", "type": "vacation", "groupId": "national-day-2027" },
+    { "date": "2027-10-04", "name": "国庆节", "type": "vacation", "groupId": "national-day-2027" },
+    { "date": "2027-10-05", "name": "国庆节", "type": "vacation", "groupId": "national-day-2027" },
+    { "date": "2027-10-06", "name": "国庆节", "type": "vacation", "groupId": "national-day-2027" },
+    { "date": "2027-10-07", "name": "国庆节", "type": "vacation", "groupId": "national-day-2027" },
+    { "date": "2027-10-09", "name": "调休上班", "type": "adjusted_workday", "groupId": "national-day-2027" }
+  ]
+}

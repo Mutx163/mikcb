@@ -59,10 +59,11 @@ interface HolidayHttp {
  * - 本类 = HTTP + 双端点 + 解析 + 请求期日志；
  * - [HolidayProvider] = 缓存、兜底、合并、CRUD、日志列表。
  *
- * 双端点（顺序与 URL 逐字对齐 Dart）：
- * 1. 主端点 `https://publicapi.xiaoai.me/holiday/year?year=<y>`，响应
+ * 双端点：
+ * 1. 主端点 `https://publicapi.xiaoai.me/holiday/year?date=<y>`，响应
  *    `{"code":0,"data":[{"date":"2026-10-01","daytype":1,"rest":1},...]}`
- *    → [HolidayApiConverter.convertApiEntries]；
+ *    → [HolidayApiConverter.convertApiEntries]（该接口查询参数为 `date`，传 `year` 会被
+ *    忽略并静默返回服务器当前年数据）；
  * 2. 备用端点 `https://holiday.ailcc.com/api/holiday/year/<y>`，响应
  *    `{"code":0,"holiday":{"01-01":{"holiday":true,"name":"元旦节（休）","date":"2026-01-01"}}}`
  *    → [HolidayApiConverter.convertAilccEntries]。
@@ -89,7 +90,8 @@ class HolidayService(
         /** 远程数据的 version 恒为 1（Dart `HolidayData(year: year, version: 1, ...)`）。 */
         const val REMOTE_VERSION = 1
 
-        fun primaryUrl(year: Int): String = "$PRIMARY_BASE_URL?year=$year"
+        /** 主端点参数名为 `date`（实测 `?year=` 会被忽略并回退成服务器当前年）。 */
+        fun primaryUrl(year: Int): String = "$PRIMARY_BASE_URL?date=$year"
 
         fun fallbackUrl(year: Int): String = "$FALLBACK_BASE_URL/$year"
     }
@@ -126,7 +128,7 @@ class HolidayService(
                 ?: throw IllegalStateException("primary: data is not an array")
             log("$KEY_PRIMARY_API_PARSING|count=${list.size}")
             val entries = HolidayApiConverter.convertApiEntries(list, year)
-            if (entries.isEmpty()) {
+            if (!containsEntriesForYear(entries, year)) {
                 log(KEY_NO_VALID_ENTRIES)
                 return null
             }
@@ -159,7 +161,7 @@ class HolidayService(
             log("$KEY_FALLBACK_API_PARSING|count=${holidayMap.size}")
             @Suppress("UNCHECKED_CAST")
             val entries = HolidayApiConverter.convertAilccEntries(holidayMap as Map<String, Any?>, year)
-            if (entries.isEmpty()) {
+            if (!containsEntriesForYear(entries, year)) {
                 log(KEY_NO_VALID_ENTRIES)
                 return null
             }
@@ -186,6 +188,15 @@ class HolidayService(
     /** Dart `'${json['msg']}'`：缺失时插值出字面量 `null`，这里保持同口径。 */
     private fun messageText(raw: Any?): String = (raw ?: "null").toString()
 }
+
+/**
+ * 一份 [year] 年节假日条目是否真的包含目标年份的数据。
+ *
+ * 允许跨年假期顺带包含邻年日期（如 12-31 挂在次年元旦组），但全部条目都不属于 [year]
+ * 说明上游忽略了年份参数或回退了旧年数据（或本地缓存被此类响应污染）。
+ */
+internal fun containsEntriesForYear(entries: List<HolidayEntry>, year: Int): Boolean =
+    entries.any { it.date.year == year }
 
 // 日志键（Dart `_logKey` 的字符串字面量，`:259` / `:281-310` / `:333-359`）。
 // 放在文件级而不是 companion object 里：本文件的两个类共用这些键，且 `HolidayService`

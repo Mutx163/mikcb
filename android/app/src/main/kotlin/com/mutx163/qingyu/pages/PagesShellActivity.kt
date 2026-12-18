@@ -356,6 +356,9 @@ class PagesShellActivity : ComponentActivity() {
                     // 设置页才看得到天气。initialize() 幂等（内部 `initialized` 门控），
                     // 放 IO 里是因为它会读盘并可能发一次网。
                     wiring.weather.initialize()
+                    // 节假日：与天气同理，首启隐私门之后在 IO 线程补一次幂等初始化；
+                    // 否则只停在首页周视图（未进月视图或节假日设置页）的用户不会拉取或自愈跨年缓存。
+                    wiring.holiday.initialize()
                 }
             }
             // A1（2026-11-03）：初值不再自己解析一遍 JSON —— 取 ShellWiring 构造时

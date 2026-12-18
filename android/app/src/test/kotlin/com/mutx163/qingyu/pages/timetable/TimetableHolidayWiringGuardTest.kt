@@ -79,6 +79,23 @@ class TimetableHolidayWiringGuardTest {
         )
     }
 
+    @Test
+    fun `节假日在壳启动处隐私门之后初始化一次`() {
+        val file = File(androidSrc(), "main/kotlin/com/mutx163/qingyu/pages/PagesShellActivity.kt")
+        assertTrue("${file.path} 不存在", file.isFile)
+        val source = file.readText().replace("\r\n", "\n")
+        val start = source.indexOf("LaunchedEffect(wiring) {")
+        assertTrue("PagesShellActivity 找不到 LaunchedEffect(wiring)", start >= 0)
+        val end = source.indexOf("A1（2026-11-03）", start)
+        assertTrue("PagesShellActivity 找不到启动块收尾注释", end > start)
+        val boot = source.substring(start, end)
+        assertTrue("启动块内容过短（解析可能失效）", boot.length > 200)
+        val gateIndex = boot.indexOf("firstRunDone")
+        val initMatch = Regex("""^[ \t]*wiring\.holiday\.initialize\(\)[ \t]*$""", RegexOption.MULTILINE).find(boot)
+        assertTrue("壳启动处没有调 wiring.holiday.initialize()，只看周视图的用户不会拉取或自愈跨年缓存", initMatch != null)
+        assertTrue("wiring.holiday.initialize() 必须排在首启隐私门之后", gateIndex in 0 until initMatch!!.range.first)
+    }
+
     // ------------------------------------------------------------ 工具
 
     /**
