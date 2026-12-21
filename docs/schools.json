@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-12-20T06:57:04+00:00",
+  "updatedAt": "2026-12-21T07:44:32+00:00",
   "source": "https://github.com/Mutx163/qingyu_warehouse",
   "sourceRef": "main",
   "counts": {
-    "total": 296,
-    "schools": 291,
+    "total": 298,
+    "schools": 293,
     "generic": 5
   },
   "schools": [
@@ -272,6 +272,13 @@
       "name": "长江大学",
       "initial": "C",
       "resourceFolder": "YANGTZEU",
+      "category": "school"
+    },
+    {
+      "id": "YZNU",
+      "name": "长江师范学院",
+      "initial": "C",
+      "resourceFolder": "YZNU",
       "category": "school"
     },
     {
@@ -1966,6 +1973,13 @@
       "name": "中国石油大学（北京）克拉玛依校区",
       "initial": "Z",
       "resourceFolder": "CUPK",
+      "category": "school"
+    },
+    {
+      "id": "UCASS",
+      "name": "中国社会科学院大学",
+      "initial": "Z",
+      "resourceFolder": "UCASS",
       "category": "school"
     },
     {
