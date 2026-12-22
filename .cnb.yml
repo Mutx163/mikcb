@@ -62,6 +62,9 @@
   # 别让它表现成「样式/文案门禁失败」。
   command -v pwsh >/dev/null 2>&1 || { echo "ERROR: 镜像缺 pwsh（见 Dockerfile 的 PowerShell 安装层）"; exit 1; }
   command -v python3 >/dev/null 2>&1 || { echo "ERROR: 镜像缺 python3"; exit 1; }
+  pwsh -v | grep -q '^PowerShell 7\.' || { echo "ERROR: 需要 PowerShell 7.x"; exit 1; }
+  python3 -c 'import sys; sys.exit(0 if sys.version_info[:2] >= (3, 11) else 1)' \
+    || { echo "ERROR: 需要 Python >= 3.11"; exit 1; }
   echo "crossguard toolchain: $(pwsh -v | head -1) / $(python3 -V 2>&1)"
 
   # Gradle wrapper distribution 换国内镜像（规避 services.gradle.org 不可达/SSL 失败）
@@ -191,7 +194,7 @@
   tag_push:
     - name: release-apk
       <<: *build-env
-      # 继承锚点的 8 核 16G。签名 APK 要跑 Gradle + Flutter AOT，内存需求与
+      # 继承锚点的 8 核 16G。签名 APK 要跑 Gradle 与 R8，内存需求与
       # gradle-jvm-tests 同量级，不能再往下压。tag_push 低频（实测 10 天内 13 次），
       # 为发布成功率保留规格是划算的；配额不足时它会失败，但这是发布动作，
       # 宁可明确失败也不要静默降级成不可用的产物。

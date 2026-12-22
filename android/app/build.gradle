@@ -330,6 +330,12 @@ tasks.withType(Test).configureEach { test ->
     test.inputs.file(project.file('../../tool/a11y_icon_button_baseline.txt')).withPropertyName('a11yIconButtonBaseline')
     test.inputs.dir(project.file('../../tool/compose_sheet_baseline')).withPropertyName('composeSheetBaseline')
     test.inputs.dir(project.file('../../docs/releases')).withPropertyName('releaseNotes')
+    test.inputs.files(
+            project.file('../../Dockerfile'),
+            project.file('../../.cnb.yml'),
+            project.file('../../.github/workflows/ci.yml'),
+            project.file('../../.github/workflows/android-build.yml'),
+    ).withPropertyName('buildToolchainSources')
     // CrossDomainGateGuardTest 真的用 pwsh 跑样式脚本、并 readText() 读 CJK 脚本原文
     //（CrossDomainGateGuardTest.kt:132,167,192）。
     test.inputs.file(project.file('../../scripts/compose-style-lint.ps1')).withPropertyName('styleLintScript')

@@ -14,7 +14,7 @@ import org.junit.Test
  *
  * ```text
  * D:\Flutter\flutter\bin\cache\dart-sdk\bin\dart.exe  (Dart 3.12.2)
- * Flutter 3.44.8 —— 与 .github/workflows/android-build.yml 的 FLUTTER_STABLE_VERSION 一致
+ * Flutter 3.44.8 —— 生成这组历史黄金向量时使用的版本，不是当前构建依赖
  * ```
  *
  * 脚本（临时目录，未入库）：

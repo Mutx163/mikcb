@@ -18,9 +18,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  FLUTTER_STABLE_VERSION: '3.44.8'
-
 jobs:
   check:
     name: Analyze and Test
@@ -241,8 +238,7 @@ jobs:
       # 去 Flutter 化阶段 2 · P2：出包改走 Gradle 原生任务，不再经 `flutter build apk`。
       # ARM64 由 `app/build.gradle` 的 `abiFilters` 限定，不需要再传 `--target-platform`；
       # `OVERRIDE_VERSION_NAME` 仍由 `app/build.gradle` 读环境变量，语义不变。
-      # Flutter 的 Dart 资源链此刻仍由 Flutter Gradle 插件挂在 assemble 上（withFlutter=true），
-      # 等 P4 删掉 lib/ 之后这条链才会彻底断开。
+      # Flutter Gradle 插件和 Dart 资源链已移除，直接执行 Android 原生任务。
       - name: Build release APK
         env:
           ANDROID_KEYSTORE_PATH: app/upload-keystore.jks
