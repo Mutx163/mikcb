@@ -33,12 +33,13 @@ Kotlin 侧：CopyGapGateTest.kt —— 判据必须与本文逐字一致，改�
 
 ## 为什么是棘轮而不是「一开就红」
 
-当前存量有 1200+ 条缺口。门禁按「基线只许降不许升」执行：存量登记在基线里，
-新增缺口立刻红；修好一条要求同步下调基线（与 `CjkLiteralGateTest` 同一套路）。
+门禁按「基线只许降不许升」执行：存量登记在基线里，新增缺口立刻红；
+修好一条要求同步下调基线，允许逐步清零（与 `CjkLiteralGateTest` 同一套路）。
 
 ## 已知限制
 
-本门禁是 Kotlin 测试，L0 的跨域守卫覆盖不到，只在 L2/CI 生效——与 CJK 棘轮同样处境。
+L0 可经 `pages/crossguard` 调本脚本，或用 `-TestDir i18n` 执行 Kotlin 镜像。
+两侧都只证明缺口与基线一致；译文语义和真机显示效果需要另外复核。
 """
 from __future__ import annotations
 
@@ -86,6 +87,10 @@ LANGS = ("zh", "zh_HK", "zh_TW", "en", "ja", "ko")
 # 写明在基线头注释里，是为了挡住「半年后的清理者」把它当漏翻删掉。
 # 值 = 为什么它是例外（一句话，要能独立看懂）。
 DELIBERATE_EXCEPTIONS = {
+    "B|en|spreadsheetStep1Subtitle":
+        "引用了模板 CSV 的中文列名（assets/templates/mikcb_course_import_template.csv："
+        "上课周/开始周/结束周）。英文用户下载到的也是同一份中文表头，"
+        "提示必须保留文件里的列名；与 ko 的同键例外同口径，不修改模板格式。",
     "B|ko|spreadsheetStep1Subtitle":
         "引用了模板 CSV 的中文列名（assets/templates/mikcb_course_import_template.csv："
         "课程名/星期/开始节/结束节/上课周…）。韩国用户下载到的就是这份中文表头，"

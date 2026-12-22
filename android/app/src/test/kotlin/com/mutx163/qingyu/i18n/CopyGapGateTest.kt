@@ -23,29 +23,13 @@ import java.io.File
  *
  * ## 为什么是棘轮
  *
- * 存量缺口 1240 条（A|ja 597 / A|ko 599 / B|en 7 / B|ko 37）。门禁不要求今天修完，
- * 只要求**不许新增**；修好一条必须同步下调基线（只许降不许升），与 `CjkLiteralGateTest`
- * 同一套路。
+ * 存量可以逐条修复直到清零；门禁要求**不许新增**，修好一条必须同步下调基线。
+ * 输入活性由六份 ARB 的文案数量和基线版本头证明，不能要求保留最低数量的缺口。
  *
  * ## 已知限制
  *
- * L0 的跨域守卫到不了这里，本门禁只在 L2/CI 生效——与 CJK 棘轮同一处境。
- *
- * ## ⚠️ 从未在 L2 跑过（首次跑的人请看这里）
- *
- * 本测试是照着 `scripts/i18n-copy-gap.py` 逐行镜像写出来的，**Python 侧跑过（探针 6/6 +
- * 注入→红→还原→绿），Kotlin 侧一次都没执行过**。别把绿当成「已验证」。
- *
- * 首次跑 L2 时重点盯这三处，它们正是「Python 绿、Kotlin 红」的典型位置：
- *
- * 1. `Regex.escape(...)` 拼品牌名交替式：Python 用 `re.escape`，两者的转义字符集不完全一致，
- *    若某个品牌名被转义成 Kotlin 不认的形态，白名单会失效 → 缺口暴涨。
- * 2. `MiniJson.parse` 解析 ARB：返回 `Any?`，靠 `Map<*, *>` 强转；ARB 里一旦出现新的值类型
- *    （数字数组、null、嵌套对象），这里会先炸——那说明 ARB 结构变了，是信号不是噪音。
- * 3. `sortedSetOf` 的排序：基线是逐行字符串集合。排序口径（大小写/`|`/Unicode）只要有一点差异，
- *    表现不是「差几条」而是整片红，别误判成判据写错。
- *
- * 三处都验过之后，把这段改成「已在 L2 验证（时间 + 命令 + 结果）」。
+ * `-TestDir i18n` 直接执行 Kotlin 判据；`pages/crossguard` 调用同口径的 Python 脚本。
+ * 两者都只证明文案与基线一致，不证明真机显示效果或译文语义。
  */
 class CopyGapGateTest {
 
@@ -158,11 +142,10 @@ class CopyGapGateTest {
     }
 
     @Test
-    fun `基线不为空且规则版本与脚本一致`() {
-        val baseline = baselineLines()
-        assertTrue("基线为空，门禁无法判定", baseline.isNotEmpty())
-        assertTrue("基线只有 ${baseline.size} 条，疑似判据失效", baseline.size >= 1100)
-        val header = File(repoRoot(), BASELINE_RELATIVE).readText(Charsets.UTF_8)
+    fun `基线允许清零且规则版本与脚本一致`() {
+        val file = File(repoRoot(), BASELINE_RELATIVE)
+        assertTrue("找不到文案缺口基线：${file.absolutePath}", file.isFile)
+        val header = file.readText(Charsets.UTF_8)
         assertTrue(
             "基线头部的规则版本与测试不一致（脚本 RULES v$RULES_VERSION / WHITELIST v$WHITELIST_VERSION）",
             header.contains("RULES_VERSION=$RULES_VERSION") && header.contains("WHITELIST_VERSION=$WHITELIST_VERSION"),

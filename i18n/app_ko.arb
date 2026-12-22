@@ -1,8 +1,8 @@
 {
   "@@locale": "ko",
-  "appTitle": "경屿 시간표",
-  "appTitleDebug": "경屿 시간표 디버그판",
-  "appTitleProfile": "경屿 시간표 프로필판",
+  "appTitle": "칭위 시간표",
+  "appTitleDebug": "칭위 시간표 디버그판",
+  "appTitleProfile": "칭위 시간표 성능 측정판",
   "appearanceTitle": "외관 및 색상",
   "previewTitle": "미리보기",
   "themeModeLabel": "테마 모드",
@@ -343,7 +343,7 @@
   "supportedFilesSuffix": "파일 확장자는 .ics여야 합니다.",
   "supportedFilesImageHint": "스크린샷만 있다면 이곳이 아닌 이전 페이지에서 '이미지 인식 가져오기'를 선택하세요",
   "chooseIcsFileAction": ".ics 파일 선택",
-  "timetableAppName": "경屿 시간표",
+  "timetableAppName": "칭위 시간표",
   "switchProfileHint": "탭하여 시간표 전환",
   "moreTooltip": "더 보기",
   "pleaseSetSemesterStartDate": "시간표 설정에서 학기 시작일을 먼저 입력하세요",
@@ -631,7 +631,7 @@
   "backupRestoredSuccess": "가져오기 성공, 백업 데이터가 복원되었습니다",
   "importFailedInvalidFile": "가져오기 실패, 파일이 유효한지 확인하세요",
   "welcomeTitle": "환영합니다",
-  "welcomeAppName": "경屿 시간표",
+  "welcomeAppName": "칭위 시간표",
   "welcomeSubtitle": "바로 시작하거나 수업을 가져오거나 백업에서 복원할 수 있습니다",
   "thirdPartyDisclaimer": "고지: 본 앱은 제3자 개발자가 독립적으로 개발하였으며 학습 및 연구 목적으로만 사용됩니다. Xiaomi(샤오미) 공식 소프트웨어가 아니며 Xiaomi Technology Co., Ltd.와 어떠한 소속, 협력 또는 승인 관계도 없습니다. 콘텐츠 침해가 있는 경우 권리자는 작성자에게 연락해 주시기 바랍니다. 확인 즉시 관련 콘텐츠를 게시 중단하고 삭제하겠습니다.",
   "startUsingTitle": "시작하기",
@@ -656,7 +656,7 @@
   "startFreshWithoutMigration": "새 앱으로 시작, 마이그레이션 안 함",
   "openOldAppFailed": "이전 버전을 열지 못했습니다. 홈 화면에서 수동으로 이전 버전을 여세요",
   "supportCreatorTitle": "개발자에게 커피 한 잔",
-  "supportHeroTitle": "경屿 시간표의 지속적 업데이트를 지원",
+  "supportHeroTitle": "칭위 시간표의 업데이트를 응원해 주세요",
   "supportHeroSubtitle": "여러분의 지원은 시간표 유지보수, 교무 가져오기 적응 및 UX 개선에 직접 사용됩니다",
   "supportChipFixes": "문제 수정",
   "supportChipAdapters": "교무 적응",
@@ -667,7 +667,7 @@
   "supportWeChatHint": "WeChat으로 QR 코드를 스캔하여 개발자 지원",
   "supportAlipayHint": "Alipay로 QR 코드를 스캔하여 개발자 지원",
   "saveToGallery": "갤러리에 저장",
-  "supportCompleteThanks": "경屿 시간표의 지속적인 개선을 지원해 주셔서 감사합니다 ❤️",
+  "supportCompleteThanks": "칭위 시간표의 지속적인 개선을 지원해 주셔서 감사합니다 ❤️",
   "donorListTitle": "감사 목록",
   "donorListLoadFailed": "온라인 감사 목록을 불러올 수 없습니다.",
   "reloadAction": "다시 불러오기",
@@ -808,7 +808,7 @@
   "aboutOpenSourceLicensesSubtitle": "본 앱 라이선스와 서드파티 구성 요소 라이선스",
   "aboutOpenSourceLicensesSearchHint": "패키지 이름 검색",
   "aboutOpenSourceLicensesAppSectionTitle": "라이선스 안내",
-  "aboutOpenSourceLicensesAppLicenseLabel": "경屿 시간표 소스 코드는 GPL-3.0-or-later로 배포됩니다.",
+  "aboutOpenSourceLicensesAppLicenseLabel": "칭위 시간표 소스 코드는 GPL-3.0-or-later로 배포됩니다.",
   "aboutOpenSourceLicensesIntro": "아래 목록은 이 앱이 사용하는 오픈소스 구성 요소와 라이선스입니다. 항목을 눌러 전문을 볼 수 있습니다.",
   "aboutOpenSourceLicensesExtraUmeng": "우멍(Umeng) 등 분석 서비스는 개인정보 처리방침에 동의한 후에만 사용되며, 해당 서비스의 약관과 개인정보 정책이 적용됩니다.",
   "aboutOpenSourceLicensesPackagesSectionTitle": "오픈소스 구성 요소({count})",
@@ -831,8 +831,8 @@
   "aboutOpenSourceLicensesEmpty": "일치하는 패키지가 없습니다",
   "aboutAppLogsTitle": "앱 로그",
   "aboutAppLogsSubtitle": "실행 로그 확인",
-  "appLogsShareText": "경屿 시간표가 내보낸 앱 로그입니다. 로컬 실행 기록을 포함하며, 업데이트, 가져오기, 알림, 페이지, 충돌 문제의 트러블슈팅에 사용할 수 있습니다.",
-  "appLogsShareSubject": "경屿 시간표 - 앱 로그",
+  "appLogsShareText": "칭위 시간표에서 내보낸 앱 로그입니다. 앱 전체의 로컬 실행 기록이 포함되어 업데이트, 가져오기, 알림, 화면 및 비정상 종료 문제의 원인을 찾는 데 사용할 수 있습니다.",
+  "appLogsShareSubject": "칭위 시간표 - 앱 로그",
   "appLogsCopyAction": "로그 복사",
   "appLogsCopied": "현재 로그를 복사했습니다",
   "appLogsExportAction": "로그 내보내기",
@@ -1195,7 +1195,7 @@
   "followBeforeClassDisplayTitle": "수업 전 설정에 연동",
   "liveKeepAliveTitle": "백그라운드 상주",
   "hideFromRecentsTitle": "최근 작업에서 숨기기",
-  "keepAliveServiceTitle": "경屿 시간표 백그라운드 상주 서비스",
+  "keepAliveServiceTitle": "칭위 시간표 백그라운드 유지 서비스",
   "goEnableAction": "활성화하기",
   "keepAliveConfirmTitle": "백그라운드 유지 서비스 사용",
   "keepAliveConfirmBody": "이 서비스는 백그라운드에서 홈 화면 위젯을 새로 고치고 수업 알림을 다시 예약하는 용도로만 사용되며, 화면 내용을 읽거나 사용자를 대신하여 어떤 작업도 수행하지 않습니다. 사용하려면 시스템 설정에서 '접근성' 권한을 허용해야 하며, 언제든지 끌 수 있습니다.",
@@ -1479,10 +1479,10 @@
   "guideUmengPrivacyLink": "Umeng 개인정보 처리방침: https://www.umeng.com/page/policy",
   "liveDiagnosticsUnavailable": "현재 볼 수 있는 슈퍼아일랜드 진단 로그가 없습니다",
   "liveDiagnosticsViewerTitle": "슈퍼아일랜드 진단 로그",
-  "liveDiagnosticsShareText": "경屿 시간표가 내보낸 슈퍼아일랜드 진단 로그입니다. '슈퍼아일랜드가 표시되지 않는' 등의 문제 트러블슈팅에 사용할 수 있습니다.",
-  "liveDiagnosticsShareSubject": "경屿 시간표 - 슈퍼아일랜드 진단 로그",
-  "liveDiagnosticsSnapshotShareText": "경屿 시간표의 현재 테스트 진단 페이지가 내보낸 슈퍼아일랜드 상태 스냅샷입니다. '슈퍼아일랜드가 표시되지 않는' 등의 문제 트러블슈팅에 사용할 수 있습니다.",
-  "liveDiagnosticsSnapshotShareSubject": "경屿 시간표 - 슈퍼아일랜드 상태 스냅샷",
+  "liveDiagnosticsShareText": "칭위 시간표에서 내보낸 슈퍼아일랜드 진단 로그입니다. 슈퍼아일랜드가 표시되지 않는 등의 문제 원인을 찾는 데 사용할 수 있습니다.",
+  "liveDiagnosticsShareSubject": "칭위 시간표 - 슈퍼아일랜드 진단 로그",
+  "liveDiagnosticsSnapshotShareText": "칭위 시간표의 현재 테스트 진단 화면에서 내보낸 슈퍼아일랜드 상태 스냅샷입니다. 슈퍼아일랜드가 표시되지 않는 등의 문제 원인을 찾는 데 사용할 수 있습니다.",
+  "liveDiagnosticsSnapshotShareSubject": "칭위 시간표 - 슈퍼아일랜드 상태 스냅샷",
   "liveDiagnosticsNothingToExport": "현재 내보낼 수 있는 로그 파일이나 상태 스냅샷이 없습니다",
   "liveDiagnosticsCleared": "슈퍼아일랜드 진단 로그를 비웠습니다. 이후 다시 수집을 시작합니다",
   "liveDiagnosticsClearFailed": "슈퍼아일랜드 진단 로그 비우기 실패",
@@ -1542,7 +1542,7 @@
   "liveTestingMoreTesterOptionsAction": "기본 테스터 옵션",
   "yesLabel": "예",
   "noLabel": "아니오",
-  "liveTestingCrashSoon": "Umeng U-APM 테스트 충돌을 트리거합니다. 앱을 다시 열어 백그라운드에서 上报를 수신했는지 확인하세요.",
+  "liveTestingCrashSoon": "곧 Umeng U-APM 테스트용 비정상 종료를 실행합니다. 이후 앱을 다시 열어 서버에 보고가 접수되었는지 확인하세요.",
   "liveTestingAnrSoon": "약 30초간 메인 스레드 프리즈를 트리거합니다. flutter run에서 벗어나 테스트하고, 프리즈 후 앱을 다시 열어 Umeng 백그라운드를 확인하세요.",
   "liveTestingNoCourseAvailable": "현재 테스트 가능한 수업이 없습니다",
   "liveTestingPresetArmedButHidden": "자가 점검 프리셋 수업이 주입되었지만 지금은 아일랜드가 표시되지 않습니다. '수업 전 알림'이 꺼져 있으면 수업이 실제로 시작된 후(약 1분 뒤) 표시됩니다",
@@ -1646,7 +1646,7 @@
       }
     }
   },
-  "homeWidgetPinUnsupportedManual": "현재 시스템 홈이 앱 내 직접 위젯 추가를 지원하지 않습니다. 홈을 길게 눌러 → 위젯 → 경屿 시간표에서 \"{label}\"을(를) 수동으로 추가하세요.",
+  "homeWidgetPinUnsupportedManual": "현재 런처는 앱에서 바로 위젯을 추가하는 기능을 지원하지 않습니다. 홈 화면을 길게 누른 뒤 → 위젯 → 칭위 시간표에서 \"{label}\"을(를) 직접 추가하세요.",
   "@homeWidgetPinUnsupportedManual": {
     "placeholders": {
       "label": {
@@ -1655,7 +1655,7 @@
     }
   },
   "homeWidgetInvalidType": "위젯 타입이 유효하지 않습니다. 나중에 다시 시도하세요.",
-  "homeWidgetPinFailedManual": "추가 요청 실패. 홈을 길게 눌러 → 위젯 → 경屿 시간표에서 \"{label}\"을(를) 수동으로 추가하세요.",
+  "homeWidgetPinFailedManual": "위젯 추가를 요청하지 못했습니다. 홈 화면을 길게 누른 뒤 → 위젯 → 칭위 시간표에서 \"{label}\"을(를) 직접 추가하세요.",
   "@homeWidgetPinFailedManual": {
     "placeholders": {
       "label": {
@@ -1792,7 +1792,7 @@
   "aboutMirrorSaved": "미러 소스가 저장되었습니다",
   "aboutDownloadCancelled": "다운로드가 취소되었습니다",
   "aboutInstallReady": "설치 패키지 준비 완료. 설치 화면을 열려고 했습니다. 시스템이 표시하지 않으면 나중에 알림 또는 파일 관리자에서 수동으로 설치하세요",
-  "aboutUpdatePackageTitle": "경屿 시간표 업데이트 패키지",
+  "aboutUpdatePackageTitle": "칭위 시간표 업데이트 패키지",
   "aboutUpdatePackageDescription": "시스템에서 다운로드 중. 완료 후 알림에서 설치",
   "aboutSystemDownloaderQueued": "시스템 다운로드 관리자에 전달했습니다. 시스템 알림 또는 다운로드 목록에서 진행 상황을 확인하세요",
   "aboutSystemDownloaderFailed": "시스템 다운로드 관리자 호출 실패",
@@ -1819,7 +1819,7 @@
   "aboutDismissDialogAction": "닫기",
   "aboutContributorsScreenTitle": "코드 기여자",
   "aboutDevelopersTitle": "개발자",
-  "aboutDeveloperMaintainerSubtitle": "경屿 시간표 개발 및 유지보수",
+  "aboutDeveloperMaintainerSubtitle": "칭위 시간표 개발 및 유지보수",
   "aboutWarehouseMaintainersTitle": "교무 가져오기 적응자",
   "aboutWarehouseMaintainersIntro": "아래 목록은 qingyu_warehouse 적응 저장소의 maintainer 필드에서 집계한 것입니다. 로컬 캐시가 있으면 먼저 캐시를 표시한 뒤 백그라운드에서 갱신합니다",
   "aboutWarehouseMaintainersLoadFailed": "적응자 목록을 일시적으로 읽을 수 없습니다: {error}",
@@ -1988,8 +1988,8 @@
   "warehouseCustomDebugTitle": "사용자 정의 디버그",
   "warehouseImportExecutionLogTitle": "시간표 가져오기 실행 로그",
   "warehouseImportExecutionLogMenuLabel": "시간표 가져오기 실행 로그",
-  "warehouseImportExecutionLogShareText": "경屿 시간표에서 내보낸 교무 가져오기 실행 로그입니다. 스크립트 주입, 브리지 메시지, 시간 초과, 가져오기 결과 등 과정 기록이 포함되어 개발자에게 피드백할 수 있습니다.",
-  "warehouseImportExecutionLogShareSubject": "경屿 시간표 - 시간표 가져오기 실행 로그",
+  "warehouseImportExecutionLogShareText": "칭위 시간표에서 내보낸 학사 시스템 가져오기 실행 로그입니다. 스크립트 주입, 브리지 메시지, 시간 초과 및 가져오기 결과가 기록되어 있어 개발자에게 전달해 문제의 원인을 찾을 수 있습니다.",
+  "warehouseImportExecutionLogShareSubject": "칭위 시간표 - 시간표 가져오기 실행 로그",
   "warehouseImportExecutionLogEmpty": "가져오기 실행 기록이 아직 없습니다. 교무 웹페이지를 열고 가져오기 스크립트를 실행한 뒤 다시 확인하세요. 여기에는 이 기기에서 마지막으로 실행한 가져오기 과정만 기록됩니다. 시스템 수준 오류는 계속 기기 로그에서 확인해야 합니다.",
   "warehouseRootLoadFailedTitle": "적응 저장소를 일시적으로 읽을 수 없습니다",
   "searchSchoolHint": "학교 또는 어댑터 이름 검색",
@@ -3403,11 +3403,11 @@
     }
   },
   "importSemesterStartDateTitle": "개학일",
-  "importSemesterStartDateSubtitle": "Treat the week containing this date as calendar week 1",
+  "importSemesterStartDateSubtitle": "이 날짜의 주가 학사력 1주차",
   "importFirstCourseWeekMappingLabel": "시간표 1주차 = 학사력 몇 주",
   "importFirstCourseWeekMappingSubtitle": "학교 1주차에 수업이 없으면 2주차, 첫 2주가 비어 있으면 3주차",
-  "importSemesterMappingNoShiftHint": "After import, timetable week 1 will be treated as calendar week 1.",
-  "importSemesterMappingShiftHint": "All course weeks will shift forward by {shiftedWeeks} so timetable week 1 lands on calendar week {calendarWeek}",
+  "importSemesterMappingNoShiftHint": "가져온 시간표의 1주차를 학사력 1주차로 적용합니다.",
+  "importSemesterMappingShiftHint": "모든 강의 주차를 {shiftedWeeks}주 뒤로 옮겨 시간표 1주차가 학사력 {calendarWeek}주차에 맞춰지도록 합니다.",
   "@importSemesterMappingShiftHint": {
     "placeholders": {
       "shiftedWeeks": {
@@ -3418,7 +3418,7 @@
       }
     }
   },
-  "calendarWeekOption": "Calendar week {week}",
+  "calendarWeekOption": "학사력 {week}주차",
   "@calendarWeekOption": {
     "placeholders": {
       "week": {
@@ -3426,24 +3426,24 @@
       }
     }
   },
-  "aboutDownloadPackageMethodTitle": "Download install method",
-  "aboutInAppDownloadTitle": "In-app download",
-  "aboutInAppDownloadSubtitle": "Install directly in the app after download completes",
-  "aboutSystemDownloaderTitle": "System download manager",
-  "aboutSystemDownloaderChoiceSubtitle": "Hand off to the system download manager",
-  "syncErrorAuthFailed": "Invalid username or password",
-  "syncErrorAccessDenied": "Access denied",
-  "syncErrorCertificateError": "Certificate error",
-  "syncErrorConnectionTimeout": "Connection timed out",
-  "syncErrorConnectionFailed": "Could not connect to server",
-  "syncErrorNetworkError": "Network error",
-  "syncErrorInvalidResponse": "Invalid server response",
-  "syncErrorLocalChangesPendingSync": "Skipped auto sync because local changes are pending",
-  "syncErrorMissingCredentials": "Configure sync account first",
-  "syncErrorBackupNotFound": "Backup not found",
-  "syncErrorMissingBackupSnapshot": "Backup snapshot is missing",
-  "syncErrorCannotDeleteCurrentBackup": "Cannot delete the current backup",
-  "syncErrorProviderNotReady": "Timetable is not ready",
+  "aboutDownloadPackageMethodTitle": "설치 파일 받기 방식",
+  "aboutInAppDownloadTitle": "앱 내 다운로드",
+  "aboutInAppDownloadSubtitle": "다운로드 후 앱에서 바로 설치",
+  "aboutSystemDownloaderTitle": "시스템 다운로더",
+  "aboutSystemDownloaderChoiceSubtitle": "시스템 다운로드 관리자로 처리",
+  "syncErrorAuthFailed": "계정 또는 비밀번호가 올바르지 않습니다",
+  "syncErrorAccessDenied": "접근 권한이 없습니다",
+  "syncErrorCertificateError": "인증서 검증에 실패했습니다",
+  "syncErrorConnectionTimeout": "연결 시간이 초과되었습니다",
+  "syncErrorConnectionFailed": "서버에 연결할 수 없습니다",
+  "syncErrorNetworkError": "네트워크 오류가 발생했습니다",
+  "syncErrorInvalidResponse": "서버 응답이 올바르지 않습니다",
+  "syncErrorLocalChangesPendingSync": "동기화하지 않은 로컬 변경 사항이 있어 자동 덮어쓰기를 건너뛰었습니다",
+  "syncErrorMissingCredentials": "먼저 동기화 계정을 설정하세요",
+  "syncErrorBackupNotFound": "백업을 찾을 수 없습니다",
+  "syncErrorMissingBackupSnapshot": "백업 스냅샷이 없습니다",
+  "syncErrorCannotDeleteCurrentBackup": "현재 백업은 삭제할 수 없습니다",
+  "syncErrorProviderNotReady": "시간표가 아직 준비되지 않았습니다",
   "syncErrorNoLocalData": "이 기기에는 아직 동기화할 시간표 데이터가 없습니다",
   "syncErrorInsecureUrl": "HTTPS 암호화 연결만 지원됩니다. HTTP 평문 프로토콜은 비활성화되었습니다.",
   "@syncErrorInsecureUrl": {
@@ -3451,16 +3451,16 @@
   },
   "syncErrorSyncFailed": "동기화 실패",
   "sectionTimeDisplayHidden": "Hidden",
-  "sectionTimeDisplayStartOnly": "Start time only",
-  "sectionTimeDisplayStartAndEnd": "Start and end times",
-  "examReminderNone": "No reminder",
-  "examReminderMin30": "30 minutes before",
-  "examReminderHour1": "1 hour before",
-  "examReminderHour1AndMin30": "1 hour and 30 minutes before",
-  "examReminderDay1": "1 day before",
-  "examReminderDay1AndHour1": "1 day and 1 hour before",
+  "sectionTimeDisplayStartOnly": "시작 시간만 표시",
+  "sectionTimeDisplayStartAndEnd": "시작·종료 시간 표시",
+  "examReminderNone": "알림 없음",
+  "examReminderMin30": "30분 전",
+  "examReminderHour1": "1시간 전",
+  "examReminderHour1AndMin30": "1시간 전 + 30분 전",
+  "examReminderDay1": "1일 전",
+  "examReminderDay1AndHour1": "1일 전 + 1시간 전",
   "examReminderCustom": "Custom",
-  "examReminderOffsetMinutes": "{minutes} minutes before",
+  "examReminderOffsetMinutes": "{minutes}분 전",
   "@examReminderOffsetMinutes": {
     "placeholders": {
       "minutes": {
@@ -3468,7 +3468,7 @@
       }
     }
   },
-  "examReminderOffsetHours": "{hours} hours before",
+  "examReminderOffsetHours": "{hours}시간 전",
   "@examReminderOffsetHours": {
     "placeholders": {
       "hours": {
@@ -3476,7 +3476,7 @@
       }
     }
   },
-  "examReminderOffsetDays": "{days} days before",
+  "examReminderOffsetDays": "{days}일 전",
   "@examReminderOffsetDays": {
     "placeholders": {
       "days": {
@@ -3484,47 +3484,47 @@
       }
     }
   },
-  "examReminderCustomEmpty": "Select at least one reminder time",
-  "examReminderAddCustom": "Add reminder",
-  "examReminderAddCustomTitle": "Custom reminder time",
-  "examReminderAddCustomHint": "How long before the exam starts; you can add multiple",
+  "examReminderCustomEmpty": "알림 시간을 하나 이상 선택하세요",
+  "examReminderAddCustom": "알림 추가",
+  "examReminderAddCustomTitle": "알림 시간 직접 설정",
+  "examReminderAddCustomHint": "시험 시작 전 알림 시간을 설정하세요. 여러 개를 추가할 수 있습니다.",
   "examReminderPickerDays": "Days",
   "examReminderPickerHours": "Hours",
   "examReminderPickerMinutes": "Minutes",
-  "examReminderCustomAlreadyAdded": "This reminder is already added",
-  "examReminderCustomInvalid": "Set a time greater than zero",
-  "examReminderCustomEmptyHint": "No custom reminders yet — tap below to add",
-  "liveDuringClassTimeNearest": "Nearest time",
-  "liveDuringClassTimeTotal": "Total time",
-  "liveCountdownTextStyleSmart": "Smart (localized)",
-  "liveCountdownTextStyleSmartMinS": "Smart (min/s)",
-  "liveCountdownTextStyleMinuteSecondCn": "Minutes and seconds, Chinese units (5分钟19秒)",
-  "liveCountdownTextStyleMinuteSecondColon": "mm:ss (05:19)",
-  "liveCountdownTextStyleMinuteSecondMinS": "min+s (5min19s)",
-  "liveCountdownTextStyleMinuteSecondMinSlashS": "min/s (5min/19s)",
-  "liveCountdownTextStyleMinuteOnlyCn": "Minutes only, Chinese units (5分钟)",
-  "liveCountdownTextStyleMinuteOnlyMin": "min (5min)",
-  "liveCountdownTextStyleMinuteOnlySlash": "/min (5/min)",
-  "liveCountdownTextStyleSecondOnlyCn": "Seconds only, Chinese units (5秒)",
+  "examReminderCustomAlreadyAdded": "이미 추가한 알림 시간입니다",
+  "examReminderCustomInvalid": "0보다 큰 시간을 설정하세요",
+  "examReminderCustomEmptyHint": "설정한 알림이 없습니다. 아래에서 추가하세요.",
+  "liveDuringClassTimeNearest": "가장 가까운 시간",
+  "liveDuringClassTimeTotal": "전체 시간",
+  "liveCountdownTextStyleSmart": "자동(앱 언어)",
+  "liveCountdownTextStyleSmartMinS": "자동(min/s)",
+  "liveCountdownTextStyleMinuteSecondCn": "분·초(중국어 단위)",
+  "liveCountdownTextStyleMinuteSecondColon": "분·초(mm:ss, 05:19)",
+  "liveCountdownTextStyleMinuteSecondMinS": "분·초(min+s, 5min19s)",
+  "liveCountdownTextStyleMinuteSecondMinSlashS": "분·초(min/s, 5min/19s)",
+  "liveCountdownTextStyleMinuteOnlyCn": "분만 표시(중국어 단위)",
+  "liveCountdownTextStyleMinuteOnlyMin": "분(min, 5min)",
+  "liveCountdownTextStyleMinuteOnlySlash": "분(/min, 5/min)",
+  "liveCountdownTextStyleSecondOnlyCn": "초만 표시(중국어 단위)",
   "liveCountdownTextStyleSecondOnlyShort": "s (5s)",
   "liveCountdownTextStyleSecondOnlySlash": "/s (5/s)",
-  "miuiIslandLabelStyleTextOnly": "Text only",
-  "miuiIslandLabelStyleIconAndText": "Icon + text",
-  "miuiIslandLabelContentCourseName": "Course name",
+  "miuiIslandLabelStyleTextOnly": "텍스트만",
+  "miuiIslandLabelStyleIconAndText": "아이콘 + 텍스트",
+  "miuiIslandLabelContentCourseName": "강의명",
   "miuiIslandLabelContentLocation": "Room",
-  "miuiIslandLabelContentCourseNameAndLocation": "Course + room",
+  "miuiIslandLabelContentCourseNameAndLocation": "강의명 + 강의실",
   "miuiIslandLabelFontWeightRegular": "Regular",
   "miuiIslandLabelFontWeightMedium": "Medium",
   "miuiIslandLabelFontWeightBold": "Bold",
   "miuiIslandLabelRenderQualityStandard": "Standard",
   "miuiIslandLabelRenderQualityHigh": "High",
   "miuiIslandLabelRenderQualityUltra": "Ultra",
-  "miuiIslandExpandedIconAppIcon": "App icon",
-  "miuiIslandExpandedIconCustomImage": "Custom image",
+  "miuiIslandExpandedIconAppIcon": "앱 아이콘",
+  "miuiIslandExpandedIconCustomImage": "사용자 지정 이미지",
   "miuiIslandExpandedIconHidden": "Hidden",
   "liveBeforeClassQuickActionNone": "Hidden",
-  "liveBeforeClassQuickActionSilent": "Turn on silent mode",
-  "liveBeforeClassQuickActionDoNotDisturb": "Turn on Do Not Disturb",
+  "liveBeforeClassQuickActionSilent": "무음 모드 켜기",
+  "liveBeforeClassQuickActionDoNotDisturb": "방해 금지 켜기",
   "liveBeforeClassQuickActionPriorityOnly": "중요 연락만 허용",
   "liveBeforeClassQuickActionBoth": "무음과 방해 금지",
   "liveImagePickFailed": "이미지를 읽지 못했습니다. 다른 이미지를 선택해 주세요.",
@@ -3532,7 +3532,7 @@
   "courseCardVerticalAlignTop": "Top",
   "courseCardVerticalAlignCenter": "Center",
   "courseCardVerticalAlignBottom": "Bottom",
-  "courseCardVerticalAlignSpaceEvenly": "Space evenly",
+  "courseCardVerticalAlignSpaceEvenly": "위아래 균등 배치",
   "courseCardHorizontalAlignLeft": "Left",
   "courseCardHorizontalAlignCenter": "Center",
   "courseCardHorizontalAlignRight": "Right",
@@ -3542,31 +3542,31 @@
   "timetableCourseSpacingWide": "Wide",
   "appUpdateDownloadSourceOriginal": "GitHub original",
   "appUpdateDownloadSourceMirror": "Mirror",
-  "appUpdateDownloadChannelPgyer": "Pgyer download",
+  "appUpdateDownloadChannelPgyer": "Pgyer 다운로드",
   "appUpdateDownloadChannelGithub": "GitHub download",
-  "appUpdateDownloadChannelPgyerDescription": "Fast download in China, recommended",
-  "appUpdateDownloadChannelGithubDescription": "GitHub plus mirrors",
+  "appUpdateDownloadChannelPgyerDescription": "중국 내 고속 다운로드, 권장",
+  "appUpdateDownloadChannelGithubDescription": "GitHub 원본 + 중국 내 미러",
   "appUpdateDownloadChannelGitcode": "GitCode 다운로드",
   "appUpdateDownloadChannelGitcodeDescription": "GitCode 릴리스에서 직접 다운로드, 중국에서 빠름",
   "holidayStatutoryLabel": "공휴일",
-  "serviceMsgImportFileUnrecognized": "Import failed. The file content could not be recognized.",
-  "serviceMsgImportUseOverwriteForFullBackup": "This is a full data backup. Please import using overwrite current timetable.",
-  "serviceMsgImportNoProfilesInBackup": "No recoverable timetables were found in the backup file.",
+  "serviceMsgImportFileUnrecognized": "파일 내용을 인식할 수 없어 가져오지 못했습니다.",
+  "serviceMsgImportUseOverwriteForFullBackup": "전체 데이터 백업 파일입니다. 현재 시간표 덮어쓰기로 가져오세요.",
+  "serviceMsgImportNoProfilesInBackup": "백업 파일에 복원할 수 있는 시간표가 없습니다.",
   "serviceMsgImportRollbackIncomplete": "가져오기에 실패했습니다. 가져오기 전 데이터를 완전히 복원하지 못했습니다. 다시 시도하거나 기기 저장 공간을 확인해 주세요.",
-  "serviceMsgUnrecognizedMikcbDataFile": "Not a recognizable mikcb data file.",
-  "serviceMsgMissingSettingsData": "Settings data is missing.",
-  "serviceMsgUnrecognizedMikcbFullBackup": "Not a recognizable mikcb full backup file.",
-  "serviceMsgMissingFullBackupData": "Complete backup data is missing.",
-  "serviceMsgUseProfileBackupNotFull": "Use a timetable profile backup JSON, not a full data backup.",
-  "serviceMsgUnrecognizedSyncSnapshot": "Not a recognizable mikcb cloud sync snapshot.",
-  "serviceMsgMissingSyncTimetableData": "Cloud sync timetable data is missing.",
+  "serviceMsgUnrecognizedMikcbDataFile": "인식할 수 있는 mikcb 데이터 파일이 아닙니다.",
+  "serviceMsgMissingSettingsData": "설정 데이터가 없습니다.",
+  "serviceMsgUnrecognizedMikcbFullBackup": "인식할 수 있는 mikcb 전체 백업 파일이 아닙니다.",
+  "serviceMsgMissingFullBackupData": "전체 백업 데이터가 없습니다.",
+  "serviceMsgUseProfileBackupNotFull": "전체 데이터 백업이 아닌 시간표 프로필 백업 JSON을 사용하세요.",
+  "serviceMsgUnrecognizedSyncSnapshot": "인식할 수 있는 mikcb 클라우드 동기화 스냅샷이 아닙니다.",
+  "serviceMsgMissingSyncTimetableData": "클라우드 동기화 시간표 데이터가 없습니다.",
   "serviceMsgSyncSnapshotChecksumFailed": "백업 파일 검증에 실패했습니다",
-  "serviceMsgSyncSnapshotNoProfiles": "No recoverable timetables in the cloud sync snapshot.",
+  "serviceMsgSyncSnapshotNoProfiles": "클라우드 동기화 스냅샷에 복원할 수 있는 시간표가 없습니다.",
   "serviceMsgSyncSnapshotUnrecognized": "백업 파일을 인식할 수 없습니다",
-  "serviceMsgTimeSchemeNotFound": "Time scheme not found.",
-  "serviceMsgTimeSchemeConfigUnavailable": "Current timetable time configuration is unavailable.",
-  "serviceMsgTimeSchemeNotFoundSelected": "Selected time scheme was not found.",
-  "serviceMsgTimeSchemeSectionsInsufficient": "Selected time scheme does not have enough sections for sections {startSection}-{endSection}",
+  "serviceMsgTimeSchemeNotFound": "시간 템플릿이 없습니다.",
+  "serviceMsgTimeSchemeConfigUnavailable": "현재 시간표의 시간 설정을 사용할 수 없습니다.",
+  "serviceMsgTimeSchemeNotFoundSelected": "선택한 시간 템플릿을 찾을 수 없습니다.",
+  "serviceMsgTimeSchemeSectionsInsufficient": "선택한 시간 템플릿의 교시 수가 부족해 {startSection}-{endSection}교시를 포함할 수 없습니다.",
   "@serviceMsgTimeSchemeSectionsInsufficient": {
     "placeholders": {
       "startSection": {
@@ -3577,7 +3577,7 @@
       }
     }
   },
-  "serviceMsgSectionCountBelowUsage": "Courses go to period {requiredMaxSection}",
+  "serviceMsgSectionCountBelowUsage": "{requiredMaxSection}교시까지 배정된 수업이 있습니다",
   "@serviceMsgSectionCountBelowUsage": {
     "placeholders": {
       "requiredMaxSection": {
@@ -3585,7 +3585,7 @@
       }
     }
   },
-  "serviceMsgSectionCountBelowUsageDetail": "Section count cannot be less than the maximum section in use (section {requiredMaxSection}). In use: {profileName} · {courseName} (weekday {dayOfWeek} sections {startSection}-{endSection}, {usageType})",
+  "serviceMsgSectionCountBelowUsageDetail": "교시 수는 사용 중인 마지막 교시({requiredMaxSection}교시)보다 적을 수 없습니다. 사용 중: {profileName} · {courseName} (요일 {dayOfWeek}, {startSection}-{endSection}교시, {usageType})",
   "@serviceMsgSectionCountBelowUsageDetail": {
     "placeholders": {
       "requiredMaxSection": {
@@ -3611,8 +3611,8 @@
       }
     }
   },
-  "serviceMsgAtLeastOneSectionRequired": "At least one section time must be kept",
-  "serviceMsgSectionEndMustAfterStart": "Section {sectionNumber} end time must be later than start time. Overnight classes are not supported",
+  "serviceMsgAtLeastOneSectionRequired": "최소 한 교시의 시간을 남겨야 합니다",
+  "serviceMsgSectionEndMustAfterStart": "{sectionNumber}교시 종료 시간은 시작 시간보다 늦어야 합니다. 자정을 넘기는 수업은 지원하지 않습니다.",
   "@serviceMsgSectionEndMustAfterStart": {
     "placeholders": {
       "sectionNumber": {
@@ -3620,7 +3620,7 @@
       }
     }
   },
-  "serviceMsgSectionStartBeforePreviousEnd": "Section {sectionNumber} start time cannot be earlier than the previous section end time",
+  "serviceMsgSectionStartBeforePreviousEnd": "{sectionNumber}교시 시작 시간은 이전 교시의 종료 시간보다 이를 수 없습니다.",
   "@serviceMsgSectionStartBeforePreviousEnd": {
     "placeholders": {
       "sectionNumber": {
@@ -3640,8 +3640,8 @@
       }
     }
   },
-  "serviceMsgPeriodStartTimeRequired": "Set the first section start time for periods that have sections.",
-  "serviceMsgSectionCrossesMidnight": "Section {sectionNumber} would cross midnight. Overnight classes are not supported",
+  "serviceMsgPeriodStartTimeRequired": "교시가 있는 시간대의 첫 교시 시작 시간을 설정하세요.",
+  "serviceMsgSectionCrossesMidnight": "{sectionNumber}교시가 자정을 넘어갑니다. 자정을 넘기는 수업은 지원하지 않습니다.",
   "@serviceMsgSectionCrossesMidnight": {
     "placeholders": {
       "sectionNumber": {
@@ -3649,13 +3649,13 @@
       }
     }
   },
-  "serviceMsgClassDurationMustPositive": "Class duration must be greater than 0.",
-  "serviceMsgBreakDurationMustNonNegative": "Break duration cannot be less than 0.",
-  "serviceMsgAtLeastOnePeriodSection": "At least one period must have sections",
-  "serviceMsgInvalidTimeFormat": "Time format is invalid.",
-  "serviceMsgLinkedCourseNotFound": "Linked course was not found.",
-  "serviceMsgCourseNotFoundForDelete": "Course to delete was not found.",
-  "serviceMsgCourseNotScheduledWeek": "This course is not scheduled in week {sourceWeek}.",
+  "serviceMsgClassDurationMustPositive": "수업 시간은 0보다 커야 합니다.",
+  "serviceMsgBreakDurationMustNonNegative": "쉬는 시간은 0보다 작을 수 없습니다.",
+  "serviceMsgAtLeastOnePeriodSection": "최소 한 시간대의 교시 수를 설정해야 합니다",
+  "serviceMsgInvalidTimeFormat": "시간 형식이 올바르지 않습니다.",
+  "serviceMsgLinkedCourseNotFound": "연결된 강의가 없습니다.",
+  "serviceMsgCourseNotFoundForDelete": "삭제할 강의를 찾을 수 없습니다.",
+  "serviceMsgCourseNotScheduledWeek": "이 강의는 {sourceWeek}주차에 수업이 없습니다.",
   "@serviceMsgCourseNotScheduledWeek": {
     "placeholders": {
       "sourceWeek": {
@@ -3663,13 +3663,13 @@
       }
     }
   },
-  "serviceMsgCourseNotFoundForReschedule": "Course to reschedule was not found.",
-  "serviceMsgTargetWeekOutOfRange": "Target week is outside the current semester range.",
-  "serviceMsgAtLeastOneScheduleSlot": "At least one class time slot must be kept.",
-  "serviceMsgCourseNameRequired": "Course name cannot be empty.",
-  "serviceMsgBackupContentRequired": "Backup content cannot be empty.",
-  "serviceMsgSpreadsheetFormatOrEncodingUnrecognized": "Could not recognize spreadsheet format or encoding. Save CSV as UTF-8 and try again.",
-  "serviceMsgSpreadsheetXlsxParseFailed": "Failed to parse XLSX file: {error}",
+  "serviceMsgCourseNotFoundForReschedule": "시간을 변경할 강의를 찾을 수 없습니다.",
+  "serviceMsgTargetWeekOutOfRange": "대상 주차가 현재 학기 범위를 벗어났습니다.",
+  "serviceMsgAtLeastOneScheduleSlot": "최소 한 개의 수업 시간대를 남겨야 합니다.",
+  "serviceMsgCourseNameRequired": "강의명을 입력하세요.",
+  "serviceMsgBackupContentRequired": "백업 내용은 비어 있을 수 없습니다.",
+  "serviceMsgSpreadsheetFormatOrEncodingUnrecognized": "스프레드시트 형식이나 인코딩을 인식할 수 없습니다. CSV를 UTF-8로 다시 저장한 뒤 시도하세요.",
+  "serviceMsgSpreadsheetXlsxParseFailed": "XLSX 파일 분석 실패: {error}",
   "@serviceMsgSpreadsheetXlsxParseFailed": {
     "placeholders": {
       "error": {
@@ -3688,7 +3688,7 @@
       }
     }
   },
-  "serviceMsgSpreadsheetWakeupInsufficientColumns": "WakeUp format needs at least 7 columns, but row {rowNumber} has only {columnCount}.",
+  "serviceMsgSpreadsheetWakeupInsufficientColumns": "WakeUp 형식은 최소 7개 열이 필요하지만 {rowNumber}행에는 {columnCount}개 열만 있습니다.",
   "@serviceMsgSpreadsheetWakeupInsufficientColumns": {
     "placeholders": {
       "rowNumber": {
@@ -3699,11 +3699,11 @@
       }
     }
   },
-  "serviceMsgWeekdayMustBe1To7": "Weekday must be between 1 and 7.",
-  "serviceMsgCustomWeeksRequired": "Weeks cannot be empty.",
-  "serviceMsgClassWeeksRequired": "Class weeks cannot be empty.",
-  "serviceMsgStartWeekMustBeAtLeast1": "Start week must be at least 1.",
-  "serviceMsgStartWeekExceedsSemester": "Start week {startWeek} exceeds semester week count {semesterWeekCount}.",
+  "serviceMsgWeekdayMustBe1To7": "요일 값은 1부터 7까지여야 합니다.",
+  "serviceMsgCustomWeeksRequired": "주차를 입력하세요.",
+  "serviceMsgClassWeeksRequired": "수업 주차를 입력하세요.",
+  "serviceMsgStartWeekMustBeAtLeast1": "시작 주차는 1 이상이어야 합니다.",
+  "serviceMsgStartWeekExceedsSemester": "시작 주차 {startWeek}가 학기 주차 수 {semesterWeekCount}를 초과합니다.",
   "@serviceMsgStartWeekExceedsSemester": {
     "placeholders": {
       "startWeek": {
@@ -3714,9 +3714,9 @@
       }
     }
   },
-  "serviceMsgEndWeekBeforeStartWeek": "End week cannot be earlier than start week.",
-  "serviceMsgWeeksRangeRequired": "Class weeks or start week + end week must be provided.",
-  "serviceMsgFieldMustBeAtLeast1": "{field} must be at least 1.",
+  "serviceMsgEndWeekBeforeStartWeek": "종료 주차는 시작 주차보다 이를 수 없습니다.",
+  "serviceMsgWeeksRangeRequired": "수업 주차 또는 시작 주차 + 종료 주차를 입력해야 합니다.",
+  "serviceMsgFieldMustBeAtLeast1": "{field} 값은 1 이상이어야 합니다.",
   "@serviceMsgFieldMustBeAtLeast1": {
     "placeholders": {
       "field": {
@@ -3724,7 +3724,7 @@
       }
     }
   },
-  "serviceMsgFieldCannotBeLessThan": "{endField} cannot be less than {startField}.",
+  "serviceMsgFieldCannotBeLessThan": "{endField} 값은 {startField} 값보다 작을 수 없습니다.",
   "@serviceMsgFieldCannotBeLessThan": {
     "placeholders": {
       "startField": {
@@ -3735,7 +3735,7 @@
       }
     }
   },
-  "serviceMsgSectionOutOfRange": "Section {section} is outside the time scheme range (1-{maxSection})",
+  "serviceMsgSectionOutOfRange": "{section}교시가 시간 템플릿 범위(1-{maxSection})를 벗어났습니다.",
   "@serviceMsgSectionOutOfRange": {
     "placeholders": {
       "section": {
@@ -3746,7 +3746,7 @@
       }
     }
   },
-  "serviceMsgFieldMustBeInteger": "{field} must be an integer.",
+  "serviceMsgFieldMustBeInteger": "{field} 값은 정수여야 합니다.",
   "@serviceMsgFieldMustBeInteger": {
     "placeholders": {
       "field": {
@@ -3754,7 +3754,7 @@
       }
     }
   },
-  "serviceMsgFieldCannotBeEmpty": "{field} cannot be empty.",
+  "serviceMsgFieldCannotBeEmpty": "{field} 값은 비어 있을 수 없습니다.",
   "@serviceMsgFieldCannotBeEmpty": {
     "placeholders": {
       "field": {
@@ -3762,7 +3762,7 @@
       }
     }
   },
-  "serviceMsgSpreadsheetEndWeekClamped": "Row {rowNumber}: end week {endWeek} exceeds semester week count {semesterWeekCount}; adjusted to {semesterWeekCount}.",
+  "serviceMsgSpreadsheetEndWeekClamped": "{rowNumber}행: 종료 주차 {endWeek}가 학기 주차 수 {semesterWeekCount}를 초과해 {semesterWeekCount}로 조정했습니다.",
   "@serviceMsgSpreadsheetEndWeekClamped": {
     "placeholders": {
       "rowNumber": {
@@ -3776,7 +3776,7 @@
       }
     }
   },
-  "serviceMsgSpreadsheetOddEvenBoth": "Row {rowNumber}: odd and even weeks cannot both be selected; treated as odd weeks.",
+  "serviceMsgSpreadsheetOddEvenBoth": "{rowNumber}행: 홀수 주와 짝수 주를 동시에 선택할 수 없어 홀수 주로 처리했습니다.",
   "@serviceMsgSpreadsheetOddEvenBoth": {
     "placeholders": {
       "rowNumber": {
@@ -3784,15 +3784,15 @@
       }
     }
   },
-  "serviceMsgFieldCourseName": "Course name",
+  "serviceMsgFieldCourseName": "강의명",
   "serviceMsgFieldWeekday": "Weekday",
-  "serviceMsgFieldStartSection": "Start section",
-  "serviceMsgFieldEndSection": "End section",
+  "serviceMsgFieldStartSection": "시작 교시",
+  "serviceMsgFieldEndSection": "종료 교시",
   "serviceMsgFieldCustomWeeks": "Weeks",
-  "serviceMsgFieldClassWeeks": "Class weeks",
-  "serviceMsgFieldStartWeek": "Start week",
-  "serviceMsgFieldEndWeek": "End week",
-  "serviceMsgWeekStartInvalid": "{itemName}: week range start is invalid.",
+  "serviceMsgFieldClassWeeks": "수업 주차",
+  "serviceMsgFieldStartWeek": "시작 주차",
+  "serviceMsgFieldEndWeek": "종료 주차",
+  "serviceMsgWeekStartInvalid": "{itemName}: 시작 주차가 올바르지 않습니다.",
   "@serviceMsgWeekStartInvalid": {
     "placeholders": {
       "itemName": {
@@ -3800,7 +3800,7 @@
       }
     }
   },
-  "serviceMsgWeekRangeInvalid": "{itemName}: week range is invalid.",
+  "serviceMsgWeekRangeInvalid": "{itemName}: 주차 범위가 올바르지 않습니다.",
   "@serviceMsgWeekRangeInvalid": {
     "placeholders": {
       "itemName": {
@@ -3808,7 +3808,7 @@
       }
     }
   },
-  "serviceMsgWeekRangeTooLarge": "{itemName}: week range is too large. Please check.",
+  "serviceMsgWeekRangeTooLarge": "{itemName}: 주차 범위가 너무 큽니다. 확인하세요.",
   "@serviceMsgWeekRangeTooLarge": {
     "placeholders": {
       "itemName": {
@@ -3816,7 +3816,7 @@
       }
     }
   },
-  "serviceMsgWeekTokenUnrecognized": "{itemName}: unrecognized week token: {token}",
+  "serviceMsgWeekTokenUnrecognized": "{itemName}: 인식할 수 없는 주차 값: {token}",
   "@serviceMsgWeekTokenUnrecognized": {
     "placeholders": {
       "itemName": {
@@ -3827,7 +3827,7 @@
       }
     }
   },
-  "serviceMsgWeeksExceedSemesterClamped": "{itemName} contains weeks beyond semester week count {semesterWeekCount} ({weeks}); excess weeks were ignored.",
+  "serviceMsgWeeksExceedSemesterClamped": "{itemName}에 학기 주차 수 {semesterWeekCount}를 초과한 주차({weeks})가 있어 초과분을 제외했습니다.",
   "@serviceMsgWeeksExceedSemesterClamped": {
     "placeholders": {
       "itemName": {
@@ -3841,8 +3841,8 @@
       }
     }
   },
-  "serviceMsgAiResultNotObject": "AI result is not a valid JSON object. Copy the full JSON again.",
-  "serviceMsgAiSchemaMustBe": "schema must be {schema}",
+  "serviceMsgAiResultNotObject": "AI 결과가 올바른 JSON 객체가 아닙니다. 전체 JSON을 다시 복사하세요.",
+  "serviceMsgAiSchemaMustBe": "schema 값은 {schema}여야 합니다",
   "@serviceMsgAiSchemaMustBe": {
     "placeholders": {
       "schema": {
@@ -3850,10 +3850,10 @@
       }
     }
   },
-  "serviceMsgAiCoursesMustBeArray": "courses must be an array.",
-  "serviceMsgAiWarningsMustBeArray": "warnings must be a string array.",
-  "serviceMsgAiWarningItemMustBeString": "Each warnings item must be a string.",
-  "serviceMsgAiCourseNotObject": "courses[{index}] is not a valid object.",
+  "serviceMsgAiCoursesMustBeArray": "courses는 배열이어야 합니다.",
+  "serviceMsgAiWarningsMustBeArray": "warnings는 문자열 배열이어야 합니다.",
+  "serviceMsgAiWarningItemMustBeString": "warnings의 모든 항목은 문자열이어야 합니다.",
+  "serviceMsgAiCourseNotObject": "courses[{index}]가 올바른 객체가 아닙니다.",
   "@serviceMsgAiCourseNotObject": {
     "placeholders": {
       "index": {
@@ -3861,7 +3861,7 @@
       }
     }
   },
-  "serviceMsgAiCourseNameEmpty": "courses[{index}].name cannot be empty.",
+  "serviceMsgAiCourseNameEmpty": "courses[{index}].name은 비어 있을 수 없습니다.",
   "@serviceMsgAiCourseNameEmpty": {
     "placeholders": {
       "index": {
@@ -3869,7 +3869,7 @@
       }
     }
   },
-  "serviceMsgAiCourseDayOfWeekInvalid": "courses[{index}].dayOfWeek must be between 1 and 7.",
+  "serviceMsgAiCourseDayOfWeekInvalid": "courses[{index}].dayOfWeek는 1부터 7까지여야 합니다.",
   "@serviceMsgAiCourseDayOfWeekInvalid": {
     "placeholders": {
       "index": {
@@ -3877,7 +3877,7 @@
       }
     }
   },
-  "serviceMsgAiCourseStartSectionInvalid": "courses[{index}].startSection must be at least 1.",
+  "serviceMsgAiCourseStartSectionInvalid": "courses[{index}].startSection은 1 이상이어야 합니다.",
   "@serviceMsgAiCourseStartSectionInvalid": {
     "placeholders": {
       "index": {
@@ -3885,7 +3885,7 @@
       }
     }
   },
-  "serviceMsgAiCourseEndSectionInvalid": "courses[{index}].endSection cannot be less than startSection",
+  "serviceMsgAiCourseEndSectionInvalid": "courses[{index}].endSection은 startSection보다 작을 수 없습니다",
   "@serviceMsgAiCourseEndSectionInvalid": {
     "placeholders": {
       "index": {
@@ -3893,7 +3893,7 @@
       }
     }
   },
-  "serviceMsgAiCourseCustomWeeksEmpty": "courses[{index}].customWeeks cannot be empty.",
+  "serviceMsgAiCourseCustomWeeksEmpty": "courses[{index}].customWeeks는 비어 있을 수 없습니다.",
   "@serviceMsgAiCourseCustomWeeksEmpty": {
     "placeholders": {
       "index": {
@@ -3901,7 +3901,7 @@
       }
     }
   },
-  "serviceMsgAiCourseNatureInvalid": "courses[{index}].courseNature must be required or elective.",
+  "serviceMsgAiCourseNatureInvalid": "courses[{index}].courseNature는 required 또는 elective여야 합니다.",
   "@serviceMsgAiCourseNatureInvalid": {
     "placeholders": {
       "index": {
@@ -3909,7 +3909,7 @@
       }
     }
   },
-  "serviceMsgAiUnknownFields": "{targetName} contains unsupported fields: {fields}",
+  "serviceMsgAiUnknownFields": "{targetName}에 지원하지 않는 필드가 있습니다: {fields}",
   "@serviceMsgAiUnknownFields": {
     "placeholders": {
       "targetName": {
@@ -3920,7 +3920,7 @@
       }
     }
   },
-  "serviceMsgAiFieldMustBeString": "{field} must be a string.",
+  "serviceMsgAiFieldMustBeString": "{field} 값은 문자열이어야 합니다.",
   "@serviceMsgAiFieldMustBeString": {
     "placeholders": {
       "field": {
@@ -3928,7 +3928,7 @@
       }
     }
   },
-  "serviceMsgAiFieldMustBeInteger": "{field} must be an integer.",
+  "serviceMsgAiFieldMustBeInteger": "{field} 값은 정수여야 합니다.",
   "@serviceMsgAiFieldMustBeInteger": {
     "placeholders": {
       "field": {
@@ -3936,7 +3936,7 @@
       }
     }
   },
-  "serviceMsgAiWeekListInvalid": "{itemName} can only contain integers greater than or equal to 1.",
+  "serviceMsgAiWeekListInvalid": "{itemName}에는 1 이상의 정수만 포함할 수 있습니다.",
   "@serviceMsgAiWeekListInvalid": {
     "placeholders": {
       "itemName": {
@@ -3944,7 +3944,7 @@
       }
     }
   },
-  "serviceMsgAiWeekListTypeInvalid": "{field} must be an integer array or week string.",
+  "serviceMsgAiWeekListTypeInvalid": "{field} 값은 정수 배열 또는 주차 문자열이어야 합니다.",
   "@serviceMsgAiWeekListTypeInvalid": {
     "placeholders": {
       "field": {
@@ -3952,9 +3952,9 @@
       }
     }
   },
-  "serviceMsgNoReleaseAvailable": "No release has been published yet.",
-  "serviceMsgNoReleaseWithPrerelease": "No stable or prerelease version is available yet.",
-  "serviceMsgUpdateCheckHttpFailed": "Update check failed (HTTP {statusCode}).",
+  "serviceMsgNoReleaseAvailable": "저장소에 아직 배포된 릴리스가 없습니다.",
+  "serviceMsgNoReleaseWithPrerelease": "아직 사용할 수 있는 정식 버전이나 사전 배포 버전이 없습니다.",
+  "serviceMsgUpdateCheckHttpFailed": "업데이트 확인 실패(HTTP {statusCode}).",
   "@serviceMsgUpdateCheckHttpFailed": {
     "placeholders": {
       "statusCode": {
@@ -3962,11 +3962,11 @@
       }
     }
   },
-  "serviceMsgUpdateCheckNetworkFailed": "Network error. Unable to check for updates right now.",
+  "serviceMsgUpdateCheckNetworkFailed": "네트워크 오류로 지금은 업데이트를 확인할 수 없습니다.",
   "serviceMsgUpdateDownloadHashMismatch": "패키지 검증에 실패했습니다. 변조된 파일 설치를 방지하기 위해 이번 업데이트를 취소했습니다",
   "serviceMsgUpdateSha256UnverifiedRefused": "패키지 무결성을 검증할 수 없어(공식 SHA-256 없음) 앱 내 업데이트를 취소했습니다. 릴리스 페이지에서 수동으로 다운로드해 주세요",
-  "serviceMsgUpdateDownloadUrlUntrusted": "Update download URL failed security validation.",
-  "serviceMsgUpdateDownloadHttpFailed": "Download failed (HTTP {statusCode}).",
+  "serviceMsgUpdateDownloadUrlUntrusted": "업데이트 다운로드 주소가 보안 검증을 통과하지 못했습니다.",
+  "serviceMsgUpdateDownloadHttpFailed": "다운로드 실패(HTTP {statusCode}).",
   "@serviceMsgUpdateDownloadHttpFailed": {
     "placeholders": {
       "statusCode": {
@@ -3974,7 +3974,7 @@
       }
     }
   },
-  "serviceMsgUpdateOpenInstallerFailed": "Failed to open installer: {detail}",
+  "serviceMsgUpdateOpenInstallerFailed": "설치 파일을 열지 못했습니다: {detail}",
   "@serviceMsgUpdateOpenInstallerFailed": {
     "placeholders": {
       "detail": {
@@ -3982,7 +3982,7 @@
       }
     }
   },
-  "serviceMsgUpdateDownloadInstallError": "Download or installation error: {detail}",
+  "serviceMsgUpdateDownloadInstallError": "다운로드 또는 설치 중 오류 발생: {detail}",
   "@serviceMsgUpdateDownloadInstallError": {
     "placeholders": {
       "detail": {
@@ -3991,12 +3991,12 @@
     }
   },
   "serviceMsgInvalidUrl": "Invalid URL.",
-  "serviceMsgUpdateAvailablePrerelease": "A new prerelease version is available.",
-  "serviceMsgUpdateAvailable": "A new version is available.",
-  "serviceMsgAlreadyLatest": "You are already on the latest version.",
-  "serviceMsgShareBackupText": "This is a full backup of the current timetable. Import it to restore courses and settings.",
-  "serviceMsgShareBackupSubject": "Qingyu Timetable backup",
-  "serviceMsgShareBackupSubjectNamed": "{profileName} - Qingyu Timetable backup",
+  "serviceMsgUpdateAvailablePrerelease": "새 사전 배포 버전이 있습니다.",
+  "serviceMsgUpdateAvailable": "새 버전이 있습니다.",
+  "serviceMsgAlreadyLatest": "이미 최신 버전입니다.",
+  "serviceMsgShareBackupText": "현재 시간표의 전체 백업입니다. 가져오면 강의와 설정을 복원할 수 있습니다.",
+  "serviceMsgShareBackupSubject": "칭위 시간표 백업",
+  "serviceMsgShareBackupSubjectNamed": "{profileName} - 칭위 시간표 백업",
   "@serviceMsgShareBackupSubjectNamed": {
     "placeholders": {
       "profileName": {
@@ -4004,14 +4004,14 @@
       }
     }
   },
-  "serviceMsgShareFullBackupText": "This is a full data backup containing all timetables, the active timetable, and time schemes.",
-  "serviceMsgShareFullBackupSubject": "Qingyu Timetable - full data backup",
-  "serviceMsgInvalidRepositoryUrl": "Repository URL format is invalid.",
-  "serviceMsgIncompleteGithubRepoUrl": "GitHub repository URL is incomplete.",
-  "serviceMsgIncompleteRawGithubUrl": "raw.githubusercontent.com URL is incomplete.",
-  "serviceMsgGithubOnlySupported": "Only GitHub repository URLs are supported.",
-  "serviceMsgWarehouseNoSchoolsIndex": "No school or tool index was found.",
-  "serviceMsgWarehouseNoAdapters": "No adapter information was found for {schoolName}.",
+  "serviceMsgShareFullBackupText": "모든 시간표, 현재 선택한 시간표 및 시간 템플릿이 포함된 전체 데이터 백업입니다.",
+  "serviceMsgShareFullBackupSubject": "칭위 시간표 - 전체 데이터 백업",
+  "serviceMsgInvalidRepositoryUrl": "저장소 주소 형식이 올바르지 않습니다.",
+  "serviceMsgIncompleteGithubRepoUrl": "GitHub 저장소 주소가 완전하지 않습니다.",
+  "serviceMsgIncompleteRawGithubUrl": "raw.githubusercontent.com 주소가 완전하지 않습니다.",
+  "serviceMsgGithubOnlySupported": "현재 GitHub 저장소 주소만 지원합니다.",
+  "serviceMsgWarehouseNoSchoolsIndex": "학교 또는 도구 색인을 찾지 못했습니다.",
+  "serviceMsgWarehouseNoAdapters": "{schoolName}의 어댑터 정보를 찾지 못했습니다.",
   "@serviceMsgWarehouseNoAdapters": {
     "placeholders": {
       "schoolName": {
@@ -4019,7 +4019,7 @@
       }
     }
   },
-  "serviceMsgWarehouseFetchFailedMirror": "Unable to read the adapter repository. Tried {candidatesCount} mirror endpoints. Check your network or switch mirror in Version Update.",
+  "serviceMsgWarehouseFetchFailedMirror": "어댑터 저장소를 읽을 수 없습니다. 미러 경로 {candidatesCount}개를 시도했습니다. 네트워크를 확인하거나 버전 업데이트 설정에서 미러를 변경하세요.",
   "@serviceMsgWarehouseFetchFailedMirror": {
     "placeholders": {
       "candidatesCount": {
@@ -4027,13 +4027,13 @@
       }
     }
   },
-  "serviceMsgWarehouseFetchFailedGithub": "Unable to read the adapter repository on GitHub. Check your network or switch to a mirror in Version Update.",
-  "serviceMsgWarehouseScriptChecksumFailed": "Adapter script integrity check failed: downloaded content does not match the repository's declared SHA-256, so execution was blocked. Refresh the school list and try again; if it keeps happening, report the adapter to qingyu_warehouse.",
-  "serviceMsgManualInputCaptcha": "Enter the captcha manually, then tap Continue.",
-  "serviceMsgManualInputPassword": "Enter the password manually. If it was auto-filled, tap Continue.",
-  "serviceMsgMacroNoSteps": "No recorded steps.",
-  "serviceMsgMacroUserCancelled": "Cancelled by user.",
-  "serviceMsgMacroStepFailed": "Step {stepIndex}/{totalSteps} failed: {detail}",
+  "serviceMsgWarehouseFetchFailedGithub": "GitHub 경로로 어댑터 저장소를 읽을 수 없습니다. 네트워크를 확인하거나 버전 업데이트 설정에서 미러로 전환하세요.",
+  "serviceMsgWarehouseScriptChecksumFailed": "어댑터 스크립트 무결성 검증에 실패했습니다. 다운로드한 내용이 저장소에 명시된 SHA-256과 일치하지 않아 실행을 차단했습니다. 학교 목록을 새로 고친 뒤 다시 시도하세요. 반복되면 qingyu_warehouse에 해당 어댑터의 문제를 제보하세요.",
+  "serviceMsgManualInputCaptcha": "자동입력 방지 코드를 직접 입력한 뒤 계속을 누르세요.",
+  "serviceMsgManualInputPassword": "비밀번호를 직접 입력하세요. 자동으로 입력되어 있다면 계속을 누르세요.",
+  "serviceMsgMacroNoSteps": "기록된 단계가 없습니다.",
+  "serviceMsgMacroUserCancelled": "사용자가 취소했습니다.",
+  "serviceMsgMacroStepFailed": "{stepIndex}/{totalSteps}단계 실패: {detail}",
   "@serviceMsgMacroStepFailed": {
     "placeholders": {
       "stepIndex": {
@@ -4047,7 +4047,7 @@
       }
     }
   },
-  "serviceMsgMacroNavigateUrlEmpty": "Navigation URL is empty.",
+  "serviceMsgMacroNavigateUrlEmpty": "이동할 URL이 비어 있습니다.",
   "serviceMsgMacroNavigateUrlInvalid": "Invalid URL: {url}",
   "@serviceMsgMacroNavigateUrlInvalid": {
     "placeholders": {
@@ -4056,8 +4056,8 @@
       }
     }
   },
-  "serviceMsgMacroFillSelectorEmpty": "Fill-field selector is empty.",
-  "serviceMsgMacroElementNotFound": "Element not found: {selector}",
+  "serviceMsgMacroFillSelectorEmpty": "입력 필드 선택자가 비어 있습니다.",
+  "serviceMsgMacroElementNotFound": "요소를 찾을 수 없습니다: {selector}",
   "@serviceMsgMacroElementNotFound": {
     "placeholders": {
       "selector": {
@@ -4065,11 +4065,11 @@
       }
     }
   },
-  "serviceMsgMacroClickSelectorEmpty": "Click selector is empty.",
-  "serviceMsgMacroUrlPatternEmpty": "URL pattern is empty.",
-  "serviceMsgMacroWaitSelectorEmpty": "Wait selector is empty.",
-  "serviceMsgMacroManualInputDefault": "Manual action required.",
-  "serviceMsgMacroPollTimeout": "{stepLabel} timed out ({timeoutSeconds}s){lastError}",
+  "serviceMsgMacroClickSelectorEmpty": "클릭할 요소의 선택자가 비어 있습니다.",
+  "serviceMsgMacroUrlPatternEmpty": "URL 패턴이 비어 있습니다.",
+  "serviceMsgMacroWaitSelectorEmpty": "기다릴 요소의 선택자가 비어 있습니다.",
+  "serviceMsgMacroManualInputDefault": "직접 조작해야 합니다.",
+  "serviceMsgMacroPollTimeout": "{stepLabel} 시간 초과({timeoutSeconds}초){lastError}",
   "@serviceMsgMacroPollTimeout": {
     "placeholders": {
       "stepLabel": {
@@ -4084,12 +4084,12 @@
     }
   },
   "serviceMsgMacroReplayNavigate": "Navigating…",
-  "serviceMsgMacroReplayFillField": "Filling form…",
+  "serviceMsgMacroReplayFillField": "양식 입력 중…",
   "serviceMsgMacroReplayClick": "Clicking…",
-  "serviceMsgMacroReplayWaitUrl": "Waiting for navigation…",
-  "serviceMsgMacroReplayWaitSelector": "Waiting for page element…",
-  "serviceMsgMacroReplayWaitManual": "Waiting for user action…",
-  "serviceMsgMacroReplayExecuteScript": "Running import script…",
+  "serviceMsgMacroReplayWaitUrl": "페이지 이동 대기 중…",
+  "serviceMsgMacroReplayWaitSelector": "페이지 요소 대기 중…",
+  "serviceMsgMacroReplayWaitManual": "사용자 조작 대기 중…",
+  "serviceMsgMacroReplayExecuteScript": "가져오기 스크립트 실행 중…",
   "serviceMsgMacroReplayDelay": "Waiting…",
   "serviceMsgMacroReplayFailed": "Failed: {detail}",
   "@serviceMsgMacroReplayFailed": {
@@ -4099,7 +4099,7 @@
       }
     }
   },
-  "serviceMsgMacroReplayPaused": "Waiting for manual action: {reason}",
+  "serviceMsgMacroReplayPaused": "직접 조작 대기 중: {reason}",
   "@serviceMsgMacroReplayPaused": {
     "placeholders": {
       "reason": {
@@ -4107,7 +4107,7 @@
       }
     }
   },
-  "serviceMsgSupportDonorsLoadFailed": "Failed to load supporters list: {detail}",
+  "serviceMsgSupportDonorsLoadFailed": "후원자 목록을 불러오지 못했습니다: {detail}",
   "@serviceMsgSupportDonorsLoadFailed": {
     "placeholders": {
       "detail": {
@@ -4115,7 +4115,7 @@
       }
     }
   },
-  "serviceMsgStatisticsShareFailed": "Share failed: {detail}",
+  "serviceMsgStatisticsShareFailed": "공유 실패: {detail}",
   "@serviceMsgStatisticsShareFailed": {
     "placeholders": {
       "detail": {
@@ -4123,7 +4123,7 @@
       }
     }
   },
-  "serviceMsgTimetableShareFailed": "Share failed: {detail}",
+  "serviceMsgTimetableShareFailed": "공유 실패: {detail}",
   "@serviceMsgTimetableShareFailed": {
     "placeholders": {
       "detail": {
@@ -4131,11 +4131,11 @@
       }
     }
   },
-  "serviceMsgUsageTypeOverride": "override time scheme",
-  "serviceMsgUsageTypeProfile": "profile main time scheme",
-  "dataTransferProfileShareText": "This is a full backup of the current timetable from Qingyu Timetable. Import it to restore courses and settings.",
-  "dataTransferProfileShareSubject": "Qingyu Timetable backup",
-  "dataTransferProfileShareSubjectNamed": "{profileName} - Qingyu Timetable backup",
+  "serviceMsgUsageTypeOverride": "보조 시간 템플릿",
+  "serviceMsgUsageTypeProfile": "시간표 기본 시간 템플릿",
+  "dataTransferProfileShareText": "칭위 시간표에서 내보낸 현재 시간표의 전체 백업입니다. 가져오면 강의와 설정을 복원할 수 있습니다.",
+  "dataTransferProfileShareSubject": "칭위 시간표 백업",
+  "dataTransferProfileShareSubjectNamed": "{profileName} - 칭위 시간표 백업",
   "@dataTransferProfileShareSubjectNamed": {
     "placeholders": {
       "profileName": {
@@ -4143,9 +4143,9 @@
       }
     }
   },
-  "dataTransferFullBackupShareText": "This is a full data backup from Qingyu Timetable, including all timetables, the active timetable, and time schemes.",
-  "dataTransferFullBackupShareSubject": "Qingyu Timetable - Full data backup",
-  "holidayLogMemoryCacheHit": "{year}: memory cache hit ({count} entries), refreshing in background…",
+  "dataTransferFullBackupShareText": "칭위 시간표에서 내보낸 전체 데이터 백업입니다. 모든 시간표, 현재 선택한 시간표 및 시간 템플릿이 포함되어 있습니다.",
+  "dataTransferFullBackupShareSubject": "칭위 시간표 - 전체 데이터 백업",
+  "holidayLogMemoryCacheHit": "{year}년: 메모리 캐시에서 {count}개 항목을 찾았습니다. 백그라운드에서 새로 고치는 중…",
   "@holidayLogMemoryCacheHit": {
     "placeholders": {
       "year": {
@@ -4156,7 +4156,7 @@
       }
     }
   },
-  "holidayLogLocalCacheHit": "{year}: local cache hit ({count} entries), refreshing in background…",
+  "holidayLogLocalCacheHit": "{year}년: 로컬 캐시에서 {count}개 항목을 찾았습니다. 백그라운드에서 새로 고치는 중…",
   "@holidayLogLocalCacheHit": {
     "placeholders": {
       "year": {
@@ -4167,7 +4167,7 @@
       }
     }
   },
-  "holidayLogNoCacheFetching": "{year}: no cache, fetching remote data…",
+  "holidayLogNoCacheFetching": "{year}년: 캐시가 없어 원격 데이터를 가져오는 중…",
   "@holidayLogNoCacheFetching": {
     "placeholders": {
       "year": {
@@ -4175,7 +4175,7 @@
       }
     }
   },
-  "holidayLogRemoteSuccess": "{year}: remote fetch succeeded ({count} entries), cached",
+  "holidayLogRemoteSuccess": "{year}년: 원격 데이터 {count}개 항목을 가져와 캐시에 저장했습니다",
   "@holidayLogRemoteSuccess": {
     "placeholders": {
       "year": {
@@ -4186,7 +4186,7 @@
       }
     }
   },
-  "holidayLogRemoteFailedBuiltin": "{year}: remote fetch failed, using built-in fallback",
+  "holidayLogRemoteFailedBuiltin": "{year}년: 원격 데이터를 가져오지 못해 내장 데이터를 사용합니다",
   "@holidayLogRemoteFailedBuiltin": {
     "placeholders": {
       "year": {
@@ -4194,7 +4194,7 @@
       }
     }
   },
-  "holidayLogBuiltinLoaded": "{year}: loaded built-in data ({count} entries)",
+  "holidayLogBuiltinLoaded": "{year}년: 내장 데이터 {count}개 항목을 불러왔습니다",
   "@holidayLogBuiltinLoaded": {
     "placeholders": {
       "year": {
@@ -4205,7 +4205,7 @@
       }
     }
   },
-  "holidayLogBackgroundSuccess": "{year}: background update succeeded ({count} entries), cache updated",
+  "holidayLogBackgroundSuccess": "{year}년: 백그라운드에서 {count}개 항목을 업데이트하고 캐시를 갱신했습니다",
   "@holidayLogBackgroundSuccess": {
     "placeholders": {
       "year": {
@@ -4216,7 +4216,7 @@
       }
     }
   },
-  "holidayLogBackgroundNoData": "{year}: background update returned no new data",
+  "holidayLogBackgroundNoData": "{year}년: 백그라운드 업데이트에서 새 데이터를 받지 못했습니다",
   "@holidayLogBackgroundNoData": {
     "placeholders": {
       "year": {
@@ -4224,7 +4224,7 @@
       }
     }
   },
-  "holidayLogPrimaryApiFailed": "Primary API failed, trying fallback API…",
+  "holidayLogPrimaryApiFailed": "기본 API 요청 실패, 대체 API 시도 중…",
   "holidayLogRequesting": "Requesting {uri} …",
   "@holidayLogRequesting": {
     "placeholders": {
@@ -4233,7 +4233,7 @@
       }
     }
   },
-  "holidayLogPrimaryApiStatus": "Primary API responded {statusCode}, skipping",
+  "holidayLogPrimaryApiStatus": "기본 API 응답 코드 {statusCode}, 건너뜁니다",
   "@holidayLogPrimaryApiStatus": {
     "placeholders": {
       "statusCode": {
@@ -4241,7 +4241,7 @@
       }
     }
   },
-  "holidayLogPrimaryApiError": "Primary API error: {message}",
+  "holidayLogPrimaryApiError": "기본 API 오류: {message}",
   "@holidayLogPrimaryApiError": {
     "placeholders": {
       "message": {
@@ -4249,7 +4249,7 @@
       }
     }
   },
-  "holidayLogPrimaryApiException": "Primary API exception: {error}",
+  "holidayLogPrimaryApiException": "기본 API 예외: {error}",
   "@holidayLogPrimaryApiException": {
     "placeholders": {
       "error": {
@@ -4257,7 +4257,7 @@
       }
     }
   },
-  "holidayLogPrimaryApiParsing": "Primary API returned {count} raw entries, parsing…",
+  "holidayLogPrimaryApiParsing": "기본 API가 원본 데이터 {count}개 항목을 반환했습니다. 분석 중…",
   "@holidayLogPrimaryApiParsing": {
     "placeholders": {
       "count": {
@@ -4265,8 +4265,8 @@
       }
     }
   },
-  "holidayLogNoValidEntries": "No valid entries after parsing, skipping",
-  "holidayLogFallbackApiStatus": "Fallback API responded {statusCode}, skipping",
+  "holidayLogNoValidEntries": "분석 결과 유효한 항목이 없어 건너뜁니다",
+  "holidayLogFallbackApiStatus": "대체 API 응답 코드 {statusCode}, 건너뜁니다",
   "@holidayLogFallbackApiStatus": {
     "placeholders": {
       "statusCode": {
@@ -4274,8 +4274,8 @@
       }
     }
   },
-  "holidayLogFallbackApiError": "Fallback API returned an error",
-  "holidayLogFallbackApiParsing": "Fallback API returned {count} raw entries, parsing…",
+  "holidayLogFallbackApiError": "대체 API가 오류를 반환했습니다",
+  "holidayLogFallbackApiParsing": "대체 API가 원본 데이터 {count}개 항목을 반환했습니다. 분석 중…",
   "@holidayLogFallbackApiParsing": {
     "placeholders": {
       "count": {
@@ -4283,7 +4283,7 @@
       }
     }
   },
-  "holidayLogFallbackApiException": "Fallback API exception: {error}",
+  "holidayLogFallbackApiException": "대체 API 예외: {error}",
   "@holidayLogFallbackApiException": {
     "placeholders": {
       "error": {
@@ -4291,13 +4291,13 @@
       }
     }
   },
-  "holidayNameNewYear": "New Year",
-  "holidayNameLaborDay": "Labor Day",
-  "holidayNameNationalDay": "National Day",
-  "holidayNameSpringFestival": "Spring Festival",
-  "holidayNameQingming": "Qingming Festival",
-  "holidayNameDragonBoat": "Dragon Boat Festival",
-  "holidayNameMidAutumn": "Mid-Autumn Festival",
+  "holidayNameNewYear": "신정",
+  "holidayNameLaborDay": "노동절",
+  "holidayNameNationalDay": "국경절",
+  "holidayNameSpringFestival": "춘절",
+  "holidayNameQingming": "청명절",
+  "holidayNameDragonBoat": "단오절",
+  "holidayNameMidAutumn": "중추절",
   "macroReplayStatusFailed": "Failed: {error}",
   "@macroReplayStatusFailed": {
     "placeholders": {
@@ -4306,7 +4306,7 @@
       }
     }
   },
-  "macroReplayStatusPaused": "Waiting for manual action: {reason}",
+  "macroReplayStatusPaused": "직접 조작 대기 중: {reason}",
   "@macroReplayStatusPaused": {
     "placeholders": {
       "reason": {
@@ -4315,15 +4315,15 @@
     }
   },
   "macroReplayStepNavigating": "Navigating…",
-  "macroReplayStepFilling": "Filling form…",
+  "macroReplayStepFilling": "양식 입력 중…",
   "macroReplayStepClicking": "Clicking…",
-  "macroReplayStepWaitUrl": "Waiting for navigation…",
-  "macroReplayStepWaitSelector": "Waiting for page element…",
-  "macroReplayStepWaitManual": "Waiting for user action",
-  "macroReplayStepExecuteScript": "Running import script…",
+  "macroReplayStepWaitUrl": "페이지 이동 대기 중…",
+  "macroReplayStepWaitSelector": "페이지 요소 대기 중…",
+  "macroReplayStepWaitManual": "사용자 조작 대기 중",
+  "macroReplayStepExecuteScript": "가져오기 스크립트 실행 중…",
   "macroReplayStepDelay": "Waiting…",
-  "macroReplayAcceleratedFallbackTip": "Quick path failed; retrying with the full recorded steps…",
-  "macroReplayWaitUrlPattern": "Waiting for URL match: {pattern}",
+  "macroReplayAcceleratedFallbackTip": "빠른 경로가 실패해 기록된 전체 단계로 다시 시도하는 중…",
+  "macroReplayWaitUrlPattern": "URL 일치 대기 중: {pattern}",
   "@macroReplayWaitUrlPattern": {
     "placeholders": {
       "pattern": {
@@ -4331,7 +4331,7 @@
       }
     }
   },
-  "macroReplayWaitSelector": "Waiting for element: {selector}",
+  "macroReplayWaitSelector": "요소 대기 중: {selector}",
   "@macroReplayWaitSelector": {
     "placeholders": {
       "selector": {
@@ -4339,8 +4339,8 @@
       }
     }
   },
-  "macroReplayManualActionRequired": "Manual action required",
-  "macroReplayNavigateTo": "Navigate to {url}",
+  "macroReplayManualActionRequired": "직접 조작해야 합니다",
+  "macroReplayNavigateTo": "{url}(으)로 이동",
   "@macroReplayNavigateTo": {
     "placeholders": {
       "url": {
@@ -4348,40 +4348,40 @@
       }
     }
   },
-  "macroReplayWaitPageLoad": "Waiting for page load",
-  "macroReplayWaitDomReady": "Waiting for DOM ready",
-  "hyperosShowcaseTitle": "HyperOS UI Kit",
-  "hyperosShowcaseSectionSummary": "Summary card",
-  "hyperosShowcaseKitSubtitle": "mikcb HyperOS-style components",
-  "hyperosShowcaseSectionTags": "Tags / Accordion / Hints",
+  "macroReplayWaitPageLoad": "페이지 로딩 대기 중",
+  "macroReplayWaitDomReady": "DOM 준비 대기 중",
+  "hyperosShowcaseTitle": "HyperOS UI 구성 요소",
+  "hyperosShowcaseSectionSummary": "요약 카드",
+  "hyperosShowcaseKitSubtitle": "mikcb HyperOS 스타일 구성 요소",
+  "hyperosShowcaseSectionTags": "태그 / 접이식 영역 / 안내",
   "hyperosShowcaseAccordionSection1": "Section 1",
-  "hyperosShowcaseAccordionSection1Body": "Content shown after expanding",
+  "hyperosShowcaseAccordionSection1Body": "펼치면 표시되는 내용 영역",
   "hyperosShowcaseAccordionSection2": "Section 2",
-  "hyperosShowcaseAccordionSection2Body": "Collapsible group replacing FAccordion",
-  "hyperosShowcaseSectionNavRows": "List rows · Navigation",
-  "hyperosShowcaseNavRowWithIcon": "With icon",
-  "hyperosShowcaseNavRowNoIconSubtitle": "No leading tinted icon",
+  "hyperosShowcaseAccordionSection2Body": "FAccordion을 대체하는 접이식 그룹",
+  "hyperosShowcaseSectionNavRows": "목록 행 · 탐색",
+  "hyperosShowcaseNavRowWithIcon": "아이콘 포함",
+  "hyperosShowcaseNavRowNoIconSubtitle": "왼쪽 컬러 아이콘 없음",
   "hyperosShowcaseNavRowDetails": "Details",
-  "hyperosShowcaseSectionSwitchRows": "List rows · Switch / Destructive",
-  "hyperosShowcaseSwitchRowSubtitle": "Switch row with icon",
-  "hyperosShowcaseSwitchRowPlain": "Plain switch row",
-  "hyperosShowcaseSectionChoiceRows": "List rows · Radio / Select / Date",
+  "hyperosShowcaseSectionSwitchRows": "목록 행 · 스위치 / 위험 작업",
+  "hyperosShowcaseSwitchRowSubtitle": "아이콘이 있는 스위치 행",
+  "hyperosShowcaseSwitchRowPlain": "텍스트 전용 스위치 행",
+  "hyperosShowcaseSectionChoiceRows": "목록 행 · 단일 선택 / 선택 / 날짜",
   "hyperosShowcaseOptionA": "Option A",
   "hyperosShowcaseOptionB": "Option B",
   "hyperosShowcaseOptionC": "Option C",
-  "hyperosShowcaseSelectSizeTitle": "Choose size",
+  "hyperosShowcaseSelectSizeTitle": "크기 선택",
   "hyperosShowcaseSizeSmall": "S",
   "hyperosShowcaseSizeMedium": "M",
   "hyperosShowcaseSizeLarge": "L",
-  "hyperosShowcaseSectionControls": "Control card",
-  "hyperosShowcaseControlsSubtitle": "Slider, segments, buttons",
+  "hyperosShowcaseSectionControls": "컨트롤 카드",
+  "hyperosShowcaseControlsSubtitle": "슬라이더, 분할 선택, 버튼",
   "hyperosShowcaseSegmentLeft": "Left",
   "hyperosShowcaseSegmentRight": "Right",
   "hyperosShowcaseSectionInput": "Input",
-  "hyperosShowcaseInputHint": "Enter content",
-  "hyperosShowcaseInputCardLabel": "Input in card",
-  "hyperosShowcaseSectionPicker": "Wheel picker",
-  "hyperosShowcasePickerCurrentValue": "Current value: {value}",
+  "hyperosShowcaseInputHint": "내용을 입력하세요",
+  "hyperosShowcaseInputCardLabel": "카드 내 입력",
+  "hyperosShowcaseSectionPicker": "휠 선택기",
+  "hyperosShowcasePickerCurrentValue": "현재 값: {value}",
   "@hyperosShowcasePickerCurrentValue": {
     "placeholders": {
       "value": {
@@ -4389,40 +4389,40 @@
       }
     }
   },
-  "hyperosShowcaseSectionInline": "Inline basics",
-  "hyperosShowcaseCheckboxSubtitle": "Multi-select preference row",
-  "hyperosShowcaseSectionNavActions": "Navigation & actions",
-  "hyperosShowcaseTooltipButton": "Button with tooltip",
-  "hyperosShowcaseSectionProgress": "Progress & refresh",
+  "hyperosShowcaseSectionInline": "기본 컨트롤 · 인라인",
+  "hyperosShowcaseCheckboxSubtitle": "다중 선택 설정 행",
+  "hyperosShowcaseSectionNavActions": "탐색 및 조작",
+  "hyperosShowcaseTooltipButton": "툴팁이 있는 버튼",
+  "hyperosShowcaseSectionProgress": "진행 상태 및 새로 고침",
   "hyperosShowcaseSectionColorChip": "ColorChip",
   "hyperosShowcaseSectionNavBar": "HyperosNavigationBar",
   "hyperosShowcaseNavHome": "Home",
   "hyperosShowcaseNavTimetable": "Timetable",
   "hyperosShowcaseNavSettings": "Settings",
-  "hyperosShowcaseSectionEmpty": "Empty / Divider / Decoration",
-  "hyperosShowcaseEmptySubtitle": "Placeholder when list is empty",
+  "hyperosShowcaseSectionEmpty": "빈 상태 / 구분선 / 장식",
+  "hyperosShowcaseEmptySubtitle": "목록에 데이터가 없을 때 표시",
   "hyperosShowcaseActionButton": "Action",
-  "hyperosShowcaseDividerRowTitle": "Second row (indented divider above)",
+  "hyperosShowcaseDividerRowTitle": "둘째 행(들여쓴 윗선)",
   "hyperosShowcaseSectionPressable": "HyperosPressableRow",
-  "hyperosShowcaseSectionShell": "Page shell",
-  "hyperosShowcaseRootPageDetails": "Root page without back button",
-  "hyperosShowcaseSubpageSubtitle": "Subpage + HyperosListView",
-  "hyperosShowcaseAlreadyInSubpage": "Already in Subpage",
-  "hyperosShowcaseSectionFrosted": "Frosted header · scroll physics",
-  "hyperosShowcaseSectionFeedback": "Feedback · overlays",
+  "hyperosShowcaseSectionShell": "페이지 틀",
+  "hyperosShowcaseRootPageDetails": "뒤로 버튼이 없는 루트 페이지",
+  "hyperosShowcaseSubpageSubtitle": "하위 페이지: Subpage + HyperosListView",
+  "hyperosShowcaseAlreadyInSubpage": "이미 Subpage 안에 있습니다",
+  "hyperosShowcaseSectionFrosted": "흐린 상단바 · 스크롤 물리 효과",
+  "hyperosShowcaseSectionFeedback": "피드백 · 오버레이",
   "hyperosShowcaseSectionIconColors": "HyperosIconColors",
-  "hyperosShowcaseFooterNote": "Visible on the settings home page in non-release builds for component QA",
+  "hyperosShowcaseFooterNote": "릴리스가 아닌 빌드의 설정 첫 화면에서만 표시되며, 구성 요소의 시각적 검수에 사용합니다.",
   "hyperosShowcaseUndoAction": "Undo",
-  "hyperosShowcaseDialogMessage": "System-style dialog example",
-  "hyperosShowcaseConfirmTitle": "Confirm action",
+  "hyperosShowcaseDialogMessage": "시스템 스타일 대화상자 예시",
+  "hyperosShowcaseConfirmTitle": "작업 확인",
   "hyperosShowcaseConfirmed": "Confirmed",
-  "hyperosShowcaseToastDescription": "With icon and subtitle, same as app toast",
-  "hyperosShowcaseRefreshDone": "Refresh complete",
+  "hyperosShowcaseToastDescription": "앱의 토스트처럼 아이콘과 부제목을 표시합니다",
+  "hyperosShowcaseRefreshDone": "새로 고침 완료",
   "hyperosShowcaseSearchTooltip": "Search",
-  "hyperosShowcaseRootShellLabel": "Root shell",
-  "hyperosShowcasePushSubtitle": "Via HyperosNavigation.push",
-  "hyperosShowcaseSampleText": "Sample text",
-  "courseImportQuickImportDescription": "Quick import {schoolName} {adapterName}",
+  "hyperosShowcaseRootShellLabel": "루트 페이지 틀",
+  "hyperosShowcasePushSubtitle": "HyperosNavigation.push로 이동",
+  "hyperosShowcaseSampleText": "예시 텍스트",
+  "courseImportQuickImportDescription": "빠른 가져오기 {schoolName} {adapterName}",
   "@courseImportQuickImportDescription": {
     "placeholders": {
       "schoolName": {
@@ -4433,16 +4433,16 @@
       }
     }
   },
-  "courseImportScriptNoCourses": "Import script returned no course data",
-  "courseImportScriptStillRunning": "The previous import script is still running. Wait for it to finish, or refresh the page if it stays stuck.",
-  "courseImportScriptFailed": "Script execution failed",
-  "courseImportRecordingStatus": "Recording… tap Stop to finish",
-  "courseImportRecordingStartedTip": "Recording started. Continue through the academic portal as usual",
+  "courseImportScriptNoCourses": "가져오기 스크립트가 강의 데이터를 반환하지 않았습니다",
+  "courseImportScriptStillRunning": "이전 가져오기 스크립트가 아직 실행 중입니다. 완료된 뒤 다시 시도하세요. 오랫동안 반응이 없으면 페이지를 새로 고치세요.",
+  "courseImportScriptFailed": "스크립트 실행 실패",
+  "courseImportRecordingStatus": "조작 기록 중… 중지를 눌러 완료",
+  "courseImportRecordingStartedTip": "기록을 시작했습니다. 평소처럼 학사 사이트에서 진행하세요.",
   "courseImportAutoRecordingStartedTip": "조작을 백그라운드에서 기록 중입니다. 가져오기 성공 후 빠른 가져오기로 저장할 수 있습니다",
-  "courseImportRecordingEmptyStatus": "No actions recorded",
-  "courseImportRecordingEmptyTip": "No actions recorded",
-  "courseImportSaveRecordingTitle": "Save recording",
-  "courseImportSaveRecordingMessage": "Recorded {count} steps. Save as quick import?",
+  "courseImportRecordingEmptyStatus": "기록된 조작이 없습니다",
+  "courseImportRecordingEmptyTip": "기록된 조작이 없습니다",
+  "courseImportSaveRecordingTitle": "기록 저장",
+  "courseImportSaveRecordingMessage": "조작 {count}단계를 기록했습니다. 빠른 가져오기로 저장할까요?",
   "@courseImportSaveRecordingMessage": {
     "placeholders": {
       "count": {
@@ -4458,7 +4458,7 @@
       }
     }
   },
-  "courseImportRecordingSavedStatus": "Recording saved ({count} steps)",
+  "courseImportRecordingSavedStatus": "기록 저장 완료({count}단계)",
   "@courseImportRecordingSavedStatus": {
     "placeholders": {
       "count": {
@@ -4466,9 +4466,9 @@
       }
     }
   },
-  "courseImportWeekNotProvided": "Weeks not provided",
-  "courseImportLocationNotFilled": "Location not filled",
-  "courseImportPreviewLine": "Weekday {weekday} Sections {startSection}-{endSection}  {name}  {location}  Weeks: {weekText}",
+  "courseImportWeekNotProvided": "주차 정보 없음",
+  "courseImportLocationNotFilled": "장소 미입력",
+  "courseImportPreviewLine": "요일 {weekday} {startSection}-{endSection}교시  {name}  {location}  주차: {weekText}",
   "@courseImportPreviewLine": {
     "placeholders": {
       "weekday": {
@@ -4491,10 +4491,10 @@
       }
     }
   },
-  "courseImportUpdateRecommendedAction": "Update timetable (recommended)",
-  "courseImportOverwriteAction": "Overwrite import",
-  "courseImportSectionCountInsufficientTitle": "Not enough sections in time scheme",
-  "courseImportSectionCountInsufficientMessage": "Current time scheme has only {current} sections, but import needs up to section {required}. Auto-fill and continue?",
+  "courseImportUpdateRecommendedAction": "시간표 업데이트(권장)",
+  "courseImportOverwriteAction": "덮어써서 가져오기",
+  "courseImportSectionCountInsufficientTitle": "시간 템플릿 교시 수 부족",
+  "courseImportSectionCountInsufficientMessage": "현재 시간 템플릿은 {current}교시까지 있지만 가져올 데이터는 {required}교시까지 필요합니다. 자동으로 추가한 뒤 계속 가져올까요?",
   "@courseImportSectionCountInsufficientMessage": {
     "placeholders": {
       "current": {
@@ -4505,74 +4505,74 @@
       }
     }
   },
-  "courseImportAutoFillAndImportAction": "Auto-fill and import",
-  "courseImportPortalUrlTitle": "Enter academic portal URL",
-  "courseImportPortalUrlSaveContinue": "Save and continue",
+  "courseImportAutoFillAndImportAction": "자동 추가 후 가져오기",
+  "courseImportPortalUrlTitle": "학사 사이트 주소 입력",
+  "courseImportPortalUrlSaveContinue": "저장 후 계속",
   "courseImportPortalUrlLabel": "Portal URL",
-  "courseImportPortalUrlHint": "Saved URL will be reused next time. You can also edit it on the adapter info page",
-  "courseImportPortalUrlInvalid": "Invalid login URL format",
-  "logAppLoggerInitialized": "App log service initialized",
-  "logPrivacyConsentUpdated": "Privacy consent status updated",
-  "logAppLogRecordingEnabled": "App log recording enabled",
-  "logAppLogRecordingRemainsEnabled": "App log recording remains enabled",
-  "logStartupFlowStarted": "Startup flow started",
-  "logStartupFlowCompletedNoOnboarding": "Startup flow completed (no onboarding)",
-  "logStartupFlowCompletedAfterGuide": "Startup flow completed (after guide)",
-  "logStartupFlowFailed": "Startup flow failed; entering degraded mode",
-  "logAppLifecycleChanged": "App lifecycle changed",
-  "logNavigatorRouteReplaced": "Navigation route replaced",
-  "logNavigatorRouteChanged": "Navigation route changed",
-  "logAppLogsDefaultMigrated": "App log recording enabled by default during migration",
-  "logTimetableLoadSettingsFailed": "Failed to load timetable settings",
-  "logTimetableLoadCoursesFailed": "Failed to load course data",
-  "logTimetableLoadCurrentWeekFailed": "Failed to load current week",
-  "logHomeWidgetPinSupportFailed": "Failed to check home widget pin support",
-  "logHomeWidgetPinRequestFailed": "Failed to request home widget pin",
-  "logHomeWidgetSyncFailed": "Failed to sync home widget snapshot",
-  "logHomeWidgetClearFailed": "Failed to clear home widget snapshot",
-  "logBingWallpaperRequestFailed": "Bing daily wallpaper: request failed",
-  "logBingWallpaperAutoApplyFailed": "Bing daily wallpaper: auto-apply failed",
-  "logHomeWidgetScheduleFailed": "Failed to schedule home widget refresh",
+  "courseImportPortalUrlHint": "저장한 주소는 다음에 자동으로 사용됩니다. 어댑터 정보 화면에서 수정할 수도 있습니다.",
+  "courseImportPortalUrlInvalid": "로그인 주소 형식이 올바르지 않습니다",
+  "logAppLoggerInitialized": "앱 로그 서비스 초기화 완료",
+  "logPrivacyConsentUpdated": "개인정보 처리방침 동의 상태 업데이트",
+  "logAppLogRecordingEnabled": "앱 로그 기록 활성화",
+  "logAppLogRecordingRemainsEnabled": "앱 로그 기록 활성 상태 유지",
+  "logStartupFlowStarted": "시작 과정 처리 시작",
+  "logStartupFlowCompletedNoOnboarding": "시작 과정 완료(초기 안내 불필요)",
+  "logStartupFlowCompletedAfterGuide": "시작 과정 완료(초기 안내 후)",
+  "logStartupFlowFailed": "시작 과정 실패, 기능 제한 모드로 진입",
+  "logAppLifecycleChanged": "앱 생명 주기 변경",
+  "logNavigatorRouteReplaced": "탐색 경로 교체",
+  "logNavigatorRouteChanged": "탐색 경로 변경",
+  "logAppLogsDefaultMigrated": "이전 과정에서 앱 로그 기록을 기본으로 활성화",
+  "logTimetableLoadSettingsFailed": "시간표 설정 불러오기 실패",
+  "logTimetableLoadCoursesFailed": "강의 데이터 불러오기 실패",
+  "logTimetableLoadCurrentWeekFailed": "현재 주차 불러오기 실패",
+  "logHomeWidgetPinSupportFailed": "홈 위젯 추가 지원 여부 확인 실패",
+  "logHomeWidgetPinRequestFailed": "홈 위젯 추가 요청 실패",
+  "logHomeWidgetSyncFailed": "홈 위젯 스냅샷 동기화 실패",
+  "logHomeWidgetClearFailed": "홈 위젯 스냅샷 비우기 실패",
+  "logBingWallpaperRequestFailed": "Bing 일일 배경화면: 요청 실패",
+  "logBingWallpaperAutoApplyFailed": "Bing 일일 배경화면: 자동 적용 실패",
+  "logHomeWidgetScheduleFailed": "홈 위젯 새로 고침 예약 실패",
   "logHomeWidgetExactAlarmCheckFailed": "정확한 알람 권한 확인 실패",
   "logHomeWidgetExactAlarmRequestFailed": "정확한 알람 권한 요청 실패",
-  "logMiuiLiveInitializeFailed": "Failed to initialize MIUI Live Island channel",
-  "logMiuiLiveOpenPromotedSettingsFailed": "Failed to open Live Island permission settings",
-  "logMiuiLiveOpenNotificationSettingsFailed": "Failed to open notification settings",
-  "logMiuiLiveOpenAutostartSettingsFailed": "Failed to open autostart settings",
-  "logMiuiLiveOpenBatterySettingsFailed": "Failed to open battery optimization settings",
-  "logMiuiLiveOpenAccessibilitySettingsFailed": "Failed to open accessibility settings",
-  "logMiuiLiveHideFromRecentsFailed": "Failed to update hide-from-recents",
-  "logLiveUpdateStartFailed": "Failed to start Live Island from Flutter",
-  "logLiveUpdateStopFailed": "Failed to stop Live Island from Flutter",
-  "logLiveUpdateDebugStatusFailed": "Failed to get native Live Island debug status",
-  "logLiveUpdateSnapshotSyncFailed": "Failed to sync Live Island timetable snapshot",
-  "logLiveUpdateSnapshotClearFailed": "Failed to clear Live Island timetable snapshot",
-  "logLiveUpdateSuspendTriggersFailed": "Failed to suspend Live Island schedule triggers",
-  "logLanEditAuthFailed": "LAN edit: authentication failed",
-  "logLanEditCourseCreated": "LAN edit: course created",
-  "logLanEditCourseUpdated": "LAN edit: course updated",
-  "logLanEditCourseDeleted": "LAN edit: course deleted",
-  "logLanEditCourseGroupSaved": "LAN edit: course group saved",
-  "logLanEditMergeImported": "LAN edit: merge backup imported",
-  "logLanEditCoursesBatchDeleted": "LAN edit: courses batch deleted",
-  "logLanEditCurrentWeekSet": "LAN edit: current week set",
-  "logLanEditProfileSwitched": "LAN edit: timetable profile switched",
-  "logLanEditSpreadsheetImported": "LAN edit: spreadsheet imported",
-  "logLanEditSessionStarted": "LAN edit: session started",
-  "logLanEditSessionStopped": "LAN edit: session stopped",
-  "logLiveUpdateTestRequested": "User requested manual Live Island test notification",
-  "logLiveUpdateTestNoSelection": "Manual Live Island test: no course available",
-  "logLiveUpdateTestSelectionReady": "Manual Live Island test: target course resolved",
-  "logLiveUpdateTestSuspendSync": "Manual Live Island test: scheduled sync paused temporarily",
-  "logLiveUpdateTestStarting": "Manual Live Island test: starting native Live Island",
-  "logLiveUpdateTestStarted": "Manual Live Island test: native Live Island requested successfully",
-  "logLiveUpdateTestFailed": "Manual Live Island test: failed before Live Island appeared",
+  "logMiuiLiveInitializeFailed": "MIUI 슈퍼아일랜드 채널 초기화 실패",
+  "logMiuiLiveOpenPromotedSettingsFailed": "슈퍼아일랜드 권한 설정 열기 실패",
+  "logMiuiLiveOpenNotificationSettingsFailed": "알림 설정 열기 실패",
+  "logMiuiLiveOpenAutostartSettingsFailed": "자동 시작 설정 열기 실패",
+  "logMiuiLiveOpenBatterySettingsFailed": "배터리 최적화 설정 열기 실패",
+  "logMiuiLiveOpenAccessibilitySettingsFailed": "접근성 설정 열기 실패",
+  "logMiuiLiveHideFromRecentsFailed": "최근 작업에서 숨기기 설정 업데이트 실패",
+  "logLiveUpdateStartFailed": "Flutter에서 슈퍼아일랜드 시작 실패",
+  "logLiveUpdateStopFailed": "Flutter에서 슈퍼아일랜드 중지 실패",
+  "logLiveUpdateDebugStatusFailed": "네이티브 슈퍼아일랜드 디버그 상태 조회 실패",
+  "logLiveUpdateSnapshotSyncFailed": "슈퍼아일랜드 시간표 스냅샷 동기화 실패",
+  "logLiveUpdateSnapshotClearFailed": "슈퍼아일랜드 시간표 스냅샷 비우기 실패",
+  "logLiveUpdateSuspendTriggersFailed": "슈퍼아일랜드 시간표 예약 실행 일시 중단 실패",
+  "logLanEditAuthFailed": "로컬 네트워크 편집: 인증 실패",
+  "logLanEditCourseCreated": "로컬 네트워크 편집: 강의 생성",
+  "logLanEditCourseUpdated": "로컬 네트워크 편집: 강의 업데이트",
+  "logLanEditCourseDeleted": "로컬 네트워크 편집: 강의 삭제",
+  "logLanEditCourseGroupSaved": "로컬 네트워크 편집: 강의 그룹 저장",
+  "logLanEditMergeImported": "로컬 네트워크 편집: 백업 병합 가져오기 완료",
+  "logLanEditCoursesBatchDeleted": "로컬 네트워크 편집: 강의 일괄 삭제",
+  "logLanEditCurrentWeekSet": "로컬 네트워크 편집: 현재 주차 설정",
+  "logLanEditProfileSwitched": "로컬 네트워크 편집: 시간표 전환",
+  "logLanEditSpreadsheetImported": "로컬 네트워크 편집: 스프레드시트 가져오기 완료",
+  "logLanEditSessionStarted": "로컬 네트워크 편집: 세션 시작",
+  "logLanEditSessionStopped": "로컬 네트워크 편집: 세션 종료",
+  "logLiveUpdateTestRequested": "사용자가 수동 슈퍼아일랜드 테스트 알림 요청",
+  "logLiveUpdateTestNoSelection": "수동 슈퍼아일랜드 테스트: 사용 가능한 강의 없음",
+  "logLiveUpdateTestSelectionReady": "수동 슈퍼아일랜드 테스트: 대상 강의 분석 완료",
+  "logLiveUpdateTestSuspendSync": "수동 슈퍼아일랜드 테스트: 예약 동기화 임시 중단",
+  "logLiveUpdateTestStarting": "수동 슈퍼아일랜드 테스트: 네이티브 슈퍼아일랜드 시작 중",
+  "logLiveUpdateTestStarted": "수동 슈퍼아일랜드 테스트: 네이티브 슈퍼아일랜드 요청 성공",
+  "logLiveUpdateTestFailed": "수동 슈퍼아일랜드 테스트: 슈퍼아일랜드 표시 전 실패",
   "logLiveUpdateTestPresetArmed": "수동 라이브 아일랜드 테스트: 자체 점검용 미리보기 수업을 적용했습니다",
   "logLiveUpdateTestPresetSkipped": "수동 라이브 아일랜드 테스트: 자체 점검용 미리보기 수업을 건너뛰었습니다",
   "logWallpaperHistoryGlobalMigrationFailed": "배경화면 '최근 사용' 전역 이동에 실패했습니다(다음 불러오기 시 재시도)",
   "logWallpaperHistoryImportMergeFailed": "가져온 배경화면 '최근 사용' 기록 병합에 실패했습니다",
   "logAppGlobalSettingsMigrationFailed": "앱 수준 설정(외관/언어 등) 이동에 실패했습니다",
-  "logLiveUpdateSettingsSynced": "Flutter Live Island settings synced: beforeClass={beforeClass}, duringClass={duringClass}, beforeEnd={beforeEnd}, promote={promote}, notification={notification}, countdown={countdown}, courseName={courseName}, location={location}",
+  "logLiveUpdateSettingsSynced": "Flutter 슈퍼아일랜드 설정 동기화 완료: 수업 전={beforeClass}, 수업 중={duringClass}, 수업 종료 전={beforeEnd}, 포커스 알림={promote}, 알림={notification}, 카운트다운={countdown}, 강의명={courseName}, 장소={location}",
   "@logLiveUpdateSettingsSynced": {
     "placeholders": {
       "beforeClass": {
@@ -4604,13 +4604,13 @@
   "logFieldSource": "source",
   "logFieldPlatform": "platform",
   "logFieldVersion": "version",
-  "logFieldBuildNumber": "build Number",
-  "logFieldLoggingEnabled": "logging Enabled",
-  "logFieldPrivacyAccepted": "privacy Accepted",
+  "logFieldBuildNumber": "빌드 번호",
+  "logFieldLoggingEnabled": "로그 기록 활성화",
+  "logFieldPrivacyAccepted": "개인정보 처리방침 동의",
   "logFieldAccepted": "accepted",
   "logFieldPrevious": "previous",
   "logFieldTruncated": "truncated",
-  "logFieldTruncatedHint": "truncated Hint",
+  "logFieldTruncatedHint": "잘림 안내",
   "logFieldThrowable": "throwable",
   "logFieldExtras": "extras",
   "logFieldContext": "context",
@@ -4618,169 +4618,169 @@
   "logFieldBrand": "brand",
   "logFieldManufacturer": "manufacturer",
   "logFieldModel": "model",
-  "logFieldSdkInt": "sdk Int",
-  "logFieldVersionName": "version Name",
+  "logFieldSdkInt": "SDK 버전",
+  "logFieldVersionName": "버전 이름",
   "logFieldChannel": "channel",
-  "logFieldHasNotificationPermission": "has Notification Permission",
-  "logFieldHasPromotedPermissionDeclared": "has Promoted Permission Declared",
-  "logFieldCanPostPromotedNotifications": "can Post Promoted Notifications",
-  "logFieldIgnoringBatteryOptimizations": "ignoring Battery Optimizations",
-  "logFieldKeepAliveAccessibilityEnabled": "keep Alive Accessibility Enabled",
-  "logFieldHideFromRecentsEnabled": "hide From Recents Enabled",
-  "logFieldTaskRemovedRecently": "task Removed Recently",
-  "logFieldLastTaskRemovedAt": "last Task Removed At",
-  "logFieldProcessImportance": "process Importance",
-  "logFieldAutoStartStatus": "auto Start Status",
-  "logFieldLiveEnableBeforeClass": "live Enable Before Class",
-  "logFieldLiveEnableDuringClass": "live Enable During Class",
-  "logFieldLiveEnableBeforeEnd": "live Enable Before End",
-  "logFieldLivePromoteDuringClass": "live Promote During Class",
-  "logFieldLiveShowDuringClassNotification": "live Show During Class Notification",
-  "logFieldLiveShowCountdown": "live Show Countdown",
-  "logFieldLiveShowStageText": "live Show Stage Text",
-  "logFieldLiveShowCourseName": "live Show Course Name",
-  "logFieldLiveShowLocation": "live Show Location",
-  "logFieldLiveUseShortName": "live Use Short Name",
-  "logFieldLiveHidePrefixText": "live Hide Prefix Text",
-  "logFieldLiveDuringClassTimeDisplayMode": "live During Class Time Display Mode",
-  "logFieldLiveEnableMiuiIslandLabelImage": "live Enable Miui Island Label Image",
-  "logFieldLiveMiuiIslandLabelStyle": "live Miui Island Label Style",
-  "logFieldLiveMiuiIslandLabelContent": "live Miui Island Label Content",
-  "logFieldLiveMiuiIslandLabelFontColor": "live Miui Island Label Font Color",
-  "logFieldLiveMiuiIslandLabelFontWeight": "live Miui Island Label Font Weight",
-  "logFieldLiveMiuiIslandLabelRenderQuality": "live Miui Island Label Render Quality",
-  "logFieldLiveMiuiIslandLabelFontSize": "live Miui Island Label Font Size",
-  "logFieldLiveMiuiIslandLabelOffsetX": "live Miui Island Label Offset X",
-  "logFieldLiveMiuiIslandLabelOffsetY": "live Miui Island Label Offset Y",
-  "logFieldLiveMiuiIslandExpandedIconMode": "live Miui Island Expanded Icon Mode",
-  "logFieldLiveShowBeforeClassMinutes": "live Show Before Class Minutes",
-  "logFieldLiveClassReminderStartMinutes": "live Class Reminder Start Minutes",
-  "logFieldLiveEndSecondsCountdownThreshold": "live End Seconds Countdown Threshold",
+  "logFieldHasNotificationPermission": "알림 권한",
+  "logFieldHasPromotedPermissionDeclared": "포커스 알림 권한 선언됨",
+  "logFieldCanPostPromotedNotifications": "포커스 알림 게시 가능",
+  "logFieldIgnoringBatteryOptimizations": "배터리 최적화 제외",
+  "logFieldKeepAliveAccessibilityEnabled": "접근성 백그라운드 유지 활성화",
+  "logFieldHideFromRecentsEnabled": "최근 작업에서 숨기기",
+  "logFieldTaskRemovedRecently": "최근 작업 제거됨",
+  "logFieldLastTaskRemovedAt": "마지막 작업 제거 시각",
+  "logFieldProcessImportance": "프로세스 중요도",
+  "logFieldAutoStartStatus": "자동 시작 상태",
+  "logFieldLiveEnableBeforeClass": "수업 전 슈퍼아일랜드",
+  "logFieldLiveEnableDuringClass": "수업 중 슈퍼아일랜드",
+  "logFieldLiveEnableBeforeEnd": "수업 종료 전 슈퍼아일랜드",
+  "logFieldLivePromoteDuringClass": "수업 중 포커스 알림",
+  "logFieldLiveShowDuringClassNotification": "수업 중 상태바 알림",
+  "logFieldLiveShowCountdown": "카운트다운 표시",
+  "logFieldLiveShowStageText": "단계 텍스트 표시",
+  "logFieldLiveShowCourseName": "강의명 표시",
+  "logFieldLiveShowLocation": "장소 표시",
+  "logFieldLiveUseShortName": "약칭 사용",
+  "logFieldLiveHidePrefixText": "접두 텍스트 숨기기",
+  "logFieldLiveDuringClassTimeDisplayMode": "수업 중 시간 표시 방식",
+  "logFieldLiveEnableMiuiIslandLabelImage": "아일랜드 라벨 이미지",
+  "logFieldLiveMiuiIslandLabelStyle": "아일랜드 라벨 스타일",
+  "logFieldLiveMiuiIslandLabelContent": "아일랜드 라벨 내용",
+  "logFieldLiveMiuiIslandLabelFontColor": "아일랜드 라벨 글자색",
+  "logFieldLiveMiuiIslandLabelFontWeight": "아일랜드 라벨 글자 굵기",
+  "logFieldLiveMiuiIslandLabelRenderQuality": "아일랜드 라벨 렌더링 품질",
+  "logFieldLiveMiuiIslandLabelFontSize": "아일랜드 라벨 글자 크기",
+  "logFieldLiveMiuiIslandLabelOffsetX": "아일랜드 라벨 X 오프셋",
+  "logFieldLiveMiuiIslandLabelOffsetY": "아일랜드 라벨 Y 오프셋",
+  "logFieldLiveMiuiIslandExpandedIconMode": "펼친 상태 아이콘 모드",
+  "logFieldLiveShowBeforeClassMinutes": "수업 전 표시 시간(분)",
+  "logFieldLiveClassReminderStartMinutes": "수업 시작 알림 시간(분)",
+  "logFieldLiveEndSecondsCountdownThreshold": "수업 종료 초 단위 카운트다운 기준",
   "logFieldState": "state",
   "logFieldRoute": "route",
-  "logFieldPreviousRoute": "previous Route",
-  "logFieldProfileId": "profile Id",
+  "logFieldPreviousRoute": "이전 탐색 경로",
+  "logFieldProfileId": "시간표 설정 ID",
   "logFieldReason": "reason",
-  "logFieldClientIp": "client Ip",
+  "logFieldClientIp": "클라이언트 IP",
   "logFieldPort": "port",
-  "logFieldCourseName": "course Name",
+  "logFieldCourseName": "강의명",
   "logFieldStage": "stage",
   "logFieldFrom": "from",
-  "logFieldCurrentWeek": "current Week",
+  "logFieldCurrentWeek": "현재 주차",
   "logFieldWeekday": "weekday",
-  "logFieldUntilMillis": "until Millis",
-  "logFieldStartAtMillis": "start At Millis",
-  "logFieldMergedCourseCount": "merged Course Count",
-  "logFieldDeletedCount": "deleted Count",
+  "logFieldUntilMillis": "일시 중단 종료 시각",
+  "logFieldStartAtMillis": "시작 시각",
+  "logFieldMergedCourseCount": "병합한 강의 수",
+  "logFieldDeletedCount": "삭제한 수",
   "logFieldRequested": "requested",
   "logFieldTarget": "target",
   "logFieldCount": "count",
   "logFieldValue": "value",
-  "logFieldSnapshotLength": "snapshot Length",
-  "logFieldStoredSnapshotVersion": "stored Snapshot Version",
-  "logFieldIntentIsNull": "intent Is Null",
+  "logFieldSnapshotLength": "스냅샷 길이",
+  "logFieldStoredSnapshotVersion": "저장된 스냅샷 버전",
+  "logFieldIntentIsNull": "Intent가 null임",
   "logFieldAction": "action",
   "logFieldStep": "step",
-  "logCatAppLoggerInitialized": "app log: ger initialized",
-  "logCatPrivacyConsentUpdated": "privacy consent updated",
-  "logCatAppLogRecordingEnabled": "app log: recording enabled",
-  "logCatStartupFlowStarted": "startup: started",
-  "logCatStartupFlowCompleted": "startup: completed",
-  "logCatStartupFlowFailed": "startup: failed",
-  "logCatAppLifecycleStateChanged": "app lifecycle state changed",
-  "logCatRoutePushed": "route pushed",
-  "logCatRoutePopped": "route popped",
-  "logCatRouteReplaced": "route replaced",
-  "logCatFlutterFrameworkError": "flutter framework error",
-  "logCatFlutterPlatformError": "flutter platform error",
-  "logCatFlutterZoneError": "flutter zone error",
-  "logCatAppLogsDefaultMigrated": "app log: s default migrated",
-  "logCatTimetableLoadSettingsFailed": "timetable: load settings failed",
-  "logCatTimetableLoadCoursesFailed": "timetable: load courses failed",
-  "logCatTimetableLoadCurrentWeekFailed": "timetable: load current week failed",
-  "logCatHomeWidgetPinSupportFailed": "home widget: pin support failed",
-  "logCatHomeWidgetPinRequestFailed": "home widget: pin request failed",
-  "logCatHomeWidgetSyncFailed": "home widget: sync failed",
-  "logCatHomeWidgetClearFailed": "home widget: clear failed",
-  "logCatHomeWidgetScheduleFailed": "home widget: schedule failed",
-  "logCatMiuiLiveInitializeFailed": "live island: initialize failed",
-  "logCatMiuiLiveOpenPromotedSettingsFailed": "live island: open promoted settings failed",
-  "logCatMiuiLiveOpenNotificationSettingsFailed": "live island: open notification settings failed",
-  "logCatMiuiLiveOpenAutostartSettingsFailed": "live island: open autostart settings failed",
-  "logCatMiuiLiveOpenBatterySettingsFailed": "live island: open battery settings failed",
-  "logCatMiuiLiveOpenAccessibilitySettingsFailed": "live island: open accessibility settings failed",
-  "logCatMiuiLiveHideFromRecentsFailed": "live island: hide from recents failed",
-  "logCatLiveUpdateFlutterInitializeFailed": "live island: flutter initialize failed",
-  "logCatLiveUpdateStartFailed": "live island: start failed",
-  "logCatLiveUpdateStopFailed": "live island: stop failed",
-  "logCatLiveUpdateDebugStatusFailed": "live island: debug status failed",
-  "logCatLiveUpdateSettingsSynced": "live island: settings synced",
-  "logCatLiveUpdateSnapshotSyncFailed": "live island: snapshot sync failed",
-  "logCatLiveUpdateSnapshotClearFailed": "live island: snapshot clear failed",
-  "logCatLanEditAuthFailed": "lan edit auth failed",
-  "logCatLanEditCourseCreated": "lan edit course created",
-  "logCatLanEditCourseUpdated": "lan edit course updated",
-  "logCatLanEditCourseDeleted": "lan edit course deleted",
-  "logCatLanEditCourseGroupSaved": "lan edit course group saved",
-  "logCatLanEditMergeImported": "lan edit merge imported",
-  "logCatLanEditCoursesBatchDeleted": "lan edit courses batch deleted",
-  "logCatLanEditCurrentWeekSet": "lan edit current week set",
-  "logCatLanEditSpreadsheetImported": "lan edit spreadsheet imported",
-  "logCatLanEditSessionStarted": "lan edit session started",
-  "logCatLanEditSessionStopped": "lan edit session stopped",
-  "logCatLiveUpdateTestRequested": "live island: test requested",
-  "logCatLiveUpdateTestNoSelection": "live island: test no selection",
-  "logCatLiveUpdateTestSelectionReady": "live island: test selection ready",
-  "logCatLiveUpdateTestSuspendSync": "live island: test suspend sync",
-  "logCatLiveUpdateTestStarting": "live island: test starting",
-  "logCatLiveUpdateTestStarted": "live island: test started",
-  "logCatLiveUpdateTestFailed": "live island: test failed",
-  "logCatLiveUpdateSnapshotSettings": "live island: snapshot settings",
-  "logCatLiveUpdateSnapshotSynced": "live island: snapshot synced",
-  "logCatLiveUpdateSnapshotCleared": "live island: snapshot cleared",
-  "logCatLiveUpdateAlarmTriggered": "live island: alarm triggered",
-  "logCatLiveUpdateSchedulerResume": "live island: scheduler resume",
-  "logCatLiveUpdateRescheduleHoliday": "live island: reschedule holiday",
-  "logCatLiveUpdateRescheduleActive": "live island: reschedule active",
-  "logCatLiveUpdateRescheduleScheduled": "live island: reschedule scheduled",
-  "logCatLiveUpdateSnapshotParseFailed": "live island: snapshot parse failed",
-  "logCatLiveUpdateSnapshotInvalidatedAfterUpgrade": "live island: snapshot invalidated after upgrade",
-  "logCatLiveUpdateSnapshotSalvagedAfterUpgrade": "live island: snapshot kept after upgrade",
-  "logCatLiveUpdatePayloadSelected": "live island: payload selected",
-  "logCatLiveUpdateSchedulerStartFailed": "live island: scheduler start failed",
-  "logCatLiveUpdateStartRequested": "live island: start requested",
-  "logCatLiveUpdateStopRequested": "live island: stop requested",
-  "logCatLiveUpdateServiceMissingPayload": "live island: service missing payload",
-  "logCatLiveUpdateServiceStarted": "live island: service started",
-  "logCatLiveUpdateServiceStartFailed": "live island: service start failed",
-  "logCatLiveUpdateServiceFgsStartDenied": "live island: startForeground denied inside service",
-  "logCatLiveUpdateFgsRetryScheduled": "live island: FGS start denied, backoff retry scheduled",
-  "logCatLiveUpdateFgsStartGaveUp": "live island: FGS retries exhausted, fell back to standard notification",
-  "logCatLiveUpdateTaskRemoved": "live island: task removed",
-  "logCatLiveUpdateTaskRemovedResumed": "live island: task removed resumed",
-  "logCatLiveUpdateBeforeClassQuickAction": "live island: before class quick action",
-  "logCatLiveUpdateBeforeClassQuickActionRestored": "live island: before class quick action restored",
-  "logCatLiveUpdateStatusBarDismissed": "live island: status bar dismissed",
-  "logCatLiveUpdateNotPromoted": "live island: not promoted",
-  "logCatLiveUpdatePromotedNotShown": "live island: promoted not shown",
-  "logCatLiveUpdateServiceStopped": "live island: service stopped",
-  "logCatKeepAliveAccessibilityConnected": "keep-alive: accessibility connected",
-  "logCatDiagnosticsEnabled": "diagnostics: enabled",
-  "logCatDiagnosticsCleared": "diagnostics: cleared",
-  "logCatDiagnosticsBootstrap": "diagnostics: bootstrap",
-  "logCatFlutterDiagnostic": "flutter diagnostic",
-  "logCatFlutterDiagnosticEvent": "flutter diagnostic event",
-  "logCatRenderFailed": "render failed",
-  "logCatDebugSnapshot": "debug snapshot",
-  "logExportTitle": "Qingyu Timetable - App logs",
-  "appUpdateMirrorPresetGhfast": "Default mirror",
-  "appUpdateMirrorPresetGhLlkk": "Backup mirror 2",
-  "appUpdateMirrorPresetGhProxyCom": "Backup mirror 3",
-  "appUpdateMirrorPresetGhproxyNet": "Backup mirror 4",
+  "logCatAppLoggerInitialized": "앱 로그: 초기화",
+  "logCatPrivacyConsentUpdated": "앱 로그: 개인정보 처리방침 동의 상태 업데이트",
+  "logCatAppLogRecordingEnabled": "앱 로그: 기록 활성화",
+  "logCatStartupFlowStarted": "시작 과정: 시작",
+  "logCatStartupFlowCompleted": "시작 과정: 완료",
+  "logCatStartupFlowFailed": "시작 과정: 실패",
+  "logCatAppLifecycleStateChanged": "앱 생명 주기 상태 변경",
+  "logCatRoutePushed": "탐색 경로: 스택에 추가",
+  "logCatRoutePopped": "탐색 경로: 스택에서 제거",
+  "logCatRouteReplaced": "탐색 경로: 교체",
+  "logCatFlutterFrameworkError": "Flutter 프레임워크 오류",
+  "logCatFlutterPlatformError": "Flutter 플랫폼 오류",
+  "logCatFlutterZoneError": "Flutter Zone 오류",
+  "logCatAppLogsDefaultMigrated": "앱 로그: 이전 시 기본 기록 활성화",
+  "logCatTimetableLoadSettingsFailed": "시간표: 설정 불러오기 실패",
+  "logCatTimetableLoadCoursesFailed": "시간표: 강의 불러오기 실패",
+  "logCatTimetableLoadCurrentWeekFailed": "시간표: 주차 불러오기 실패",
+  "logCatHomeWidgetPinSupportFailed": "홈 위젯: 추가 지원 여부 확인 실패",
+  "logCatHomeWidgetPinRequestFailed": "홈 위젯: 추가 요청 실패",
+  "logCatHomeWidgetSyncFailed": "홈 위젯: 동기화 실패",
+  "logCatHomeWidgetClearFailed": "홈 위젯: 비우기 실패",
+  "logCatHomeWidgetScheduleFailed": "홈 위젯: 새로 고침 예약 실패",
+  "logCatMiuiLiveInitializeFailed": "슈퍼아일랜드: 초기화 실패",
+  "logCatMiuiLiveOpenPromotedSettingsFailed": "슈퍼아일랜드: 포커스 알림 권한 설정 열기 실패",
+  "logCatMiuiLiveOpenNotificationSettingsFailed": "슈퍼아일랜드: 알림 설정 열기 실패",
+  "logCatMiuiLiveOpenAutostartSettingsFailed": "슈퍼아일랜드: 자동 시작 설정 열기 실패",
+  "logCatMiuiLiveOpenBatterySettingsFailed": "슈퍼아일랜드: 배터리 최적화 설정 열기 실패",
+  "logCatMiuiLiveOpenAccessibilitySettingsFailed": "슈퍼아일랜드: 접근성 설정 열기 실패",
+  "logCatMiuiLiveHideFromRecentsFailed": "슈퍼아일랜드: 최근 작업에서 숨기기 실패",
+  "logCatLiveUpdateFlutterInitializeFailed": "슈퍼아일랜드: Flutter 초기화 실패",
+  "logCatLiveUpdateStartFailed": "슈퍼아일랜드: 시작 실패",
+  "logCatLiveUpdateStopFailed": "슈퍼아일랜드: 중지 실패",
+  "logCatLiveUpdateDebugStatusFailed": "슈퍼아일랜드: 디버그 상태 조회 실패",
+  "logCatLiveUpdateSettingsSynced": "슈퍼아일랜드: 설정 동기화 완료",
+  "logCatLiveUpdateSnapshotSyncFailed": "슈퍼아일랜드: 스냅샷 동기화 실패",
+  "logCatLiveUpdateSnapshotClearFailed": "슈퍼아일랜드: 스냅샷 비우기 실패",
+  "logCatLanEditAuthFailed": "로컬 네트워크 편집: 인증 실패",
+  "logCatLanEditCourseCreated": "로컬 네트워크 편집: 강의 생성",
+  "logCatLanEditCourseUpdated": "로컬 네트워크 편집: 강의 업데이트",
+  "logCatLanEditCourseDeleted": "로컬 네트워크 편집: 강의 삭제",
+  "logCatLanEditCourseGroupSaved": "로컬 네트워크 편집: 강의 그룹 저장",
+  "logCatLanEditMergeImported": "로컬 네트워크 편집: 병합 가져오기 완료",
+  "logCatLanEditCoursesBatchDeleted": "로컬 네트워크 편집: 강의 일괄 삭제",
+  "logCatLanEditCurrentWeekSet": "로컬 네트워크 편집: 현재 주차 설정",
+  "logCatLanEditSpreadsheetImported": "로컬 네트워크 편집: 스프레드시트 가져오기 완료",
+  "logCatLanEditSessionStarted": "로컬 네트워크 편집: 세션 시작",
+  "logCatLanEditSessionStopped": "로컬 네트워크 편집: 세션 종료",
+  "logCatLiveUpdateTestRequested": "슈퍼아일랜드 테스트: 요청",
+  "logCatLiveUpdateTestNoSelection": "슈퍼아일랜드 테스트: 강의 없음",
+  "logCatLiveUpdateTestSelectionReady": "슈퍼아일랜드 테스트: 강의 선택 완료",
+  "logCatLiveUpdateTestSuspendSync": "슈퍼아일랜드 테스트: 동기화 일시 중단",
+  "logCatLiveUpdateTestStarting": "슈퍼아일랜드 테스트: 시작 중",
+  "logCatLiveUpdateTestStarted": "슈퍼아일랜드 테스트: 시작 완료",
+  "logCatLiveUpdateTestFailed": "슈퍼아일랜드 테스트: 실패",
+  "logCatLiveUpdateSnapshotSettings": "슈퍼아일랜드: 스냅샷 설정",
+  "logCatLiveUpdateSnapshotSynced": "슈퍼아일랜드: 스냅샷 동기화 완료",
+  "logCatLiveUpdateSnapshotCleared": "슈퍼아일랜드: 스냅샷 비우기 완료",
+  "logCatLiveUpdateAlarmTriggered": "슈퍼아일랜드: 알람 실행",
+  "logCatLiveUpdateSchedulerResume": "슈퍼아일랜드: 예약 실행 재개",
+  "logCatLiveUpdateRescheduleHoliday": "슈퍼아일랜드: 공휴일로 예약 실행 건너뜀",
+  "logCatLiveUpdateRescheduleActive": "슈퍼아일랜드: 즉시 시작",
+  "logCatLiveUpdateRescheduleScheduled": "슈퍼아일랜드: 실행 예약 완료",
+  "logCatLiveUpdateSnapshotParseFailed": "슈퍼아일랜드: 스냅샷 분석 실패",
+  "logCatLiveUpdateSnapshotInvalidatedAfterUpgrade": "슈퍼아일랜드: 업데이트 후 스냅샷 무효화",
+  "logCatLiveUpdateSnapshotSalvagedAfterUpgrade": "슈퍼아일랜드: 업데이트 후 스냅샷 검증 통과, 보존",
+  "logCatLiveUpdatePayloadSelected": "슈퍼아일랜드: 페이로드 선택 완료",
+  "logCatLiveUpdateSchedulerStartFailed": "슈퍼아일랜드: 예약 실행 시작 실패",
+  "logCatLiveUpdateStartRequested": "슈퍼아일랜드: 시작 요청",
+  "logCatLiveUpdateStopRequested": "슈퍼아일랜드: 중지 요청",
+  "logCatLiveUpdateServiceMissingPayload": "슈퍼아일랜드: 서비스에 페이로드 없음",
+  "logCatLiveUpdateServiceStarted": "슈퍼아일랜드: 서비스 시작 완료",
+  "logCatLiveUpdateServiceStartFailed": "슈퍼아일랜드: 서비스 시작 실패",
+  "logCatLiveUpdateServiceFgsStartDenied": "슈퍼아일랜드: 서비스 내부 startForeground 호출 거부",
+  "logCatLiveUpdateFgsRetryScheduled": "슈퍼아일랜드: FGS 시작 거부, 대기 시간을 늘려 재시도 예약",
+  "logCatLiveUpdateFgsStartGaveUp": "슈퍼아일랜드: FGS 재시도 한도 초과, 일반 알림으로 전환",
+  "logCatLiveUpdateTaskRemoved": "슈퍼아일랜드: 작업 제거됨",
+  "logCatLiveUpdateTaskRemovedResumed": "슈퍼아일랜드: 작업 제거 후 재개",
+  "logCatLiveUpdateBeforeClassQuickAction": "슈퍼아일랜드: 수업 전 빠른 조작",
+  "logCatLiveUpdateBeforeClassQuickActionRestored": "슈퍼아일랜드: 수업 전 빠른 조작 복원",
+  "logCatLiveUpdateStatusBarDismissed": "슈퍼아일랜드: 상태바 알림 닫힘",
+  "logCatLiveUpdateNotPromoted": "슈퍼아일랜드: 포커스 알림으로 승격되지 않음",
+  "logCatLiveUpdatePromotedNotShown": "슈퍼아일랜드: 포커스 알림으로 승격되었으나 표시되지 않음",
+  "logCatLiveUpdateServiceStopped": "슈퍼아일랜드: 서비스 종료",
+  "logCatKeepAliveAccessibilityConnected": "백그라운드 유지: 접근성 서비스 연결됨",
+  "logCatDiagnosticsEnabled": "진단: 활성화",
+  "logCatDiagnosticsCleared": "진단: 기록 비우기 완료",
+  "logCatDiagnosticsBootstrap": "진단: 초기 설정",
+  "logCatFlutterDiagnostic": "Flutter 진단",
+  "logCatFlutterDiagnosticEvent": "Flutter 진단 이벤트",
+  "logCatRenderFailed": "렌더링 실패",
+  "logCatDebugSnapshot": "디버그 스냅샷",
+  "logExportTitle": "칭위 시간표 - 앱 로그",
+  "appUpdateMirrorPresetGhfast": "기본 미러",
+  "appUpdateMirrorPresetGhLlkk": "대체 미러 2",
+  "appUpdateMirrorPresetGhProxyCom": "대체 미러 3",
+  "appUpdateMirrorPresetGhproxyNet": "대체 미러 4",
   "appUpdateMirrorPresetCustom": "Custom",
-  "appUpdateMirrorPresetCustomDescription": "Enter a custom mirror URL prefix",
-  "cloudBackupRetentionTitle": "Backup retention",
-  "cloudBackupMaxCountTitle": "Maximum backups",
+  "appUpdateMirrorPresetCustomDescription": "사용자 지정 미러 URL 접두사 입력",
+  "cloudBackupRetentionTitle": "백업 보관 설정",
+  "cloudBackupMaxCountTitle": "최대 백업 수",
   "cloudBackupMaxCountSubtitle": "초과 시 가장 오래된 백업 삭제",
   "cloudBackupMaxCountOption": "{count} backups",
   "@cloudBackupMaxCountOption": {
@@ -4790,7 +4790,7 @@
       }
     }
   },
-  "cloudBackupMaxAgeTitle": "Maximum age",
+  "cloudBackupMaxAgeTitle": "최대 보관 일수",
   "cloudBackupMaxAgeSubtitle": "초과 시 오래된 백업 삭제",
   "cloudBackupMaxAgeOption": "{days} days",
   "@cloudBackupMaxAgeOption": {
@@ -4800,12 +4800,12 @@
       }
     }
   },
-  "statisticsShareText": "Semester statistics from mikcb",
-  "timetableShareText": "A timetable from mikcb",
-  "homeMenuShareTimetableTitle": "Share timetable image",
-  "timetableSharePromptMessage": "Share a clean timetable image?",
+  "statisticsShareText": "칭위 시간표에서 내보낸 학기 통계",
+  "timetableShareText": "칭위 시간표에서 내보낸 시간표",
+  "homeMenuShareTimetableTitle": "시간표 이미지 공유",
+  "timetableSharePromptMessage": "깔끔한 시간표 이미지를 공유할까요?",
   "timetableSharePromptAction": "Share",
-  "timetableShareExportWeekTitle": "Week {week} timetable",
+  "timetableShareExportWeekTitle": "{week}주차 시간표",
   "@timetableShareExportWeekTitle": {
     "placeholders": {
       "week": {
@@ -4824,16 +4824,16 @@
       }
     }
   },
-  "timetableShareExportEmptyDay": "No classes on this day",
+  "timetableShareExportEmptyDay": "이날은 수업이 없습니다",
   "settingsScreenshotShareTitle": "스크린샷 후 공유",
   "settingsScreenshotShareSubtitle": "알림 후 눌러야 생성",
   "aboutUpdateAvailableHeadline": "새 버전이 있습니다",
   "aboutAlreadyLatestHeadline": "최신 버전입니다",
-  "aboutDownloadChannelSectionTitle": "Download channel",
+  "aboutDownloadChannelSectionTitle": "다운로드 채널",
   "aboutMirrorProbeFailedLabel": "Failed",
-  "unnamedTimetableProfile": "Unnamed timetable",
+  "unnamedTimetableProfile": "이름 없는 시간표",
   "cloudBackupManualProtectedTitle": "수동 백업 무기한 보존",
-  "courseImportPortalUrlMissingBody": "\"{schoolName} / {adapterName}\" has no default login URL. Enter the school portal URL first.",
+  "courseImportPortalUrlMissingBody": "\"{schoolName} / {adapterName}\"에 기본 로그인 주소가 없습니다. 먼저 학사 사이트 주소를 입력하세요.",
   "@courseImportPortalUrlMissingBody": {
     "placeholders": {
       "schoolName": {
@@ -4862,14 +4862,14 @@
   "coupleWebdavSlotOne": "슬롯 1",
   "coupleWebdavSlotTwo": "슬롯 2",
   "locationTimeMatchEntryTitle": "위치 시간표 매칭",
-  "locationTimeMatchEntrySubtitle": "Auto-select time schemes by classroom keywords",
-  "locationTimeMatchTitle": "Location-based schedule",
+  "locationTimeMatchEntrySubtitle": "장소별 시간 템플릿 자동 선택",
+  "locationTimeMatchTitle": "장소별 시간 매칭",
   "locationTimeMatchSubtitle": "장소 키워드로 시간 템플릿을 매칭하고, 일치한 수업의 교시만 업데이트합니다",
-  "locationTimeMatchWeekAxisNote": "Note: the week-view time axis still shows the timetable default scheme. Card/live times use the matched scheme.",
-  "locationTimeMatchPreviewLabel": "Try a location",
-  "locationTimeMatchPreviewHint": "e.g. A1062 or A主201",
-  "locationTimeMatchPreviewNoMatch": "No group matched; the default timetable scheme will be used",
-  "locationTimeMatchPreviewResult": "Matches: {group} · {scheme} (keyword {keyword})",
+  "locationTimeMatchWeekAxisNote": "참고: 주간 보기의 시간 축은 시간표 기본 템플릿을 표시합니다. 카드·상세·슈퍼아일랜드의 시간은 장소에 맞는 템플릿을 따릅니다.",
+  "locationTimeMatchPreviewLabel": "장소 매칭 테스트",
+  "locationTimeMatchPreviewHint": "예: A1062 또는 AB201",
+  "locationTimeMatchPreviewNoMatch": "일치하는 장소 그룹이 없어 시간표 기본 템플릿을 사용합니다",
+  "locationTimeMatchPreviewResult": "일치: {group} · {scheme} (키워드 {keyword})",
   "@locationTimeMatchPreviewResult": {
     "placeholders": {
       "group": {
@@ -4883,9 +4883,9 @@
       }
     }
   },
-  "locationTimeMatchApplyActive": "Rematch current timetable",
-  "locationTimeMatchApplyTitle": "Rematch current timetable?",
-  "locationTimeMatchApplyMessage": "{count} courses currently match a location rule. Courses whose sections fit will return to automatic routing and update their clocks; any manual scheme on those courses will be cleared. Unmatched courses will remain unchanged.",
+  "locationTimeMatchApplyActive": "현재 시간표 다시 매칭",
+  "locationTimeMatchApplyTitle": "현재 시간표를 다시 매칭할까요?",
+  "locationTimeMatchApplyMessage": "현재 강의 {count}개가 장소 규칙과 일치합니다. 교시 범위가 맞는 강의는 자동 매칭으로 돌아가 수업 시간이 갱신되고, 직접 지정한 시간 템플릿은 해제됩니다. 일치하지 않는 강의는 바뀌지 않습니다.",
   "@locationTimeMatchApplyMessage": {
     "placeholders": {
       "count": {
@@ -4894,7 +4894,7 @@
     }
   },
   "locationTimeMatchApplyConfirm": "Rematch",
-  "locationTimeMatchApplyUpdated": "Rematched {matched} courses, updated {updated} clocks",
+  "locationTimeMatchApplyUpdated": "강의 {matched}개를 다시 매칭하고 {updated}개의 수업 시간을 갱신했습니다",
   "@locationTimeMatchApplyUpdated": {
     "placeholders": {
       "matched": {
@@ -4905,7 +4905,7 @@
       }
     }
   },
-  "locationTimeMatchApplyAlreadyAligned": "Rematched {matched} courses; clocks already correct",
+  "locationTimeMatchApplyAlreadyAligned": "강의 {matched}개를 다시 매칭했습니다. 수업 시간은 이미 맞습니다.",
   "@locationTimeMatchApplyAlreadyAligned": {
     "placeholders": {
       "matched": {
@@ -4913,7 +4913,7 @@
       }
     }
   },
-  "locationTimeMatchApplyNoneMatched": "No courses matched the place rules",
+  "locationTimeMatchApplyNoneMatched": "장소 규칙을 적용할 수 있는 강의가 없습니다",
   "locationTimeMatchApplyOverflowResult": "{matched}개 과목은 매칭됨. {count}개 과목은 시간표안의 교시에 맞지 않아 적용하지 않았습니다.",
   "@locationTimeMatchApplyOverflowResult": {
     "placeholders": {
@@ -4952,12 +4952,12 @@
       }
     }
   },
-  "locationTimeMatchEmpty": "No place groups yet",
-  "locationTimeMatchCreateGroup": "New place group",
-  "locationTimeMatchEditGroup": "Edit place group",
-  "locationTimeMatchUnknownScheme": "Unknown time scheme",
-  "locationTimeMatchNoKeywords": "No keywords",
-  "locationTimeMatchBoundScheme": "Time scheme: {name}",
+  "locationTimeMatchEmpty": "아직 장소 그룹이 없습니다",
+  "locationTimeMatchCreateGroup": "장소 그룹 추가",
+  "locationTimeMatchEditGroup": "장소 그룹 편집",
+  "locationTimeMatchUnknownScheme": "알 수 없는 시간 템플릿",
+  "locationTimeMatchNoKeywords": "키워드 없음",
+  "locationTimeMatchBoundScheme": "시간 템플릿: {name}",
   "@locationTimeMatchBoundScheme": {
     "placeholders": {
       "name": {
@@ -4973,8 +4973,8 @@
       }
     }
   },
-  "locationTimeMatchDeleteTitle": "Delete place group?",
-  "locationTimeMatchDeleteMessage": "Delete \"{name}\"? Automatically matched courses will return to the timetable default; manually selected schemes will stay unchanged.",
+  "locationTimeMatchDeleteTitle": "장소 그룹을 삭제할까요?",
+  "locationTimeMatchDeleteMessage": "\"{name}\"을(를) 삭제할까요? 자동 매칭된 강의는 시간표 기본 템플릿으로 돌아가고, 직접 지정한 템플릿은 그대로 유지됩니다.",
   "@locationTimeMatchDeleteMessage": {
     "placeholders": {
       "name": {
@@ -4982,28 +4982,28 @@
       }
     }
   },
-  "locationTimeMatchDeleted": "Place group deleted",
-  "locationTimeMatchGroupNameLabel": "Group name",
-  "locationTimeMatchGroupNameHint": "e.g. Main building",
-  "locationTimeMatchBoundSchemeLabel": "Bound time scheme",
+  "locationTimeMatchDeleted": "장소 그룹을 삭제했습니다",
+  "locationTimeMatchGroupNameLabel": "그룹 이름",
+  "locationTimeMatchGroupNameHint": "예: 본관",
+  "locationTimeMatchBoundSchemeLabel": "연결할 시간 템플릿",
   "locationTimeMatchNeedTimeScheme": "먼저 시간 템플릿 생성",
-  "locationTimeMatchEnabledLabel": "Enable this group",
-  "locationTimeMatchKeywordsSection": "Location keywords",
-  "locationTimeMatchKeywordsHelp": "Pick buildings from your timetable locations, or type keywords (A主, A1, A6). Prefer prefix match; longer keywords win.",
-  "locationTimeMatchAddKeyword": "Add keyword manually",
+  "locationTimeMatchEnabledLabel": "이 그룹 사용",
+  "locationTimeMatchKeywordsSection": "장소 키워드",
+  "locationTimeMatchKeywordsHelp": "시간표의 장소에서 건물을 선택하거나 키워드(AB, A1, A6)를 입력하세요. 접두사 일치를 권장하며, 긴 키워드가 우선합니다.",
+  "locationTimeMatchAddKeyword": "키워드 직접 추가",
   "locationTimeMatchKeywordLabel": "Keyword",
-  "locationTimeMatchKeywordHint": "A1 / A主",
-  "locationTimeMatchModeLabel": "Match mode",
+  "locationTimeMatchKeywordHint": "예: A1 / AB",
+  "locationTimeMatchModeLabel": "일치 방식",
   "locationTimeMatchModePrefix": "Prefix",
   "locationTimeMatchModeContains": "Contains",
   "locationTimeMatchModeExact": "Exact",
-  "locationTimeMatchKeywordTooShort": "Keyword is very short and may mis-match",
-  "locationTimeMatchNameRequired": "Enter a group name",
-  "locationTimeMatchKeywordRequired": "Add at least one keyword",
-  "locationTimeMatchSaved": "Place group saved",
-  "locationTimeMatchSaveFailed": "Save failed",
-  "followLocationAutoTimeScheme": "Follow timetable / location auto",
-  "followLocationAutoTimeSchemeDescription": "Without a manual override, match a time scheme by location keywords; otherwise use the timetable default",
+  "locationTimeMatchKeywordTooShort": "키워드가 너무 짧아 잘못 매칭될 수 있습니다",
+  "locationTimeMatchNameRequired": "그룹 이름을 입력하세요",
+  "locationTimeMatchKeywordRequired": "키워드를 하나 이상 추가하세요",
+  "locationTimeMatchSaved": "장소 그룹을 저장했습니다",
+  "locationTimeMatchSaveFailed": "저장 실패",
+  "followLocationAutoTimeScheme": "시간표·장소 자동",
+  "followLocationAutoTimeSchemeDescription": "직접 지정하지 않으면 장소 키워드로 시간 템플릿을 선택하고, 일치하지 않으면 시간표 기본 템플릿을 사용합니다.",
   "locationTimeMatchedSchemeHint": "Auto · {scheme}",
   "@locationTimeMatchedSchemeHint": {
     "placeholders": {
@@ -5012,7 +5012,7 @@
       }
     }
   },
-  "locationTimeAutoResolvedByGroup": "Place group \"{group}\" → {scheme}",
+  "locationTimeAutoResolvedByGroup": "장소 그룹 \"{group}\" → {scheme}",
   "@locationTimeAutoResolvedByGroup": {
     "placeholders": {
       "group": {
@@ -5023,7 +5023,7 @@
       }
     }
   },
-  "locationTimeAutoResolvedByTimetable": "Timetable default → {scheme}",
+  "locationTimeAutoResolvedByTimetable": "시간표 기본값 → {scheme}",
   "@locationTimeAutoResolvedByTimetable": {
     "placeholders": {
       "scheme": {
@@ -5031,13 +5031,13 @@
       }
     }
   },
-  "locationTimeMatchSelectedKeywords": "Selected keywords",
-  "locationTimeMatchNoSelectedKeywords": "No keywords yet",
-  "locationTimeMatchPickFromLocations": "Pick from timetable locations",
-  "locationTimeMatchBuildingSuggestions": "Buildings found in timetable",
+  "locationTimeMatchSelectedKeywords": "선택한 키워드",
+  "locationTimeMatchNoSelectedKeywords": "아직 키워드가 없습니다",
+  "locationTimeMatchPickFromLocations": "시간표 장소에서 선택",
+  "locationTimeMatchBuildingSuggestions": "시간표에서 찾은 건물",
   "locationTimeMatchNoBuildingSuggestions": "건물을 찾지 못했음",
   "locationTimeMatchAddBuilding": "Add",
-  "locationTimeMatchAddAllBuildings": "Add all uncovered buildings",
+  "locationTimeMatchAddAllBuildings": "미설정 건물 모두 추가",
   "locationTimeMatchBuildingRoomCount": "{count} rooms",
   "@locationTimeMatchBuildingRoomCount": {
     "placeholders": {
@@ -5054,7 +5054,7 @@
       }
     }
   },
-  "locationTimeMatchKeywordExtracted": "Extracted keyword {keyword}",
+  "locationTimeMatchKeywordExtracted": "장소에서 키워드 {keyword} 추출 완료",
   "@locationTimeMatchKeywordExtracted": {
     "placeholders": {
       "keyword": {
@@ -5062,8 +5062,8 @@
       }
     }
   },
-  "locationTimeMatchKeywordAlreadyExists": "Keyword already added",
-  "locationTimeMatchKeywordUsedByGroup": "Keyword already used by \"{group}\"",
+  "locationTimeMatchKeywordAlreadyExists": "이미 추가한 키워드입니다",
+  "locationTimeMatchKeywordUsedByGroup": "\"{group}\"에서 이미 사용하는 키워드입니다",
   "@locationTimeMatchKeywordUsedByGroup": {
     "placeholders": {
       "group": {
@@ -5071,21 +5071,21 @@
       }
     }
   },
-  "scheduleDateRuleSavedAndApplied": "Date rule saved; every timetable's default schedule has been updated today",
-  "scheduleDateRuleSavedForFuture": "Date rule saved; every timetable's default schedule will update on the start date",
-  "scheduleDateRuleSavedButApplyFailed": "Date rule saved, but today's auto-apply failed (check scheme section count)",
-  "scheduleDateRuleSectionTitle": "Date-based schedule",
+  "scheduleDateRuleSavedAndApplied": "날짜 규칙을 저장하고 오늘 모든 시간표의 기본 수업 시간을 갱신했습니다",
+  "scheduleDateRuleSavedForFuture": "날짜 규칙을 저장했습니다. 시작일에 모든 시간표의 기본 수업 시간이 갱신됩니다.",
+  "scheduleDateRuleSavedButApplyFailed": "날짜 규칙은 저장했지만 오늘 자동 적용에 실패했습니다. 시간 템플릿의 교시 수가 충분한지 확인하세요.",
+  "scheduleDateRuleSectionTitle": "날짜별 시간 규칙",
   "scheduleDateRuleSectionSubtitle": "시작일부터 선택한 템플릿을 기본 시간표로 자동 적용합니다. 최대 2개, 장소 매칭 우선",
-  "scheduleDateRuleAdd": "Add date rule",
-  "scheduleDateRuleEdit": "Edit date rule",
-  "scheduleDateRuleEmpty": "No date rules",
-  "scheduleDateRuleNameLabel": "Rule name",
-  "scheduleDateRuleNameHint": "e.g. Summer / Winter",
-  "scheduleDateRuleStartDate": "Start date",
-  "scheduleDateRuleEndDate": "End date",
-  "scheduleDateRuleBoundScheme": "Time scheme",
+  "scheduleDateRuleAdd": "날짜 규칙 추가",
+  "scheduleDateRuleEdit": "날짜 규칙 편집",
+  "scheduleDateRuleEmpty": "날짜 규칙 없음",
+  "scheduleDateRuleNameLabel": "규칙 이름",
+  "scheduleDateRuleNameHint": "예: 하계 / 동계",
+  "scheduleDateRuleStartDate": "시작일",
+  "scheduleDateRuleEndDate": "종료일",
+  "scheduleDateRuleBoundScheme": "사용할 시간 템플릿",
   "scheduleDateRuleEnabled": "Enabled",
-  "scheduleDateRuleActiveToday": "In range today",
+  "scheduleDateRuleActiveToday": "오늘 적용 대상",
   "scheduleDateRuleRangeSummary": "{start} ~ {end}",
   "@scheduleDateRuleRangeSummary": {
     "placeholders": {
@@ -5097,13 +5097,13 @@
       }
     }
   },
-  "scheduleDateRuleMaxReached": "At most 2 date rules",
-  "scheduleDateRuleNeedScheme": "Create a time scheme first",
-  "scheduleDateRuleNameRequired": "Enter a rule name",
-  "scheduleDateRuleSaved": "Date rule saved",
-  "scheduleDateRuleDeleted": "Date rule deleted",
-  "scheduleDateRuleDeleteTitle": "Delete date rule?",
-  "scheduleDateRuleDeleteMessage": "Delete {name}? Already-applied schedules are not rolled back automatically; adjust them manually if needed.",
+  "scheduleDateRuleMaxReached": "날짜 규칙은 최대 2개까지 추가할 수 있습니다",
+  "scheduleDateRuleNeedScheme": "먼저 시간 템플릿을 만드세요",
+  "scheduleDateRuleNameRequired": "규칙 이름을 입력하세요",
+  "scheduleDateRuleSaved": "날짜 규칙을 저장했습니다",
+  "scheduleDateRuleDeleted": "날짜 규칙을 삭제했습니다",
+  "scheduleDateRuleDeleteTitle": "날짜 규칙을 삭제할까요?",
+  "scheduleDateRuleDeleteMessage": "{name}을(를) 삭제할까요? 이미 적용된 수업 시간은 자동으로 복원되지 않습니다. 필요하면 직접 조정하세요.",
   "@scheduleDateRuleDeleteMessage": {
     "placeholders": {
       "name": {
@@ -5111,7 +5111,7 @@
       }
     }
   },
-  "scheduleDateRuleSaveFailed": "Save failed: {reason}",
+  "scheduleDateRuleSaveFailed": "저장 실패: {reason}",
   "@scheduleDateRuleSaveFailed": {
     "placeholders": {
       "reason": {
@@ -5120,11 +5120,11 @@
     }
   },
   "scheduleDateRuleErrorMax": "최대 {max}개에 도달했습니다",
-  "scheduleDateRuleErrorOverlap": "Date range overlaps another rule",
-  "scheduleDateRuleErrorInvalidDate": "Invalid date",
-  "scheduleDateRuleErrorEndBeforeStart": "End date cannot be before start date",
-  "scheduleDateRuleErrorSchemeRequired": "Pick a time scheme",
-  "scheduleDateRuleErrorNameRequired": "Enter a name",
+  "scheduleDateRuleErrorOverlap": "날짜 범위가 다른 규칙과 겹칩니다",
+  "scheduleDateRuleErrorInvalidDate": "날짜 형식이 올바르지 않습니다",
+  "scheduleDateRuleErrorEndBeforeStart": "종료일은 시작일보다 이를 수 없습니다",
+  "scheduleDateRuleErrorSchemeRequired": "시간 템플릿을 선택하세요",
+  "scheduleDateRuleErrorNameRequired": "이름을 입력하세요",
   "homeBandGlassMaterialLabel": "홈 상단 바 유리",
   "homeBandGlassMaterialFollow": "기본값 따르기",
   "headerBlurStyleGaussian": "가우시안 블러",
@@ -5340,8 +5340,8 @@
       }
     }
   },
-  "icsExportShareText": "轻屿课表에서 내보낸 캘린더 파일",
-  "icsExportShareSubject": "轻屿课表 캘린더",
+  "icsExportShareText": "칭위 시간표에서 내보낸 캘린더 파일",
+  "icsExportShareSubject": "칭위 시간표 캘린더",
   "icsExportActionShare": "다른 앱으로 공유",
   "icsExportActionSave": "기기 폴더에 저장",
   "icsExportSavedCount": "캘린더가 저장되었습니다({count}개 일정)",
@@ -5358,7 +5358,7 @@
   "icsExportSyncCalendarTitle": "기기 캘린더에 동기화",
   "icsExportSyncCalendarBody": "기기 캘린더에 전용 캘린더 \"{calendarName}\"을(를) 만들어 선택한 기간의 모든 일정을 기록합니다. 다시 동기화하면 이전에 기록한 일정이 대체됩니다. 휴가 기간의 수업은 기본적으로 건너뜁니다. 유지하려면 '캘린더 건너뛰기' 스위치를 끄세요. 처음 동기화할 때 캘린더 권한을 요청합니다.",
   "icsExportSyncCalendarConfirm": "동기화 시작",
-  "icsExportSyncCalendarName": "轻屿课表·{profileName}",
+  "icsExportSyncCalendarName": "칭위 시간표·{profileName}",
   "icsExportSyncCalendarSuccess": "{count}개의 일정을 기기 캘린더에 동기화했습니다",
   "icsExportSyncCalendarSkipped": "휴가 기간의 {count}개 수업은 건너뛰었습니다",
   "icsExportSyncCalendarPermissionDenied": "캘린더 권한이 허용되지 않았습니다. 시스템 설정에서 허용한 후 다시 시도해 주세요",
@@ -5479,8 +5479,8 @@
   "coupleTimetableSharedFreeMoreCount": "{count}개 구간 더",
   "coupleTimetableSharedFreeStaleHint": "상대방 시간표가 최신이 아닐 수 있습니다",
   "coupleTimetablePartnerReadOnlyBadge": "상대방 시간표(읽기 전용)",
-  "coupleTimetableShareText": "이것은 내 시간표입니다. 경屿 시간표의 커플 시간표로 가져오면 함께 확인할 수 있습니다",
-  "coupleTimetableShareSubject": "경屿 시간표 · 커플 시간표 공유",
+  "coupleTimetableShareText": "제 시간표입니다. 칭위 시간표의 커플 시간표로 가져오면 함께 확인할 수 있습니다.",
+  "coupleTimetableShareSubject": "칭위 시간표 · 커플 시간표 공유",
   "coupleTimetableWeekOffsetTitle": "주차 오프셋",
   "coupleTimetableWeekOffsetZero": "오프셋 없음",
   "coupleTimetableWeekOffsetSigned": "{offset}주",

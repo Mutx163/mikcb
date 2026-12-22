@@ -3358,8 +3358,8 @@
   "importSemesterStartDateSubtitle": "この日を含む週を校歴第1週として扱います",
   "importFirstCourseWeekMappingLabel": "時間割の第1週＝校暦の何週目",
   "importFirstCourseWeekMappingSubtitle": "学校の第1週に授業がなければ第2週、最初の2週が空なら第3週",
-  "importSemesterMappingNoShiftHint": "After import, timetable week 1 will be treated as calendar week 1.",
-  "importSemesterMappingShiftHint": "All course weeks will shift forward by {shiftedWeeks} so timetable week 1 lands on calendar week {calendarWeek}",
+  "importSemesterMappingNoShiftHint": "インポート後、時間割の第 1 週を校暦の第 1 週として扱います。",
+  "importSemesterMappingShiftHint": "授業の週次をすべて {shiftedWeeks} 週後にずらし、時間割の第 1 週を校暦の第 {calendarWeek} 週に合わせます",
   "@importSemesterMappingShiftHint": {
     "placeholders": {
       "shiftedWeeks": {
@@ -3370,7 +3370,7 @@
       }
     }
   },
-  "calendarWeekOption": "Calendar week {week}",
+  "calendarWeekOption": "校暦の第 {week} 週",
   "@calendarWeekOption": {
     "placeholders": {
       "week": {
@@ -3378,24 +3378,24 @@
       }
     }
   },
-  "aboutDownloadPackageMethodTitle": "Download install method",
-  "aboutInAppDownloadTitle": "In-app download",
-  "aboutInAppDownloadSubtitle": "Install directly in the app after download completes",
-  "aboutSystemDownloaderTitle": "System download manager",
-  "aboutSystemDownloaderChoiceSubtitle": "Hand off to the system download manager",
-  "syncErrorAuthFailed": "Invalid username or password",
-  "syncErrorAccessDenied": "Access denied",
-  "syncErrorCertificateError": "Certificate error",
-  "syncErrorConnectionTimeout": "Connection timed out",
-  "syncErrorConnectionFailed": "Could not connect to server",
-  "syncErrorNetworkError": "Network error",
-  "syncErrorInvalidResponse": "Invalid server response",
-  "syncErrorLocalChangesPendingSync": "Skipped auto sync because local changes are pending",
-  "syncErrorMissingCredentials": "Configure sync account first",
-  "syncErrorBackupNotFound": "Backup not found",
-  "syncErrorMissingBackupSnapshot": "Backup snapshot is missing",
-  "syncErrorCannotDeleteCurrentBackup": "Cannot delete the current backup",
-  "syncErrorProviderNotReady": "Timetable is not ready",
+  "aboutDownloadPackageMethodTitle": "ダウンロード方法",
+  "aboutInAppDownloadTitle": "アプリ内でダウンロード",
+  "aboutInAppDownloadSubtitle": "完了後はアプリ内でインストール",
+  "aboutSystemDownloaderTitle": "システムダウンローダー",
+  "aboutSystemDownloaderChoiceSubtitle": "ダウンロードをシステムに任せる",
+  "syncErrorAuthFailed": "ユーザー名またはパスワードが違います",
+  "syncErrorAccessDenied": "アクセス権限がありません",
+  "syncErrorCertificateError": "証明書の検証に失敗しました",
+  "syncErrorConnectionTimeout": "接続がタイムアウトしました",
+  "syncErrorConnectionFailed": "サーバーに接続できません",
+  "syncErrorNetworkError": "ネットワークエラー",
+  "syncErrorInvalidResponse": "サーバーの応答が無効です",
+  "syncErrorLocalChangesPendingSync": "未同期のローカル変更があるため、自動上書きをスキップしました",
+  "syncErrorMissingCredentials": "先にクラウド同期アカウントを設定してください",
+  "syncErrorBackupNotFound": "バックアップが見つかりません",
+  "syncErrorMissingBackupSnapshot": "バックアップのスナップショットがありません",
+  "syncErrorCannotDeleteCurrentBackup": "現在のバックアップは削除できません",
+  "syncErrorProviderNotReady": "時間割の準備ができていません",
   "syncErrorNoLocalData": "この端末にはまだ同期できる時間割データがありません",
   "syncErrorInsecureUrl": "HTTPS暗号化接続のみ対応しています。HTTP平文プロトコルは無効です。",
   "@syncErrorInsecureUrl": {
@@ -3403,16 +3403,16 @@
   },
   "syncErrorSyncFailed": "同期に失敗しました",
   "sectionTimeDisplayHidden": "Hidden",
-  "sectionTimeDisplayStartOnly": "Start time only",
-  "sectionTimeDisplayStartAndEnd": "Start and end times",
-  "examReminderNone": "No reminder",
-  "examReminderMin30": "30 minutes before",
-  "examReminderHour1": "1 hour before",
-  "examReminderHour1AndMin30": "1 hour and 30 minutes before",
-  "examReminderDay1": "1 day before",
-  "examReminderDay1AndHour1": "1 day and 1 hour before",
+  "sectionTimeDisplayStartOnly": "開始時刻のみ",
+  "sectionTimeDisplayStartAndEnd": "開始・終了時刻",
+  "examReminderNone": "通知なし",
+  "examReminderMin30": "30分前",
+  "examReminderHour1": "1時間前",
+  "examReminderHour1AndMin30": "1時間前と30分前",
+  "examReminderDay1": "1日前",
+  "examReminderDay1AndHour1": "1日前と1時間前",
   "examReminderCustom": "Custom",
-  "examReminderOffsetMinutes": "{minutes} minutes before",
+  "examReminderOffsetMinutes": "{minutes}分前",
   "@examReminderOffsetMinutes": {
     "placeholders": {
       "minutes": {
@@ -3420,7 +3420,7 @@
       }
     }
   },
-  "examReminderOffsetHours": "{hours} hours before",
+  "examReminderOffsetHours": "{hours}時間前",
   "@examReminderOffsetHours": {
     "placeholders": {
       "hours": {
@@ -3428,7 +3428,7 @@
       }
     }
   },
-  "examReminderOffsetDays": "{days} days before",
+  "examReminderOffsetDays": "{days}日前",
   "@examReminderOffsetDays": {
     "placeholders": {
       "days": {
@@ -3436,47 +3436,47 @@
       }
     }
   },
-  "examReminderCustomEmpty": "Select at least one reminder time",
-  "examReminderAddCustom": "Add reminder",
-  "examReminderAddCustomTitle": "Custom reminder time",
-  "examReminderAddCustomHint": "How long before the exam starts; you can add multiple",
+  "examReminderCustomEmpty": "通知する時刻を1つ以上選んでください",
+  "examReminderAddCustom": "通知を追加",
+  "examReminderAddCustomTitle": "通知時刻の指定",
+  "examReminderAddCustomHint": "試験開始の何分前に通知するか設定します。複数追加できます",
   "examReminderPickerDays": "Days",
   "examReminderPickerHours": "Hours",
   "examReminderPickerMinutes": "Minutes",
-  "examReminderCustomAlreadyAdded": "This reminder is already added",
-  "examReminderCustomInvalid": "Set a time greater than zero",
-  "examReminderCustomEmptyHint": "No custom reminders yet — tap below to add",
-  "liveDuringClassTimeNearest": "Nearest time",
-  "liveDuringClassTimeTotal": "Total time",
-  "liveCountdownTextStyleSmart": "Smart (localized)",
-  "liveCountdownTextStyleSmartMinS": "Smart (min/s)",
-  "liveCountdownTextStyleMinuteSecondCn": "Minutes and seconds, Chinese units (5分钟19秒)",
-  "liveCountdownTextStyleMinuteSecondColon": "mm:ss (05:19)",
-  "liveCountdownTextStyleMinuteSecondMinS": "min+s (5min19s)",
-  "liveCountdownTextStyleMinuteSecondMinSlashS": "min/s (5min/19s)",
-  "liveCountdownTextStyleMinuteOnlyCn": "Minutes only, Chinese units (5分钟)",
-  "liveCountdownTextStyleMinuteOnlyMin": "min (5min)",
-  "liveCountdownTextStyleMinuteOnlySlash": "/min (5/min)",
-  "liveCountdownTextStyleSecondOnlyCn": "Seconds only, Chinese units (5秒)",
+  "examReminderCustomAlreadyAdded": "この通知時刻は追加済みです",
+  "examReminderCustomInvalid": "0より長い時間を指定してください",
+  "examReminderCustomEmptyHint": "通知時刻は未設定です。下をタップして追加できます",
+  "liveDuringClassTimeNearest": "次の区切りまで",
+  "liveDuringClassTimeTotal": "授業終了まで",
+  "liveCountdownTextStyleSmart": "自動（アプリの言語）",
+  "liveCountdownTextStyleSmartMinS": "自動 (min/s)",
+  "liveCountdownTextStyleMinuteSecondCn": "分秒・中国語表記 (5分钟19秒)",
+  "liveCountdownTextStyleMinuteSecondColon": "分秒 (mm:ss、05:19)",
+  "liveCountdownTextStyleMinuteSecondMinS": "分秒 min+s (5min19s)",
+  "liveCountdownTextStyleMinuteSecondMinSlashS": "分秒 min/s (5min/19s)",
+  "liveCountdownTextStyleMinuteOnlyCn": "分のみ・中国語表記 (5分钟)",
+  "liveCountdownTextStyleMinuteOnlyMin": "分のみ min (5min)",
+  "liveCountdownTextStyleMinuteOnlySlash": "分のみ /min (5/min)",
+  "liveCountdownTextStyleSecondOnlyCn": "秒のみ・中国語表記 (5秒)",
   "liveCountdownTextStyleSecondOnlyShort": "s (5s)",
   "liveCountdownTextStyleSecondOnlySlash": "/s (5/s)",
-  "miuiIslandLabelStyleTextOnly": "Text only",
-  "miuiIslandLabelStyleIconAndText": "Icon + text",
-  "miuiIslandLabelContentCourseName": "Course name",
+  "miuiIslandLabelStyleTextOnly": "文字のみ",
+  "miuiIslandLabelStyleIconAndText": "アイコン＋文字",
+  "miuiIslandLabelContentCourseName": "授業名",
   "miuiIslandLabelContentLocation": "Room",
-  "miuiIslandLabelContentCourseNameAndLocation": "Course + room",
+  "miuiIslandLabelContentCourseNameAndLocation": "授業名＋教室",
   "miuiIslandLabelFontWeightRegular": "Regular",
   "miuiIslandLabelFontWeightMedium": "Medium",
   "miuiIslandLabelFontWeightBold": "Bold",
   "miuiIslandLabelRenderQualityStandard": "Standard",
   "miuiIslandLabelRenderQualityHigh": "High",
   "miuiIslandLabelRenderQualityUltra": "Ultra",
-  "miuiIslandExpandedIconAppIcon": "App icon",
-  "miuiIslandExpandedIconCustomImage": "Custom image",
+  "miuiIslandExpandedIconAppIcon": "アプリのアイコン",
+  "miuiIslandExpandedIconCustomImage": "カスタム画像",
   "miuiIslandExpandedIconHidden": "Hidden",
   "liveBeforeClassQuickActionNone": "Hidden",
-  "liveBeforeClassQuickActionSilent": "Turn on silent mode",
-  "liveBeforeClassQuickActionDoNotDisturb": "Turn on Do Not Disturb",
+  "liveBeforeClassQuickActionSilent": "サイレントにする",
+  "liveBeforeClassQuickActionDoNotDisturb": "おやすみモードをオン",
   "liveBeforeClassQuickActionPriorityOnly": "優先連絡のみ許可",
   "liveBeforeClassQuickActionBoth": "サイレントとおやすみモード",
   "liveImagePickFailed": "画像を読み込めませんでした。別の画像でお試しください。",
@@ -3484,7 +3484,7 @@
   "courseCardVerticalAlignTop": "Top",
   "courseCardVerticalAlignCenter": "Center",
   "courseCardVerticalAlignBottom": "Bottom",
-  "courseCardVerticalAlignSpaceEvenly": "Space evenly",
+  "courseCardVerticalAlignSpaceEvenly": "上下に均等配置",
   "courseCardHorizontalAlignLeft": "Left",
   "courseCardHorizontalAlignCenter": "Center",
   "courseCardHorizontalAlignRight": "Right",
@@ -3494,31 +3494,31 @@
   "timetableCourseSpacingWide": "Wide",
   "appUpdateDownloadSourceOriginal": "GitHub original",
   "appUpdateDownloadSourceMirror": "Mirror",
-  "appUpdateDownloadChannelPgyer": "Pgyer download",
+  "appUpdateDownloadChannelPgyer": "Pgyer ダウンロード",
   "appUpdateDownloadChannelGithub": "GitHub download",
-  "appUpdateDownloadChannelPgyerDescription": "Fast download in China, recommended",
-  "appUpdateDownloadChannelGithubDescription": "GitHub plus mirrors",
+  "appUpdateDownloadChannelPgyerDescription": "中国国内で高速（推奨）",
+  "appUpdateDownloadChannelGithubDescription": "GitHub 本体と中国国内のミラー",
   "appUpdateDownloadChannelGitcode": "GitCode ダウンロード",
   "appUpdateDownloadChannelGitcodeDescription": "GitCodeリリースから直接ダウンロード（中国国内で高速）",
   "holidayStatutoryLabel": "祝日",
-  "serviceMsgImportFileUnrecognized": "Import failed. The file content could not be recognized.",
-  "serviceMsgImportUseOverwriteForFullBackup": "This is a full data backup. Please import using overwrite current timetable.",
-  "serviceMsgImportNoProfilesInBackup": "No recoverable timetables were found in the backup file.",
+  "serviceMsgImportFileUnrecognized": "インポートに失敗しました。ファイルの内容を認識できません。",
+  "serviceMsgImportUseOverwriteForFullBackup": "このファイルは全データのバックアップです。現在の時間割を上書きする方法でインポートしてください。",
+  "serviceMsgImportNoProfilesInBackup": "バックアップファイルに復元可能な時間割がありません。",
   "serviceMsgImportRollbackIncomplete": "インポートに失敗しました。インポート前のデータを完全に復元できませんでした。再試行するか、デバイスの保存状態を確認してください。",
-  "serviceMsgUnrecognizedMikcbDataFile": "Not a recognizable mikcb data file.",
-  "serviceMsgMissingSettingsData": "Settings data is missing.",
-  "serviceMsgUnrecognizedMikcbFullBackup": "Not a recognizable mikcb full backup file.",
-  "serviceMsgMissingFullBackupData": "Complete backup data is missing.",
-  "serviceMsgUseProfileBackupNotFull": "Use a timetable profile backup JSON, not a full data backup.",
-  "serviceMsgUnrecognizedSyncSnapshot": "Not a recognizable mikcb cloud sync snapshot.",
-  "serviceMsgMissingSyncTimetableData": "Cloud sync timetable data is missing.",
+  "serviceMsgUnrecognizedMikcbDataFile": "認識できる mikcb データファイルではありません。",
+  "serviceMsgMissingSettingsData": "設定データがありません。",
+  "serviceMsgUnrecognizedMikcbFullBackup": "認識できる mikcb の全データバックアップファイルではありません。",
+  "serviceMsgMissingFullBackupData": "完全なバックアップデータがありません。",
+  "serviceMsgUseProfileBackupNotFull": "全データのバックアップではなく、時間割のバックアップ JSON を使用してください。",
+  "serviceMsgUnrecognizedSyncSnapshot": "認識できる mikcb クラウド同期スナップショットではありません。",
+  "serviceMsgMissingSyncTimetableData": "クラウド同期の時間割データがありません。",
   "serviceMsgSyncSnapshotChecksumFailed": "バックアップファイルの検証に失敗しました",
-  "serviceMsgSyncSnapshotNoProfiles": "No recoverable timetables in the cloud sync snapshot.",
+  "serviceMsgSyncSnapshotNoProfiles": "クラウド同期スナップショットに復元可能な時間割がありません。",
   "serviceMsgSyncSnapshotUnrecognized": "バックアップファイルを認識できません",
-  "serviceMsgTimeSchemeNotFound": "Time scheme not found.",
-  "serviceMsgTimeSchemeConfigUnavailable": "Current timetable time configuration is unavailable.",
-  "serviceMsgTimeSchemeNotFoundSelected": "Selected time scheme was not found.",
-  "serviceMsgTimeSchemeSectionsInsufficient": "Selected time scheme does not have enough sections for sections {startSection}-{endSection}",
+  "serviceMsgTimeSchemeNotFound": "時間テンプレートが見つかりません。",
+  "serviceMsgTimeSchemeConfigUnavailable": "現在の時間割の時間設定を使用できません。",
+  "serviceMsgTimeSchemeNotFoundSelected": "選択した時間テンプレートが見つかりません。",
+  "serviceMsgTimeSchemeSectionsInsufficient": "選択した時間テンプレートの時限数が足りず、{startSection}-{endSection} 時限をカバーできません",
   "@serviceMsgTimeSchemeSectionsInsufficient": {
     "placeholders": {
       "startSection": {
@@ -3529,7 +3529,7 @@
       }
     }
   },
-  "serviceMsgSectionCountBelowUsage": "Courses go to period {requiredMaxSection}",
+  "serviceMsgSectionCountBelowUsage": "第 {requiredMaxSection} 時限まで授業があります",
   "@serviceMsgSectionCountBelowUsage": {
     "placeholders": {
       "requiredMaxSection": {
@@ -3537,7 +3537,7 @@
       }
     }
   },
-  "serviceMsgSectionCountBelowUsageDetail": "Section count cannot be less than the maximum section in use (section {requiredMaxSection}). In use: {profileName} · {courseName} (weekday {dayOfWeek} sections {startSection}-{endSection}, {usageType})",
+  "serviceMsgSectionCountBelowUsageDetail": "時限数は、使用中の最大時限（第 {requiredMaxSection} 時限）未満にできません。使用中：{profileName} · {courseName}（曜日 {dayOfWeek}、{startSection}-{endSection} 時限、{usageType}）",
   "@serviceMsgSectionCountBelowUsageDetail": {
     "placeholders": {
       "requiredMaxSection": {
@@ -3563,8 +3563,8 @@
       }
     }
   },
-  "serviceMsgAtLeastOneSectionRequired": "At least one section time must be kept",
-  "serviceMsgSectionEndMustAfterStart": "Section {sectionNumber} end time must be later than start time. Overnight classes are not supported",
+  "serviceMsgAtLeastOneSectionRequired": "少なくとも1時限分の時間を残してください",
+  "serviceMsgSectionEndMustAfterStart": "第 {sectionNumber} 時限の終了時刻は開始時刻より後にしてください。日付をまたぐ授業には対応していません",
   "@serviceMsgSectionEndMustAfterStart": {
     "placeholders": {
       "sectionNumber": {
@@ -3572,7 +3572,7 @@
       }
     }
   },
-  "serviceMsgSectionStartBeforePreviousEnd": "Section {sectionNumber} start time cannot be earlier than the previous section end time",
+  "serviceMsgSectionStartBeforePreviousEnd": "第 {sectionNumber} 時限の開始時刻は、前の時限の終了時刻より前にできません",
   "@serviceMsgSectionStartBeforePreviousEnd": {
     "placeholders": {
       "sectionNumber": {
@@ -3592,8 +3592,8 @@
       }
     }
   },
-  "serviceMsgPeriodStartTimeRequired": "Set the first section start time for periods that have sections.",
-  "serviceMsgSectionCrossesMidnight": "Section {sectionNumber} would cross midnight. Overnight classes are not supported",
+  "serviceMsgPeriodStartTimeRequired": "時限のある時間帯には、最初の時限の開始時刻を設定してください。",
+  "serviceMsgSectionCrossesMidnight": "第 {sectionNumber} 時限が翌日にまたがります。日付をまたぐ授業には対応していません",
   "@serviceMsgSectionCrossesMidnight": {
     "placeholders": {
       "sectionNumber": {
@@ -3601,13 +3601,13 @@
       }
     }
   },
-  "serviceMsgClassDurationMustPositive": "Class duration must be greater than 0.",
-  "serviceMsgBreakDurationMustNonNegative": "Break duration cannot be less than 0.",
-  "serviceMsgAtLeastOnePeriodSection": "At least one period must have sections",
-  "serviceMsgInvalidTimeFormat": "Time format is invalid.",
-  "serviceMsgLinkedCourseNotFound": "Linked course was not found.",
-  "serviceMsgCourseNotFoundForDelete": "Course to delete was not found.",
-  "serviceMsgCourseNotScheduledWeek": "This course is not scheduled in week {sourceWeek}.",
+  "serviceMsgClassDurationMustPositive": "授業時間は 0 より長くしてください。",
+  "serviceMsgBreakDurationMustNonNegative": "休憩時間は 0 以上にしてください。",
+  "serviceMsgAtLeastOnePeriodSection": "少なくとも1つの時間帯に時限数を設定してください",
+  "serviceMsgInvalidTimeFormat": "時刻の形式が正しくありません。",
+  "serviceMsgLinkedCourseNotFound": "関連する授業が見つかりません。",
+  "serviceMsgCourseNotFoundForDelete": "削除する授業が見つかりません。",
+  "serviceMsgCourseNotScheduledWeek": "この授業は第 {sourceWeek} 週に予定されていません。",
   "@serviceMsgCourseNotScheduledWeek": {
     "placeholders": {
       "sourceWeek": {
@@ -3615,13 +3615,13 @@
       }
     }
   },
-  "serviceMsgCourseNotFoundForReschedule": "Course to reschedule was not found.",
-  "serviceMsgTargetWeekOutOfRange": "Target week is outside the current semester range.",
-  "serviceMsgAtLeastOneScheduleSlot": "At least one class time slot must be kept.",
-  "serviceMsgCourseNameRequired": "Course name cannot be empty.",
-  "serviceMsgBackupContentRequired": "Backup content cannot be empty.",
-  "serviceMsgSpreadsheetFormatOrEncodingUnrecognized": "Could not recognize spreadsheet format or encoding. Save CSV as UTF-8 and try again.",
-  "serviceMsgSpreadsheetXlsxParseFailed": "Failed to parse XLSX file: {error}",
+  "serviceMsgCourseNotFoundForReschedule": "日程を変更する授業が見つかりません。",
+  "serviceMsgTargetWeekOutOfRange": "変更先の週が現在の学期の範囲外です。",
+  "serviceMsgAtLeastOneScheduleSlot": "少なくとも1つの授業時間帯を残してください。",
+  "serviceMsgCourseNameRequired": "授業名を空にできません。",
+  "serviceMsgBackupContentRequired": "バックアップの内容を空にできません。",
+  "serviceMsgSpreadsheetFormatOrEncodingUnrecognized": "表の形式または文字コードを認識できません。CSV を UTF-8 で保存し直して再試行してください。",
+  "serviceMsgSpreadsheetXlsxParseFailed": "XLSX ファイルの解析に失敗しました：{error}",
   "@serviceMsgSpreadsheetXlsxParseFailed": {
     "placeholders": {
       "error": {
@@ -3640,7 +3640,7 @@
       }
     }
   },
-  "serviceMsgSpreadsheetWakeupInsufficientColumns": "WakeUp format needs at least 7 columns, but row {rowNumber} has only {columnCount}.",
+  "serviceMsgSpreadsheetWakeupInsufficientColumns": "WakeUp 形式には7列以上必要ですが、{rowNumber} 行目には {columnCount} 列しかありません。",
   "@serviceMsgSpreadsheetWakeupInsufficientColumns": {
     "placeholders": {
       "rowNumber": {
@@ -3651,11 +3651,11 @@
       }
     }
   },
-  "serviceMsgWeekdayMustBe1To7": "Weekday must be between 1 and 7.",
-  "serviceMsgCustomWeeksRequired": "Weeks cannot be empty.",
-  "serviceMsgClassWeeksRequired": "Class weeks cannot be empty.",
-  "serviceMsgStartWeekMustBeAtLeast1": "Start week must be at least 1.",
-  "serviceMsgStartWeekExceedsSemester": "Start week {startWeek} exceeds semester week count {semesterWeekCount}.",
+  "serviceMsgWeekdayMustBe1To7": "曜日は 1～7 で指定してください。",
+  "serviceMsgCustomWeeksRequired": "週の指定を空にできません。",
+  "serviceMsgClassWeeksRequired": "授業週を空にできません。",
+  "serviceMsgStartWeekMustBeAtLeast1": "開始週は 1 以上にしてください。",
+  "serviceMsgStartWeekExceedsSemester": "開始週 {startWeek} が学期の週数 {semesterWeekCount} を超えています。",
   "@serviceMsgStartWeekExceedsSemester": {
     "placeholders": {
       "startWeek": {
@@ -3666,9 +3666,9 @@
       }
     }
   },
-  "serviceMsgEndWeekBeforeStartWeek": "End week cannot be earlier than start week.",
-  "serviceMsgWeeksRangeRequired": "Class weeks or start week + end week must be provided.",
-  "serviceMsgFieldMustBeAtLeast1": "{field} must be at least 1.",
+  "serviceMsgEndWeekBeforeStartWeek": "終了週は開始週より前にできません。",
+  "serviceMsgWeeksRangeRequired": "授業週、または開始週と終了週を入力してください。",
+  "serviceMsgFieldMustBeAtLeast1": "{field} は 1 以上にしてください。",
   "@serviceMsgFieldMustBeAtLeast1": {
     "placeholders": {
       "field": {
@@ -3676,7 +3676,7 @@
       }
     }
   },
-  "serviceMsgFieldCannotBeLessThan": "{endField} cannot be less than {startField}.",
+  "serviceMsgFieldCannotBeLessThan": "{endField} は {startField} 未満にできません。",
   "@serviceMsgFieldCannotBeLessThan": {
     "placeholders": {
       "startField": {
@@ -3687,7 +3687,7 @@
       }
     }
   },
-  "serviceMsgSectionOutOfRange": "Section {section} is outside the time scheme range (1-{maxSection})",
+  "serviceMsgSectionOutOfRange": "第 {section} 時限は時間テンプレートの範囲（1-{maxSection}）外です",
   "@serviceMsgSectionOutOfRange": {
     "placeholders": {
       "section": {
@@ -3698,7 +3698,7 @@
       }
     }
   },
-  "serviceMsgFieldMustBeInteger": "{field} must be an integer.",
+  "serviceMsgFieldMustBeInteger": "{field} は整数で指定してください。",
   "@serviceMsgFieldMustBeInteger": {
     "placeholders": {
       "field": {
@@ -3706,7 +3706,7 @@
       }
     }
   },
-  "serviceMsgFieldCannotBeEmpty": "{field} cannot be empty.",
+  "serviceMsgFieldCannotBeEmpty": "{field} を空にできません。",
   "@serviceMsgFieldCannotBeEmpty": {
     "placeholders": {
       "field": {
@@ -3714,7 +3714,7 @@
       }
     }
   },
-  "serviceMsgSpreadsheetEndWeekClamped": "Row {rowNumber}: end week {endWeek} exceeds semester week count {semesterWeekCount}; adjusted to {semesterWeekCount}.",
+  "serviceMsgSpreadsheetEndWeekClamped": "{rowNumber} 行目：終了週 {endWeek} が学期の週数 {semesterWeekCount} を超えているため、{semesterWeekCount} に調整しました。",
   "@serviceMsgSpreadsheetEndWeekClamped": {
     "placeholders": {
       "rowNumber": {
@@ -3728,7 +3728,7 @@
       }
     }
   },
-  "serviceMsgSpreadsheetOddEvenBoth": "Row {rowNumber}: odd and even weeks cannot both be selected; treated as odd weeks.",
+  "serviceMsgSpreadsheetOddEvenBoth": "{rowNumber} 行目：奇数週と偶数週は同時に選択できないため、奇数週として処理しました。",
   "@serviceMsgSpreadsheetOddEvenBoth": {
     "placeholders": {
       "rowNumber": {
@@ -3736,15 +3736,15 @@
       }
     }
   },
-  "serviceMsgFieldCourseName": "Course name",
+  "serviceMsgFieldCourseName": "授業名",
   "serviceMsgFieldWeekday": "Weekday",
-  "serviceMsgFieldStartSection": "Start section",
-  "serviceMsgFieldEndSection": "End section",
+  "serviceMsgFieldStartSection": "開始時限",
+  "serviceMsgFieldEndSection": "終了時限",
   "serviceMsgFieldCustomWeeks": "Weeks",
-  "serviceMsgFieldClassWeeks": "Class weeks",
-  "serviceMsgFieldStartWeek": "Start week",
-  "serviceMsgFieldEndWeek": "End week",
-  "serviceMsgWeekStartInvalid": "{itemName}: week range start is invalid.",
+  "serviceMsgFieldClassWeeks": "授業週",
+  "serviceMsgFieldStartWeek": "開始週",
+  "serviceMsgFieldEndWeek": "終了週",
+  "serviceMsgWeekStartInvalid": "{itemName}：週の範囲の開始値が無効です。",
   "@serviceMsgWeekStartInvalid": {
     "placeholders": {
       "itemName": {
@@ -3752,7 +3752,7 @@
       }
     }
   },
-  "serviceMsgWeekRangeInvalid": "{itemName}: week range is invalid.",
+  "serviceMsgWeekRangeInvalid": "{itemName}：週の範囲が無効です。",
   "@serviceMsgWeekRangeInvalid": {
     "placeholders": {
       "itemName": {
@@ -3760,7 +3760,7 @@
       }
     }
   },
-  "serviceMsgWeekRangeTooLarge": "{itemName}: week range is too large. Please check.",
+  "serviceMsgWeekRangeTooLarge": "{itemName}：週の範囲が広すぎます。確認してください。",
   "@serviceMsgWeekRangeTooLarge": {
     "placeholders": {
       "itemName": {
@@ -3768,7 +3768,7 @@
       }
     }
   },
-  "serviceMsgWeekTokenUnrecognized": "{itemName}: unrecognized week token: {token}",
+  "serviceMsgWeekTokenUnrecognized": "{itemName}：認識できない週の指定があります：{token}",
   "@serviceMsgWeekTokenUnrecognized": {
     "placeholders": {
       "itemName": {
@@ -3779,7 +3779,7 @@
       }
     }
   },
-  "serviceMsgWeeksExceedSemesterClamped": "{itemName} contains weeks beyond semester week count {semesterWeekCount} ({weeks}); excess weeks were ignored.",
+  "serviceMsgWeeksExceedSemesterClamped": "{itemName} に学期の週数 {semesterWeekCount} を超える週（{weeks}）が含まれているため、超過分を除外しました。",
   "@serviceMsgWeeksExceedSemesterClamped": {
     "placeholders": {
       "itemName": {
@@ -3793,8 +3793,8 @@
       }
     }
   },
-  "serviceMsgAiResultNotObject": "AI result is not a valid JSON object. Copy the full JSON again.",
-  "serviceMsgAiSchemaMustBe": "schema must be {schema}",
+  "serviceMsgAiResultNotObject": "AI の結果が有効な JSON オブジェクトではありません。JSON 全体をもう一度コピーしてください。",
+  "serviceMsgAiSchemaMustBe": "schema は {schema} にしてください",
   "@serviceMsgAiSchemaMustBe": {
     "placeholders": {
       "schema": {
@@ -3802,10 +3802,10 @@
       }
     }
   },
-  "serviceMsgAiCoursesMustBeArray": "courses must be an array.",
-  "serviceMsgAiWarningsMustBeArray": "warnings must be a string array.",
-  "serviceMsgAiWarningItemMustBeString": "Each warnings item must be a string.",
-  "serviceMsgAiCourseNotObject": "courses[{index}] is not a valid object.",
+  "serviceMsgAiCoursesMustBeArray": "courses は配列で指定してください。",
+  "serviceMsgAiWarningsMustBeArray": "warnings は文字列の配列で指定してください。",
+  "serviceMsgAiWarningItemMustBeString": "warnings の各要素は文字列で指定してください。",
+  "serviceMsgAiCourseNotObject": "courses[{index}] は有効なオブジェクトではありません。",
   "@serviceMsgAiCourseNotObject": {
     "placeholders": {
       "index": {
@@ -3813,7 +3813,7 @@
       }
     }
   },
-  "serviceMsgAiCourseNameEmpty": "courses[{index}].name cannot be empty.",
+  "serviceMsgAiCourseNameEmpty": "courses[{index}].name を空にできません。",
   "@serviceMsgAiCourseNameEmpty": {
     "placeholders": {
       "index": {
@@ -3821,7 +3821,7 @@
       }
     }
   },
-  "serviceMsgAiCourseDayOfWeekInvalid": "courses[{index}].dayOfWeek must be between 1 and 7.",
+  "serviceMsgAiCourseDayOfWeekInvalid": "courses[{index}].dayOfWeek は 1～7 で指定してください。",
   "@serviceMsgAiCourseDayOfWeekInvalid": {
     "placeholders": {
       "index": {
@@ -3829,7 +3829,7 @@
       }
     }
   },
-  "serviceMsgAiCourseStartSectionInvalid": "courses[{index}].startSection must be at least 1.",
+  "serviceMsgAiCourseStartSectionInvalid": "courses[{index}].startSection は 1 以上にしてください。",
   "@serviceMsgAiCourseStartSectionInvalid": {
     "placeholders": {
       "index": {
@@ -3837,7 +3837,7 @@
       }
     }
   },
-  "serviceMsgAiCourseEndSectionInvalid": "courses[{index}].endSection cannot be less than startSection",
+  "serviceMsgAiCourseEndSectionInvalid": "courses[{index}].endSection は startSection 未満にできません",
   "@serviceMsgAiCourseEndSectionInvalid": {
     "placeholders": {
       "index": {
@@ -3845,7 +3845,7 @@
       }
     }
   },
-  "serviceMsgAiCourseCustomWeeksEmpty": "courses[{index}].customWeeks cannot be empty.",
+  "serviceMsgAiCourseCustomWeeksEmpty": "courses[{index}].customWeeks を空にできません。",
   "@serviceMsgAiCourseCustomWeeksEmpty": {
     "placeholders": {
       "index": {
@@ -3853,7 +3853,7 @@
       }
     }
   },
-  "serviceMsgAiCourseNatureInvalid": "courses[{index}].courseNature must be required or elective.",
+  "serviceMsgAiCourseNatureInvalid": "courses[{index}].courseNature は required または elective を指定してください。",
   "@serviceMsgAiCourseNatureInvalid": {
     "placeholders": {
       "index": {
@@ -3861,7 +3861,7 @@
       }
     }
   },
-  "serviceMsgAiUnknownFields": "{targetName} contains unsupported fields: {fields}",
+  "serviceMsgAiUnknownFields": "{targetName} に未対応のフィールドが含まれています：{fields}",
   "@serviceMsgAiUnknownFields": {
     "placeholders": {
       "targetName": {
@@ -3872,7 +3872,7 @@
       }
     }
   },
-  "serviceMsgAiFieldMustBeString": "{field} must be a string.",
+  "serviceMsgAiFieldMustBeString": "{field} は文字列で指定してください。",
   "@serviceMsgAiFieldMustBeString": {
     "placeholders": {
       "field": {
@@ -3880,7 +3880,7 @@
       }
     }
   },
-  "serviceMsgAiFieldMustBeInteger": "{field} must be an integer.",
+  "serviceMsgAiFieldMustBeInteger": "{field} は整数で指定してください。",
   "@serviceMsgAiFieldMustBeInteger": {
     "placeholders": {
       "field": {
@@ -3888,7 +3888,7 @@
       }
     }
   },
-  "serviceMsgAiWeekListInvalid": "{itemName} can only contain integers greater than or equal to 1.",
+  "serviceMsgAiWeekListInvalid": "{itemName} に指定できるのは 1 以上の整数のみです。",
   "@serviceMsgAiWeekListInvalid": {
     "placeholders": {
       "itemName": {
@@ -3896,7 +3896,7 @@
       }
     }
   },
-  "serviceMsgAiWeekListTypeInvalid": "{field} must be an integer array or week string.",
+  "serviceMsgAiWeekListTypeInvalid": "{field} は整数の配列または週を表す文字列で指定してください。",
   "@serviceMsgAiWeekListTypeInvalid": {
     "placeholders": {
       "field": {
@@ -3904,9 +3904,9 @@
       }
     }
   },
-  "serviceMsgNoReleaseAvailable": "No release has been published yet.",
-  "serviceMsgNoReleaseWithPrerelease": "No stable or prerelease version is available yet.",
-  "serviceMsgUpdateCheckHttpFailed": "Update check failed (HTTP {statusCode}).",
+  "serviceMsgNoReleaseAvailable": "まだリリースが公開されていません。",
+  "serviceMsgNoReleaseWithPrerelease": "利用できる安定版またはプレリリース版がまだありません。",
+  "serviceMsgUpdateCheckHttpFailed": "更新の確認に失敗しました（HTTP {statusCode}）。",
   "@serviceMsgUpdateCheckHttpFailed": {
     "placeholders": {
       "statusCode": {
@@ -3914,11 +3914,11 @@
       }
     }
   },
-  "serviceMsgUpdateCheckNetworkFailed": "Network error. Unable to check for updates right now.",
+  "serviceMsgUpdateCheckNetworkFailed": "ネットワークエラーのため、今は更新を確認できません。",
   "serviceMsgUpdateDownloadHashMismatch": "パッケージの検証に失敗しました。改ざんされたファイルのインストールを防ぐため、今回の更新を中止しました",
   "serviceMsgUpdateSha256UnverifiedRefused": "パッケージの整合性を検証できないため（公式 SHA-256 なし）、アプリ内更新を中止しました。リリースページから手動でダウンロードしてください",
-  "serviceMsgUpdateDownloadUrlUntrusted": "Update download URL failed security validation.",
-  "serviceMsgUpdateDownloadHttpFailed": "Download failed (HTTP {statusCode}).",
+  "serviceMsgUpdateDownloadUrlUntrusted": "更新のダウンロード URL が安全性の検証に失敗しました。",
+  "serviceMsgUpdateDownloadHttpFailed": "ダウンロードに失敗しました（HTTP {statusCode}）。",
   "@serviceMsgUpdateDownloadHttpFailed": {
     "placeholders": {
       "statusCode": {
@@ -3926,7 +3926,7 @@
       }
     }
   },
-  "serviceMsgUpdateOpenInstallerFailed": "Failed to open installer: {detail}",
+  "serviceMsgUpdateOpenInstallerFailed": "インストーラーを開けませんでした：{detail}",
   "@serviceMsgUpdateOpenInstallerFailed": {
     "placeholders": {
       "detail": {
@@ -3934,7 +3934,7 @@
       }
     }
   },
-  "serviceMsgUpdateDownloadInstallError": "Download or installation error: {detail}",
+  "serviceMsgUpdateDownloadInstallError": "ダウンロードまたはインストール中にエラーが発生しました：{detail}",
   "@serviceMsgUpdateDownloadInstallError": {
     "placeholders": {
       "detail": {
@@ -3943,12 +3943,12 @@
     }
   },
   "serviceMsgInvalidUrl": "Invalid URL.",
-  "serviceMsgUpdateAvailablePrerelease": "A new prerelease version is available.",
-  "serviceMsgUpdateAvailable": "A new version is available.",
-  "serviceMsgAlreadyLatest": "You are already on the latest version.",
-  "serviceMsgShareBackupText": "This is a full backup of the current timetable. Import it to restore courses and settings.",
-  "serviceMsgShareBackupSubject": "Qingyu Timetable backup",
-  "serviceMsgShareBackupSubjectNamed": "{profileName} - Qingyu Timetable backup",
+  "serviceMsgUpdateAvailablePrerelease": "新しいプレリリース版があります。",
+  "serviceMsgUpdateAvailable": "新しいバージョンがあります。",
+  "serviceMsgAlreadyLatest": "すでに最新バージョンです。",
+  "serviceMsgShareBackupText": "現在の時間割の完全なバックアップです。インポートすると授業と設定を復元できます。",
+  "serviceMsgShareBackupSubject": "軽屿時間割のバックアップ",
+  "serviceMsgShareBackupSubjectNamed": "{profileName} - 軽屿時間割のバックアップ",
   "@serviceMsgShareBackupSubjectNamed": {
     "placeholders": {
       "profileName": {
@@ -3956,14 +3956,14 @@
       }
     }
   },
-  "serviceMsgShareFullBackupText": "This is a full data backup containing all timetables, the active timetable, and time schemes.",
-  "serviceMsgShareFullBackupSubject": "Qingyu Timetable - full data backup",
-  "serviceMsgInvalidRepositoryUrl": "Repository URL format is invalid.",
-  "serviceMsgIncompleteGithubRepoUrl": "GitHub repository URL is incomplete.",
-  "serviceMsgIncompleteRawGithubUrl": "raw.githubusercontent.com URL is incomplete.",
-  "serviceMsgGithubOnlySupported": "Only GitHub repository URLs are supported.",
-  "serviceMsgWarehouseNoSchoolsIndex": "No school or tool index was found.",
-  "serviceMsgWarehouseNoAdapters": "No adapter information was found for {schoolName}.",
+  "serviceMsgShareFullBackupText": "全データのバックアップです。すべての時間割、現在選択中の時間割、時間テンプレートを含みます。",
+  "serviceMsgShareFullBackupSubject": "軽屿時間割 - 全データのバックアップ",
+  "serviceMsgInvalidRepositoryUrl": "リポジトリ URL の形式が正しくありません。",
+  "serviceMsgIncompleteGithubRepoUrl": "GitHub リポジトリの URL が不完全です。",
+  "serviceMsgIncompleteRawGithubUrl": "raw.githubusercontent.com の URL が不完全です。",
+  "serviceMsgGithubOnlySupported": "現在は GitHub リポジトリの URL のみ対応しています。",
+  "serviceMsgWarehouseNoSchoolsIndex": "学校またはツールの索引が見つかりません。",
+  "serviceMsgWarehouseNoAdapters": "{schoolName} のアダプター情報が見つかりません。",
   "@serviceMsgWarehouseNoAdapters": {
     "placeholders": {
       "schoolName": {
@@ -3971,7 +3971,7 @@
       }
     }
   },
-  "serviceMsgWarehouseFetchFailedMirror": "Unable to read the adapter repository. Tried {candidatesCount} mirror endpoints. Check your network or switch mirror in Version Update.",
+  "serviceMsgWarehouseFetchFailedMirror": "アダプターのリポジトリに接続できません。{candidatesCount} 個のミラーを試しました。ネットワークを確認するか、「バージョン更新」でミラーを切り替えてください。",
   "@serviceMsgWarehouseFetchFailedMirror": {
     "placeholders": {
       "candidatesCount": {
@@ -3979,13 +3979,13 @@
       }
     }
   },
-  "serviceMsgWarehouseFetchFailedGithub": "Unable to read the adapter repository on GitHub. Check your network or switch to a mirror in Version Update.",
-  "serviceMsgWarehouseScriptChecksumFailed": "Adapter script integrity check failed: downloaded content does not match the repository's declared SHA-256, so execution was blocked. Refresh the school list and try again; if it keeps happening, report the adapter to qingyu_warehouse.",
-  "serviceMsgManualInputCaptcha": "Enter the captcha manually, then tap Continue.",
-  "serviceMsgManualInputPassword": "Enter the password manually. If it was auto-filled, tap Continue.",
-  "serviceMsgMacroNoSteps": "No recorded steps.",
-  "serviceMsgMacroUserCancelled": "Cancelled by user.",
-  "serviceMsgMacroStepFailed": "Step {stepIndex}/{totalSteps} failed: {detail}",
+  "serviceMsgWarehouseFetchFailedGithub": "GitHub のアダプターリポジトリに接続できません。ネットワークを確認するか、「バージョン更新」で中国国内のミラーに切り替えてください。",
+  "serviceMsgWarehouseScriptChecksumFailed": "アダプタースクリプトの整合性検証に失敗しました。ダウンロードした内容がリポジトリに記載された SHA-256 と一致しないため、実行をブロックしました。学校一覧を更新して再試行してください。繰り返し発生する場合は、qingyu_warehouse にこのアダプターの問題を報告してください。",
+  "serviceMsgManualInputCaptcha": "画像認証の文字を手入力してから「続行」をタップしてください。",
+  "serviceMsgManualInputPassword": "パスワードを手入力してください。自動入力済みなら、そのまま「続行」をタップしてください。",
+  "serviceMsgMacroNoSteps": "記録された手順がありません。",
+  "serviceMsgMacroUserCancelled": "ユーザーがキャンセルしました。",
+  "serviceMsgMacroStepFailed": "手順 {stepIndex}/{totalSteps} に失敗しました：{detail}",
   "@serviceMsgMacroStepFailed": {
     "placeholders": {
       "stepIndex": {
@@ -3999,7 +3999,7 @@
       }
     }
   },
-  "serviceMsgMacroNavigateUrlEmpty": "Navigation URL is empty.",
+  "serviceMsgMacroNavigateUrlEmpty": "移動先の URL が空です。",
   "serviceMsgMacroNavigateUrlInvalid": "Invalid URL: {url}",
   "@serviceMsgMacroNavigateUrlInvalid": {
     "placeholders": {
@@ -4008,8 +4008,8 @@
       }
     }
   },
-  "serviceMsgMacroFillSelectorEmpty": "Fill-field selector is empty.",
-  "serviceMsgMacroElementNotFound": "Element not found: {selector}",
+  "serviceMsgMacroFillSelectorEmpty": "入力欄のセレクターが空です。",
+  "serviceMsgMacroElementNotFound": "要素が見つかりません：{selector}",
   "@serviceMsgMacroElementNotFound": {
     "placeholders": {
       "selector": {
@@ -4017,11 +4017,11 @@
       }
     }
   },
-  "serviceMsgMacroClickSelectorEmpty": "Click selector is empty.",
-  "serviceMsgMacroUrlPatternEmpty": "URL pattern is empty.",
-  "serviceMsgMacroWaitSelectorEmpty": "Wait selector is empty.",
-  "serviceMsgMacroManualInputDefault": "Manual action required.",
-  "serviceMsgMacroPollTimeout": "{stepLabel} timed out ({timeoutSeconds}s){lastError}",
+  "serviceMsgMacroClickSelectorEmpty": "クリック対象のセレクターが空です。",
+  "serviceMsgMacroUrlPatternEmpty": "URL パターンが空です。",
+  "serviceMsgMacroWaitSelectorEmpty": "待機対象のセレクターが空です。",
+  "serviceMsgMacroManualInputDefault": "手動で操作してください。",
+  "serviceMsgMacroPollTimeout": "{stepLabel} がタイムアウトしました（{timeoutSeconds}秒）{lastError}",
   "@serviceMsgMacroPollTimeout": {
     "placeholders": {
       "stepLabel": {
@@ -4036,12 +4036,12 @@
     }
   },
   "serviceMsgMacroReplayNavigate": "Navigating…",
-  "serviceMsgMacroReplayFillField": "Filling form…",
+  "serviceMsgMacroReplayFillField": "フォームに入力中…",
   "serviceMsgMacroReplayClick": "Clicking…",
-  "serviceMsgMacroReplayWaitUrl": "Waiting for navigation…",
-  "serviceMsgMacroReplayWaitSelector": "Waiting for page element…",
-  "serviceMsgMacroReplayWaitManual": "Waiting for user action…",
-  "serviceMsgMacroReplayExecuteScript": "Running import script…",
+  "serviceMsgMacroReplayWaitUrl": "ページの移動を待機中…",
+  "serviceMsgMacroReplayWaitSelector": "ページの要素を待機中…",
+  "serviceMsgMacroReplayWaitManual": "ユーザーの操作を待機中…",
+  "serviceMsgMacroReplayExecuteScript": "インポートスクリプトを実行中…",
   "serviceMsgMacroReplayDelay": "Waiting…",
   "serviceMsgMacroReplayFailed": "Failed: {detail}",
   "@serviceMsgMacroReplayFailed": {
@@ -4051,7 +4051,7 @@
       }
     }
   },
-  "serviceMsgMacroReplayPaused": "Waiting for manual action: {reason}",
+  "serviceMsgMacroReplayPaused": "手動操作を待機中：{reason}",
   "@serviceMsgMacroReplayPaused": {
     "placeholders": {
       "reason": {
@@ -4059,7 +4059,7 @@
       }
     }
   },
-  "serviceMsgSupportDonorsLoadFailed": "Failed to load supporters list: {detail}",
+  "serviceMsgSupportDonorsLoadFailed": "支援者一覧の読み込みに失敗しました：{detail}",
   "@serviceMsgSupportDonorsLoadFailed": {
     "placeholders": {
       "detail": {
@@ -4067,7 +4067,7 @@
       }
     }
   },
-  "serviceMsgStatisticsShareFailed": "Share failed: {detail}",
+  "serviceMsgStatisticsShareFailed": "共有に失敗しました：{detail}",
   "@serviceMsgStatisticsShareFailed": {
     "placeholders": {
       "detail": {
@@ -4075,7 +4075,7 @@
       }
     }
   },
-  "serviceMsgTimetableShareFailed": "Share failed: {detail}",
+  "serviceMsgTimetableShareFailed": "共有に失敗しました：{detail}",
   "@serviceMsgTimetableShareFailed": {
     "placeholders": {
       "detail": {
@@ -4083,11 +4083,11 @@
       }
     }
   },
-  "serviceMsgUsageTypeOverride": "override time scheme",
-  "serviceMsgUsageTypeProfile": "profile main time scheme",
-  "dataTransferProfileShareText": "This is a full backup of the current timetable from Qingyu Timetable. Import it to restore courses and settings.",
-  "dataTransferProfileShareSubject": "Qingyu Timetable backup",
-  "dataTransferProfileShareSubjectNamed": "{profileName} - Qingyu Timetable backup",
+  "serviceMsgUsageTypeOverride": "副時間テンプレート",
+  "serviceMsgUsageTypeProfile": "時間割の主時間テンプレート",
+  "dataTransferProfileShareText": "軽屿時間割の現在の時間割を完全にバックアップしたファイルです。インポートすると授業と設定を復元できます。",
+  "dataTransferProfileShareSubject": "軽屿時間割のバックアップ",
+  "dataTransferProfileShareSubjectNamed": "{profileName} - 軽屿時間割のバックアップ",
   "@dataTransferProfileShareSubjectNamed": {
     "placeholders": {
       "profileName": {
@@ -4095,9 +4095,9 @@
       }
     }
   },
-  "dataTransferFullBackupShareText": "This is a full data backup from Qingyu Timetable, including all timetables, the active timetable, and time schemes.",
-  "dataTransferFullBackupShareSubject": "Qingyu Timetable - Full data backup",
-  "holidayLogMemoryCacheHit": "{year}: memory cache hit ({count} entries), refreshing in background…",
+  "dataTransferFullBackupShareText": "軽屿時間割の全データのバックアップです。すべての時間割、現在選択中の時間割、時間テンプレートを含みます。",
+  "dataTransferFullBackupShareSubject": "軽屿時間割 - 全データのバックアップ",
+  "holidayLogMemoryCacheHit": "{year}年：メモリキャッシュに {count} 件あり。バックグラウンドで更新中…",
   "@holidayLogMemoryCacheHit": {
     "placeholders": {
       "year": {
@@ -4108,7 +4108,7 @@
       }
     }
   },
-  "holidayLogLocalCacheHit": "{year}: local cache hit ({count} entries), refreshing in background…",
+  "holidayLogLocalCacheHit": "{year}年：ローカルキャッシュに {count} 件あり。バックグラウンドで更新中…",
   "@holidayLogLocalCacheHit": {
     "placeholders": {
       "year": {
@@ -4119,7 +4119,7 @@
       }
     }
   },
-  "holidayLogNoCacheFetching": "{year}: no cache, fetching remote data…",
+  "holidayLogNoCacheFetching": "{year}年：キャッシュなし。リモートデータを取得中…",
   "@holidayLogNoCacheFetching": {
     "placeholders": {
       "year": {
@@ -4127,7 +4127,7 @@
       }
     }
   },
-  "holidayLogRemoteSuccess": "{year}: remote fetch succeeded ({count} entries), cached",
+  "holidayLogRemoteSuccess": "{year}年：リモートからの取得に成功（{count} 件）、キャッシュに保存済み",
   "@holidayLogRemoteSuccess": {
     "placeholders": {
       "year": {
@@ -4138,7 +4138,7 @@
       }
     }
   },
-  "holidayLogRemoteFailedBuiltin": "{year}: remote fetch failed, using built-in fallback",
+  "holidayLogRemoteFailedBuiltin": "{year}年：リモートからの取得に失敗。代わりに内蔵データを使用",
   "@holidayLogRemoteFailedBuiltin": {
     "placeholders": {
       "year": {
@@ -4146,7 +4146,7 @@
       }
     }
   },
-  "holidayLogBuiltinLoaded": "{year}: loaded built-in data ({count} entries)",
+  "holidayLogBuiltinLoaded": "{year}年：内蔵データを読み込み（{count} 件）",
   "@holidayLogBuiltinLoaded": {
     "placeholders": {
       "year": {
@@ -4157,7 +4157,7 @@
       }
     }
   },
-  "holidayLogBackgroundSuccess": "{year}: background update succeeded ({count} entries), cache updated",
+  "holidayLogBackgroundSuccess": "{year}年：バックグラウンド更新に成功（{count} 件）、キャッシュを更新済み",
   "@holidayLogBackgroundSuccess": {
     "placeholders": {
       "year": {
@@ -4168,7 +4168,7 @@
       }
     }
   },
-  "holidayLogBackgroundNoData": "{year}: background update returned no new data",
+  "holidayLogBackgroundNoData": "{year}年：バックグラウンド更新で新しいデータを取得できませんでした",
   "@holidayLogBackgroundNoData": {
     "placeholders": {
       "year": {
@@ -4176,7 +4176,7 @@
       }
     }
   },
-  "holidayLogPrimaryApiFailed": "Primary API failed, trying fallback API…",
+  "holidayLogPrimaryApiFailed": "主要 API に失敗。代替 API を試行中…",
   "holidayLogRequesting": "Requesting {uri} …",
   "@holidayLogRequesting": {
     "placeholders": {
@@ -4185,7 +4185,7 @@
       }
     }
   },
-  "holidayLogPrimaryApiStatus": "Primary API responded {statusCode}, skipping",
+  "holidayLogPrimaryApiStatus": "主要 API の応答は {statusCode}、スキップします",
   "@holidayLogPrimaryApiStatus": {
     "placeholders": {
       "statusCode": {
@@ -4193,7 +4193,7 @@
       }
     }
   },
-  "holidayLogPrimaryApiError": "Primary API error: {message}",
+  "holidayLogPrimaryApiError": "主要 API がエラーを返しました：{message}",
   "@holidayLogPrimaryApiError": {
     "placeholders": {
       "message": {
@@ -4201,7 +4201,7 @@
       }
     }
   },
-  "holidayLogPrimaryApiException": "Primary API exception: {error}",
+  "holidayLogPrimaryApiException": "主要 API で例外発生：{error}",
   "@holidayLogPrimaryApiException": {
     "placeholders": {
       "error": {
@@ -4209,7 +4209,7 @@
       }
     }
   },
-  "holidayLogPrimaryApiParsing": "Primary API returned {count} raw entries, parsing…",
+  "holidayLogPrimaryApiParsing": "主要 API が未解析データ {count} 件を返しました。解析中…",
   "@holidayLogPrimaryApiParsing": {
     "placeholders": {
       "count": {
@@ -4217,8 +4217,8 @@
       }
     }
   },
-  "holidayLogNoValidEntries": "No valid entries after parsing, skipping",
-  "holidayLogFallbackApiStatus": "Fallback API responded {statusCode}, skipping",
+  "holidayLogNoValidEntries": "解析後に有効な項目がないため、スキップします",
+  "holidayLogFallbackApiStatus": "代替 API の応答は {statusCode}、スキップします",
   "@holidayLogFallbackApiStatus": {
     "placeholders": {
       "statusCode": {
@@ -4226,8 +4226,8 @@
       }
     }
   },
-  "holidayLogFallbackApiError": "Fallback API returned an error",
-  "holidayLogFallbackApiParsing": "Fallback API returned {count} raw entries, parsing…",
+  "holidayLogFallbackApiError": "代替 API がエラーを返しました",
+  "holidayLogFallbackApiParsing": "代替 API が未解析データ {count} 件を返しました。解析中…",
   "@holidayLogFallbackApiParsing": {
     "placeholders": {
       "count": {
@@ -4235,7 +4235,7 @@
       }
     }
   },
-  "holidayLogFallbackApiException": "Fallback API exception: {error}",
+  "holidayLogFallbackApiException": "代替 API で例外発生：{error}",
   "@holidayLogFallbackApiException": {
     "placeholders": {
       "error": {
@@ -4243,13 +4243,13 @@
       }
     }
   },
-  "holidayNameNewYear": "New Year",
-  "holidayNameLaborDay": "Labor Day",
-  "holidayNameNationalDay": "National Day",
-  "holidayNameSpringFestival": "Spring Festival",
-  "holidayNameQingming": "Qingming Festival",
-  "holidayNameDragonBoat": "Dragon Boat Festival",
-  "holidayNameMidAutumn": "Mid-Autumn Festival",
+  "holidayNameNewYear": "元日",
+  "holidayNameLaborDay": "労働節",
+  "holidayNameNationalDay": "国慶節",
+  "holidayNameSpringFestival": "春節",
+  "holidayNameQingming": "清明節",
+  "holidayNameDragonBoat": "端午節",
+  "holidayNameMidAutumn": "中秋節",
   "macroReplayStatusFailed": "Failed: {error}",
   "@macroReplayStatusFailed": {
     "placeholders": {
@@ -4258,7 +4258,7 @@
       }
     }
   },
-  "macroReplayStatusPaused": "Waiting for manual action: {reason}",
+  "macroReplayStatusPaused": "手動操作を待機中：{reason}",
   "@macroReplayStatusPaused": {
     "placeholders": {
       "reason": {
@@ -4267,15 +4267,15 @@
     }
   },
   "macroReplayStepNavigating": "Navigating…",
-  "macroReplayStepFilling": "Filling form…",
+  "macroReplayStepFilling": "フォームに入力中…",
   "macroReplayStepClicking": "Clicking…",
-  "macroReplayStepWaitUrl": "Waiting for navigation…",
-  "macroReplayStepWaitSelector": "Waiting for page element…",
-  "macroReplayStepWaitManual": "Waiting for user action",
-  "macroReplayStepExecuteScript": "Running import script…",
+  "macroReplayStepWaitUrl": "ページの移動を待機中…",
+  "macroReplayStepWaitSelector": "ページの要素を待機中…",
+  "macroReplayStepWaitManual": "ユーザーの操作を待機中",
+  "macroReplayStepExecuteScript": "インポートスクリプトを実行中…",
   "macroReplayStepDelay": "Waiting…",
-  "macroReplayAcceleratedFallbackTip": "Quick path failed; retrying with the full recorded steps…",
-  "macroReplayWaitUrlPattern": "Waiting for URL match: {pattern}",
+  "macroReplayAcceleratedFallbackTip": "簡易手順に失敗したため、記録した全手順で再試行中…",
+  "macroReplayWaitUrlPattern": "URL の一致を待機中：{pattern}",
   "@macroReplayWaitUrlPattern": {
     "placeholders": {
       "pattern": {
@@ -4283,7 +4283,7 @@
       }
     }
   },
-  "macroReplayWaitSelector": "Waiting for element: {selector}",
+  "macroReplayWaitSelector": "要素を待機中：{selector}",
   "@macroReplayWaitSelector": {
     "placeholders": {
       "selector": {
@@ -4291,8 +4291,8 @@
       }
     }
   },
-  "macroReplayManualActionRequired": "Manual action required",
-  "macroReplayNavigateTo": "Navigate to {url}",
+  "macroReplayManualActionRequired": "手動で操作してください",
+  "macroReplayNavigateTo": "{url} に移動",
   "@macroReplayNavigateTo": {
     "placeholders": {
       "url": {
@@ -4300,40 +4300,40 @@
       }
     }
   },
-  "macroReplayWaitPageLoad": "Waiting for page load",
-  "macroReplayWaitDomReady": "Waiting for DOM ready",
-  "hyperosShowcaseTitle": "HyperOS UI Kit",
-  "hyperosShowcaseSectionSummary": "Summary card",
-  "hyperosShowcaseKitSubtitle": "mikcb HyperOS-style components",
-  "hyperosShowcaseSectionTags": "Tags / Accordion / Hints",
+  "macroReplayWaitPageLoad": "ページの読み込みを待機中",
+  "macroReplayWaitDomReady": "DOM の準備完了を待機中",
+  "hyperosShowcaseTitle": "HyperOS UI キット",
+  "hyperosShowcaseSectionSummary": "概要カード",
+  "hyperosShowcaseKitSubtitle": "mikcb の HyperOS 風コンポーネント",
+  "hyperosShowcaseSectionTags": "タグ / アコーディオン / ヒント",
   "hyperosShowcaseAccordionSection1": "Section 1",
-  "hyperosShowcaseAccordionSection1Body": "Content shown after expanding",
+  "hyperosShowcaseAccordionSection1Body": "展開すると表示される内容",
   "hyperosShowcaseAccordionSection2": "Section 2",
-  "hyperosShowcaseAccordionSection2Body": "Collapsible group replacing FAccordion",
-  "hyperosShowcaseSectionNavRows": "List rows · Navigation",
-  "hyperosShowcaseNavRowWithIcon": "With icon",
-  "hyperosShowcaseNavRowNoIconSubtitle": "No leading tinted icon",
+  "hyperosShowcaseAccordionSection2Body": "FAccordion に代わる折りたたみ式のグループ",
+  "hyperosShowcaseSectionNavRows": "リスト行 · ナビゲーション",
+  "hyperosShowcaseNavRowWithIcon": "アイコン付き",
+  "hyperosShowcaseNavRowNoIconSubtitle": "先頭に色付きアイコンなし",
   "hyperosShowcaseNavRowDetails": "Details",
-  "hyperosShowcaseSectionSwitchRows": "List rows · Switch / Destructive",
-  "hyperosShowcaseSwitchRowSubtitle": "Switch row with icon",
-  "hyperosShowcaseSwitchRowPlain": "Plain switch row",
-  "hyperosShowcaseSectionChoiceRows": "List rows · Radio / Select / Date",
+  "hyperosShowcaseSectionSwitchRows": "リスト行 · スイッチ / 危険な操作",
+  "hyperosShowcaseSwitchRowSubtitle": "アイコン付きのスイッチ行",
+  "hyperosShowcaseSwitchRowPlain": "文字のみのスイッチ行",
+  "hyperosShowcaseSectionChoiceRows": "リスト行 · 単一選択 / 選択 / 日付",
   "hyperosShowcaseOptionA": "Option A",
   "hyperosShowcaseOptionB": "Option B",
   "hyperosShowcaseOptionC": "Option C",
-  "hyperosShowcaseSelectSizeTitle": "Choose size",
+  "hyperosShowcaseSelectSizeTitle": "サイズを選択",
   "hyperosShowcaseSizeSmall": "S",
   "hyperosShowcaseSizeMedium": "M",
   "hyperosShowcaseSizeLarge": "L",
-  "hyperosShowcaseSectionControls": "Control card",
-  "hyperosShowcaseControlsSubtitle": "Slider, segments, buttons",
+  "hyperosShowcaseSectionControls": "操作コントロールのカード",
+  "hyperosShowcaseControlsSubtitle": "スライダー、セグメント、ボタン",
   "hyperosShowcaseSegmentLeft": "Left",
   "hyperosShowcaseSegmentRight": "Right",
   "hyperosShowcaseSectionInput": "Input",
-  "hyperosShowcaseInputHint": "Enter content",
-  "hyperosShowcaseInputCardLabel": "Input in card",
-  "hyperosShowcaseSectionPicker": "Wheel picker",
-  "hyperosShowcasePickerCurrentValue": "Current value: {value}",
+  "hyperosShowcaseInputHint": "内容を入力",
+  "hyperosShowcaseInputCardLabel": "カード内の入力欄",
+  "hyperosShowcaseSectionPicker": "ホイールピッカー",
+  "hyperosShowcasePickerCurrentValue": "現在の値：{value}",
   "@hyperosShowcasePickerCurrentValue": {
     "placeholders": {
       "value": {
@@ -4341,40 +4341,40 @@
       }
     }
   },
-  "hyperosShowcaseSectionInline": "Inline basics",
-  "hyperosShowcaseCheckboxSubtitle": "Multi-select preference row",
-  "hyperosShowcaseSectionNavActions": "Navigation & actions",
-  "hyperosShowcaseTooltipButton": "Button with tooltip",
-  "hyperosShowcaseSectionProgress": "Progress & refresh",
+  "hyperosShowcaseSectionInline": "基本コントロール · 行内",
+  "hyperosShowcaseCheckboxSubtitle": "複数選択できる設定行",
+  "hyperosShowcaseSectionNavActions": "ナビゲーションと操作",
+  "hyperosShowcaseTooltipButton": "ツールチップ付きボタン",
+  "hyperosShowcaseSectionProgress": "進捗と更新",
   "hyperosShowcaseSectionColorChip": "ColorChip",
   "hyperosShowcaseSectionNavBar": "HyperosNavigationBar",
   "hyperosShowcaseNavHome": "Home",
   "hyperosShowcaseNavTimetable": "Timetable",
   "hyperosShowcaseNavSettings": "Settings",
-  "hyperosShowcaseSectionEmpty": "Empty / Divider / Decoration",
-  "hyperosShowcaseEmptySubtitle": "Placeholder when list is empty",
+  "hyperosShowcaseSectionEmpty": "空の状態 / 区切り線 / 装飾",
+  "hyperosShowcaseEmptySubtitle": "リストにデータがない場合の表示",
   "hyperosShowcaseActionButton": "Action",
-  "hyperosShowcaseDividerRowTitle": "Second row (indented divider above)",
+  "hyperosShowcaseDividerRowTitle": "2行目（上にインデント付き区切り線）",
   "hyperosShowcaseSectionPressable": "HyperosPressableRow",
-  "hyperosShowcaseSectionShell": "Page shell",
-  "hyperosShowcaseRootPageDetails": "Root page without back button",
-  "hyperosShowcaseSubpageSubtitle": "Subpage + HyperosListView",
-  "hyperosShowcaseAlreadyInSubpage": "Already in Subpage",
-  "hyperosShowcaseSectionFrosted": "Frosted header · scroll physics",
-  "hyperosShowcaseSectionFeedback": "Feedback · overlays",
+  "hyperosShowcaseSectionShell": "ページのシェル",
+  "hyperosShowcaseRootPageDetails": "戻るボタンのないルートページ",
+  "hyperosShowcaseSubpageSubtitle": "Subpage + HyperosListView の組み合わせ",
+  "hyperosShowcaseAlreadyInSubpage": "すでに Subpage 内です",
+  "hyperosShowcaseSectionFrosted": "ぼかし付きヘッダー · スクロール物理特性",
+  "hyperosShowcaseSectionFeedback": "フィードバック · オーバーレイ",
   "hyperosShowcaseSectionIconColors": "HyperosIconColors",
-  "hyperosShowcaseFooterNote": "Visible on the settings home page in non-release builds for component QA",
+  "hyperosShowcaseFooterNote": "リリース版以外の設定トップにのみ表示される、コンポーネントの見た目を確認するページです",
   "hyperosShowcaseUndoAction": "Undo",
-  "hyperosShowcaseDialogMessage": "System-style dialog example",
-  "hyperosShowcaseConfirmTitle": "Confirm action",
+  "hyperosShowcaseDialogMessage": "システム風ダイアログの例",
+  "hyperosShowcaseConfirmTitle": "操作の確認",
   "hyperosShowcaseConfirmed": "Confirmed",
-  "hyperosShowcaseToastDescription": "With icon and subtitle, same as app toast",
-  "hyperosShowcaseRefreshDone": "Refresh complete",
+  "hyperosShowcaseToastDescription": "アプリのトーストと同じ、アイコンとサブタイトル付きの表示",
+  "hyperosShowcaseRefreshDone": "更新しました",
   "hyperosShowcaseSearchTooltip": "Search",
-  "hyperosShowcaseRootShellLabel": "Root shell",
-  "hyperosShowcasePushSubtitle": "Via HyperosNavigation.push",
-  "hyperosShowcaseSampleText": "Sample text",
-  "courseImportQuickImportDescription": "Quick import {schoolName} {adapterName}",
+  "hyperosShowcaseRootShellLabel": "ルートページのシェル",
+  "hyperosShowcasePushSubtitle": "HyperosNavigation.push で開く",
+  "hyperosShowcaseSampleText": "サンプルテキスト",
+  "courseImportQuickImportDescription": "クイックインポート {schoolName} {adapterName}",
   "@courseImportQuickImportDescription": {
     "placeholders": {
       "schoolName": {
@@ -4385,16 +4385,16 @@
       }
     }
   },
-  "courseImportScriptNoCourses": "Import script returned no course data",
-  "courseImportScriptStillRunning": "The previous import script is still running. Wait for it to finish, or refresh the page if it stays stuck.",
-  "courseImportScriptFailed": "Script execution failed",
-  "courseImportRecordingStatus": "Recording… tap Stop to finish",
-  "courseImportRecordingStartedTip": "Recording started. Continue through the academic portal as usual",
+  "courseImportScriptNoCourses": "インポートスクリプトが授業データを返しませんでした",
+  "courseImportScriptStillRunning": "前のインポートスクリプトがまだ実行中です。終了を待って再試行してください。長時間反応がなければページを更新してください。",
+  "courseImportScriptFailed": "スクリプトの実行に失敗しました",
+  "courseImportRecordingStatus": "記録中…「停止」で終了",
+  "courseImportRecordingStartedTip": "記録を開始しました。通常どおり教務サイトを操作してください",
   "courseImportAutoRecordingStartedTip": "操作をバックグラウンドで記録中です。インポート成功後にクイックインポートとして保存できます",
-  "courseImportRecordingEmptyStatus": "No actions recorded",
-  "courseImportRecordingEmptyTip": "No actions recorded",
-  "courseImportSaveRecordingTitle": "Save recording",
-  "courseImportSaveRecordingMessage": "Recorded {count} steps. Save as quick import?",
+  "courseImportRecordingEmptyStatus": "操作は記録されていません",
+  "courseImportRecordingEmptyTip": "操作は記録されていません",
+  "courseImportSaveRecordingTitle": "記録を保存",
+  "courseImportSaveRecordingMessage": "操作を {count} 手順記録しました。クイックインポートとして保存しますか？",
   "@courseImportSaveRecordingMessage": {
     "placeholders": {
       "count": {
@@ -4410,7 +4410,7 @@
       }
     }
   },
-  "courseImportRecordingSavedStatus": "Recording saved ({count} steps)",
+  "courseImportRecordingSavedStatus": "記録を保存しました（{count} 手順）",
   "@courseImportRecordingSavedStatus": {
     "placeholders": {
       "count": {
@@ -4418,9 +4418,9 @@
       }
     }
   },
-  "courseImportWeekNotProvided": "Weeks not provided",
-  "courseImportLocationNotFilled": "Location not filled",
-  "courseImportPreviewLine": "Weekday {weekday} Sections {startSection}-{endSection}  {name}  {location}  Weeks: {weekText}",
+  "courseImportWeekNotProvided": "週の指定なし",
+  "courseImportLocationNotFilled": "場所は未入力",
+  "courseImportPreviewLine": "曜日 {weekday} {startSection}-{endSection} 時限  {name}  {location}  週：{weekText}",
   "@courseImportPreviewLine": {
     "placeholders": {
       "weekday": {
@@ -4443,10 +4443,10 @@
       }
     }
   },
-  "courseImportUpdateRecommendedAction": "Update timetable (recommended)",
-  "courseImportOverwriteAction": "Overwrite import",
-  "courseImportSectionCountInsufficientTitle": "Not enough sections in time scheme",
-  "courseImportSectionCountInsufficientMessage": "Current time scheme has only {current} sections, but import needs up to section {required}. Auto-fill and continue?",
+  "courseImportUpdateRecommendedAction": "時間割を更新（推奨）",
+  "courseImportOverwriteAction": "上書きインポート",
+  "courseImportSectionCountInsufficientTitle": "テンプレートの時限不足",
+  "courseImportSectionCountInsufficientMessage": "現在の時間テンプレートには {current} 時限しかありませんが、インポートには第 {required} 時限まで必要です。不足分を自動補完して続行しますか？",
   "@courseImportSectionCountInsufficientMessage": {
     "placeholders": {
       "current": {
@@ -4457,74 +4457,74 @@
       }
     }
   },
-  "courseImportAutoFillAndImportAction": "Auto-fill and import",
-  "courseImportPortalUrlTitle": "Enter academic portal URL",
-  "courseImportPortalUrlSaveContinue": "Save and continue",
+  "courseImportAutoFillAndImportAction": "自動補完してインポート",
+  "courseImportPortalUrlTitle": "教務サイトの URL を入力",
+  "courseImportPortalUrlSaveContinue": "保存して続行",
   "courseImportPortalUrlLabel": "Portal URL",
-  "courseImportPortalUrlHint": "Saved URL will be reused next time. You can also edit it on the adapter info page",
-  "courseImportPortalUrlInvalid": "Invalid login URL format",
-  "logAppLoggerInitialized": "App log service initialized",
-  "logPrivacyConsentUpdated": "Privacy consent status updated",
-  "logAppLogRecordingEnabled": "App log recording enabled",
-  "logAppLogRecordingRemainsEnabled": "App log recording remains enabled",
-  "logStartupFlowStarted": "Startup flow started",
-  "logStartupFlowCompletedNoOnboarding": "Startup flow completed (no onboarding)",
-  "logStartupFlowCompletedAfterGuide": "Startup flow completed (after guide)",
-  "logStartupFlowFailed": "Startup flow failed; entering degraded mode",
-  "logAppLifecycleChanged": "App lifecycle changed",
-  "logNavigatorRouteReplaced": "Navigation route replaced",
-  "logNavigatorRouteChanged": "Navigation route changed",
-  "logAppLogsDefaultMigrated": "App log recording enabled by default during migration",
-  "logTimetableLoadSettingsFailed": "Failed to load timetable settings",
-  "logTimetableLoadCoursesFailed": "Failed to load course data",
-  "logTimetableLoadCurrentWeekFailed": "Failed to load current week",
-  "logHomeWidgetPinSupportFailed": "Failed to check home widget pin support",
-  "logHomeWidgetPinRequestFailed": "Failed to request home widget pin",
-  "logHomeWidgetSyncFailed": "Failed to sync home widget snapshot",
-  "logHomeWidgetClearFailed": "Failed to clear home widget snapshot",
-  "logBingWallpaperRequestFailed": "Bing daily wallpaper: request failed",
-  "logBingWallpaperAutoApplyFailed": "Bing daily wallpaper: auto-apply failed",
-  "logHomeWidgetScheduleFailed": "Failed to schedule home widget refresh",
+  "courseImportPortalUrlHint": "保存した URL は次回も使用します。アダプター情報のページでも変更できます",
+  "courseImportPortalUrlInvalid": "ログイン URL の形式が正しくありません",
+  "logAppLoggerInitialized": "アプリのログサービスを初期化しました",
+  "logPrivacyConsentUpdated": "プライバシーポリシーへの同意状況を更新しました",
+  "logAppLogRecordingEnabled": "アプリのログ記録を有効にしました",
+  "logAppLogRecordingRemainsEnabled": "アプリのログ記録は引き続き有効です",
+  "logStartupFlowStarted": "起動処理を開始しました",
+  "logStartupFlowCompletedNoOnboarding": "起動処理が完了しました（初回案内は不要）",
+  "logStartupFlowCompletedAfterGuide": "起動処理が完了しました（案内画面の表示後）",
+  "logStartupFlowFailed": "起動処理に失敗。縮退モードに移行します",
+  "logAppLifecycleChanged": "アプリのライフサイクルが変わりました",
+  "logNavigatorRouteReplaced": "ナビゲーションのルートを置き換えました",
+  "logNavigatorRouteChanged": "ナビゲーションのルートが変わりました",
+  "logAppLogsDefaultMigrated": "移行時にアプリのログ記録を既定で有効にしました",
+  "logTimetableLoadSettingsFailed": "時間割設定の読み込みに失敗しました",
+  "logTimetableLoadCoursesFailed": "授業データの読み込みに失敗しました",
+  "logTimetableLoadCurrentWeekFailed": "現在の週の読み込みに失敗しました",
+  "logHomeWidgetPinSupportFailed": "ホームウィジェットの固定対応の確認に失敗しました",
+  "logHomeWidgetPinRequestFailed": "ホームウィジェットの固定要求に失敗しました",
+  "logHomeWidgetSyncFailed": "ホームウィジェットのスナップショット同期に失敗しました",
+  "logHomeWidgetClearFailed": "ホームウィジェットのスナップショット消去に失敗しました",
+  "logBingWallpaperRequestFailed": "Bing の日替わり壁紙：取得要求に失敗しました",
+  "logBingWallpaperAutoApplyFailed": "Bing の日替わり壁紙：自動適用に失敗しました",
+  "logHomeWidgetScheduleFailed": "ホームウィジェットの更新予約に失敗しました",
   "logHomeWidgetExactAlarmCheckFailed": "正確なアラーム権限の確認に失敗しました",
   "logHomeWidgetExactAlarmRequestFailed": "正確なアラーム権限のリクエストに失敗しました",
-  "logMiuiLiveInitializeFailed": "Failed to initialize MIUI Live Island channel",
-  "logMiuiLiveOpenPromotedSettingsFailed": "Failed to open Live Island permission settings",
-  "logMiuiLiveOpenNotificationSettingsFailed": "Failed to open notification settings",
-  "logMiuiLiveOpenAutostartSettingsFailed": "Failed to open autostart settings",
-  "logMiuiLiveOpenBatterySettingsFailed": "Failed to open battery optimization settings",
-  "logMiuiLiveOpenAccessibilitySettingsFailed": "Failed to open accessibility settings",
-  "logMiuiLiveHideFromRecentsFailed": "Failed to update hide-from-recents",
-  "logLiveUpdateStartFailed": "Failed to start Live Island from Flutter",
-  "logLiveUpdateStopFailed": "Failed to stop Live Island from Flutter",
-  "logLiveUpdateDebugStatusFailed": "Failed to get native Live Island debug status",
-  "logLiveUpdateSnapshotSyncFailed": "Failed to sync Live Island timetable snapshot",
-  "logLiveUpdateSnapshotClearFailed": "Failed to clear Live Island timetable snapshot",
-  "logLiveUpdateSuspendTriggersFailed": "Failed to suspend Live Island schedule triggers",
-  "logLanEditAuthFailed": "LAN edit: authentication failed",
-  "logLanEditCourseCreated": "LAN edit: course created",
-  "logLanEditCourseUpdated": "LAN edit: course updated",
-  "logLanEditCourseDeleted": "LAN edit: course deleted",
-  "logLanEditCourseGroupSaved": "LAN edit: course group saved",
-  "logLanEditMergeImported": "LAN edit: merge backup imported",
-  "logLanEditCoursesBatchDeleted": "LAN edit: courses batch deleted",
-  "logLanEditCurrentWeekSet": "LAN edit: current week set",
-  "logLanEditProfileSwitched": "LAN edit: timetable profile switched",
-  "logLanEditSpreadsheetImported": "LAN edit: spreadsheet imported",
-  "logLanEditSessionStarted": "LAN edit: session started",
-  "logLanEditSessionStopped": "LAN edit: session stopped",
-  "logLiveUpdateTestRequested": "User requested manual Live Island test notification",
-  "logLiveUpdateTestNoSelection": "Manual Live Island test: no course available",
-  "logLiveUpdateTestSelectionReady": "Manual Live Island test: target course resolved",
-  "logLiveUpdateTestSuspendSync": "Manual Live Island test: scheduled sync paused temporarily",
-  "logLiveUpdateTestStarting": "Manual Live Island test: starting native Live Island",
-  "logLiveUpdateTestStarted": "Manual Live Island test: native Live Island requested successfully",
-  "logLiveUpdateTestFailed": "Manual Live Island test: failed before Live Island appeared",
+  "logMiuiLiveInitializeFailed": "MIUI スーパーアイランドのチャネル初期化に失敗しました",
+  "logMiuiLiveOpenPromotedSettingsFailed": "スーパーアイランドの権限設定を開けませんでした",
+  "logMiuiLiveOpenNotificationSettingsFailed": "通知設定を開けませんでした",
+  "logMiuiLiveOpenAutostartSettingsFailed": "自動起動の設定を開けませんでした",
+  "logMiuiLiveOpenBatterySettingsFailed": "バッテリー最適化の設定を開けませんでした",
+  "logMiuiLiveOpenAccessibilitySettingsFailed": "ユーザー補助の設定を開けませんでした",
+  "logMiuiLiveHideFromRecentsFailed": "最近使ったアプリ一覧からの非表示設定を更新できませんでした",
+  "logLiveUpdateStartFailed": "Flutter からスーパーアイランドを開始できませんでした",
+  "logLiveUpdateStopFailed": "Flutter からスーパーアイランドを停止できませんでした",
+  "logLiveUpdateDebugStatusFailed": "ネイティブ側のスーパーアイランドのデバッグ状態を取得できませんでした",
+  "logLiveUpdateSnapshotSyncFailed": "スーパーアイランドの時間割スナップショット同期に失敗しました",
+  "logLiveUpdateSnapshotClearFailed": "スーパーアイランドの時間割スナップショット消去に失敗しました",
+  "logLiveUpdateSuspendTriggersFailed": "スーパーアイランドの時間割トリガーを一時停止できませんでした",
+  "logLanEditAuthFailed": "LAN編集：認証に失敗しました",
+  "logLanEditCourseCreated": "LAN編集：授業を作成しました",
+  "logLanEditCourseUpdated": "LAN編集：授業を更新しました",
+  "logLanEditCourseDeleted": "LAN編集：授業を削除しました",
+  "logLanEditCourseGroupSaved": "LAN編集：授業グループを保存しました",
+  "logLanEditMergeImported": "LAN編集：バックアップをマージしてインポートしました",
+  "logLanEditCoursesBatchDeleted": "LAN編集：授業を一括削除しました",
+  "logLanEditCurrentWeekSet": "LAN編集：現在の週を設定しました",
+  "logLanEditProfileSwitched": "LAN編集：時間割を切り替えました",
+  "logLanEditSpreadsheetImported": "LAN編集：表をインポートしました",
+  "logLanEditSessionStarted": "LAN編集：セッションを開始しました",
+  "logLanEditSessionStopped": "LAN編集：セッションを停止しました",
+  "logLiveUpdateTestRequested": "ユーザーがスーパーアイランドの手動テスト通知を要求しました",
+  "logLiveUpdateTestNoSelection": "スーパーアイランドの手動テスト：利用可能な授業がありません",
+  "logLiveUpdateTestSelectionReady": "スーパーアイランドの手動テスト：対象の授業を特定しました",
+  "logLiveUpdateTestSuspendSync": "スーパーアイランドの手動テスト：定期同期を一時停止しました",
+  "logLiveUpdateTestStarting": "スーパーアイランドの手動テスト：ネイティブ側のスーパーアイランドを開始中",
+  "logLiveUpdateTestStarted": "スーパーアイランドの手動テスト：ネイティブ側への表示要求に成功しました",
+  "logLiveUpdateTestFailed": "スーパーアイランドの手動テスト：アイランドが表示される前に失敗しました",
   "logLiveUpdateTestPresetArmed": "手動ライブアイランドテスト：自己テスト用のプリセット授業を投入しました",
   "logLiveUpdateTestPresetSkipped": "手動ライブアイランドテスト：自己テスト用のプリセット授業をスキップしました",
   "logWallpaperHistoryGlobalMigrationFailed": "壁紙「最近使用」のグローバル移行に失敗しました（次回読み込み時に再試行）",
   "logWallpaperHistoryImportMergeFailed": "読み込んだ壁紙「最近使用」履歴の統合に失敗しました",
   "logAppGlobalSettingsMigrationFailed": "アプリ全体の設定（外観/言語など）の移行に失敗しました",
-  "logLiveUpdateSettingsSynced": "Flutter Live Island settings synced: beforeClass={beforeClass}, duringClass={duringClass}, beforeEnd={beforeEnd}, promote={promote}, notification={notification}, countdown={countdown}, courseName={courseName}, location={location}",
+  "logLiveUpdateSettingsSynced": "Flutter のスーパーアイランド設定を同期しました：beforeClass={beforeClass}, duringClass={duringClass}, beforeEnd={beforeEnd}, promote={promote}, notification={notification}, countdown={countdown}, courseName={courseName}, location={location}",
   "@logLiveUpdateSettingsSynced": {
     "placeholders": {
       "beforeClass": {
@@ -4556,13 +4556,13 @@
   "logFieldSource": "source",
   "logFieldPlatform": "platform",
   "logFieldVersion": "version",
-  "logFieldBuildNumber": "build Number",
-  "logFieldLoggingEnabled": "logging Enabled",
-  "logFieldPrivacyAccepted": "privacy Accepted",
+  "logFieldBuildNumber": "ビルド番号",
+  "logFieldLoggingEnabled": "ログ記録の有効状態",
+  "logFieldPrivacyAccepted": "プライバシーポリシーへの同意",
   "logFieldAccepted": "accepted",
   "logFieldPrevious": "previous",
   "logFieldTruncated": "truncated",
-  "logFieldTruncatedHint": "truncated Hint",
+  "logFieldTruncatedHint": "省略の案内",
   "logFieldThrowable": "throwable",
   "logFieldExtras": "extras",
   "logFieldContext": "context",
@@ -4570,169 +4570,169 @@
   "logFieldBrand": "brand",
   "logFieldManufacturer": "manufacturer",
   "logFieldModel": "model",
-  "logFieldSdkInt": "sdk Int",
-  "logFieldVersionName": "version Name",
+  "logFieldSdkInt": "SDK バージョン",
+  "logFieldVersionName": "バージョン名",
   "logFieldChannel": "channel",
-  "logFieldHasNotificationPermission": "has Notification Permission",
-  "logFieldHasPromotedPermissionDeclared": "has Promoted Permission Declared",
-  "logFieldCanPostPromotedNotifications": "can Post Promoted Notifications",
-  "logFieldIgnoringBatteryOptimizations": "ignoring Battery Optimizations",
-  "logFieldKeepAliveAccessibilityEnabled": "keep Alive Accessibility Enabled",
-  "logFieldHideFromRecentsEnabled": "hide From Recents Enabled",
-  "logFieldTaskRemovedRecently": "task Removed Recently",
-  "logFieldLastTaskRemovedAt": "last Task Removed At",
-  "logFieldProcessImportance": "process Importance",
-  "logFieldAutoStartStatus": "auto Start Status",
-  "logFieldLiveEnableBeforeClass": "live Enable Before Class",
-  "logFieldLiveEnableDuringClass": "live Enable During Class",
-  "logFieldLiveEnableBeforeEnd": "live Enable Before End",
-  "logFieldLivePromoteDuringClass": "live Promote During Class",
-  "logFieldLiveShowDuringClassNotification": "live Show During Class Notification",
-  "logFieldLiveShowCountdown": "live Show Countdown",
-  "logFieldLiveShowStageText": "live Show Stage Text",
-  "logFieldLiveShowCourseName": "live Show Course Name",
-  "logFieldLiveShowLocation": "live Show Location",
-  "logFieldLiveUseShortName": "live Use Short Name",
-  "logFieldLiveHidePrefixText": "live Hide Prefix Text",
-  "logFieldLiveDuringClassTimeDisplayMode": "live During Class Time Display Mode",
-  "logFieldLiveEnableMiuiIslandLabelImage": "live Enable Miui Island Label Image",
-  "logFieldLiveMiuiIslandLabelStyle": "live Miui Island Label Style",
-  "logFieldLiveMiuiIslandLabelContent": "live Miui Island Label Content",
-  "logFieldLiveMiuiIslandLabelFontColor": "live Miui Island Label Font Color",
-  "logFieldLiveMiuiIslandLabelFontWeight": "live Miui Island Label Font Weight",
-  "logFieldLiveMiuiIslandLabelRenderQuality": "live Miui Island Label Render Quality",
-  "logFieldLiveMiuiIslandLabelFontSize": "live Miui Island Label Font Size",
-  "logFieldLiveMiuiIslandLabelOffsetX": "live Miui Island Label Offset X",
-  "logFieldLiveMiuiIslandLabelOffsetY": "live Miui Island Label Offset Y",
-  "logFieldLiveMiuiIslandExpandedIconMode": "live Miui Island Expanded Icon Mode",
-  "logFieldLiveShowBeforeClassMinutes": "live Show Before Class Minutes",
-  "logFieldLiveClassReminderStartMinutes": "live Class Reminder Start Minutes",
-  "logFieldLiveEndSecondsCountdownThreshold": "live End Seconds Countdown Threshold",
+  "logFieldHasNotificationPermission": "通知権限",
+  "logFieldHasPromotedPermissionDeclared": "昇格通知の権限宣言",
+  "logFieldCanPostPromotedNotifications": "昇格通知の送信可否",
+  "logFieldIgnoringBatteryOptimizations": "バッテリー最適化の除外",
+  "logFieldKeepAliveAccessibilityEnabled": "常駐用ユーザー補助の有効状態",
+  "logFieldHideFromRecentsEnabled": "最近使ったアプリ一覧から非表示",
+  "logFieldTaskRemovedRecently": "最近のタスク削除",
+  "logFieldLastTaskRemovedAt": "前回のタスク削除時刻",
+  "logFieldProcessImportance": "プロセス重要度",
+  "logFieldAutoStartStatus": "自動起動の状態",
+  "logFieldLiveEnableBeforeClass": "授業前のスーパーアイランド",
+  "logFieldLiveEnableDuringClass": "授業中のスーパーアイランド",
+  "logFieldLiveEnableBeforeEnd": "終了前のスーパーアイランド",
+  "logFieldLivePromoteDuringClass": "授業中の通知昇格",
+  "logFieldLiveShowDuringClassNotification": "授業中のステータスバー通知",
+  "logFieldLiveShowCountdown": "カウントダウン表示",
+  "logFieldLiveShowStageText": "段階のテキスト表示",
+  "logFieldLiveShowCourseName": "授業名の表示",
+  "logFieldLiveShowLocation": "場所の表示",
+  "logFieldLiveUseShortName": "略称の使用",
+  "logFieldLiveHidePrefixText": "接頭テキストの非表示",
+  "logFieldLiveDuringClassTimeDisplayMode": "授業中の時間表示モード",
+  "logFieldLiveEnableMiuiIslandLabelImage": "アイランドのラベル画像",
+  "logFieldLiveMiuiIslandLabelStyle": "アイランドのラベル形式",
+  "logFieldLiveMiuiIslandLabelContent": "アイランドのラベル内容",
+  "logFieldLiveMiuiIslandLabelFontColor": "アイランドのラベル文字色",
+  "logFieldLiveMiuiIslandLabelFontWeight": "アイランドのラベル文字の太さ",
+  "logFieldLiveMiuiIslandLabelRenderQuality": "アイランドのラベル描画品質",
+  "logFieldLiveMiuiIslandLabelFontSize": "アイランドのラベル文字サイズ",
+  "logFieldLiveMiuiIslandLabelOffsetX": "アイランドのラベル X オフセット",
+  "logFieldLiveMiuiIslandLabelOffsetY": "アイランドのラベル Y オフセット",
+  "logFieldLiveMiuiIslandExpandedIconMode": "展開時のアイコン表示モード",
+  "logFieldLiveShowBeforeClassMinutes": "授業前の表示時間（分）",
+  "logFieldLiveClassReminderStartMinutes": "授業通知の開始時点（分）",
+  "logFieldLiveEndSecondsCountdownThreshold": "終了前の秒カウントダウンしきい値",
   "logFieldState": "state",
   "logFieldRoute": "route",
-  "logFieldPreviousRoute": "previous Route",
-  "logFieldProfileId": "profile Id",
+  "logFieldPreviousRoute": "前のルート",
+  "logFieldProfileId": "時間割設定 ID",
   "logFieldReason": "reason",
-  "logFieldClientIp": "client Ip",
+  "logFieldClientIp": "クライアント IP",
   "logFieldPort": "port",
-  "logFieldCourseName": "course Name",
+  "logFieldCourseName": "授業名",
   "logFieldStage": "stage",
   "logFieldFrom": "from",
-  "logFieldCurrentWeek": "current Week",
+  "logFieldCurrentWeek": "現在の週",
   "logFieldWeekday": "weekday",
-  "logFieldUntilMillis": "until Millis",
-  "logFieldStartAtMillis": "start At Millis",
-  "logFieldMergedCourseCount": "merged Course Count",
-  "logFieldDeletedCount": "deleted Count",
+  "logFieldUntilMillis": "一時停止の期限",
+  "logFieldStartAtMillis": "開始時刻",
+  "logFieldMergedCourseCount": "マージした授業数",
+  "logFieldDeletedCount": "削除件数",
   "logFieldRequested": "requested",
   "logFieldTarget": "target",
   "logFieldCount": "count",
   "logFieldValue": "value",
-  "logFieldSnapshotLength": "snapshot Length",
-  "logFieldStoredSnapshotVersion": "stored Snapshot Version",
-  "logFieldIntentIsNull": "intent Is Null",
+  "logFieldSnapshotLength": "スナップショットの長さ",
+  "logFieldStoredSnapshotVersion": "保存済みスナップショットのバージョン",
+  "logFieldIntentIsNull": "Intent が null",
   "logFieldAction": "action",
   "logFieldStep": "step",
-  "logCatAppLoggerInitialized": "app log: ger initialized",
-  "logCatPrivacyConsentUpdated": "privacy consent updated",
-  "logCatAppLogRecordingEnabled": "app log: recording enabled",
-  "logCatStartupFlowStarted": "startup: started",
-  "logCatStartupFlowCompleted": "startup: completed",
-  "logCatStartupFlowFailed": "startup: failed",
-  "logCatAppLifecycleStateChanged": "app lifecycle state changed",
-  "logCatRoutePushed": "route pushed",
-  "logCatRoutePopped": "route popped",
-  "logCatRouteReplaced": "route replaced",
-  "logCatFlutterFrameworkError": "flutter framework error",
-  "logCatFlutterPlatformError": "flutter platform error",
-  "logCatFlutterZoneError": "flutter zone error",
-  "logCatAppLogsDefaultMigrated": "app log: s default migrated",
-  "logCatTimetableLoadSettingsFailed": "timetable: load settings failed",
-  "logCatTimetableLoadCoursesFailed": "timetable: load courses failed",
-  "logCatTimetableLoadCurrentWeekFailed": "timetable: load current week failed",
-  "logCatHomeWidgetPinSupportFailed": "home widget: pin support failed",
-  "logCatHomeWidgetPinRequestFailed": "home widget: pin request failed",
-  "logCatHomeWidgetSyncFailed": "home widget: sync failed",
-  "logCatHomeWidgetClearFailed": "home widget: clear failed",
-  "logCatHomeWidgetScheduleFailed": "home widget: schedule failed",
-  "logCatMiuiLiveInitializeFailed": "live island: initialize failed",
-  "logCatMiuiLiveOpenPromotedSettingsFailed": "live island: open promoted settings failed",
-  "logCatMiuiLiveOpenNotificationSettingsFailed": "live island: open notification settings failed",
-  "logCatMiuiLiveOpenAutostartSettingsFailed": "live island: open autostart settings failed",
-  "logCatMiuiLiveOpenBatterySettingsFailed": "live island: open battery settings failed",
-  "logCatMiuiLiveOpenAccessibilitySettingsFailed": "live island: open accessibility settings failed",
-  "logCatMiuiLiveHideFromRecentsFailed": "live island: hide from recents failed",
-  "logCatLiveUpdateFlutterInitializeFailed": "live island: flutter initialize failed",
-  "logCatLiveUpdateStartFailed": "live island: start failed",
-  "logCatLiveUpdateStopFailed": "live island: stop failed",
-  "logCatLiveUpdateDebugStatusFailed": "live island: debug status failed",
-  "logCatLiveUpdateSettingsSynced": "live island: settings synced",
-  "logCatLiveUpdateSnapshotSyncFailed": "live island: snapshot sync failed",
-  "logCatLiveUpdateSnapshotClearFailed": "live island: snapshot clear failed",
-  "logCatLanEditAuthFailed": "lan edit auth failed",
-  "logCatLanEditCourseCreated": "lan edit course created",
-  "logCatLanEditCourseUpdated": "lan edit course updated",
-  "logCatLanEditCourseDeleted": "lan edit course deleted",
-  "logCatLanEditCourseGroupSaved": "lan edit course group saved",
-  "logCatLanEditMergeImported": "lan edit merge imported",
-  "logCatLanEditCoursesBatchDeleted": "lan edit courses batch deleted",
-  "logCatLanEditCurrentWeekSet": "lan edit current week set",
-  "logCatLanEditSpreadsheetImported": "lan edit spreadsheet imported",
-  "logCatLanEditSessionStarted": "lan edit session started",
-  "logCatLanEditSessionStopped": "lan edit session stopped",
-  "logCatLiveUpdateTestRequested": "live island: test requested",
-  "logCatLiveUpdateTestNoSelection": "live island: test no selection",
-  "logCatLiveUpdateTestSelectionReady": "live island: test selection ready",
-  "logCatLiveUpdateTestSuspendSync": "live island: test suspend sync",
-  "logCatLiveUpdateTestStarting": "live island: test starting",
-  "logCatLiveUpdateTestStarted": "live island: test started",
-  "logCatLiveUpdateTestFailed": "live island: test failed",
-  "logCatLiveUpdateSnapshotSettings": "live island: snapshot settings",
-  "logCatLiveUpdateSnapshotSynced": "live island: snapshot synced",
-  "logCatLiveUpdateSnapshotCleared": "live island: snapshot cleared",
-  "logCatLiveUpdateAlarmTriggered": "live island: alarm triggered",
-  "logCatLiveUpdateSchedulerResume": "live island: scheduler resume",
-  "logCatLiveUpdateRescheduleHoliday": "live island: reschedule holiday",
-  "logCatLiveUpdateRescheduleActive": "live island: reschedule active",
-  "logCatLiveUpdateRescheduleScheduled": "live island: reschedule scheduled",
-  "logCatLiveUpdateSnapshotParseFailed": "live island: snapshot parse failed",
-  "logCatLiveUpdateSnapshotInvalidatedAfterUpgrade": "live island: snapshot invalidated after upgrade",
-  "logCatLiveUpdateSnapshotSalvagedAfterUpgrade": "live island: snapshot kept after upgrade",
-  "logCatLiveUpdatePayloadSelected": "live island: payload selected",
-  "logCatLiveUpdateSchedulerStartFailed": "live island: scheduler start failed",
-  "logCatLiveUpdateStartRequested": "live island: start requested",
-  "logCatLiveUpdateStopRequested": "live island: stop requested",
-  "logCatLiveUpdateServiceMissingPayload": "live island: service missing payload",
-  "logCatLiveUpdateServiceStarted": "live island: service started",
-  "logCatLiveUpdateServiceStartFailed": "live island: service start failed",
-  "logCatLiveUpdateServiceFgsStartDenied": "live island: startForeground denied inside service",
-  "logCatLiveUpdateFgsRetryScheduled": "live island: FGS start denied, backoff retry scheduled",
-  "logCatLiveUpdateFgsStartGaveUp": "live island: FGS retries exhausted, fell back to standard notification",
-  "logCatLiveUpdateTaskRemoved": "live island: task removed",
-  "logCatLiveUpdateTaskRemovedResumed": "live island: task removed resumed",
-  "logCatLiveUpdateBeforeClassQuickAction": "live island: before class quick action",
-  "logCatLiveUpdateBeforeClassQuickActionRestored": "live island: before class quick action restored",
-  "logCatLiveUpdateStatusBarDismissed": "live island: status bar dismissed",
-  "logCatLiveUpdateNotPromoted": "live island: not promoted",
-  "logCatLiveUpdatePromotedNotShown": "live island: promoted not shown",
-  "logCatLiveUpdateServiceStopped": "live island: service stopped",
-  "logCatKeepAliveAccessibilityConnected": "keep-alive: accessibility connected",
-  "logCatDiagnosticsEnabled": "diagnostics: enabled",
-  "logCatDiagnosticsCleared": "diagnostics: cleared",
-  "logCatDiagnosticsBootstrap": "diagnostics: bootstrap",
-  "logCatFlutterDiagnostic": "flutter diagnostic",
-  "logCatFlutterDiagnosticEvent": "flutter diagnostic event",
-  "logCatRenderFailed": "render failed",
-  "logCatDebugSnapshot": "debug snapshot",
-  "logExportTitle": "Qingyu Timetable - App logs",
-  "appUpdateMirrorPresetGhfast": "Default mirror",
-  "appUpdateMirrorPresetGhLlkk": "Backup mirror 2",
-  "appUpdateMirrorPresetGhProxyCom": "Backup mirror 3",
-  "appUpdateMirrorPresetGhproxyNet": "Backup mirror 4",
+  "logCatAppLoggerInitialized": "アプリログ：初期化",
+  "logCatPrivacyConsentUpdated": "アプリログ：プライバシーポリシーへの同意を更新",
+  "logCatAppLogRecordingEnabled": "アプリログ：記録を有効化",
+  "logCatStartupFlowStarted": "起動処理：開始",
+  "logCatStartupFlowCompleted": "起動処理：完了",
+  "logCatStartupFlowFailed": "起動処理：失敗",
+  "logCatAppLifecycleStateChanged": "アプリのライフサイクル状態変更",
+  "logCatRoutePushed": "ルート：スタックに追加",
+  "logCatRoutePopped": "ルート：スタックから取り出し",
+  "logCatRouteReplaced": "ルート：置き換え",
+  "logCatFlutterFrameworkError": "Flutter フレームワークエラー",
+  "logCatFlutterPlatformError": "Flutter プラットフォームエラー",
+  "logCatFlutterZoneError": "Flutter Zone エラー",
+  "logCatAppLogsDefaultMigrated": "アプリログ：既定設定の移行",
+  "logCatTimetableLoadSettingsFailed": "時間割：設定の読み込み失敗",
+  "logCatTimetableLoadCoursesFailed": "時間割：授業の読み込み失敗",
+  "logCatTimetableLoadCurrentWeekFailed": "時間割：現在の週の読み込み失敗",
+  "logCatHomeWidgetPinSupportFailed": "ホームウィジェット：固定対応の確認失敗",
+  "logCatHomeWidgetPinRequestFailed": "ホームウィジェット：固定要求の失敗",
+  "logCatHomeWidgetSyncFailed": "ホームウィジェット：同期失敗",
+  "logCatHomeWidgetClearFailed": "ホームウィジェット：消去失敗",
+  "logCatHomeWidgetScheduleFailed": "ホームウィジェット：更新予約の失敗",
+  "logCatMiuiLiveInitializeFailed": "スーパーアイランド：初期化失敗",
+  "logCatMiuiLiveOpenPromotedSettingsFailed": "スーパーアイランド：権限設定を開けません",
+  "logCatMiuiLiveOpenNotificationSettingsFailed": "スーパーアイランド：通知設定を開けません",
+  "logCatMiuiLiveOpenAutostartSettingsFailed": "スーパーアイランド：自動起動設定を開けません",
+  "logCatMiuiLiveOpenBatterySettingsFailed": "スーパーアイランド：バッテリー最適化の設定を開けません",
+  "logCatMiuiLiveOpenAccessibilitySettingsFailed": "スーパーアイランド：ユーザー補助の設定を開けません",
+  "logCatMiuiLiveHideFromRecentsFailed": "スーパーアイランド：最近使ったアプリ一覧からの非表示に失敗",
+  "logCatLiveUpdateFlutterInitializeFailed": "スーパーアイランド：Flutter 側の初期化失敗",
+  "logCatLiveUpdateStartFailed": "スーパーアイランド：開始失敗",
+  "logCatLiveUpdateStopFailed": "スーパーアイランド：停止失敗",
+  "logCatLiveUpdateDebugStatusFailed": "スーパーアイランド：デバッグ状態の取得失敗",
+  "logCatLiveUpdateSettingsSynced": "スーパーアイランド：設定を同期済み",
+  "logCatLiveUpdateSnapshotSyncFailed": "スーパーアイランド：スナップショットの同期失敗",
+  "logCatLiveUpdateSnapshotClearFailed": "スーパーアイランド：スナップショットの消去失敗",
+  "logCatLanEditAuthFailed": "LAN編集：認証失敗",
+  "logCatLanEditCourseCreated": "LAN編集：授業を作成",
+  "logCatLanEditCourseUpdated": "LAN編集：授業を更新",
+  "logCatLanEditCourseDeleted": "LAN編集：授業を削除",
+  "logCatLanEditCourseGroupSaved": "LAN編集：授業グループを保存",
+  "logCatLanEditMergeImported": "LAN編集：マージしてインポート",
+  "logCatLanEditCoursesBatchDeleted": "LAN編集：授業を一括削除",
+  "logCatLanEditCurrentWeekSet": "LAN編集：現在の週を設定",
+  "logCatLanEditSpreadsheetImported": "LAN編集：表をインポート",
+  "logCatLanEditSessionStarted": "LAN編集：セッション開始",
+  "logCatLanEditSessionStopped": "LAN編集：セッション停止",
+  "logCatLiveUpdateTestRequested": "スーパーアイランドのテスト：要求",
+  "logCatLiveUpdateTestNoSelection": "スーパーアイランドのテスト：対象の授業なし",
+  "logCatLiveUpdateTestSelectionReady": "スーパーアイランドのテスト：授業を選択済み",
+  "logCatLiveUpdateTestSuspendSync": "スーパーアイランドのテスト：同期を一時停止",
+  "logCatLiveUpdateTestStarting": "スーパーアイランドのテスト：開始中",
+  "logCatLiveUpdateTestStarted": "スーパーアイランドのテスト：開始済み",
+  "logCatLiveUpdateTestFailed": "スーパーアイランドのテスト：失敗",
+  "logCatLiveUpdateSnapshotSettings": "スーパーアイランド：スナップショット設定",
+  "logCatLiveUpdateSnapshotSynced": "スーパーアイランド：スナップショットを同期済み",
+  "logCatLiveUpdateSnapshotCleared": "スーパーアイランド：スナップショットを消去済み",
+  "logCatLiveUpdateAlarmTriggered": "スーパーアイランド：アラーム発動",
+  "logCatLiveUpdateSchedulerResume": "スーパーアイランド：スケジューラー再開",
+  "logCatLiveUpdateRescheduleHoliday": "スーパーアイランド：祝日のためスキップ",
+  "logCatLiveUpdateRescheduleActive": "スーパーアイランド：すぐに開始",
+  "logCatLiveUpdateRescheduleScheduled": "スーパーアイランド：実行予約済み",
+  "logCatLiveUpdateSnapshotParseFailed": "スーパーアイランド：スナップショットの解析失敗",
+  "logCatLiveUpdateSnapshotInvalidatedAfterUpgrade": "スーパーアイランド：更新後にスナップショットが無効化",
+  "logCatLiveUpdateSnapshotSalvagedAfterUpgrade": "スーパーアイランド：更新後の検証を通過し、スナップショットを保持",
+  "logCatLiveUpdatePayloadSelected": "スーパーアイランド：ペイロードを選択済み",
+  "logCatLiveUpdateSchedulerStartFailed": "スーパーアイランド：スケジューラーの開始失敗",
+  "logCatLiveUpdateStartRequested": "スーパーアイランド：開始を要求",
+  "logCatLiveUpdateStopRequested": "スーパーアイランド：停止を要求",
+  "logCatLiveUpdateServiceMissingPayload": "スーパーアイランド：サービスにペイロードなし",
+  "logCatLiveUpdateServiceStarted": "スーパーアイランド：サービス開始済み",
+  "logCatLiveUpdateServiceStartFailed": "スーパーアイランド：サービスの開始失敗",
+  "logCatLiveUpdateServiceFgsStartDenied": "スーパーアイランド：サービス内の startForeground が拒否されました",
+  "logCatLiveUpdateFgsRetryScheduled": "スーパーアイランド：FGS の開始が拒否され、バックオフ後の再試行を予約済み",
+  "logCatLiveUpdateFgsStartGaveUp": "スーパーアイランド：FGS の再試行上限に達し、通常通知に切り替えました",
+  "logCatLiveUpdateTaskRemoved": "スーパーアイランド：タスクが削除されました",
+  "logCatLiveUpdateTaskRemovedResumed": "スーパーアイランド：タスク削除後に再開",
+  "logCatLiveUpdateBeforeClassQuickAction": "スーパーアイランド：授業前のクイック操作",
+  "logCatLiveUpdateBeforeClassQuickActionRestored": "スーパーアイランド：授業前のクイック操作を復元済み",
+  "logCatLiveUpdateStatusBarDismissed": "スーパーアイランド：ステータスバー通知が閉じられました",
+  "logCatLiveUpdateNotPromoted": "スーパーアイランド：通知は昇格していません",
+  "logCatLiveUpdatePromotedNotShown": "スーパーアイランド：通知は昇格しましたが未表示です",
+  "logCatLiveUpdateServiceStopped": "スーパーアイランド：サービス停止済み",
+  "logCatKeepAliveAccessibilityConnected": "常駐維持：ユーザー補助に接続済み",
+  "logCatDiagnosticsEnabled": "診断：有効化済み",
+  "logCatDiagnosticsCleared": "診断：消去済み",
+  "logCatDiagnosticsBootstrap": "診断：初期化",
+  "logCatFlutterDiagnostic": "Flutter の診断",
+  "logCatFlutterDiagnosticEvent": "Flutter の診断イベント",
+  "logCatRenderFailed": "描画失敗",
+  "logCatDebugSnapshot": "デバッグ用スナップショット",
+  "logExportTitle": "軽屿時間割 - アプリログ",
+  "appUpdateMirrorPresetGhfast": "既定のミラー",
+  "appUpdateMirrorPresetGhLlkk": "予備ミラー 2",
+  "appUpdateMirrorPresetGhProxyCom": "予備ミラー 3",
+  "appUpdateMirrorPresetGhproxyNet": "予備ミラー 4",
   "appUpdateMirrorPresetCustom": "Custom",
-  "appUpdateMirrorPresetCustomDescription": "Enter a custom mirror URL prefix",
-  "cloudBackupRetentionTitle": "Backup retention",
-  "cloudBackupMaxCountTitle": "Maximum backups",
+  "appUpdateMirrorPresetCustomDescription": "独自ミラーの URL 接頭辞を入力",
+  "cloudBackupRetentionTitle": "バックアップの保持設定",
+  "cloudBackupMaxCountTitle": "最大保存数",
   "cloudBackupMaxCountSubtitle": "最古のバックアップを自動削除",
   "cloudBackupMaxCountOption": "{count} backups",
   "@cloudBackupMaxCountOption": {
@@ -4742,7 +4742,7 @@
       }
     }
   },
-  "cloudBackupMaxAgeTitle": "Maximum age",
+  "cloudBackupMaxAgeTitle": "最長保存日数",
   "cloudBackupMaxAgeSubtitle": "超えた分は自動削除",
   "cloudBackupMaxAgeOption": "{days} days",
   "@cloudBackupMaxAgeOption": {
@@ -4752,12 +4752,12 @@
       }
     }
   },
-  "statisticsShareText": "Semester statistics from mikcb",
-  "timetableShareText": "A timetable from mikcb",
-  "homeMenuShareTimetableTitle": "Share timetable image",
-  "timetableSharePromptMessage": "Share a clean timetable image?",
+  "statisticsShareText": "軽屿時間割の学期統計",
+  "timetableShareText": "軽屿時間割の時間割",
+  "homeMenuShareTimetableTitle": "時間割の画像を共有",
+  "timetableSharePromptMessage": "余計な表示のない時間割画像を共有しますか？",
   "timetableSharePromptAction": "Share",
-  "timetableShareExportWeekTitle": "Week {week} timetable",
+  "timetableShareExportWeekTitle": "第 {week} 週の時間割",
   "@timetableShareExportWeekTitle": {
     "placeholders": {
       "week": {
@@ -4776,16 +4776,16 @@
       }
     }
   },
-  "timetableShareExportEmptyDay": "No classes on this day",
+  "timetableShareExportEmptyDay": "この日は授業がありません",
   "settingsScreenshotShareTitle": "スクショ後に共有",
   "settingsScreenshotShareSubtitle": "まず通知、タップで生成",
   "aboutUpdateAvailableHeadline": "新しいバージョンがあります",
   "aboutAlreadyLatestHeadline": "最新バージョンです",
-  "aboutDownloadChannelSectionTitle": "Download channel",
+  "aboutDownloadChannelSectionTitle": "ダウンロード元",
   "aboutMirrorProbeFailedLabel": "Failed",
-  "unnamedTimetableProfile": "Unnamed timetable",
+  "unnamedTimetableProfile": "名前のない時間割",
   "cloudBackupManualProtectedTitle": "手動バックアップ無期限",
-  "courseImportPortalUrlMissingBody": "\"{schoolName} / {adapterName}\" has no default login URL. Enter the school portal URL first.",
+  "courseImportPortalUrlMissingBody": "\"{schoolName} / {adapterName}\" には既定のログイン URL がありません。先に教務サイトの URL を入力してください。",
   "@courseImportPortalUrlMissingBody": {
     "placeholders": {
       "schoolName": {
@@ -4814,14 +4814,14 @@
   "coupleWebdavSlotOne": "スロット 1",
   "coupleWebdavSlotTwo": "スロット 2",
   "locationTimeMatchEntryTitle": "位置スケジュール",
-  "locationTimeMatchEntrySubtitle": "Auto-select time schemes by classroom keywords",
-  "locationTimeMatchTitle": "Location-based schedule",
+  "locationTimeMatchEntrySubtitle": "場所のキーワードで時間を自動選択",
+  "locationTimeMatchTitle": "場所別の時間設定",
   "locationTimeMatchSubtitle": "場所キーワードで時間テンプレートを照合し、一致した授業の時限のみ更新します",
-  "locationTimeMatchWeekAxisNote": "Note: the week-view time axis still shows the timetable default scheme. Card/live times use the matched scheme.",
-  "locationTimeMatchPreviewLabel": "Try a location",
+  "locationTimeMatchWeekAxisNote": "週表示の時間軸は、時間割の既定のテンプレートのままです。カード・詳細・ライブ表示の時刻には、場所に一致したテンプレートを使います。",
+  "locationTimeMatchPreviewLabel": "場所の一致を試す",
   "locationTimeMatchPreviewHint": "e.g. A1062 or A主201",
-  "locationTimeMatchPreviewNoMatch": "No group matched; the default timetable scheme will be used",
-  "locationTimeMatchPreviewResult": "Matches: {group} · {scheme} (keyword {keyword})",
+  "locationTimeMatchPreviewNoMatch": "一致するグループがないため、時間割の既定のテンプレートを使います",
+  "locationTimeMatchPreviewResult": "一致：{group} · {scheme}（キーワード {keyword}）",
   "@locationTimeMatchPreviewResult": {
     "placeholders": {
       "group": {
@@ -4835,9 +4835,9 @@
       }
     }
   },
-  "locationTimeMatchApplyActive": "Rematch current timetable",
-  "locationTimeMatchApplyTitle": "Rematch current timetable?",
-  "locationTimeMatchApplyMessage": "{count} courses currently match a location rule. Courses whose sections fit will return to automatic routing and update their clocks; any manual scheme on those courses will be cleared. Unmatched courses will remain unchanged.",
+  "locationTimeMatchApplyActive": "現在の時間割を再照合",
+  "locationTimeMatchApplyTitle": "現在の時間割を再照合しますか？",
+  "locationTimeMatchApplyMessage": "現在 {count} 件の授業が場所のルールに一致しています。テンプレートの時限数に収まる授業は自動選択に戻り、時刻も更新されます。その授業に手動指定したテンプレートは解除されます。一致しない授業は変わりません。",
   "@locationTimeMatchApplyMessage": {
     "placeholders": {
       "count": {
@@ -4846,7 +4846,7 @@
     }
   },
   "locationTimeMatchApplyConfirm": "Rematch",
-  "locationTimeMatchApplyUpdated": "Rematched {matched} courses, updated {updated} clocks",
+  "locationTimeMatchApplyUpdated": "{matched} 件の授業を再照合し、{updated} 件の時刻を更新しました",
   "@locationTimeMatchApplyUpdated": {
     "placeholders": {
       "matched": {
@@ -4857,7 +4857,7 @@
       }
     }
   },
-  "locationTimeMatchApplyAlreadyAligned": "Rematched {matched} courses; clocks already correct",
+  "locationTimeMatchApplyAlreadyAligned": "{matched} 件の授業を再照合しました。時刻の変更は不要です",
   "@locationTimeMatchApplyAlreadyAligned": {
     "placeholders": {
       "matched": {
@@ -4865,7 +4865,7 @@
       }
     }
   },
-  "locationTimeMatchApplyNoneMatched": "No courses matched the place rules",
+  "locationTimeMatchApplyNoneMatched": "場所のルールを適用できる授業がありません",
   "locationTimeMatchApplyOverflowResult": "{matched} 件の授業を適用しました。残り {count} 件は時限が足りず（テンプレートの時限数を超過）、適用していません",
   "@locationTimeMatchApplyOverflowResult": {
     "placeholders": {
@@ -4904,12 +4904,12 @@
       }
     }
   },
-  "locationTimeMatchEmpty": "No place groups yet",
-  "locationTimeMatchCreateGroup": "New place group",
-  "locationTimeMatchEditGroup": "Edit place group",
-  "locationTimeMatchUnknownScheme": "Unknown time scheme",
-  "locationTimeMatchNoKeywords": "No keywords",
-  "locationTimeMatchBoundScheme": "Time scheme: {name}",
+  "locationTimeMatchEmpty": "場所グループはまだありません",
+  "locationTimeMatchCreateGroup": "場所グループを作成",
+  "locationTimeMatchEditGroup": "場所グループを編集",
+  "locationTimeMatchUnknownScheme": "不明な時間テンプレート",
+  "locationTimeMatchNoKeywords": "キーワード未設定",
+  "locationTimeMatchBoundScheme": "時間テンプレート：{name}",
   "@locationTimeMatchBoundScheme": {
     "placeholders": {
       "name": {
@@ -4925,8 +4925,8 @@
       }
     }
   },
-  "locationTimeMatchDeleteTitle": "Delete place group?",
-  "locationTimeMatchDeleteMessage": "Delete \"{name}\"? Automatically matched courses will return to the timetable default; manually selected schemes will stay unchanged.",
+  "locationTimeMatchDeleteTitle": "場所グループを削除しますか？",
+  "locationTimeMatchDeleteMessage": "\"{name}\" を削除しますか？自動選択された授業は時間割の既定のテンプレートに戻ります。手動指定のテンプレートは変わりません。",
   "@locationTimeMatchDeleteMessage": {
     "placeholders": {
       "name": {
@@ -4934,28 +4934,28 @@
       }
     }
   },
-  "locationTimeMatchDeleted": "Place group deleted",
-  "locationTimeMatchGroupNameLabel": "Group name",
-  "locationTimeMatchGroupNameHint": "e.g. Main building",
-  "locationTimeMatchBoundSchemeLabel": "Bound time scheme",
+  "locationTimeMatchDeleted": "場所グループを削除しました",
+  "locationTimeMatchGroupNameLabel": "場所グループ名",
+  "locationTimeMatchGroupNameHint": "例：本館",
+  "locationTimeMatchBoundSchemeLabel": "使用テンプレート",
   "locationTimeMatchNeedTimeScheme": "時間テンプレートを作成",
-  "locationTimeMatchEnabledLabel": "Enable this group",
-  "locationTimeMatchKeywordsSection": "Location keywords",
-  "locationTimeMatchKeywordsHelp": "Pick buildings from your timetable locations, or type keywords (A主, A1, A6). Prefer prefix match; longer keywords win.",
-  "locationTimeMatchAddKeyword": "Add keyword manually",
+  "locationTimeMatchEnabledLabel": "このグループを有効化",
+  "locationTimeMatchKeywordsSection": "場所のキーワード",
+  "locationTimeMatchKeywordsHelp": "時間割の場所から建物名を選ぶか、キーワード（A主、A1、A6）を入力します。前方一致を推奨します。長いキーワードが優先されます。",
+  "locationTimeMatchAddKeyword": "キーワードを手入力",
   "locationTimeMatchKeywordLabel": "Keyword",
   "locationTimeMatchKeywordHint": "A1 / A主",
-  "locationTimeMatchModeLabel": "Match mode",
+  "locationTimeMatchModeLabel": "一致方法",
   "locationTimeMatchModePrefix": "Prefix",
   "locationTimeMatchModeContains": "Contains",
   "locationTimeMatchModeExact": "Exact",
-  "locationTimeMatchKeywordTooShort": "Keyword is very short and may mis-match",
-  "locationTimeMatchNameRequired": "Enter a group name",
-  "locationTimeMatchKeywordRequired": "Add at least one keyword",
-  "locationTimeMatchSaved": "Place group saved",
-  "locationTimeMatchSaveFailed": "Save failed",
-  "followLocationAutoTimeScheme": "Follow timetable / location auto",
-  "followLocationAutoTimeSchemeDescription": "Without a manual override, match a time scheme by location keywords; otherwise use the timetable default",
+  "locationTimeMatchKeywordTooShort": "キーワードが短すぎるため、誤って一致する可能性があります",
+  "locationTimeMatchNameRequired": "場所グループ名を入力してください",
+  "locationTimeMatchKeywordRequired": "キーワードを1つ以上追加してください",
+  "locationTimeMatchSaved": "場所グループを保存しました",
+  "locationTimeMatchSaveFailed": "保存に失敗しました",
+  "followLocationAutoTimeScheme": "時間割・場所に従う",
+  "followLocationAutoTimeSchemeDescription": "手動指定がなければ、場所のキーワードで時間テンプレートを自動選択します。一致しなければ時間割の既定のテンプレートを使います",
   "locationTimeMatchedSchemeHint": "Auto · {scheme}",
   "@locationTimeMatchedSchemeHint": {
     "placeholders": {
@@ -4964,7 +4964,7 @@
       }
     }
   },
-  "locationTimeAutoResolvedByGroup": "Place group \"{group}\" → {scheme}",
+  "locationTimeAutoResolvedByGroup": "場所グループ \"{group}\" → {scheme}",
   "@locationTimeAutoResolvedByGroup": {
     "placeholders": {
       "group": {
@@ -4975,7 +4975,7 @@
       }
     }
   },
-  "locationTimeAutoResolvedByTimetable": "Timetable default → {scheme}",
+  "locationTimeAutoResolvedByTimetable": "時間割の既定値 → {scheme}",
   "@locationTimeAutoResolvedByTimetable": {
     "placeholders": {
       "scheme": {
@@ -4983,13 +4983,13 @@
       }
     }
   },
-  "locationTimeMatchSelectedKeywords": "Selected keywords",
-  "locationTimeMatchNoSelectedKeywords": "No keywords yet",
-  "locationTimeMatchPickFromLocations": "Pick from timetable locations",
-  "locationTimeMatchBuildingSuggestions": "Buildings found in timetable",
+  "locationTimeMatchSelectedKeywords": "選択済みキーワード",
+  "locationTimeMatchNoSelectedKeywords": "キーワードは未追加",
+  "locationTimeMatchPickFromLocations": "時間割の場所から選択",
+  "locationTimeMatchBuildingSuggestions": "時間割から検出した建物",
   "locationTimeMatchNoBuildingSuggestions": "棟が見つかりません",
   "locationTimeMatchAddBuilding": "Add",
-  "locationTimeMatchAddAllBuildings": "Add all uncovered buildings",
+  "locationTimeMatchAddAllBuildings": "未設定の建物を一括追加",
   "locationTimeMatchBuildingRoomCount": "{count} rooms",
   "@locationTimeMatchBuildingRoomCount": {
     "placeholders": {
@@ -5006,7 +5006,7 @@
       }
     }
   },
-  "locationTimeMatchKeywordExtracted": "Extracted keyword {keyword}",
+  "locationTimeMatchKeywordExtracted": "場所からキーワード {keyword} を抽出しました",
   "@locationTimeMatchKeywordExtracted": {
     "placeholders": {
       "keyword": {
@@ -5014,8 +5014,8 @@
       }
     }
   },
-  "locationTimeMatchKeywordAlreadyExists": "Keyword already added",
-  "locationTimeMatchKeywordUsedByGroup": "Keyword already used by \"{group}\"",
+  "locationTimeMatchKeywordAlreadyExists": "キーワードは追加済みです",
+  "locationTimeMatchKeywordUsedByGroup": "キーワードは \"{group}\" で使用済みです",
   "@locationTimeMatchKeywordUsedByGroup": {
     "placeholders": {
       "group": {
@@ -5023,21 +5023,21 @@
       }
     }
   },
-  "scheduleDateRuleSavedAndApplied": "Date rule saved; every timetable's default schedule has been updated today",
-  "scheduleDateRuleSavedForFuture": "Date rule saved; every timetable's default schedule will update on the start date",
-  "scheduleDateRuleSavedButApplyFailed": "Date rule saved, but today's auto-apply failed (check scheme section count)",
-  "scheduleDateRuleSectionTitle": "Date-based schedule",
+  "scheduleDateRuleSavedAndApplied": "日付ルールを保存し、今日のすべての時間割の既定の時間設定を更新しました",
+  "scheduleDateRuleSavedForFuture": "日付ルールを保存しました。開始日にすべての時間割の既定の時間設定を更新します",
+  "scheduleDateRuleSavedButApplyFailed": "日付ルールは保存しましたが、今日の自動適用に失敗しました。テンプレートの時限数が足りるか確認してください",
+  "scheduleDateRuleSectionTitle": "日付別の時間設定",
   "scheduleDateRuleSectionSubtitle": "開始日から選択したテンプレートを既定の作息として自動適用します。最大 2 件、場所マッチを優先",
-  "scheduleDateRuleAdd": "Add date rule",
-  "scheduleDateRuleEdit": "Edit date rule",
-  "scheduleDateRuleEmpty": "No date rules",
-  "scheduleDateRuleNameLabel": "Rule name",
-  "scheduleDateRuleNameHint": "e.g. Summer / Winter",
-  "scheduleDateRuleStartDate": "Start date",
-  "scheduleDateRuleEndDate": "End date",
-  "scheduleDateRuleBoundScheme": "Time scheme",
+  "scheduleDateRuleAdd": "日付ルールを追加",
+  "scheduleDateRuleEdit": "日付ルールを編集",
+  "scheduleDateRuleEmpty": "日付ルールは未設定です",
+  "scheduleDateRuleNameLabel": "ルール名",
+  "scheduleDateRuleNameHint": "例：夏期 / 冬期",
+  "scheduleDateRuleStartDate": "開始日",
+  "scheduleDateRuleEndDate": "終了日",
+  "scheduleDateRuleBoundScheme": "時間テンプレート",
   "scheduleDateRuleEnabled": "Enabled",
-  "scheduleDateRuleActiveToday": "In range today",
+  "scheduleDateRuleActiveToday": "今日が適用期間内",
   "scheduleDateRuleRangeSummary": "{start} ~ {end}",
   "@scheduleDateRuleRangeSummary": {
     "placeholders": {
@@ -5049,12 +5049,12 @@
       }
     }
   },
-  "scheduleDateRuleMaxReached": "At most 2 date rules",
-  "scheduleDateRuleNeedScheme": "Create a time scheme first",
-  "scheduleDateRuleNameRequired": "Enter a rule name",
-  "scheduleDateRuleSaved": "Date rule saved",
-  "scheduleDateRuleDeleted": "Date rule deleted",
-  "scheduleDateRuleDeleteTitle": "Delete date rule?",
+  "scheduleDateRuleMaxReached": "日付ルールは2件まで追加できます",
+  "scheduleDateRuleNeedScheme": "先に時間テンプレートを1つ以上作成してください",
+  "scheduleDateRuleNameRequired": "ルール名を入力してください",
+  "scheduleDateRuleSaved": "日付ルールを保存しました",
+  "scheduleDateRuleDeleted": "日付ルールを削除しました",
+  "scheduleDateRuleDeleteTitle": "日付ルールを削除しますか？",
   "scheduleDateRuleDeleteMessage": "Delete “{name}”? Already-applied schedules are not rolled back automatically; adjust them manually if needed.",
   "@scheduleDateRuleDeleteMessage": {
     "placeholders": {
@@ -5063,7 +5063,7 @@
       }
     }
   },
-  "scheduleDateRuleSaveFailed": "Save failed: {reason}",
+  "scheduleDateRuleSaveFailed": "保存に失敗しました：{reason}",
   "@scheduleDateRuleSaveFailed": {
     "placeholders": {
       "reason": {
@@ -5072,11 +5072,11 @@
     }
   },
   "scheduleDateRuleErrorMax": "上限の {max} 件に達しました",
-  "scheduleDateRuleErrorOverlap": "Date range overlaps another rule",
-  "scheduleDateRuleErrorInvalidDate": "Invalid date",
-  "scheduleDateRuleErrorEndBeforeStart": "End date cannot be before start date",
-  "scheduleDateRuleErrorSchemeRequired": "Pick a time scheme",
-  "scheduleDateRuleErrorNameRequired": "Enter a name",
+  "scheduleDateRuleErrorOverlap": "日付の範囲が既存のルールと重複しています",
+  "scheduleDateRuleErrorInvalidDate": "日付の形式が無効です",
+  "scheduleDateRuleErrorEndBeforeStart": "終了日は開始日より前にできません",
+  "scheduleDateRuleErrorSchemeRequired": "時間テンプレートを選択してください",
+  "scheduleDateRuleErrorNameRequired": "名前を入力してください",
   "homeBandGlassMaterialLabel": "ホーム上部バーのガラス",
   "homeBandGlassMaterialFollow": "既定に従う",
   "headerBlurStyleGaussian": "ガウスぼかし",
