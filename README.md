@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin"></a>
-  <a href="https://developer.android.com/jetpack/compose"><img src="https://img.shields.io/badge/Jetpack%20Compose-1.12-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose"></a>
+  <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/Kotlin-2.5.0-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin"></a>
+  <a href="https://developer.android.com/jetpack/compose"><img src="https://img.shields.io/badge/Jetpack%20Compose-1.13.0-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose"></a>
   <img src="https://img.shields.io/badge/Platform-Android%2013%2B-34A853?logo=android&logoColor=white" alt="Android">
   <img src="https://img.shields.io/badge/Focus-HyperOS%20%E8%B6%85%E7%BA%A7%E5%B2%9B-FF6A00" alt="HyperOS">
   <a href="https://github.com/Mutx163/mikcb/releases"><img src="https://img.shields.io/github/v/release/Mutx163/mikcb?display_name=tag" alt="Release"></a>
@@ -35,13 +35,13 @@
 
 详细界面演示与设计规范请参阅 [官方站点](https://163366.xyz)。
 
-当前 3.0 处于预发布阶段：界面层已整体迁移到 Jetpack Compose（miuix 组件库），安装包不再包含 Flutter 运行时；下方界面截图仍来自 2.x（Flutter 版），待 3.0 新包就绪后替换。
+当前版本配置为 `3.1.1-0`，对应 [v3.1.1 预发布版](https://github.com/Mutx163/mikcb/releases/tag/v3.1.1)。Android 主工程已迁移到 Jetpack Compose 和 miuix，不再依赖 Flutter SDK。下方截图仍来自 2.x，需用当前版本的真机截图替换。
 
 ---
 
 ## 界面展示
 
-> **截图状态**：下方 8 张为 2.x（Flutter 版）实机截图。3.0 起界面已由 Compose 重写，新版截图需维护者用 3.0 安装包在真机重新截取后替换，当前仅作界面示意。
+> **截图状态**：下方 8 张为 2.x（Flutter 版）实机截图。3.x 界面由 Compose 重写，需维护者用当前安装包重新截取；旧图仅作示意。
 
 <p align="center">
   <a href="docs/screenshots/01-week-timetable.png"><img src="docs/screenshots/01-week-timetable.png" width="23%" alt="周课表全貌" /></a>
@@ -128,12 +128,13 @@
 | 运行环境 / 工具链 | 版本 |
 | :--- | :--- |
 | **JDK** | 21（`:app` 的 Java / Kotlin 目标为 21） |
-| **Android SDK** | compileSdk 37 / targetSdk 36 / minSdk 33 |
+| **Android SDK** | compileSdk 37.2 / targetSdk 36 / minSdk 33 |
 | **Android NDK** | 28.2.13676358 |
 | **Gradle** | 9.8.2（由 `android/gradle/wrapper` 锁定） |
-| **AGP** | 9.4.1 |
-| **Kotlin** | 2.4.21（Compose 编译器由 Kotlin 插件接管） |
-| **Compose / miuix** | Compose 1.12 · miuix 0.9.4（本地 fork：`android/third_party/miuix-ui`） |
+| **AGP** | 9.5.3 |
+| **Kotlin** | 2.5.0（Compose 编译器由 Kotlin 插件接管） |
+| **Compose / miuix** | Compose 1.13.0 · miuix 0.9.5-rc06（官方发布依赖，本地 fork 已移除） |
+| **检查脚本** | PowerShell 7、Python 3.11 或更高版本 |
 
 ### 编译与测试（统一走仓库脚本）
 
@@ -173,9 +174,9 @@ pwsh -NoProfile -File scripts/compose-style-lint.ps1 -Domain <域>
 
 ## 技术架构
 
-* **UI 框架**：Jetpack Compose（Kotlin 2.4.21）+ [miuix](https://github.com/compose-miuix-ui/miuix) 0.9.4 组件库（其中 `miuix-ui` 为本地 fork：`android/third_party/miuix-ui`）
+* **UI 框架**：Jetpack Compose（Kotlin 2.5.0）+ [miuix](https://github.com/compose-miuix-ui/miuix) 0.9.5-rc06 官方组件，顶栏、底栏、弹层和对话框使用官方玻璃组件
 * **状态与数据**：`TimetableRepository` + 不可变设置模型（`TimetableSettingsModel`）+ Compose 状态提升；落盘用 SharedPreferences
-* **升级兼容**：设置存储键沿用旧版的 `flutter.*` 前缀，覆盖安装不会清空课表与设置
+* **升级兼容**：设置存储键沿用旧版的 `flutter.*` 前缀；正式包覆盖安装后的数据保留仍需按真机清单验证
 * **图形渲染**：miuix-blur（Android 13+ `RuntimeShader`）实现背景捕获与液态玻璃效果链；设备不支持或系统关闭动画时自动降级为实体卡片
 * **系统底层集成**：Android Notification / Ongoing Promoted Activity / Foreground Service / AlarmClock
 * **数据离线传输**：自研多帧喷泉码二维码（`QrFountainLt`）+ ML Kit 扫码
