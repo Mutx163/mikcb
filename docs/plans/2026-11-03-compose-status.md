@@ -7,8 +7,10 @@
 > 已于 2026-11-03 合并至此，各自顶部只留一句「已合并」。它们以后只作规格或历史记录，
 > **状态列不再更新**。
 >
-> **2026-11-11 校准**（依据代码与提交，未改任何代码）：核销 R02 / R06 / R09 / R13 / R14 五条已失真待办；
-> 页面 `.kt` 计数、认领区份数与「进行中」份数按实测改写。逐条证据见文末「变更记录」。
+> **2026-12-22 校准**：本地源码基线为 `287f40982`，版本配置 `3.1.1-0`。本批补源码检查、修复外语文案并清理构建残留。
+> 当前需要产品决定的只有 **R04 / R16 / R18**；真机及正式包升级验收归 **R01**，构建环境未验部分归 **R23**。
+> R03 出包、R10 弹层代码、R11 玻璃铺开和 R17 宽屏代码已销账，不再重复列为开发任务。
+> 本批只报告定向 JVM 和静态检查；下方带日期的 L1/L2 数字是历史证据，不覆盖本批改动。
 
 ---
 
@@ -16,20 +18,25 @@
 
 | 指标 | 当前值 | 定义与出处 |
 |---|---|---|
-| 壳路由目录 | **88 总 / 87 可进入 / 0 暂不可用 / 1 常驻** | `ShellPageCatalogTest` 实测 `openable=87` / `UNAVAILABLE=0` / `ALWAYS_VISIBLE=1`（2026-11-08 复核，HEAD `7f8395776`）；这是用户点得到的入口数 |
-| 页面文件 | **63 个 `*Page.kt` / 190 个 `.kt`** | HEAD `358af4aad`（2026-11-11 校准实测），`composeP1/.../pages/`；只说明代码规模。旧记 186/188 是 `29dbc4ae2` 的快照 |
+| 壳路由历史快照 | **88 总 / 87 可进入 / 0 暂不可用 / 1 常驻** | `ShellPageCatalogTest` 在 `7f8395776` 的 2026-11-08 快照；本次未重测可进入数量，不作为当前入口总数 |
+| 生成页面索引 | **91 个页面入口** | `docs/reference/page-index.md`，2026-12-22 实读；包括 `main` 与 `composeP1` 的页面入口，与壳路由快照口径不同 |
+| 页面文件 | **64 个 `*Page.kt` / 190 个 `.kt`** | 2026-12-22 用 Python `Path.rglob` 统计 `composeP1/kotlin/com/mutx163/qingyu/pages/`；只说明代码规模 |
 | Phase 3 页面单元 | **78**（历史口径） | 旧目录 82 − 暂不可用 3 − 常驻 1；只描述 2026-10-27 的搬运完成度，**不是现在的入口数** |
 | 剩余页任务 | **39 页 / 12 批**（历史任务） | 2026-10-30 复核时 28 已落地、11 未完成；后续批次均已交付，本清单只作历史 |
-| 弹层审核 | **138 条：126 已不成立 / 11 仍成立 / 1 部分成立**（2026-11-11 复核：其中「标题动作贴边」「IME 叠加」2 条已修，实际仍成立 **9** 条，见 R10） | `2026-11-02-compose-dialog-full-audit.md`（2026-11-03 第四批收尾口径） |
-| 文案三本账 | **清零** | 超宽、死键、复述三份基线文件已由 `02cb22f39`（去 Flutter 化收尾，2026-11-08 12:53）删除，不是只剩注释头；结论不变，当前无自动文案门禁 |
-| 样式例外 | **8 条**（timetable 4 + import 2 + showcase 1 + about 1） | `tool/compose_style_exceptions/<域>.txt`；timetable = 3×R5 数据色 + 1×R2 结构性，import = 2×R2 弹层内局部滚动，showcase = 1×R5，about = 1×R4 页尾免责声明 12sp，均注明原因；`-Domain all` 实测待修 0 / 过期 0（2026-11-10 复核） |
+| 弹层历史审计 | **138 条历史记录** | 旧审计针对迁移期组件；现已使用官方玻璃组件，不能把旧剩余数直接当成当前缺陷，见 R10 / R11 |
+| 文案门禁 | **缺口记录 2 条 / 中文常量 1867 处** | 2026-12-22 两个 Python 棘轮检查通过。2 条均为 en/ko 导入提示引用真实 CSV 中文列名；旧 Dart 三份基线已删除，现行门禁由 Kotlin 承接 |
+| 样式例外 | **8 条登记 / 93 处例外覆盖** | `tool/compose_style_exceptions/<域>.txt`；2026-12-22 `-Domain all` 实测待修 0、过期 0。登记条数与多重锚命中次数分开统计 |
 
 > 旧文档里的 82 / 78 / 87 / 88 / 165 都是不同日期、不同口径的快照。引用前先看上表，
 > 不要把历史页面单元数当成今天可进入的路由数。
 
 ---
 
-## 二、四道门（最后一次可考结果）
+## 二、历史全量证据与本批定向检查
+
+2026-12-22 本批工作区检查：`pages/navguard` 加 `ComposePageStyleGuardTest` 为 23 例，`pages/buildguard` 为 9 例，`-TestDir i18n` 为 17 例，`pages/crossguard` 为 19 例，均通过。结果包含本批与既有在途改动，不是干净 HEAD 上的全量测试。本批未跑 L1/L2 或真机；下面的全量数字保留其原日期与提交边界。
+
+本批笔记的独立副本通过原校验器。笔记全树检查仍被旧目录分类和坏链接阻塞，未迁移其他会话记录，不将局部通过写成全树通过。
 
 | 门 | 结果 | 证据 | 是否过期 |
 |---|---|---|---|
@@ -62,22 +69,22 @@ CI 权威变体是 `:app:testProdDebugUnitTest`（`.github/workflows/ci.yml` 的
 2. **`composeP1` 没有单独的 L1 记录**——但它**不是没编**：Compose 页面源码自 2026-10-29 起挂在 `main` 源集
    （`android/app/build.gradle:149-159`，`kotlin.srcDirs += 'src/composeP1/kotlin'`），随
    `:app:compileDevDebugKotlin` 一起编。别写成「composeP1 未编译」，正确说法是「没有按源集分开的 L1 证据」。
-3. **CI 里没有 pwsh**：`.github/workflows/` 全量 grep `pwsh` / `powershell` **0 命中**，`scripts/*.ps1` 只在本地跑
-   ⇒ CI 的 `testProdDebugUnitTest` 与本地闸门**不是同一套证据机制**（CI 没有 `TESTS-NOT-RUN` / 落盘自检）。
+3. **CI 无 pwsh 是旧快照**：后续已接入依赖安装和版本断言，2026-12-22 远端日志确认执行成功（见 R23）。
+   CI 的 `testProdDebugUnitTest` 与本地闸门仍不是同一套证据机制，前者没有本地 `TESTS-NOT-RUN` / 落盘自检。
 4. **首轮红 / 复跑绿，不能只写「双绿」**：必须能说清绿是**怎么成立**的——要么由闸门自证（跑前清空 + 四行坐标 + 聚合指纹），要么由事后互证（同 HEAD 两次跑的聚合不同、且失败未被继承）。见 §二 `0cf4eabfb` 一列：绿成立，但靠的是后者；这正是 R20 要消灭的成本。
 
 ---
 
-## 三、仍要做（按阻塞归属）
+## 三、事项状态（开放项与已销账并列）
 
 ### A. 等用户
 
 | # | 事项 | 现状 / 卡点 |
 |---|---|---|
-| **R01** | **L4 真机逐页对照** | 0 页，是当前最大产品缺口。按 `2026-11-11-l4-device-checklist-dev.md`（`dev` 变体口径，2026-11-11 起取代 `2026-10-27-compose-phase3-l4-checklist.md`；旧册仍写 `.ui` 包名与已删除的 flavor，只作历史）在 `dev` 变体壳里逐页走；必验：相机取景/解码、WebDAV 上传→下载→冲突→恢复两步确认、通知点击落页、键盘不顶按钮、矮屏弹窗不裁切、课卡铃铛与「已设提醒+取消」、宽屏 Rail、弹窗玻璃试点、桌面小组件刷新。**注意**：`dev` 的 applicationId 带 `.debug` 后缀，**不能代替正式包的「覆盖安装后数据一条不丢」**，后者要另用 `prod` 包验。**2026-11-11 补（R09 核销后的真机项）**：通知落页要单独验两条——① 壳在前台/后台时点通知能进 `d3.examList` / `g3.lanEdit`；② **杀进程后点一条新通知**（R09 已知边缘：`PagesShellActivity.kt:217-220` 的 `savedInstanceState == null` 守卫可能吞掉落点），命中即转为代码修复。**另（R18）**：A6「取消提醒」需要一条已存在的单节课提醒作前置，干净包里造不出来——见 R18 |
+| **R01** | **真机与正式包升级验收** | 仓库仍未回填逐页真机证据。本次未操作设备。沿用 `2026-11-11-l4-device-checklist-dev.md` 的操作路径，但旧版本号、旧玻璃试点和旧通知判据以当前代码为准；再覆盖 `docs/releases/v3.1.1.md` 的 10 组未验事项。相机、WebDAV、通知落页、键盘/矮屏、宽屏和小组件均保留未验。正式签名 `prod` 包的覆盖安装保数据需单独走，不能用 `.debug` 包替代。单节课旧提醒的取消仍需导入备份作前置，见 R18 |
 | **R02** | ~~横屏/平板解锁~~ | ✅ **已解决**（2026-11-11 校准）：`1e8b953b7`（2026-11-08，去 Flutter 化 P4-B）删掉两个壳 Activity 的 `android:screenOrientation="portrait"`；现主清单里该串只剩解释性注释（`android/app/src/main/AndroidManifest.xml:169-172`，写明「两 Activity 不再锁 portrait」与回退方式），四个源集 manifest 无一处属性级方向锁。**残留**：解锁后的连带面（矮屏弹层、返回手势与 Rail 冲突、配置变更重建）属真机项，归 R01 / R17，不再是产品决策 |
-| **R03** | **R2：删 Flutter、出正式包** | `lib/**` 已由 `303220db1`（P4-C）整层删除，回退只能走 git 历史；唯一未完成项是 **P2 真出包未由用户执行**（见 `2026-11-07-deflutter-stage2-p4-deletion-order.md:8`）。L4 真机对照与原正式包仍归用户跑 |
-| **R23** | **CI 门禁「会拦」已生效（P1，2026-11-13 推送验证）** | **已推送、CI 首次真绿**：当时 main 为 `c1d977da`，run **`43370831324` = success**，含 `✓ Pin crossguard toolchain (pwsh 7 + python 3)` 与 `✓ Android JVM unit tests`（本地 dev/prod 同一 HEAD 也各 8080/762/0 全绿）。⚠ 该推送是**管理员绕过分支保护直推 main**（服务端原文：`Bypassed rule violations for refs/heads/main: - Changes must be made through a pull request.`），**不是走 PR**；后来人别据此认为 main 允许直推。⚠ 仍未验证：① ubuntu 预装 pwsh ⇒ **tarball 安装分支未触发**；② **CNB 容器构建状态未知**（`gh` 只读 GitHub）——而 CNB 那条正是要靠 tarball 安装的路径。原提交信息：`f4e97ef49` 给 `ci.yml` / `android-build.yml` 加了 crossguard 依赖（pwsh 7.4.6 + python3）的钉版安装与版本断言，`Dockerfile` 给 CNB 容器装了 PowerShell 7（层内 `pwsh -v` 自证），`.cnb.yml` 的 `jvm-test-script` 加了缺工具 fail-fast。**边界**：`compose-merge` 还没进 origin，**改动要等一次真实推送才生效**；在那之前「CI 会拦」仍是承诺，不是事实。**验收清单**（推送后看第一屏）见 `.agents/notes/2026-11-12-ci-gatebook-post-push-checklist.md`：GitHub 侧 pin 步骤须打印 `PowerShell 7.x` + `Python 3.1x` 且 `:app:testProdDebugUnitTest` 真执行（非 skipped）；CNB 侧镜像日志须有 `PowerShell 7.4.6` 且自检通过。**失败分型**：pin 步骤的「版本断言 fail」≠「测试红」，前者没有用例名、后者必带 `> Task` 与用例名，别混着归因。**本地只验到**：三份 YAML 可解析、插入位置正确、未新增 `uses:`；`bash -n` 因本机 WSL 包装报 `E_ACCESSDENIED` 未执行——**「配好了」≠「能拦了」**。**11-14 追加**：远端 main 已到 `28e60fd28`（PR #57 并入 `docs/donors.json` + docs 机器人自动更新）；将来从 `compose-merge` 合 main 时该文件会冲突，取 main 版 |
+| **R03** | ~~去 Flutter 化与出包~~ | 已销账：`lib/**` 已删除；2026-12-22 只读查询 GitHub 确认 `v3.1.1` 预发布 APK 于 2026-12-18 上传，附件 `mikcb-3.1.1-arm64-v8a.apk` 为 21677140 字节。旧「P2 真出包未执行」已过期。出包不等于覆盖安装已验，升级路径仍归 R01 |
+| **R23** | **构建环境补验** | 2026-12-22 只读确认 GitHub CI run `51004342763` 在 `3d3a22bd1` 成功；日志含 PowerShell 7.6.11、Python 3.14.4 和 JVM 测试步骤。这个远端结果不覆盖本批未推送改动。本批删除无消费方的 Flutter 安装，补 CNB 版本断言及 Gradle 测试输入；本地构建守卫 9 例通过，3 份 YAML 和 19 个不同 Shell 块通过语法检查，PowerShell 7.4.6 安装包地址返回 HTTP 200。仍未验：CNB 镜像实际构建、缺 PowerShell 时的安装分支；本批未触发流水线或出包 |
 
 ### B. 等 Lead 拍板
 
@@ -88,6 +95,7 @@ CI 权威变体是 `:app:testProdDebugUnitTest`（`.github/workflows/ci.yml` 的
 | **R06** | ~~`src/perf/AndroidManifest.xml` 去留~~ | ✅ **已取消**（2026-11-11 校准）：该文件已不存在——`android/app/src/perf/` 目录还在但**为空**（`git ls-files android/app/src/perf` 返回 0 个跟踪文件，`Test-Path .../AndroidManifest.xml` = false）。`build.gradle:108` 的 `perf {}` 是 `env` 维度的 flavor，不是源集；`assemblePerfBench` 由 flavor 与变体决定，与该 manifest 无关。无需再拍板 |
 | **R07** | ~~L0 共享目录编译隔离~~ | ✅ **根治已落地**（2026-11-14 核销）：`scripts/test-kotlin-module.ps1` 已改两段编译——第 1 段只编共享面，并按「相对路径 + 内容 + kotlinc 指纹」SHA256 缓存（`:36-51`）；共享面红时**点名报错共享文件 + `exit 78`（EX_CONFIG）**（`:706-818`）。第 2 段一律追加 `-Xfriend-paths=<共享面 classes>`，让本域看到 `internal`（`:53-63`、`:844-858`）。`-ExcludeShared` 降级为逃生门（`:138`、`:387`），不再是唯一方案。提交：`446a5ac23` / `6d9c2add1`（均在远端 main） |
 | **R18** | **单节课提醒：App 内无法新建（产品缺口，2026-11-11 新发现）** | **现状**：`ClassReminderLogic.upsert`（`main: core/ClassReminder.kt:113`）**生产调用点 0 处**，只有单测在调（`test: pages/timetable/ClassReminderSettingsTest.kt:153`/`:161`）；`ClassAlarmSheet`（`composeP1: pages/course/ClassAlarmSheet.kt`，KDoc `:43-48`）三个动作全部抛 `ClassAlarmEvent` → 宿主 `SystemAlarmHelper.fireSetAlarm`（`SystemAlarm.kt:21`/`:29`，`AlarmClock.ACTION_SET_ALARM`）走**系统时钟**，本层不写 `timetable_settings.classReminders`；目前整条链只有**读**（课卡铃铛 `TimetableWeekPage.kt:846-849` 构造 `reminderKeys`，透传 `:1160`/`:1223`）与**删**（`ShellWiring.kt:1297` 调 `ClassReminderLogic.remove`，注释 `:1292`）有生产调用方。**影响**：单节课提醒在 App 内只能读 / 删，**不能在 App 内新建**；且 L4 的 A6「取消提醒」在干净的 `dev` 包里造不出前置数据（得先有一条旧版一次性提醒条目），真机验收会卡在这一步。**需要谁拍板**：**Lead**——要不要在 Compose 侧补「App 内新建」属产品取向（写侧本身不复杂：`upsert` → `saveSettingsPatch` 落盘 → toast；真正要定的是继续只往系统时钟引导、还是复刻旧版一次性提醒语义）。**未排期，不要写成已开工** |
+| **R16** | **页面事件采集范围与隐私边界** | 业务层经 `TimetableRepository` 写入本地内存事件缓冲；页面操作事件、持久化/导出和上报出口仍未接。先决定要采哪些事件及隐私边界。本批不擅自新增采集或网络上报 |
 | **R19** | **岛支持只判品牌、无 ROM 版本判断（2026-11-11 新记；性质是效率 / 兼容性改进，不是缺陷）** | **现状（读出）**：`LiveUpdateService.kt:283-290`（`isXiaomiFamilyDeviceCompat`）与 `:1485-1492`（`isXiaomiFamilyDevice`）都只判 `Build.MANUFACTURER` / `Build.BRAND` 含 `xiaomi` / `redmi` / `poco`；全仓**无 Android 系统属性探测**——`ro.mi.*`、`ro.miui.*`、`android.os.SystemProperties` 各 **0 命中**（`getprop` 子串命中 138 处，逐条看全是 `System.getProperty`（JVM 属性）与测试/注释文本，无一处读 Android 系统属性）。**后果**：小米系但**没有焦点通知**的机器（MIUI 12–14、精简版 ROM、用户自己关了焦点通知）仍被 `PromotedFormPolicy.kt:33`（`if (isXiaomiFamily) return true`，不看 SDK；函数体在 `:21-36`）判成「会上岛」⇒ 课前 / 课末进 `computeNextTickDelayMillis` 返回 `1000L` 的窗口（定义现 `:3110`；`:2177` 是提到「返回 1000L」的注释，`updatesEverySecond` 赋值仍 `:3038`）时**逐秒 `notify`**，每次构建照做一层 ROM 可能忽略的 `miui.focus.param` 多层 JSON 与位图（常态心跳 60s `:349`、后台浮现补发 500ms `:77`）。用户只看到一条普通通知，代价全在耗电与主线程；**「ROM 是否真忽略」属推断，代码路径是读出来的**。**非小米设备行为正常（读出）**：`buildMiuiFocusParam` 首行 `if (!isXiaomiFamilyDevice()) return null`（`:1786-1788`；函数头 `:1771`）；Android 16+ 走原生 promoted（`PromotedFormPolicy.kt:35` 的 `sdkInt >= 36 && canPostPromoted`），<16 只有普通通知；不崩、不刷屏（单 id + `onlyAlertAgain` 类设置）。**建议最小防护（未实施）**：`miui.focus.param` 照发；逐秒节奏只在确认 ROM 支持时启用（读 `ro.mi.os.version.code` / `ro.miui.ui.version.code`，读不到按不支持、回落 60s，并留可强制开启的逃生门）；自检页加一档「小米系但版本未知 / 不支持」；非小米设置页标「仅小米设备呈现」、`<16` 隐藏自定义左侧图标项。**文档失真一并记**：官网宣称「需 HyperOS 3.0.300+」，而代码里**没有任何版本判断** —— 文档比代码严格，照官网买设备的用户会碰上行为不一致（官网原文未核实，代码侧已核）。**状态：2026-12-02 已实施（`3c37f79ec`）**——没读 `ro.mi.*` 版本号，改按小米官方口径读 `Settings.System.notification_focus_protocol >= 1` + `canShowFocus` 未被关（查询失败按未知放行），判据在 `PromotedFormPolicy.isXiaomiFocusCapable`，服务内缓存 60s；自检页对「小米但不支持焦点通知」给 `debug_os_not_supported`。逃生门与设置页「仅小米设备呈现」未做；**真机未验**（需小米 HyperOS 与 MIUI 各一台看逐秒节奏与自检结论） |
 
 ### C. agent 可做（按优先级）
@@ -95,18 +103,19 @@ CI 权威变体是 `:app:testProdDebugUnitTest`（`.github/workflows/ci.yml` 的
 | # | 事项 | 现状 / 写作用域 |
 |---|---|---|
 | **R08** | ~~全仓 L1/L2 复跑（原 F19）~~ | ✅ **已销账**（2026-12-03 核销）：`ArbCatalog.kt` 已与 ARB 同步（`gen_compose_arb_catalog.py --check` 通过）；干净 HEAD `ab6cfeaaf` 实测 `L1` + `dev` / `prod` 双全量 `L2` 均 **8267 例 / 0 失败 / 0 错误 / 0 跳过**（XML 793），归档见 §二。 |
-| **R09** | ~~通知点击落页~~ | ✅ **已落地**（2026-11-11 核销，依据代码与提交）：① **生产端 + 参数契约** `38df5178d`（2026-11-03）——`NotificationLaunchTarget.kt` 定 `open_route` / `open_lan_edit` 两个 extra，`pageIdFor`(:99) / `pageIdForIntent`(:119) / `postLaunchPage`(:132，解析后移除 extra 防重建重复推页)，生产端两处：`ExamReminderScheduler.kt:360` 写 `open_route=/exams`、`LanEditForegroundService.kt:29` 写 `open_lan_edit=true`；② **壳侧接线** `9427c4fd3`（2026-11-04）——冷启动 `pages/PagesShellActivity.kt:221-223`（`NotificationLaunchTarget.postLaunchPage(intent)`）、`singleTop` 复用 `:428-432`（`onNewIntent` → `setIntent` → `postLaunchPage`）；③ 三份 JVM 单测：`NotificationLaunchPageContractTest` / `NotificationLaunchShellWiringGuardTest` / `NotificationLaunchTargetGuardTest`。**已知边缘（未修，待真机判）**：`PagesShellActivity.kt:221` 的守卫是 `savedInstanceState == null`，进程被回收后点**新**通知若系统同时带回非空 `savedInstanceState`，该落点会被一起吞掉（作者在 `:217-220` 自记此事）；收紧方案是改判「该 Intent 是否真带页面 extra」，本行不预先实施。**真机项归 R01**，不算代码待办 |
-| **R10** | **弹层剩余 9 条 + 1 条部分成立（审计原 11 条；`QingyuSheet` 两个底层缺口 `bd0c3eb7` 已销；42dp 一族 4 处已修 1）** | **两个底层缺口 → 已销**（2026-11-11 复核，均为活码、非注释）：① 标题动作贴边 —— `bd0c3eb7` 的私有 `horizontalBleed`（`QingyuSheet.kt:186` 调用、`:236` 定义）：有标题动作时保留 16dp、内容反向外扩，标题不贴边且内容仍满宽；② IME 叠加 —— 同提交引入 `androidx.compose.foundation.layout.ime` 与条件（现 `:176-177`：`imeBottomPx > 0` 时只留 16dp 呼吸，不再多垫 24~40dp）。**审计「11 条仍成立」里这两条已过期，别再按 `2026-11-02-compose-dialog-full-audit.md` 报**。另：`143638290`（11-10）是标题区 / 内边距 / 按钮区统一刻度 + 缩放守卫，IME 判据未变（只随重构移行）——「IME 由 `143638290` 修」与代码不符，见文末变更记录。**42dp 无标题空档（原计 4 处）→ 已修 1 / 未修 3 / 非缺陷 1**：已修 `pages/timetable/WeekSelectorSheet.kt`（`f7723ddd`：标题收回套件标题行 `:108`，删掉自绘 `headline1` + 8dp `Spacer`）；未修 `pages/course/CourseActionSheet.kt:163`、`pages/course/CourseNoteSheet.kt:143`（其注释 `:145-148` 已自记这 42dp）、`app/AppearanceEditorHost.kt`（材质 `:853` / 壁纸 `:886` 两面板不传 `title`，正文自带头）；**非缺陷** `pages/timetable/TimetableTopBar.kt:695`（八宫格「更多」，用户口径就是「不显示标题」，注释 `:697-699`，**别被后人当缺陷翻修**）。**算式（2026-12-03 校准）**：`third_party/miuix-ui/src/main/kotlin/top/yukonga/miuix/kmp/layout/BottomSheetContentLayout.kt:803-808` 现已具备 `if (title == null && startAction == null && endAction == null) return` 提前返回，无标题且无标题动作时已跳过 `6+12dp` 标题行，仅保留 24dp 把手（`42dp` 全占位算式已成历史）；另「自动聚焦 ×4、选周结构、ICS 菜单」已随 **R05**（`66f90bfbb` / `8ffa30ba10`）核销。剩余只留结构性对齐与真机高度复核（R01）。写作用域：`components/`、`pages/course/`、`pages/timetable/`、`pages/settings/`、`third_party/miuix-ui/` |
-| **R11** | **弹窗玻璃铺开** | 试点只有加课页删除确认 1 处（`e8cafb75` / `4a8011b3`，守卫钉调用点数=1）。先等真机看采样跟手与低端机帧率，确认后再铺其余 46 处 OverlayDialog 与底部弹层。写作用域：`components/glass/`、`pages/**` |
+| **R09** | ~~通知点击落页~~ | 已落地：生产端 `NotificationLaunchTarget` 参数与壳侧冷启动 / `onNewIntent` 均已接线。2026-12-22 复核当前 `PagesShellActivity`，恢复判据已使用 `ShellLaunchLanding.shouldPostLaunchPage` 比对本次与上次落点，不再是 `savedInstanceState == null`。旧「恢复判据未修」已过期；前后台与回收进程后的实际落页仍归 R01 |
+| **R10** | ~~弹层代码收口~~ | 已销账：标题动作边距、键盘让位和无标题占位已修；现行 `QingyuSheet` 调官方 `GlassBottomSheet`，不再依赖已删除的本地 fork。旧审计的「9 条 + 1 条」不作为当前待修数量。矮屏、大字体和实际高度统一归 R01；故意无标题的首页菜单不改 |
+| **R11** | ~~弹窗玻璃铺开~~ | 已销账：2026-12-04 已迁到官方 `GlassDialog` / `GlassBottomSheet`，旧 `GlassOverlayDialog` / `QingyuDialogGlass` 已删除，例外 `EX-C01` 已关闭。旧「只有 1 处试点、还需铺 46 处」已过期。材质、跟手和低端机表现仍归 R01 |
 | **R12** | ~~局域网两个残余~~ | ✅ **已闭环**（2026-11-11 核销，两段修复：`2026-11-03` 主修 + `b1317d213` 补刀）：① **settings 只应用子集 → 已修（2026-11-03）**：`LanTransferLogic.kt:55-58` 的 KDoc 自己记着「~~差异只比 Kotlin 已移植的时间/周次子集~~ **已修（2026-11-03）**」，差异与落盘改用包/盘上的**整份原始 map**（`LanTransferDiffSource.settingsJson`，落盘路径 `LanTransferApplier.kt:343-346` → `settingsReplacePatch`），核心四键仍由 `TimetableSettings` 负责。**11-11 再补一刀**：`normalizeSettingsDocument` 在「整份原始文档比对」改造时被丢弃，导致只改了更新镜像的包也被报「设置已改」；现 `settingsDiffView`（`:600`）比较前按落盘同一口径抹平**设备信任锚两键与 null 值键**（`:345-350` 调两遍归一，`:598` 注释自记「补回 `737a69909` 的 `normalizeSettingsDocument` 口径」）。② **地点分组重算 → 早已具备**：`LanTransferApplier.kt:367`（合并分支）/`:377`（覆盖分支）**都传 `resync = true`**（`:358` 注释），Dart `replaceLocationTimeGroups(resync:true)` 有对应物，**无需再做**。回归：`LanTransferResidualsTest` 8 例随 `b1317d213` 补回。写作用域：`main/transfer/lan/`（本文只记结论，未改代码） |
 | **R13** | ~~F18：两条壁纸路由语义~~ | ✅ **已解决**（2026-11-11 校准）：`ShellPageIndex.kt:553-557` 注释原文记「原先 `b.recentWallpaper` 与 `b.backdropFlow` 都落 PICKER、语义重复（R13），已合并为这一条」，判据是 Dart `settings_home_backdrop_flow.dart:439-472`（该页同时含选图行与「最近使用」缩略图条，无独立页）；课表页「最近使用」行改由 `SettingsHost.timetablePageSheetRoute` 映射到同一个 `b.backdropFlow`。**注意**：保留哪一条是实现决定，若产品要恢复两个独立入口需另开需求 |
 | **R14** | ~~壁纸取景页「换壁纸」入口~~ | ✅ **已交付**（2026-11-11 校准）：提交 `5ade79faf`（2026-11-03）「取景页补『换壁纸』，选图落盘与补历史抽成共享件」——新增 `ManagedWallpaperStore.kt` / `ManagedWallpaperNaming.kt`，`WallpaperPositionPickerPage.kt` +180 行、`ManagedWallpaperPickChainTest.kt` 149 例；`WallpaperPositionPickerPage.kt:148` 注释自证「『换壁纸』（2026-11-03 R14 补上）」 |
 | **R15** | ~~自检页 4 个测试通知按钮~~ | ✅ **已闭环**（2026-11-11 核销）：`LiveSelfCheckHost.kt:496-504` 已是**真管线**——`START` / `CANCEL` / `COURSE_TEST_STOP` 走 `notificationController.trigger(rowId)`，「崩溃」→ `triggerTestCrash()`（定义 `:427`）、「ANR」→ `triggerTestAnr()`（`:444`），「选课测试」先选课再选阶段（`:501`、弹层 `:509-512`），不再弹 `aboutUnavailable`。旧行「`:362-366` 四个分支仍只弹『不可用』」已过期；台账 §9.10 当年那句「已闭环」这次对得上。归位：**真机仍归 R01**（触发后岛/通知是否真弹出） |
-| **R16** | **埋点页面级接线** | core 三件与 `TimetableRepository` 单点已提交（`b9e5cdb6` / `9cd1e337`）；`composeP1` 页面侧引用为 0，无持久化/导出/后端 sink。先定要采哪些页面事件与隐私边界（产品决定）。写作用域：`main/core/`、`composeP1/app/` 与各页面宿主 |
-| **R17** | **宽屏收尾：首页已落地，只剩真机** | 前三批已落地：三档判据 `499b28d8`、`QingyuPageScaffold` 限宽与 SmallTopAppBar 分支 `75afb7f0`、Rail 判据 `6a564625`、`ShellNavigationRail` 接入 `e2e33583`。**首页课表网格已收口**：`b051d6d8f`（初版：星期栏与周 / 日 / 月共用一个限宽列）→ `7120a9263`（改为**直取**注入层 `maxContentWidth`，600–840dp 竖屏平板不再通栏，与全站 `shouldLimitContentWidth` 同口径）；接线守卫 `TimetableWideContentColumnGuardTest`（6 例，含「紧凑档 <600dp 必须 null」「页面不许再出现 `isWideScreen`」两条反向判据）。**L1 只有群报、无独立归档**：门禁官在 `d39ecc386` 跑过 `:app:compileDevDebugKotlin` = `BUILD SUCCESSFUL in 22s`，未落 `.agents/diag/`。**剩余只有真机观感**（600–840dp 竖屏平板 / 横屏，归 R01）；`R02` 的方向锁已由 `1e8b953b7` 解除。写作用域：`components/`、`pages/shell/`、`pages/timetable/` |
+| **R17** | ~~宽屏代码收尾~~ | 三档判据、页面限宽、Rail 和首页网格限宽已落地；`7120a9263` 统一消费注入的 `maxContentWidth`，`TimetableWideContentColumnGuardTest` 守住接线。只剩 600–840dp 竖屏平板和横屏观感，合并到 R01，不重复列为开发任务 |
 | **R20** | **门禁四类假绿 → 已堵（2026-11-12，已完成）** | 四类：① 无日志（跑完没有任何可考证据）② 坐标不进文件（日志里有数字、但落不到归档，事后无法复查）③ 写不进也报成功（证据落盘失败仍打绿，含 `EXIT_CODE` 取到上一次调用的残留）④ 数字陈旧（编译失败被当成测试失败；结果目录留着上一轮 XML，数字照抄）。**实现锚点** `scripts/safe-gradle.ps1`：证据行 `=== REQUEST / HEAD before / HEAD after / RESULT[...]`（`:99-334`）；`TESTS-NOT-RUN` 三种情形（编译失败 / 任务未执行 / 任务执行但结果目录无产物，`:244-254`）；跑前**清空该变体结果目录**（`:145-157`）；落盘自检缺任一 marker 即报错（`:327-334`）；退出码取本次调用、哨兵 `-1`（`b6ba086ff`）。L0 侧同提交加「kotlinc 未执行 / 无产物」自检。**证据**：`b6ba086ff`；今日三轮归档见 §二「今日检查点」。**判例（2026-11-12，监察重判）**：`0cf4eabfb` 的 prod 首轮红**不是代码问题**——跑期间有人改了 `TimetableWeekPage.kt`（记录为 `STATUS before 1 → after 2`），提交态本身是对的。这正是「闸门没有**工作树 STATUS 比对**告警」的直接后果：跑批期间工作树被动过，闸门不喊，红/绿照算本次头上。（注：今日七份归档里**还没有** `STATUS` 行，那是后续闸门版本补的；本条依据监察重判记录，不是从 `summary.txt` 读出来的。）补列：跑前清空 + 四行坐标落地后，同类并发改动才会被当场点名 |
 | **R21** | **守卫迁移：`LEGACY_UNSTRIPPED` 44 → 0（2026-11-14 收尾完成）** | **口径**：表内 **0 / 44** 份（HEAD `b6814e887` 实测；`git show c8fb8fd1f^:` 实数 44）。已修 **44 份**：B1 `c8fb8fd1f` 5 份（`DayViewOverlayPerfWiringGuardTest` / `DockSwitchNoDayReplayGuardTest` / `WeekViewCoupleOverlayWiringGuardTest` / `NotificationLaunchShellWiringGuardTest` / `DayAgendaWallpaperInkWiringGuardTest`），B2 `5de395341` 3 份（`HomeMenuEntryDestinationGuardTest` / `HomeMenuPreviewWiringGuardTest` / `HomePullQuickImportWiringGuardTest`）。+ B3 `5af4956df` 5 + B4 `84e5a64e7` 4 + B8 `0b77315bd`/`d39ecc386` 6 + B6 7 + B7 `f50f1e4d6`/`fe8318f2f`/`f67a1284b`/`21fa3b77a` 7。**B5 的 shell 7 份已清**（`b6814e887`）：`DockInkFallbackGuardTest` / `DockInkGuardTest` / `DockPagerWiringGuardTest` / `HomeBackToRootGuardTest` / `HomeDockInkBandsWiringGuardTest` / `RootEntryBackGuardTest` / `ShellRailWiringGuardTest`；其中 `HomeDockInkBandsWiringGuardTest` 判据读插值串，回默认档（剥注释、留字符串），其余 6 份中性化档。验收：`pages/shell` L0 `OK (315 tests)`、`pages/sheetguard` L0 `OK (23 tests)`，L1 见 §二（最近一次 `1fe6ce3d0`）。**审计口径（历史）**：B1 实测覆盖 26 份、其中 25 份「把判据目标行注释掉仍绿」（25/26）；B3 起改为**逐批探针验证**，不再沿用 25/26 估算——**不要写「25/36」**。**两档选法**（违反即假绿）：判**字面量本身**用默认档（剥注释、留字符串）；判**调用/接线**用中性化档。判字面量的上中性化档会让被查表恒空、判据在空集上恒真。出处：各守卫类注释 + `GuardSourceStrippingPolicyTest.LEGACY_UNSTRIPPED`。写作用域：`android/app/src/test/kotlin/com/mutx163/qingyu/pages/**`；**表已于 2026-11-14 归零** |
 | **R22** | **判定四类分法 → 已入档（2026-11-12，记账完成）** | 本账判定只用这四类，别再自造词：**设计边界**（有意不做 / 等上游，例：R04 岛展示层、R18 单节课提醒「App 内新建」）· **性能取舍**（为耗电/帧率放弃，例：R19 逐秒节奏未实施、R11 玻璃先等真机）· **回归**（修好又坏 / 被合并吞掉，例：R12 `normalizeSettingsDocument` 丢失、`LanTransferResidualsTest` 随合并消失）· **配置遗漏**（构建或工具链漏项、静默不编译，例：`build.gradle:153-158`「逐目录登记 srcDirs，漏一个就静默不编译」、CI 无 pwsh 见 §二）。新增条目必须标出属于哪一类 |
+| **R24** | ~~通用路由守卫与样式检查补强~~ | 提交 `ef600e7d8`：实现 `MiuixNavigationGuardTest`，覆盖两棵应用源码和导航壳默认效果；同步修复 Kotlin/PowerShell 的 R1 跨行非调用误判，清理两个未使用的 slide 导入。定向 JVM 23 例通过；真实源码临时副本的改坏/注释探针会红，还原后绿，不改变页面转场行为 |
+| **R25** | ~~在案外语文案缺口~~ | 提交 `5979f82cc`：修正 en/ja/ko 共 1213 个词条，缺口记录 `1217 → 2`；仅保留两份导入提示中的真实 CSV 列名。键、元数据、占位符、ICU 分支和换行契约检查通过，`ArbCatalog` 已重新生成。Kotlin 旧「至少 1100 条缺口」下限改为文件/版本头检查，棘轮仍只降不升；`-TestDir i18n` 17 例通过，新增缺口探针被 CLI 拒绝且基线未写入 |
 
 > 标 **[Lead]** 的文件由 Lead 改；agent 只交 patch / snippet。共享件（`components/`、`main: platform/`、
 > `main: app/`、`*Strings.kt`）的历史锁规则见 `2026-10-29-remaining-pages-tasklist.md` §1.4：
@@ -121,8 +130,8 @@ CI 权威变体是 `:app:testProdDebugUnitTest`（`.github/workflows/ci.yml` 的
 | 正式包入口切 Compose 壳 | `1158ee20`；回退方式在 `main/AndroidManifest.xml:159-160` 注释 |
 | WebDAV 恢复写回 + 两步制 + 差异概要 + 撤销 | `c701a6b7` / `27f8ac2e` / `8ee25744` / `c6e374cd` / `bc0a02c6` |
 | 局域网撤销端点 + 整份快照恢复 + 预演标记 | `eb32ae25` / `45cfb149` / `6c4a40dd` |
-| 通知换通道：Compose 壳权限 + 四处点击走 `NotificationLaunchTarget` | `bd1bbeb0`；**但落页仍未做，见 R09** |
-| 单节课提醒 `classReminders` 全链 | `50e8af4c` + `7adf26a2` |
+| 通知换通道与落页 | `bd1bbeb0` / `38df5178d` / `9427c4fd3`；恢复落点判据见 R09，真机归 R01 |
+| 单节课旧提醒的读取与删除 | `50e8af4c` + `7adf26a2`；App 内新建入口仍待 R18 决定，不写成全链已齐 |
 | 教务网页原生 confirm/prompt/单选对话框 + 保存配置 + 替换/合并 + 开学日/周次映射 | `2ed2fbba` / `e7a6da08` / `c033cd97` / `fe20187e` / `67629973` / `926a612f` |
 | 截屏后提示面板 | `be6b9a68` + `5f0a4e7e` |
 | 宽屏前三批（判据 + 限宽 + Rail） | `499b28d8` / `75afb7f0` / `6a564625` / `e2e33583` |
@@ -157,7 +166,7 @@ CI 权威变体是 `:app:testProdDebugUnitTest`（`.github/workflows/ci.yml` 的
    `git merge-base --is-ancestor <提交> HEAD` 判交付提交是否已在 HEAD。
 2. **写作用域**：按目录认领；`android/app/build.gradle`、`theme/`、两个壳的 Activity、`lib/ui/`、
    路由表、`AndroidManifest.xml` 都是 **Lead 专属**，泳道不得改。同域必须串行。
-3. **当前在途（2026-11-03 15:20 实测，避让）**：
+3. **历史在途快照（2026-11-03 15:20，不作为当前认领依据）**：
    - 样式守卫重构：`test/.../ComposePageStyleGuardTest.kt`、`scripts/compose-style-lint.ps1`、
      `tool/compose_style_exceptions/**`；
    - 壳/日视图：`PagesShellActivity.kt`、`pages/timetable/day/DayViewPage.kt`、
@@ -165,7 +174,7 @@ CI 权威变体是 `:app:testProdDebugUnitTest`（`.github/workflows/ci.yml` 的
    - 传输：`pages/transfer/LanEditHost.kt`（2026-11-02 23:05 起）。
    - 高改动域（先协调）：`pages/import/warehouse`、`pages/timetable`、`pages/about`、`pages/course`、
      `pages/settings`、`pages/sync`、`lib/l10n`（**不要并发跑 `gen-l10n`**）。
-4. **索引警告（2026-11-03 实测）**：`git status` 当前有大量幻影条目，57 个 HEAD 里的活文件不在索引里。
+4. **历史索引异常（2026-11-03 实测）**：当时 `git status` 有大量幻影条目，57 个 HEAD 里的活文件不在索引里。
    **任何不带路径的提交都会删掉它们**。提交一律 `git commit -- <自己的路径>`，禁止 `git add -A` / `git add .`。
 5. **别在别人收口前跑全仓 L1/L2**：结论会冤枉人；先用本模块 L0 修干净，攒够再跑。
 
@@ -195,7 +204,7 @@ L3 出包、L3.5 性能包、L4 真机一律用户跑；**性能只认 Bench 或
 
 ---
 
-## 七、待拍板清单
+## 七、产品决定与验收安排
 
 | # | 事项 | 决策人 |
 |---|---|---|
@@ -204,9 +213,10 @@ L3 出包、L3.5 性能包、L4 真机一律用户跑；**性能只认 Bench 或
 | 3 | ~~`src/perf/AndroidManifest.xml` 去留（R06）~~ **已取消**：文件不存在（2026-11-11 校准） | — |
 | 4 | ~~L0 共享目录隔离方案：挪文件 / 扩源集 / 换宿主域（R07）~~ **已解决**：两段式 `-Xfriend-paths` 已由 `446a5ac23` / `6d9c2add1` 落地（2026-11-14 R07 核销，2026-12-03 同步本表） | — |
 | 5 | ~~横屏/平板是否解锁（R02）~~ **已解决**：`1e8b953b7` 已删方向锁（2026-11-11 校准） | — |
-| 6 | P2 真出包与 L4 真机验收时机（R03；`lib/**` 已由 `303220db1` 删除） | 用户 |
+| 6 | ~~P2 真出包~~ 已销账（R03）；正式包覆盖安装及逐页真机验收仍归 R01 | 用户 |
 | 7 | ~~弹层 #5 / #7 / #8 的取舍（R05）~~ **已解决**：`66f90bfbb` / `8ffa30ba10` 已落地（2026-11-14 R05 核销，2026-12-03 同步本表） | — |
 | 8 | 单节课提醒要不要补「App 内新建」（R18，2026-11-11 新发现） | Lead |
+| 9 | 页面事件采集范围、持久化/上报出口与隐私边界（R16） | Lead / 用户 |
 
 ---
 
@@ -241,6 +251,8 @@ L3 出包、L3.5 性能包、L4 真机一律用户跑；**性能只认 Bench 或
 ---
 
 ## 变更记录
+
+- **2026-12-22 无需产品决策的待办收口**：`ef600e7d8` 补通用导航守卫、修复 R1 跨行非调用误判；`5979f82cc` 把外语缺口记录 `1217 → 2` 并同步文案生成物；`acb7b777e` 删除无用 Flutter 安装/版本项，补 CNB 版本断言和 Gradle 测试输入。核销 R03 / R10 / R11 / R17，校准 R09 与 R23。只读确认 `v3.1.1` APK 已发布、GitHub CI run `51004342763` 成功。定向 JVM 分别 23 / 9 / 17 / 19 例通过，3 份 YAML / 19 个 Shell 块语法检查通过；本批未跑 L1/L2、未推送、未操作真机。R04 / R16 / R18 保留待决定，R01 / R23 保留真实未验边界。
 
 - **2026-12-03 专项治理、测试加固与全仓双全量取证（HEAD `ab6cfeaaf` + 本笔账本更新）**：
   - 合入远端 docs 机器人更新（`da2679a0f` / `18435b371`）；

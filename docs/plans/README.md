@@ -5,7 +5,7 @@
 
 ---
 
-## 🔴 进行中：Flutter → Jetpack Compose 迁移（2026-10-26 起）
+## Compose 迁移收尾（2026-10-26 起）
 
 > **接手重构与接线的 agent 从这里进** →
 > [**Compose 迁移 · 唯一进度账**](2026-11-03-compose-status.md)
@@ -33,7 +33,7 @@
 
 ## 配套方案与清单（计划类，按需查阅）
 
-- [Phase 3 L4 真机逐页对照清单](2026-10-27-compose-phase3-l4-checklist.md)｜R01 的必验项来源；清单仍写 `.ui` 包名与已删 flavor，按 `dev` 变体走
+- [L4 真机逐页对照手册](2026-11-11-l4-device-checklist-dev.md)｜R01 的现行操作路径；旧版手册仅作历史，当前未验事项看主进度账和新版发版说明
 - [Phase 3.5 批次表](2026-10-28-compose-phase35-batches.md)｜批次划分与认领口径
 - [全仓体检与收口计划](2026-10-28-full-software-audit-and-completion-plan.md)｜F 系列任务的来源
 - [宽屏适配方案](2026-11-03-compose-widescreen-adaptive-plan.md)｜三档断点与 Rail 接入设计（对应进度账 R17 的剩余面）
@@ -43,7 +43,7 @@
 ## 历史计划（按时间倒序）
 
 - [2026-11-07 去 Flutter 化阶段 2 施工单](2026-11-07-deflutter-stage2-workorder.md)（已执行：删 Dart / pubspec / CI 的 Flutter 步骤）
-- [2026-11-07 去 Flutter 化 P4 四刀删除顺序](2026-11-07-deflutter-stage2-p4-deletion-order.md)（已执行：P4-A~P4-D，唯一未完成是 P2 真出包）
+- [2026-11-07 去 Flutter 化 P4 四刀删除顺序](2026-11-07-deflutter-stage2-p4-deletion-order.md)（历史施工单；P4-A~P4-D 已执行，P2 出包现已销账，真机验收见 R01）
 - [2026-11-07 插件迁移账（18 个 Android 插件）](2026-11-07-deflutter-stage2-plugin-ledger.md)（账本：摘除难度与替代件）
 - [2026-11-07 全仓重构复核](2026-11-07-refactor-full-audit.md)（时点复核：基线 `3cf8d910b`）
 - [2026-09-09 玻璃 UX 认知成本](2026-09-09-glass-ux-cognitive-cost-plan.md)
