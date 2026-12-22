@@ -40,8 +40,10 @@
 
 - 评审时按本文件逐条核对；发现自研替代 miuix 已有能力即打回。
 - 登记表结构、编号与路径由 `python scripts/verify-miuix-exception-registry.py` 校验（改动本表或升级 miuix 必跑）。
-- 通用源码级守卫（拦截常见自研转场，如 `AnimatedContent` / `slideInHorizontally` 出现在页面导航处）尚未落地；
-  在落地前由评审与已有专项守卫（如 `DockMenuDragGuardTest`、`HomeTopBarMenuBallGuardTest`、`AppSnackbarOnlyGuardTest`）人工把关。
+- 通用路由守卫已落在 `android/app/src/test/kotlin/com/mutx163/qingyu/pages/navguard/MiuixNavigationGuardTest.kt`。
+  它扫描 `main` 和 `composeP1` 两棵应用源码，拦截禁用转场调用及别名导入；导航壳另禁自拼淡入淡出。
+  已审批的页内显隐不按路由转场拦截。源码缺失或空读时失败，不用整文件豁免放过新违规。
+  本地入口：`pwsh -File scripts/test-kotlin-module.ps1 -Module pages/navguard`。真机转场表现仍需另验。
 - 本文件由 `AGENTS.md` 引用；新增/修改页面时先读本文件。
 
 ## 例外审批登记

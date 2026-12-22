@@ -300,9 +300,8 @@ function Get-SkeletonViolations {
     $code = ($Lines | ForEach-Object { $_.Code }) -join "`n"
 
     # R1 页面骨架与顶栏 → 不许手搓顶栏行（官方 TopAppBar / QingyuPageScaffold 都行）
-    # 已知残余（2026-11-12 记，不在本轮范围）：reHasTopBar 若只在换行处匹配（`TopAppBar` 单独一行、
-    # 括号在下一行），仍会把这处违规**压掉**——那是「跨行命中不该算数」的反方向，属另一类洞。
-    if ($Exempt -notcontains "R1" -and $reBackButton.IsMatch($code) -and -not $reHasTopBar.IsMatch($code)) {
+    # 顶栏调用头必须在同一行：独立 TopAppBar 对象引用后的括号表达式不是调用，不能掩盖返回键违规。
+    if ($Exempt -notcontains "R1" -and $reBackButton.IsMatch($code) -and (Get-FirstLine $Lines $reHasTopBar) -eq 0) {
         $out.Add([pscustomobject]@{
             Rel       = $Rel
             Rule      = "R1"

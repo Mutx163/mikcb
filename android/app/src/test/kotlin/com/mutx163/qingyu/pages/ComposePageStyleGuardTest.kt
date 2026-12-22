@@ -314,7 +314,7 @@ class ComposePageStyleGuardTest {
             ),
         ) { f, exempt ->
             val out = mutableListOf<Violation>()
-            if ("R1" !in exempt && reBackButton.containsMatchIn(f.code) && !reHasTopBar.containsMatchIn(f.code)) {
+            if ("R1" !in exempt && reBackButton.containsMatchIn(f.code) && f.first(reHasTopBar) == 0) {
                 out += Violation(
                     f.rel, "R1",
                     "手搓顶栏行（返回键），未走官方 TopAppBar / QingyuPageScaffold（第 ${f.first(reBackButton)} 行）",
@@ -789,6 +789,24 @@ class ComposePageStyleGuardTest {
                 hits.joinToString("\n") { "  ${it.rule} ${it.detail}" },
             hits.isEmpty(),
         )
+    }
+
+    @Test
+    fun `非调用的跨行 TopAppBar 引用不能掩盖手搓顶栏`() {
+        val sample = listOf(
+            "object TopAppBar",
+            "fun page() {",
+            "    TopAppBar",
+            "    ({})",
+            "    IconButton(onClick = onBack) { }",
+            "}",
+        ).joinToString("\n")
+        val source = SourceFile("about/Reference.kt", codeLinesOf(sample))
+        val violations = scanners.flatMap { it.scan(source, emptySet()) }
+        assertEquals("对象引用后的括号表达式不是顶栏调用", listOf("R1"), violations.map { it.rule })
+
+        val valid = SourceFile("about/Valid.kt", codeLinesOf("TopAppBar(title = title) { IconButton(onClick = onBack) { } }"))
+        assertTrue("真正的顶栏调用必须保持合法", scanners.flatMap { it.scan(valid, emptySet()) }.isEmpty())
     }
 
     // ───────────────────────── 0.5 例外必须按「行级锚」判定 ─────────────────────────
