@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-24T14:04:57.274Z",
+  "generatedAt": "2026-12-24T15:05:46.522Z",
   "releaseCount": 112,
   "releases": [
     {
-      "channelLabel": "预发布",
+      "channelLabel": "正式版",
       "version": "3.1.1",
       "title": "v3.1.1",
-      "prerelease": true,
+      "prerelease": false,
       "publishedAt": "2026-12-18T15:12:59Z",
       "description": "应用内下载改由 App 自己传输 · 首页更新弹窗恢复 · 月视图翻月与列头对齐",
       "keyPoints": [
