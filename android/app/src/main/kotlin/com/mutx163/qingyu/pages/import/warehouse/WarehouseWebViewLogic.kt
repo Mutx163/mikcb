@@ -56,32 +56,62 @@ object WarehouseWebViewUserAgents {
  *    显式 `initial-scale` 把缩放钉死在「整幅 1024 宽画布放进一屏」，不再依赖 overview 缩放兜底。
  * 2. **用新 `<meta>` 节点替换旧节点**（`replaceChild`）而不是只 `setAttribute`：部分 WebView
  *    原生视口监听只认节点插入/替换，对已有节点的属性修改不重算视口。
+ *
+ * 2026-12-28 晚（CQU 真机报告实测）再补两点：
+ * 3. **桌面持续看护 meta**：Ionic/Angular 类学校页（如 CQU）会在启动或路由切换后把 `meta[name=viewport]`
+ *    改回 `width=device-width, maximum-scale=1, user-scalable=0`——只改一次会被盖回去，表现为桌面模式却
+ *    不能缩放、不能左右移。桌面分支用 `MutationObserver` 看护：一旦被改回立即重写；切回移动模式时断开。
+ * 4. **桌面显式允许双指缩放**：桌面 meta 写 `maximum-scale=5, user-scalable=yes`，保证用户能放大看清、
+ *    放大后才能左右拖动查看画布局部；同时清理多余的 viewport meta 防浏览器合并覆盖。
  */
 fun warehouseViewportOverrideScript(desktopMode: Boolean): String = """
 (() => {
   const KEY = '__qingyuOriginalViewport';
-  let meta = document.querySelector('meta[name="viewport"]');
-  if (meta && window[KEY] === undefined) {
-    window[KEY] = meta.getAttribute('content');
+  const firstMeta = document.querySelector('meta[name="viewport"]');
+  if (firstMeta && window[KEY] === undefined) {
+    window[KEY] = firstMeta.getAttribute('content');
   }
+  if (window.__qingyuViewportMetaWatch) {
+    window.__qingyuViewportMetaWatch.disconnect();
+    window.__qingyuViewportMetaWatch = null;
+  }
+  const applyTarget = (target) => {
+    const list = document.querySelectorAll('meta[name="viewport"]');
+    const meta = list.length > 0 ? list[0] : null;
+    for (let i = 1; i < list.length; i++) {
+      if (list[i].parentNode) list[i].parentNode.removeChild(list[i]);
+    }
+    if (!meta || meta.getAttribute('content') !== target) {
+      const fresh = document.createElement('meta');
+      fresh.setAttribute('name', 'viewport');
+      fresh.setAttribute('content', target);
+      if (meta && meta.parentNode) {
+        meta.parentNode.replaceChild(fresh, meta);
+      } else {
+        (document.head || document.documentElement).appendChild(fresh);
+      }
+    }
+  };
   const desktop = $desktopMode;
-  let content;
   if (desktop) {
     const sw = (window.screen && window.screen.width) ? window.screen.width : (window.innerWidth || 1024);
     const scale = Math.max(0.1, Math.min(1, Math.round((sw / 1024) * 10000) / 10000));
-    content = 'width=1024, initial-scale=' + scale;
-  } else {
-    content = window[KEY] || 'width=device-width, initial-scale=1';
-  }
-  if (!meta || meta.getAttribute('content') !== content) {
-    const fresh = document.createElement('meta');
-    fresh.setAttribute('name', 'viewport');
-    fresh.setAttribute('content', content);
-    if (meta && meta.parentNode) {
-      meta.parentNode.replaceChild(fresh, meta);
-    } else {
-      (document.head || document.documentElement).appendChild(fresh);
+    const content = 'width=1024, initial-scale=' + scale + ', maximum-scale=5, user-scalable=yes';
+    applyTarget(content);
+    if (typeof MutationObserver !== 'undefined') {
+      const obs = new MutationObserver(() => {
+        const all = document.querySelectorAll('meta[name="viewport"]');
+        if (all.length !== 1 || !all[0] || all[0].getAttribute('content') !== content) {
+          applyTarget(content);
+        }
+      });
+      window.__qingyuViewportMetaWatch = obs;
+      obs.observe(document.head || document.documentElement, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ['content']
+      });
     }
+  } else {
+    applyTarget(window[KEY] || 'width=device-width, initial-scale=1');
   }
 })();
 """.trimIndent()

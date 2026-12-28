@@ -68,6 +68,22 @@ class WarehouseWebViewLogicTest {
     }
 
     @Test
+    fun `桌面视口脚本允许双指缩放并用观察器防学校脚本改回禁缩放视口`() {
+        val desktop = warehouseViewportOverrideScript(desktopMode = true)
+        assertTrue(desktop.contains("maximum-scale=5, user-scalable=yes"))
+        assertFalse("桌面 meta 不应带入禁缩放参数", desktop.contains("user-scalable=0"))
+        assertTrue(desktop.contains("MutationObserver"))
+        assertTrue(desktop.contains("window.__qingyuViewportMetaWatch"))
+        assertTrue(desktop.contains("disconnect()"))
+        assertTrue("桌面观察器必须真正开始 observe 监听", desktop.contains("obs.observe("))
+
+        val mobile = warehouseViewportOverrideScript(desktopMode = false)
+        assertTrue(mobile.contains("const desktop = false"))
+        assertTrue("移动分支同样先断开旧看护器", mobile.contains("disconnect()"))
+        assertTrue(mobile.contains("applyTarget(window[KEY] || 'width=device-width, initial-scale=1')"))
+    }
+
+    @Test
     fun `移动模式视口脚本恢复原始 meta 并回退 device-width`() {
         val script = warehouseViewportOverrideScript(desktopMode = false)
 
