@@ -84,6 +84,16 @@ class WarehouseWebViewLogicTest {
     }
 
     @Test
+    fun `文档开头视口脚本按 UA 判断模式且记录原始 meta 不把自己的桌面值当原始值`() {
+        val docStart = WAREHOUSE_VIEWPORT_DOCUMENT_START_JS
+        assertTrue(docStart.contains("const desktop = (navigator.userAgent.indexOf('Mobile') < 0);"))
+        assertTrue(docStart.contains("c.indexOf('width=1024') !== 0"))
+        assertTrue(docStart.contains("window[KEY] = c"))
+        assertTrue(docStart.contains("maximum-scale=5, user-scalable=yes"))
+        assertTrue(docStart.contains("obs.observe("))
+    }
+
+    @Test
     fun `移动模式视口脚本恢复原始 meta 并回退 device-width`() {
         val script = warehouseViewportOverrideScript(desktopMode = false)
 

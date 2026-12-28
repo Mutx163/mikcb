@@ -557,6 +557,12 @@ private fun createWarehouseWebView(
         WebViewCompat.addDocumentStartJavaScript(webView, WAREHOUSE_ROOT_HEIGHT_FIX_JS, setOf("*"))
     }
 
+    // 桌面视口提前到文档开头生效（release 同样注入）：不等 onPageFinished（慢资源常拖到数秒后导致先窄后宽跳变）。
+    val useDocStartViewport = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+    if (useDocStartViewport) {
+        WebViewCompat.addDocumentStartJavaScript(webView, WAREHOUSE_VIEWPORT_DOCUMENT_START_JS, setOf("*"))
+    }
+
     controller.bind(webView, onBridgeMessage)
     controller.syncDesktopMode(desktopMode)
 
@@ -583,6 +589,9 @@ private fun createWarehouseWebView(
             }
             if (!useDocStartRootFix) {
                 controller.injectJavaScript(WAREHOUSE_ROOT_HEIGHT_FIX_JS)
+            }
+            if (!useDocStartViewport) {
+                controller.injectJavaScript(warehouseViewportOverrideScript(controller.isDesktopMode))
             }
             onPageStarted(url)
         }

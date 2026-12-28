@@ -64,19 +64,33 @@ object WarehouseWebViewUserAgents {
  * 4. **桌面显式允许双指缩放**：桌面 meta 写 `maximum-scale=5, user-scalable=yes`，保证用户能放大看清、
  *    放大后才能左右拖动查看画布局部；同时清理多余的 viewport meta 防浏览器合并覆盖。
  */
-fun warehouseViewportOverrideScript(desktopMode: Boolean): String = """
+fun warehouseViewportOverrideScript(desktopMode: Boolean): String =
+    warehouseViewportScriptWithDesktopExpr(desktopMode.toString())
+
+/**
+ * 文档开头（document-start）注册的桌面视口脚本：与 [warehouseViewportOverrideScript] 共用同一套看护逻辑，
+ * 但模式取自当前 `navigator.userAgent` 是否含 `Mobile`（桌面 UA 不含 Mobile，切模式 reload 前先改 UA 再加载，
+ * 所以新文档第一帧就按目标模式排版，不再先按窄屏排一遍再等 onPageFinished 跳变）。
+ */
+val WAREHOUSE_VIEWPORT_DOCUMENT_START_JS: String =
+    warehouseViewportScriptWithDesktopExpr("(navigator.userAgent.indexOf('Mobile') < 0)")
+
+private fun warehouseViewportScriptWithDesktopExpr(desktopExpr: String): String = """
 (() => {
   const KEY = '__qingyuOriginalViewport';
-  const firstMeta = document.querySelector('meta[name="viewport"]');
-  if (firstMeta && window[KEY] === undefined) {
-    window[KEY] = firstMeta.getAttribute('content');
-  }
+  const recordOriginal = (m) => {
+    if (!m || window[KEY] !== undefined) return;
+    const c = m.getAttribute('content') || '';
+    if (c && c.indexOf('width=1024') !== 0) window[KEY] = c;
+  };
+  document.querySelectorAll('meta[name="viewport"]').forEach(recordOriginal);
   if (window.__qingyuViewportMetaWatch) {
     window.__qingyuViewportMetaWatch.disconnect();
     window.__qingyuViewportMetaWatch = null;
   }
   const applyTarget = (target) => {
     const list = document.querySelectorAll('meta[name="viewport"]');
+    for (let i = 0; i < list.length; i++) recordOriginal(list[i]);
     const meta = list.length > 0 ? list[0] : null;
     for (let i = 1; i < list.length; i++) {
       if (list[i].parentNode) list[i].parentNode.removeChild(list[i]);
@@ -92,7 +106,7 @@ fun warehouseViewportOverrideScript(desktopMode: Boolean): String = """
       }
     }
   };
-  const desktop = $desktopMode;
+  const desktop = $desktopExpr;
   if (desktop) {
     const sw = (window.screen && window.screen.width) ? window.screen.width : (window.innerWidth || 1024);
     const scale = Math.max(0.1, Math.min(1, Math.round((sw / 1024) * 10000) / 10000));

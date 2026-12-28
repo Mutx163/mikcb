@@ -138,4 +138,18 @@ class WarehouseWebViewParityGuardTest {
         assertSourceContains(startBody, "!useDocStartRootFix", "fallback condition tied to document-start support")
         assertSourceContains(startBody, "WAREHOUSE_ROOT_HEIGHT_FIX_JS", "fallback injects root height fix js")
     }
+
+    @Test
+    fun `桌面视口提前到文档开头注入且 release 包同样生效`() {
+        val regBlock = SourceSlice.between(webViewHost, "val useDocStartViewport =", "controller.bind(webView,")
+        assertSourceContains(
+            regBlock,
+            "WebViewCompat.addDocumentStartJavaScript(webView, WAREHOUSE_VIEWPORT_DOCUMENT_START_JS",
+            "viewport doc-start script registered",
+        )
+        assertSourceLacks(regBlock, "BuildConfig.DEBUG", "viewport doc-start not debug-only")
+        val startBody = SourceSlice.functionBody(webViewHost, "override fun onPageStarted(")
+        assertSourceContains(startBody, "!useDocStartViewport", "viewport fallback when doc-start unsupported")
+        assertSourceContains(startBody, "warehouseViewportOverrideScript(", "viewport fallback script used")
+    }
 }
