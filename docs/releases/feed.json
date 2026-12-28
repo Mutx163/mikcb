@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-28T16:36:19.543Z",
+  "generatedAt": "2026-12-28T16:38:39.377Z",
   "releaseCount": 113,
   "releases": [
     {
-      "channelLabel": "预发布",
+      "channelLabel": "正式版",
       "version": "3.1.2",
       "title": "v3.1.2",
-      "prerelease": true,
+      "prerelease": false,
       "publishedAt": "2026-12-28T16:35:25Z",
       "description": "教务网页导入加载与视口全面修复 · 补齐加载动画 · 新增一键网页调试报告",
       "keyPoints": [
