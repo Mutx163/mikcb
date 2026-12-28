@@ -33,7 +33,7 @@ function Get-RunningPid([string]$packageName) {
     return $null
 }
 
-Write-Host "等待轻屿课表进程…（先 flutter run --flavor dev / debug_run.ps1）" -ForegroundColor Cyan
+Write-Host "等待轻屿课表进程…（先装机：local/compose_run.ps1 或 AS 选 devDebug）" -ForegroundColor Cyan
 $appPid = $null
 $activePkg = $null
 while (-not $appPid) {
