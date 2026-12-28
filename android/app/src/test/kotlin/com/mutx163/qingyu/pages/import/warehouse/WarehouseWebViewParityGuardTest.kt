@@ -121,4 +121,21 @@ class WarehouseWebViewParityGuardTest {
         assertSourceContains(fnBody, "copyTextToClipboard(", "result written to clipboard")
         assertSourceContains(fnBody, "webDebugReportCopiedTip", "copied tip shown")
     }
+
+    @Test
+    fun `根高度塌缩修复在文档开头注入且 release 包同样生效`() {
+        // 切出从 useDocStartRootFix 声明到 controller.bind( 之前的完整注册块，
+        // 同时钉住「调用了官方 document-start 注册」与「整个条件块不被 DEBUG 包住」。
+        val regBlock = SourceSlice.between(webViewHost, "val useDocStartRootFix =", "controller.bind(webView,")
+        assertSourceContains(
+            regBlock,
+            "WebViewCompat.addDocumentStartJavaScript(webView, WAREHOUSE_ROOT_HEIGHT_FIX_JS",
+            "root height fix registered via document-start script",
+        )
+        assertSourceLacks(regBlock, "BuildConfig.DEBUG", "root fix registration block not gated by BuildConfig.DEBUG")
+        // 不支持 DOCUMENT_START_SCRIPT 的老内核回退手动注入
+        val startBody = SourceSlice.functionBody(webViewHost, "override fun onPageStarted(")
+        assertSourceContains(startBody, "!useDocStartRootFix", "fallback condition tied to document-start support")
+        assertSourceContains(startBody, "WAREHOUSE_ROOT_HEIGHT_FIX_JS", "fallback injects root height fix js")
+    }
 }

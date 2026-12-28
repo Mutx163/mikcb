@@ -550,6 +550,13 @@ private fun createWarehouseWebView(
         WebViewCompat.addDocumentStartJavaScript(webView, WAREHOUSE_DIAG_TIMELINE_JS, setOf("*"))
     }
 
+    // 根高度塌缩修复（正式修复，release 同样注入）：部分教务页 html 高度算成 0，整条 height:100% 链归零后
+    // 被 overflow:hidden/auto 的 0 高容器把表单整块裁掉（MKU/CQU 真机命中栈只剩 html 实测证实）。
+    val useDocStartRootFix = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+    if (useDocStartRootFix) {
+        WebViewCompat.addDocumentStartJavaScript(webView, WAREHOUSE_ROOT_HEIGHT_FIX_JS, setOf("*"))
+    }
+
     controller.bind(webView, onBridgeMessage)
     controller.syncDesktopMode(desktopMode)
 
@@ -573,6 +580,9 @@ private fun createWarehouseWebView(
             controller.onPageStarted(url)
             if (BuildConfig.DEBUG && !useDocStartScript) {
                 controller.injectJavaScript(WAREHOUSE_DIAG_TIMELINE_JS)
+            }
+            if (!useDocStartRootFix) {
+                controller.injectJavaScript(WAREHOUSE_ROOT_HEIGHT_FIX_JS)
             }
             onPageStarted(url)
         }
