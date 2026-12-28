@@ -120,4 +120,17 @@ data class WarehouseWebLoginSessionState(
     fun withStage(newStage: WarehouseWebLoginStage, error: String? = null): WarehouseWebLoginSessionState {
         return copy(stage = newStage, errorMessage = error)
     }
+
+    /**
+     * 进度回调更新阶段：**已处于 ERROR 时原样保留**（阶段与错误文案都不动），不被随后的
+     * `onProgressChanged(100)` 覆盖回 LOADED。
+     * 与 [WarehouseWebLoginWebState] 的 `onPageFinished` 保留 ERROR 同一竞态来源：
+     * 主框架报过错（含 HTTP 4xx 走 `onReceivedHttpError`）之后平台仍会回调进度/完成。
+     */
+    fun withProgressStage(progress: Int): WarehouseWebLoginSessionState =
+        if (stage == WarehouseWebLoginStage.ERROR) {
+            this
+        } else {
+            withStage(WarehouseWebLoginWebState.stageForProgress(progress))
+        }
 }

@@ -215,4 +215,24 @@ class WarehouseWebLoginWebStateTest {
             }
         }
     }
+
+    @Test
+    fun `进度更新在 ERROR 阶段不覆盖阶段与错误文案`() {
+        val errored = WarehouseWebLoginSessionState(
+            stage = WarehouseWebLoginStage.ERROR,
+            errorMessage = "HTTP 400",
+        )
+        for (progress in listOf(0, 50, 99, 100, 150)) {
+            val next = errored.withProgressStage(progress)
+            assertEquals("ERROR 不应被进度 $progress 覆盖", WarehouseWebLoginStage.ERROR, next.stage)
+            assertEquals("错误文案不应被进度 $progress 抹掉", "HTTP 400", next.errorMessage)
+        }
+    }
+
+    @Test
+    fun `进度更新在非 ERROR 阶段照常推进到加载完成`() {
+        val loading = WarehouseWebLoginSessionState(stage = WarehouseWebLoginStage.LOADING)
+        assertEquals(WarehouseWebLoginStage.LOADING, loading.withProgressStage(50).stage)
+        assertEquals(WarehouseWebLoginStage.LOADED, loading.withProgressStage(100).stage)
+    }
 }

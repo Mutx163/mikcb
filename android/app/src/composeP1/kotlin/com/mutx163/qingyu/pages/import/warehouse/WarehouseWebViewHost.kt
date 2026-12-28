@@ -5,12 +5,14 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
+import android.os.Message
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
@@ -445,6 +447,14 @@ private fun createWarehouseWebView(
         displayZoomControls = false
         // Dart: setUseWideViewPort(true)——桌面/移动的布局视口差异靠它 + 视口脚本才出现
         useWideViewPort = true
+        // 对齐 webview_flutter_android 默认（AndroidWebViewController 构造函数）：
+        // 桌面模式会注入 viewport width=1024，不开 overview 缩放时 1024px 画布按 1:1 只露左上角，
+        // 居中的登录卡片会被甩到右侧屏幕外（2.1.4.1 插件默认 true，3.x 重写时漏搬）。
+        loadWithOverviewMode = true
+        // 对齐 webview_flutter_android 默认：允许 JS 自动开窗口 + 支持多窗口；
+        // 新窗口 URL 统一由下方 onCreateWindow 转回本 WebView（同插件 SecureWebChromeClient）。
+        javaScriptCanOpenWindowsAutomatically = true
+        setSupportMultipleWindows(true)
         userAgentString = WarehouseWebViewUserAgents.forDesktopMode(desktopMode)
     }
     // Dart: addJavaScriptChannel(<与 WAREHOUSE_WEBVIEW_BRIDGE_NAME 同名的通道>, …)
@@ -506,15 +516,48 @@ private fun createWarehouseWebView(
             request: WebResourceRequest?,
             error: WebResourceError?,
         ) {
-            val isMainFrame = request?.isForMainFrame ?: true
-            if (!isMainFrame) return
             val description = error?.description?.toString().orEmpty()
+            val isMainFrame = request?.isForMainFrame ?: true
+            if (!isMainFrame) {
+                // 子资源网络失败（脚本分包 / 接口 fetch）不改页面阶段，但必须进日志——
+                // 否则像 SSO 页 loadIcon / 懒加载分包失败这种「DOM 有、画面白」只剩猜。
+                recordWarehouseSubresourceError(
+                    errorCode = error?.errorCode ?: WarehouseWebViewErrorCodes.UNKNOWN,
+                    description = description,
+                    url = request?.url?.toString(),
+                )
+                return
+            }
             val errorCode = error?.errorCode ?: WarehouseWebViewErrorCodes.UNKNOWN
             val url = request?.url?.toString() ?: view?.url ?: controller.currentUrl
             val snapshot = WarehouseWebViewError(
                 errorCode = errorCode,
                 description = description,
                 url = url,
+            )
+            controller.onError(snapshot)
+            onError(snapshot)
+        }
+
+        /**
+         * HTTP 状态码错误（4xx/5xx）：平台走这里，**不走** [onReceivedError]。
+         * 之前没覆盖 ⇒ 瑞数/网关回 412/400 空页时 WebView 只显示纯白，App 还把 stage 推到 LOADED。
+         * 主框架报进页面错误态（底栏如实显示 `HTTP <code>`）；子资源只记日志，不阻断导入。
+         */
+        override fun onReceivedHttpError(
+            view: WebView?,
+            request: WebResourceRequest?,
+            errorResponse: WebResourceResponse?,
+        ) {
+            val statusCode = errorResponse?.statusCode ?: WarehouseWebViewErrorCodes.UNKNOWN
+            val isMainFrame = request?.isForMainFrame ?: true
+            val url = request?.url?.toString()
+            recordWarehouseHttpError(statusCode, isMainFrame, url)
+            if (!isMainFrame) return
+            val snapshot = WarehouseWebViewError(
+                errorCode = statusCode,
+                description = "HTTP $statusCode",
+                url = url ?: view?.url ?: controller.currentUrl,
             )
             controller.onError(snapshot)
             onError(snapshot)
@@ -537,6 +580,40 @@ private fun createWarehouseWebView(
             recordWarehouseConsoleMessage(level, text)
             onConsoleMessage(level, text)
             return false
+        }
+
+        /**
+         * `window.open` / `target="_blank"` 新窗口：转回本 WebView 加载（对齐
+         * `webview_flutter_android` 的 `SecureWebChromeClient.onCreateWindow`）。
+         * scheme 白名单与主框架导航同口径（`warehouseAllowsMainFrameNavigation`）。
+         */
+        override fun onCreateWindow(
+            view: WebView,
+            isDialog: Boolean,
+            isUserGesture: Boolean,
+            resultMsg: Message,
+        ): Boolean {
+            val windowView = WebView(view.context)
+            windowView.webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    windowWebView: WebView?,
+                    request: WebResourceRequest?,
+                ): Boolean {
+                    val target = request?.url?.toString()
+                    if (target != null) {
+                        if (warehouseAllowsMainFrameNavigation(target)) {
+                            view.loadUrl(target)
+                        } else {
+                            onNavigationBlocked(target)
+                        }
+                    }
+                    return true
+                }
+            }
+            val transport = resultMsg.obj as WebView.WebViewTransport
+            transport.setWebView(windowView)
+            resultMsg.sendToTarget()
+            return true
         }
     }
 

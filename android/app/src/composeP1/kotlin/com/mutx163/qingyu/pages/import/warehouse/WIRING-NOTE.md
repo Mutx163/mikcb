@@ -228,7 +228,7 @@ onWebBridgeMessage = { raw ->
 | 6 | 地址栏（Dart 有 URL 输入框 + 「前往」） | Compose 页面本来就没有；`webViewController.liveUrl()` / `currentUrl` 已经能取到地址，UI 由 Lead 决定 |
 | 7 | `setAcceptThirdPartyCookies` | 没显式设置，用平台默认（false）。跨主域 SSO 可能需要开；**与 webview_flutter 的默认是否一致未核实** |
 | 8 | `mixedContentMode`（https 页面里的 http 子资源） | 没设，用平台默认 |
-| 9 | `onReceivedSslError` / `onReceivedHttpError` | 没覆盖（Dart 也没有） |
+| 9 | `onReceivedSslError` | 没覆盖（沿用平台默认取消证书异常）；`onReceivedHttpError` 2026-12-28 已补：主框架进 ERROR 显示 `HTTP <code>` 并记日志，子资源只记日志 |
 | 10 | 明文白名单（NSC） | WebView 不负责；`ERR_CLEARTEXT_NOT_PERMITTED` 由仓库的网络安全配置决定，宿主只把它**分类**出来 |
 | 11 | `QingyuBridge.postMessage` 的**返回形状** | Dart 侧是 `webview_flutter` 的 JS 通道（返回 Promise，适配脚本常写 `await QingyuBridge.postMessage(…)`）；宿主用的是平台 `addJavascriptInterface`，方法**同步返回 undefined**。`await undefined` 不报错，所以现有脚本不会因此挂，但**行为不完全等价**，真机上要留意 |
 
@@ -361,4 +361,3 @@ pwsh -NoProfile -File scripts/safe-gradle.ps1 :app:compileComposeUiDebugKotlin -
   保存到与 Dart 同一份 prefs 键）；**快捷导入（宏回放）仍未移植**——
   列表页「快捷导入」入口按真值显示，但点了仍是「不可用」实话；
 - 真机全未验：只能声明「L0 单测通过」。
-

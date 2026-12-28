@@ -2106,7 +2106,7 @@ fun WarehouseWebLoginHost(
                 onBack()
             },
             onWebProgress = { progress ->
-                session = session.withStage(WarehouseWebLoginWebState.stageForProgress(progress))
+                session = session.withProgressStage(progress)
             },
             onWebPageStarted = { url ->
                 // 新导航会重建 JS 上下文：上一轮的脚本窗口随之结束。

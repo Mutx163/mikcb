@@ -239,6 +239,49 @@ class WarehouseLogHooksTest {
         }
     }
 
+    @Test
+    fun `主框架 HTTP 错误升级 FAILURE 子资源只记 SCRIPT 且 URL 脱敏`() {
+        val mainLog = WarehouseImportLogBuffer(nowMs = { FIXED_NOW })
+        recordWarehouseHttpError(412, true, "https://my.cqu.edu.cn/?ticket=secret123", mainLog)
+        val mainEntries = mainLog.snapshot().runs.single().entries
+        assertEquals(
+            listOf(WarehouseLogCategory.SCRIPT, WarehouseLogCategory.FAILURE),
+            mainEntries.map { it.category },
+        )
+        val mainText = mainEntries[0].fields[WarehouseConsoleLog.MESSAGE_FIELD].orEmpty()
+        assertTrue("状态码必须进日志: $mainText", mainText.contains("status=412"))
+        assertTrue("主框架标记必须进日志: $mainText", mainText.contains("mainFrame=true"))
+        assertTrue("URL host 保留: $mainText", mainText.contains("https://my.cqu.edu.cn"))
+        assertFalse("query 参数必须脱敏掉: $mainText", mainText.contains("secret123"))
+
+        val subLog = WarehouseImportLogBuffer(nowMs = { FIXED_NOW })
+        recordWarehouseHttpError(400, false, "https://sso.cqu.edu.cn/api/icon.png", subLog)
+        val subEntries = subLog.snapshot().runs.single().entries
+        assertEquals(
+            "子资源 HTTP 错误只落 SCRIPT，不刷 FAILURE",
+            listOf(WarehouseLogCategory.SCRIPT),
+            subEntries.map { it.category },
+        )
+        assertEquals("warning", subEntries[0].fields[WarehouseConsoleLog.LEVEL_FIELD])
+    }
+
+    @Test
+    fun `子资源网络错误只记 warning 日志并保留错误码与 host`() {
+        val log = WarehouseImportLogBuffer(nowMs = { FIXED_NOW })
+        recordWarehouseSubresourceError(
+            errorCode = -6,
+            description = "net::ERR_CONNECTION_RESET https://sso.cqu.edu.cn/icons/a.png",
+            url = "https://sso.cqu.edu.cn/icons/a.png?token=abc",
+            log = log,
+        )
+        val entries = log.snapshot().runs.single().entries
+        assertEquals(listOf(WarehouseLogCategory.SCRIPT), entries.map { it.category })
+        val text = entries[0].fields[WarehouseConsoleLog.MESSAGE_FIELD].orEmpty()
+        assertTrue("错误码必须进日志: $text", text.contains("code=-6"))
+        assertTrue("host 必须保留: $text", text.contains("https://sso.cqu.edu.cn"))
+        assertFalse("query 必须脱敏: $text", text.contains("token=abc"))
+    }
+
     private companion object {
         /** 固定时钟：断言不依赖真实时间（buffer 只把它写进 tsMs）。 */
         const val FIXED_NOW = 1_700_000_000_000L

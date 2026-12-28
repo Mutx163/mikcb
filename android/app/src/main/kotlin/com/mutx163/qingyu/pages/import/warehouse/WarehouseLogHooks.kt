@@ -236,3 +236,48 @@ fun recordWarehouseConsoleMessage(
         )
     }
 }
+
+/** WebView `onReceivedHttpError` 的日志文本（纯 JVM 可测；URL 脱敏交给下游 console 字段层）。 */
+fun warehouseHttpErrorLogText(statusCode: Int, isMainFrame: Boolean, url: String?): String =
+    "webview http status=$statusCode mainFrame=$isMainFrame url=" +
+        (url.orEmpty().ifBlank { "unknown" })
+
+/** WebView 子资源网络层失败（`onReceivedError` 非主框架）的日志文本。 */
+fun warehouseSubresourceNetworkErrorLogText(
+    errorCode: Int,
+    description: String?,
+    url: String?,
+): String =
+    "webview net error code=$errorCode mainFrame=false desc=${description.orEmpty()} url=" +
+        (url.orEmpty().ifBlank { "unknown" })
+
+/**
+ * 记录一次 WebView HTTP 错误：主框架记 `error`（升级一条 FAILURE，方便只看失败列），
+ * 子资源记 `warning`（只落 SCRIPT——一张图或统计脚本失败不该刷屏 FAILURE 列，也不改页面阶段）。
+ */
+fun recordWarehouseHttpError(
+    statusCode: Int,
+    isMainFrame: Boolean,
+    url: String?,
+    log: WarehouseImportLogBuffer = WarehouseImportLog.buffer,
+) {
+    recordWarehouseConsoleMessage(
+        if (isMainFrame) "error" else "warning",
+        warehouseHttpErrorLogText(statusCode, isMainFrame, url),
+        log,
+    )
+}
+
+/** 记录一次子资源网络层失败（`onReceivedError` 非主框架），只落日志，不碰页面阶段。 */
+fun recordWarehouseSubresourceError(
+    errorCode: Int,
+    description: String?,
+    url: String?,
+    log: WarehouseImportLogBuffer = WarehouseImportLog.buffer,
+) {
+    recordWarehouseConsoleMessage(
+        "warning",
+        warehouseSubresourceNetworkErrorLogText(errorCode, description, url),
+        log,
+    )
+}
