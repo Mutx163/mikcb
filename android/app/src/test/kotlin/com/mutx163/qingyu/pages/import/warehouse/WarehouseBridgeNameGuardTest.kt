@@ -76,6 +76,17 @@ class WarehouseBridgeNameGuardTest {
         )
     }
 
+    @Test
+    fun `官方白名单桥注册同样只用常量不许写死字面量`() {
+        val call = callAfter(hostSource, "WebViewCompat.addWebMessageListener(")
+        assertTrue("必须有官方 WebViewCompat.addWebMessageListener( 主路径", call.isNotEmpty())
+        assertTrue("官方桥名字参数必须用常量 WAREHOUSE_WEBVIEW_BRIDGE_NAME", call.contains("WAREHOUSE_WEBVIEW_BRIDGE_NAME"))
+        assertTrue(
+            "官方桥调用里不许写死桥名字面量 \"$bridgeName\"（必须用常量）",
+            Regex("""["']$bridgeName["']""").find(call) == null,
+        )
+    }
+
     // -----------------------------------------------------------------------
     // 2. 生产端：垫片脚本与宏录制脚本的每处 postMessage 调用对象
     // -----------------------------------------------------------------------

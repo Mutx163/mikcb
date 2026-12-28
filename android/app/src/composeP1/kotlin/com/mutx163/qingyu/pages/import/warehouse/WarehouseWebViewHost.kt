@@ -3,6 +3,7 @@ package com.mutx163.qingyu.pages.import.warehouse
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
@@ -10,11 +11,16 @@ import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.JavaScriptReplyProxy
+import androidx.webkit.WebMessageCompat
+import androidx.webkit.WebResourceErrorCompat
+import androidx.webkit.WebViewClientCompat
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import com.mutx163.qingyu.BuildConfig
@@ -33,8 +39,10 @@ import androidx.compose.ui.viewinterop.AndroidView
  * 背景：`WarehouseWebLoginPage.kt` 的「WebView 视口占位与引导」原本只是一块灰 Box + 文案，
  * 全仓 `AndroidView` 出现 0 次——教务网页登录在 Compose 侧根本没有浏览器。本文件补上宿主。
  *
- * 硬约束（本泳道不许违反）：
- * - **只用 Android 平台自带的 `android.webkit.WebView`**，零新依赖（`build.gradle` 属 Lead 专属）；
+ * 硬约束：
+ * - 底层引擎仍是系统 `android.webkit.WebView`，但平台对接走 Google 官方标准库
+ *   `androidx.webkit`（`WebViewClientCompat` / `addWebMessageListener` / `addDocumentStartJavaScript`），
+ *   不再手写平台回调分支与 JS 接口代理主路径（2026-12-28 用户拍板）；
  * - 纯逻辑（UA 选择 / 错误码分类 / Cookie 拼装 / 导航白名单 / JS 结果解码 / 视口脚本）
  *   全部在同包模型层 `main/.../WarehouseWebViewLogic.kt`，本文件只做「接到平台上」这一层。
  *
@@ -93,6 +101,21 @@ class WarehouseWebViewController {
      */
     internal var bridgeProxy: WarehouseBridgeProxy? = null
         private set
+
+    /** 当前挂载视图是否用的是官方 `WebMessageListener` 桥（release 时对应调官方拆卸）。 */
+    internal var webMessageListenerActive: Boolean = false
+        private set
+
+    /** 兜底桥专用：注册平台 JS 接口时记录代理引用（仅 release 置 released 用）。 */
+    internal fun attachFallbackProxy(proxy: WarehouseBridgeProxy) {
+        bridgeProxy = proxy
+        webMessageListenerActive = false
+    }
+
+    /** 官方桥注册成功后标记（release 时按此调 `WebViewCompat.removeWebMessageListener`）。 */
+    internal fun markOfficialBridgeActive() {
+        webMessageListenerActive = true
+    }
 
     /**
      * 当前挂载视图的桥消息出口（null = 未挂载 / 已销毁）。
@@ -236,9 +259,8 @@ class WarehouseWebViewController {
 
     // --- 生命周期（由宿主调用）---
 
-    internal fun bind(view: WebView, proxy: WarehouseBridgeProxy, onMessage: (String) -> Unit) {
+    internal fun bind(view: WebView, onMessage: (String) -> Unit) {
         webView = view
-        bridgeProxy = proxy
         onBridgeMessage = onMessage
         view.settings.userAgentString = WarehouseWebViewUserAgents.forDesktopMode(isDesktopMode)
     }
@@ -281,9 +303,12 @@ class WarehouseWebViewController {
      */
     internal fun release(view: WebView) {
         if (webView === view) webView = null
-        // 先置「已销毁」再 destroy：JavaBridge 线程上在途的 postMessage 从这里开始
-        // 被丢弃，不再向已收尾的页面层投递（桥代理销毁竞态防线，见 WarehouseBridgeProxy）。
+        // 先断开消息出口与桥，再 destroy：在途消息投递前会看到 sink == null 直接丢弃。
         bridgeProxy?.released = true
+        if (webMessageListenerActive && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            runCatching { WebViewCompat.removeWebMessageListener(view, WAREHOUSE_WEBVIEW_BRIDGE_NAME) }
+        }
+        webMessageListenerActive = false
         bridgeProxy = null
         onBridgeMessage = null
         view.stopLoading()
@@ -303,15 +328,9 @@ fun rememberWarehouseWebViewController(): WarehouseWebViewController =
     remember { WarehouseWebViewController() }
 
 /**
- * 平台 JS 通道的接收端。JS 里的调用形如 `QingyuBridge.postMessage(JSON.stringify({...}))`。
- *
- * ⚠️ `@JavascriptInterface` 方法运行在 WebView 的 JavaBridge 线程上，**不是主线程**；
- * 宿主里已经投回主线程再交给调用方，所以 `onBridgeMessage` 的回调里可以安全碰 UI。
- *
- * **销毁竞态防线**（2026-11-05 审核 G2）：[released] 由 [WarehouseWebViewController.release]
- * 在主线程销毁视图**前置位**；此后 JavaBridge 线程再到的消息直接丢弃——宿主已离开组合，
- * 页面级管道（门禁 / 分发）跟着死，投过去只会改乱已收尾的会话状态，还可能对已销毁
- * 视图调方法抛在 JavaBridge 线程上。投递与判空详见 createWarehouseWebView 的接线注释。
+ * 兜底 JS 接口代理：只在设备 WebView 不支持官方 `WebViewFeature.WEB_MESSAGE_LISTENER` 时使用。
+ * 主路径是 `WebViewCompat.addWebMessageListener`（官方桥直接注入同名 `window.QingyuBridge.postMessage`）。
+ * `@JavascriptInterface` 方法在 JavaBridge 线程跑，只转发给统一投递函数（投回主线程），本身不解析不落日志。
  */
 internal class WarehouseBridgeProxy {
     /** true = 底层 WebView 已销毁；在途消息一律丢弃（JavaBridge 写、主线程写/读，必须 `@Volatile`）。 */
@@ -417,8 +436,8 @@ fun WarehouseWebViewHost(
 /**
  * 建视图并把平台回调接到 [controller] 上。
  *
- * 这里**只用平台 API**：`WebSettings` / `WebViewClient` / `WebChromeClient` / `CookieManager`。
- * 与 Dart 侧的对应关系逐条写在各自回调旁。
+ * 平台对接走 Google 官方 `androidx.webkit` 标准库（`WebViewClientCompat` / `WebViewCompat`），
+ * 与 2.x 行为的对应关系逐条写在各自回调旁。
  */
 @SuppressLint("SetJavaScriptEnabled")
 private fun createWarehouseWebView(
@@ -458,85 +477,116 @@ private fun createWarehouseWebView(
         setSupportMultipleWindows(true)
         userAgentString = WarehouseWebViewUserAgents.forDesktopMode(desktopMode)
     }
-    // Dart: addJavaScriptChannel(<与 WAREHOUSE_WEBVIEW_BRIDGE_NAME 同名的通道>, …)
-    // （通道名字面量与 Dart 登录页逐字对齐，一致性由 WarehouseBridgeNameGuardTest 对拍钉住。）
-    // 桥消息投递用**独立的主线程 Handler**，不借 `webView.post`：
-    // JavaBridge 线程与主线程销毁（release → destroy）之间存在窄竞态——消息恰好在
-    // destroy() 之后才排到的话，对已销毁视图调 post 会抛在 JavaBridge 线程上。
-    // 独立 Handler 不挂在 WebView 生命周期上；配合 WarehouseBridgeProxy.released
-    // （release 先置位）与 controller.onBridgeMessage 置 null，三道防线让在途消息
-    // 安静丢弃，而不是炸线程或改乱已收尾的会话状态。
     val mainHandler = Handler(Looper.getMainLooper())
-    val bridgeProxy = WarehouseBridgeProxy()
-    bridgeProxy.onMessage = { message ->
-        mainHandler.post {
-            // BRIDGE 事件记录放在这条已有的主线程投递里（JavaBridge 线程只负责投递）：
-            // 解析、脱敏、加锁一概不在这里做，也不在 postMessage 本体里做。
-            // 只记 requestId 与 type，网页正文（口令 / 账号 / 课表）不进日志。
-            recordWarehouseBridgeRequest(message)
-            controller.onBridgeMessage?.invoke(message)
+    // 官方桥与兜底桥共用的唯一投递出口：保证主线程执行、销毁后丢弃、先记日志再交页面门禁。
+    val deliverBridgeMessage: (String) -> Unit = { raw ->
+        val deliver = {
+            val sink = controller.onBridgeMessage
+            if (sink != null) {
+                recordWarehouseBridgeRequest(raw)
+                sink(raw)
+            }
         }
+        if (Looper.myLooper() == Looper.getMainLooper()) deliver() else mainHandler.post { deliver() }
     }
-    webView.addJavascriptInterface(bridgeProxy, WAREHOUSE_WEBVIEW_BRIDGE_NAME)
 
-    controller.bind(webView, bridgeProxy, onBridgeMessage)
+    // 官方白名单桥（JS 侧仍注入 window.QingyuBridge.postMessage，291 校脚本零改动）：
+    // allowedOriginRules 用官方通配符 "*" 与旧桥暴露面对齐，UI 类消息仍由页面 §6.2 门禁按阶段/受信 host 拦截。
+    val useOfficialMessageBridge = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
+    if (useOfficialMessageBridge) {
+        WebViewCompat.addWebMessageListener(
+            webView,
+            WAREHOUSE_WEBVIEW_BRIDGE_NAME,
+            setOf("*"),
+            object : WebViewCompat.WebMessageListener {
+                override fun onPostMessage(
+                    view: WebView,
+                    message: WebMessageCompat,
+                    sourceOrigin: Uri,
+                    isMainFrame: Boolean,
+                    replyProxy: JavaScriptReplyProxy,
+                ) {
+                    val raw = if (message.getType() == WebMessageCompat.TYPE_STRING) message.getData() else null
+                    if (raw != null) deliverBridgeMessage(raw)
+                }
+            },
+        )
+        controller.markOfficialBridgeActive()
+    } else {
+        val fallbackProxy = WarehouseBridgeProxy()
+        fallbackProxy.onMessage = deliverBridgeMessage
+        webView.addJavascriptInterface(fallbackProxy, WAREHOUSE_WEBVIEW_BRIDGE_NAME)
+        controller.attachFallbackProxy(fallbackProxy)
+    }
+
+    // 时间轴诊断探针（仅调试包）：用官方 DOCUMENT_START 脚本在每个新文档最开头自动注入，
+    // 替掉手写「onPageStarted/onPageFinished 各投一次 + 哨兵猜时机」；设备不支持该特性才回退手动注入。
+    val useDocStartScript = BuildConfig.DEBUG && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+    if (useDocStartScript) {
+        WebViewCompat.addDocumentStartJavaScript(webView, WAREHOUSE_DIAG_TIMELINE_JS, setOf("*"))
+    }
+
+    controller.bind(webView, onBridgeMessage)
     controller.syncDesktopMode(desktopMode)
 
     // 明文 http 的教务站要能存 Cookie（NSC 白名单由仓库的网络安全配置负责，不在这里放开）
     CookieManager.getInstance().setAcceptCookie(true)
 
-    webView.webViewClient = object : WebViewClient() {
+    webView.webViewClient = object : WebViewClientCompat() {
         /**
          * Dart: NavigationDelegate.onNavigationRequest + `warehouseAllowsMainFrameNavigation`。
          * 返回 true = 由宿主吞掉这次导航（不回给 WebView），即拒绝。
          * 子框架导航不会走到这里。
          */
-        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-            val url = request?.url?.toString() ?: return false
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            val url = request.url?.toString() ?: return false
             if (warehouseAllowsMainFrameNavigation(url)) return false
             onNavigationBlocked(url)
             return true
         }
 
-        override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             controller.onPageStarted(url)
-            if (BuildConfig.DEBUG) {
+            if (BuildConfig.DEBUG && !useDocStartScript) {
                 controller.injectJavaScript(WAREHOUSE_DIAG_TIMELINE_JS)
             }
-            url?.let(onPageStarted)
+            onPageStarted(url)
         }
 
-        override fun onPageFinished(view: WebView?, url: String?) {
-            if (BuildConfig.DEBUG) {
+        override fun onPageFinished(view: WebView, url: String) {
+            if (BuildConfig.DEBUG && !useDocStartScript) {
                 controller.injectJavaScript(WAREHOUSE_DIAG_TIMELINE_JS)
             }
             controller.onPageFinished(url)
-            url?.let(onPageFinished)
+            onPageFinished(url)
         }
 
         /**
-         * Dart: NavigationDelegate.onWebResourceError。
-         * 只报主框架失败：一次页面加载会为每个挂掉的图片/脚本回调，全报会刷屏。
+         * 官方 `WebViewClientCompat` 统一网络错误回调（其平台 `WebResourceError` 重载是 final 不能覆盖）。
+         * 主框架进页面 ERROR 态并写日志；子资源只写日志，不改页面阶段、不禁用导入按钮。
          */
         override fun onReceivedError(
-            view: WebView?,
-            request: WebResourceRequest?,
-            error: WebResourceError?,
+            view: WebView,
+            request: WebResourceRequest,
+            error: WebResourceErrorCompat,
         ) {
-            val description = error?.description?.toString().orEmpty()
-            val isMainFrame = request?.isForMainFrame ?: true
+            val description = error.description?.toString().orEmpty()
+            val errorCode = error.errorCode
+            val isMainFrame = request.isForMainFrame
             if (!isMainFrame) {
-                // 子资源网络失败（脚本分包 / 接口 fetch）不改页面阶段，但必须进日志——
-                // 否则像 SSO 页 loadIcon / 懒加载分包失败这种「DOM 有、画面白」只剩猜。
                 recordWarehouseSubresourceError(
-                    errorCode = error?.errorCode ?: WarehouseWebViewErrorCodes.UNKNOWN,
+                    errorCode = errorCode,
                     description = description,
-                    url = request?.url?.toString(),
+                    url = request.url?.toString(),
                 )
                 return
             }
-            val errorCode = error?.errorCode ?: WarehouseWebViewErrorCodes.UNKNOWN
-            val url = request?.url?.toString() ?: view?.url ?: controller.currentUrl
+            // 主框架网络失败也写进日志（不带「mainFrame=false」误导字段，走统一错误文本函数）。
+            recordWarehouseConsoleMessage(
+                "error",
+                warehouseSubresourceNetworkErrorLogText(errorCode, "main-frame: $description", request.url?.toString()),
+            )
+            val url = request.url?.toString() ?: view.url ?: controller.currentUrl
             val snapshot = WarehouseWebViewError(
                 errorCode = errorCode,
                 description = description,
@@ -547,24 +597,23 @@ private fun createWarehouseWebView(
         }
 
         /**
-         * HTTP 状态码错误（4xx/5xx）：平台走这里，**不走** [onReceivedError]。
-         * 之前没覆盖 ⇒ 瑞数/网关回 412/400 空页时 WebView 只显示纯白，App 还把 stage 推到 LOADED。
+         * HTTP 状态码错误（4xx/5xx）：官方 `WebViewClientCompat` 回调。
          * 主框架报进页面错误态（底栏如实显示 `HTTP <code>`）；子资源只记日志，不阻断导入。
          */
         override fun onReceivedHttpError(
-            view: WebView?,
-            request: WebResourceRequest?,
-            errorResponse: WebResourceResponse?,
+            view: WebView,
+            request: WebResourceRequest,
+            errorResponse: WebResourceResponse,
         ) {
-            val statusCode = errorResponse?.statusCode ?: WarehouseWebViewErrorCodes.UNKNOWN
-            val isMainFrame = request?.isForMainFrame ?: true
-            val url = request?.url?.toString()
+            val statusCode = errorResponse.statusCode
+            val isMainFrame = request.isForMainFrame
+            val url = request.url?.toString()
             recordWarehouseHttpError(statusCode, isMainFrame, url)
             if (!isMainFrame) return
             val snapshot = WarehouseWebViewError(
                 errorCode = statusCode,
                 description = "HTTP $statusCode",
-                url = url ?: view?.url ?: controller.currentUrl,
+                url = url ?: view.url ?: controller.currentUrl,
             )
             controller.onError(snapshot)
             onError(snapshot)

@@ -62,6 +62,7 @@ class WarehouseBridgeConsoleWiringGuardTest {
     @Test
     fun `sources are readable and anchors exist`() {
         assertSourceContains(webViewHost, "fun postMessage(", "WarehouseWebViewHost")
+        assertSourceContains(webViewHost, "override fun onPostMessage(", "WarehouseWebViewHost official bridge")
         assertSourceContains(webViewHost, "override fun onConsoleMessage(", "WarehouseWebViewHost")
         assertSourceContains(loginHost, "fun answerAndClose(", "WarehouseWebLoginHost")
         assertSourceContains(loginHost, "fun cancelPendingDialog(", "WarehouseWebLoginHost")
@@ -76,33 +77,34 @@ class WarehouseBridgeConsoleWiringGuardTest {
      * 也不许做 JSON 解析——那是「投回主线程再记录」的接线承诺。
      */
     @Test
-    fun `postMessage path records BRIDGE request on the main thread`() {
-        val path = SourceSlice.between(webViewHost, "fun postMessage(", JAVASCRIPT_INTERFACE)
-        assertSourceContains(path, "onMessage?.invoke(message)", "postMessage path (delivery)")
-        assertSourceContains(path, "mainHandler.post", "postMessage path (main-thread delivery)")
-        assertSourceContains(
-            path,
-            "recordWarehouseBridgeRequest(message)",
-            "postMessage path (BRIDGE req record)",
-        )
+    fun `bridge paths share one main-thread delivery that records before dispatch`() {
+        // ① 官方白名单桥回调必须把文本交给统一投递出口，不自己另起逻辑。
+        val officialCb = SourceSlice.functionBody(webViewHost, "override fun onPostMessage(")
+        assertSourceContains(officialCb, "deliverBridgeMessage(raw)", "onPostMessage -> deliverBridgeMessage")
 
-        // 记录先于投递：投递给页面层的回调抛错也不该把证据丢掉。
-        val recordAt = path.indexOf("recordWarehouseBridgeRequest(message)")
-        val deliverAt = path.indexOf("controller.onBridgeMessage?.invoke(message)")
+        // ② 统一投递出口：非主线程经 mainHandler 投回主线程、先记 BRIDGE 日志再交页面出口。
+        val path = SourceSlice.between(webViewHost, "val deliverBridgeMessage:", "webView.addJavascriptInterface(")
+        assertSourceContains(path, "mainHandler.post", "delivery path (main-thread dispatch)")
+        assertSourceContains(path, "recordWarehouseBridgeRequest(raw)", "delivery path (BRIDGE req record)")
+        assertSourceContains(path, "controller.onBridgeMessage", "delivery path (main-thread delivery sink)")
+
+        val recordAt = path.indexOf("recordWarehouseBridgeRequest(raw)")
+        val deliverAt = path.indexOf("sink(raw)")
         assertTrue(
-            "recordWarehouseBridgeRequest( must come before controller.onBridgeMessage?.invoke(; " +
+            "recordWarehouseBridgeRequest( must come before sink(; " +
                 "recordAt=$recordAt deliverAt=$deliverAt",
             recordAt >= 0 && deliverAt > recordAt,
         )
 
+        // ③ 兜底代理本体（不支持官方桥的设备）只做转发，不解析不落日志。
         val proxyBody = SourceSlice.functionBody(webViewHost, "fun postMessage(")
-        assertSourceContains(proxyBody, "onMessage?.invoke(message)", "postMessage body")
+        assertSourceContains(proxyBody, "onMessage?.invoke(message)", "fallback postMessage body")
         assertSourceLacks(
             proxyBody,
             "recordWarehouseBridgeRequest(",
-            "postMessage body (JavaBridge thread: deliver only)",
+            "fallback postMessage body (deliver only)",
         )
-        assertSourceLacks(proxyBody, "MiniJson", "postMessage body (JavaBridge thread: no parsing)")
+        assertSourceLacks(proxyBody, "MiniJson", "fallback postMessage body (no parsing)")
     }
 
     /** ② 三处原生回话 + `answerRequest`：先注入 resolve 脚本，再记 `BRIDGE dir=resolved`。 */
@@ -204,7 +206,5 @@ class WarehouseBridgeConsoleWiringGuardTest {
         const val LOG_HOOKS_PATH =
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseLogHooks.kt"
 
-        /** 桥代理注册之后就是 WebView 装配段：用它把 `postMessage` 路径切片收尾。 */
-        const val JAVASCRIPT_INTERFACE = "webView.addJavascriptInterface("
     }
 }
