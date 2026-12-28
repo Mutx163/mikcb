@@ -108,7 +108,8 @@ const val WAREHOUSE_DEBUG_SNAPSHOT_JS: String = """(() => {
       }
       return chain;
     };
-    const meta = document.querySelector('meta[name="viewport"]');
+    const allMetaVp = document.querySelectorAll('meta[name="viewport"]');
+    const meta = allMetaVp.length > 0 ? allMetaVp[0] : null;
     const vv = window.visualViewport;
     const allForms = Array.prototype.slice.call(document.querySelectorAll('form'));
     allForms.sort(sizedFirst);
@@ -260,6 +261,8 @@ const val WAREHOUSE_DEBUG_SNAPSHOT_JS: String = """(() => {
       title: String(document.title || '').slice(0, 100),
       readyState: String(document.readyState || ''),
       metaVp: meta ? String(meta.getAttribute('content') || '') : 'none',
+      metaVpParent: meta && meta.parentElement ? tag(meta.parentElement) : 'none',
+      metaVpCount: allMetaVp.length,
       origMetaVp: (window.__qingyuOriginalViewport === undefined) ? 'not-captured' : String(window.__qingyuOriginalViewport),
       iw: window.innerWidth, ih: window.innerHeight, cw: document.documentElement.clientWidth,
       screenW: window.screen ? window.screen.width : 0,
@@ -441,7 +444,7 @@ fun buildWarehouseWebDebugReport(
 
     out.appendLine()
     out.appendLine("[Viewport & Root Styles]")
-    out.appendLine("metaViewport.current=${strField(root, "metaVp")}")
+    out.appendLine("metaViewport.current=${strField(root, "metaVp")} (parent=${strField(root, "metaVpParent", "?")}, count=${root["metaVpCount"] ?: "?"})")
     out.appendLine("metaViewport.original=${strField(root, "origMetaVp")}")
     val vvDesc = if (vv == null) {
         "unavailable"

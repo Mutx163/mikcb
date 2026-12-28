@@ -31,6 +31,8 @@ class WarehouseWebDebugSnapshotTest {
               "title": "教务系统",
               "readyState": "complete",
               "metaVp": "width=1024, initial-scale=0.3848",
+              "metaVpParent": "head",
+              "metaVpCount": 1,
               "origMetaVp": "width=device-width, initial-scale=1",
               "iw": 1024, "ih": 1762, "cw": 1024, "screenW": 394, "screenH": 853, "dpr": 3.25,
               "vv": {"w": 1024, "h": 1761, "scale": 0.3848, "ox": 0, "oy": 0, "px": 0, "py": 0},
@@ -53,6 +55,7 @@ class WarehouseWebDebugSnapshotTest {
 
         assertTrue(report.take(900), report.contains("visibleClientRect=[0,0,1024,1761]"))
         assertTrue(report.contains("metaInitialScale=0.3848 vs visualViewport.scale=0.3848"))
+        assertTrue(report.contains("metaViewport.current=width=1024, initial-scale=0.3848 (parent=head, count=1)"))
         assertTrue(report.contains("non-zero-sized inputs: cssVisible=2 centerInView=1 inViewAndHitSelf=0 (out of 2 non-zero listed)"))
         // 表单在屏内且未被遮挡
         assertTrue(report.contains("form[0] rect=[480,165,448,164] center=(704,247) inView=true hitSelf=true"))

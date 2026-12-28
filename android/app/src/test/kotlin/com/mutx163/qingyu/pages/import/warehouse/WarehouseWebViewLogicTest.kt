@@ -94,6 +94,35 @@ class WarehouseWebViewLogicTest {
     }
 
     @Test
+    fun `视口脚本确保 meta 落在 head 内并在冲突或错位时强制重插`() {
+        val docStart = WAREHOUSE_VIEWPORT_DOCUMENT_START_JS
+        assertTrue(
+            "解析期 head 未创建时不能抢先 append 到 html",
+            docStart.contains("if (!head && document.readyState === 'loading') return;"),
+        )
+        assertTrue(
+            "无 head 页面在 DOMContentLoaded 兜底",
+            docStart.contains("document.addEventListener('DOMContentLoaded'"),
+        )
+        assertTrue(
+            "检测到多余冲突 meta 时必须强制重建节点触发重算",
+            docStart.contains("const hadExtras = list.length > 1;"),
+        )
+        assertTrue(
+            "检测到 meta 不在 head 下时必须移回 head",
+            docStart.contains("const wrongParent = !!(meta && head && meta.parentNode !== head);"),
+        )
+        assertTrue(
+            "观察器守卫条件必须校验 parentNode === document.head",
+            docStart.contains("all[0].parentNode === document.head"),
+        )
+        assertTrue(
+            "观察器必须挂载在 documentElement 上才能捕获后续出现的 head",
+            docStart.contains("obs.observe(document.documentElement,"),
+        )
+    }
+
+    @Test
     fun `移动模式视口脚本恢复原始 meta 并回退 device-width`() {
         val script = warehouseViewportOverrideScript(desktopMode = false)
 
