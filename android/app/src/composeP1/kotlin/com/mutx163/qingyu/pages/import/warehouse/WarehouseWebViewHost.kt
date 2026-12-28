@@ -295,12 +295,6 @@ class WarehouseWebViewController {
         val view = webView ?: return
         release(view)
     }
-
-    /** 诊断用：原生 WebView 视图本身的宽高、可见性、透明度、缩放（只 `BuildConfig.DEBUG` 调用）。 */
-    fun nativeViewSummary(): String {
-        val v = webView ?: return "nativeView=null"
-        return "native=${v.width}x${v.height} vis=${v.visibility} alpha=${v.alpha} sc=${v.scale}"
-    }
 }
 
 /** 记住一个跨重组存活的控制器。 */
@@ -507,12 +501,15 @@ private fun createWarehouseWebView(
         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
             controller.onPageStarted(url)
             if (BuildConfig.DEBUG) {
-                controller.injectJavaScript(WAREHOUSE_DIAG_RESOURCE_PROBE_JS)
+                controller.injectJavaScript(WAREHOUSE_DIAG_TIMELINE_JS)
             }
             url?.let(onPageStarted)
         }
 
         override fun onPageFinished(view: WebView?, url: String?) {
+            if (BuildConfig.DEBUG) {
+                controller.injectJavaScript(WAREHOUSE_DIAG_TIMELINE_JS)
+            }
             controller.onPageFinished(url)
             url?.let(onPageFinished)
         }
