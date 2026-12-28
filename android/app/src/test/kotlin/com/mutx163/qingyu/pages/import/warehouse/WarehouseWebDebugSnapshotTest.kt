@@ -128,8 +128,18 @@ class WarehouseWebDebugSnapshotTest {
         assertTrue(script.contains("pointer-events"))
         assertTrue(script.contains("content-visibility"))
         assertFalse("绝不读取输入框内容", script.contains(".value"))
-        assertFalse("不读取原始 query", script.contains("location.search"))
-        assertFalse("不读取原始 href", script.contains("location.href"))
+        // 只放宽「只枚举参数名」那一行（防中转页卡死看不到 URL 结构）；其余任何地方出现 location.search 一律判红
+        val searchLines = script.lines().filter { it.contains("location.search") }
+        assertTrue("location.search 只允许出现在唯一一行只取键代码中", searchLines.size == 1)
+        assertTrue(
+            "只允许 URLSearchParams 枚举参数名，绝不读取参数值",
+            searchLines[0].trim() ==
+                "new URLSearchParams(location.search).forEach((_, k) => { queryKeys.push(String(k).slice(0, 30)); });",
+        )
+        assertFalse(
+            "不读取原始 location.href 属性（引号包裹的脚本特征检测字面量除外）",
+            Regex("""(?<!['"])location\.href(?!['"])""").containsMatchIn(script),
+        )
     }
 
     @Test
@@ -162,5 +172,38 @@ class WarehouseWebDebugSnapshotTest {
         assertTrue(report.contains("zeroSizeListedInputs=1"))
         assertTrue(report.contains("input[0] type=button ph= zeroSize rect=[0,0,0,0]"))
         assertTrue(report.contains("pe=none\n"))
+    }
+
+    @Test
+    fun `中转页线索只输出参数名与脚本特征计数不输出参数值`() {
+        val js = WAREHOUSE_DEBUG_SNAPSHOT_JS
+        assertTrue(js.contains("new URLSearchParams(location.search).forEach((_, k)"))
+        assertFalse("只读参数名，绝不遍历参数值", js.contains("URLSearchParams(location.search).forEach((v"))
+
+        val json = """
+            {
+              "url": "https://sso.cqu.edu.cn/login?ticket=ST-SECRET-VALUE", "title": "统一身份认证平台",
+              "readyState": "complete", "metaVp": "width=device-width", "origMetaVp": "width=device-width",
+              "iw": 394, "ih": 663, "cw": 394, "screenW": 394, "screenH": 853, "dpr": 3.25,
+              "vv": {"w": 394, "h": 663, "scale": 1, "ox": 0, "oy": 0, "px": 0, "py": 0},
+              "sx": 0, "sy": 0, "htmlCss": "h=0px", "bodyCss": "h=0px", "text": "",
+              "referrer": "https://my.cqu.edu.cn/workspace?token=REF-SECRET",
+              "queryKeys": ["ticket", "service"], "metaRefresh": "none",
+              "scriptSrcs": ["https://sso.cqu.edu.cn/login.js?ts=123"], "inlineScriptCount": 1,
+              "inlineScriptHints": {"form.submit": 1},
+              "formCount": 1, "inputCount": 0, "iframeCount": 0,
+              "forms": [{"rect":[0,0,0,0],"css":"block/visible/op=1","action":"https://sso.cqu.edu.cn/cas/login?p=1","method":"post","hitSelf":false,"stack":[]}],
+              "inputs": [], "imgs": [], "grid": [], "iframes": []
+            }
+        """.trimIndent()
+
+        val report = buildWarehouseWebDebugReport(json, contextLines, emptyList())
+        assertTrue(report.contains("[Navigation / Redirect Middle-Page Clues"))
+        assertTrue(report.contains("queryParamNames=ticket,service"))
+        assertTrue(report.contains("inlineScriptCount=1 inlineScriptHints(form.submit/location.replace/href/reload counts)=form.submit=1"))
+        assertTrue(report.contains("method=post"))
+        assertTrue(report.contains("scriptSrc[0]=https://sso.cqu.edu.cn/login.js"))
+        assertFalse(report.contains("ST-SECRET-VALUE"))
+        assertFalse(report.contains("REF-SECRET"))
     }
 }

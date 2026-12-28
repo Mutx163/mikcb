@@ -118,7 +118,14 @@ const val WAREHOUSE_DEBUG_SNAPSHOT_JS: String = """(() => {
       const cx = Math.round(r.left + r.width / 2);
       const cy = Math.round(r.top + r.height / 2);
       const st = stackInfo(el, cx, cy);
-      return { rect: rectOf(el), css: visCss(el), hitSelf: st.hitSelf, stack: st.stack };
+      return {
+        rect: rectOf(el),
+        css: visCss(el),
+        action: cleanUrl(el.getAttribute('action') || ''),
+        method: String(el.method || 'get'),
+        hitSelf: st.hitSelf,
+        stack: st.stack
+      };
     });
     const allInputs = Array.prototype.slice.call(
       document.querySelectorAll('input:not([type="hidden"]), select, textarea, button'));
@@ -213,8 +220,43 @@ const val WAREHOUSE_DEBUG_SNAPSHOT_JS: String = """(() => {
       rect: rectOf(el),
       css: visCss(el)
     }));
+    const queryKeys = [];
+    try {
+      new URLSearchParams(location.search).forEach((_, k) => { queryKeys.push(String(k).slice(0, 30)); });
+    } catch (_) {}
+    const refreshMeta = document.querySelector('meta[http-equiv="refresh"], meta[http-equiv="Refresh"]');
+    let metaRefresh = 'none';
+    if (refreshMeta) {
+      const rawC = String(refreshMeta.getAttribute('content') || '');
+      const ui = rawC.indexOf('url=');
+      metaRefresh = ui >= 0 ? (rawC.slice(0, ui + 4) + cleanUrl(rawC.slice(ui + 4))).slice(0, 180) : rawC.slice(0, 40);
+    }
+    const scriptSrcs = [];
+    const scripts = document.scripts || [];
+    let inlineTotal = 0;
+    const hints = {};
+    for (let i = 0; i < scripts.length; i++) {
+      const sc = scripts[i];
+      const src = sc.getAttribute('src');
+      if (src) {
+        if (scriptSrcs.length < 15) scriptSrcs.push(cleanUrl(src));
+      } else {
+        inlineTotal++;
+        const t = sc.text || '';
+        if (t.indexOf('.submit(') >= 0) hints['form.submit'] = (hints['form.submit'] || 0) + 1;
+        if (t.indexOf('location.replace') >= 0) hints['location.replace'] = (hints['location.replace'] || 0) + 1;
+        if (t.indexOf('location.href') >= 0) hints['location.href'] = (hints['location.href'] || 0) + 1;
+        if (t.indexOf('location.reload') >= 0) hints['location.reload'] = (hints['location.reload'] || 0) + 1;
+      }
+    }
     return JSON.stringify({
       url: location.protocol + '//' + location.host + location.pathname,
+      referrer: cleanUrl(document.referrer || ''),
+      queryKeys: queryKeys,
+      metaRefresh: metaRefresh,
+      scriptSrcs: scriptSrcs,
+      inlineScriptCount: inlineTotal,
+      inlineScriptHints: hints,
       title: String(document.title || '').slice(0, 100),
       readyState: String(document.readyState || ''),
       metaVp: meta ? String(meta.getAttribute('content') || '') : 'none',
@@ -382,6 +424,22 @@ fun buildWarehouseWebDebugReport(
     out.appendLine("readyState=${strField(root, "readyState")}")
 
     out.appendLine()
+    out.appendLine("[Navigation / Redirect Middle-Page Clues (names & counts only, no param values)]")
+    out.appendLine("referrer=${stripWarehouseUrlQuery(strField(root, "referrer", "none"))}")
+    val qk = asList(root["queryKeys"])?.map { it.toString() } ?: emptyList()
+    out.appendLine("queryParamNames=${if (qk.isEmpty()) "(none)" else qk.joinToString(",")}")
+    out.appendLine("metaRefresh=${strField(root, "metaRefresh", "none")}")
+    val hints = asMap(root["inlineScriptHints"])
+    val hintsText = if (hints == null || hints.isEmpty()) {
+        "none"
+    } else {
+        hints.entries.joinToString(", ") { "${it.key}=${it.value}" }
+    }
+    out.appendLine("inlineScriptCount=${root["inlineScriptCount"]} inlineScriptHints(form.submit/location.replace/href/reload counts)=$hintsText")
+    val srcs = asList(root["scriptSrcs"]) ?: emptyList<Any?>()
+    srcs.forEachIndexed { idx, s -> out.appendLine("  scriptSrc[$idx]=${stripWarehouseUrlQuery(s?.toString())}") }
+
+    out.appendLine()
     out.appendLine("[Viewport & Root Styles]")
     out.appendLine("metaViewport.current=${strField(root, "metaVp")}")
     out.appendLine("metaViewport.original=${strField(root, "origMetaVp")}")
@@ -419,13 +477,17 @@ fun buildWarehouseWebDebugReport(
         val m = asMap(item) ?: return@forEachIndexed
         val rect = rectOfMap(m)
         if (isZeroSize(rect)) {
-            out.appendLine("form[$idx] zeroSize rect=${fmtRect(rect)} css=${strField(m, "css")} (0-size placeholder, skipped hit stack)")
+            out.appendLine(
+                "form[$idx] zeroSize rect=${fmtRect(rect)} css=${strField(m, "css")} " +
+                    "action=${stripWarehouseUrlQuery(strField(m, "action"))} method=${strField(m, "method", "?")} (0-size)",
+            )
             return@forEachIndexed
         }
         val c = rectCenter(rect)
         out.appendLine(
             "form[$idx] rect=${fmtRect(rect)} center=(${fmtNum(c.first)},${fmtNum(c.second)}) " +
-                "inView=${inView(c)} hitSelf=${m["hitSelf"]} css=${strField(m, "css")}\n    stack: ${fmtStack(m)}",
+                "inView=${inView(c)} hitSelf=${m["hitSelf"]} css=${strField(m, "css")} " +
+                "action=${stripWarehouseUrlQuery(strField(m, "action"))} method=${strField(m, "method", "?")}\n    stack: ${fmtStack(m)}",
         )
     }
 
