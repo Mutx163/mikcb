@@ -53,14 +53,15 @@ class WarehouseWebViewLogicTest {
     // -----------------------------------------------------------------------
 
     @Test
-    fun `桌面模式视口脚本强制 1024 且不残留模板占位`() {
+    fun `桌面模式视口脚本强制 1024 并带显式 initial-scale 与节点替换`() {
         val script = warehouseViewportOverrideScript(desktopMode = true)
 
-        // 桌面/移动两条分支的**文本**在脚本里都在（三元表达式），能判定的只有被代入的那个字面量：
-        // 桌面必须把 `const content =` 求值成 true。
-        assertTrue("桌面脚本必须选中 width=1024 分支", script.contains("const content = true"))
-        assertFalse("桌面脚本不该代入 false", script.contains("const content = false"))
-        assertTrue("桌面分支必须真的写着 width=1024", script.contains("'width=1024'"))
+        // 桌面必须把 `const desktop =` 代入成 true，并走显式 initial-scale 分支。
+        assertTrue("桌面脚本必须选中 desktop=true 分支", script.contains("const desktop = true"))
+        assertFalse("桌面脚本不该代入 false", script.contains("const desktop = false"))
+        assertTrue("桌面分支必须写 width=1024 + initial-scale", script.contains("'width=1024, initial-scale='"))
+        assertTrue("initial-scale 必须按屏宽 / 1024 计算", script.contains("window.screen.width"))
+        assertTrue("视口更新必须用节点替换保证 WebView 重算", script.contains("replaceChild(fresh, meta)"))
         assertTrue("必须保留原始 meta 的暂存键", script.contains("__qingyuOriginalViewport"))
         assertFalse("模板变量没被替换掉", script.contains("desktopMode"))
         assertTrue("脚本必须是可执行的自调用函数", script.startsWith("(() => {") && script.endsWith("})();"))
@@ -70,12 +71,13 @@ class WarehouseWebViewLogicTest {
     fun `移动模式视口脚本恢复原始 meta 并回退 device-width`() {
         val script = warehouseViewportOverrideScript(desktopMode = false)
 
-        assertTrue("移动脚本必须代入 false", script.contains("const content = false"))
-        assertFalse("移动脚本不该代入 true", script.contains("const content = true"))
+        assertTrue("移动脚本必须代入 false", script.contains("const desktop = false"))
+        assertFalse("移动脚本不该代入 true", script.contains("const desktop = true"))
         assertTrue(
             "移动分支必须回退到 device-width",
-            script.contains("(window[KEY] || 'width=device-width, initial-scale=1')"),
+            script.contains("window[KEY] || 'width=device-width, initial-scale=1'"),
         )
+        assertTrue("移动恢复也必须用节点替换", script.contains("replaceChild(fresh, meta)"))
         assertFalse("模板变量没被替换掉", script.contains("desktopMode"))
         assertTrue("脚本必须是可执行的自调用函数", script.startsWith("(() => {") && script.endsWith("})();"))
     }

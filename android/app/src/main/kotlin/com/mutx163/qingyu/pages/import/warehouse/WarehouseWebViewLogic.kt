@@ -45,29 +45,43 @@ object WarehouseWebViewUserAgents {
  * 不改布局视口，两种模式渲染会一模一样，所以要注入这段 JS 复刻（配合
  * `WebSettings.useWideViewPort = true` 才生效）。
  *
- * 逐字对齐 Dart `_applyViewportOverrideJs`（`warehouse_adapter_web_login_screen.dart:1097-1130`）：
- * 桌面强制 `width=1024`（略宽于 Chrome 的 980，避免强智这类固定 1000px 模板出现横向滚动），
+ * 桌面强制宽布局 `width=1024`（略宽于 Chrome 的 980，避免强智这类固定 1000px 模板横向滚动），
  * 移动恢复页面原始 meta（没有则回退 `width=device-width, initial-scale=1`）。
  * 原始 meta 存在 `window.__qingyuOriginalViewport`，同一次加载里重复注入不会把
  * 「原始值」覆盖成上一次改写后的值。
+ *
+ * 2026-12-28（Issue #63 排查实测）两处偏离旧 Dart 脚本，均在电脑 Chrome 截图验证：
+ * 1. **桌面显式带 `initial-scale = screen.width / 1024`**：只写 `width=1024` 不写缩放时，
+ *    WebView 常保持 1.0 倍率只露左边一窄条（固定 640px 表单盒的学校如 MKU 只剩 logo）；
+ *    显式 `initial-scale` 把缩放钉死在「整幅 1024 宽画布放进一屏」，不再依赖 overview 缩放兜底。
+ * 2. **用新 `<meta>` 节点替换旧节点**（`replaceChild`）而不是只 `setAttribute`：部分 WebView
+ *    原生视口监听只认节点插入/替换，对已有节点的属性修改不重算视口。
  */
 fun warehouseViewportOverrideScript(desktopMode: Boolean): String = """
 (() => {
   const KEY = '__qingyuOriginalViewport';
   let meta = document.querySelector('meta[name="viewport"]');
-  if (!meta) {
-    meta = document.createElement('meta');
-    meta.setAttribute('name', 'viewport');
-    (document.head || document.documentElement).appendChild(meta);
-  }
-  if (window[KEY] === undefined) {
+  if (meta && window[KEY] === undefined) {
     window[KEY] = meta.getAttribute('content');
   }
-  const content = $desktopMode
-      ? 'width=1024'
-      : (window[KEY] || 'width=device-width, initial-scale=1');
-  if (meta.getAttribute('content') !== content) {
-    meta.setAttribute('content', content);
+  const desktop = $desktopMode;
+  let content;
+  if (desktop) {
+    const sw = (window.screen && window.screen.width) ? window.screen.width : (window.innerWidth || 1024);
+    const scale = Math.max(0.1, Math.min(1, Math.round((sw / 1024) * 10000) / 10000));
+    content = 'width=1024, initial-scale=' + scale;
+  } else {
+    content = window[KEY] || 'width=device-width, initial-scale=1';
+  }
+  if (!meta || meta.getAttribute('content') !== content) {
+    const fresh = document.createElement('meta');
+    fresh.setAttribute('name', 'viewport');
+    fresh.setAttribute('content', content);
+    if (meta && meta.parentNode) {
+      meta.parentNode.replaceChild(fresh, meta);
+    } else {
+      (document.head || document.documentElement).appendChild(fresh);
+    }
   }
 })();
 """.trimIndent()
