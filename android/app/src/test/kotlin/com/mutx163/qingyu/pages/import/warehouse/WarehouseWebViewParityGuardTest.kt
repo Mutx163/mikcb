@@ -2,8 +2,10 @@ package com.mutx163.qingyu.pages.import.warehouse
 
 import com.mutx163.qingyu.testutil.SourceSlice
 import com.mutx163.qingyu.testutil.assertSourceContains
+import com.mutx163.qingyu.testutil.assertSourceLacks
 import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import com.mutx163.qingyu.testutil.readKotlinSourceNormalized
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -80,5 +82,22 @@ class WarehouseWebViewParityGuardTest {
 
         val gradle = readKotlinSourceNormalized("android/app/build.gradle")
         assertSourceContains(gradle, "androidx.webkit:webkit:1.18.0", "build.gradle androidx.webkit pin")
+    }
+
+    @Test
+    fun `首次 loadUrl 必须等待非零尺寸布局（不在 factory 内 0x0 立即加载）`() {
+        val createBody = SourceSlice.functionBody(webViewHost, "private fun createWarehouseWebView(")
+        assertSourceContains(createBody, "webView.addOnLayoutChangeListener(firstLoadLayoutListener)", "first load layout listener")
+        assertSourceContains(createBody, "if (v.width > 0 && v.height > 0) startFirstLoad(", "non-zero gate before loadUrl")
+        assertSourceContains(createBody, "webView.postDelayed(", "timeout fallback via postDelayed")
+        assertSourceContains(createBody, "if (!firstLoadStarted)", "idempotent start guard")
+        assertSourceContains(createBody, "webView.removeOnLayoutChangeListener(firstLoadLayoutListener)", "listener removed on load")
+        assertSourceContains(createBody, "if (webView.width > 0 && webView.height > 0)", "non-zero size check present")
+        assertSourceLacks(
+            createBody,
+            "controller.loadUrl(controller.consumePendingUrl() ?: initialUrl)",
+            "no direct unmeasured loadUrl in factory",
+        )
+        assertTrue("切片必须非空", createBody.isNotBlank())
     }
 }

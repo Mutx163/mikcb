@@ -3,7 +3,8 @@ package com.mutx163.qingyu.pages.import.warehouse
 /**
  * 教务网页登录页「画面白 / 只显示 logo」时间轴诊断探针（仅 `BuildConfig.DEBUG` 注入）。
  *
- * 在 `onPageStarted` 注入一次（哨兵防重），网页自己按 t=0.5s / 2s / 4s / 8s 用 `console.log`
+ * 通过官方 `addDocumentStartJavaScript`（不支持时 `onPageFinished` 补注）注入（哨兵防重），
+ * 网页自己按 t=0.5s / 2s / 4s / 8s 用 `console.log`
  * 打出 `DIAG-T` 快照，直接复用 `onConsoleMessage` 日志管道进「课表导入执行日志」；
  * 静态资源（script / link / img / iframe）加载失败当场打 `DIAG-RES`。
  *
@@ -37,12 +38,26 @@ const val WAREHOUSE_DIAG_TIMELINE_JS: String = """
       const pwdInfo = pwdInp ? (rect(pwdInp) + ' ' + visOf(pwdInp)) : 'none';
       const nameInfo = nameInp ? (rect(nameInp) + ' ' + visOf(nameInp)) : 'none';
       const txt = (body ? (body.innerText || '') : '').replace(/\s+/g, ' ').slice(0, 40);
-      console.log('DIAG-T ' + label + ' path=' + location.pathname.slice(0, 24) +
-        ' vp=' + vp.slice(0, 36) + ' iw=' + window.innerWidth + ' cw=' + (html ? html.clientWidth : 0) +
-        ' vv=' + vvStr + ' hH=' + Math.round(html ? html.getBoundingClientRect().height : -1) +
-        ' bH=' + Math.round(body ? body.getBoundingClientRect().height : -1));
-      console.log('DIAG-C ' + label + ' cls=' + (html ? html.className : '').slice(0, 60) +
-        ' form=' + rect(form) + ' inp=' + nameInfo + ' pwd=' + pwdInfo + ' txt=' + txt);
+      const htmlCs = html ? getComputedStyle(html) : null;
+      const bodyCs = body ? getComputedStyle(body) : null;
+      const ancParts = [];
+      let a = form || body;
+      let k = 0;
+      while (a && a !== html && k < 4) {
+        const ac = getComputedStyle(a);
+        const tf = ac.transform !== 'none' ? ac.transform.replace(/\s+/g, '') : 'none';
+        const stl = (a.getAttribute('style') || '').replace(/\s+/g, '').slice(0, 42);
+        const shortTag = (a.tagName.toLowerCase() + (a.id ? '#' + a.id : '')).slice(0, 14);
+        ancParts.push(shortTag + '[h=' + ac.height + ',tf=' + tf.slice(0, 26) + ',v=' + ac.visibility + ',s=' + stl + ']');
+        a = a.parentElement;
+        k++;
+      }
+      console.log('DIAG-T ' + label + ' path=' + location.pathname.slice(0, 20) +
+        ' iw=' + window.innerWidth + ' ih=' + window.innerHeight + ' cw=' + (html ? html.clientWidth : 0) +
+        ' vv=' + vvStr + ' sx=' + Math.round(window.scrollX) + ' sy=' + Math.round(window.scrollY));
+      console.log('DIAG-C1 ' + label + ' htmlH=' + (htmlCs ? htmlCs.height : '') + ' bodyH=' + (bodyCs ? bodyCs.height : '') +
+        ' form=' + rect(form) + ' inp=' + nameInfo.slice(0, 40) + ' txt=' + txt.slice(0, 24));
+      console.log('DIAG-C2 ' + label + ' anc=' + ancParts.join('>').slice(0, 390));
     } catch (e) {
       console.log('DIAG-E ' + String(e).slice(0, 80));
     }

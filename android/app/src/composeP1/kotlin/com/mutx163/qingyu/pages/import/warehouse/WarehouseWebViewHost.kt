@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
+import android.view.View
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
@@ -673,6 +674,38 @@ private fun createWarehouseWebView(
         }
     }
 
-    controller.loadUrl(controller.consumePendingUrl() ?: initialUrl)
+    // 首次加载必须等 WebView 有非零宽高布局之后再发：
+    // 本函数由 AndroidView.factory 调用，此时 WebView 刚 new 出来、未 attach 未测量（宽高 0×0），
+    // 立即 loadUrl 会让 Chromium 在 0 高视口里解析 html{height:100%}，在部分 WebView（Android 17 实测）
+    // 上根百分比高度卡死为 0px（页面后续挂上 DOM 也高度塌陷、表单错位不可见）。2s 兜底防极端不布局死等。
+    val firstTarget = controller.consumePendingUrl() ?: initialUrl
+    var firstLoadStarted = false
+    lateinit var firstLoadLayoutListener: View.OnLayoutChangeListener
+    val startFirstLoad: (String) -> Unit = { trigger ->
+        if (!firstLoadStarted) {
+            firstLoadStarted = true
+            webView.removeOnLayoutChangeListener(firstLoadLayoutListener)
+            recordWarehouseConsoleMessage(
+                "log",
+                "DIAG-LOAD first loadUrl trigger=$trigger view=${webView.width}x${webView.height} measured=${webView.measuredWidth}x${webView.measuredHeight}",
+            )
+            controller.loadUrl(firstTarget)
+        }
+    }
+    firstLoadLayoutListener = object : View.OnLayoutChangeListener {
+        override fun onLayoutChange(
+            v: View,
+            left: Int, top: Int, right: Int, bottom: Int,
+            oldLeft: Int, oldTop: Int, oldRight: Int, oldBottom: Int,
+        ) {
+            if (v.width > 0 && v.height > 0) startFirstLoad("non-zero-layout")
+        }
+    }
+    if (webView.width > 0 && webView.height > 0) {
+        startFirstLoad("already-sized")
+    } else {
+        webView.addOnLayoutChangeListener(firstLoadLayoutListener)
+        webView.postDelayed({ startFirstLoad("2s-fallback") }, 2_000L)
+    }
     return webView
 }
