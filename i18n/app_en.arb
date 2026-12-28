@@ -2732,6 +2732,8 @@
   "copyCurrentAddressTooltip": "Copy current address",
   "copiedCurrentAddress": "Current address copied",
   "webAddressHint": "Enter web address",
+  "webDebugReportCopyAction": "Copy web debug report",
+  "webDebugReportCopiedTip": "Web debug report copied. Paste it to an AI assistant.",
   "goAction": "Go",
   "rememberedAccountLabel": "Remembered account: {username}",
   "@rememberedAccountLabel": {

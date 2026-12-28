@@ -2563,6 +2563,8 @@
   "copyCurrentAddressTooltip": "複製當前地址",
   "copiedCurrentAddress": "已複製當前地址",
   "webAddressHint": "輸入網頁地址",
+  "webDebugReportCopyAction": "複製網頁偵錯報告",
+  "webDebugReportCopiedTip": "已複製網頁偵錯報告，貼給 AI 即可",
   "goAction": "前往",
   "rememberedAccountLabel": "已記住賬號：{username}",
   "@rememberedAccountLabel": {

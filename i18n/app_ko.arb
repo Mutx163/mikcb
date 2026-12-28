@@ -2519,6 +2519,8 @@
   "copyCurrentAddressTooltip": "현재 주소 복사",
   "copiedCurrentAddress": "현재 주소를 복사했습니다",
   "webAddressHint": "웹 주소 입력",
+  "webDebugReportCopyAction": "웹 디버그 정보 복사",
+  "webDebugReportCopiedTip": "웹 디버그 정보를 복사했습니다. AI에 붙여 넣으세요",
   "goAction": "이동",
   "rememberedAccountLabel": "기억된 계정: {username}",
   "@rememberedAccountLabel": {

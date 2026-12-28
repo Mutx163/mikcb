@@ -100,4 +100,25 @@ class WarehouseWebViewParityGuardTest {
         )
         assertTrue("切片必须非空", createBody.isNotBlank())
     }
+
+    @Test
+    fun `更多菜单复制网页调试报告接通现场采集与剪贴板`() {
+        assertSourceContains(webViewHost, "internal fun nativeWebViewDebugInfo(", "controller native snapshot api")
+        val nativeBody = SourceSlice.functionBody(webViewHost, "internal fun nativeWebViewDebugInfo(")
+        assertSourceContains(nativeBody, "view.scale", "native WebView getScale read")
+
+        val menuSection = SourceSlice.between(
+            loginHost,
+            "text = WarehouseStrings.webDebugReportCopyAction.text",
+            "WarehouseStrings.cancelAction.text",
+        )
+        assertSourceContains(menuSection, "copyWebDebugReport()", "menu button calls copyWebDebugReport")
+
+        val fnBody = SourceSlice.functionBody(loginHost, "fun copyWebDebugReport(")
+        assertSourceContains(fnBody, "WAREHOUSE_DEBUG_SNAPSHOT_JS", "snapshot js used")
+        assertSourceContains(fnBody, "buildWarehouseWebDebugReport(", "report formatter used")
+        assertSourceContains(fnBody, "stripWarehouseUrlQuery(", "session url query stripped")
+        assertSourceContains(fnBody, "copyTextToClipboard(", "result written to clipboard")
+        assertSourceContains(fnBody, "webDebugReportCopiedTip", "copied tip shown")
+    }
 }

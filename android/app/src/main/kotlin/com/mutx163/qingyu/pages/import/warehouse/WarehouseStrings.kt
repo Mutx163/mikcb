@@ -361,6 +361,8 @@ object WarehouseStrings {
     val warehouseSourceGitHubRaw = WarehouseArbText("warehouseSourceGitHubRaw", "GitHub 直连")
     val warehouseSourceWithMirrors = WarehouseArbText("warehouseSourceWithMirrors", "{source} + {mirrorCount} 个镜像")
     val webAddressHint = WarehouseArbText("webAddressHint", "输入网页地址")
+    val webDebugReportCopyAction = WarehouseArbText("webDebugReportCopyAction", "复制网页调试报告")
+    val webDebugReportCopiedTip = WarehouseArbText("webDebugReportCopiedTip", "已复制网页调试报告，粘贴给 AI 即可")
     val webLoginImport = WarehouseArbText("webLoginImport", "网页登录导入")
     val weekListSeparator = WarehouseArbText("weekListSeparator", "、")
 
@@ -630,6 +632,8 @@ object WarehouseStrings {
         warehouseSourceGitHubRaw,
         warehouseSourceWithMirrors,
         webAddressHint,
+        webDebugReportCopyAction,
+        webDebugReportCopiedTip,
         webLoginImport,
         weekListSeparator,
     )

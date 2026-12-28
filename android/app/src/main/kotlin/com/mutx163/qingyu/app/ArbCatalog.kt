@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3055 条）──
+    // ── en（3057 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -3061,6 +3061,8 @@ object ArbCatalog {
         "weatherThunderstormHail" -> "Thunderstorm with hail"
         "weatherUseCurrentLocation" -> "Use my location"
         "webAddressHint" -> "Enter web address"
+        "webDebugReportCopiedTip" -> "Web debug report copied. Paste it to an AI assistant."
+        "webDebugReportCopyAction" -> "Copy web debug report"
         "webLoginImport" -> "Web login import"
         "webdavPasswordReentryBody" -> "This update changed how the password is stored on this device. Please re-enter your app-specific password once; your server address, account and sync settings have been kept."
         "wechatLabel" -> "WeChat"
@@ -3114,7 +3116,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3055 条）──
+    // ── ja（3057 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -6152,6 +6154,8 @@ object ArbCatalog {
         "weatherThunderstormHail" -> "ひょうを伴う雷雨"
         "weatherUseCurrentLocation" -> "現在地を使う"
         "webAddressHint" -> "Webアドレスを入力"
+        "webDebugReportCopiedTip" -> "Webデバッグ情報をコピーしました。AIに貼り付けてください"
+        "webDebugReportCopyAction" -> "Webデバッグ情報をコピー"
         "webLoginImport" -> "Webログインインポート"
         "webdavPasswordReentryBody" -> "今回の更新でパスワードの保存方法が変更されたため、アプリ専用パスワードをもう一度入力してください。サーバーアドレス、アカウント、同期設定は保持されています。"
         "wechatLabel" -> "WeChat"
@@ -6205,7 +6209,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3055 条）──
+    // ── ko（3057 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -9243,6 +9247,8 @@ object ArbCatalog {
         "weatherThunderstormHail" -> "우박을 동반한 뇌우"
         "weatherUseCurrentLocation" -> "현재 위치 사용"
         "webAddressHint" -> "웹 주소 입력"
+        "webDebugReportCopiedTip" -> "웹 디버그 정보를 복사했습니다. AI에 붙여 넣으세요"
+        "webDebugReportCopyAction" -> "웹 디버그 정보 복사"
         "webLoginImport" -> "웹 로그인 가져오기"
         "webdavPasswordReentryBody" -> "이번 업데이트로 비밀번호 저장 방식이 변경되었습니다. 앱 비밀번호를 한 번 다시 입력해 주세요. 서버 주소, 계정 및 동기화 설정은 유지됩니다."
         "wechatLabel" -> "WeChat"
@@ -9296,7 +9302,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3055 条）──
+    // ── zh（3057 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -12334,6 +12340,8 @@ object ArbCatalog {
         "weatherThunderstormHail" -> "雷阵雨伴冰雹"
         "weatherUseCurrentLocation" -> "使用当前位置"
         "webAddressHint" -> "输入网页地址"
+        "webDebugReportCopiedTip" -> "已复制网页调试报告，粘贴给 AI 即可"
+        "webDebugReportCopyAction" -> "复制网页调试报告"
         "webLoginImport" -> "网页登录导入"
         "webdavPasswordReentryBody" -> "本次更新更改了密码的本地保存方式，需要重新输入一次应用专用密码；服务器地址、账号与同步设置均已保留。"
         "wechatLabel" -> "微信"
@@ -12387,7 +12395,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3055 条）──
+    // ── zh_HK（3057 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -15425,6 +15433,8 @@ object ArbCatalog {
         "weatherThunderstormHail" -> "雷陣雨伴冰雹"
         "weatherUseCurrentLocation" -> "使用目前位置"
         "webAddressHint" -> "輸入網頁地址"
+        "webDebugReportCopiedTip" -> "已複製網頁偵錯報告，貼給 AI 即可"
+        "webDebugReportCopyAction" -> "複製網頁偵錯報告"
         "webLoginImport" -> "網頁登入匯入"
         "webdavPasswordReentryBody" -> "本次更新更改了密碼的本機儲存方式，需要重新輸入一次應用程式專用密碼；伺服器位址、帳號與同步設定均已保留。"
         "wechatLabel" -> "微信"
@@ -15478,7 +15488,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3055 条）──
+    // ── zh_TW（3057 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -18516,6 +18526,8 @@ object ArbCatalog {
         "weatherThunderstormHail" -> "雷陣雨伴冰雹"
         "weatherUseCurrentLocation" -> "使用目前位置"
         "webAddressHint" -> "輸入網頁地址"
+        "webDebugReportCopiedTip" -> "已複製網頁偵錯報告，貼給 AI 即可"
+        "webDebugReportCopyAction" -> "複製網頁偵錯報告"
         "webLoginImport" -> "網頁登入匯入"
         "webdavPasswordReentryBody" -> "本次更新更改了密碼的本機儲存方式，需要重新輸入一次應用程式專用密碼；伺服器位址、帳號與同步設定均已保留。"
         "wechatLabel" -> "微信"

@@ -258,6 +258,29 @@ class WarehouseWebViewController {
         view.evaluateJavascript(script) { raw -> onResult(decodeWarehouseJsResult(raw)) }
     }
 
+    /** 网页调试报告用的原生侧只读快照：尺寸、原生缩放、原生滚动与视口开关（不修改任何状态）。 */
+    @Suppress("DEPRECATION") // WebView.getScale() 已标弃用，但诊断报告正需要它与 visualViewport.scale 对照
+    internal fun nativeWebViewDebugInfo(): Map<String, String> {
+        val view = webView
+        val map = LinkedHashMap<String, String>()
+        map["bridgeMode"] = if (webMessageListenerActive) "official-web-message-listener" else "fallback-js-interface"
+        map["isDesktopMode"] = isDesktopMode.toString()
+        map["webMessageListenerActive"] = webMessageListenerActive.toString()
+        if (view == null) {
+            map["webViewMounted"] = "false"
+            return map
+        }
+        map["webViewMounted"] = "true"
+        map["nativeViewSizePx"] = "${view.width}x${view.height}"
+        map["nativeWebViewScale"] = view.scale.toString()
+        map["nativeViewScaleXY"] = "${view.scaleX},${view.scaleY}"
+        map["nativeViewScrollPx"] = "${view.scrollX},${view.scrollY}"
+        map["useWideViewPort"] = view.settings.useWideViewPort.toString()
+        map["loadWithOverviewMode"] = view.settings.loadWithOverviewMode.toString()
+        map["userAgent"] = view.settings.userAgentString.orEmpty()
+        return map
+    }
+
     // --- 生命周期（由宿主调用）---
 
     internal fun bind(view: WebView, onMessage: (String) -> Unit) {

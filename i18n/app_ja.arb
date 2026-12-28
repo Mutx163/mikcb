@@ -2519,6 +2519,8 @@
   "copyCurrentAddressTooltip": "現在のアドレスをコピー",
   "copiedCurrentAddress": "現在のアドレスをコピーしました",
   "webAddressHint": "Webアドレスを入力",
+  "webDebugReportCopyAction": "Webデバッグ情報をコピー",
+  "webDebugReportCopiedTip": "Webデバッグ情報をコピーしました。AIに貼り付けてください",
   "goAction": "移動",
   "rememberedAccountLabel": "記憶済みアカウント：{username}",
   "@rememberedAccountLabel": {

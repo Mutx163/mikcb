@@ -2769,6 +2769,8 @@
   "copyCurrentAddressTooltip": "复制当前地址",
   "copiedCurrentAddress": "已复制当前地址",
   "webAddressHint": "输入网页地址",
+  "webDebugReportCopyAction": "复制网页调试报告",
+  "webDebugReportCopiedTip": "已复制网页调试报告，粘贴给 AI 即可",
   "goAction": "前往",
   "rememberedAccountLabel": "已记住账号：{username}",
   "@rememberedAccountLabel": {

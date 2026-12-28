@@ -1322,6 +1322,40 @@ fun WarehouseWebLoginHost(
         }
     }
 
+    /**
+     * 「更多」菜单「复制网页调试报告」（2026-12-28 用户要求）：现场采一次当前网页几何/样式/命中栈，
+     * 连同原生 WebView 尺寸缩放与近期日志组装成 AI 可直接阅读的脱敏报告复制到剪贴板。
+     * 1.5s 超时兜底：若页面 JS 主线程卡死导致 `evaluateJavaScript` 不回调，照样复制原生状态与日志。
+     */
+    fun copyWebDebugReport() {
+        val safeSessionUrl = stripWarehouseUrlQuery(session.currentUrl)
+        val pageContext = listOf(
+            "sessionStage=${session.stage.name}",
+            "sessionUrl=$safeSessionUrl",
+            "loadingProgress=${controller.loadingProgress}",
+            "sessionError=${session.errorMessage?.take(120) ?: "none"}",
+        ) + controller.nativeWebViewDebugInfo().map { (k, v) -> "$k=$v" }
+        val recentLogs = WarehouseImportLog.snapshot().runs
+            .flatMap { it.entries }
+            .sortedBy { it.tsMs }
+            .takeLast(40)
+            .map { WarehouseImportLogView.formatEntryLine(it) }
+        var finished = false
+        val deliver: (String?) -> Unit = { json ->
+            if (!finished) {
+                finished = true
+                val report = buildWarehouseWebDebugReport(json, pageContext, recentLogs)
+                copyTextToClipboard(context, "qingyu-web-debug-report", report)
+                appSnackbar.show(WarehouseStrings.webDebugReportCopiedTip.text)
+            }
+        }
+        controller.evaluateJavaScript(WAREHOUSE_DEBUG_SNAPSHOT_JS, deliver)
+        scope.launch {
+            delay(1_500L)
+            deliver(null)
+        }
+    }
+
     /** 一次待确认的脚本课程包：解析结果 + 上屏要用的计数（F32 前缺的两步确认挂这里）。 */
     var coursesSession by remember { mutableStateOf<WarehouseCoursesImportSession?>(null) }
 
@@ -2413,6 +2447,14 @@ fun WarehouseWebLoginHost(
                     onClick = {
                         showMoreMenu = false
                         showImportLog = true
+                    },
+                )
+                TextButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = WarehouseStrings.webDebugReportCopyAction.text,
+                    onClick = {
+                        showMoreMenu = false
+                        copyWebDebugReport()
                     },
                 )
                 TextButton(
