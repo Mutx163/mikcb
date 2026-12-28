@@ -11,8 +11,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import com.mutx163.qingyu.components.QingyuLoadingCenter
+import com.mutx163.qingyu.components.QingyuLoadingProgressBar
 import com.mutx163.qingyu.components.QingyuPageScaffold
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
@@ -281,42 +288,90 @@ fun WarehouseWebLoginPage(
                 }
             }
 
+            val webProgress = webViewController.loadingProgress
+            var waitingFirstPaint by remember(sessionState.currentUrl) { mutableStateOf(false) }
+            LaunchedEffect(sessionState.stage, sessionState.currentUrl) {
+                if (sessionState.stage != WarehouseWebLoginStage.LOADED) {
+                    waitingFirstPaint = false
+                    return@LaunchedEffect
+                }
+                val deadline = System.currentTimeMillis() + 12_000L
+                while (System.currentTimeMillis() < deadline) {
+                    var hasContent: Boolean? = null
+                    webViewController.evaluateJavaScript(WAREHOUSE_PAGE_CONTENT_READY_JS) { result ->
+                        hasContent = result == "1"
+                    }
+                    var waited = 0
+                    while (hasContent == null && waited < 400) {
+                        delay(40L)
+                        waited += 40
+                    }
+                    if (hasContent == true) {
+                        waitingFirstPaint = false
+                        return@LaunchedEffect
+                    }
+                    if (hasContent == false) {
+                        waitingFirstPaint = true
+                    }
+                    delay(300L)
+                }
+                waitingFirstPaint = false
+            }
+            val isWebLoading = when (sessionState.stage) {
+                WarehouseWebLoginStage.LOADING -> true
+                WarehouseWebLoginStage.LOADED -> webProgress in 1..99 || waitingFirstPaint
+                else -> false
+            }
+            if (isWebLoading) {
+                QingyuLoadingProgressBar(
+                    progress = if (!waitingFirstPaint && webProgress in 1..99) webProgress / 100f else null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
             // 真 WebView 宿主（task-21 接线）：原来是「灰底 + 引导文案」的占位块，
             // 教务登录页在 Compose 侧根本没有浏览器。这一段是本次接线的核心。
-            WarehouseWebViewHost(
-                initialUrl = sessionState.currentUrl,
-                controller = webViewController,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                desktopMode = webViewController.isDesktopMode,
-                onProgress = onWebProgress,
-                onPageStarted = onWebPageStarted,
-                onPageFinished = onWebPageFinished,
-                onError = onWebError,
-                onBridgeMessage = { raw ->
-                    // ---- §6.2 消息门禁（**不许省**，Dart 修过的钓鱼洞）----
-                    // 宿主对任意页面开放 QingyuBridge：UI 类消息（toast/confirm/prompt/
-                    // singleSelection/error）的唯一合法生产者是导入执行期的适配脚本；
-                    // macro:event 只认录制态、loginAttempt 认 执行期/录制态/受信 host
-                    //（2026-11-02 安全审计对齐）。不判就会让任意网页在原生层弹任意
-                    // 标题/内容的对话框，或把伪造的登录尝试送进后续消费者。
-                    // 判定放在 WarehouseWebLoginWebState 里（纯逻辑、有 JVM 测试），
-                    // 且页面源码级守卫钉着「这里必须调它」。
-                    if (WarehouseWebLoginWebState.shouldDeliverBridgeMessage(
-                            raw,
-                            sessionState.stage,
-                            currentUrl = sessionState.currentUrl,
-                            trustedLoginUrls = trustedLoginUrls,
-                            macroRecordingActive =
-                            sessionState.macroState == WarehouseMacroActionState.RECORDING,
-                            foregroundReplayActive = foregroundReplayActive,
-                        )
-                    ) {
-                        onWebBridgeMessage?.invoke(raw)
-                    }
-                },
-            )
+            ) {
+                WarehouseWebViewHost(
+                    initialUrl = sessionState.currentUrl,
+                    controller = webViewController,
+                    modifier = Modifier.fillMaxSize(),
+                    desktopMode = webViewController.isDesktopMode,
+                    onProgress = onWebProgress,
+                    onPageStarted = onWebPageStarted,
+                    onPageFinished = onWebPageFinished,
+                    onError = onWebError,
+                    onBridgeMessage = { raw ->
+                        // ---- §6.2 消息门禁（**不许省**，Dart 修过的钓鱼洞）----
+                        // 宿主对任意页面开放 QingyuBridge：UI 类消息（toast/confirm/prompt/
+                        // singleSelection/error）的唯一合法生产者是导入执行期的适配脚本；
+                        // macro:event 只认录制态、loginAttempt 认 执行期/录制态/受信 host
+                        //（2026-11-02 安全审计对齐）。不判就会让任意网页在原生层弹任意
+                        // 标题/内容的对话框，或把伪造的登录尝试送进后续消费者。
+                        // 判定放在 WarehouseWebLoginWebState 里（纯逻辑、有 JVM 测试），
+                        // 且页面源码级守卫钉着「这里必须调它」。
+                        if (WarehouseWebLoginWebState.shouldDeliverBridgeMessage(
+                                raw,
+                                sessionState.stage,
+                                currentUrl = sessionState.currentUrl,
+                                trustedLoginUrls = trustedLoginUrls,
+                                macroRecordingActive =
+                                sessionState.macroState == WarehouseMacroActionState.RECORDING,
+                                foregroundReplayActive = foregroundReplayActive,
+                            )
+                        ) {
+                            onWebBridgeMessage?.invoke(raw)
+                        }
+                    },
+                )
+                if (isWebLoading && (waitingFirstPaint || webProgress < 100)) {
+                    QingyuLoadingCenter()
+                }
+            }
         }
     }
 

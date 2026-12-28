@@ -22,6 +22,7 @@ package com.mutx163.qingyu.pages.import.warehouse
  *    （把该裁剪盒 inline 高度设为 `window.innerHeight` px，解除 0 高裁切）；
  * 才写入样式，并在窗口 resize 时同步已接管容器的高度。正常页面 `html` 高度非 0、裁剪盒高度正常，零写入。
  *
+ * - CQU 等 Angular/Ionic 登录页需拉取完远程配置才挂载表单（实测 ~6.5s），因此观察器上限设为 15s（修好即停，不长期挂监听）。
  * 纯 JVM 字符串常量，不读取任何输入框内容（无 `.value`）。
  */
 const val WAREHOUSE_ROOT_HEIGHT_FIX_JS: String = """(() => {
@@ -110,9 +111,12 @@ const val WAREHOUSE_ROOT_HEIGHT_FIX_JS: String = """(() => {
   window.addEventListener('load', () => { try { tryFix('load'); } catch (_) {} });
   setTimeout(() => { if (!finished) { try { tryFix('t300'); } catch (_) {} } }, 300);
   setTimeout(() => { if (!finished) { try { tryFix('t1000'); } catch (_) {} } }, 1000);
+  setTimeout(() => { if (!finished) { try { tryFix('t2500'); } catch (_) {} } }, 2500);
+  setTimeout(() => { if (!finished) { try { tryFix('t5000'); } catch (_) {} } }, 5000);
+  setTimeout(() => { if (!finished) { try { tryFix('t10000'); } catch (_) {} } }, 10000);
   setTimeout(() => {
-    if (!finished) { try { tryFix('t2500'); } catch (_) {} }
+    if (!finished) { try { tryFix('t15000'); } catch (_) {} }
     obs.disconnect();
-  }, 2500);
+  }, 15000);
 })()
 """

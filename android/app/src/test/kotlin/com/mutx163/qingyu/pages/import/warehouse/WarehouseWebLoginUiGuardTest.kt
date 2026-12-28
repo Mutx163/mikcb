@@ -102,6 +102,23 @@ class WarehouseWebLoginUiGuardTest {
     }
 
     @Test
+    fun `网页加载中必须显示 miuix 进度条与居中转圈避免长白屏无反馈`() {
+        assertTrue(
+            "网页加载期必须在 WebView 上方显示统一 miuix 进度条",
+            pageCode.contains("QingyuLoadingProgressBar("),
+        )
+        assertTrue(
+            "网页加载期必须在 WebView 区域居中显示统一 miuix 转圈",
+            pageCode.contains("QingyuLoadingCenter()"),
+        )
+        assertTrue(
+            "加载态必须覆盖 LOADING 阶段与 1..99 进度",
+            pageCode.contains("webViewController.loadingProgress") &&
+                pageCode.contains("WarehouseWebLoginStage.LOADING"),
+        )
+    }
+
+    @Test
     fun `回放期间必须隐藏录制与桌面切换`() {
         val actions = blockAfter(pageCode, "actions = {")
         assertTrue("取不到顶栏 actions 块（守卫自身失效）", actions.isNotEmpty())

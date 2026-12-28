@@ -82,6 +82,22 @@ fun warehouseViewportOverrideScript(desktopMode: Boolean): String =
 val WAREHOUSE_VIEWPORT_DOCUMENT_START_JS: String =
     warehouseViewportScriptWithDesktopExpr("(navigator.userAgent.indexOf('Mobile') < 0)")
 
+/**
+ * 探测网页是否已经渲染出用户可见内容（区分「HTML 壳子 load 完成但 SPA 仍在白屏拉配置」与真正就绪）。
+ * 只检查文本长度与元素几何尺寸，绝不读取输入框内容（无 `.value`）。
+ */
+const val WAREHOUSE_PAGE_CONTENT_READY_JS: String = """(() => {
+  const b = document.body;
+  if (!b) return '0';
+  if (b.innerText && b.innerText.trim().length >= 2) return '1';
+  const els = document.querySelectorAll('form, input:not([type="hidden"]), button, img, iframe, canvas, svg');
+  for (let i = 0; i < els.length; i++) {
+    const r = els[i].getBoundingClientRect();
+    if (r.width >= 20 && r.height >= 20) return '1';
+  }
+  return '0';
+})()"""
+
 private fun warehouseViewportScriptWithDesktopExpr(desktopExpr: String): String = """
 (() => {
   const KEY = '__qingyuOriginalViewport';

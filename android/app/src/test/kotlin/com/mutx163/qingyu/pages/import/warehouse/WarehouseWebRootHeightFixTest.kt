@@ -9,7 +9,7 @@ import org.junit.Test
  *
  * 钉死的是「精准治病、不误伤正常页、不长期挂监听」这几条设计红线：
  * 正常页面 `<html>` 高度 ≥ 5 不动；只有真实有尺寸表单被 0 高容器困住时才把容器撑到 `innerHeight`；
- * MutationObserver 最多 2.5s 后必断开；脚本不读任何输入值。
+ * MutationObserver 最多 15s 后必断开（覆盖 Angular/Ionic 等慢挂载登录页）；脚本不读任何输入值。
  */
 class WarehouseWebRootHeightFixTest {
 
@@ -29,10 +29,10 @@ class WarehouseWebRootHeightFixTest {
         assertTrue(js.contains("cs.overflowY !== 'visible'"))
         assertTrue(js.contains("window.innerHeight"))
         assertTrue(js.contains("setProperty('height'"))
-        // 修复后 resize 同步高度；observer 在修复成功或 2.5s 后必断开
+        // 修复后 resize 同步高度；observer 在修复成功或 15s 后必断开（覆盖 CQU 等慢 SPA）
         assertTrue(js.contains("addEventListener('resize'"))
         assertTrue(js.contains("obs.disconnect()"))
-        assertTrue(js.contains("2500"))
+        assertTrue(js.contains("15000"))
     }
 
     @Test

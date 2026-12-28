@@ -123,6 +123,17 @@ class WarehouseWebViewLogicTest {
     }
 
     @Test
+    fun `首屏内容就绪探测脚本不读取输入值且不含中文`() {
+        val js = WAREHOUSE_PAGE_CONTENT_READY_JS
+        assertTrue(js.isNotBlank())
+        assertTrue(js.startsWith("(() => {") && js.trimEnd().endsWith("})()"))
+        assertTrue(js.contains("innerText"))
+        assertTrue(js.contains("getBoundingClientRect()"))
+        assertFalse("绝不读取输入框内容", js.contains(".value"))
+        assertFalse("脚本不含 CJK 字面量", js.any { it.code in 0x4E00..0x9FFF })
+    }
+
+    @Test
     fun `移动模式视口脚本恢复原始 meta 并回退 device-width`() {
         val script = warehouseViewportOverrideScript(desktopMode = false)
 
