@@ -2169,6 +2169,16 @@ fun WarehouseWebLoginHost(
                 // 脚本自带 `__qingyuLoginWatcherInstalled` 哨兵，重复注入是 no-op。
                 // 不注入就没有候选账号 ⇒ 保存提示永远不会问（这正是「记住密码」以前整条失效的原因）。
                 controller.injectJavaScript(WarehouseLoginWatcherJs.INSTALL_SCRIPT)
+                // 临时诊断（Issue #63）：只限 devDebug 包，延迟采一次 DOM 坐标/样式写进导入日志。
+                if (BuildConfig.DEBUG) {
+                    scope.launch {
+                        delay(2_200L)
+                        controller.evaluateJavaScript(WAREHOUSE_DIAG_GEOMETRY_PROBE_JS) { json ->
+                            formatWarehouseDomDiagnosticLines(json, controller.nativeViewSummary())
+                                .forEach { line -> recordWarehouseConsoleMessage("log", line) }
+                        }
+                    }
+                }
                 // 页面换站后立刻重算自动填充权限：跨站必须收回（钓鱼页防护）。
                 session = session.copy(
                     autofillHostAllowed = autofillAllowedOn(url, storedLogin),

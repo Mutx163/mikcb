@@ -17,6 +17,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import com.mutx163.qingyu.BuildConfig
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -294,6 +295,12 @@ class WarehouseWebViewController {
         val view = webView ?: return
         release(view)
     }
+
+    /** 诊断用：原生 WebView 视图本身的宽高、可见性、透明度、缩放（只 `BuildConfig.DEBUG` 调用）。 */
+    fun nativeViewSummary(): String {
+        val v = webView ?: return "nativeView=null"
+        return "native=${v.width}x${v.height} vis=${v.visibility} alpha=${v.alpha} sc=${v.scale}"
+    }
 }
 
 /** 记住一个跨重组存活的控制器。 */
@@ -499,6 +506,9 @@ private fun createWarehouseWebView(
 
         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
             controller.onPageStarted(url)
+            if (BuildConfig.DEBUG) {
+                controller.injectJavaScript(WAREHOUSE_DIAG_RESOURCE_PROBE_JS)
+            }
             url?.let(onPageStarted)
         }
 
