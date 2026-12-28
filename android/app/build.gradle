@@ -407,9 +407,9 @@ kotlin {
 }
 
 dependencies {
-    implementation 'androidx.core:core-splashscreen:1.0.1'
+    implementation 'androidx.core:core-splashscreen:1.2.0'
     implementation 'com.umeng.umsdk:common:9.6.3'
-    implementation 'com.umeng.umsdk:asms:1.8.0'
+    implementation 'com.umeng.umsdk:asms:1.8.7.2'
     // U-APM 1.5.2 → 2.1.0（2026-11-01，为 16KB 页对齐）：1.x 的
     // jni/arm64-v8a/libcrashsdk.so 是 4KB 页对齐（readelf -l 的 LOAD p_align=0x1000），
     // 在 16KB 页设备上加载失败，且 Google Play 自 2025-11-01 起要求 targetSdk 35+ 的
@@ -419,7 +419,7 @@ dependencies {
     // 注意 2.x 的 AAR 清单多一个 :u_heap 进程的 UMonitorService（内存泄漏监控），
     // 不调用对应开关时不会启动。
     implementation 'com.umeng.umsdk:apm:2.1.0'
-    implementation 'com.umeng.umsdk:uyumao:1.1.2'
+    implementation 'com.umeng.umsdk:uyumao:1.1.4'
     implementation 'com.squareup.okhttp3:okhttp:4.12.1'
     // Google 官方 Jetpack WebView 标准扩展库（2026-12-28 用户拍板：标准组件替换手写网页容器对接）：
     // 用 WebViewClientCompat / WebViewCompat.addWebMessageListener / addDocumentStartJavaScript
@@ -428,7 +428,7 @@ dependencies {
     // ── 自研基础设施换成熟库（2026-11-14 用户拍板，审计只批准这两项）──────────────
     // 二维码编码：手写编码器（版本选择 / 纠错等级 / 掩码 / RS）换成 ZXing core。
     // 纯 Java、无 Android 依赖 ⇒ JVM 单测里可以「编码 → 用 ZXing 解码」做往返验证。
-    implementation 'com.google.zxing:core:3.5.4'
+    implementation 'com.google.zxing:core:3.6.0'
     // 图片加载：手写 LruCache + 线程池 + 在途去重 + BitmapFactory 换 Coil 3。
     // 网络层引 coil-network-okhttp，但**必须复用全软件唯一的 QingyuHttp.client**
     // （Coil 自建客户端会被门禁官的 NetworkArchitectureGuardTest 判红）。
