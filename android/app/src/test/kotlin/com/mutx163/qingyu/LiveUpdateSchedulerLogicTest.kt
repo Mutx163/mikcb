@@ -325,6 +325,27 @@ class LiveUpdateSchedulerLogicTest {
     }
 
     @Test
+    fun recordingDistinguishesSnapshotWeekFromUnclampedCalendarWeek() {
+        val start = calendarOf(2026, Calendar.FEBRUARY, 23, 8, 0).timeInMillis
+        val today = calendarOf(2026, Calendar.JUNE, 8, 8, 0).timeInMillis
+        val week = liveSchedulerCalculateCalendarWeekForDate(start, 14, today)
+        val message = DiagnosticLogMessages.liveUpdateWeek(14, week, 15, start)
+        assertTrue(message.contains("snapshotWeek=14 adoptedWeek=16 weekSource=semester_start semesterWeekCount=15"))
+        val fallback = liveSchedulerCalculateCalendarWeekForDate(null, 14, today)
+        assertTrue(DiagnosticLogMessages.liveUpdateWeek(14, fallback, 15, null).contains("adoptedWeek=14 weekSource=snapshot"))
+    }
+
+    @Test
+    fun exclusionReasonsRespectSuspensionAndCustomWeekPrecedence() {
+        assertEquals("suspended", liveSchedulerWeekExclusion(16, 1, 14, true, false, listOf(16), listOf(16)))
+        assertNull(liveSchedulerWeekExclusion(16, 1, 14, true, false, listOf(16), null))
+        assertEquals("custom_week_mismatch", liveSchedulerWeekExclusion(16, 1, 16, false, false, listOf(14), null))
+        assertEquals("outside_week_range", liveSchedulerWeekExclusion(16, 1, 14, true, false, emptyList(), null))
+        assertEquals("odd_weeks_only", liveSchedulerWeekExclusion(16, 1, 16, true, false, null, null))
+        assertEquals("even_weeks_only", liveSchedulerWeekExclusion(15, 1, 16, false, true, null, null))
+    }
+
+    @Test
     fun suspendedWeeksExcludeCourseFromActiveWeek() {
         assertFalse(
             liveSchedulerCourseIsActiveInWeek(

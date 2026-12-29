@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.infra
 
 import java.io.File
+import java.io.IOException
+import java.io.RandomAccessFile
 
 /**
  * 应用日志存储（Android 薄壳，源：`lib/services/app_log_service.dart`）。
@@ -42,8 +44,18 @@ object AppLogStore {
     @Volatile
     private var appVersion: String? = null
 
+    private var recordingFile: File? = null
+    private var recordingStartedAtMillis: Long = 0L
+    private var lastScheduleDecision: String? = null
+    private val recordingName = Regex("report-recording-([0-9]+)[.]log")
+
     /** 写串行化（替代 Dart `_writeQueue`）。 */
     private val writeLock = Any()
+
+    /** Maximum time an explicit report recording can stay active. */
+    const val REPORT_RECORDING_MAX_MILLIS: Long = 30L * 60L * 1000L
+    const val REPORT_RECORDING_MAX_BYTES = 1024 * 1024
+    private const val REPORT_RETENTION_MILLIS = 24L * 60 * 60 * 1000
 
     /**
      * 写盘门控（`LogGate.shouldRecordLog`）：
@@ -91,6 +103,27 @@ object AppLogStore {
         nativeLogFile = File(dir, NATIVE_DIAGNOSTICS_FILE_NAME)
         appVersion = version?.takeIf { it.isNotEmpty() }
         runCatching { dir.mkdirs() }
+        synchronized(writeLock) {
+            lastScheduleDecision = null
+            recordingFile = null
+            val latest = recentRecordings(dir, System.currentTimeMillis()).maxByOrNull { it.first } ?: return
+            val (start, file) = latest
+            // Only inspect the footer at startup, even for a full recording.
+            val stopped = try {
+                RandomAccessFile(file, "r").use { input ->
+                    val tail = ByteArray(minOf(input.length(), 96L).toInt())
+                    input.seek(input.length() - tail.size)
+                    input.readFully(tail)
+                    tail.decodeToString().contains("\nrecordingStoppedAt=")
+                }
+            } catch (_: IOException) {
+                return
+            }
+            if (!stopped) {
+                recordingFile = file
+                recordingStartedAtMillis = start
+            }
+        }
     }
 
     /**
@@ -131,30 +164,32 @@ object AppLogStore {
         extras: Map<String, Any?> = emptyMap(),
         force: Boolean = true,
     ): Boolean {
-        if (!shouldRecordLog(
-                privacyAccepted = privacyConsentGate(),
-                loggingEnabled = loggingEnabledGate(),
-                force = force,
-            )
-        ) {
+        if (!privacyConsentGate()) {
             return false
         }
+        val recordToRegularLog = shouldRecordLog(
+            privacyAccepted = true,
+            loggingEnabled = loggingEnabledGate(),
+            force = force,
+        )
+        if (!recordToRegularLog && !isReportRecordingActive()) return false
         val file = logFile ?: return false
         return try {
             synchronized(writeLock) {
-                file.parentFile?.mkdirs()
-                trimAppLogIfNeeded(file)
-                file.appendText(
-                    buildAppLogEntryPayload(
-                        level = level,
-                        category = category,
-                        message = message,
-                        extras = extras,
-                        nowMillis = System.currentTimeMillis(),
-                    ),
+                val payload = buildAppLogEntryPayload(
+                    level = level,
+                    category = category,
+                    message = message,
+                    extras = extras,
+                    nowMillis = System.currentTimeMillis(),
                 )
+                if (recordToRegularLog) {
+                    file.parentFile?.mkdirs()
+                    trimAppLogIfNeeded(file)
+                    file.appendText(payload)
+                }
+                appendToRecordingLocked(payload) || recordToRegularLog
             }
-            true
         } catch (t: Throwable) {
             // 日志写失败绝不能反向打断业务流；连续失败由调用方的取模节流负责可见性。
             false
@@ -177,11 +212,94 @@ object AppLogStore {
                 file.parentFile?.mkdirs()
                 trimAppLogIfNeeded(file)
                 file.appendText(payload)
+                appendToRecordingLocked(payload)
             }
             true
         } catch (_: Throwable) {
             false
         }
+    }
+
+    private fun recentRecordings(dir: File, now: Long): List<Pair<Long, File>> =
+        dir.listFiles().orEmpty().mapNotNull { file ->
+            val start = recordingName.matchEntire(file.name)?.groupValues?.get(1)?.toLongOrNull()
+                ?: return@mapNotNull null
+            if (now - start < REPORT_RETENTION_MILLIS) return@mapNotNull start to file
+            file.delete()
+            null
+        }
+
+    fun startReportRecording(nowMillis: Long = System.currentTimeMillis()): File? = synchronized(writeLock) {
+        if (!privacyConsentGate()) return null
+        activeRecordingLocked(nowMillis)?.let { return it }
+        val dir = logFile?.parentFile ?: return null
+        val target = File(dir, "report-recording-$nowMillis.log")
+        val previous = recentRecordings(dir, nowMillis)
+        try {
+            if (!target.createNewFile()) return null
+            target.writeText("recordingStartedAt=$nowMillis\n")
+        } catch (_: IOException) {
+            return null
+        }
+        previous.sortedByDescending { it.first }.drop(1).forEach { it.second.delete() }
+        lastScheduleDecision = null
+        recordingStartedAtMillis = nowMillis
+        recordingFile = target
+        target
+    }
+
+    fun latestReportRecording(nowMillis: Long = System.currentTimeMillis()): File? = synchronized(writeLock) {
+        if (!privacyConsentGate()) return null
+        val dir = logFile?.parentFile ?: return null
+        val active = activeRecordingLocked(nowMillis)
+        recentRecordings(dir, nowMillis).filterNot { it.second == active }.maxByOrNull { it.first }?.second
+    }
+
+    fun stopReportRecording(nowMillis: Long = System.currentTimeMillis()): File? = synchronized(writeLock) {
+        if (!privacyConsentGate()) return null
+        val file = recordingFile ?: return null
+        if (activeRecordingLocked(nowMillis) != null) finishRecordingLocked(file, "manual", nowMillis)
+        file
+    }
+
+    fun isReportRecordingActive(nowMillis: Long = System.currentTimeMillis()): Boolean =
+        privacyConsentGate() && synchronized(writeLock) { activeRecordingLocked(nowMillis) != null }
+
+    private fun activeRecordingLocked(now: Long): File? {
+        val file = recordingFile ?: return null
+        val deadline = recordingStartedAtMillis + REPORT_RECORDING_MAX_MILLIS
+        if (now in recordingStartedAtMillis until deadline) return file
+        finishRecordingLocked(file, "timeout", minOf(now, deadline))
+        return null
+    }
+
+    private fun finishRecordingLocked(file: File, reason: String, stoppedAt: Long) {
+        recordingFile = null
+        lastScheduleDecision = null
+        runCatching { file.appendText("\nrecordingStopped=$reason\nrecordingStoppedAt=$stoppedAt\n") }
+    }
+
+    fun appendReportRecordingPayload(payload: String): Boolean = synchronized(writeLock) {
+        privacyConsentGate() && appendToRecordingLocked(payload)
+    }
+
+    internal fun recordScheduleDecision(decision: String) = synchronized(writeLock) {
+        if (!privacyConsentGate() || lastScheduleDecision == decision) return@synchronized
+        val entry = "time=${System.currentTimeMillis()}\nlevel=info\nsource=native\n" +
+            "category=live_update_decision\nmessage=$decision\n\n"
+        if (appendToRecordingLocked(entry)) lastScheduleDecision = decision
+    }
+
+    private fun appendToRecordingLocked(payload: String): Boolean {
+        val now = System.currentTimeMillis()
+        val session = activeRecordingLocked(now) ?: return false
+        val bytes = payload.toByteArray()
+        // Reserve room for the stop marker and never split a UTF-8 event.
+        if (session.length() + bytes.size + 96 > REPORT_RECORDING_MAX_BYTES) {
+            finishRecordingLocked(session, "size_limit", now)
+            return false
+        }
+        return runCatching { session.appendBytes(bytes) }.isSuccess
     }
 
     // ---------- 读 ----------

@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
 import android.util.Log
+import com.mutx163.qingyu.infra.AppLogStore
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsStrings
 import org.json.JSONObject
 import java.io.File
@@ -48,9 +49,10 @@ object UmengDiagnosticReporter {
         level: String? = null,
         extras: Map<String, Any?> = emptyMap(),
     ) {
-        if (!isLiveDiagnosticsEnabled(context) || !hasPrivacyConsent(context)) {
+        if (!hasPrivacyConsent(context)) {
             return
         }
+        if (!isLiveDiagnosticsEnabled(context) && !AppLogStore.isReportRecordingActive()) return
         try {
             val payload = buildString {
                 appendLine(
@@ -86,12 +88,11 @@ object UmengDiagnosticReporter {
         bypassThrottle: Boolean = false,
         extras: Map<String, Any?> = emptyMap(),
     ) {
-        if (!isLiveDiagnosticsEnabled(context) || !hasPrivacyConsent(context)) {
+        if (!hasPrivacyConsent(context)) {
             return
         }
-        if (!bypassThrottle && shouldThrottle(dedupeKey)) {
-            return
-        }
+        val regular = isLiveDiagnosticsEnabled(context) && (bypassThrottle || !shouldThrottle(dedupeKey))
+        if (!regular && !AppLogStore.isReportRecordingActive()) return
 
         try {
             val payload = buildString {
@@ -133,7 +134,7 @@ object UmengDiagnosticReporter {
                 }
             }.trim()
 
-            appendToLocalFile(context, payload)
+            appendToLocalFile(context, payload, regular)
         } catch (error: Exception) {
             Log.w(TAG, DiagnosticLogMessages.LOG_PERSIST_DIAGNOSTIC_LOG_FAILED, error)
         }
@@ -385,21 +386,20 @@ object UmengDiagnosticReporter {
         }
     }
 
-    private fun appendToLocalFile(context: Context, payload: String) {
+    private fun appendToLocalFile(context: Context, payload: String, regular: Boolean = true) {
         val file = diagnosticLogFile(context)
+        val timestamp = System.currentTimeMillis()
+        if (AppLogStore.isReportRecordingActive()) {
+            AppLogStore.appendReportRecordingPayload("time=$timestamp\nsource=native\n$payload\n\n")
+        }
+        if (!regular || !isLiveDiagnosticsEnabled(context)) return
         file.parentFile?.mkdirs()
         if (file.exists() && file.length() > MAX_LOG_BYTES) {
             val existing = file.readText()
             val retained = existing.takeLast((MAX_LOG_BYTES / 2).toInt())
             file.writeText(retained)
         }
-        file.appendText(
-            buildString {
-                appendLine("time=${System.currentTimeMillis()}")
-                appendLine(payload)
-                appendLine()
-            }
-        )
+        file.appendText("time=$timestamp\n$payload\n\n")
     }
 
     private fun diagnosticLogFile(context: Context): File {

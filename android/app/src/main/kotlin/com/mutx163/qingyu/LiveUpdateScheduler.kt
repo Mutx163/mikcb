@@ -1,6 +1,7 @@
 package com.mutx163.qingyu
 
 import com.mutx163.qingyu.app.LiveUpdateStageLogic
+import com.mutx163.qingyu.infra.AppLogStore
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -18,6 +19,23 @@ import org.json.JSONObject
 import java.util.Calendar
 import java.util.Locale
 
+internal fun liveSchedulerWeekExclusion(
+    week: Int,
+    startWeek: Int,
+    endWeek: Int,
+    isOddWeek: Boolean,
+    isEvenWeek: Boolean,
+    customWeeks: List<Int>?,
+    suspendedWeeks: List<Int>?,
+): String? {
+    if (suspendedWeeks?.contains(week) == true) return "suspended"
+    if (!customWeeks.isNullOrEmpty()) return "custom_week_mismatch".takeUnless { week in customWeeks }
+    if (week < startWeek || week > endWeek) return "outside_week_range"
+    if (isOddWeek && week % 2 == 0) return "odd_weeks_only"
+    if (isEvenWeek && week % 2 != 0) return "even_weeks_only"
+    return null
+}
+
 internal fun liveSchedulerCourseIsInWeek(
     week: Int,
     startWeek: Int,
@@ -25,25 +43,7 @@ internal fun liveSchedulerCourseIsInWeek(
     isOddWeek: Boolean,
     isEvenWeek: Boolean,
     customWeeks: List<Int>?,
-): Boolean {
-    val normalizedCustomWeeks = customWeeks
-        ?.distinct()
-        ?.sorted()
-        ?.takeIf { it.isNotEmpty() }
-    if (normalizedCustomWeeks != null) {
-        return normalizedCustomWeeks.contains(week)
-    }
-    if (week < startWeek || week > endWeek) {
-        return false
-    }
-    if (isOddWeek && week % 2 == 0) {
-        return false
-    }
-    if (isEvenWeek && week % 2 != 0) {
-        return false
-    }
-    return true
-}
+): Boolean = liveSchedulerWeekExclusion(week, startWeek, endWeek, isOddWeek, isEvenWeek, customWeeks, null) == null
 
 internal fun liveSchedulerCourseIsActiveInWeek(
     week: Int,
@@ -53,19 +53,9 @@ internal fun liveSchedulerCourseIsActiveInWeek(
     isOddWeek: Boolean,
     isEvenWeek: Boolean,
     customWeeks: List<Int>?,
-): Boolean {
-    if (suspendedWeeks?.contains(week) == true) {
-        return false
-    }
-    return liveSchedulerCourseIsInWeek(
-        week = week,
-        startWeek = startWeek,
-        endWeek = endWeek,
-        isOddWeek = isOddWeek,
-        isEvenWeek = isEvenWeek,
-        customWeeks = customWeeks,
-    )
-}
+): Boolean = liveSchedulerWeekExclusion(
+    week, startWeek, endWeek, isOddWeek, isEvenWeek, customWeeks, suspendedWeeks,
+) == null
 
 /**
  * The legacy snapshot-level `isHoliday` flag captures Flutter's full holiday
@@ -445,17 +435,11 @@ private data class NativeCourse(
     val suspendedWeeks: List<Int>?,
     val note: String?,
 ) {
-    fun isInWeek(week: Int): Boolean {
-        if (suspendedWeeks?.contains(week) == true) return false
-        return liveSchedulerCourseIsInWeek(
-            week = week,
-            startWeek = startWeek,
-            endWeek = endWeek,
-            isOddWeek = isOddWeek,
-            isEvenWeek = isEvenWeek,
-            customWeeks = customWeeks,
-        )
-    }
+    fun weekExclusion(week: Int) = liveSchedulerWeekExclusion(
+        week, startWeek, endWeek, isOddWeek, isEvenWeek, customWeeks, suspendedWeeks,
+    )
+
+    fun isInWeek(week: Int) = weekExclusion(week) == null
 }
 
 private data class NativeLiveSettings(
@@ -550,6 +534,39 @@ private data class FutureStageTrigger(
     val stage: String,
     val triggerAtMillis: Long,
 )
+
+private class ScheduleTrace(private val snapshot: NativeScheduleSnapshot) {
+    private val lines = StringBuilder()
+    private val numbers = java.util.IdentityHashMap<NativeCourse, Int>().apply {
+        snapshot.courses.forEachIndexed { index, course -> put(course, index + 1) }
+    }
+
+    fun begin(phase: String, week: Int) {
+        val settings = snapshot.settings
+        lines.appendLine("$phase " + DiagnosticLogMessages.liveUpdateWeek(
+            snapshot.currentWeek, week, settings.semesterWeekCount, snapshot.semesterStartMillis,
+        ))
+        lines.appendLine("before=${settings.liveEnableBeforeClass} during=${settings.liveEnableDuringClass} " +
+            "end=${settings.liveEnableBeforeEnd} promote=${settings.livePromoteDuringClass} " +
+            "statusBar=${settings.liveShowDuringClassNotification}")
+    }
+
+    fun course(course: NativeCourse, week: Int, result: String) {
+        if (lines.length >= 32_768) return
+        lines.appendLine("course#${numbers[course]} week=$week day=${course.dayOfWeek} " +
+            "section=${course.startSection} range=${course.startWeek}..${course.endWeek} $result")
+        if (lines.length >= 32_768) lines.appendLine("course_details_truncated")
+    }
+
+    fun finish(result: String, selection: ScheduledSelection? = null) {
+        lines.append(result)
+        if (selection != null) {
+            lines.append(" course#${numbers[selection.currentCourse]} stage=${selection.stage} startAt=${selection.startAtMillis}")
+        }
+        AppLogStore.recordScheduleDecision(lines.toString())
+        lines.clear()
+    }
+}
 
 /** Future alarm time for the auto before-class quick action, or null when
  *  disabled / not strictly in the future. Honors [blockedUntilMillis] so the
@@ -1102,21 +1119,26 @@ object LiveUpdateScheduler {
         stopStaleSessions: Boolean = false,
     ): LiveUpdateRescheduleOutcome {
         cancelScheduledAlarm(context)
+        val recording = AppLogStore.isReportRecordingActive()
         val suspendUntil = suspendedUntilMillis(context)
         if (suspendUntil > System.currentTimeMillis()) {
             // A live-update test session owns the island right now; defer any
             // scheduler-driven start/stop so it cannot overwrite the test.
             scheduleAlarm(context, suspendUntil)
+            if (recording) AppLogStore.recordScheduleDecision("suspended until=$suspendUntil")
             return LiveUpdateRescheduleOutcome.SUSPENDED
         }
         val snapshot = loadSnapshot(context) ?: run {
+            if (recording) AppLogStore.recordScheduleDecision("no_snapshot")
             if (stopStaleSessions) {
                 stopRunningLiveUpdate(context)
             }
             resetFgsRetryCountIfNoActiveClass(context)
             return LiveUpdateRescheduleOutcome.IDLE
         }
+        val trace = if (recording) ScheduleTrace(snapshot) else null
         if (stopStaleSessions && snapshot.semesterStartMillis == null) {
+            trace?.finish("semester_start_missing")
             stopRunningLiveUpdate(context)
             UmengDiagnosticReporter.record(
                 context = context.applicationContext,
@@ -1131,6 +1153,7 @@ object LiveUpdateScheduler {
         if (isLegacyHolidayFlagActive(snapshot, nowCalendar) ||
             isDateHoliday(snapshot, nowCalendar)
         ) {
+            trace?.finish("holiday")
             if (stopStaleSessions) {
                 stopRunningLiveUpdate(context)
             }
@@ -1143,7 +1166,7 @@ object LiveUpdateScheduler {
             return LiveUpdateRescheduleOutcome.IDLE
         }
         val now = System.currentTimeMillis()
-        val activeSelection = findActiveSelection(context, snapshot, now)
+        val activeSelection = findActiveSelection(context, snapshot, now, trace)
         if (activeSelection == null) {
             // 课节已结束/未开始：本课节的退避计数失去意义，复位，避免残留计数
             // 让下一课节继承缩短的重试预算、甚至首次被拒即放弃（2026-09 审计修复）。
@@ -1151,6 +1174,7 @@ object LiveUpdateScheduler {
         }
         if (allowImmediateStart) {
             if (activeSelection != null) {
+                trace?.finish("selected_active", activeSelection)
                 UmengDiagnosticReporter.record(
                     context = context.applicationContext,
                     category = "live_update_reschedule_active",
@@ -1235,8 +1259,12 @@ object LiveUpdateScheduler {
         BeforeClassQuickActionRestore.restoreIfClassEnded(context)
         applyDueAutoQuickAction(context, snapshot, now)
 
-        val nextSelection = findNextSelection(context, snapshot, now) ?:
+        val nextSelection = findNextSelection(context, snapshot, now, trace)
+        if (nextSelection == null) {
+            trace?.finish("no_future_trigger")
             return LiveUpdateRescheduleOutcome.IDLE
+        }
+        trace?.finish("selected_earliest triggerAt=${nextSelection.triggerAtMillis}", nextSelection)
         UmengDiagnosticReporter.record(
             context = context.applicationContext,
             category = "live_update_reschedule_scheduled",
@@ -1893,6 +1921,7 @@ object LiveUpdateScheduler {
         context: Context,
         snapshot: NativeScheduleSnapshot,
         nowMillis: Long,
+        trace: ScheduleTrace? = null,
     ): ScheduledSelection? {
         val nowCalendar = Calendar.getInstance().apply { timeInMillis = nowMillis }
         // Skip if today is a holiday
@@ -1900,8 +1929,14 @@ object LiveUpdateScheduler {
             return null
         }
         val targetWeek = calculateCalendarWeekForDate(snapshot, nowCalendar)
+        trace?.begin("active", targetWeek)
+        val weekday = nowCalendar.get(Calendar.DAY_OF_WEEK).toWeekday()
         val todayCourses = snapshot.courses
-            .filter { it.dayOfWeek == nowCalendar.get(Calendar.DAY_OF_WEEK).toWeekday() && it.isInWeek(targetWeek) }
+            .filter { course ->
+                val reason = if (course.dayOfWeek != weekday) "weekday_mismatch" else course.weekExclusion(targetWeek)
+                if (reason != null) trace?.course(course, targetWeek, "skip=$reason")
+                reason == null
+            }
             // 键必须与桌面卡片一致：只按 startSection 排，同一节次的两门课（早读
             // 07:00 与第一大节 08:00 都被钉在第 1 节）谁在前取决于导入数组顺序，
             // 于是「下节课」会取到 getOrNull(index + 1) = null，岛上干脆不显示
@@ -1917,13 +1952,17 @@ object LiveUpdateScheduler {
                     nowCalendar,
                     course.startTime,
                     snapshot.settings,
-                ) ?: continue
+                )
             val endAtMillis =
                 buildCorrectedCourseDateTimeMillis(
                     nowCalendar,
                     course.endTime,
                     snapshot.settings,
-                ) ?: continue
+                )
+            if (startAtMillis == null || endAtMillis == null) {
+                trace?.course(course, targetWeek, "skip=invalid_time")
+                continue
+            }
             val blockedUntilMillis =
                 resolveBeforeClassBlockedUntil(
                     todayCourses,
@@ -1938,7 +1977,18 @@ object LiveUpdateScheduler {
                     startAtMillis,
                     endAtMillis,
                     blockedUntilMillis,
-                ) ?: continue
+                )
+            if (stage == null) {
+                trace?.course(course, targetWeek, "skip=" + when {
+                    nowMillis >= endAtMillis -> "ended"
+                    blockedUntilMillis != null && nowMillis < blockedUntilMillis -> "blocked_until=$blockedUntilMillis"
+                    nowMillis < startAtMillis - snapshot.settings.liveShowBeforeClassMinutes * 60_000L -> "before_window"
+                    nowMillis < startAtMillis -> "before_class_disabled"
+                    else -> "during_stage_disabled"
+                })
+                continue
+            }
+            trace?.course(course, targetWeek, "active_stage=$stage")
             val progressMilestones =
                 buildProgressMilestones(context, snapshot.settings.sections, course, startAtMillis, endAtMillis)
             return ScheduledSelection(
@@ -1961,9 +2011,11 @@ object LiveUpdateScheduler {
         context: Context,
         snapshot: NativeScheduleSnapshot,
         nowMillis: Long,
+        trace: ScheduleTrace?,
     ): ScheduledSelection? {
         val nowCalendar = Calendar.getInstance().apply { timeInMillis = nowMillis }
         val targetWeek = calculateCalendarWeekForDate(snapshot, nowCalendar)
+        trace?.begin("future", targetWeek)
         val todayStart = Calendar.getInstance().apply {
             timeInMillis = nowMillis
             set(Calendar.HOUR_OF_DAY, 0)
@@ -1978,12 +2030,15 @@ object LiveUpdateScheduler {
 
         for (course in snapshot.courses) {
             for (week in targetWeek..maxWeek) {
-                if (!course.isInWeek(week)) {
+                val exclusion = course.weekExclusion(week)
+                if (exclusion != null) {
+                    trace?.course(course, week, "skip=$exclusion")
                     continue
                 }
                 val dayOffset =
                     ((week - targetWeek) * 7) + course.dayOfWeek - nowCalendar.get(Calendar.DAY_OF_WEEK).toWeekday()
                 if (dayOffset < 0) {
+                    trace?.course(course, week, "skip=past_day")
                     continue
                 }
                 val candidateDate = Calendar.getInstance().apply {
@@ -1992,6 +2047,7 @@ object LiveUpdateScheduler {
                 }
                 // Skip courses that fall on a holiday
                 if (isDateHoliday(snapshot, candidateDate)) {
+                    trace?.course(course, week, "skip=holiday")
                     continue
                 }
                 val startAtMillis =
@@ -1999,13 +2055,17 @@ object LiveUpdateScheduler {
                         candidateDate,
                         course.startTime,
                         snapshot.settings,
-                    ) ?: continue
+                    )
                 val endAtMillis =
                     buildCorrectedCourseDateTimeMillis(
                         candidateDate,
                         course.endTime,
                         snapshot.settings,
-                    ) ?: continue
+                    )
+                if (startAtMillis == null || endAtMillis == null) {
+                    trace?.course(course, week, "skip=invalid_time")
+                    continue
+                }
                 val sameDayCourses = snapshot.courses
                     .filter { it.dayOfWeek == course.dayOfWeek && it.isInWeek(week) }
                     // 同 :1924-1928：这一份直接喂 `resolveBeforeClassBlockedUntil`，
@@ -2013,6 +2073,7 @@ object LiveUpdateScheduler {
                     .sortedWith(compareBy({ it.startSection }, { it.startTime }))
                 val currentIndex = sameDayCourses.indexOfFirst { it.id == course.id }
                 if (currentIndex == -1) {
+                    trace?.course(course, week, "skip=missing_day_entry")
                     continue
                 }
                 val blockedUntilMillis =
@@ -2029,10 +2090,17 @@ object LiveUpdateScheduler {
                         endAtMillis,
                         nowMillis,
                         blockedUntilMillis,
-                    ) ?: continue
-                if (nextTrigger.triggerAtMillis <= nowMillis) {
+                    )
+                if (nextTrigger == null) {
+                    val reason = if (nowMillis >= endAtMillis) "ended" else "no_remaining_stage"
+                    trace?.course(course, week, "skip=$reason start=$startAtMillis end=$endAtMillis blockedUntil=$blockedUntilMillis")
                     continue
                 }
+                if (nextTrigger.triggerAtMillis <= nowMillis) {
+                    trace?.course(course, week, "skip=trigger_passed")
+                    continue
+                }
+                trace?.course(course, week, "candidate=${nextTrigger.stage} triggerAt=${nextTrigger.triggerAtMillis}")
                 val progressMilestones =
                     buildProgressMilestones(context, snapshot.settings.sections, course, startAtMillis, endAtMillis)
                 val selection = ScheduledSelection(

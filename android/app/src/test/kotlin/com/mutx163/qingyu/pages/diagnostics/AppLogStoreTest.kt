@@ -180,4 +180,74 @@ class AppLogStoreTest {
         assertTrue(content.contains("allowed_force"))
         assertTrue(content.contains("allowed_normal"))
     }
+
+    @Test
+    fun `录制期间收集应用与原生诊断日志且不打开常规日志开关`() {
+        var privacyAccepted = true
+        AppLogStore.configureGates(
+            privacyAccepted = { privacyAccepted },
+            loggingEnabled = { false },
+        )
+        val recording = AppLogStore.startReportRecording()
+        assertNotNull(recording)
+
+        assertTrue(AppLogStore.append("info", "reminder_plan", "plan evaluated", force = false))
+        assertTrue(AppLogStore.appendReportRecordingPayload("time=200\nlevel=info\ncategory=notification_posted\n\n"))
+        assertFalse(logFile().exists())
+        assertTrue(recording!!.readText().contains("category=reminder_plan"))
+        assertTrue(recording.readText().contains("category=notification_posted"))
+
+        privacyAccepted = false
+        assertFalse(AppLogStore.appendReportRecordingPayload("must_not_be_saved"))
+        assertFalse(recording.readText().contains("must_not_be_saved"))
+        assertFalse(AppLogStore.isReportRecordingActive())
+        assertNull(AppLogStore.startReportRecording())
+    }
+
+    @Test
+    fun recordingSurvivesRestartWithoutResettingDeadline() {
+        val start = System.currentTimeMillis()
+        val file = AppLogStore.startReportRecording(start)!!
+        assertTrue(AppLogStore.appendReportRecordingPayload("first event\n"))
+        AppLogStore.initialize(tempDir)
+        assertTrue(AppLogStore.isReportRecordingActive())
+        assertEquals(file, AppLogStore.startReportRecording(start + 500))
+        val deadline = start + AppLogStore.REPORT_RECORDING_MAX_MILLIS
+        assertTrue(AppLogStore.isReportRecordingActive(deadline - 1))
+        assertFalse(AppLogStore.isReportRecordingActive(deadline))
+        assertFalse(AppLogStore.appendReportRecordingPayload("late event"))
+        assertTrue(file.readText().contains("first event"))
+        assertTrue(file.readText().endsWith("recordingStopped=timeout\nrecordingStoppedAt=$deadline\n"))
+        AppLogStore.initialize(tempDir)
+        assertFalse(AppLogStore.isReportRecordingActive())
+        assertEquals(file, AppLogStore.latestReportRecording())
+        assertNull(AppLogStore.latestReportRecording(start + 86_400_000L))
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun sizeLimitPreservesWholeEventsAndLeavesRegularLogAlone() {
+        val file = AppLogStore.startReportRecording()!!
+        assertNull(AppLogStore.latestReportRecording())
+        assertTrue(AppLogStore.appendRawPayload("crash\n"))
+        assertFalse(AppLogStore.appendReportRecordingPayload("课".repeat(350_000)))
+        assertEquals(file, AppLogStore.latestReportRecording())
+        assertTrue(file.length() <= AppLogStore.REPORT_RECORDING_MAX_BYTES)
+        assertTrue(file.readText().contains("crash\n\nrecordingStopped=size_limit"))
+        assertEquals("crash\n", logFile().readText())
+    }
+
+    @Test
+    fun repeatedDecisionsCollapseOnlyWithinOneRecording() {
+        val start = System.currentTimeMillis() - 100
+        val file = AppLogStore.startReportRecording(start)!!
+        listOf("A", "A", "B", "A").forEach(AppLogStore::recordScheduleDecision)
+        assertEquals(file, AppLogStore.stopReportRecording())
+        assertEquals(listOf("message=A", "message=B", "message=A"), file.readLines().filter { it.startsWith("message=") })
+        val next = AppLogStore.startReportRecording()!!
+        AppLogStore.recordScheduleDecision("A")
+        assertTrue(next.readText().contains("message=A"))
+        assertFalse(logFile().exists())
+        assertFalse(nativeFile().exists())
+    }
 }
