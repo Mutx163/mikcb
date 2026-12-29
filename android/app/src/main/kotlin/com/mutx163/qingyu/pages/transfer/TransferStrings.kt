@@ -21,7 +21,9 @@ object TransferStrings {
     val timetableAppName = ArbText("timetableAppName", "轻屿课表")
 
     // ── 完整导出 ──
-    val fullExportTitle = ArbText("fullExportTitle", "完整导出")
+    val backUpToFile = ArbText("backUpToFile", "备份到文件")
+    val restoreFromFile = ArbText("restoreFromFile", "从文件恢复")
+
     val fullExportSubtitle = ArbText(
         "fullExportSubtitle",
         "支持导出当前课表，或一次导出全部课表、时间模板和当前选中状态",
@@ -31,12 +33,12 @@ object TransferStrings {
     val exportTimeTemplate = ArbText("exportTimeTemplate", "导出时间模板")
 
     // ── 完整导入 ──
-    val fullImportTitle = ArbText("fullImportTitle", "完整导入")
+
     val fullImportSubtitle = ArbText(
         "fullImportSubtitle",
         "导入时可以选择覆盖当前课表，或直接导入为一个新课表，建议先导出自己的备份",
     )
-    val chooseFileAndImport = ArbText("chooseFileAndImport", "选择文件并导入")
+
 
     // ── 分享文案 ──
     val dataTransferProfileShareText =
@@ -176,14 +178,13 @@ object TransferStrings {
         dataTransferEntrySubtitle,
         dataTransferTitle,
         timetableAppName,
-        fullExportTitle,
+        backUpToFile,
+        restoreFromFile,
         fullExportSubtitle,
         exportCurrentTimetable,
         exportAllData,
         exportTimeTemplate,
-        fullImportTitle,
         fullImportSubtitle,
-        chooseFileAndImport,
         dataTransferProfileShareText,
         dataTransferProfileShareSubject,
         dataTransferProfileShareSubjectNamed,

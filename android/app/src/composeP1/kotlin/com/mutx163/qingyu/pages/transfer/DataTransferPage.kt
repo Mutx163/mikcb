@@ -104,6 +104,8 @@ fun DataTransferPage(
     val dark = isSystemInDarkTheme()
 
     // ── 两个弹层的界面状态（Dart `_chooseQrScope` / `_chooseCoursesForQr`） ──
+    var showFileActions by remember { mutableStateOf(false) }
+    var showQrActions by remember { mutableStateOf(false) }
     var qrScopeDialogVisible by remember { mutableStateOf(false) }
     var courseSheetVisible by remember { mutableStateOf(false) }
     var pendingScope by remember { mutableStateOf<TransferScope?>(null) }
@@ -122,102 +124,29 @@ fun DataTransferPage(
             // Dart 的分组间距是 `HyperosSectionGap` = 12（`hyperos_miuix_spec.dart:78`）。
             verticalArrangement = Arrangement.spacedBy(QingyuSectionGap),
         ) {
-            // ── 1. 完整导出 ────────────────────────────────────────────
-            item(key = "full-export") {
-                QingyuSectionTitle(TransferStrings.fullExportTitle.text)
-                QingyuCard(modifier = Modifier.fillMaxWidth(), insideMargin = TransferCardInsideMargin) {
-                    // 三键整宽竖排（同一套视觉、永不穿位）：原 Dart `Wrap` 按键面长度换行
-                    // 必然 2+1 错位；整宽后长短键面等宽对齐，而忙碌/禁用的替换规则不变。
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TransferButton(
-                            label = TransferStrings.exportCurrentTimetable.text,
-                            onClick = onExportCurrent,
-                            primary = true,
-                            loading = viewState.isExporting,
-                            enabled = !viewState.isExporting,
-                            fillWidth = true,
-                        )
-                        TransferButton(
-                            label = TransferStrings.exportAllData.text,
-                            onClick = onExportAllData,
-                            enabled = !viewState.isExporting,
-                            fillWidth = true,
-                        )
-                        // 没有时间模板时按钮**仍在**，只是禁用（Dart `:76-78` 的 enabled 判据）。
-                        TransferButton(
-                            label = TransferStrings.exportTimeTemplate.text,
-                            onClick = onExportTimeTemplate,
-                            enabled = !viewState.isExporting && viewState.canExportTimeTemplate,
-                            fillWidth = true,
-                        )
-                    }
-                }
-            }
-
-            // ── 2. 导出日历（分组标签已删，组里唯一那行标题就是它） ──────
-            item(key = "ics-export") {
+            item(key = "transfer-actions") {
                 QingyuCard(modifier = Modifier.fillMaxWidth()) {
                     ArrowPreference(
-                        title = ExportStrings.icsExportSectionTitle.text,
-                        onClick = onOpenIcsExport,
+                        title = TransferStrings.backUpToFile.text,
+                        endActions = {
+                            if (viewState.isExporting) CircularProgressIndicator(size = 18.dp)
+                        },
+                        enabled = !viewState.isExporting,
+                        onClick = { showFileActions = true },
                     )
-                }
-            }
-
-            // ── 3. 完整导入 ────────────────────────────────────────────
-            item(key = "full-import") {
-                QingyuSectionTitle(TransferStrings.fullImportTitle.text)
-                QingyuCard(modifier = Modifier.fillMaxWidth(), insideMargin = TransferCardInsideMargin) {
-                    // Dart 参数上没写 `expand: true`，但父级是 stretch ⇒ 视觉上就是通栏。
-                    TransferButton(
-                        label = TransferStrings.chooseFileAndImport.text,
-                        onClick = onChooseFileAndImport,
-                        loading = viewState.isImporting,
+                    ArrowPreference(
+                        title = TransferStrings.restoreFromFile.text,
+                        endActions = {
+                            if (viewState.isImporting) CircularProgressIndicator(size = 18.dp)
+                        },
                         enabled = !viewState.isImporting,
-                        fillWidth = true,
+                        onClick = onChooseFileAndImport,
+                    )
+                    ArrowPreference(
+                        title = TransferStrings.qrTransferSectionTitle.text,
+                        onClick = { showQrActions = true },
                     )
                 }
-            }
-
-            // ── 4. 二维码面对面传输 ─────────────────────────────────────
-            item(key = "qr-transfer") {
-                QingyuSectionTitle(TransferStrings.qrTransferSectionTitle.text)
-                QingyuCard(modifier = Modifier.fillMaxWidth(), insideMargin = TransferCardInsideMargin) {
-                    Text(
-                        text = TransferStrings.qrTransferSectionSubtitle.text,
-                        style = MiuixTheme.textStyles.body2,
-                        color = Color(QingyuTheme.secondaryText(dark)),
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    // 三键整宽竖排，与「完整导出」同一套（原来挤在说明文字后紧跟 FlowRow，
-                    // 又窄又会换行，扫码接收更长还会穿到第二行）。
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TransferButton(
-                            label = TransferStrings.qrTransferSendCurrent.text,
-                            onClick = { qrScopeDialogVisible = true },
-                            primary = true,
-                            enabled = !viewState.isExporting,
-                            fillWidth = true,
-                        )
-                        TransferButton(
-                            label = TransferStrings.qrTransferSendAll.text,
-                            onClick = onQrSendAll,
-                            enabled = !viewState.isExporting,
-                            fillWidth = true,
-                        )
-                        // 扫码只看 `_isImporting`，不看 `_isExporting`（Dart `:143`）。
-                        TransferButton(
-                            label = TransferStrings.qrTransferScanReceive.text,
-                            onClick = onQrScan,
-                            enabled = !viewState.isImporting,
-                            fillWidth = true,
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                // 明文警告拆成**独立横幅卡**（与正文彻底分层）：同页片段只换形态，
-                // 文辞、error 字色都在横幅里一字未改（Dart 是裸 error 色文本，`:120-125`）。
-                QrPlaintextWarningBanner(dark = dark)
             }
 
             // ── 5. 当前可迁移内容（7 行，行间带分割线） ─────────────────────
@@ -262,6 +191,40 @@ fun DataTransferPage(
                 }
             }
         }
+    }
+
+    QingyuSheet(show = showFileActions, title = TransferStrings.backUpToFile.text, onDismissRequest = { showFileActions = false }) {
+        ArrowPreference(title = TransferStrings.exportCurrentTimetable.text, onClick = {
+            showFileActions = false
+            onExportCurrent()
+        })
+        ArrowPreference(title = TransferStrings.exportAllData.text, onClick = {
+            showFileActions = false
+            onExportAllData()
+        })
+        ArrowPreference(title = TransferStrings.exportTimeTemplate.text, enabled = !viewState.isExporting && viewState.canExportTimeTemplate, onClick = {
+            showFileActions = false
+            onExportTimeTemplate()
+        })
+        ArrowPreference(title = ExportStrings.icsExportSectionTitle.text, onClick = {
+            showFileActions = false
+            onOpenIcsExport()
+        })
+    }
+    QingyuSheet(show = showQrActions, title = TransferStrings.qrTransferSectionTitle.text, onDismissRequest = { showQrActions = false }) {
+        QrPlaintextWarningBanner(dark = dark)
+        ArrowPreference(title = TransferStrings.qrTransferSendCurrent.text, enabled = !viewState.isExporting, onClick = {
+            showQrActions = false
+            qrScopeDialogVisible = true
+        })
+        ArrowPreference(title = TransferStrings.qrTransferSendAll.text, enabled = !viewState.isExporting, onClick = {
+            showQrActions = false
+            onQrSendAll()
+        })
+        ArrowPreference(title = TransferStrings.qrTransferScanReceive.text, enabled = !viewState.isImporting, onClick = {
+            showQrActions = false
+            onQrScan()
+        })
     }
 
     // ── 二维码发送范围（Dart `_chooseQrScope`：5 个动作竖排，最后一个 primary） ──
