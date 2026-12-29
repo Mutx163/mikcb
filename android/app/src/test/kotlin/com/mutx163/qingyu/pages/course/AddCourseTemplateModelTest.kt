@@ -87,7 +87,7 @@ class AddCourseTemplateModelTest {
     }
 
     @Test
-    fun `回填六字段 描述优先 description 再回落 note`() {
+    fun `回填共享字段 描述优先 description 再回落 note`() {
         val fill = AddCourseTemplateLogic.fillFor(
             course(
                 id = "c1",
@@ -119,6 +119,22 @@ class AddCourseTemplateModelTest {
             course(id = "c3", name = "大学物理", teacher = "赵老师", description = null, note = "旧备注"),
         )
         assertEquals("旧备注", onlyNote.description)
+    }
+
+    @Test
+    fun templateLocationAppliesToNewAndSavedEntries() {
+        for (location in listOf("主楼302", "")) {
+            val template = course("c1", "高等数学", "李老师", location)
+            val fill = AddCourseTemplateLogic.fillFor(template)
+            assertEquals(location, fill.location)
+            val existing = AddCourseTemplateLogic.fillEntries(listOf(entry("e1", 3, 5, 6)), template)
+            val next = AddCourseFormLogic.nextEntryAfter(existing.single(), fill.teacher, fill.location)
+            assertEquals(location, next.location)
+            val saved = (existing + next).map {
+                it.toCourse(fill.name, fill.color, fill.courseNature, "10:00", "11:40")
+            }
+            assertEquals(listOf(location, location), saved.map { it.location })
+        }
     }
 
     @Test

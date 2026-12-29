@@ -207,6 +207,7 @@ fun AddCoursePage(
         sharedName = fill.name
         sharedShortName = fill.shortName
         sharedTeacher = fill.teacher
+        sharedLocation = fill.location
         sharedDescription = fill.description
         courseNature = fill.courseNature
         selectedColor = fill.color

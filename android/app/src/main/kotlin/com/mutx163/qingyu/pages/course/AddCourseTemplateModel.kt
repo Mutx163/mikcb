@@ -12,7 +12,7 @@ import com.mutx163.qingyu.core.CourseNature
  * 1. **候选分组**：按课名分组；组的名片信息取该组**第一门课**
  *    （Dart `_buildCourseTile` 里 `final representative = group.courses.first`）。
  *    ⚠️ **排序是有意偏离**：发布版按插入序、不排序（见 [AddCourseTemplateLogic.groups]）。
- * 2. **回填**：课名 / 简称 / 教师 / 描述（`description ?? note ?? ''`）/ 性质 / 颜色六字段，
+ * 2. **回填**：课名 / 简称 / 教师 / 地点 / 描述（`description ?? note ?? ''`）/ 性质 / 颜色，
  *    **加上**把当前每条排课记录的教师与地点同步成该课的（Dart `_applyCourseTemplate`
  *    的 `for` 循环）。**不复制排课时间表**：发布版也不带，星期 / 节次 / 周次原样保留。
  */
@@ -27,11 +27,12 @@ data class AddCourseTemplateGroup(
     val course: Course,
 )
 
-/** 回填到共享信息卡的六个字段（Dart `_applyCourseTemplate` 的前六行）。 */
+/** 共享信息和后续新增排课使用同一份模板默认值。 */
 data class AddCourseTemplateFill(
     val name: String,
     val shortName: String,
     val teacher: String,
+    val location: String,
     val description: String,
     val courseNature: CourseNature,
     val color: String,
@@ -63,11 +64,11 @@ object AddCourseTemplateLogic {
             }
             .sortedBy { it.name }
 
-    /** 六字段回填值（Dart `_applyCourseTemplate` 前六行，描述取 `description ?? note ?? ''`）。 */
     fun fillFor(course: Course): AddCourseTemplateFill = AddCourseTemplateFill(
         name = course.name,
         shortName = course.shortName.orEmpty(),
         teacher = course.teacher,
+        location = course.location,
         description = course.description ?: course.note ?: "",
         courseNature = course.courseNature,
         color = course.color,
