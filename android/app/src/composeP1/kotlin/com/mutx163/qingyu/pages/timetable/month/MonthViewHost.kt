@@ -63,7 +63,8 @@ fun MonthViewHost(
     exams: List<Exam> = emptyList(),
     scheduleItems: List<ScheduleItem> = emptyList(),
     holidayData: HolidayData? = null,
-    holidayDataForYear: ((Int) -> HolidayData?)? = null,
+    holidaysByYear: Map<Int, HolidayData?> = emptyMap(),
+    onHolidayYearsChanged: (IntRange) -> Unit = {},
     holidayOverrideEnabled: Boolean = false,
     holidayMarkingEnabled: Boolean = true,
     showWeekNumbers: Boolean = true,
@@ -124,7 +125,7 @@ fun MonthViewHost(
         exams,
         scheduleItems,
         holidayData,
-        holidayDataForYear,
+        holidaysByYear,
         holidayOverrideEnabled,
         holidayMarkingEnabled,
     ) {
@@ -136,7 +137,7 @@ fun MonthViewHost(
             holidayData = holidayData,
             holidayOverrideEnabled = holidayOverrideEnabled,
             holidayMarkingEnabled = holidayMarkingEnabled,
-            holidayDataForYear = holidayDataForYear,
+            holidaysByYear = holidaysByYear,
         )
     }
 
@@ -159,6 +160,7 @@ fun MonthViewHost(
         onHomeMenuSelect = onHomeMenuSelect,
         embedded = embedded,
         onMonthLabelChanged = onMonthLabelChanged,
+        onHolidayYearsChanged = onHolidayYearsChanged,
         onSelectedDateChanged = onSelectedDateChanged,
         backdrop = backdrop,
         chromeInk = chromeInk,

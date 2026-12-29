@@ -84,8 +84,8 @@ class MonthViewDataSource(
     /** 假期标记开关（同上）。 */
     val holidayMarkingEnabled: Boolean = true,
 
-    /** 按年份取假期数据（跨年翻月用）；为 null 时沿用单份 [holidayData]。 */
-    val holidayDataForYear: ((Int) -> HolidayData?)? = null,
+    /** 已在后台读完的年份；等待新年份时沿用内存中的 [holidayData]。 */
+    val holidaysByYear: Map<Int, HolidayData?> = emptyMap(),
 ) {
 
     /** 学期开学日（本地零点）；null = 学期未配置（周次列整体隐藏）。 */
@@ -149,14 +149,14 @@ class MonthViewDataSource(
 
     /** 跨年翻月时按网格覆盖的年份合并假期数据（1 月含上年末、12 月含次年初）。 */
     private fun holidayDataForMonth(anchor: LocalDate): HolidayData? {
-        val loader = holidayDataForYear ?: return holidayData
+        if (anchor.year !in holidaysByYear) return holidayData
         val years = linkedSetOf(anchor.year)
         if (anchor.monthValue == 1) years.add(anchor.year - 1)
         if (anchor.monthValue == 12) years.add(anchor.year + 1)
         val merged = LinkedHashSet<com.mutx163.qingyu.calendar.HolidayEntry>()
         var version = 0
         for (year in years) {
-            val data = loader(year) ?: continue
+            val data = holidaysByYear[year] ?: continue
             if (year == anchor.year) version = data.version
             merged.addAll(data.entries)
         }
@@ -206,7 +206,7 @@ class MonthViewDataSource(
             exams,
             scheduleItems,
             holidayData,
-            holidayDataForYear,
+            holidaysByYear,
             holidayOverrideEnabled,
             holidayMarkingEnabled,
         )

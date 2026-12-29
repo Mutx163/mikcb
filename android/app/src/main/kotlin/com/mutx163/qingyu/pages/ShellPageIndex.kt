@@ -729,7 +729,8 @@ fun ShellPageContent(
             // 用户从周视图切到月视图会看到壁纸"消失"。
             val homeChrome = rememberHomeBackdropChrome(appSettings)
             // 2026-11-01 F26：节假日三路数据（provider 在 IO 线程初始化，失败退空态）。
-            val holidayState = rememberMonthHolidayState(wiring.holiday)
+            var visibleHolidayYears by remember { mutableStateOf(IntRange.EMPTY) }
+            val holidayState = rememberMonthHolidayState(wiring.holiday, visibleHolidayYears)
             // 八宫格里的「弹层动作」：与周视图同一判别（`HomeMenuNavModel.isMenuAction`）。
             // 只查页面映射的话，用户把「课程重新配色 / 分享课表」排进菜单后，切到月视图
             // 点它们会没反应（2026-11-10 评审尾巴）。配色用与课程卡片页同一份颜色仓储；
@@ -753,7 +754,8 @@ fun ShellPageContent(
                 exams = repository.exams,
                 scheduleItems = snapshot.scheduleItems,
                 holidayData = holidayState.holidayData,
-                holidayDataForYear = holidayState.holidayDataForYear,
+                holidaysByYear = holidayState.holidaysByYear,
+                onHolidayYearsChanged = { visibleHolidayYears = it },
                 holidayOverrideEnabled = holidayState.overrideEnabled,
                 holidayMarkingEnabled = holidayState.markingEnabled,
                 // 壁纸层 + 材质快照 + 顶栏墨色（与周 / 日视图同一个推导出口）。

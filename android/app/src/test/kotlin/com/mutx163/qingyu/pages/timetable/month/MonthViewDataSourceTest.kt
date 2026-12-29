@@ -15,6 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
@@ -440,10 +441,11 @@ class MonthViewDataSourceTest {
             val byYear = mapOf(2026 to previous, 2027 to current)
             val source = MonthViewDataSource(
                 snapshot = snapshot(courses = listOf(friday)), now = date,
-                holidayDataForYear = byYear::get,
+                holidaysByYear = byYear,
                 holidayOverrideEnabled = type == HolidayType.AdjustedWorkday,
             )
             val expected = type == HolidayType.Vacation
+            assertSame(byYear, source.holidaysByYear)
             assertEquals(expected, source.grid(2027, 1).entryFor(date)!!.isHoliday)
             assertEquals(expected, source.agenda(date).single().isHoliday)
         }
@@ -463,7 +465,7 @@ class MonthViewDataSourceTest {
             snapshot = snapshot(),
             now = LocalDateTime.of(2027, 1, 4, 10, 0),
             holidayData = holidays2027,
-            holidayDataForYear = { byYear[it] },
+            holidaysByYear = byYear,
         )
 
         val oct2026 = dataSource.grid(2026, 10)

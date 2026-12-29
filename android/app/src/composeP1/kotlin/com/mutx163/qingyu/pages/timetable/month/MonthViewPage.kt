@@ -139,6 +139,7 @@ fun MonthViewPage(
     showTopBar: Boolean = true,
     /** 把当前聚焦月（只月份，不带年份）回传给宿主，供顶部角格显示。 */
     onMonthLabelChanged: (String) -> Unit = {},
+    onHolidayYearsChanged: (IntRange) -> Unit = {},
     /** 把月网格里选中的日期回传给宿主，供顶部星期栏显示“选中那一天所在周”的日期。 */
     onSelectedDateChanged: (LocalDateTime?) -> Unit = {},
     /**
@@ -347,6 +348,7 @@ fun MonthViewPage(
 
     val isCurrentMonth = focusedYear == today.year && focusedMonth == today.monthValue
     LaunchedEffect(focusedYear, focusedMonth) {
+        onHolidayYearsChanged(monthHolidayYears(focusedYear, focusedMonth))
         onMonthLabelChanged(MonthText.monthLabel(focusedMonth))
     }
     // 翻月入口（箭头 / 补位格）统一走 pager：`animateScrollToPage` 会自己把

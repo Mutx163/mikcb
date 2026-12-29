@@ -2,6 +2,25 @@ package com.mutx163.qingyu.pages.timetable.month
 
 import com.mutx163.qingyu.calendar.HolidayData
 import com.mutx163.qingyu.calendar.HolidayProvider
+import java.time.YearMonth
+
+/** 左右各一页预览，每页的月历格子还能延伸到相邻月份。 */
+internal fun monthHolidayYears(year: Int, month: Int): IntRange {
+    val focused = YearMonth.of(year, month)
+    return focused.minusMonths(2).year..focused.plusMonths(2).year
+}
+
+internal fun readMonthHolidayYears(provider: HolidayProvider, years: IntRange): Map<Int, HolidayData?> {
+    val custom = provider.customHolidaysOrNull().orEmpty()
+    return years.associateWith { year ->
+        val official = provider.readCachedYear(year)
+        when {
+            custom.isEmpty() -> official
+            official == null -> HolidayData(year, 0, custom)
+            else -> official.copy(entries = official.entries + custom)
+        }
+    }
+}
 
 /**
  * 后台初始化节假日数据，并把结果收敛成「要么有数据、要么 null」。

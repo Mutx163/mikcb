@@ -129,8 +129,33 @@ class MonthHolidayWiringTest {
         assertSame("刷新失败不能把已经画出来的假期清掉", previous, data)
     }
 
-    // ---------- 夹具 ----------
+    @Test
+    fun `聚焦月和相邻预览页包含跨年补位时才预读邻年`() {
+        assertEquals(2025..2026, monthHolidayYears(2026, 2))
+        assertEquals(2026..2026, monthHolidayYears(2026, 3))
+        assertEquals(2026..2026, monthHolidayYears(2026, 10))
+        assertEquals(2026..2027, monthHolidayYears(2026, 11))
+    }
 
+    @Test
+    fun `刷新后重新读取自定义假期并保留原年度快照`() {
+        val prefs = HolidayPreferences(InMemoryKeyValueStore())
+        val provider = HolidayProvider(ThrowingGateway(), prefs, builtinJson = { null })
+        val official = entry(2026, 12, 31, "元旦")
+        val custom = entry(2027, 1, 2, "校假").copy(groupId = "custom-break")
+        prefs.saveYear(2026, HolidayData(2026, 1, listOf(official)))
+        prefs.saveCustomHolidays(listOf(custom))
+        val years = monthHolidayYears(2027, 1)
+        val old = readMonthHolidayYears(provider, years)
+        prefs.saveCustomHolidays(emptyList())
+        val fresh = readMonthHolidayYears(provider, years)
+        assertEquals(listOf(official, custom), old.getValue(2026)?.entries)
+        assertEquals(listOf(custom), old.getValue(2027)?.entries)
+        assertEquals(listOf(official), fresh.getValue(2026)?.entries)
+        assertNull(fresh.getValue(2027))
+    }
+
+    // ---------- 夹具 ----------
     private fun provider(gateway: HolidayRemoteGateway): HolidayProvider = HolidayProvider(
         service = gateway,
         preferences = HolidayPreferences(InMemoryKeyValueStore()),
