@@ -452,8 +452,35 @@ class AddCourseFormModelTest {
         assertEquals(2, init.entries.size)
         assertEquals("g1", init.entries[0].id)
         assertEquals("g2", init.entries[1].id)
-        // 组编辑入口不填共享教师/地点（Dart 侧 _teacherController 只有单课编辑才写）
-        assertEquals("", init.sharedTeacher)
+        assertEquals("李老师", init.sharedTeacher)
+        assertEquals("教学楼101", init.sharedLocation)
+    }
+
+    @Test
+    fun `同名课不同地点保留在各自安排`() {
+        val first = testCourse(id = "g1", location = "A203")
+        val second = testCourse(id = "g2", location = "B301")
+        val state = AddCourseFormLogic.buildInitialState(courseGroup = AddCourseGroupData(first.name, listOf(first, second)))
+        assertEquals("", state.sharedLocation)
+        assertEquals(listOf("A203", "B301"), state.entries.map { it.location })
+    }
+
+    @Test
+    fun `逐字输入默认值只更新跟随的安排`() {
+        val following = AddCourseFormLogic.buildInitialState().entries.single()
+        val customTeacher = following.copy(teacher = "张", followsSharedTeacher = false)
+        val customLocation = following.copy(location = "A203", followsSharedLocation = false)
+        val entries = listOf(following, customTeacher, customLocation)
+
+        val firstCharacter = AddCourseFormLogic.withSharedTeacher(entries, "张")
+        val fullName = AddCourseFormLogic.withSharedTeacher(firstCharacter, "张三")
+        val matchingLocation = AddCourseFormLogic.withSharedLocation(fullName, "A203")
+        val result = AddCourseFormLogic.withSharedLocation(matchingLocation, "B301")
+
+        assertEquals(listOf("张三", "张", "张三"), result.map { it.teacher })
+        assertEquals(listOf("B301", "B301", "A203"), result.map { it.location })
+        assertFalse(result[1].followsSharedTeacher)
+        assertFalse(result[2].followsSharedLocation)
     }
 
     @Test
@@ -948,8 +975,7 @@ class AddCourseFormModelTest {
     // ==========================================
 
     @Test
-    fun `新增排课条目沿用上一条的时段与教师`() {
-        // Dart _addScheduleEntry: dayOfWeek/startSection/endSection/startWeek/endWeek/teacher/location 取 last
+    fun `新增排课沿用时段与课程默认教师地点`() {
         val last = AddCourseScheduleEntryData(
             id = "e1",
             dayOfWeek = 3,
@@ -960,14 +986,16 @@ class AddCourseFormModelTest {
             teacher = "张老师",
             location = "B202",
         )
-        val next = AddCourseFormLogic.nextEntryAfter(last)
+        val next = AddCourseFormLogic.nextEntryAfter(last, sharedTeacher = "李老师", sharedLocation = "A301")
         assertEquals(3, next.dayOfWeek)
         assertEquals(5, next.startSection)
         assertEquals(6, next.endSection)
         assertEquals(4, next.startWeek)
         assertEquals(12, next.endWeek)
-        assertEquals("张老师", next.teacher)
-        assertEquals("B202", next.location)
+        assertEquals("李老师", next.teacher)
+        assertEquals("A301", next.location)
+        assertTrue(next.followsSharedTeacher)
+        assertTrue(next.followsSharedLocation)
         // 新条目是新身份
         assertTrue(next.id != last.id)
     }

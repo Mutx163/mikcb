@@ -1279,7 +1279,11 @@
   "addCourseTitle": "添加課程",
   "deleteCourseTitle": "刪除課程",
   "courseDeleted": "課程已刪除",
-  "sharedInfoTitle": "共享資訊",
+  "courseMoreInfo": "更多資訊",
+  "courseMoreInfoSummary": "簡稱、性質、顏色、簡介",
+  "courseDefaultTeacher": "預設教師",
+  "courseDefaultLocation": "預設地點",
+  "courseRemoveScheduleEntry": "刪除這項安排",
   "reuseExistingCourseLabel": "沿用已有課程",
   "reuseExistingCourseHelper": "帶入這門課已有的資訊",
   "manualInputLabel": "手動填寫",
@@ -5986,7 +5990,6 @@
       }
     }
   },
-  "sharedInfoInlineHint": "改動同步到同名課",
   "pickupCodeTitle": "取件碼",
   "pickupCodeEntryTitle": "取件碼",
   "pickupCodeLaunchFailed": "打不開「{name}」：{reason}",

@@ -34,6 +34,7 @@ object AddCourseStrings {
     val confirmAction = ArbText("confirmAction", "确认")
     val deleteAction = ArbText("deleteAction", "删除")
     val deleteFailed = ArbText("deleteFailed", "删除失败")
+    val moreActionsTooltip = ArbText("moreActionsTooltip", "更多操作")
 
     // ── 保存 / 删除结果提示 ──
     val courseAddedSuccess = ArbText("courseAddedSuccess", "课程添加成功")
@@ -48,8 +49,12 @@ object AddCourseStrings {
     val courseFormDiscardAction = ArbText("courseFormDiscardAction", "放弃修改")
 
     // ── 共享信息卡 ──
-    val sharedInfoTitle = ArbText("sharedInfoTitle", "共享信息")
-    val sharedInfoInlineHint = ArbText("sharedInfoInlineHint", "改动同步到同名课")
+    val courseMoreInfo = ArbText("courseMoreInfo", "更多信息")
+    val courseMoreInfoSummary = ArbText("courseMoreInfoSummary", "简称、性质、颜色、简介")
+    val courseDefaultTeacher = ArbText("courseDefaultTeacher", "默认教师")
+    val courseDefaultLocation = ArbText("courseDefaultLocation", "默认地点")
+    val courseRemoveScheduleEntry = ArbText("courseRemoveScheduleEntry", "删除这条安排")
+
     val courseNameLabel = ArbText("courseNameLabel", "课程名称（必填）")
     val courseNameHelper = ArbText("courseNameHelper", "同名课会合并成一门课")
     val pleaseEnterCourseName = ArbText("pleaseEnterCourseName", "请输入课程名称")
@@ -191,8 +196,12 @@ object AddCourseStrings {
             selectOddWeeksAction,
             selectTeacherTitle,
             selectedWeeksSummary,
-            sharedInfoInlineHint,
-            sharedInfoTitle,
+            courseMoreInfo,
+            courseMoreInfoSummary,
+            courseDefaultTeacher,
+            courseDefaultLocation,
+            courseRemoveScheduleEntry,
+            moreActionsTooltip,
             startSectionLabel,
             startWeekLabel,
             teacherLabel,

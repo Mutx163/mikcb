@@ -39,14 +39,19 @@ class CourseFieldSuggestionWiringGuardTest {
             source.contains("onOpenTeacherPicker") && source.contains("onOpenLocationPicker"),
         )
         assertTrue(
-            "共享信息卡两行也要接同一套弹层",
-            source.contains("CourseFieldPickerTarget.Shared(teacher = true)") &&
-                source.contains("CourseFieldPickerTarget.Shared(teacher = false)"),
+            "默认教师和地点必须支持直接输入",
+            source.contains("onValueChange = ::updateSharedTeacher") &&
+                source.contains("onValueChange = ::updateSharedLocation"),
         )
-        assertFalse(
-            "教师/地点不许退回纯手输 TextField（发布版这两处是选择行）",
-            source.contains("value = sharedTeacher,") || source.contains("value = entry.teacher,"),
-        )
+        for ((field, isTeacher) in listOf("Teacher" to true, "Location" to false)) {
+            assertTrue(
+                "默认 $field 输入框的尾部按钮必须打开对应的历史候选",
+                Regex(
+                    """TextField\(\s*value = shared$field,[^{}]*trailingIcon = \{\s*IconButton\(onClick = \{\s*""" +
+                        """fieldPickerTarget = CourseFieldPickerTarget\.Shared\(teacher = $isTeacher\)""",
+                ).containsMatchIn(source),
+            )
+        }
     }
 
     @Test
@@ -54,10 +59,12 @@ class CourseFieldSuggestionWiringGuardTest {
         val followup = pageSource("CourseFollowupSheets.kt")
         assertTrue("CourseRescheduleSheet 必须有 locationSuggestions 入参", followup.contains("locationSuggestions: List<String>"))
         assertTrue("地点子弹层必须收到候选", followup.contains("suggestions = locationSuggestions,"))
+        val followupWithComments = readSourceNormalized(courseFile("CourseFollowupSheets.kt"))
+        assertTrue("缺少调课弹层源码", followupWithComments.isNotBlank())
         assertFalse(
             "「等壳注入候选」的旧注释不许回来（说明契约又被挖空）",
             // 必须读未剥注释的原文：剥完注释再断言「这段注释不在」是恒真。
-            readSourceNormalized(courseFile("CourseFollowupSheets.kt")).contains("等壳把候选注入进来"),
+            followupWithComments.contains("等壳把候选注入进来"),
         )
 
         val action = pageSource("CourseActionSheet.kt")

@@ -54,6 +54,8 @@ data class AddCourseScheduleEntryData(
     val timeSchemeIdOverride: String? = null,
     /** 编辑既有课时的原对象（新建时 null）。 */
     val originalCourse: Course? = null,
+    val followsSharedTeacher: Boolean = false,
+    val followsSharedLocation: Boolean = false,
 ) {
 
     companion object {
@@ -302,7 +304,7 @@ object AddCourseFormLogic {
      * - 组编辑：每门课一条，共享字段取**排序后的第一条**；
      *   若同时给了 `initialCourse`，被点的课排第一（Dart `ordered = [initialCourse] + rest`）。
      *
-     * 组编辑入口**不填**共享教师/地点（Dart 只在单课编辑分支写 controller）。
+     * 组内一致的教师和地点作为默认值，各条目的差异原样保留。
      */
     fun buildInitialState(
         initialCourse: Course? = null,
@@ -323,6 +325,8 @@ object AddCourseFormLogic {
                 endSection = initialEndSection ?: (initialStartSection + 1),
                 startWeek = initialWeek,
                 endWeek = endWeek,
+                followsSharedTeacher = true,
+                followsSharedLocation = true,
             )
             return AddCourseFormState(
                 isCreatingNewCourse = true,
@@ -353,18 +357,23 @@ object AddCourseFormLogic {
         }
 
         val head = ordered.firstOrNull()
-        // 组编辑入口不填共享教师/地点（Dart 只在单课编辑分支写 controller）。
-        val isGroupEdit = courseGroup != null
+        val sharedTeacher = ordered.map { it.teacher }.distinct().singleOrNull()
+        val sharedLocation = ordered.map { it.location }.distinct().singleOrNull()
         return AddCourseFormState(
             isCreatingNewCourse = false,
             sharedName = head?.name ?: (courseGroup?.name ?: ""),
             sharedShortName = head?.shortName ?: "",
-            sharedTeacher = if (isGroupEdit) "" else (head?.teacher ?: ""),
-            sharedLocation = if (isGroupEdit) "" else (head?.location ?: ""),
+            sharedTeacher = sharedTeacher.orEmpty(),
+            sharedLocation = sharedLocation.orEmpty(),
             sharedDescription = head?.description ?: head?.note ?: "",
             color = head?.color ?: DEFAULT_COLOR,
             courseNature = head?.courseNature ?: CourseNature.REQUIRED,
-            entries = ordered.map { AddCourseScheduleEntryData.fromCourse(it) },
+            entries = ordered.map { course ->
+                AddCourseScheduleEntryData.fromCourse(course).copy(
+                    followsSharedTeacher = course.teacher == sharedTeacher,
+                    followsSharedLocation = course.location == sharedLocation,
+                )
+            },
         )
     }
 
@@ -552,11 +561,7 @@ object AddCourseFormLogic {
     // 7. 新增排课条目（Dart `_addScheduleEntry`）
     // ------------------------------------------------------------------
 
-    /**
-     * 新增一条排课记录：沿用上一条的时段与教师/地点。
-     *
-     * 无上一条时回落默认时段与**共享字段**（Dart `last?.teacher ?? _teacherController.text`）。
-     */
+    /** 新增排课沿用上一条时段，教师和地点使用本课程的默认值。 */
     fun nextEntryAfter(
         last: AddCourseScheduleEntryData?,
         sharedTeacher: String = "",
@@ -568,9 +573,17 @@ object AddCourseFormLogic {
         endSection = last?.endSection ?: 2,
         startWeek = last?.startWeek ?: 1,
         endWeek = last?.endWeek ?: DEFAULT_END_WEEK,
-        teacher = last?.teacher ?: sharedTeacher,
-        location = last?.location ?: sharedLocation,
+        teacher = sharedTeacher,
+        location = sharedLocation,
+        followsSharedTeacher = true,
+        followsSharedLocation = true,
     )
+
+    fun withSharedTeacher(entries: List<AddCourseScheduleEntryData>, teacher: String): List<AddCourseScheduleEntryData> =
+        entries.map { if (it.followsSharedTeacher) it.copy(teacher = teacher) else it }
+
+    fun withSharedLocation(entries: List<AddCourseScheduleEntryData>, location: String): List<AddCourseScheduleEntryData> =
+        entries.map { if (it.followsSharedLocation) it.copy(location = location) else it }
 
     // ------------------------------------------------------------------
     // 8. 其他表单规则

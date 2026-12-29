@@ -1429,7 +1429,11 @@
   "addCourseTitle": "添加课程",
   "deleteCourseTitle": "删除课程",
   "courseDeleted": "课程已删除",
-  "sharedInfoTitle": "共享信息",
+  "courseMoreInfo": "更多信息",
+  "courseMoreInfoSummary": "简称、性质、颜色、简介",
+  "courseDefaultTeacher": "默认教师",
+  "courseDefaultLocation": "默认地点",
+  "courseRemoveScheduleEntry": "删除这条安排",
   "reuseExistingCourseLabel": "沿用已有课程",
   "reuseExistingCourseHelper": "带入这门课已有的信息",
   "manualInputLabel": "手动填写",
@@ -6132,7 +6136,6 @@
       }
     }
   },
-  "sharedInfoInlineHint": "改动同步到同名课",
   "pickupCodeTitle": "取件码",
   "pickupCodeEntryTitle": "取件码",
   "pickupCodeLaunchFailed": "打不开「{name}」：{reason}",

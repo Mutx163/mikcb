@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -35,11 +36,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuColorPickerDialog
 import com.mutx163.qingyu.components.QingyuGlassIconButton
 import com.mutx163.qingyu.components.QingyuPageCardMargin
@@ -57,24 +60,31 @@ import com.mutx163.qingyu.core.CourseNature
 import com.mutx163.qingyu.core.TimeScheme
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.ListPopupColumn
+import top.yukonga.miuix.kmp.basic.ListPopupDefaults
 import top.yukonga.miuix.kmp.basic.NumberPicker
+import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
 import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Remove1
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import top.yukonga.miuix.kmp.window.WindowListPopup
 
 /** 颜色选择盘（与 AddScheduleItemPage 同一套十色盘；Dart 侧走共享的 course_palette_sheet）。 */
 private val kCourseColorPalette = listOf(
@@ -86,9 +96,9 @@ private val kCourseColorPalette = listOf(
  * 添加 / 编辑课程页 · Compose 渲染层（Phase 3 · P3-D1）。
  *
  * 对应 Flutter `lib/screens/add_course_screen.dart`（2239 行）：
- * - 顶栏：返回（改过内容先问「放弃修改？」）+「添加课程 / 编辑课程」+（编辑时）删除 + 保存
- * - 共享信息卡：名称（必填）/ 简称（取前两字）/ 教师 / 教室 / 简介 / 性质 / 颜色
- * - 排课记录卡：星期 / 起止节次 / 哪些周上（弹层）/ 条目教师教室 / 删除 / 添加排课时间
+ * - 顶栏：返回（改过内容先问「放弃修改？」）、保存、编辑态整课删除菜单
+ * - 课程信息：课名和默认教师、地点直接输入，其余设置折叠在「更多信息」
+ * - 上课安排：先展示各条摘要，展开后编辑，添加入口放在分组标题旁
  * - 周选择弹层：连续周（起止周 + 单双周）/ 自定义周（网格 + 全选/单周/双周）
  *
  * **构造参数镜像 Dart `AddCourseScreen` 的两参语义，互不顶替**
@@ -102,7 +112,7 @@ private val kCourseColorPalette = listOf(
  * [AddCourseFormLogic] / [AddCourseWeekDraftLogic]，本文件只把状态摊到屏上。
  *
  * 与 Dart 的已知差异（真机对照前先读）：
- * - 教师/教室：走共享 [CourseFieldPickerSheet]（发布版 `showCourseFieldPickerSheet`，
+ * - 教师/教室：默认值可直接输入，历史候选和单条安排走共享 [CourseFieldPickerSheet]（发布版 `showCourseFieldPickerSheet`，
  *   候选由壳用 `CourseFieldSuggestionLogic` 从课程 + 日程算好注入）；星期/节次/周次
  *   仍是 Miuix 行内下拉与周网格弹层。
  * - 「沿用已有课程」（2026-11-10 已建）与「时间模板」行（同一批补上）：两者都需要
@@ -163,6 +173,9 @@ fun AddCoursePage(
     }
 
     // ── 表单草稿态（UI 态；业务计算全部在模型层）──
+    var moreInfo by remember(initialState) { mutableStateOf(false) }
+    var expandedEntryIds by remember(initialState) { mutableStateOf(emptySet<String>()) }
+    val listState = rememberLazyListState()
     var sharedName by remember(initialState) { mutableStateOf(initialState.sharedName) }
     var sharedShortName by remember(initialState) { mutableStateOf(initialState.sharedShortName) }
     var sharedTeacher by remember(initialState) { mutableStateOf(initialState.sharedTeacher) }
@@ -178,12 +191,13 @@ fun AddCoursePage(
     var weekDraft by remember(initialState) { mutableStateOf<AddCourseWeekDraft?>(null) }
     var confirmDiscard by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var courseMenuOpen by remember(initialState) { mutableStateOf(false) }
     // 「课程颜色」选择行点开的官方取色弹窗；常驻组合，显隐只由它驱动（2026-11-10 十色点阵退役）。
     var colorPickerOpen by remember { mutableStateOf(false) }
     // 「沿用已有课程」候选（按课名分组、名称升序）与选择弹层开关。
     val templateGroups = remember(courseTemplates) { AddCourseTemplateLogic.groups(courseTemplates) }
     var templatePickerOpen by remember { mutableStateOf(false) }
-    // 「已有教师 / 地点」选择弹层：目标 = 共享信息卡两行 或 某条排课记录。
+    // 「已有教师 / 地点」选择弹层：目标是默认值输入框或某条排课记录。
     var fieldPickerTarget by remember { mutableStateOf<CourseFieldPickerTarget?>(null) }
     // 「时间模板」选择弹层当前作用于哪条排课记录（null = 关）。
     var timeSchemePickerEntryId by remember { mutableStateOf<String?>(null) }
@@ -195,6 +209,18 @@ fun AddCoursePage(
 
     fun updateEntry(index: Int, update: (AddCourseScheduleEntryData) -> AddCourseScheduleEntryData) {
         entries = entries.mapIndexed { i, entry -> if (i == index) update(entry) else entry }
+        markDirty()
+    }
+
+    fun updateSharedTeacher(teacher: String) {
+        sharedTeacher = teacher
+        entries = AddCourseFormLogic.withSharedTeacher(entries, teacher)
+        markDirty()
+    }
+
+    fun updateSharedLocation(location: String) {
+        sharedLocation = location
+        entries = AddCourseFormLogic.withSharedLocation(entries, location)
         markDirty()
     }
 
@@ -267,26 +293,47 @@ fun AddCoursePage(
         title = pageTitle,
         onBack = ::requestBack,
         actions = {
-            if (isEditing) {
-                QingyuGlassIconButton(
-                    onClick = { confirmDelete = true },
-                    contentDescription = AddCourseStrings.deleteAction.text,
-                    icon = MiuixIcons.Symbol.Delete.toImageVector(),
-                    tint = Color(QingyuTheme.actionIcon(dark)),
-                )
-            }
             QingyuGlassIconButton(
                 onClick = ::save,
                 contentDescription = AddCourseStrings.saveAction.text,
                 icon = MiuixIcons.Symbol.Ok.toImageVector(),
                 tint = Color(QingyuTheme.actionIcon(dark)),
             )
+            if (isEditing) {
+                Box {
+                    QingyuGlassIconButton(
+                        onClick = { courseMenuOpen = true },
+                        contentDescription = AddCourseStrings.moreActionsTooltip.text,
+                        icon = MiuixIcons.Symbol.More.toImageVector(),
+                    )
+                    WindowListPopup(
+                        show = courseMenuOpen,
+                        popupPositionProvider = ListPopupDefaults.ContextMenuPositionProvider,
+                        alignment = PopupPositionProvider.Align.TopEnd,
+                        onDismissRequest = { courseMenuOpen = false },
+                    ) {
+                        ListPopupColumn {
+                            DropdownImpl(
+                                text = AddCourseStrings.deleteCourseTitle.text,
+                                optionSize = 1,
+                                isSelected = false,
+                                index = 0,
+                                onSelectedIndexChange = {
+                                    courseMenuOpen = false
+                                    confirmDelete = true
+                                },
+                            )
+                        }
+                    }
+                }
+            }
         },
     ) {
         // 主滚动统一走共享套件（R2）；横向留白按配方由每个块自己带 12dp，
         // 不放进 contentPadding（否则滚动条内缩、也偏离 28dp 文字轴线）。
         QingyuPageList(
             innerPadding = innerPadding,
+            state = listState,
             modifier = Modifier.imePadding(),
             scrollBehavior = scrollBehavior,
             contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
@@ -321,75 +368,91 @@ fun AddCoursePage(
                 }
             }
 
-            // ── 共享信息：分组标题在卡外（官方 SmallTitle），卡内普通内容统一 16dp；
-            // 性质是官方 Preference 行（自带 16dp），所以卡片本身不再给 insideMargin。
             item(key = "shared_info") {
-                QingyuSectionTitle(AddCourseStrings.sharedInfoTitle.text)
-                Text(
-                    text = AddCourseStrings.sharedInfoInlineHint.text,
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = Color(QingyuTheme.secondaryText(dark)),
-                    modifier = Modifier.padding(start = 28.dp, end = 28.dp, bottom = 8.dp),
-                )
                 QingyuCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = QingyuPageCardMargin),
-                    insideMargin = PaddingValues(0.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin),
+                    insideMargin = QingyuCardDefaults.ContentInsideMargin,
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    TextField(
-                                        value = sharedName,
-                                        onValueChange = {
-                                            sharedName = it
-                                            nameError = null
-                                            markDirty()
-                                        },
-                                        label = AddCourseStrings.courseNameLabel.text,
-                                        useLabelAsPlaceholder = true,
-                                        singleLine = true,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    // 发布版 `showReuseAction = course == null` 只判 course；这里**有意收窄**成
-                                    // 「只有新建态才出现」：组编辑时课程组已存在，沿用模板回填会盖掉整组共享信息。
-                                    // 按钮宽 108dp（Dart `_reuseCourseActionWidth = 108.0`）。
-                                    if (!isEditing) {
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        TextButton(
-                                            text = AddCourseStrings.reuseExistingCourseLabel.text,
-                                            onClick = {
-                                                if (templateGroups.isEmpty()) {
-                                                    appSnackbar.show(AddCourseStrings.noTemplateCoursesHint.text)
-                                                } else {
-                                                    templatePickerOpen = true
-                                                }
-                                            },
-                                            modifier = Modifier.width(108.dp),
-                                            minWidth = 0.dp,
-                                            minHeight = 0.dp,
-                                            insideMargin = PaddingValues(horizontal = 10.dp, vertical = 11.dp),
-                                            textStyle = MiuixTheme.textStyles.footnote1,
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = nameError ?: AddCourseStrings.courseNameHelper.text,
-                                    style = MiuixTheme.textStyles.footnote1,
-                                    color = Color(
-                                        if (nameError != null) {
-                                            QingyuTheme.error(dark)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextField(
+                                value = sharedName,
+                                onValueChange = {
+                                    sharedName = it
+                                    nameError = null
+                                    markDirty()
+                                },
+                                label = AddCourseStrings.courseNameLabel.text,
+                                useLabelAsPlaceholder = true,
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                            // 发布版 `showReuseAction = course == null` 只判 course；这里**有意收窄**成
+                            // 「只有新建态才出现」：组编辑时课程组已存在，沿用模板回填会盖掉整组共享信息。
+                            // 按钮宽 108dp（Dart `_reuseCourseActionWidth = 108.0`）。
+                            if (!isEditing) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                TextButton(
+                                    text = AddCourseStrings.reuseExistingCourseLabel.text,
+                                    onClick = {
+                                        if (templateGroups.isEmpty()) {
+                                            appSnackbar.show(AddCourseStrings.noTemplateCoursesHint.text)
                                         } else {
-                                            QingyuTheme.secondaryText(dark)
-                                        },
-                                    ),
+                                            templatePickerOpen = true
+                                        }
+                                    },
+                                    modifier = Modifier.width(108.dp),
+                                    minWidth = 0.dp,
+                                    minHeight = 0.dp,
+                                    insideMargin = PaddingValues(horizontal = 10.dp, vertical = 11.dp),
+                                    textStyle = MiuixTheme.textStyles.footnote1,
                                 )
                             }
+                        }
+                        Text(
+                            text = nameError ?: AddCourseStrings.courseNameHelper.text,
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = Color(if (nameError != null) QingyuTheme.error(dark) else QingyuTheme.secondaryText(dark)),
+                        )
+                        TextField(
+                            value = sharedTeacher,
+                            onValueChange = ::updateSharedTeacher,
+                            label = AddCourseStrings.courseDefaultTeacher.text,
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            trailingIcon = {
+                                IconButton(onClick = { fieldPickerTarget = CourseFieldPickerTarget.Shared(teacher = true) }) {
+                                    Icon(MiuixIcons.Symbol.ExpandMore1.toImageVector(), AddCourseStrings.selectTeacherTitle.text)
+                                }
+                            },
+                        )
+                        TextField(
+                            value = sharedLocation,
+                            onValueChange = ::updateSharedLocation,
+                            label = AddCourseStrings.courseDefaultLocation.text,
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            trailingIcon = {
+                                IconButton(onClick = { fieldPickerTarget = CourseFieldPickerTarget.Shared(teacher = false) }) {
+                                    Icon(MiuixIcons.Symbol.ExpandMore1.toImageVector(), AddCourseStrings.selectLocationTitle.text)
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+
+            item(key = "course_details") {
+                QingyuCard(modifier = Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
+                    BasicComponent(
+                        title = AddCourseStrings.courseMoreInfo.text,
+                        summary = if (moreInfo) null else AddCourseStrings.courseMoreInfoSummary.text,
+                        endActions = { CourseFormExpandIcon(moreInfo) },
+                        role = Role.Button,
+                        onClick = { moreInfo = !moreInfo },
+                    )
+                    if (moreInfo) {
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     TextField(
@@ -427,34 +490,38 @@ fun AddCoursePage(
                                 )
                             }
                         }
-                        // 教师 / 地点：发布版是「手输 + 历史候选」弹层（`showCourseFieldPickerSheet`，
-                        // `add_course_screen.dart:917/:933`）；共享卡这两行与条目两行走同一份弹层。
-                        // 它们是 Preference 行，必须**满宽贴卡**（与下面的性质 / 颜色行同一缩进），
-                        // 不能再套一层 16dp 内衬——否则同卡出现 16 / 32 两套缩进（用户真机报）。
-                        BasicComponent(
-                            title = AddCourseStrings.teacherLabel.text,
-                            endActions = {
-                                Text(
-                                    text = sharedTeacher.ifBlank { AddCourseStrings.manualInputLabel.text },
-                                    style = MiuixTheme.textStyles.body2,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                                )
-                            },
-                            onClick = { fieldPickerTarget = CourseFieldPickerTarget.Shared(teacher = true) },
+                        val natureOptions = listOf(
+                            CourseNature.REQUIRED to AddCourseStrings.courseNatureRequired.text,
+                            CourseNature.ELECTIVE to AddCourseStrings.courseNatureElective.text,
                         )
-                        BasicComponent(
-                            title = AddCourseStrings.locationLabel.text,
-                            endActions = {
-                                Text(
-                                    text = sharedLocation.ifBlank { AddCourseStrings.manualInputLabel.text },
-                                    style = MiuixTheme.textStyles.body2,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                                )
-                            },
-                            onClick = { fieldPickerTarget = CourseFieldPickerTarget.Shared(teacher = false) },
-                        )
-                        // 说明放在第二个 16dp 内衬块里（与名称/简称同口径）——
-                        // 教师/地点是 Preference 行，必须满宽贴卡、与性质/颜色行同一缩进。
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            WindowDropdownPreference(
+                                modifier = Modifier.weight(1f),
+                                items = natureOptions.map { it.second },
+                                selectedIndex = natureOptions.indexOfFirst { it.first == courseNature },
+                                title = AddCourseStrings.courseNatureLabel.text,
+                                onSelectedIndexChange = { index ->
+                                    natureOptions.getOrNull(index)?.let { (nature, _) ->
+                                        courseNature = nature
+                                        markDirty()
+                                    }
+                                },
+                            )
+                            BasicComponent(
+                                modifier = Modifier.weight(1f),
+                                title = AddCourseStrings.courseColorTitle.text,
+                                endActions = {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(20.dp)
+                                            .clip(RoundedCornerShape(5.dp))
+                                            .background(parseCourseColor(selectedColor, MiuixTheme.colorScheme.primary))
+                                            .border(1.dp, Color(QingyuTheme.outline(dark)), RoundedCornerShape(5.dp)),
+                                    )
+                                },
+                                onClick = { colorPickerOpen = true },
+                            )
+                        }
                         Column(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -472,75 +539,46 @@ fun AddCoursePage(
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                        // 官方 demo 同卡多行之间不画横线：分隔交给各行的内边距。
-                        Spacer(modifier = Modifier.height(4.dp))
-                        val natureOptions = listOf(
-                            CourseNature.REQUIRED to AddCourseStrings.courseNatureRequired.text,
-                            CourseNature.ELECTIVE to AddCourseStrings.courseNatureElective.text,
-                        )
-                        WindowDropdownPreference(
-                            items = natureOptions.map { it.second },
-                            selectedIndex = natureOptions.indexOfFirst { it.first == courseNature },
-                            title = AddCourseStrings.courseNatureLabel.text,
-                            onSelectedIndexChange = { index ->
-                                natureOptions.getOrNull(index)?.let { (nature, _) ->
-                                    courseNature = nature
-                                    markDirty()
-                                }
-                            },
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        // 发布版 v2.1.4.1 的「课程颜色」是一行选择器（`HyperosPickerField`：左侧色块
-                        // + 十六进制值，点开全色调色盘），不是我们自造的十色点阵；这里照样只留一行，
-                        // 点开官方 ColorPicker。选色落盘仍只走 selectedColor 一处。
-                        BasicComponent(
-                            title = AddCourseStrings.courseColorTitle.text,
-                            endActions = {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(20.dp)
-                                            .clip(RoundedCornerShape(5.dp))
-                                            .background(
-                                                parseCourseColor(
-                                                    selectedColor,
-                                                    Color(QingyuTheme.primary(dark = dark)),
-                                                ),
-                                            )
-                                            .border(
-                                                width = 1.dp,
-                                                color = Color(QingyuTheme.outline(dark)),
-                                                shape = RoundedCornerShape(5.dp),
-                                            ),
-                                    )
-                                    Text(
-                                        text = selectedColor.uppercase(),
-                                        style = MiuixTheme.textStyles.body2,
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                                    )
-                                }
-                            },
-                            onClick = { colorPickerOpen = true },
-                        )
                     }
                 }
             }
 
-            // ── 排课记录：一条一张独立卡片；序号徽标沿用课程颜色，卡片之间只留 12dp ──
             item(key = "schedule_section_title") {
-                QingyuSectionTitle(AddCourseFormLogic.scheduleEntryCardTitle(entries.size))
+                Row(
+                    modifier = Modifier.padding(end = QingyuPageCardMargin),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    QingyuSectionTitle(AddCourseStrings.scheduleEntrySingleTitle.text, Modifier.weight(1f))
+                    TextButton(
+                        text = AddCourseStrings.addScheduleEntryAction.text,
+                        colors = ButtonDefaults.textButtonColors(
+                            color = Color.Transparent,
+                            textColor = MiuixTheme.colorScheme.primary,
+                        ),
+                        onClick = {
+                            val entry = AddCourseFormLogic.nextEntryAfter(entries.lastOrNull(), sharedTeacher, sharedLocation)
+                            entries = entries + entry
+                            expandedEntryIds = expandedEntryIds + entry.id
+                            // 新条目索引要计入上方三项和可选的错误横幅。
+                            val headerCount = if (entryError.isNullOrEmpty()) 3 else 4
+                            listState.requestScrollToItem(headerCount + entries.lastIndex)
+                            markDirty()
+                        },
+                    )
+                }
             }
             entries.forEachIndexed { index, entry ->
                 item(key = "schedule_entry_${entry.id}") {
                     AddCourseEntryFields(
-                        index = index,
                         entry = entry,
-                        entryCount = entries.size,
-                        dark = dark,
-                        accentColor = selectedColor,
+                        expanded = entry.id in expandedEntryIds,
+                        onToggle = {
+                            expandedEntryIds = if (entry.id in expandedEntryIds) {
+                                expandedEntryIds - entry.id
+                            } else {
+                                expandedEntryIds + entry.id
+                            }
+                        },
                         modifier = Modifier.padding(horizontal = QingyuPageCardMargin),
                         availableWeeks = availableWeeks,
                         globalSectionCount = globalSectionCount,
@@ -550,8 +588,6 @@ fun AddCoursePage(
                             updateEntry(index) { AddCourseFormLogic.withStartSection(it, section) }
                         },
                         onEndSectionChange = { section -> updateEntry(index) { it.copy(endSection = section) } },
-                        onTeacherChange = { teacher -> updateEntry(index) { it.copy(teacher = teacher) } },
-                        onLocationChange = { location -> updateEntry(index) { it.copy(location = location) } },
                         onOpenTeacherPicker = {
                             fieldPickerTarget = CourseFieldPickerTarget.Entry(index = index, teacher = true)
                         },
@@ -567,57 +603,14 @@ fun AddCoursePage(
                             weekDraftEntryId = entry.id
                             weekDraft = AddCourseWeekDraftLogic.fromEntry(entry)
                         },
-                        onRemoveEntry = {
-                            entries = entries.filterIndexed { i, _ -> i != index }
-                            markDirty()
-                        },
+                        onRemoveEntry = if (entries.size > 1) {
+                            {
+                                entries = entries.filterIndexed { i, _ -> i != index }
+                                expandedEntryIds = expandedEntryIds - entry.id
+                                markDirty()
+                            }
+                        } else null,
                     )
-                }
-            }
-            item(key = "add_entry") {
-                QingyuCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = QingyuPageCardMargin),
-                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                    onClick = {
-                        val last = entries.lastOrNull()
-                        entries = entries + AddCourseFormLogic.nextEntryAfter(
-                            last = last,
-                            sharedTeacher = sharedTeacher,
-                            sharedLocation = sharedLocation,
-                        )
-                        markDirty()
-                    },
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .background(
-                                    Color(QingyuTheme.primary(dark = dark))
-                                        .copy(alpha = if (dark) 0.22f else 0.10f),
-                                    CircleShape,
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.Add.toImageVector(),
-                                contentDescription = null,
-                                tint = Color(QingyuTheme.primary(dark = dark)),
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = AddCourseStrings.addScheduleEntryAction.text,
-                            style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.MEDIUM),
-                            color = Color(QingyuTheme.primary(dark = dark)),
-                        )
-                    }
                 }
             }
         }
@@ -768,12 +761,15 @@ fun AddCoursePage(
         onConfirm = { picked ->
             when (val target = fieldPickerTarget) {
                 is CourseFieldPickerTarget.Shared -> {
-                    if (target.teacher) sharedTeacher = picked else sharedLocation = picked
-                    markDirty()
+                    if (target.teacher) updateSharedTeacher(picked) else updateSharedLocation(picked)
                 }
                 is CourseFieldPickerTarget.Entry -> {
                     updateEntry(target.index) { entry ->
-                        if (target.teacher) entry.copy(teacher = picked) else entry.copy(location = picked)
+                        if (target.teacher) {
+                            entry.copy(teacher = picked, followsSharedTeacher = picked == sharedTeacher)
+                        } else {
+                            entry.copy(location = picked, followsSharedLocation = picked == sharedLocation)
+                        }
                     }
                 }
                 null -> {}
@@ -831,11 +827,9 @@ private fun parseCourseColor(hex: String, fallback: Color): Color =
 /** 单条排课记录的输入区（星期 / 起止节次 / 哪些周上 / 条目教师教室 / 删除）。 */
 @Composable
 private fun AddCourseEntryFields(
-    index: Int,
     entry: AddCourseScheduleEntryData,
-    entryCount: Int,
-    dark: Boolean,
-    accentColor: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     availableWeeks: List<Int>,
     globalSectionCount: Int,
@@ -843,8 +837,6 @@ private fun AddCourseEntryFields(
     onDayOfWeekChange: (Int) -> Unit,
     onStartSectionChange: (Int) -> Unit,
     onEndSectionChange: (Int) -> Unit,
-    onTeacherChange: (String) -> Unit,
-    onLocationChange: (String) -> Unit,
     /** 点「教师」行：由页面统一开「已有教师」弹层（弹层状态在页级，不为此拆第二份）。 */
     onOpenTeacherPicker: () -> Unit,
     onOpenLocationPicker: () -> Unit,
@@ -853,14 +845,8 @@ private fun AddCourseEntryFields(
     /** 点「时间模板」行：由页面统一开模板弹层。 */
     onOpenTimeSchemePicker: () -> Unit,
     onOpenWeekPicker: () -> Unit,
-    onRemoveEntry: () -> Unit,
+    onRemoveEntry: (() -> Unit)?,
 ) {
-    val sectionNumbers = AddCourseFormLogic.editableSectionNumbers(
-        globalSectionCount = globalSectionCount,
-        courseSchemeSectionCount = entrySchemeSectionCount(entry, entry.location),
-        currentStartSection = entry.startSection,
-        currentEndSection = entry.endSection,
-    )
     val weekSummary = AddCourseFormLogic.selectedWeeksSummaryText(
         selectedWeeks = AddCourseFormLogic.selectedWeeksFor(entry),
         availableWeeks = availableWeeks,
@@ -870,57 +856,28 @@ private fun AddCourseEntryFields(
         isEvenWeek = entry.isEvenWeek,
         mode = entry.weekSelectionMode,
     )
-    val weekdayNames = AddCourseStrings.weekdayNames()
-    val swatch = parseCourseColor(accentColor, Color(QingyuTheme.primary(dark = dark)))
-    val accent = Color(QingyuTheme.primary(seedHex = accentColor, dark = dark))
-    QingyuCard(
-        modifier = modifier.fillMaxWidth(),
-        insideMargin = PaddingValues(0.dp),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, top = 14.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // 序号徽标：与错误文案里的「排课记录 N」同号，同时把课程色带进每张卡。
-                Box(
-                    modifier = Modifier
-                        .size(26.dp)
-                        .background(
-                            swatch.copy(alpha = if (dark) 0.24f else 0.12f),
-                            CircleShape,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = (index + 1).toString(),
-                        style = MiuixTheme.textStyles.footnote1.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-                        color = accent,
-                    )
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = AddCourseStrings.weekdayName(entry.dayOfWeek) + " · " +
-                        AddCourseStrings.sectionRangeText(entry.startSection, entry.endSection),
-                    style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-                    color = Color(QingyuTheme.primaryText(dark)),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                if (entryCount > 1) {
-                    IconButton(onClick = onRemoveEntry, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.Remove1.toImageVector(),
-                            contentDescription = AddCourseStrings.deleteAction.text,
-                            tint = Color(QingyuTheme.error(dark)),
-                            modifier = Modifier.size(17.dp),
-                        )
-                    }
-                }
-            }
+    val summary = listOfNotNull(
+        weekSummary.takeIf { it.isNotBlank() },
+        entry.location.takeIf { it.isNotBlank() },
+        entry.teacher.takeIf { !entry.followsSharedTeacher && it.isNotBlank() },
+    )
+    QingyuCard(modifier = modifier.fillMaxWidth()) {
+        BasicComponent(
+            title = AddCourseStrings.weekdayName(entry.dayOfWeek) + " · " +
+                AddCourseStrings.sectionRangeText(entry.startSection, entry.endSection),
+            summary = summary.joinToString(" · "),
+            endActions = { CourseFormExpandIcon(expanded) },
+            role = Role.Button,
+            onClick = onToggle,
+        )
+        if (expanded) {
+            val sectionNumbers = AddCourseFormLogic.editableSectionNumbers(
+                globalSectionCount = globalSectionCount,
+                courseSchemeSectionCount = entrySchemeSectionCount(entry, entry.location),
+                currentStartSection = entry.startSection,
+                currentEndSection = entry.endSection,
+            )
+            val weekdayNames = AddCourseStrings.weekdayNames()
             WindowDropdownPreference(
                 items = weekdayNames,
                 selectedIndex = (entry.dayOfWeek - 1).coerceIn(weekdayNames.indices),
@@ -952,9 +909,6 @@ private fun AddCourseEntryFields(
                 summary = weekSummary,
                 onClick = onOpenWeekPicker,
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            // 教师 / 地点：发布版这两个位置就是 `CourseFieldPickerTile`（`add_course_screen.dart:917/:933`），
-            // 点开「手输 + 历史候选」弹层；这里不再用纯 TextField 手打。
             BasicComponent(
                 title = AddCourseStrings.teacherLabel.text,
                 endActions = {
@@ -991,8 +945,24 @@ private fun AddCourseEntryFields(
                 },
                 onClick = onOpenTimeSchemePicker,
             )
+            if (onRemoveEntry != null) {
+                BasicComponent(
+                    title = AddCourseStrings.courseRemoveScheduleEntry.text,
+                    titleColor = BasicComponentDefaults.titleColor(
+                        color = MiuixTheme.colorScheme.error,
+                    ),
+                    role = Role.Button,
+                    onClick = onRemoveEntry,
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun CourseFormExpandIcon(expanded: Boolean) {
+    val symbol = if (expanded) MiuixIcons.Symbol.ExpandLess else MiuixIcons.Symbol.ExpandMore1
+    Icon(symbol.toImageVector(), contentDescription = null)
 }
 
 /**

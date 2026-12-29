@@ -83,6 +83,11 @@ object AddCourseTemplateLogic {
         entries: List<AddCourseScheduleEntryData>,
         course: Course,
     ): List<AddCourseScheduleEntryData> = entries.map {
-        it.copy(teacher = course.teacher, location = course.location)
+        it.copy(
+            teacher = course.teacher,
+            location = course.location,
+            followsSharedTeacher = true,
+            followsSharedLocation = true,
+        )
     }
 }

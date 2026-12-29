@@ -1397,7 +1397,11 @@
   "addCourseTitle": "Add Course",
   "deleteCourseTitle": "Delete Course",
   "courseDeleted": "Course deleted",
-  "sharedInfoTitle": "Shared Info",
+  "courseMoreInfo": "More details",
+  "courseMoreInfoSummary": "Short name, type, color, description",
+  "courseDefaultTeacher": "Default teacher",
+  "courseDefaultLocation": "Default location",
+  "courseRemoveScheduleEntry": "Remove this session",
   "reuseExistingCourseLabel": "Reuse course",
   "reuseExistingCourseHelper": "Fills in existing info",
   "manualInputLabel": "Enter Manually",
@@ -5986,7 +5990,6 @@
       }
     }
   },
-  "sharedInfoInlineHint": "Changes sync to same-name courses",
   "pickupCodeTitle": "Pickup code",
   "pickupCodeEntryTitle": "Pickup code",
   "pickupCodeLaunchFailed": "Can't open {name}: {reason}",

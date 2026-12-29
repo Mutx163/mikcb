@@ -1280,7 +1280,11 @@
   "addCourseTitle": "수업 추가",
   "deleteCourseTitle": "수업 삭제",
   "courseDeleted": "수업이 삭제되었습니다",
-  "sharedInfoTitle": "공유 정보",
+  "courseMoreInfo": "추가 정보",
+  "courseMoreInfoSummary": "약칭, 구분, 색상, 소개",
+  "courseDefaultTeacher": "기본 교사",
+  "courseDefaultLocation": "기본 장소",
+  "courseRemoveScheduleEntry": "이 수업 일정 삭제",
   "reuseExistingCourseLabel": "기존 수업 활용",
   "reuseExistingCourseHelper": "기존 정보를 채웁니다",
   "manualInputLabel": "수동 입력",
@@ -5986,7 +5990,6 @@
       }
     }
   },
-  "sharedInfoInlineHint": "변경 내용은 같은 이름 수업에 동기화됩니다",
   "pickupCodeTitle": "수령 코드",
   "pickupCodeEntryTitle": "수령 코드",
   "pickupCodeLaunchFailed": "{name}을(를) 열 수 없습니다: {reason}",

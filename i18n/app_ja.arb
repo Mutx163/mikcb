@@ -1280,7 +1280,11 @@
   "addCourseTitle": "授業を追加",
   "deleteCourseTitle": "授業を削除",
   "courseDeleted": "授業を削除しました",
-  "sharedInfoTitle": "共有情報",
+  "courseMoreInfo": "その他の情報",
+  "courseMoreInfoSummary": "略称、区分、色、概要",
+  "courseDefaultTeacher": "既定の教員",
+  "courseDefaultLocation": "既定の場所",
+  "courseRemoveScheduleEntry": "この授業日程を削除",
   "reuseExistingCourseLabel": "既存授業を流用",
   "reuseExistingCourseHelper": "既存の情報を入力",
   "manualInputLabel": "手動入力",
@@ -5839,7 +5843,6 @@
       "count": { "type": "int" }
     }
   },
-  "sharedInfoInlineHint": "変更は同名の授業に同期されます",
   "pickupCodeTitle": "受け取りコード",
   "pickupCodeEntryTitle": "受け取りコード",
   "pickupCodeLaunchFailed": "「{name}」を開けません：{reason}",

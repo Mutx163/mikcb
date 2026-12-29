@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3058 条）──
+    // ── en（3062 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -576,6 +576,9 @@ object ArbCatalog {
         "courseCountBullet" -> "Courses: {count}"
         "courseCountLabel" -> "Courses"
         "courseCountSummary" -> "{count} courses"
+        "courseCreditLabel" -> "Credit"
+        "courseDefaultLocation" -> "Default location"
+        "courseDefaultTeacher" -> "Default teacher"
         "courseDeleted" -> "Course deleted"
         "courseDescriptionOptional" -> "Course Description (Optional)"
         "courseFormDiscardAction" -> "Discard"
@@ -609,11 +612,12 @@ object ArbCatalog {
         "courseImportTitle" -> "Import Courses"
         "courseImportUpdateRecommendedAction" -> "Update timetable (recommended)"
         "courseImportWeekNotProvided" -> "Weeks not provided"
+        "courseMoreInfo" -> "More details"
+        "courseMoreInfoSummary" -> "Short name, type, color, description"
         "courseNameDuplicatedHint" -> "Also shown on the left"
         "courseNameHelper" -> "Courses with the same name merge into one"
         "courseNameLabel" -> "Course Name (Required)"
         "courseNatureElective" -> "Elective"
-        "courseCreditLabel" -> "Credit"
         "courseNatureLabel" -> "Course Nature"
         "courseNatureRequired" -> "Required"
         "courseNoteAction" -> "Notes"
@@ -625,14 +629,14 @@ object ArbCatalog {
         "courseNoteSessionPlaceholder" -> "e.g. bring a laptop, room change, remember the calculator…"
         "courseNoteSheetTitle" -> "Course Notes"
         "courseNoteTabThisSession" -> "This class"
+        else -> null
+    }
+    private fun lookupen3(key: String): String? = when (key) {
         "courseNoteTabWholeCourse" -> "Course description"
         "courseNoteTileSubtitleBoth" -> "Course description and this-class notes set"
         "courseNoteTileSubtitleEmpty" -> "Note what to bring or class reminders"
         "courseNoteTileSubtitleSession" -> "This-class note set"
         "courseNoteTileSubtitleWhole" -> "Course description set"
-        else -> null
-    }
-    private fun lookupen3(key: String): String? = when (key) {
         "courseNoteWholeCourseHint" -> "Shared across same-name courses (e.g. syllabus notes or classroom tips)."
         "courseNoteWholeCourseLabel" -> "Course description"
         "courseNoteWholeCoursePlaceholder" -> "e.g. This teacher often takes attendance, classroom is in the new building…"
@@ -646,6 +650,7 @@ object ArbCatalog {
         "courseRecolorSheetTitle" -> "Recolor Timetable"
         "courseRecolorTileSubtitle" -> "Recolor anytime, no re-import"
         "courseRecolorTileTitle" -> "Recolor Timetable"
+        "courseRemoveScheduleEntry" -> "Remove this session"
         "courseSectionCountValue" -> "{count}"
         "courseShortNameAutoFillAction" -> "First 2 chars"
         "courseShortNameHelper" -> "Shown in Live Island, 3 characters max"
@@ -927,15 +932,15 @@ object ArbCatalog {
         "fontSizeLabel" -> "Font size"
         "fontWeightLabel" -> "Font weight"
         "foruiThemeBlue" -> "Blue"
+        else -> null
+    }
+    private fun lookupen4(key: String): String? = when (key) {
         "foruiThemeGreen" -> "Green"
         "foruiThemeMiuix" -> "Default"
         "foruiThemeNeutral" -> "Neutral"
         "foruiThemeOrange" -> "Orange"
         "foruiThemeRed" -> "Red"
         "foruiThemeRose" -> "Rose"
-        else -> null
-    }
-    private fun lookupen4(key: String): String? = when (key) {
         "foruiThemeSlate" -> "Slate"
         "foruiThemeViolet" -> "Violet"
         "foruiThemeYellow" -> "Yellow"
@@ -1230,15 +1235,15 @@ object ArbCatalog {
         "hyperosShowcasePickerCurrentValue" -> "Current value: {value}"
         "hyperosShowcasePushSubtitle" -> "Via HyperosNavigation.push"
         "hyperosShowcaseRefreshDone" -> "Refresh complete"
+        else -> null
+    }
+    private fun lookupen5(key: String): String? = when (key) {
         "hyperosShowcaseRootPageDetails" -> "Root page without back button"
         "hyperosShowcaseRootShellLabel" -> "Root shell"
         "hyperosShowcaseSampleText" -> "Sample text"
         "hyperosShowcaseSearchTooltip" -> "Search"
         "hyperosShowcaseSectionChoiceRows" -> "List rows · Radio / Select / Date"
         "hyperosShowcaseSectionColorChip" -> "ColorChip"
-        else -> null
-    }
-    private fun lookupen5(key: String): String? = when (key) {
         "hyperosShowcaseSectionControls" -> "Control card"
         "hyperosShowcaseSectionEmpty" -> "Empty / Divider / Decoration"
         "hyperosShowcaseSectionFeedback" -> "Feedback · overlays"
@@ -1533,15 +1538,15 @@ object ArbCatalog {
         "liveExpandedDetailReorderHandleLabel" -> "Reorder"
         "liveExpandedDetailUnfilledSuffix" -> "not filled in; hidden on the island"
         "liveExpandedDetailUnfilledValue" -> "None"
+        else -> null
+    }
+    private fun lookupen6(key: String): String? = when (key) {
         "liveExpandedIconSectionTitle" -> "Expanded Card Large Icon"
         "liveGroupDisplay" -> "Display content"
         "liveGroupMaintenance" -> "Maintenance & self-check"
         "liveGroupReminders" -> "Reminders"
         "liveImagePickFailed" -> "Could not read the image. Please try another one."
         "liveIslandExpandedPreviewCaption" -> "On Android 16 the expanded view is system-drawn while an in-class progress bar is shown; this setting does not apply"
-        else -> null
-    }
-    private fun lookupen6(key: String): String? = when (key) {
         "liveIslandExpandedPreviewEmptyHint" -> "All detail rows are hidden; the expanded view only shows the title and summary"
         "liveIslandExpandedPreviewTitle" -> "Expanded preview"
         "liveIslandLabelEntryDisabled" -> "Off"
@@ -1836,15 +1841,15 @@ object ArbCatalog {
         "logFieldCourseName" -> "course Name"
         "logFieldCurrentWeek" -> "current Week"
         "logFieldDeletedCount" -> "deleted Count"
+        else -> null
+    }
+    private fun lookupen7(key: String): String? = when (key) {
         "logFieldError" -> "error"
         "logFieldExtras" -> "extras"
         "logFieldFrom" -> "from"
         "logFieldHasNotificationPermission" -> "has Notification Permission"
         "logFieldHasPromotedPermissionDeclared" -> "has Promoted Permission Declared"
         "logFieldHideFromRecentsEnabled" -> "hide From Recents Enabled"
-        else -> null
-    }
-    private fun lookupen7(key: String): String? = when (key) {
         "logFieldIgnoringBatteryOptimizations" -> "ignoring Battery Optimizations"
         "logFieldIntentIsNull" -> "intent Is Null"
         "logFieldKeepAliveAccessibilityEnabled" -> "keep Alive Accessibility Enabled"
@@ -2139,15 +2144,15 @@ object ArbCatalog {
         "qrTransferDecompressionFailed" -> "Could not decompress the received data. Please restart."
         "qrTransferDuplicateFrames" -> "Duplicate Frames"
         "qrTransferElapsed" -> "Elapsed"
+        else -> null
+    }
+    private fun lookupen8(key: String): String? = when (key) {
         "qrTransferFileData" -> "File Data"
         "qrTransferFileDataDetail" -> "Original {rawSize} · Compressed {compressedSize}"
         "qrTransferFrameProgress" -> "{sent} frames sent, about {total} needed"
         "qrTransferFullBackupWarning" -> "This full backup will replace the data on this device after confirmation."
         "qrTransferImportFullBackup" -> "Import Full Backup"
         "qrTransferNewFrames" -> "New Frames"
-        else -> null
-    }
-    private fun lookupen8(key: String): String? = when (key) {
         "qrTransferPlaintextWarning" -> "QR transfer is plaintext. Nearby cameras may read it. Review the source before importing; nothing is overwritten without your confirmation."
         "qrTransferRawLengthMismatch" -> "Received data length verification failed. Please restart."
         "qrTransferReceiveComplete" -> "Data received, importing…"
@@ -2442,15 +2447,15 @@ object ArbCatalog {
         "serviceMsgFieldMustBeAtLeast1" -> "{field} must be at least 1."
         "serviceMsgFieldMustBeInteger" -> "{field} must be an integer."
         "serviceMsgFieldStartSection" -> "Start section"
+        else -> null
+    }
+    private fun lookupen9(key: String): String? = when (key) {
         "serviceMsgFieldStartWeek" -> "Start week"
         "serviceMsgFieldWeekday" -> "Weekday"
         "serviceMsgGithubOnlySupported" -> "Only GitHub repository URLs are supported."
         "serviceMsgImportFileUnrecognized" -> "Import failed. The file content could not be recognized."
         "serviceMsgImportNoProfilesInBackup" -> "No recoverable timetables were found in the backup file."
         "serviceMsgImportRollbackIncomplete" -> "Import failed because the previous data could not be fully restored. Please try again or check device storage."
-        else -> null
-    }
-    private fun lookupen9(key: String): String? = when (key) {
         "serviceMsgImportUseOverwriteForFullBackup" -> "This is a full data backup. Please import using overwrite current timetable."
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub repository URL is incomplete."
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com URL is incomplete."
@@ -2573,8 +2578,6 @@ object ArbCatalog {
         "shareTimeSchemeTitle" -> "Share Time Template"
         "shareTimeSchemeViaQr" -> "Share via QR Code"
         "shareTimeSchemeViaSystem" -> "Share as File"
-        "sharedInfoInlineHint" -> "Changes sync to same-name courses"
-        "sharedInfoTitle" -> "Shared Info"
         "shortNamePrefix" -> "Short name: {value}"
         "showCountdownTitle" -> "Show Countdown"
         "showCourseNameTitle" -> "Show Course Name"
@@ -2747,13 +2750,13 @@ object ArbCatalog {
         "statisticsWeekSelector" -> "Week {week}"
         "statisticsWeeklyCourses" -> "This Week"
         "stepLabel" -> "Step {step}"
+        else -> null
+    }
+    private fun lookupen10(key: String): String? = when (key) {
         "stopRecordingTooltip" -> "Stop recording"
         "stopRecordingWithCount" -> "Stop recording ({count})"
         "supportAlipayHint" -> "Use Alipay to scan and support the creator"
         "supportChipAdapters" -> "Adapters"
-        else -> null
-    }
-    private fun lookupen10(key: String): String? = when (key) {
         "supportChipFixes" -> "Bug Fixes"
         "supportChipPolish" -> "Polish"
         "supportCompleteThanks" -> "Thanks for supporting Qingyu Timetable ❤️"
@@ -3050,13 +3053,13 @@ object ArbCatalog {
         "weatherShowProbabilitySubtitle" -> "Hidden below 30%"
         "weatherShowProbabilityTitle" -> "Rain chance"
         "weatherShowTemperatureTitle" -> "Temperature"
+        else -> null
+    }
+    private fun lookupen11(key: String): String? = when (key) {
         "weatherSnow" -> "Snow"
         "weatherSnowGrains" -> "Snow grains"
         "weatherSnowShowers" -> "Snow showers"
         "weatherStatusFailed" -> "Last update failed"
-        else -> null
-    }
-    private fun lookupen11(key: String): String? = when (key) {
         "weatherSummarySeparator" -> " · "
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "Thunderstorm"
@@ -3118,7 +3121,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3058 条）──
+    // ── ja（3062 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -3671,6 +3674,9 @@ object ArbCatalog {
         "courseCountBullet" -> "授業数：{count}科目"
         "courseCountLabel" -> "授業"
         "courseCountSummary" -> "{count}科目"
+        "courseCreditLabel" -> "単位"
+        "courseDefaultLocation" -> "既定の場所"
+        "courseDefaultTeacher" -> "既定の教員"
         "courseDeleted" -> "授業を削除しました"
         "courseDescriptionOptional" -> "授業概要（任意）"
         "courseFormDiscardAction" -> "破棄"
@@ -3704,11 +3710,12 @@ object ArbCatalog {
         "courseImportTitle" -> "授業インポート"
         "courseImportUpdateRecommendedAction" -> "時間割を更新（推奨）"
         "courseImportWeekNotProvided" -> "週の指定なし"
+        "courseMoreInfo" -> "その他の情報"
+        "courseMoreInfoSummary" -> "略称、区分、色、概要"
         "courseNameDuplicatedHint" -> "左側にも表示中"
         "courseNameHelper" -> "同名の授業は1つにまとめられます"
         "courseNameLabel" -> "授業名（必須）"
         "courseNatureElective" -> "選択"
-        "courseCreditLabel" -> "単位"
         "courseNatureLabel" -> "授業性質"
         "courseNatureRequired" -> "必修"
         "courseNoteAction" -> "メモ"
@@ -3720,14 +3727,14 @@ object ArbCatalog {
         "courseNoteSessionPlaceholder" -> "例：パソコン持参、教室変更、電卓を忘れずに…"
         "courseNoteSheetTitle" -> "授業メモ"
         "courseNoteTabThisSession" -> "今回の授業"
+        else -> null
+    }
+    private fun lookupja3(key: String): String? = when (key) {
         "courseNoteTabWholeCourse" -> "授業の概要"
         "courseNoteTileSubtitleBoth" -> "授業の概要と今回の授業のメモがあります"
         "courseNoteTileSubtitleEmpty" -> "持ち物や授業の注意点を記録"
         "courseNoteTileSubtitleSession" -> "今回の授業のメモあり"
         "courseNoteTileSubtitleWhole" -> "授業の概要あり"
-        else -> null
-    }
-    private fun lookupja3(key: String): String? = when (key) {
         "courseNoteWholeCourseHint" -> "同名の授業で共有され、長期間有効です（例：授業の説明、注意点など）。"
         "courseNoteWholeCourseLabel" -> "授業の概要"
         "courseNoteWholeCoursePlaceholder" -> "例：この先生はよく出席確認をする、教室は新校舎…"
@@ -3741,6 +3748,7 @@ object ArbCatalog {
         "courseRecolorSheetTitle" -> "時間割の配色を更新"
         "courseRecolorTileSubtitle" -> "再取込不要でいつでも変更"
         "courseRecolorTileTitle" -> "時間割の配色を更新"
+        "courseRemoveScheduleEntry" -> "この授業日程を削除"
         "courseSectionCountValue" -> "{count}件"
         "courseShortNameAutoFillAction" -> "先頭2文字"
         "courseShortNameHelper" -> "スーパーアイランドに表示、3文字以内"
@@ -4022,15 +4030,15 @@ object ArbCatalog {
         "fontSizeLabel" -> "文字サイズ"
         "fontWeightLabel" -> "フォントの太さ"
         "foruiThemeBlue" -> "ブルー"
+        else -> null
+    }
+    private fun lookupja4(key: String): String? = when (key) {
         "foruiThemeGreen" -> "グリーン"
         "foruiThemeMiuix" -> "デフォルト"
         "foruiThemeNeutral" -> "ニュートラル"
         "foruiThemeOrange" -> "オレンジ"
         "foruiThemeRed" -> "レッド"
         "foruiThemeRose" -> "ローズ"
-        else -> null
-    }
-    private fun lookupja4(key: String): String? = when (key) {
         "foruiThemeSlate" -> "スレート"
         "foruiThemeViolet" -> "バイオレット"
         "foruiThemeYellow" -> "イエロー"
@@ -4325,15 +4333,15 @@ object ArbCatalog {
         "hyperosShowcasePickerCurrentValue" -> "現在の値：{value}"
         "hyperosShowcasePushSubtitle" -> "HyperosNavigation.push で開く"
         "hyperosShowcaseRefreshDone" -> "更新しました"
+        else -> null
+    }
+    private fun lookupja5(key: String): String? = when (key) {
         "hyperosShowcaseRootPageDetails" -> "戻るボタンのないルートページ"
         "hyperosShowcaseRootShellLabel" -> "ルートページのシェル"
         "hyperosShowcaseSampleText" -> "サンプルテキスト"
         "hyperosShowcaseSearchTooltip" -> "Search"
         "hyperosShowcaseSectionChoiceRows" -> "リスト行 · 単一選択 / 選択 / 日付"
         "hyperosShowcaseSectionColorChip" -> "ColorChip"
-        else -> null
-    }
-    private fun lookupja5(key: String): String? = when (key) {
         "hyperosShowcaseSectionControls" -> "操作コントロールのカード"
         "hyperosShowcaseSectionEmpty" -> "空の状態 / 区切り線 / 装飾"
         "hyperosShowcaseSectionFeedback" -> "フィードバック · オーバーレイ"
@@ -4628,15 +4636,15 @@ object ArbCatalog {
         "liveExpandedDetailReorderHandleLabel" -> "並べ替え"
         "liveExpandedDetailUnfilledSuffix" -> "未入力のため島には表示されません"
         "liveExpandedDetailUnfilledValue" -> "なし"
+        else -> null
+    }
+    private fun lookupja6(key: String): String? = when (key) {
         "liveExpandedIconSectionTitle" -> "展開カード大アイコン"
         "liveGroupDisplay" -> "表示内容"
         "liveGroupMaintenance" -> "メンテナンスと自己診断"
         "liveGroupReminders" -> "リマインダー"
         "liveImagePickFailed" -> "画像を読み込めませんでした。別の画像でお試しください。"
         "liveIslandExpandedPreviewCaption" -> "Android 16 の授業中に進捗バーが出る場合、展開状態はシステムが描画するためこの設定は反映されません"
-        else -> null
-    }
-    private fun lookupja6(key: String): String? = when (key) {
         "liveIslandExpandedPreviewEmptyHint" -> "詳細行をすべて非表示にしています。展開してもタイトルと概要のみ表示されます"
         "liveIslandExpandedPreviewTitle" -> "展開状態プレビュー"
         "liveIslandLabelEntryDisabled" -> "オフ"
@@ -4931,15 +4939,15 @@ object ArbCatalog {
         "logFieldCourseName" -> "授業名"
         "logFieldCurrentWeek" -> "現在の週"
         "logFieldDeletedCount" -> "削除件数"
+        else -> null
+    }
+    private fun lookupja7(key: String): String? = when (key) {
         "logFieldError" -> "error"
         "logFieldExtras" -> "extras"
         "logFieldFrom" -> "from"
         "logFieldHasNotificationPermission" -> "通知権限"
         "logFieldHasPromotedPermissionDeclared" -> "昇格通知の権限宣言"
         "logFieldHideFromRecentsEnabled" -> "最近使ったアプリ一覧から非表示"
-        else -> null
-    }
-    private fun lookupja7(key: String): String? = when (key) {
         "logFieldIgnoringBatteryOptimizations" -> "バッテリー最適化の除外"
         "logFieldIntentIsNull" -> "Intent が null"
         "logFieldKeepAliveAccessibilityEnabled" -> "常駐用ユーザー補助の有効状態"
@@ -5234,15 +5242,15 @@ object ArbCatalog {
         "qrTransferDecompressionFailed" -> "受信データを展開できませんでした。最初からやり直してください"
         "qrTransferDuplicateFrames" -> "重複フレーム"
         "qrTransferElapsed" -> "経過時間"
+        else -> null
+    }
+    private fun lookupja8(key: String): String? = when (key) {
         "qrTransferFileData" -> "ファイルデータ"
         "qrTransferFileDataDetail" -> "元 {rawSize} · 圧縮 {compressedSize}"
         "qrTransferFrameProgress" -> "送信 {sent} フレーム / 目安 {total} フレーム"
         "qrTransferFullBackupWarning" -> "確認すると、この完全バックアップで端末のデータを置き換えます。"
         "qrTransferImportFullBackup" -> "完全バックアップを読み込む"
         "qrTransferNewFrames" -> "新規フレーム"
-        else -> null
-    }
-    private fun lookupja8(key: String): String? = when (key) {
         "qrTransferPlaintextWarning" -> "QR転送は平文です。近くのカメラで読み取られる可能性があります。送信元を確認してから読み込んでください。確認なしに上書きはしません。"
         "qrTransferRawLengthMismatch" -> "受信データの長さを検証できませんでした。最初からやり直してください"
         "qrTransferReceiveComplete" -> "データを受信しました。インポート中…"
@@ -5537,15 +5545,15 @@ object ArbCatalog {
         "serviceMsgFieldMustBeAtLeast1" -> "{field} は 1 以上にしてください。"
         "serviceMsgFieldMustBeInteger" -> "{field} は整数で指定してください。"
         "serviceMsgFieldStartSection" -> "開始時限"
+        else -> null
+    }
+    private fun lookupja9(key: String): String? = when (key) {
         "serviceMsgFieldStartWeek" -> "開始週"
         "serviceMsgFieldWeekday" -> "Weekday"
         "serviceMsgGithubOnlySupported" -> "現在は GitHub リポジトリの URL のみ対応しています。"
         "serviceMsgImportFileUnrecognized" -> "インポートに失敗しました。ファイルの内容を認識できません。"
         "serviceMsgImportNoProfilesInBackup" -> "バックアップファイルに復元可能な時間割がありません。"
         "serviceMsgImportRollbackIncomplete" -> "インポートに失敗しました。インポート前のデータを完全に復元できませんでした。再試行するか、デバイスの保存状態を確認してください。"
-        else -> null
-    }
-    private fun lookupja9(key: String): String? = when (key) {
         "serviceMsgImportUseOverwriteForFullBackup" -> "このファイルは全データのバックアップです。現在の時間割を上書きする方法でインポートしてください。"
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub リポジトリの URL が不完全です。"
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com の URL が不完全です。"
@@ -5668,8 +5676,6 @@ object ArbCatalog {
         "shareTimeSchemeTitle" -> "時間テンプレートを共有"
         "shareTimeSchemeViaQr" -> "QRコードで共有"
         "shareTimeSchemeViaSystem" -> "ファイルとして共有"
-        "sharedInfoInlineHint" -> "変更は同名の授業に同期されます"
-        "sharedInfoTitle" -> "共有情報"
         "shortNamePrefix" -> "略称：{value}"
         "showCountdownTitle" -> "カウントダウンを表示"
         "showCourseNameTitle" -> "授業名を表示"
@@ -5842,13 +5848,13 @@ object ArbCatalog {
         "statisticsWeekSelector" -> "第 {week} 週"
         "statisticsWeeklyCourses" -> "今週の授業"
         "stepLabel" -> "ステップ{step}"
+        else -> null
+    }
+    private fun lookupja10(key: String): String? = when (key) {
         "stopRecordingTooltip" -> "録画停止"
         "stopRecordingWithCount" -> "録画停止 ({count})"
         "supportAlipayHint" -> "AlipayでQRコードをスキャンして作者を支援"
         "supportChipAdapters" -> "教務適応"
-        else -> null
-    }
-    private fun lookupja10(key: String): String? = when (key) {
         "supportChipFixes" -> "問題修正"
         "supportChipPolish" -> "UX改善"
         "supportCompleteThanks" -> "軽屿時間割の継続的な改善を支援していただきありがとうございます ❤️"
@@ -6145,13 +6151,13 @@ object ArbCatalog {
         "weatherShowProbabilitySubtitle" -> "30% 未満のときは表示しません"
         "weatherShowProbabilityTitle" -> "降水確率"
         "weatherShowTemperatureTitle" -> "気温"
+        else -> null
+    }
+    private fun lookupja11(key: String): String? = when (key) {
         "weatherSnow" -> "雪"
         "weatherSnowGrains" -> "霧雪"
         "weatherSnowShowers" -> "にわか雪"
         "weatherStatusFailed" -> "前回の更新に失敗しました"
-        else -> null
-    }
-    private fun lookupja11(key: String): String? = when (key) {
         "weatherSummarySeparator" -> " · "
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "雷雨"
@@ -6213,7 +6219,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3058 条）──
+    // ── ko（3062 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -6766,6 +6772,9 @@ object ArbCatalog {
         "courseCountBullet" -> "수업 수: {count}개"
         "courseCountLabel" -> "수업"
         "courseCountSummary" -> "{count}과목"
+        "courseCreditLabel" -> "학점"
+        "courseDefaultLocation" -> "기본 장소"
+        "courseDefaultTeacher" -> "기본 교사"
         "courseDeleted" -> "수업이 삭제되었습니다"
         "courseDescriptionOptional" -> "수업 개요 (선택)"
         "courseFormDiscardAction" -> "버리기"
@@ -6799,11 +6808,12 @@ object ArbCatalog {
         "courseImportTitle" -> "수업 가져오기"
         "courseImportUpdateRecommendedAction" -> "시간표 업데이트(권장)"
         "courseImportWeekNotProvided" -> "주차 정보 없음"
+        "courseMoreInfo" -> "추가 정보"
+        "courseMoreInfoSummary" -> "약칭, 구분, 색상, 소개"
         "courseNameDuplicatedHint" -> "왼쪽에도 표시 중"
         "courseNameHelper" -> "같은 이름의 수업은 하나로 합쳐집니다"
         "courseNameLabel" -> "수업명 (필수)"
         "courseNatureElective" -> "선택"
-        "courseCreditLabel" -> "학점"
         "courseNatureLabel" -> "수업 성격"
         "courseNatureRequired" -> "필수"
         "courseNoteAction" -> "메모"
@@ -6815,14 +6825,14 @@ object ArbCatalog {
         "courseNoteSessionPlaceholder" -> "예: 노트북 지참, 강의실 변경, 계산기 챙기기…"
         "courseNoteSheetTitle" -> "수업 메모"
         "courseNoteTabThisSession" -> "이번 수업"
+        else -> null
+    }
+    private fun lookupko3(key: String): String? = when (key) {
         "courseNoteTabWholeCourse" -> "수업 소개"
         "courseNoteTileSubtitleBoth" -> "수업 소개와 이번 수업 메모가 모두 있습니다"
         "courseNoteTileSubtitleEmpty" -> "준비물이나 수업 알림 기록"
         "courseNoteTileSubtitleSession" -> "이번 수업 메모 있음"
         "courseNoteTileSubtitleWhole" -> "수업 소개 있음"
-        else -> null
-    }
-    private fun lookupko3(key: String): String? = when (key) {
         "courseNoteWholeCourseHint" -> "같은 이름의 수업에서 공유되며 장기간 유지됩니다(예: 수업 설명, 주의사항 등)."
         "courseNoteWholeCourseLabel" -> "수업 소개"
         "courseNoteWholeCoursePlaceholder" -> "예: 이 선생님은 출석을 자주 부른다, 교실은 새 건물…"
@@ -6836,6 +6846,7 @@ object ArbCatalog {
         "courseRecolorSheetTitle" -> "시간표 색상 다시 칠하기"
         "courseRecolorTileSubtitle" -> "다시 가져오지 않고 변경"
         "courseRecolorTileTitle" -> "시간표 다시 색칠"
+        "courseRemoveScheduleEntry" -> "이 수업 일정 삭제"
         "courseSectionCountValue" -> "{count}건"
         "courseShortNameAutoFillAction" -> "앞 2자"
         "courseShortNameHelper" -> "슈퍼아일랜드에 표시, 3자 이내"
@@ -7117,15 +7128,15 @@ object ArbCatalog {
         "fontSizeLabel" -> "글꼴 크기"
         "fontWeightLabel" -> "글꼴 굵기"
         "foruiThemeBlue" -> "블루"
+        else -> null
+    }
+    private fun lookupko4(key: String): String? = when (key) {
         "foruiThemeGreen" -> "그린"
         "foruiThemeMiuix" -> "기본"
         "foruiThemeNeutral" -> "뉴트럴"
         "foruiThemeOrange" -> "오렌지"
         "foruiThemeRed" -> "레드"
         "foruiThemeRose" -> "로즈"
-        else -> null
-    }
-    private fun lookupko4(key: String): String? = when (key) {
         "foruiThemeSlate" -> "슬레이트"
         "foruiThemeViolet" -> "바이올렛"
         "foruiThemeYellow" -> "옐로"
@@ -7420,15 +7431,15 @@ object ArbCatalog {
         "hyperosShowcasePickerCurrentValue" -> "현재 값: {value}"
         "hyperosShowcasePushSubtitle" -> "HyperosNavigation.push로 이동"
         "hyperosShowcaseRefreshDone" -> "새로 고침 완료"
+        else -> null
+    }
+    private fun lookupko5(key: String): String? = when (key) {
         "hyperosShowcaseRootPageDetails" -> "뒤로 버튼이 없는 루트 페이지"
         "hyperosShowcaseRootShellLabel" -> "루트 페이지 틀"
         "hyperosShowcaseSampleText" -> "예시 텍스트"
         "hyperosShowcaseSearchTooltip" -> "Search"
         "hyperosShowcaseSectionChoiceRows" -> "목록 행 · 단일 선택 / 선택 / 날짜"
         "hyperosShowcaseSectionColorChip" -> "ColorChip"
-        else -> null
-    }
-    private fun lookupko5(key: String): String? = when (key) {
         "hyperosShowcaseSectionControls" -> "컨트롤 카드"
         "hyperosShowcaseSectionEmpty" -> "빈 상태 / 구분선 / 장식"
         "hyperosShowcaseSectionFeedback" -> "피드백 · 오버레이"
@@ -7723,15 +7734,15 @@ object ArbCatalog {
         "liveExpandedDetailReorderHandleLabel" -> "순서 변경"
         "liveExpandedDetailUnfilledSuffix" -> "미입력, 섬에 표시되지 않음"
         "liveExpandedDetailUnfilledValue" -> "없음"
+        else -> null
+    }
+    private fun lookupko6(key: String): String? = when (key) {
         "liveExpandedIconSectionTitle" -> "확장 카드 큰 아이콘"
         "liveGroupDisplay" -> "표시 내용"
         "liveGroupMaintenance" -> "유지 관리 및 셀프 점검"
         "liveGroupReminders" -> "알림"
         "liveImagePickFailed" -> "이미지를 읽지 못했습니다. 다른 이미지를 선택해 주세요."
         "liveIslandExpandedPreviewCaption" -> "Android 16에서 수업 중 진행 표시줄이 표시되면 확장 상태는 시스템이 그리므로 이 설정이 적용되지 않습니다"
-        else -> null
-    }
-    private fun lookupko6(key: String): String? = when (key) {
         "liveIslandExpandedPreviewEmptyHint" -> "세부 행을 모두 숨겼습니다. 확장해도 제목과 요약만 표시됩니다"
         "liveIslandExpandedPreviewTitle" -> "확장 상태 미리보기"
         "liveIslandLabelEntryDisabled" -> "꺼짐"
@@ -8026,15 +8037,15 @@ object ArbCatalog {
         "logFieldCourseName" -> "강의명"
         "logFieldCurrentWeek" -> "현재 주차"
         "logFieldDeletedCount" -> "삭제한 수"
+        else -> null
+    }
+    private fun lookupko7(key: String): String? = when (key) {
         "logFieldError" -> "error"
         "logFieldExtras" -> "extras"
         "logFieldFrom" -> "from"
         "logFieldHasNotificationPermission" -> "알림 권한"
         "logFieldHasPromotedPermissionDeclared" -> "포커스 알림 권한 선언됨"
         "logFieldHideFromRecentsEnabled" -> "최근 작업에서 숨기기"
-        else -> null
-    }
-    private fun lookupko7(key: String): String? = when (key) {
         "logFieldIgnoringBatteryOptimizations" -> "배터리 최적화 제외"
         "logFieldIntentIsNull" -> "Intent가 null임"
         "logFieldKeepAliveAccessibilityEnabled" -> "접근성 백그라운드 유지 활성화"
@@ -8329,15 +8340,15 @@ object ArbCatalog {
         "qrTransferDecompressionFailed" -> "수신 데이터를 압축 해제할 수 없습니다. 다시 시작해 주세요"
         "qrTransferDuplicateFrames" -> "중복 프레임"
         "qrTransferElapsed" -> "경과 시간"
+        else -> null
+    }
+    private fun lookupko8(key: String): String? = when (key) {
         "qrTransferFileData" -> "파일 데이터"
         "qrTransferFileDataDetail" -> "원본 {rawSize} · 압축 {compressedSize}"
         "qrTransferFrameProgress" -> "{sent}프레임 전송 / 약 {total}프레임 필요"
         "qrTransferFullBackupWarning" -> "확인하면 이 전체 백업이 이 기기의 데이터를 대체합니다."
         "qrTransferImportFullBackup" -> "전체 백업 가져오기"
         "qrTransferNewFrames" -> "새 프레임"
-        else -> null
-    }
-    private fun lookupko8(key: String): String? = when (key) {
         "qrTransferPlaintextWarning" -> "QR 전송은 평문입니다. 가까운 카메라가 내용을 읽을 수 있습니다. 가져오기 전에 출처를 확인하며, 확인 없이 덮어쓰지 않습니다."
         "qrTransferRawLengthMismatch" -> "수신 데이터 길이 검증에 실패했습니다. 다시 시작해 주세요"
         "qrTransferReceiveComplete" -> "데이터 수신 완료, 가져오는 중…"
@@ -8632,15 +8643,15 @@ object ArbCatalog {
         "serviceMsgFieldMustBeAtLeast1" -> "{field} 값은 1 이상이어야 합니다."
         "serviceMsgFieldMustBeInteger" -> "{field} 값은 정수여야 합니다."
         "serviceMsgFieldStartSection" -> "시작 교시"
+        else -> null
+    }
+    private fun lookupko9(key: String): String? = when (key) {
         "serviceMsgFieldStartWeek" -> "시작 주차"
         "serviceMsgFieldWeekday" -> "Weekday"
         "serviceMsgGithubOnlySupported" -> "현재 GitHub 저장소 주소만 지원합니다."
         "serviceMsgImportFileUnrecognized" -> "파일 내용을 인식할 수 없어 가져오지 못했습니다."
         "serviceMsgImportNoProfilesInBackup" -> "백업 파일에 복원할 수 있는 시간표가 없습니다."
         "serviceMsgImportRollbackIncomplete" -> "가져오기에 실패했습니다. 가져오기 전 데이터를 완전히 복원하지 못했습니다. 다시 시도하거나 기기 저장 공간을 확인해 주세요."
-        else -> null
-    }
-    private fun lookupko9(key: String): String? = when (key) {
         "serviceMsgImportUseOverwriteForFullBackup" -> "전체 데이터 백업 파일입니다. 현재 시간표 덮어쓰기로 가져오세요."
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub 저장소 주소가 완전하지 않습니다."
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com 주소가 완전하지 않습니다."
@@ -8763,8 +8774,6 @@ object ArbCatalog {
         "shareTimeSchemeTitle" -> "시간 템플릿 공유"
         "shareTimeSchemeViaQr" -> "QR 코드로 공유"
         "shareTimeSchemeViaSystem" -> "파일로 공유"
-        "sharedInfoInlineHint" -> "변경 내용은 같은 이름 수업에 동기화됩니다"
-        "sharedInfoTitle" -> "공유 정보"
         "shortNamePrefix" -> "약칭: {value}"
         "showCountdownTitle" -> "카운트다운 표시"
         "showCourseNameTitle" -> "수업명 표시"
@@ -8937,13 +8946,13 @@ object ArbCatalog {
         "statisticsWeekSelector" -> "{week}주차"
         "statisticsWeeklyCourses" -> "이번 주 수업"
         "stepLabel" -> "단계 {step}"
+        else -> null
+    }
+    private fun lookupko10(key: String): String? = when (key) {
         "stopRecordingTooltip" -> "녹화 중지"
         "stopRecordingWithCount" -> "녹화 중지 ({count})"
         "supportAlipayHint" -> "Alipay로 QR 코드를 스캔하여 개발자 지원"
         "supportChipAdapters" -> "교무 적응"
-        else -> null
-    }
-    private fun lookupko10(key: String): String? = when (key) {
         "supportChipFixes" -> "문제 수정"
         "supportChipPolish" -> "UX 개선"
         "supportCompleteThanks" -> "칭위 시간표의 지속적인 개선을 지원해 주셔서 감사합니다 ❤️"
@@ -9240,13 +9249,13 @@ object ArbCatalog {
         "weatherShowProbabilitySubtitle" -> "30% 미만이면 표시하지 않습니다"
         "weatherShowProbabilityTitle" -> "강수 확률"
         "weatherShowTemperatureTitle" -> "기온"
+        else -> null
+    }
+    private fun lookupko11(key: String): String? = when (key) {
         "weatherSnow" -> "눈"
         "weatherSnowGrains" -> "싸락눈"
         "weatherSnowShowers" -> "눈 소나기"
         "weatherStatusFailed" -> "지난 업데이트 실패"
-        else -> null
-    }
-    private fun lookupko11(key: String): String? = when (key) {
         "weatherSummarySeparator" -> " · "
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "뇌우"
@@ -9308,7 +9317,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3058 条）──
+    // ── zh（3062 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -9861,6 +9870,9 @@ object ArbCatalog {
         "courseCountBullet" -> "课程数量：{count} 门"
         "courseCountLabel" -> "课程"
         "courseCountSummary" -> "{count} 门课"
+        "courseCreditLabel" -> "学分"
+        "courseDefaultLocation" -> "默认地点"
+        "courseDefaultTeacher" -> "默认教师"
         "courseDeleted" -> "课程已删除"
         "courseDescriptionOptional" -> "课程简介（可选）"
         "courseFormDiscardAction" -> "放弃修改"
@@ -9894,11 +9906,12 @@ object ArbCatalog {
         "courseImportTitle" -> "导入课程"
         "courseImportUpdateRecommendedAction" -> "更新课表 推荐"
         "courseImportWeekNotProvided" -> "未提供周次"
+        "courseMoreInfo" -> "更多信息"
+        "courseMoreInfoSummary" -> "简称、性质、颜色、简介"
         "courseNameDuplicatedHint" -> "左侧已显示课程名"
         "courseNameHelper" -> "同名课会合并成一门课"
         "courseNameLabel" -> "课程名称（必填）"
         "courseNatureElective" -> "选修"
-        "courseCreditLabel" -> "学分"
         "courseNatureLabel" -> "课程性质"
         "courseNatureRequired" -> "必修"
         "courseNoteAction" -> "备注"
@@ -9910,14 +9923,14 @@ object ArbCatalog {
         "courseNoteSessionPlaceholder" -> "例如：带电脑、换教室、记得带计算器……"
         "courseNoteSheetTitle" -> "课程备注"
         "courseNoteTabThisSession" -> "本节课"
+        else -> null
+    }
+    private fun lookupzh3(key: String): String? = when (key) {
         "courseNoteTabWholeCourse" -> "课程简介"
         "courseNoteTileSubtitleBoth" -> "课程简介与本节课均有备注"
         "courseNoteTileSubtitleEmpty" -> "记录携带物品或课堂提醒"
         "courseNoteTileSubtitleSession" -> "已有本节课备注"
         "courseNoteTileSubtitleWhole" -> "已有课程简介"
-        else -> null
-    }
-    private fun lookupzh3(key: String): String? = when (key) {
         "courseNoteWholeCourseHint" -> "同名课程共享并长期保留，如课堂说明或要求。"
         "courseNoteWholeCourseLabel" -> "课程简介"
         "courseNoteWholeCoursePlaceholder" -> "例如：这位教师容易点名、教室在新楼……"
@@ -9931,6 +9944,7 @@ object ArbCatalog {
         "courseRecolorSheetTitle" -> "课表重新配色"
         "courseRecolorTileSubtitle" -> "不用重新导入，可随时换色"
         "courseRecolorTileTitle" -> "课表重新配色"
+        "courseRemoveScheduleEntry" -> "删除这条安排"
         "courseSectionCountValue" -> "{count} 节"
         "courseShortNameAutoFillAction" -> "取前两字"
         "courseShortNameHelper" -> "超级岛显示，建议 3 字内"
@@ -10212,15 +10226,15 @@ object ArbCatalog {
         "fontSizeLabel" -> "字号"
         "fontWeightLabel" -> "字重"
         "foruiThemeBlue" -> "蓝"
+        else -> null
+    }
+    private fun lookupzh4(key: String): String? = when (key) {
         "foruiThemeGreen" -> "绿"
         "foruiThemeMiuix" -> "默认"
         "foruiThemeNeutral" -> "中性灰"
         "foruiThemeOrange" -> "橙"
         "foruiThemeRed" -> "红"
         "foruiThemeRose" -> "玫红"
-        else -> null
-    }
-    private fun lookupzh4(key: String): String? = when (key) {
         "foruiThemeSlate" -> "石板灰"
         "foruiThemeViolet" -> "紫"
         "foruiThemeYellow" -> "黄"
@@ -10515,15 +10529,15 @@ object ArbCatalog {
         "hyperosShowcasePickerCurrentValue" -> "当前值：{value}"
         "hyperosShowcasePushSubtitle" -> "HyperosNavigation.push 进入"
         "hyperosShowcaseRefreshDone" -> "刷新完成"
+        else -> null
+    }
+    private fun lookupzh5(key: String): String? = when (key) {
         "hyperosShowcaseRootPageDetails" -> "无返回键根页"
         "hyperosShowcaseRootShellLabel" -> "根页壳层"
         "hyperosShowcaseSampleText" -> "示例文本"
         "hyperosShowcaseSearchTooltip" -> "搜索"
         "hyperosShowcaseSectionChoiceRows" -> "列表行 · 单选、选择、日期"
         "hyperosShowcaseSectionColorChip" -> "颜色选择 · ColorChip"
-        else -> null
-    }
-    private fun lookupzh5(key: String): String? = when (key) {
         "hyperosShowcaseSectionControls" -> "控件卡片"
         "hyperosShowcaseSectionEmpty" -> "空态、分割线和装饰"
         "hyperosShowcaseSectionFeedback" -> "反馈 · 弹层"
@@ -10818,15 +10832,15 @@ object ArbCatalog {
         "liveExpandedDetailReorderHandleLabel" -> "拖动排序"
         "liveExpandedDetailUnfilledSuffix" -> "未填写，岛上不显示"
         "liveExpandedDetailUnfilledValue" -> "无"
+        else -> null
+    }
+    private fun lookupzh6(key: String): String? = when (key) {
         "liveExpandedIconSectionTitle" -> "展开卡片大图标"
         "liveGroupDisplay" -> "显示内容"
         "liveGroupMaintenance" -> "维护与自检"
         "liveGroupReminders" -> "提醒"
         "liveImagePickFailed" -> "图片读取失败，请换一张再试"
         "liveIslandExpandedPreviewCaption" -> "Android 16 课中带进度条时，展开态由系统绘制，本设置不生效"
-        else -> null
-    }
-    private fun lookupzh6(key: String): String? = when (key) {
         "liveIslandExpandedPreviewEmptyHint" -> "已隐藏全部详情行，展开后只显示标题与摘要"
         "liveIslandExpandedPreviewTitle" -> "展开态预览"
         "liveIslandLabelEntryDisabled" -> "已关闭"
@@ -11121,15 +11135,15 @@ object ArbCatalog {
         "logFieldCourseName" -> "课程名"
         "logFieldCurrentWeek" -> "当前周次"
         "logFieldDeletedCount" -> "删除数量"
+        else -> null
+    }
+    private fun lookupzh7(key: String): String? = when (key) {
         "logFieldError" -> "错误"
         "logFieldExtras" -> "附加信息"
         "logFieldFrom" -> "来源页面"
         "logFieldHasNotificationPermission" -> "通知权限"
         "logFieldHasPromotedPermissionDeclared" -> "已声明提升通知权限"
         "logFieldHideFromRecentsEnabled" -> "从最近任务隐藏"
-        else -> null
-    }
-    private fun lookupzh7(key: String): String? = when (key) {
         "logFieldIgnoringBatteryOptimizations" -> "忽略电池优化"
         "logFieldIntentIsNull" -> "Intent 为空"
         "logFieldKeepAliveAccessibilityEnabled" -> "无障碍保活已启用"
@@ -11424,15 +11438,15 @@ object ArbCatalog {
         "qrTransferDecompressionFailed" -> "数据解压失败，请重新开始"
         "qrTransferDuplicateFrames" -> "重复帧"
         "qrTransferElapsed" -> "已用时间"
+        else -> null
+    }
+    private fun lookupzh8(key: String): String? = when (key) {
         "qrTransferFileData" -> "文件数据"
         "qrTransferFileDataDetail" -> "原始 {rawSize} · 压缩 {compressedSize}"
         "qrTransferFrameProgress" -> "已发送 {sent} 帧，约需 {total} 帧"
         "qrTransferFullBackupWarning" -> "确认后，该完整备份会替换本设备上的数据。"
         "qrTransferImportFullBackup" -> "导入完整备份"
         "qrTransferNewFrames" -> "新增帧"
-        else -> null
-    }
-    private fun lookupzh8(key: String): String? = when (key) {
         "qrTransferPlaintextWarning" -> "二维码传输是明文，附近摄像头可能读取内容。请确认来源，未经确认不会覆盖数据。"
         "qrTransferRawLengthMismatch" -> "接收数据长度校验失败，请重新开始"
         "qrTransferReceiveComplete" -> "数据接收完成，正在导入……"
@@ -11727,15 +11741,15 @@ object ArbCatalog {
         "serviceMsgFieldMustBeAtLeast1" -> "{field} 必须大于等于 1"
         "serviceMsgFieldMustBeInteger" -> "{field} 必须是整数"
         "serviceMsgFieldStartSection" -> "开始节数"
+        else -> null
+    }
+    private fun lookupzh9(key: String): String? = when (key) {
         "serviceMsgFieldStartWeek" -> "开始周"
         "serviceMsgFieldWeekday" -> "星期"
         "serviceMsgGithubOnlySupported" -> "当前只支持 GitHub 仓库地址"
         "serviceMsgImportFileUnrecognized" -> "导入失败，文件内容无法识别"
         "serviceMsgImportNoProfilesInBackup" -> "备份文件中没有可恢复的课表"
         "serviceMsgImportRollbackIncomplete" -> "导入失败，导入前的数据未能完整恢复，请重试或检查设备存储"
-        else -> null
-    }
-    private fun lookupzh9(key: String): String? = when (key) {
         "serviceMsgImportUseOverwriteForFullBackup" -> "此文件为完整备份，请使用覆盖方式导入"
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub 仓库地址不完整"
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com 地址不完整"
@@ -11858,8 +11872,6 @@ object ArbCatalog {
         "shareTimeSchemeTitle" -> "分享时间模板"
         "shareTimeSchemeViaQr" -> "二维码分享"
         "shareTimeSchemeViaSystem" -> "系统分享文件"
-        "sharedInfoInlineHint" -> "改动同步到同名课"
-        "sharedInfoTitle" -> "共享信息"
         "shortNamePrefix" -> "简称：{value}"
         "showCountdownTitle" -> "显示倒计时"
         "showCourseNameTitle" -> "显示课程名"
@@ -12032,13 +12044,13 @@ object ArbCatalog {
         "statisticsWeekSelector" -> "第 {week} 周"
         "statisticsWeeklyCourses" -> "本周课程"
         "stepLabel" -> "步骤 {step}"
+        else -> null
+    }
+    private fun lookupzh10(key: String): String? = when (key) {
         "stopRecordingTooltip" -> "停止录制"
         "stopRecordingWithCount" -> "停止录制 ({count})"
         "supportAlipayHint" -> "使用支付宝扫一扫支持作者"
         "supportChipAdapters" -> "教务适配"
-        else -> null
-    }
-    private fun lookupzh10(key: String): String? = when (key) {
         "supportChipFixes" -> "修复问题"
         "supportChipPolish" -> "体验优化"
         "supportCompleteThanks" -> "感谢你支持轻屿课表继续打磨"
@@ -12335,13 +12347,13 @@ object ArbCatalog {
         "weatherShowProbabilitySubtitle" -> "低于 30% 时不显示"
         "weatherShowProbabilityTitle" -> "降水概率"
         "weatherShowTemperatureTitle" -> "温度"
+        else -> null
+    }
+    private fun lookupzh11(key: String): String? = when (key) {
         "weatherSnow" -> "中雪"
         "weatherSnowGrains" -> "米雪"
         "weatherSnowShowers" -> "阵雪"
         "weatherStatusFailed" -> "上次更新失败"
-        else -> null
-    }
-    private fun lookupzh11(key: String): String? = when (key) {
         "weatherSummarySeparator" -> " · "
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "雷阵雨"
@@ -12403,7 +12415,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3058 条）──
+    // ── zh_HK（3062 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -12956,6 +12968,9 @@ object ArbCatalog {
         "courseCountBullet" -> "課程數量：{count} 門"
         "courseCountLabel" -> "課程"
         "courseCountSummary" -> "{count} 門課"
+        "courseCreditLabel" -> "學分"
+        "courseDefaultLocation" -> "預設地點"
+        "courseDefaultTeacher" -> "預設教師"
         "courseDeleted" -> "課程已刪除"
         "courseDescriptionOptional" -> "課程簡介（可選）"
         "courseFormDiscardAction" -> "放棄修改"
@@ -12989,11 +13004,12 @@ object ArbCatalog {
         "courseImportTitle" -> "匯入課程"
         "courseImportUpdateRecommendedAction" -> "更新課表 推薦"
         "courseImportWeekNotProvided" -> "未提供週次"
+        "courseMoreInfo" -> "更多資訊"
+        "courseMoreInfoSummary" -> "簡稱、性質、顏色、簡介"
         "courseNameDuplicatedHint" -> "左側已顯示課程名"
         "courseNameHelper" -> "同名課會合併成一門課"
         "courseNameLabel" -> "課程名稱（必填）"
         "courseNatureElective" -> "選修"
-        "courseCreditLabel" -> "學分"
         "courseNatureLabel" -> "課程性質"
         "courseNatureRequired" -> "必修"
         "courseNoteAction" -> "備註"
@@ -13005,14 +13021,14 @@ object ArbCatalog {
         "courseNoteSessionPlaceholder" -> "例如：帶電腦、換課室、記得帶計算機……"
         "courseNoteSheetTitle" -> "課程備註"
         "courseNoteTabThisSession" -> "本節課"
+        else -> null
+    }
+    private fun lookupzhHK3(key: String): String? = when (key) {
         "courseNoteTabWholeCourse" -> "課程簡介"
         "courseNoteTileSubtitleBoth" -> "課程簡介與本節課均有備註"
         "courseNoteTileSubtitleEmpty" -> "記錄攜帶物品或課堂提醒"
         "courseNoteTileSubtitleSession" -> "已有本節課備註"
         "courseNoteTileSubtitleWhole" -> "已有課程簡介"
-        else -> null
-    }
-    private fun lookupzhHK3(key: String): String? = when (key) {
         "courseNoteWholeCourseHint" -> "同名課程共享並長期保留，如課堂説明或要求。"
         "courseNoteWholeCourseLabel" -> "課程簡介"
         "courseNoteWholeCoursePlaceholder" -> "例如：這位教師容易點名、教室在新樓…"
@@ -13026,6 +13042,7 @@ object ArbCatalog {
         "courseRecolorSheetTitle" -> "課表重新配色"
         "courseRecolorTileSubtitle" -> "不用重新匯入，可隨時換色"
         "courseRecolorTileTitle" -> "課表重新配色"
+        "courseRemoveScheduleEntry" -> "刪除這項安排"
         "courseSectionCountValue" -> "{count} 節"
         "courseShortNameAutoFillAction" -> "取前兩字"
         "courseShortNameHelper" -> "超級島顯示，建議 3 字內"
@@ -13307,15 +13324,15 @@ object ArbCatalog {
         "fontSizeLabel" -> "字號"
         "fontWeightLabel" -> "字重"
         "foruiThemeBlue" -> "藍"
+        else -> null
+    }
+    private fun lookupzhHK4(key: String): String? = when (key) {
         "foruiThemeGreen" -> "綠"
         "foruiThemeMiuix" -> "默認"
         "foruiThemeNeutral" -> "中性灰"
         "foruiThemeOrange" -> "橙"
         "foruiThemeRed" -> "紅"
         "foruiThemeRose" -> "玫紅"
-        else -> null
-    }
-    private fun lookupzhHK4(key: String): String? = when (key) {
         "foruiThemeSlate" -> "石板灰"
         "foruiThemeViolet" -> "紫"
         "foruiThemeYellow" -> "黃"
@@ -13610,15 +13627,15 @@ object ArbCatalog {
         "hyperosShowcasePickerCurrentValue" -> "當前值：{value}"
         "hyperosShowcasePushSubtitle" -> "HyperosNavigation.push 進入"
         "hyperosShowcaseRefreshDone" -> "刷新完成"
+        else -> null
+    }
+    private fun lookupzhHK5(key: String): String? = when (key) {
         "hyperosShowcaseRootPageDetails" -> "無返回鍵根頁"
         "hyperosShowcaseRootShellLabel" -> "根頁殼層"
         "hyperosShowcaseSampleText" -> "示例文本"
         "hyperosShowcaseSearchTooltip" -> "搜索"
         "hyperosShowcaseSectionChoiceRows" -> "列表行 · 單選 / 選擇 / 日期"
         "hyperosShowcaseSectionColorChip" -> "顏色選擇 · ColorChip"
-        else -> null
-    }
-    private fun lookupzhHK5(key: String): String? = when (key) {
         "hyperosShowcaseSectionControls" -> "控件卡片"
         "hyperosShowcaseSectionEmpty" -> "空態 / 分割線 / 裝飾"
         "hyperosShowcaseSectionFeedback" -> "反饋 · 彈層"
@@ -13913,15 +13930,15 @@ object ArbCatalog {
         "liveExpandedDetailReorderHandleLabel" -> "拖動排序"
         "liveExpandedDetailUnfilledSuffix" -> "未填寫，島上不顯示"
         "liveExpandedDetailUnfilledValue" -> "無"
+        else -> null
+    }
+    private fun lookupzhHK6(key: String): String? = when (key) {
         "liveExpandedIconSectionTitle" -> "展開卡片大圖示"
         "liveGroupDisplay" -> "顯示內容"
         "liveGroupMaintenance" -> "維護與自檢"
         "liveGroupReminders" -> "提醒"
         "liveImagePickFailed" -> "圖片讀取失敗，請換一張再試"
         "liveIslandExpandedPreviewCaption" -> "Android 16 課中帶進度條時，展開狀態由系統繪製，本設定不生效"
-        else -> null
-    }
-    private fun lookupzhHK6(key: String): String? = when (key) {
         "liveIslandExpandedPreviewEmptyHint" -> "已隱藏全部詳情行，展開後只顯示標題與摘要"
         "liveIslandExpandedPreviewTitle" -> "展開狀態預覽"
         "liveIslandLabelEntryDisabled" -> "已關閉"
@@ -14216,15 +14233,15 @@ object ArbCatalog {
         "logFieldCourseName" -> "課程名"
         "logFieldCurrentWeek" -> "當前週次"
         "logFieldDeletedCount" -> "刪除數量"
+        else -> null
+    }
+    private fun lookupzhHK7(key: String): String? = when (key) {
         "logFieldError" -> "錯誤"
         "logFieldExtras" -> "附加信息"
         "logFieldFrom" -> "來源頁面"
         "logFieldHasNotificationPermission" -> "通知權限"
         "logFieldHasPromotedPermissionDeclared" -> "已聲明提升通知權限"
         "logFieldHideFromRecentsEnabled" -> "從最近任務隱藏"
-        else -> null
-    }
-    private fun lookupzhHK7(key: String): String? = when (key) {
         "logFieldIgnoringBatteryOptimizations" -> "忽略電池優化"
         "logFieldIntentIsNull" -> "Intent 為空"
         "logFieldKeepAliveAccessibilityEnabled" -> "無障礙保活已啟用"
@@ -14519,15 +14536,15 @@ object ArbCatalog {
         "qrTransferDecompressionFailed" -> "資料解壓失敗，請重新開始"
         "qrTransferDuplicateFrames" -> "重複幀"
         "qrTransferElapsed" -> "已用時間"
+        else -> null
+    }
+    private fun lookupzhHK8(key: String): String? = when (key) {
         "qrTransferFileData" -> "檔案資料"
         "qrTransferFileDataDetail" -> "原始 {rawSize} · 壓縮 {compressedSize}"
         "qrTransferFrameProgress" -> "已發送 {sent} 幀，約需 {total} 幀"
         "qrTransferFullBackupWarning" -> "確認後，此完整備份會取代本裝置上的資料。"
         "qrTransferImportFullBackup" -> "匯入完整備份"
         "qrTransferNewFrames" -> "新增幀"
-        else -> null
-    }
-    private fun lookupzhHK8(key: String): String? = when (key) {
         "qrTransferPlaintextWarning" -> "QR 碼傳輸是明文，附近相機可能讀取內容。請先確認來源，未經確認不會覆蓋資料。"
         "qrTransferRawLengthMismatch" -> "接收資料長度校驗失敗，請重新開始"
         "qrTransferReceiveComplete" -> "資料接收完成，正在匯入…"
@@ -14822,15 +14839,15 @@ object ArbCatalog {
         "serviceMsgFieldMustBeAtLeast1" -> "{field} must be at least 1."
         "serviceMsgFieldMustBeInteger" -> "{field} must be an integer."
         "serviceMsgFieldStartSection" -> "Start section"
+        else -> null
+    }
+    private fun lookupzhHK9(key: String): String? = when (key) {
         "serviceMsgFieldStartWeek" -> "Start week"
         "serviceMsgFieldWeekday" -> "Weekday"
         "serviceMsgGithubOnlySupported" -> "Only GitHub repository URLs are supported."
         "serviceMsgImportFileUnrecognized" -> "Import failed. The file content could not be recognized."
         "serviceMsgImportNoProfilesInBackup" -> "No recoverable timetables were found in the backup file."
         "serviceMsgImportRollbackIncomplete" -> "匯入失敗，匯入前的資料未能完整還原，請重試或檢查裝置儲存空間"
-        else -> null
-    }
-    private fun lookupzhHK9(key: String): String? = when (key) {
         "serviceMsgImportUseOverwriteForFullBackup" -> "此文件為完整備份，請使用覆蓋方式匯入"
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub repository URL is incomplete."
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com URL is incomplete."
@@ -14953,8 +14970,6 @@ object ArbCatalog {
         "shareTimeSchemeTitle" -> "分享時間範本"
         "shareTimeSchemeViaQr" -> "二維碼分享"
         "shareTimeSchemeViaSystem" -> "系統分享檔案"
-        "sharedInfoInlineHint" -> "改動同步到同名課"
-        "sharedInfoTitle" -> "共享資訊"
         "shortNamePrefix" -> "簡稱：{value}"
         "showCountdownTitle" -> "顯示倒計時"
         "showCourseNameTitle" -> "顯示課程名"
@@ -15127,13 +15142,13 @@ object ArbCatalog {
         "statisticsWeekSelector" -> "第 {week} 週"
         "statisticsWeeklyCourses" -> "本週課程"
         "stepLabel" -> "步驟 {step}"
+        else -> null
+    }
+    private fun lookupzhHK10(key: String): String? = when (key) {
         "stopRecordingTooltip" -> "停止錄製"
         "stopRecordingWithCount" -> "停止錄製 ({count})"
         "supportAlipayHint" -> "使用支付寶掃一掃支持作者"
         "supportChipAdapters" -> "教務適配"
-        else -> null
-    }
-    private fun lookupzhHK10(key: String): String? = when (key) {
         "supportChipFixes" -> "修複問題"
         "supportChipPolish" -> "體驗優化"
         "supportCompleteThanks" -> "感謝你支持輕嶼課表繼續打磨 ❤️"
@@ -15430,13 +15445,13 @@ object ArbCatalog {
         "weatherShowProbabilitySubtitle" -> "低於 30% 時不顯示"
         "weatherShowProbabilityTitle" -> "降水概率"
         "weatherShowTemperatureTitle" -> "溫度"
+        else -> null
+    }
+    private fun lookupzhHK11(key: String): String? = when (key) {
         "weatherSnow" -> "中雪"
         "weatherSnowGrains" -> "米雪"
         "weatherSnowShowers" -> "陣雪"
         "weatherStatusFailed" -> "上次更新失敗"
-        else -> null
-    }
-    private fun lookupzhHK11(key: String): String? = when (key) {
         "weatherSummarySeparator" -> " · "
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "雷陣雨"
@@ -15498,7 +15513,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3058 条）──
+    // ── zh_TW（3062 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -16051,6 +16066,9 @@ object ArbCatalog {
         "courseCountBullet" -> "課程數量：{count} 門"
         "courseCountLabel" -> "課程"
         "courseCountSummary" -> "{count} 門課"
+        "courseCreditLabel" -> "學分"
+        "courseDefaultLocation" -> "預設地點"
+        "courseDefaultTeacher" -> "預設教師"
         "courseDeleted" -> "課程已刪除"
         "courseDescriptionOptional" -> "課程簡介（可選）"
         "courseFormDiscardAction" -> "放棄修改"
@@ -16084,11 +16102,12 @@ object ArbCatalog {
         "courseImportTitle" -> "匯入課程"
         "courseImportUpdateRecommendedAction" -> "更新課表 推薦"
         "courseImportWeekNotProvided" -> "未提供週次"
+        "courseMoreInfo" -> "更多資訊"
+        "courseMoreInfoSummary" -> "簡稱、性質、顏色、簡介"
         "courseNameDuplicatedHint" -> "左側已顯示課程名"
         "courseNameHelper" -> "同名課會合併成一門課"
         "courseNameLabel" -> "課程名稱（必填）"
         "courseNatureElective" -> "選修"
-        "courseCreditLabel" -> "學分"
         "courseNatureLabel" -> "課程性質"
         "courseNatureRequired" -> "必修"
         "courseNoteAction" -> "備註"
@@ -16100,14 +16119,14 @@ object ArbCatalog {
         "courseNoteSessionPlaceholder" -> "例如：帶電腦、換教室、記得帶計算機……"
         "courseNoteSheetTitle" -> "課程備註"
         "courseNoteTabThisSession" -> "本節課"
+        else -> null
+    }
+    private fun lookupzhTW3(key: String): String? = when (key) {
         "courseNoteTabWholeCourse" -> "課程簡介"
         "courseNoteTileSubtitleBoth" -> "課程簡介與本節課均有備註"
         "courseNoteTileSubtitleEmpty" -> "記錄攜帶物品或課堂提醒"
         "courseNoteTileSubtitleSession" -> "已有本節課備註"
         "courseNoteTileSubtitleWhole" -> "已有課程簡介"
-        else -> null
-    }
-    private fun lookupzhTW3(key: String): String? = when (key) {
         "courseNoteWholeCourseHint" -> "同名課程共享並長期保留，如課堂說明或要求。"
         "courseNoteWholeCourseLabel" -> "課程簡介"
         "courseNoteWholeCoursePlaceholder" -> "例如：這位教師容易點名、教室在新樓…"
@@ -16121,6 +16140,7 @@ object ArbCatalog {
         "courseRecolorSheetTitle" -> "課表重新配色"
         "courseRecolorTileSubtitle" -> "不用重新匯入，可隨時換色"
         "courseRecolorTileTitle" -> "課表重新配色"
+        "courseRemoveScheduleEntry" -> "刪除這項安排"
         "courseSectionCountValue" -> "{count} 節"
         "courseShortNameAutoFillAction" -> "取前兩字"
         "courseShortNameHelper" -> "超級島顯示，建議 3 字內"
@@ -16402,15 +16422,15 @@ object ArbCatalog {
         "fontSizeLabel" -> "字級"
         "fontWeightLabel" -> "字重"
         "foruiThemeBlue" -> "藍"
+        else -> null
+    }
+    private fun lookupzhTW4(key: String): String? = when (key) {
         "foruiThemeGreen" -> "綠"
         "foruiThemeMiuix" -> "默認"
         "foruiThemeNeutral" -> "中性灰"
         "foruiThemeOrange" -> "橙"
         "foruiThemeRed" -> "紅"
         "foruiThemeRose" -> "玫紅"
-        else -> null
-    }
-    private fun lookupzhTW4(key: String): String? = when (key) {
         "foruiThemeSlate" -> "石板灰"
         "foruiThemeViolet" -> "紫"
         "foruiThemeYellow" -> "黃"
@@ -16705,15 +16725,15 @@ object ArbCatalog {
         "hyperosShowcasePickerCurrentValue" -> "目前值：{value}"
         "hyperosShowcasePushSubtitle" -> "HyperosNavigation.push 進入"
         "hyperosShowcaseRefreshDone" -> "刷新完成"
+        else -> null
+    }
+    private fun lookupzhTW5(key: String): String? = when (key) {
         "hyperosShowcaseRootPageDetails" -> "無返回鍵的根頁面"
         "hyperosShowcaseRootShellLabel" -> "根頁殼層"
         "hyperosShowcaseSampleText" -> "示例文本"
         "hyperosShowcaseSearchTooltip" -> "搜索"
         "hyperosShowcaseSectionChoiceRows" -> "清單列 · 單選 / 選擇 / 日期"
         "hyperosShowcaseSectionColorChip" -> "顏色選擇 · ColorChip"
-        else -> null
-    }
-    private fun lookupzhTW5(key: String): String? = when (key) {
         "hyperosShowcaseSectionControls" -> "控件卡片"
         "hyperosShowcaseSectionEmpty" -> "空狀態 / 分隔線 / 裝飾"
         "hyperosShowcaseSectionFeedback" -> "回饋 · 彈出層"
@@ -17008,15 +17028,15 @@ object ArbCatalog {
         "liveExpandedDetailReorderHandleLabel" -> "拖動排序"
         "liveExpandedDetailUnfilledSuffix" -> "未填寫，島上不顯示"
         "liveExpandedDetailUnfilledValue" -> "無"
+        else -> null
+    }
+    private fun lookupzhTW6(key: String): String? = when (key) {
         "liveExpandedIconSectionTitle" -> "展開卡片大圖示"
         "liveGroupDisplay" -> "顯示內容"
         "liveGroupMaintenance" -> "維護與自檢"
         "liveGroupReminders" -> "提醒"
         "liveImagePickFailed" -> "圖片讀取失敗，請換一張再試"
         "liveIslandExpandedPreviewCaption" -> "Android 16 課中帶進度條時，展開狀態由系統繪製，本設定不生效"
-        else -> null
-    }
-    private fun lookupzhTW6(key: String): String? = when (key) {
         "liveIslandExpandedPreviewEmptyHint" -> "已隱藏全部詳情行，展開後只顯示標題與摘要"
         "liveIslandExpandedPreviewTitle" -> "展開狀態預覽"
         "liveIslandLabelEntryDisabled" -> "已關閉"
@@ -17311,15 +17331,15 @@ object ArbCatalog {
         "logFieldCourseName" -> "課程名"
         "logFieldCurrentWeek" -> "目前週次"
         "logFieldDeletedCount" -> "刪除數量"
+        else -> null
+    }
+    private fun lookupzhTW7(key: String): String? = when (key) {
         "logFieldError" -> "錯誤"
         "logFieldExtras" -> "附加信息"
         "logFieldFrom" -> "來源頁面"
         "logFieldHasNotificationPermission" -> "通知權限"
         "logFieldHasPromotedPermissionDeclared" -> "已聲明提升通知權限"
         "logFieldHideFromRecentsEnabled" -> "從最近工作隱藏"
-        else -> null
-    }
-    private fun lookupzhTW7(key: String): String? = when (key) {
         "logFieldIgnoringBatteryOptimizations" -> "忽略電池最佳化"
         "logFieldIntentIsNull" -> "Intent 為空"
         "logFieldKeepAliveAccessibilityEnabled" -> "無障礙保活已啟用"
@@ -17614,15 +17634,15 @@ object ArbCatalog {
         "qrTransferDecompressionFailed" -> "資料解壓失敗，請重新開始"
         "qrTransferDuplicateFrames" -> "重複幀"
         "qrTransferElapsed" -> "已用時間"
+        else -> null
+    }
+    private fun lookupzhTW8(key: String): String? = when (key) {
         "qrTransferFileData" -> "檔案資料"
         "qrTransferFileDataDetail" -> "原始 {rawSize} · 壓縮 {compressedSize}"
         "qrTransferFrameProgress" -> "已發送 {sent} 幀，約需 {total} 幀"
         "qrTransferFullBackupWarning" -> "確認後，此完整備份會取代本裝置上的資料。"
         "qrTransferImportFullBackup" -> "匯入完整備份"
         "qrTransferNewFrames" -> "新增幀"
-        else -> null
-    }
-    private fun lookupzhTW8(key: String): String? = when (key) {
         "qrTransferPlaintextWarning" -> "QR 碼傳輸是明文，附近相機可能讀取內容。請先確認來源，未經確認不會覆蓋資料。"
         "qrTransferRawLengthMismatch" -> "接收資料長度校驗失敗，請重新開始"
         "qrTransferReceiveComplete" -> "資料接收完成，正在匯入…"
@@ -17917,15 +17937,15 @@ object ArbCatalog {
         "serviceMsgFieldMustBeAtLeast1" -> "{field} must be at least 1."
         "serviceMsgFieldMustBeInteger" -> "{field} must be an integer."
         "serviceMsgFieldStartSection" -> "Start section"
+        else -> null
+    }
+    private fun lookupzhTW9(key: String): String? = when (key) {
         "serviceMsgFieldStartWeek" -> "Start week"
         "serviceMsgFieldWeekday" -> "Weekday"
         "serviceMsgGithubOnlySupported" -> "Only GitHub repository URLs are supported."
         "serviceMsgImportFileUnrecognized" -> "Import failed. The file content could not be recognized."
         "serviceMsgImportNoProfilesInBackup" -> "No recoverable timetables were found in the backup file."
         "serviceMsgImportRollbackIncomplete" -> "匯入失敗，匯入前的資料未能完整還原，請重試或檢查裝置儲存空間"
-        else -> null
-    }
-    private fun lookupzhTW9(key: String): String? = when (key) {
         "serviceMsgImportUseOverwriteForFullBackup" -> "此文件為完整備份，請使用覆蓋方式匯入"
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub repository URL is incomplete."
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com URL is incomplete."
@@ -18048,8 +18068,6 @@ object ArbCatalog {
         "shareTimeSchemeTitle" -> "分享時間範本"
         "shareTimeSchemeViaQr" -> "二維碼分享"
         "shareTimeSchemeViaSystem" -> "系統分享檔案"
-        "sharedInfoInlineHint" -> "改動同步到同名課"
-        "sharedInfoTitle" -> "共享資訊"
         "shortNamePrefix" -> "簡稱：{value}"
         "showCountdownTitle" -> "顯示倒計時"
         "showCourseNameTitle" -> "顯示課程名"
@@ -18222,13 +18240,13 @@ object ArbCatalog {
         "statisticsWeekSelector" -> "第 {week} 週"
         "statisticsWeeklyCourses" -> "本週課程"
         "stepLabel" -> "步驟 {step}"
+        else -> null
+    }
+    private fun lookupzhTW10(key: String): String? = when (key) {
         "stopRecordingTooltip" -> "停止錄製"
         "stopRecordingWithCount" -> "停止錄製 ({count})"
         "supportAlipayHint" -> "使用支付寶掃一掃支持作者"
         "supportChipAdapters" -> "教務適配"
-        else -> null
-    }
-    private fun lookupzhTW10(key: String): String? = when (key) {
         "supportChipFixes" -> "修複問題"
         "supportChipPolish" -> "體驗優化"
         "supportCompleteThanks" -> "感謝你支持輕嶼課表繼續打磨 ❤️"
@@ -18525,13 +18543,13 @@ object ArbCatalog {
         "weatherShowProbabilitySubtitle" -> "低於 30% 時不顯示"
         "weatherShowProbabilityTitle" -> "降水機率"
         "weatherShowTemperatureTitle" -> "溫度"
+        else -> null
+    }
+    private fun lookupzhTW11(key: String): String? = when (key) {
         "weatherSnow" -> "中雪"
         "weatherSnowGrains" -> "米雪"
         "weatherSnowShowers" -> "陣雪"
         "weatherStatusFailed" -> "上次更新失敗"
-        else -> null
-    }
-    private fun lookupzhTW11(key: String): String? = when (key) {
         "weatherSummarySeparator" -> " · "
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "雷陣雨"
