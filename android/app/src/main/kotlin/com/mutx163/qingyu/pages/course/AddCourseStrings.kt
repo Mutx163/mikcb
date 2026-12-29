@@ -40,6 +40,7 @@ object AddCourseStrings {
     val courseAddedSuccess = ArbText("courseAddedSuccess", "课程添加成功")
     val courseUpdatedSuccess = ArbText("courseUpdatedSuccess", "课程更新成功")
     val courseDeleted = ArbText("courseDeleted", "课程已删除")
+    val deletedCourseMessage = ArbText("deletedCourseMessage", "已删除：{name}")
     val deleteCourseTitle = ArbText("deleteCourseTitle", "删除课程")
     val confirmDeleteCourseMessage = ArbText("confirmDeleteCourseMessage", "确定删除课程 {name}？")
 
@@ -162,6 +163,7 @@ object AddCourseStrings {
             customWeeksLabel,
             deleteAction,
             deleteCourseTitle,
+            deletedCourseMessage,
             deleteFailed,
             editCourseTitle,
             endSectionLabel,

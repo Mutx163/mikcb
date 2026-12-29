@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -73,8 +74,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
-import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Ok
@@ -175,6 +175,8 @@ fun AddCoursePage(
     // ── 表单草稿态（UI 态；业务计算全部在模型层）──
     var moreInfo by remember(initialState) { mutableStateOf(false) }
     var expandedEntryIds by remember(initialState) { mutableStateOf(emptySet<String>()) }
+    var latestEntryId by remember(initialState) { mutableStateOf<String?>(null) }
+    var pendingRemoval by remember(initialState) { mutableStateOf<ScheduleRemoval?>(null) }
     val listState = rememberLazyListState()
     var sharedName by remember(initialState) { mutableStateOf(initialState.sharedName) }
     var sharedShortName by remember(initialState) { mutableStateOf(initialState.sharedShortName) }
@@ -281,7 +283,7 @@ fun AddCoursePage(
     }
 
     // 系统返回手势与顶栏返回键同一判据：改过内容先问一句（Dart PopScope）。
-    BackHandler(enabled = dirty && weekDraft == null) {
+    BackHandler(enabled = dirty && weekDraft == null && pendingRemoval == null) {
         confirmDiscard = true
     }
 
@@ -422,7 +424,7 @@ fun AddCoursePage(
                             modifier = Modifier.fillMaxWidth(),
                             trailingIcon = {
                                 IconButton(onClick = { fieldPickerTarget = CourseFieldPickerTarget.Shared(teacher = true) }) {
-                                    Icon(MiuixIcons.Symbol.ExpandMore1.toImageVector(), AddCourseStrings.selectTeacherTitle.text)
+                                    CourseFormExpandIcon(expanded = false, description = AddCourseStrings.selectTeacherTitle.text)
                                 }
                             },
                         )
@@ -434,7 +436,7 @@ fun AddCoursePage(
                             modifier = Modifier.fillMaxWidth(),
                             trailingIcon = {
                                 IconButton(onClick = { fieldPickerTarget = CourseFieldPickerTarget.Shared(teacher = false) }) {
-                                    Icon(MiuixIcons.Symbol.ExpandMore1.toImageVector(), AddCourseStrings.selectLocationTitle.text)
+                                    CourseFormExpandIcon(expanded = false, description = AddCourseStrings.selectLocationTitle.text)
                                 }
                             },
                         )
@@ -559,6 +561,9 @@ fun AddCoursePage(
                             val entry = AddCourseFormLogic.nextEntryAfter(entries.lastOrNull(), sharedTeacher, sharedLocation)
                             entries = entries + entry
                             expandedEntryIds = expandedEntryIds + entry.id
+                            latestEntryId = entry.id
+                            val label = AddCourseStrings.scheduleEntryIndexTitle(entries.size)
+                            appSnackbar.show("+ $label · ${entry.timeLabel()}")
                             // 新条目索引要计入上方三项和可选的错误横幅。
                             val headerCount = if (entryError.isNullOrEmpty()) 3 else 4
                             listState.requestScrollToItem(headerCount + entries.lastIndex)
@@ -569,10 +574,13 @@ fun AddCoursePage(
             }
             entries.forEachIndexed { index, entry ->
                 item(key = "schedule_entry_${entry.id}") {
+                    val label = AddCourseStrings.scheduleEntryIndexTitle(index + 1)
                     AddCourseEntryFields(
                         entry = entry,
+                        newEntryLabel = label.takeIf { entry.id == latestEntryId },
                         expanded = entry.id in expandedEntryIds,
                         onToggle = {
+                            if (entry.id == latestEntryId) latestEntryId = null
                             expandedEntryIds = if (entry.id in expandedEntryIds) {
                                 expandedEntryIds - entry.id
                             } else {
@@ -603,18 +611,33 @@ fun AddCoursePage(
                             weekDraftEntryId = entry.id
                             weekDraft = AddCourseWeekDraftLogic.fromEntry(entry)
                         },
-                        onRemoveEntry = if (entries.size > 1) {
-                            {
-                                entries = entries.filterIndexed { i, _ -> i != index }
-                                expandedEntryIds = expandedEntryIds - entry.id
-                                markDirty()
-                            }
-                        } else null,
+                        canRemove = entries.size > 1,
+                        onRemoveEntry = { time, summary ->
+                            pendingRemoval = ScheduleRemoval(entry.id, "$label · $time", summary)
+                        },
                     )
                 }
             }
         }
     }
+
+    val removal = rememberLastNonNull(pendingRemoval)
+    CourseDeleteConfirmSheet(
+        show = pendingRemoval != null,
+        title = AddCourseStrings.courseRemoveScheduleEntry.text,
+        message = removal?.let { "${it.title}\n${it.summary}" }.orEmpty(),
+        onDismiss = { pendingRemoval = null },
+        onConfirm = {
+            val target = pendingRemoval ?: return@CourseDeleteConfirmSheet
+            pendingRemoval = null
+            entries = entries.filterNot { it.id == target.id }
+            expandedEntryIds = expandedEntryIds - target.id
+            if (latestEntryId == target.id) latestEntryId = null
+            entryError = null
+            markDirty()
+            appSnackbar.show(AddCourseStrings.deletedCourseMessage.filled("name", target.title))
+        },
+    )
 
     // ── 周选择弹层（草稿状态机在 AddCourseWeekDraftLogic）──
     // 常驻组合：显隐只由 `show` 驱动，不靠 `weekDraft` 是否为空来挂载；
@@ -824,10 +847,16 @@ fun AddCoursePage(
 private fun parseCourseColor(hex: String, fallback: Color): Color =
     runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(fallback)
 
+private fun AddCourseScheduleEntryData.timeLabel(): String =
+    AddCourseStrings.weekdayName(dayOfWeek) + " · " + AddCourseStrings.sectionRangeText(startSection, endSection)
+
+private data class ScheduleRemoval(val id: String, val title: String, val summary: String)
+
 /** 单条排课记录的输入区（星期 / 起止节次 / 哪些周上 / 条目教师教室 / 删除）。 */
 @Composable
 private fun AddCourseEntryFields(
     entry: AddCourseScheduleEntryData,
+    newEntryLabel: String?,
     expanded: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
@@ -845,7 +874,8 @@ private fun AddCourseEntryFields(
     /** 点「时间模板」行：由页面统一开模板弹层。 */
     onOpenTimeSchemePicker: () -> Unit,
     onOpenWeekPicker: () -> Unit,
-    onRemoveEntry: (() -> Unit)?,
+    canRemove: Boolean,
+    onRemoveEntry: (time: String, summary: String) -> Unit,
 ) {
     val weekSummary = AddCourseFormLogic.selectedWeeksSummaryText(
         selectedWeeks = AddCourseFormLogic.selectedWeeksFor(entry),
@@ -860,12 +890,15 @@ private fun AddCourseEntryFields(
         weekSummary.takeIf { it.isNotBlank() },
         entry.location.takeIf { it.isNotBlank() },
         entry.teacher.takeIf { !entry.followsSharedTeacher && it.isNotBlank() },
-    )
+    ).joinToString(" · ")
+    val time = entry.timeLabel()
     QingyuCard(modifier = modifier.fillMaxWidth()) {
         BasicComponent(
-            title = AddCourseStrings.weekdayName(entry.dayOfWeek) + " · " +
-                AddCourseStrings.sectionRangeText(entry.startSection, entry.endSection),
-            summary = summary.joinToString(" · "),
+            title = time,
+            titleColor = BasicComponentDefaults.titleColor(
+                color = newEntryLabel?.let { MiuixTheme.colorScheme.primary } ?: MiuixTheme.colorScheme.onBackground,
+            ),
+            summary = newEntryLabel?.let { "+ $it · $summary" } ?: summary,
             endActions = { CourseFormExpandIcon(expanded) },
             role = Role.Button,
             onClick = onToggle,
@@ -945,14 +978,14 @@ private fun AddCourseEntryFields(
                 },
                 onClick = onOpenTimeSchemePicker,
             )
-            if (onRemoveEntry != null) {
+            if (canRemove) {
                 BasicComponent(
                     title = AddCourseStrings.courseRemoveScheduleEntry.text,
                     titleColor = BasicComponentDefaults.titleColor(
                         color = MiuixTheme.colorScheme.error,
                     ),
                     role = Role.Button,
-                    onClick = onRemoveEntry,
+                    onClick = { onRemoveEntry(time, summary) },
                 )
             }
         }
@@ -960,9 +993,13 @@ private fun AddCourseEntryFields(
 }
 
 @Composable
-private fun CourseFormExpandIcon(expanded: Boolean) {
-    val symbol = if (expanded) MiuixIcons.Symbol.ExpandLess else MiuixIcons.Symbol.ExpandMore1
-    Icon(symbol.toImageVector(), contentDescription = null)
+private fun CourseFormExpandIcon(expanded: Boolean, description: String? = null) {
+    Icon(
+        imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+        contentDescription = description,
+        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+        modifier = Modifier.size(18.dp).rotate(if (expanded) -90f else 90f),
+    )
 }
 
 /**
