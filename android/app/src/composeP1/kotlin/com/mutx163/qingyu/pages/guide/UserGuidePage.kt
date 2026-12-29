@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,19 +17,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -44,10 +43,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.mutx163.qingyu.components.QingyuBackIconButton
+import com.mutx163.qingyu.components.QingyuBrandGlow
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuGlassIconButton
@@ -61,21 +61,16 @@ import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionGap
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuSheet
-import com.mutx163.qingyu.components.QingyuWeightDelta
-import com.mutx163.qingyu.components.shiftWeight
+import com.mutx163.qingyu.pages.about.AboutAppIconBadge
 import com.mutx163.qingyu.pages.timetable.day.parseHexColorOrFallback
 import com.mutx163.qingyu.theme.QingyuTheme
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
@@ -117,7 +112,7 @@ fun UserGuidePage(
     }
     val scope = rememberCoroutineScope()
 
-    var privacyChecked by remember { mutableStateOf(initialPrivacyChecked) }
+    var privacyChecked by rememberSaveable { mutableStateOf(initialPrivacyChecked) }
     val gatedToPrivacy = requirePrivacyConsent && !privacyChecked
 
     // 首启模式没勾选隐私就不能跳过第 2 页：预览用的 initialPage 也走同一道闸。
@@ -130,17 +125,22 @@ fun UserGuidePage(
         initialPage = startPage.coerceIn(0, TOTAL_GUIDE_PAGES - 1),
         pageCount = { TOTAL_GUIDE_PAGES },
     )
+    val currentPage = pagerState.currentPage
+
+    var welcomeChoice by rememberSaveable { mutableStateOf(WelcomeChoice.Start) }
 
     val goToPage: (Int) -> Unit = { target ->
         scope.launch { pagerState.animateScrollToPage(target.coerceIn(0, TOTAL_GUIDE_PAGES - 1)) }
     }
 
-    val runWelcomeAction: (() -> Unit) -> Unit = { action ->
-        if (requirePrivacyConsent && !privacyChecked) goToPage(1) else action()
+    fun openWelcomeTarget(choice: WelcomeChoice) {
+        when (choice.target(needsConsent = gatedToPrivacy)) {
+            WelcomeTarget.Privacy -> goToPage(1)
+            WelcomeTarget.Permissions -> goToPage(2)
+            WelcomeTarget.Import -> onImportCourses()
+            WelcomeTarget.Restore -> onRestoreBackup()
+        }
     }
-
-    // 复看模式（从设置进入）才给关闭返回键；首启模式必须走完流程。
-    val closeGuide: (() -> Unit)? = if (requirePrivacyConsent) null else onBack
 
     QingyuPageTheme(isDark = dark, seedColor = settings.seedHex) {
         HorizontalPager(
@@ -151,27 +151,32 @@ fun UserGuidePage(
             if (page == 0) {
                 Scaffold(
                     containerColor = Color(QingyuTheme.scaffoldBackground(dark)),
+                    topBar = {
+                        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp)) {
+                            if (!requirePrivacyConsent) QingyuBackIconButton(onBack = onBack)
+                        }
+                    },
                     bottomBar = {
-                        GuideBottomBar(
-                            isPrivacyPage = false,
-                            isLastPage = false,
-                            consentChecked = privacyChecked,
-                            onConsentChanged = onPrivacyConsentChanged,
-                            requireConsent = requirePrivacyConsent,
-                            onExit = onBack,
-                            onNext = { goToPage(1) },
-                        )
+                        WelcomeActions { choice ->
+                            welcomeChoice = choice
+                            if (choice == WelcomeChoice.Start) {
+                                goToPage(1)
+                                return@WelcomeActions
+                            }
+                            openWelcomeTarget(choice)
+                        }
                     },
                 ) { innerPadding ->
-                    WelcomePage(
-                        innerPadding = innerPadding,
-                        title = GuideStrings.welcomeTitle.text,
-                        pageIndex = 0,
-                        onBack = closeGuide,
-                        onStart = { goToPage(1) },
-                        onImport = { runWelcomeAction(onImportCourses) },
-                        onRestore = { runWelcomeAction(onRestoreBackup) },
-                    )
+                    Box(Modifier.fillMaxSize()) {
+                        QingyuBrandGlow(
+                            modifier = Modifier.matchParentSize(),
+                            visible = currentPage == 0 || pagerState.isScrollInProgress,
+                            fullPage = true,
+                        )
+                        Box(Modifier.fillMaxSize().padding(innerPadding)) {
+                            WelcomePage()
+                        }
+                    }
                 }
                 return@HorizontalPager
             }
@@ -212,7 +217,7 @@ fun UserGuidePage(
                         onExit = onBack,
                         onNext = {
                             when (page) {
-                                1 -> goToPage(2)
+                                1 -> openWelcomeTarget(welcomeChoice)
                                 TOTAL_GUIDE_PAGES - 1 -> onFinishGuide()
                                 2, 3 -> goToPage(page + 1)
                             }
@@ -232,206 +237,6 @@ fun UserGuidePage(
 }
 
 private const val TOTAL_GUIDE_PAGES = 5
-
-@Composable
-private fun GuideHeader(
-    title: String,
-    pageIndex: Int,
-    onBack: (() -> Unit)?,
-    eyebrow: String? = null,
-    action: (@Composable () -> Unit)? = null,
-    largeTitle: Boolean = false,
-) {
-    val dark = isSystemInDarkTheme()
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (onBack != null) {
-                QingyuBackIconButton(onBack = onBack)
-            } else {
-                Spacer(Modifier.width(1.dp))
-            }
-            Spacer(Modifier.weight(1f))
-            action?.invoke()
-            if (action != null) Spacer(Modifier.width(4.dp))
-            Text(
-                text = "${pageIndex + 1} / $TOTAL_GUIDE_PAGES",
-                style = MiuixTheme.textStyles.footnote1,
-                color = Color(QingyuTheme.secondaryText(dark)),
-            )
-        }
-        // 正文左缘落在 28dp 轴线（页面 12 + 卡内 16）：标题、眉标与卡片里的文字
-        // 同一列，扫读时不会来回跳。页码和返回键仍贴 12dp 页边。
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            if (eyebrow != null) {
-                Spacer(Modifier.height(20.dp))
-                Text(
-                    text = eyebrow,
-                    style = MiuixTheme.textStyles.footnote1
-                        .shiftWeight(QingyuWeightDelta.MEDIUM)
-                        .copy(letterSpacing = 0.6.sp),
-                    color = Color(QingyuTheme.secondaryText(dark)),
-                )
-            }
-            Spacer(Modifier.height(if (eyebrow != null) 10.dp else 8.dp))
-            Text(
-                text = title,
-                style = (if (largeTitle) {
-                    MiuixTheme.textStyles.title1
-                } else {
-                    MiuixTheme.textStyles.title2
-                }).shiftWeight(QingyuWeightDelta.BOLD),
-                color = Color(QingyuTheme.primaryText(dark)),
-            )
-        }
-        // 标题与首张卡片之间多留 4dp：12dp 的分段间距读起来太挤，标题像贴在卡片上。
-        Spacer(Modifier.height(4.dp))
-    }
-}
-
-/**
- * 一行动作：文字（可带一句说明）+ 细箭头（无图标，靠排版。Dart 欢迎页三动作）。
- *
- * [subtitle] 对应发布版 `_GuideActionTile(subtitle:)`——挂在「导入课表」「从备份恢复」两行，
- * 「开始使用」行发布版就没有副标题（原副标题与实际行为不符，已被删掉）。
- *
- * 布局、56dp 最小行高、整行点击与按压反馈都由官方 [BasicComponent] 给：
- * 以前自己拼 `Row` + 裸 `.clickable`，按下没有反馈，截图里还会留下半截灰块。
- * 卡片外层已给 16dp 横向内边距，这里 `insideMargin` 传 0 免得叠成 32dp。
- */
-@Composable
-private fun GuideActionRow(
-    title: String,
-    onClick: () -> Unit,
-    subtitle: String? = null,
-    emphasized: Boolean = false,
-) {
-    val dark = isSystemInDarkTheme()
-    val accent = Color(QingyuTheme.primary(dark = dark))
-    BasicComponent(
-        modifier = Modifier.fillMaxWidth(),
-        insideMargin = PaddingValues(0.dp),
-        endActions = {
-            Icon(
-                imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
-                contentDescription = null,
-                tint = if (emphasized) {
-                    accent.copy(alpha = 0.85f)
-                } else {
-                    Color(QingyuTheme.secondaryText(dark)).copy(alpha = 0.42f)
-                },
-                modifier = Modifier.size(if (emphasized) 18.dp else 16.dp),
-            )
-        },
-        onClick = onClick,
-    ) {
-        Text(
-            text = title,
-            style = MiuixTheme.textStyles.body1.shiftWeight(
-                if (emphasized) QingyuWeightDelta.BOLD else QingyuWeightDelta.MEDIUM,
-            ),
-            // 主行动靠「浅色卡 + 加粗 + 主色箭头」分层，不用主色字：
-            // 蓝字压在浅蓝底上对比度只有 3 出头，而且会和底栏那颗实心蓝按钮抢眼神。
-            color = Color(QingyuTheme.primaryText(dark)),
-        )
-        if (subtitle != null) {
-            Text(
-                text = subtitle,
-                style = MiuixTheme.textStyles.footnote1,
-                color = Color(QingyuTheme.secondaryText(dark)),
-            )
-        }
-    }
-}
-
-// ───────────────────────────── 欢迎页 ─────────────────────────────
-
-@Composable
-private fun WelcomePage(
-    innerPadding: PaddingValues,
-    title: String,
-    pageIndex: Int,
-    onBack: (() -> Unit)?,
-    onStart: () -> Unit,
-    onImport: () -> Unit,
-    onRestore: () -> Unit,
-) {
-    val dark = isSystemInDarkTheme()
-    val accent = Color(QingyuTheme.primary(dark = dark))
-    QingyuPageList(
-        innerPadding = innerPadding,
-        horizontalPadding = QingyuPageCardMargin,
-        contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
-        // 欢迎页只有两块内容：留白靠 24dp 的分段间距和页头内部节奏撑开，
-        // 不用魔法数字把卡片硬推到屏幕中间。
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        item(key = "hero") {
-            Column(Modifier.fillMaxWidth()) {
-                GuideHeader(
-                    title = title,
-                    pageIndex = pageIndex,
-                    onBack = onBack,
-                    eyebrow = GuideStrings.welcomeAppName.text,
-                    largeTitle = true,
-                )
-                // GuideHeader 末尾自带 4dp（标题到卡片的默认呼吸），这里再补 12dp，
-                // 标题与说明之间留 16dp，说明和第一张卡之间才是 24dp 的分段间距。
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = GuideStrings.welcomeSubtitle.text,
-                    style = MiuixTheme.textStyles.body2,
-                    color = Color(QingyuTheme.secondaryText(dark)),
-                    lineHeight = 21.sp,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-        }
-        item(key = "actions") {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(QingyuSectionGap),
-            ) {
-                // 主路径单独一张浅色主题卡：和下面两项「已有课表」不是同一档，
-                // 不靠图标也能一眼看出先点哪个。
-                QingyuCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                    colors = CardDefaults.defaultColors(
-                        color = accent.copy(alpha = if (dark) 0.20f else 0.10f),
-                    ),
-                ) {
-                    GuideActionRow(
-                        title = GuideStrings.startUsingTitle.text,
-                        onClick = onStart,
-                        emphasized = true,
-                    )
-                }
-                QingyuCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                ) {
-                    Column {
-                        GuideActionRow(
-                            title = GuideStrings.importTimetableTitle.text,
-                            onClick = onImport,
-                            subtitle = GuideStrings.importTimetableSubtitle.text,
-                        )
-                        // 行间不画横线：官方 demo 同卡多行之间一处都没有，行距由
-                        // BasicComponent 自带内边距承担（RowDividerGuardTest 也会拦）。
-                        GuideActionRow(
-                            title = GuideStrings.restoreBackupTitle.text,
-                            onClick = onRestore,
-                            subtitle = GuideStrings.restoreBackupSubtitle.text,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
 
 private val GuideSectionMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
 
@@ -458,6 +263,56 @@ private fun GuideHint(text: String) {
         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         modifier = Modifier.padding(horizontal = 16.dp),
     )
+}
+
+@Composable
+private fun WelcomePage() {
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val artHeight = (maxHeight * 0.4f).coerceAtMost(164.dp)
+        val iconSize = (artHeight * 0.54f).coerceAtMost(88.dp)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth().height(artHeight), contentAlignment = Alignment.Center) {
+                AboutAppIconBadge(size = iconSize)
+            }
+            Text(GuideStrings.welcomeAppName.text, style = MiuixTheme.textStyles.title1)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = GuideStrings.welcomeSubtitle.text,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.82f),
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun WelcomeActions(onChoice: (WelcomeChoice) -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Button(
+            onClick = { onChoice(WelcomeChoice.Start) },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColorsPrimary(),
+        ) {
+            Text(GuideStrings.startUsingTitle.text, color = MiuixTheme.colorScheme.onPrimary)
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(horizontalArrangement = Arrangement.Center) {
+            val colors = ButtonDefaults.buttonColors(color = Color.Transparent)
+            Button(onClick = { onChoice(WelcomeChoice.Import) }, colors = colors, modifier = Modifier.weight(1f)) {
+                Text(GuideStrings.importTimetableTitle.text, textAlign = TextAlign.Center)
+            }
+            Button(onClick = { onChoice(WelcomeChoice.Restore) }, colors = colors, modifier = Modifier.weight(1f)) {
+                Text(GuideStrings.restoreBackupTitle.text, textAlign = TextAlign.Center)
+            }
+        }
+    }
 }
 
 @Composable

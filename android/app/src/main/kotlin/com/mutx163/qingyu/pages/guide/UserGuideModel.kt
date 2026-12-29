@@ -1,5 +1,15 @@
 package com.mutx163.qingyu.pages.guide
 
+internal enum class WelcomeTarget { Privacy, Permissions, Import, Restore }
+
+internal enum class WelcomeChoice(private val destination: WelcomeTarget) {
+    Start(WelcomeTarget.Permissions),
+    Import(WelcomeTarget.Import),
+    Restore(WelcomeTarget.Restore);
+
+    fun target(needsConsent: Boolean) = if (needsConsent) WelcomeTarget.Privacy else destination
+}
+
 /**
  * 权限项数据模型。
  */

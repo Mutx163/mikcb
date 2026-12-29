@@ -65,6 +65,19 @@ class GuidePageScrollGuardTest {
     private val startsWithBareLazyColumn = Regex("(?m)^\\s*LazyColumn\\s*\\(")
 
     @Test
+    fun `欢迎流光铺满页面且不受顶底栏留白限制`() {
+        val pager = read("UserGuidePage.kt")
+            .substringAfter("if (page == 0) {", "")
+            .substringBefore("return@HorizontalPager", "")
+        assertTrue("没有找到欢迎页分支", pager.contains("WelcomePage()"))
+        val background = pager.indexOf("QingyuBrandGlow(")
+        val content = pager.indexOf(".padding(innerPadding)")
+        assertTrue("流光应在带边距的正文后方", background >= 0 && content > background)
+        val layer = pager.substring(background, content)
+        assertTrue(layer.contains("Modifier.matchParentSize()") && layer.contains("fullPage = true"))
+    }
+
+    @Test
     fun `页面级主滚动必须走 QingyuPageList`() {
         val offenders = guarded.mapNotNull { (name, expected) ->
             val count = startsWithPageList.findAll(read(name)).count()

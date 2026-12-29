@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import android.app.Activity
@@ -57,7 +58,7 @@ fun FirstRunPrivacyGate(
     val accepted = remember { privacy.hasAcceptedPrivacyPolicy() }
     val seen = remember { privacy.hasSeenUserGuide() }
     // 页面内部勾选态会随用户操作变（可以勾了再取消），退出时必须按**当前值**落盘。
-    var consentChecked by remember { mutableStateOf(accepted) }
+    var consentChecked by rememberSaveable { mutableStateOf(accepted) }
 
     if (!FirstRunPrivacyFlow.needsGuide(accepted, seen)) {
         // 快速路径：已同意 + 已看过。友盟「已同意才初始化」由壳侧统一处理。
@@ -87,7 +88,7 @@ fun FirstRunPrivacyGate(
 
     UserGuideHost(
         wiring = wiring,
-        // 未同意时没有关闭键（UserGuidePage 的 closeGuide 为 null），底栏的
+        // 未同意时欢迎页没有关闭键，隐私页底栏的
         // 「退出应用」= 真退出；已同意但没看过指南时，返回 = 只看完不看了，
         // 按旧版口径仍写「已看过」并进首页。
         onBack = if (requireConsent) exitApp else ({ finish(null) }),

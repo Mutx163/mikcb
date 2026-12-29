@@ -17,6 +17,16 @@ import org.junit.Test
  */
 class FirstRunPrivacyGateTest {
 
+    @Test
+    fun `欢迎页暂存去向直到隐私确认`() {
+        for (choice in WelcomeChoice.entries) {
+            assertEquals(WelcomeTarget.Privacy, choice.target(needsConsent = true))
+        }
+        assertEquals(WelcomeTarget.Permissions, WelcomeChoice.Start.target(needsConsent = false))
+        assertEquals(WelcomeTarget.Import, WelcomeChoice.Import.target(needsConsent = false))
+        assertEquals(WelcomeTarget.Restore, WelcomeChoice.Restore.target(needsConsent = false))
+    }
+
     // ---------------------------------------------------------------- 进门判定
 
     @Test

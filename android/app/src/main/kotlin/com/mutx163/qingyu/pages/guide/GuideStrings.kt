@@ -47,15 +47,13 @@ object GuideStrings {
     // ── 用户指南：欢迎页 ──
     val welcomeTitle = ArbText("welcomeTitle", "欢迎使用")
     val welcomeAppName = ArbText("welcomeAppName", "轻屿课表")
-    val welcomeSubtitle = ArbText("welcomeSubtitle", "你可以先开始使用，也可以直接导入课程或从备份恢复")
+    val welcomeSubtitle = ArbText("welcomeSubtitle", "查看本周课表，接收课前提醒。")
     val thirdPartyDisclaimer = ArbText("thirdPartyDisclaimer", "特此声明：本应用由第三方开发者独立开发，仅用于学习研究用途，不属于小米官方软件，与小米科技有限责任公司无任何隶属、合作或授权关系。如涉及内容侵权，请权利方联系作者，我们将第一时间下架并删除相关内容。")
     val languageSectionTitle = ArbText("languageSectionTitle", "应用语言")
     val languageModeLabel = ArbText("languageModeLabel", "语言选择")
     val startUsingTitle = ArbText("startUsingTitle", "开始使用")
     val importTimetableTitle = ArbText("importTimetableTitle", "导入课表")
-    val importTimetableSubtitle = ArbText("importTimetableSubtitle", "从 .ics 或 AI 解析结果导入")
     val restoreBackupTitle = ArbText("restoreBackupTitle", "从备份恢复")
-    val restoreBackupSubtitle = ArbText("restoreBackupSubtitle", "从 .mikcb 备份文件恢复旧数据")
 
     // ── 用户指南：隐私与免责页 ──
     val guidePrivacyPageTitle = ArbText("guidePrivacyPageTitle", "隐私协议")
@@ -151,7 +149,6 @@ object GuideStrings {
     val guideFinalTip2 = ArbText("guideFinalTip2", "2. 可在设置中调整上课前弹出与课中提醒时间。")
     val guideFinalTip3 = ArbText("guideFinalTip3", "3. 完成系统权限设置后，再用测试通知验证；如果超级岛还是偶尔消失，优先检查自启动和省电策略。")
     val exitAppAction = ArbText("exitAppAction", "退出应用")
-    val guidePrevButton = ArbText("guidePrevButton", "上一步")
     val guideNextButton = ArbText("guideNextButton", "下一步")
     val agreeAndStartAction = ArbText("agreeAndStartAction", "同意并开始使用")
     val gotItAction = ArbText("gotItAction", "知道了")
@@ -271,9 +268,7 @@ object GuideStrings {
             languageModeLabel,
             startUsingTitle,
             importTimetableTitle,
-            importTimetableSubtitle,
             restoreBackupTitle,
-            restoreBackupSubtitle,
             guidePrivacyPageTitle,
             guidePrivacyReadBeforeUse,
             guidePrivacyViewOnly,
@@ -358,7 +353,6 @@ object GuideStrings {
             guideFinalTip2,
             guideFinalTip3,
             exitAppAction,
-            guidePrevButton,
             guideNextButton,
             agreeAndStartAction,
             gotItAction,

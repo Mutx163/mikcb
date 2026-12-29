@@ -27,9 +27,9 @@ class GuideCopyWiringGuardTest {
 
     /** 发布版对照后必须上屏的文案键（A 类非隐私项）。 */
     private val wired: List<String> = listOf(
-        // 欢迎页：两行动作的副标题（发布版 `_GuideActionTile(subtitle:)`）
-        "importTimetableSubtitle",
-        "restoreBackupSubtitle",
+        "welcomeSubtitle",
+        "importTimetableTitle",
+        "restoreBackupTitle",
         // 系统权限页：摘要卡首句 + 列表后的提示条
         "guidePermissionsSubtitle",
         "guidePermissionsFooterHint",
