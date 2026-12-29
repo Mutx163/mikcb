@@ -38,6 +38,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpSize
@@ -423,8 +425,13 @@ fun AddCoursePage(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             trailingIcon = {
-                                IconButton(onClick = { fieldPickerTarget = CourseFieldPickerTarget.Shared(teacher = true) }) {
-                                    CourseFormExpandIcon(expanded = false, description = AddCourseStrings.selectTeacherTitle.text)
+                                IconButton(
+                                    onClick = { fieldPickerTarget = CourseFieldPickerTarget.Shared(teacher = true) },
+                                    modifier = Modifier.semantics {
+                                        contentDescription = AddCourseStrings.selectTeacherTitle.text
+                                    },
+                                ) {
+                                    CourseFormExpandIcon(expanded = false)
                                 }
                             },
                         )
@@ -435,8 +442,13 @@ fun AddCoursePage(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             trailingIcon = {
-                                IconButton(onClick = { fieldPickerTarget = CourseFieldPickerTarget.Shared(teacher = false) }) {
-                                    CourseFormExpandIcon(expanded = false, description = AddCourseStrings.selectLocationTitle.text)
+                                IconButton(
+                                    onClick = { fieldPickerTarget = CourseFieldPickerTarget.Shared(teacher = false) },
+                                    modifier = Modifier.semantics {
+                                        contentDescription = AddCourseStrings.selectLocationTitle.text
+                                    },
+                                ) {
+                                    CourseFormExpandIcon(expanded = false)
                                 }
                             },
                         )
@@ -993,10 +1005,10 @@ private fun AddCourseEntryFields(
 }
 
 @Composable
-private fun CourseFormExpandIcon(expanded: Boolean, description: String? = null) {
+private fun CourseFormExpandIcon(expanded: Boolean) {
     Icon(
         imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
-        contentDescription = description,
+        contentDescription = null,
         tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
         modifier = Modifier.size(18.dp).rotate(if (expanded) -90f else 90f),
     )

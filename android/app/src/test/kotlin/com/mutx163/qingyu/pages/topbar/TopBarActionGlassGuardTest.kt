@@ -85,8 +85,8 @@ class TopBarActionGlassGuardTest {
      */
     private val expectedActions: Map<String, List<ExpectedAction>> = mapOf(
         "pages/course/AddCoursePage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Symbol.Delete.toImageVector()", "AddCourseStrings.deleteAction.text"),
             ExpectedAction("MiuixIcons.Symbol.Ok.toImageVector()", "AddCourseStrings.saveAction.text"),
+            ExpectedAction("MiuixIcons.Symbol.More.toImageVector()", "AddCourseStrings.moreActionsTooltip.text"),
         ),
         "pages/course/CourseOverviewPage.kt" to listOf(
             ExpectedAction("MiuixIcons.Symbol.Sort1.toImageVector()", "CourseOverviewStrings.sortAction.text"),

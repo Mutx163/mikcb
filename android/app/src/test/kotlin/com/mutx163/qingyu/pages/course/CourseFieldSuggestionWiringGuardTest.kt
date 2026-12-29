@@ -47,7 +47,7 @@ class CourseFieldSuggestionWiringGuardTest {
             assertTrue(
                 "默认 $field 输入框的尾部按钮必须打开对应的历史候选",
                 Regex(
-                    """TextField\(\s*value = shared$field,[^{}]*trailingIcon = \{\s*IconButton\(onClick = \{\s*""" +
+                    """TextField\(\s*value = shared$field,[^{}]*trailingIcon = \{\s*IconButton\(\s*onClick = \{\s*""" +
                         """fieldPickerTarget = CourseFieldPickerTarget\.Shared\(teacher = $isTeacher\)""",
                 ).containsMatchIn(source),
             )

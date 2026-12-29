@@ -4,6 +4,7 @@ import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.testutil.assertSourceContains
 import java.io.File
 import java.security.MessageDigest
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,7 +21,7 @@ class WarehouseShaRefreshAndBridgeV2Test {
 
     private fun shaHex(s: String): String =
         MessageDigest.getInstance("SHA-256").digest(s.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
+            .joinToString("") { "%02x".format(Locale.ROOT, it) }
 
     private class MapFetch(
         val handler: (String) -> WarehouseHttpResponse?,

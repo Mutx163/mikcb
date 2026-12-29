@@ -36,10 +36,7 @@ object LiveKeepAliveStrings {
     val guideStatusDisabled = ArbText("guideStatusDisabled", "未开启")
     val guideStatusSuggestedCheck = ArbText("guideStatusSuggestedCheck", "建议检查")
     val guideStatusDoNotDisturbAccess = ArbText("guideStatusDoNotDisturbAccess", "勿扰模式访问权限")
-    val guideStatusDoNotDisturbAccessHint = ArbText(
-        "guideStatusDoNotDisturbAccessHint",
-        "未授权时课前静音点了没反应",
-    )
+    val guideStatusDoNotDisturbAccessHint = ArbText("guideStatusDoNotDisturbAccessHint", "课前自动静音需要此权限")
 
     /** 所有对接 ARB 的文案集合（用于 Parity 测试机械对拍）。 */
     val allTexts: List<ArbText> = listOf(
