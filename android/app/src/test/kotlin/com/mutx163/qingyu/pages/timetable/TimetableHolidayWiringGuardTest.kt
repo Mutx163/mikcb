@@ -29,6 +29,22 @@ import java.io.File
 class TimetableHolidayWiringGuardTest {
 
     @Test
+    fun overrideWorksWithoutAnAnnualCache() {
+        val date = java.time.LocalDate.of(2027, 1, 1)
+        assertTrue(WeekHolidayMarking.isHoliday(date, official = null, overrideEnabled = true))
+        assertFalse(WeekHolidayMarking.isHoliday(date, official = null))
+    }
+
+    @Test
+    fun weeklyAndExportReadersIncludeBundledHolidays() {
+        val week = holidayBlock()
+        assertTrue("holidayPrefs.readCachedYear(" in week)
+        assertTrue("withContext(Dispatchers.IO)" in week)
+        val export = File(androidSrc(), "composeP1/kotlin/com/mutx163/qingyu/app/IcsExportHost.kt").readText()
+        assertTrue("readMonthHolidayYears(wiring.holiday, from.year..to.year)" in export)
+    }
+
+    @Test
     fun `overrideEnabled 透传真值而不是写死 false`() {
         val block = holidayBlock()
         assertFalse(

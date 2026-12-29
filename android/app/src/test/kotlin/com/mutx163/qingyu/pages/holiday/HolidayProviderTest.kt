@@ -196,6 +196,25 @@ class HolidayProviderTest {
     }
 
     @Test
+    fun offlineRefreshPreservesNewerYearAcrossRestart() {
+        val preferences = HolidayPreferences(InMemoryKeyValueStore())
+        val saved = HolidayData(2026, 8, listOf(entry(2026, 10, 2, "补班", HolidayType.AdjustedWorkday, "work")))
+        preferences.saveYear(2026, saved)
+        val builtin = saved.copy(version = 1, entries = listOf(entry(2026, 10, 2, "国庆节", HolidayType.Vacation, "old")))
+        val gateway = FakeGateway(emptyMap())
+        val provider = HolidayProvider(gateway, preferences, { builtin.toJsonString() }, clockAtNationalDay, timeNineSharp)
+        provider.initialize()
+        provider.refresh()
+        assertEquals(listOf(2026), gateway.fetched)
+        assertEquals(false, provider.snapshot.remoteFetchSucceeded)
+        assertEquals(saved, provider.snapshot.data)
+        val restarted = HolidayProvider(gateway, preferences, { null }, clockAtNationalDay, timeNineSharp)
+        restarted.refresh()
+        assertEquals(saved, restarted.snapshot.data)
+        assertEquals(saved, preferences.loadYear(2026))
+    }
+
+    @Test
     fun `刷新强制走远端并覆盖本地缓存`() {
         val preferences = HolidayPreferences(InMemoryKeyValueStore())
         preferences.saveYear(

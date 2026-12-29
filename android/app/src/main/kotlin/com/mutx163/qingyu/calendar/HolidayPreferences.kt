@@ -62,6 +62,16 @@ class HolidayPreferences(private val store: KeyValueStore) {
         }
     }
 
+    /** 周课表、月历和日历导出都先读有效缓存，再读包内的年度数据。 */
+    fun readCachedYear(year: Int, builtinJson: (Int) -> String?): HolidayData? =
+        loadYear(year)?.takeIf { it.belongsTo(year) } ?: loadBuiltin(year, builtinJson)
+
+    internal fun loadBuiltin(year: Int, builtinJson: (Int) -> String?): HolidayData? = try {
+        builtinJson(year)?.let { HolidayData.fromJsonString(it) }?.takeIf { it.belongsTo(year) }
+    } catch (_: Exception) {
+        null
+    }
+
     /** 写 [year] 的缓存。写失败**不抛**（Dart `:236-243` 同口径：缓存只是加速，不该让取网失败）。 */
     fun saveYear(year: Int, data: HolidayData) {
         try {
@@ -113,3 +123,6 @@ class HolidayPreferences(private val store: KeyValueStore) {
         }
     }
 }
+
+internal fun HolidayData.belongsTo(targetYear: Int): Boolean =
+    year == targetYear && containsEntriesForYear(entries, targetYear)

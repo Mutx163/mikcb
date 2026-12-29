@@ -10,13 +10,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.CalendarSync
-import com.mutx163.qingyu.calendar.HolidayData
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.platform.ResultSink
-import com.mutx163.qingyu.calendar.HolidayPreferences
+import com.mutx163.qingyu.pages.timetable.month.readMonthHolidayYears
 import com.mutx163.qingyu.pages.ShellWiring
 import com.mutx163.qingyu.pages.export.ExportStrings
 import com.mutx163.qingyu.pages.export.IcsCollectedEvents
@@ -35,9 +35,13 @@ import com.mutx163.qingyu.platform.IcsShareOutcome
 import com.mutx163.qingyu.platform.IcsSharePreparation
 import com.mutx163.qingyu.platform.IcsShareResultReceiver
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
+
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 
 /**
@@ -149,29 +153,14 @@ fun IcsExportHost(
 
     // ── 4. 假期判据：官方数据按年取 + 自定义条目合并（与 HolidayProvider.mergedData 同口径，
     //       区别只在这里要覆盖导出区间可能跨的年） ──
-    val holidayPreferences = remember(appContext) { HolidayPreferences(PrefsKeyValueStore(appContext)) }
+    val scope = rememberCoroutineScope()
     val holidayMarkingEnabled = remember(wiring) {
         runCatching { wiring.settingsModel.load().enableHolidayMarking }.getOrDefault(true)
     }
     fun holidayFilter(from: LocalDate, to: LocalDate): ((LocalDate) -> Boolean)? {
-        val custom = runCatching { holidayPreferences.loadCustomHolidays() }.getOrNull().orEmpty()
-        val officialByYear = HashMap<Int, HolidayData?>()
-        for (year in from.year..to.year) {
-            officialByYear[year] = runCatching { holidayPreferences.loadYear(year) }.getOrNull()
-        }
-        // 一年数据都没有、也没有自定义假期 ⇒ 没有判据可用，返回 null（调用方不过滤）。
-        if (custom.isEmpty() && officialByYear.values.all { it == null }) return null
-
-        // 判据仍然只有一份：每天都问 `HolidayData.isHoliday`（自定义条目优先、调休上班日优先），
-        // 本层不重写「哪天才算假期」。
-        fun isHolidayDay(date: LocalDate): Boolean {
-            val official = officialByYear[date.year]
-            return HolidayData(
-                year = date.year,
-                version = official?.version ?: 0,
-                entries = (official?.entries ?: emptyList()) + custom,
-            ).isHoliday(date.atStartOfDay())
-        }
+        val byYear = readMonthHolidayYears(wiring.holiday, from.year..to.year)
+        if (byYear.values.all { it == null }) return null
+        fun isHolidayDay(date: LocalDate): Boolean = byYear[date.year]?.isHoliday(date.atStartOfDay()) == true
 
         // 一次导出会问「这一天放假吗」成千上万次（每门课 × 每周），逐次拼列表既慢又吃内存，
         // 所以先把**区间内**的假期日算成一个集合；区间异常大时（用户手选十几年）退回逐日判定，
@@ -211,7 +200,7 @@ fun IcsExportHost(
     val shareAdapter = remember(appContext) { AndroidShareAdapter(appContext) }
 
     /** 按当前勾选收集事件；假期开关同时受「跳过节假日课程」与设置里的「假期标记」门控。 */
-    fun collectEvents(): IcsCollectedEvents {
+    suspend fun collectEvents(): IcsCollectedEvents {
         val source = selectedSource ?: return IcsCollectedEvents(emptyList(), 0)
         val opts = effectiveOptions
         val filterEnabled = opts.skipHolidayCourses && holidayMarkingEnabled
@@ -221,7 +210,9 @@ fun IcsExportHost(
             from = opts.fromDate,
             to = opts.toDate,
             skipHolidayCourses = filterEnabled,
-            isHoliday = if (filterEnabled) holidayFilter(opts.fromDate, opts.toDate) else null,
+            isHoliday = if (filterEnabled) withContext(Dispatchers.IO) {
+                holidayFilter(opts.fromDate, opts.toDate)
+            } else null,
         )
     }
 
@@ -246,12 +237,14 @@ fun IcsExportHost(
         val opts = effectiveOptions
         runAfterValidation {
             isExporting = true
-            try {
-                val collected = collectEvents()
-                if (collected.events.isEmpty()) {
-                    // Dart 同口径：0 条事件不弹菜单，直接说清楚。
-                    toast(ExportStrings.icsExportNoEvents.text)
-                } else {
+            scope.launch {
+                try {
+                    val collected = collectEvents()
+                    if (collected.events.isEmpty()) {
+                        // Dart 同口径：0 条事件不弹菜单，直接说清楚。
+                        toast(ExportStrings.icsExportNoEvents.text)
+                        return@launch
+                    }
                     val profileName = selectedSource?.profileName.orEmpty()
                     val request = IcsShareWiring.requestFromEvents(
                         calendarName = IcsEventCollection.exportCalendarName(
@@ -271,11 +264,13 @@ fun IcsExportHost(
                     pendingContent = request.content
                     pendingCount = collected.events.size
                     menuVisible = true
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (e: Exception) {
+                    toast(ExportStrings.icsExportFailed.text)
+                } finally {
+                    isExporting = false
                 }
-            } catch (e: Exception) {
-                toast(ExportStrings.icsExportFailed.text)
-            } finally {
-                isExporting = false
             }
         }
     }
@@ -367,12 +362,14 @@ fun IcsExportHost(
 
     // ── 9. 同步到系统日历 / 移除：都走 CalendarSync 的既有实现 ──
     val runSync: () -> Unit = {
-        // 同步与导出**共用同一份区间/勾选口径**（Dart `collectEvents` 也是两条链路同源）。
-        val collected = collectEvents()
-        if (collected.events.isEmpty()) {
-            toast(ExportStrings.icsExportNoEvents.text)
-        } else {
-            isSyncing = true
+        isSyncing = true
+        scope.launch {
+            val collected = collectEvents()
+            if (collected.events.isEmpty()) {
+                isSyncing = false
+                toast(ExportStrings.icsExportNoEvents.text)
+                return@launch
+            }
             val calendarName = IcsExportLogic.syncCalendarName(selectedSource?.profileName.orEmpty())
             invokeCalendarSync(
                 context = appContext,

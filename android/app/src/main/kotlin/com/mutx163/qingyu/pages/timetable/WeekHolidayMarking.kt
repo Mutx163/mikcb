@@ -40,8 +40,7 @@ object WeekHolidayMarking {
         overrideEnabled: Boolean = false,
         markingEnabled: Boolean = true,
     ): Boolean {
-        if (official == null && custom.isEmpty()) return false
-        val merged = HolidayData(
+        val merged = if (custom.isEmpty()) official else HolidayData(
             year = date.year,
             version = official?.version ?: 0,
             entries = (official?.entries ?: emptyList()) + custom,

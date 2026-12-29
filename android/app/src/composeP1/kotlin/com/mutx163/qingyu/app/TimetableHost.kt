@@ -43,6 +43,8 @@ import com.mutx163.qingyu.pages.timetable.shareTimetableImage
 import com.mutx163.qingyu.pages.weather.WeatherStrings
 import com.mutx163.qingyu.weather.WeatherProvider
 import com.mutx163.qingyu.widgetdata.CoupleOverlaySource
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -367,22 +369,30 @@ fun TimetableHost(
         runCatching { MonthHolidaySettings.fromSettingsJson(repository.settingsJson()).overrideEnabled }
             .getOrDefault(false)
     }
-    val holidayOfficialByYear = remember(holidayPrefs, holidayRevision) { mutableMapOf<Int, HolidayData?>() }
     val customHolidays = remember(holidayPrefs, holidayRevision) {
         runCatching { holidayPrefs.loadCustomHolidays() }.getOrNull().orEmpty()
     }
     val semesterStart = settings.semesterStartDate?.toLocalDate()
+    var holidayOfficialByYear by remember(holidayPrefs) { mutableStateOf<Map<Int, HolidayData?>>(emptyMap()) }
+    LaunchedEffect(holidayPrefs, holidayRevision, semesterStart, settings.semesterWeekCount) {
+        val first = TimetableDateLogic.dateForWeekDay(semesterStart, 1, 1) ?: return@LaunchedEffect
+        val last = first.plusWeeks(settings.semesterWeekCount.toLong()).minusDays(1)
+        holidayOfficialByYear = withContext(Dispatchers.IO) {
+            (first.year..last.year).associateWith { year ->
+                holidayPrefs.readCachedYear(year) {
+                    appContext.assets.open("holidays/$it.json").bufferedReader().use { reader -> reader.readText() }
+                }
+            }
+        }
+    }
     val holidayOf: (week: Int, dayOfWeek: Int) -> Boolean = { week, dayOfWeek ->
         val date: LocalDate? = TimetableDateLogic.dateForWeekDay(semesterStart, week, dayOfWeek)
         if (date == null) {
             false
         } else {
-            val official = holidayOfficialByYear.getOrPut(date.year) {
-                runCatching { holidayPrefs.loadYear(date.year) }.getOrNull()
-            }
             WeekHolidayMarking.isHoliday(
                 date = date,
-                official = official,
+                official = holidayOfficialByYear[date.year],
                 custom = customHolidays,
                 // 真值来自 `timetable_settings.holidayOverrideEnabled`（见上），不再写死。
                 overrideEnabled = holidayOverrideEnabled,

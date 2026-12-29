@@ -170,12 +170,7 @@ class HolidayProvider(
         notifyChanged()
     }
 
-    /**
-     * 强制刷新（高级页「检查更新」，Dart `TimetableHolidayService.refresh`，`:99-103`）：
-     * 先清掉这几年的内存 + 本地缓存，再重新取网；成功就写缓存（[load] 内部完成）。
-     *
-     * 不清缓存的话，Dart 的 `refresh` 会退化成「命中缓存直接返回」，按钮点了没反应。
-     */
+    /** 先取远端，网络失败时继续使用上次有效的年度数据。 */
     fun refresh() {
         if (loading) return
         loading = true
@@ -196,14 +191,7 @@ class HolidayProvider(
      * 供月视图跨年翻页按年查表使用：不碰 [memoryCache]，避免与 [initialize] 的 IO 线程竞态，
      * 也不会因翻页触发网络请求。
      */
-    fun readCachedYear(year: Int): HolidayData? {
-        val cachedOnDisk = preferences.loadYear(year)
-        if (cachedOnDisk != null && cachedOnDisk.year == year && containsEntriesForYear(cachedOnDisk.entries, year)) {
-            return cachedOnDisk
-        }
-        val builtin = loadBuiltin(year)
-        return builtin.takeIf { it.entries.isNotEmpty() }
-    }
+    fun readCachedYear(year: Int): HolidayData? = preferences.readCachedYear(year, builtinJson)
 
     // ---------- 自定义假期 ----------
 
@@ -268,7 +256,7 @@ class HolidayProvider(
     /**
      * 一次完整加载：逐年份取数据（缓存/远端/内置）→ 合并邻年 → 读自定义假期 → 换快照。
      *
-     * [forceRemote] 为 true 时跳过内存与本地缓存，并把这两层清掉（[refresh] 用）。
+     * [forceRemote] 为 true 时绕过缓存取网，失败时再使用缓存（[refresh] 用）。
      */
     private fun load(forceRemote: Boolean, refreshing: Boolean) {
         val today = clock()
@@ -326,41 +314,27 @@ class HolidayProvider(
      */
     private fun dataForYear(year: Int, forceRemote: Boolean, report: RemoteFetchReport? = null): HolidayData {
         if (forceRemote) {
-            memoryCache.remove(year)
+            fetchRemoteYear(year, report)?.let { return it }
+        }
+        memoryCache[year]?.let { cached ->
+            log("$KEY_MEMORY_CACHE_HIT|year=$year|count=${cached.entries.size}")
+            return cached
+        }
+        val cached = preferences.loadYear(year)
+        if (cached != null) {
+            if (cached.belongsTo(year)) {
+                memoryCache[year] = cached
+                log("$KEY_LOCAL_CACHE_HIT|year=$year|count=${cached.entries.size}")
+                return cached
+            }
             preferences.clearYear(year)
-        } else {
-            val cachedInMemory = memoryCache[year]
-            if (cachedInMemory != null) {
-                log("$KEY_MEMORY_CACHE_HIT|year=$year|count=${cachedInMemory.entries.size}")
-                return cachedInMemory
-            }
-            val cachedOnDisk = preferences.loadYear(year)
-            if (cachedOnDisk != null) {
-                if (cachedOnDisk.year == year && containsEntriesForYear(cachedOnDisk.entries, year)) {
-                    memoryCache[year] = cachedOnDisk
-                    log("$KEY_LOCAL_CACHE_HIT|year=$year|count=${cachedOnDisk.entries.size}")
-                    return cachedOnDisk
-                }
-                // 历史版本把 `?year=` 错传给主端点会导致当年数据被写进次年缓存键；
-                // 读到不含目标年份的缓存直接清掉，重新走远端拉取自愈。
-                preferences.clearYear(year)
-            }
         }
-
-        log("$KEY_NO_CACHE_FETCHING|year=$year")
-        report?.attempted = true
-        val remote = service.fetchYear(year) { raw -> log(raw) }
-        // 空条目或全部为非目标年份都不算成功（防止网关/假件返回错年数据被写进缓存）。
-        if (remote != null && containsEntriesForYear(remote.entries, year)) {
-            report?.succeeded = true
-            memoryCache[year] = remote
-            preferences.saveYear(year, remote)
-            log("$KEY_REMOTE_SUCCESS|year=$year|count=${remote.entries.size}")
-            return remote
+        if (!forceRemote) {
+            log("$KEY_NO_CACHE_FETCHING|year=$year")
+            fetchRemoteYear(year, report)?.let { return it }
         }
-
         log("$KEY_REMOTE_FAILED_BUILTIN|year=$year")
-        val builtin = loadBuiltin(year)
+        val builtin = preferences.loadBuiltin(year, builtinJson) ?: HolidayData(year, 1, emptyList())
         memoryCache[year] = builtin
         // 空兜底**不落盘**（Dart `:148-153` 的理由原样保留）。
         if (builtin.entries.isNotEmpty()) {
@@ -370,23 +344,15 @@ class HolidayProvider(
         return builtin
     }
 
-    /** 内置资产兜底（Dart `_loadBuiltin`，`:245-253`）：没有该年文件 / 解析失败 → 空数据。 */
-    private fun loadBuiltin(year: Int): HolidayData {
-        val json = try {
-            builtinJson(year)
-        } catch (_: Exception) {
-            null
-        } ?: return HolidayData(year = year, version = 1, entries = emptyList())
-        return try {
-            val parsed = HolidayData.fromJsonString(json)
-            if (parsed.year == year && containsEntriesForYear(parsed.entries, year)) {
-                parsed
-            } else {
-                HolidayData(year = year, version = 1, entries = emptyList())
-            }
-        } catch (_: Exception) {
-            HolidayData(year = year, version = 1, entries = emptyList())
-        }
+    private fun fetchRemoteYear(year: Int, report: RemoteFetchReport?): HolidayData? {
+        report?.attempted = true
+        val remote = service.fetchYear(year) { raw -> log(raw) } ?: return null
+        if (!remote.belongsTo(year)) return null
+        report?.succeeded = true
+        memoryCache[year] = remote
+        preferences.saveYear(year, remote)
+        log("$KEY_REMOTE_SUCCESS|year=$year|count=${remote.entries.size}")
+        return remote
     }
 
     /**
