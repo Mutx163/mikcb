@@ -433,7 +433,7 @@ private const val LOG_TAG = "[diagnostics-log]"
  * 的 `path` **逐字一致**（连字符，不是下划线）；名字对不上时 `FileProvider.getUriForFile`
  * 会抛 IllegalArgumentException，分享就退化成纯文本。改这里必须同步改那个 XML。
  */
-private const val LOG_SHARE_DIR_NAME = "log-share"
+internal const val LOG_SHARE_DIR_NAME = "log-share"
 
 /**
  * 把整份日志交给系统分享面板。

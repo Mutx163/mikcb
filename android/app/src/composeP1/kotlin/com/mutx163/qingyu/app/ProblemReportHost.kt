@@ -1,6 +1,11 @@
 package com.mutx163.qingyu.app
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -8,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.BuildConfig
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.infra.AppLogStore
@@ -16,6 +22,7 @@ import com.mutx163.qingyu.pages.diagnostics.ProblemReportBundle
 import com.mutx163.qingyu.pages.diagnostics.ProblemReportSheet
 import com.mutx163.qingyu.pages.diagnostics.ReportEnvironment
 import com.mutx163.qingyu.pages.diagnostics.ReportRecording
+import com.mutx163.qingyu.pages.diagnostics.githubIssueDraftUrl
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -29,11 +36,36 @@ internal fun ProblemReportHost(
     coreStore: TimetableStore,
     content: @Composable (recordingActive: Boolean, actionsReady: Boolean, onAction: (Boolean) -> Unit) -> Unit,
 ) {
+    val context = LocalContext.current
     val snackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
     var active by remember { mutableStateOf<Boolean?>(null) }
     var busy by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<ProblemReportBundle?>(null) }
+    var exporting by remember { mutableStateOf(false) }
+    var pendingSave by remember { mutableStateOf<ProblemReportBundle?>(null) }
+    val saveLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(PROBLEM_REPORT_MIME_TYPE),
+    ) { uri ->
+        val bundle = pendingSave
+        pendingSave = null
+        if (uri == null || bundle == null) return@rememberLauncherForActivityResult
+        exporting = true
+        scope.launch {
+            try {
+                val saved = withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use(bundle::writeZip) != null
+                }
+                snackbar.show(if (saved) DiagnosticsStrings.problemReportSaved.text else DiagnosticsStrings.problemReportExportFailed.text)
+            } catch (_: IOException) {
+                snackbar.show(DiagnosticsStrings.problemReportExportFailed.text)
+            } catch (_: SecurityException) {
+                snackbar.show(DiagnosticsStrings.problemReportExportFailed.text)
+            } finally {
+                exporting = false
+            }
+        }
+    }
 
     LaunchedEffect(busy) {
         if (busy) return@LaunchedEffect
@@ -87,5 +119,43 @@ internal fun ProblemReportHost(
         }
     }
 
-    preview?.let { bundle -> ProblemReportSheet(bundle, onDismiss = { preview = null }) }
+    val bundle = preview ?: return
+    ProblemReportSheet(
+        bundle = bundle,
+        exporting = exporting || pendingSave != null,
+        onDismiss = { preview = null },
+        onShare = {
+            exporting = true
+            scope.launch {
+                try {
+                    val chooser = withContext(Dispatchers.IO) { problemReportShareIntent(context, bundle) }
+                    context.startActivity(chooser)
+                } catch (_: IOException) {
+                    snackbar.show(DiagnosticsStrings.problemReportExportFailed.text)
+                } catch (_: IllegalArgumentException) {
+                    snackbar.show(DiagnosticsStrings.problemReportExportFailed.text)
+                } catch (_: ActivityNotFoundException) {
+                    snackbar.show(DiagnosticsStrings.problemReportExportFailed.text)
+                } finally {
+                    exporting = false
+                }
+            }
+        },
+        onSave = {
+            pendingSave = bundle
+            try {
+                saveLauncher.launch("qingyu-report-${bundle.toMillis}.zip")
+            } catch (_: ActivityNotFoundException) {
+                pendingSave = null
+                snackbar.show(DiagnosticsStrings.problemReportExportFailed.text)
+            }
+        },
+        onOpenIssue = {
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(githubIssueDraftUrl(bundle))))
+            } catch (_: ActivityNotFoundException) {
+                snackbar.show(DiagnosticsStrings.problemReportIssueOpenFailed.text)
+            }
+        },
+    )
 }

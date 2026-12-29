@@ -6129,5 +6129,14 @@
   "problemReportRecorded": "使用最近一次重現錄製。",
   "problemReportReviewHint": "日誌已遮蔽敏感資訊，分享前請檢查每個檔案。",
   "problemReportBackToPreview": "返回報告預覽",
-  "problemReportEmptyFile": "此檔案沒有內容"
+  "problemReportEmptyFile": "此檔案沒有內容",
+  "problemReportShareZip": "分享報告 ZIP",
+  "problemReportSaveZip": "儲存報告 ZIP",
+  "problemReportSaved": "已儲存報告 ZIP",
+  "problemReportExportFailed": "無法匯出報告 ZIP",
+  "problemReportOpenIssue": "開啟 GitHub 回報表單",
+  "problemReportIssueHint": "GitHub 只會收到報告摘要。請補充重現步驟和實際結果，視需要手動附上 ZIP，再送出。",
+  "problemReportIssueOpenFailed": "無法開啟 GitHub 回報表單",
+  "problemReportIssueSummary": "共 {count} 筆日誌，其中 {errors} 筆錯誤。",
+  "problemReportIssueLastPage": "錄製中最後造訪的頁面：{page}"
 }

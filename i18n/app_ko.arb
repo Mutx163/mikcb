@@ -6129,5 +6129,14 @@
   "problemReportRecorded": "가장 최근의 재현 기록을 사용해요.",
   "problemReportReviewHint": "로그의 민감 정보를 가렸어요. 공유하기 전에 각 파일을 확인하세요.",
   "problemReportBackToPreview": "보고서 미리보기로 돌아가기",
-  "problemReportEmptyFile": "이 파일은 비어 있어요"
+  "problemReportEmptyFile": "이 파일은 비어 있어요",
+  "problemReportShareZip": "보고서 ZIP 공유",
+  "problemReportSaveZip": "보고서 ZIP 저장",
+  "problemReportSaved": "보고서 ZIP을 저장했어요",
+  "problemReportExportFailed": "보고서 ZIP을 내보낼 수 없어요",
+  "problemReportOpenIssue": "GitHub 문제 신고 양식 열기",
+  "problemReportIssueHint": "GitHub에는 요약만 전달돼요. 재현 단계와 실제 결과를 적고 필요하면 ZIP을 첨부한 뒤 제출하세요.",
+  "problemReportIssueOpenFailed": "GitHub 문제 신고 양식을 열 수 없어요",
+  "problemReportIssueSummary": "로그 {count}개 중 오류 {errors}개.",
+  "problemReportIssueLastPage": "기록 중 마지막으로 방문한 페이지: {page}"
 }

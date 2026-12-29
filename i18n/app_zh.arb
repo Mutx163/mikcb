@@ -6327,5 +6327,14 @@
   "problemReportRecorded": "使用最近一次复现录制。",
   "problemReportReviewHint": "日志已脱敏，分享前请检查每个文件。",
   "problemReportBackToPreview": "返回报告预览",
-  "problemReportEmptyFile": "此文件没有内容"
+  "problemReportEmptyFile": "此文件没有内容",
+  "problemReportShareZip": "分享报告 ZIP",
+  "problemReportSaveZip": "保存报告 ZIP",
+  "problemReportSaved": "已保存报告 ZIP",
+  "problemReportExportFailed": "无法导出报告 ZIP",
+  "problemReportOpenIssue": "打开 GitHub 报告表单",
+  "problemReportIssueHint": "GitHub 只会收到报告摘要。请补充复现步骤和实际结果，按需手动附上 ZIP，再提交。",
+  "problemReportIssueOpenFailed": "无法打开 GitHub 报告表单",
+  "problemReportIssueSummary": "共 {count} 条日志，其中 {errors} 条错误。",
+  "problemReportIssueLastPage": "录制中最后访问的页面：{page}"
 }

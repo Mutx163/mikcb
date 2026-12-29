@@ -6129,5 +6129,14 @@
   "problemReportRecorded": "Uses the latest recording.",
   "problemReportReviewHint": "Sensitive log data is masked. Review each file before sharing.",
   "problemReportBackToPreview": "Back to report preview",
-  "problemReportEmptyFile": "This file is empty"
+  "problemReportEmptyFile": "This file is empty",
+  "problemReportShareZip": "Share report ZIP",
+  "problemReportSaveZip": "Save report ZIP",
+  "problemReportSaved": "Report ZIP saved",
+  "problemReportExportFailed": "Could not export the report ZIP",
+  "problemReportOpenIssue": "Open GitHub issue form",
+  "problemReportIssueHint": "GitHub receives only a summary. Add the steps and actual result, attach the ZIP if needed, then submit.",
+  "problemReportIssueOpenFailed": "Could not open the GitHub issue form",
+  "problemReportIssueSummary": "Log entries: {count}. Errors: {errors}.",
+  "problemReportIssueLastPage": "Last page visited during recording: {page}"
 }

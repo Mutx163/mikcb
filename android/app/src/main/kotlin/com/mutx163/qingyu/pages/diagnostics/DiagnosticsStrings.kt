@@ -24,6 +24,15 @@ object DiagnosticsStrings {
     val problemReportReviewHint = ArbText("problemReportReviewHint", "日志已脱敏，分享前请检查每个文件。")
     val problemReportBackToPreview = ArbText("problemReportBackToPreview", "返回报告预览")
     val problemReportEmptyFile = ArbText("problemReportEmptyFile", "此文件没有内容")
+    val problemReportShareZip = ArbText("problemReportShareZip", "分享报告 ZIP")
+    val problemReportSaveZip = ArbText("problemReportSaveZip", "保存报告 ZIP")
+    val problemReportSaved = ArbText("problemReportSaved", "已保存报告 ZIP")
+    val problemReportExportFailed = ArbText("problemReportExportFailed", "无法导出报告 ZIP")
+    val problemReportOpenIssue = ArbText("problemReportOpenIssue", "打开 GitHub 报告表单")
+    val problemReportIssueHint = ArbText("problemReportIssueHint", "GitHub 只会收到报告摘要。请补充复现步骤和实际结果，按需手动附上 ZIP，再提交。")
+    val problemReportIssueOpenFailed = ArbText("problemReportIssueOpenFailed", "无法打开 GitHub 报告表单")
+    val problemReportIssueSummary = ArbText("problemReportIssueSummary", "共 {count} 条日志，其中 {errors} 条错误。")
+    val problemReportIssueLastPage = ArbText("problemReportIssueLastPage", "录制中最后访问的页面：{page}")
 
     // ── 日志查看器：顶栏动作与提示 ──
     val appLogsCopyAction = ArbText("appLogsCopyAction", "复制日志")
@@ -124,6 +133,15 @@ object DiagnosticsStrings {
             problemReportReviewHint,
             problemReportBackToPreview,
             problemReportEmptyFile,
+            problemReportShareZip,
+            problemReportSaveZip,
+            problemReportSaved,
+            problemReportExportFailed,
+            problemReportOpenIssue,
+            problemReportIssueHint,
+            problemReportIssueOpenFailed,
+            problemReportIssueSummary,
+            problemReportIssueLastPage,
             appLogsCopyAction,
             appLogsCopied,
             appLogsExportAction,

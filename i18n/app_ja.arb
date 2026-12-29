@@ -5982,6 +5982,15 @@
   "problemReportRecorded": "直近の再現記録を使用します。",
   "problemReportReviewHint": "ログの機密情報は伏せています。共有前に各ファイルを確認してください。",
   "problemReportBackToPreview": "プレビューに戻る",
-  "problemReportEmptyFile": "このファイルは空です"
+  "problemReportEmptyFile": "このファイルは空です",
+  "problemReportShareZip": "レポート ZIP を共有",
+  "problemReportSaveZip": "レポート ZIP を保存",
+  "problemReportSaved": "レポート ZIP を保存しました",
+  "problemReportExportFailed": "レポート ZIP をエクスポートできませんでした",
+  "problemReportOpenIssue": "GitHub の報告フォームを開く",
+  "problemReportIssueHint": "GitHub に渡すのは概要のみです。再現手順と実際の結果を追記し、必要に応じて ZIP を添付してから送信してください。",
+  "problemReportIssueOpenFailed": "GitHub の報告フォームを開けませんでした",
+  "problemReportIssueSummary": "ログ {count} 件、うちエラー {errors} 件。",
+  "problemReportIssueLastPage": "記録中に最後に開いたページ：{page}"
 }
 

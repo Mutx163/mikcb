@@ -17,7 +17,14 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun ProblemReportSheet(bundle: ProblemReportBundle, onDismiss: () -> Unit) {
+internal fun ProblemReportSheet(
+    bundle: ProblemReportBundle,
+    exporting: Boolean,
+    onDismiss: () -> Unit,
+    onShare: () -> Unit,
+    onSave: () -> Unit,
+    onOpenIssue: () -> Unit,
+) {
     val s = DiagnosticsStrings
     var selected by remember(bundle) { mutableStateOf<ReportFile?>(null) }
     val file = selected
@@ -38,6 +45,14 @@ internal fun ProblemReportSheet(bundle: ProblemReportBundle, onDismiss: () -> Un
             bundle.files.forEach { entry ->
                 ArrowPreference(title = entry.name, onClick = { selected = entry })
             }
+            ArrowPreference(title = s.problemReportShareZip.text, enabled = !exporting, onClick = onShare)
+            ArrowPreference(title = s.problemReportSaveZip.text, enabled = !exporting, onClick = onSave)
+            Text(
+                text = s.problemReportIssueHint.text,
+                style = MiuixTheme.textStyles.body2,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+            ArrowPreference(title = s.problemReportOpenIssue.text, onClick = onOpenIssue)
             return@QingyuSheet
         }
 
