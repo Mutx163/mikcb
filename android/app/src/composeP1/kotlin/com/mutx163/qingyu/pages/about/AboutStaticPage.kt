@@ -7,15 +7,17 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.derivedStateOf
+import com.mutx163.qingyu.components.QingyuBrandGlow
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -28,8 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -43,8 +45,6 @@ import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuSheet
-import com.mutx163.qingyu.components.QingyuWeightDelta
-import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -64,32 +64,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Update
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/**
- * 关于页「静态信息区 + 头部信息卡 + 说明/仓库弹层」· Compose 渲染层（Phase 3，2026-10-28 补全）。
- *
- * 对照 Flutter `lib/screens/about_screen.dart` 的 `AboutScreen`（:234-603）：
- * 1. **头部信息卡**：应用图标 + 应用名 + 版本号 + 一句定位 + 三格元信息条
- *    （Dart :252-294）。此前 Compose 版**整块缺失**，这是与老版本最直观的差异。
- * 2. **三段列表**：支持与更新 / 产品 / 社区，一组一个 item（标题 + 官方 [ArrowPreference] 卡），
- *    顺序由 [aboutInfoSections] 钉住；行首图标取自模型层的 `AboutRowIcon`，配色统一走官方
- *    demo 的 `onBackground` 单色（2026-11-09 A 方案；`accentArgb` 仍留在模型层供 Dart 对拍）。
- * 3. **10 个入口全部接线**：导航类转成壳页面 id 交给 [onOpenPage]；说明类（项目定位 / 导入迁移）
- *    弹 [AboutInfoSheet]；开源仓库弹 [AboutRepositorySheet]。
- * 4. **页尾免责声明**：第三方声明从头部卡移到三段列表之后，12sp 左对齐（2026-11-09）。
- *
- * ## 为什么头部卡在这里画而不是壳
- *
- * 头部卡只用一次、且强属关于页语义（版本号来自本机 PackageManager），放这里与 Flutter 结构一一对应；
- * 壳只负责把「点了要去哪一页」转成路由，不掺和版式。
- *
- * ## 文案纪律
- *
- * 本文件**不含任何中文字面量**（i18n 棘轮 `CjkLiteralGateTest` 管着渲染层）：屏上文案全部取自
- * main 层 [AboutInfoStrings] / [AboutRepositoryStrings]，与 `app_zh.arb` 逐字一致。
- *
- * @param versionOverride 仅 IDE 预览用：注入假版本号，避开 Preview 里 PackageManager 读不到
- *   真实值导致版本行整行不画；生产调用不传。
- */
 @Composable
 fun AboutStaticPage(
     onBack: () -> Unit,
@@ -98,6 +72,8 @@ fun AboutStaticPage(
 ) {
     val appSnackbar = LocalAppSnackbar.current
 
+    val listState = rememberLazyListState()
+    val heroVisible by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
     val sections = aboutInfoSections()
     var infoSheetEntry by remember { mutableStateOf<AboutInfoEntry?>(null) }
     var repositorySheetOpen by remember { mutableStateOf(false) }
@@ -107,62 +83,86 @@ fun AboutStaticPage(
     LaunchedEffect(infoSheetEntry) { infoSheetEntry?.let { lastInfoEntry = it } }
     val context = LocalContext.current
 
-    QingyuPageScaffold(title = AboutInfoStrings.aboutTitle, onBack = onBack) {
-        QingyuPageList(
-            innerPadding = innerPadding,
-            scrollBehavior = scrollBehavior,
-            // 官方配方：页面横向留白由每个块自己带（Card 12dp），
-            // 不在 contentPadding 里加左右内边距——否则滚动条贴不到屏幕边缘。
-            horizontalPadding = QingyuPageCardMargin,
-            contentPadding = PaddingValues(bottom = AboutPageListBottomPadding),
-            verticalArrangement = AboutPageListSpacing,
-        ) {
-            // ── 头部信息卡 ──
-            item(key = "about-hero") {
-                AboutHeroCard(versionOverride = versionOverride)
-            }
+    QingyuPageScaffold(
+        title = if (heroVisible) "" else AboutInfoStrings.aboutTitle,
+        onBack = onBack,
+        smallTopBar = true,
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            QingyuBrandGlow(
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer {
+                        if (listState.firstVisibleItemIndex > 0) {
+                            alpha = 0f
+                            return@graphicsLayer
+                        }
+                        val hero = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "about-hero" }
+                        alpha = if (hero != null && hero.size > 0) {
+                            (1f - listState.firstVisibleItemScrollOffset.toFloat() / hero.size).coerceIn(0f, 1f)
+                        } else {
+                            1f
+                        }
+                    },
+                visible = heroVisible,
+                fullPage = true,
+            )
+            QingyuPageList(
+                innerPadding = innerPadding,
+                state = listState,
+                scrollBehavior = scrollBehavior,
+                // 官方配方：页面横向留白由每个块自己带（Card 12dp），
+                // 不在 contentPadding 里加左右内边距——否则滚动条贴不到屏幕边缘。
+                horizontalPadding = QingyuPageCardMargin,
+                contentPadding = PaddingValues(bottom = AboutPageListBottomPadding),
+                verticalArrangement = AboutPageListSpacing,
+            ) {
+                item(key = "about-hero") {
+                    AboutHeader(versionOverride)
+                }
 
-            // ── 三段列表：一段一张设置组卡（圆角 24），行走官方 ArrowPreference ──
-            // （2026-11-03 版面收口：原先一行一张自拼卡、行内 Row+箭头手拼，
-            //   与高级选项页的官方 preference 形态不一致。）
-            for (section in sections) {
-                // 一组 = 一个 item（官方配方）：标题与卡片之间不再夹一层 12dp 列表间距，
-                // 标题到卡片顶只剩 SmallTitle 自带的 8dp，与 demo 的「段首贴合」一致。
-                item(key = "group-${section.label}") {
-                    QingyuSectionTitle(
-                        text = section.label,
-                        // 列表已统一加 12dp（horizontalPadding = QingyuPageCardMargin），标题这里
-                        // 必须只让 16dp，才能和卡内 Preference 的 16dp 落在同一条 28dp 轴线；
-                        // 继续用默认 28 ⇒ 12 + 28 = 40，标题比整张卡缩进一格（2026-11-08 修）。
-                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                    QingyuCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
-                    ) {
-                        section.entries.forEach { entry ->
-                            AboutEntryRow(
-                                entry = entry,
-                                onClick = {
-                                    when (entry.kind) {
-                                        // 说明层：页内弹层，不外跳。
-                                        AboutEntryKind.POSITIONING,
-                                        AboutEntryKind.IMPORT_MIGRATION -> infoSheetEntry = entry
-                                        // 仓库说明：页内弹层，含三个动作。
-                                        AboutEntryKind.REPOSITORY -> repositorySheetOpen = true
-                                        // 其余都是「推一页」，交给壳把它们转成壳页面 id。
-                                        else -> onOpenPage(routeOf(entry.kind))
-                                    }
-                                },
-                            )
+                // ── 三段列表：一段一张设置组卡（圆角 24），行走官方 ArrowPreference ──
+                // （2026-11-03 版面收口：原先一行一张自拼卡、行内 Row+箭头手拼，
+                //   与高级选项页的官方 preference 形态不一致。）
+                for (section in sections) {
+                    // 一组 = 一个 item（官方配方）：标题与卡片之间不再夹一层 12dp 列表间距，
+                    // 标题到卡片顶只剩 SmallTitle 自带的 8dp，与 demo 的「段首贴合」一致。
+                    item(key = "group-${section.label}") {
+                        QingyuSectionTitle(
+                            text = section.label,
+                            // 列表已统一加 12dp（horizontalPadding = QingyuPageCardMargin），标题这里
+                            // 必须只让 16dp，才能和卡内 Preference 的 16dp 落在同一条 28dp 轴线；
+                            // 继续用默认 28 ⇒ 12 + 28 = 40，标题比整张卡缩进一格（2026-11-08 修）。
+                            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                        QingyuCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
+                        ) {
+                            section.entries.forEach { entry ->
+                                AboutEntryRow(
+                                    entry = entry,
+                                    onClick = {
+                                        when (entry.kind) {
+                                            // 说明层：页内弹层，不外跳。
+                                            AboutEntryKind.POSITIONING,
+                                            AboutEntryKind.IMPORT_MIGRATION -> infoSheetEntry = entry
+                                            // 仓库说明：页内弹层，含三个动作。
+                                            AboutEntryKind.REPOSITORY -> repositorySheetOpen = true
+                                            // 其余都是「推一页」，交给壳把它们转成壳页面 id。
+                                            else -> onOpenPage(routeOf(entry.kind))
+                                        }
+                                    },
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            // ── 页尾免责声明（2026-11-09 从头部卡移出）──
-            item(key = "about-legal") {
-                AboutLegalFooter()
+                // ── 页尾免责声明（2026-11-09 从头部卡移出）──
+                item(key = "about-legal") {
+                    AboutLegalFooter()
+                }
             }
         }
     }
@@ -267,65 +267,24 @@ private fun readInstalledVersion(context: Context): String? = runCatching {
     }
 }.getOrNull()
 
-/** 头部信息卡：对照 `AboutScreen.build` 的第一张卡（Dart :252-294）。
- *
- *  2026-11-03 版面收口：内边距收 [QingyuCardDefaults.ContentInsideMargin]（16dp，与全族一致）；
- *  图标换共享 [AboutAppIconBadge]（单层干净图标，与更新页同一身份块）。
- *
- *  2026-11-08 整体重排：版本行不再整串套等宽字体（汉字落进等宽 fallback，字距发飘），
- *  定位句从 footnote1 提到 body2（13→14sp，行高 20）；读不到真实版本号时整行不画，不再拼出「版本 0」。
- *
- *  2026-11-09：第三方免责声明移出本卡，改由页尾 [AboutLegalFooter] 承载（12sp 左对齐），
- *  卡片只留身份 + 一句定位 + 三格元信息条。 */
 @Composable
-private fun AboutHeroCard(versionOverride: String? = null) {
-    val dark = isSystemInDarkTheme()
+private fun AboutHeader(versionOverride: String?) {
     val context = LocalContext.current
-    // 版本号：生产环境与 Dart `PackageInfo.fromPlatform()` 同源（PackageManager），形如
-    // 「版本 2.1.4-1 (100140)」。Preview 里 PackageManager 读不到真值，由 [versionOverride]
-    // 注入；两边都读不到就返回 null，整行不画，避免拼出「版本 0」。
-    val versionText: String? = remember(versionOverride) {
-        if (versionOverride != null) {
-            AboutInfoStrings.versionLabel(versionOverride)
-        } else {
-            readInstalledVersion(context)
-        }
+    val version = remember(context, versionOverride) {
+        versionOverride?.let(AboutInfoStrings::versionLabel) ?: readInstalledVersion(context)
     }
-
-    QingyuCard(
-        modifier = Modifier.fillMaxWidth(),
-        insideMargin = QingyuCardDefaults.ContentInsideMargin,
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            AboutAppIconBadge(size = 84.dp)
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = AboutInfoStrings.appName,
-                style = MiuixTheme.textStyles.title2,
-                color = Color(QingyuTheme.primaryText(dark)),
-            )
-            if (versionText != null) {
-                Spacer(Modifier.height(6.dp))
-                // 不再套 FontFamily.Monospace：「版本」两个汉字会落到等宽字体的 fallback，
-                // 字距比正文宽一挡，整行看着发虚；单行居中也用不上等宽对齐。
-                Text(
-                    text = versionText,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = Color(QingyuTheme.secondaryText(dark)),
-                )
-            }
-            // 版本行有 / 无时，标题到正文都是 10dp（有版本 = 6 + 行高；无版本 = 10）。
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = AboutInfoStrings.heroSubtitle,
-                // 定位句是「正文」，不是脚注：13 → 14sp，行高 20 让两行之间不挤。
-                style = MiuixTheme.textStyles.body2,
-                lineHeight = 20.sp,
-                textAlign = TextAlign.Center,
-                color = Color(QingyuTheme.secondaryText(dark)),
-            )
-            Spacer(Modifier.height(16.dp))
-            HeroMetaStrip(updateValue = AboutInfoStrings.stableOnly)
+        AboutAppIconBadge(size = 84.dp)
+        Spacer(Modifier.height(14.dp))
+        Text(AboutInfoStrings.appName, style = MiuixTheme.textStyles.title1)
+        if (version != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(version, style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
         }
     }
 }
@@ -352,66 +311,6 @@ private fun AboutLegalFooter() {
             // 列表已带 12dp 页边；再加 16dp 落到卡内文字同一条 28dp 轴线。
             .padding(horizontal = 16.dp, vertical = 4.dp),
     )
-}
-
-/** 三格元信息条（Dart `_buildHeroMetaStrip`，:528-572）：平台 / 重点 / 更新。
- *  三格用留白分隔（2026-11-03 去线收口：原来格间竖 1dp 线删除）。 */
-@Composable
-private fun HeroMetaStrip(updateValue: String) {
-    val dark = isSystemInDarkTheme()
-    // 凹槽底色要比卡片**深一档**（亮 #E8E8E8 / 暗 #242424）。
-    // 旧写法是 `if (dark) 最高级容器 else surfaceContainer`：亮色取到 #FFFFFF、暗色取到
-    // #2D2D2D——正好等于卡片底色，整条三格条在两种模式下都是隐形的（2026-11-08 修）。
-    val inset = Color(
-        if (dark) QingyuTheme.scaffoldBackground(dark) else QingyuTheme.surfaceContainerHighest(dark),
-    )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(inset)
-            .padding(vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        HeroMetaCell(
-            label = AboutInfoStrings.platformLabel,
-            value = AboutInfoStrings.platformValue,
-            modifier = Modifier.weight(1f),
-        )
-        HeroMetaCell(
-            label = AboutInfoStrings.focusLabel,
-            value = AboutInfoStrings.focusValue,
-            modifier = Modifier.weight(1f),
-        )
-        HeroMetaCell(
-            label = AboutInfoStrings.updateLabel,
-            value = updateValue,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
-private fun HeroMetaCell(label: String, value: String, modifier: Modifier = Modifier) {
-    val dark = isSystemInDarkTheme()
-    Column(
-        modifier = modifier.padding(horizontal = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = label,
-            style = MiuixTheme.textStyles.footnote2,
-            textAlign = TextAlign.Center,
-            color = Color(QingyuTheme.secondaryText(dark)),
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = value,
-            style = MiuixTheme.textStyles.footnote1.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-            textAlign = TextAlign.Center,
-            color = Color(QingyuTheme.primaryText(dark)),
-        )
-    }
 }
 
 /**
