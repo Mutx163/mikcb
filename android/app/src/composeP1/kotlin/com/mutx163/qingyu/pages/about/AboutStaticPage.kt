@@ -7,6 +7,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.derivedStateOf
 import com.mutx163.qingyu.components.QingyuBrandGlow
@@ -14,6 +15,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -65,6 +67,24 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
+internal fun BoxScope.AboutPageGlow(listState: LazyListState) {
+    QingyuBrandGlow(
+        modifier = Modifier
+            .matchParentSize()
+            .graphicsLayer {
+                val header = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
+                alpha = when {
+                    listState.firstVisibleItemIndex > 0 -> 0f
+                    header == null || header.size == 0 -> 1f
+                    else -> (1f - listState.firstVisibleItemScrollOffset.toFloat() / header.size).coerceIn(0f, 1f)
+                }
+            },
+        visible = listState.firstVisibleItemIndex == 0,
+        fullPage = true,
+    )
+}
+
+@Composable
 fun AboutStaticPage(
     onBack: () -> Unit,
     onOpenPage: (String) -> Unit,
@@ -89,24 +109,7 @@ fun AboutStaticPage(
         smallTopBar = true,
     ) {
         Box(Modifier.fillMaxSize()) {
-            QingyuBrandGlow(
-                modifier = Modifier
-                    .matchParentSize()
-                    .graphicsLayer {
-                        if (listState.firstVisibleItemIndex > 0) {
-                            alpha = 0f
-                            return@graphicsLayer
-                        }
-                        val hero = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "about-hero" }
-                        alpha = if (hero != null && hero.size > 0) {
-                            (1f - listState.firstVisibleItemScrollOffset.toFloat() / hero.size).coerceIn(0f, 1f)
-                        } else {
-                            1f
-                        }
-                    },
-                visible = heroVisible,
-                fullPage = true,
-            )
+            AboutPageGlow(listState)
             QingyuPageList(
                 innerPadding = innerPadding,
                 state = listState,

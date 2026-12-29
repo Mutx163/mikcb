@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -35,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mutx163.qingyu.components.LocalQingyuBackButtonGlass
 import com.mutx163.qingyu.components.QingyuBackIconButton
-import com.mutx163.qingyu.components.QingyuBrandGlow
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuPageCardMargin
@@ -115,8 +115,11 @@ fun AboutUpdatePage(
                 .fillMaxSize()
                 .background(pageBgColor),
         ) {
+            val listState = rememberLazyListState()
+            AboutPageGlow(listState)
             QingyuPageList(
                 innerPadding = contentInsets,
+                state = listState,
                 horizontalPadding = 0.dp,
                 contentPadding = PaddingValues(bottom = AboutPageListBottomPadding),
                 verticalArrangement = AboutPageListSpacing,
@@ -213,31 +216,28 @@ fun AboutUpdatePage(
 @Composable
 private fun AboutUpdateStageContent(appName: String, status: String) {
     val colors = MiuixTheme.colorScheme
-    Box(modifier = Modifier.fillMaxWidth()) {
-        QingyuBrandGlow(modifier = Modifier.matchParentSize(), visible = true)
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 14.dp, end = 12.dp, bottom = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            AboutAppIconBadge(size = 84.dp)
-            if (appName.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = appName,
-                    style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.MEDIUM),
-                    color = colors.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.height(5.dp))
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 14.dp, end = 12.dp, bottom = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        AboutAppIconBadge(size = 84.dp)
+        if (appName.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
             Text(
-                text = status,
-                style = MiuixTheme.textStyles.body2,
-                color = colors.onSurface.copy(alpha = 0.74f),
-                textAlign = TextAlign.Center,
+                text = appName,
+                style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.MEDIUM),
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
+        Spacer(Modifier.height(5.dp))
+        Text(
+            text = status,
+            style = MiuixTheme.textStyles.body2,
+            color = colors.onSurface.copy(alpha = 0.74f),
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
