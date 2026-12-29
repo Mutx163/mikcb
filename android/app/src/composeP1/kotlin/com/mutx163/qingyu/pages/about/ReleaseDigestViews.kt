@@ -236,35 +236,38 @@ internal fun highlightsWithLabels(digest: ReleaseNotesDigest): List<ReleaseChang
 }
 
 /**
- * 长文摘要的统一形态：重点 + 计数常显，完整条目**默认收起**、点开才铺开
- * （「别一坨灰字堆着」）。分隔线用主题 secondaryContainer 的 1dp 淡线，
- * 与更新日志页同款；是否展开由调用方持有状态。
+ * 版本更新页的展开区容器（仅 [AboutUpdatePage] 使用；更新日志页直接组合
+ * [ReleaseNotesHighlightRow] 与 [ReleaseNotesGroupedEntries]）。
+ *
+ * 2026-12-29 随「精修 A」收口为**原地切换、不重印、末尾收起**：
+ * - 收起态：渲染调用方传入的 [collapsedContent]（重点列表）；
+ * - 展开态：整体替换为 [ReleaseNotesGroupedEntries] 完整分组列表，不再把上面的重点重印一遍；
+ * - 展开/收起入口统一放在内容**末尾**（读完即可收起，不用滚回中间）；
+ * - 仅当确有未展示条目（`total > highlights.size`）时才画入口，短版本不再出现
+ *   点了只重复同几条内容的假「查看完整说明」。
  */
 @Composable
-internal fun ReleaseNotesExpandableBody(digest: ReleaseNotesDigest) {
-    val colors = MiuixTheme.colorScheme
+internal fun ReleaseNotesExpandableBody(
+    digest: ReleaseNotesDigest,
+    modifier: Modifier = Modifier,
+    collapsedContent: @Composable () -> Unit,
+) {
     var expanded by remember(digest) { mutableStateOf(false) }
     val hasHiddenEntries = digest.total > digest.highlights.size
 
-    if (digest.entries.isNotEmpty()) {
-        Spacer(Modifier.height(4.dp))
-        ReleaseNotesExpandToggle(
-            expanded = expanded,
-            revealsHiddenEntries = hasHiddenEntries,
-            total = digest.total,
-            onToggle = { expanded = !expanded },
-        )
-    }
-
-    if (expanded) {
-        Spacer(Modifier.height(10.dp))
-        Spacer(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(colors.secondaryContainer),
-        )
-        Spacer(Modifier.height(10.dp))
-        ReleaseNotesGroupedEntries(digest)
+    Column(modifier = modifier.fillMaxWidth()) {
+        if (!expanded) {
+            collapsedContent()
+        } else {
+            ReleaseNotesGroupedEntries(digest)
+        }
+        if (hasHiddenEntries) {
+            ReleaseNotesExpandToggle(
+                expanded = expanded,
+                revealsHiddenEntries = true,
+                total = digest.total,
+                onToggle = { expanded = !expanded },
+            )
+        }
     }
 }

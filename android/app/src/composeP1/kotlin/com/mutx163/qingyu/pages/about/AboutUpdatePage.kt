@@ -1,10 +1,12 @@
 package com.mutx163.qingyu.pages.about
 
+import android.animation.ValueAnimator
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
-import top.yukonga.miuix.kmp.symbol.toImageVector
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,31 +19,39 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import com.mutx163.qingyu.components.LocalQingyuBackButtonGlass
 import com.mutx163.qingyu.components.QingyuBackIconButton
 import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuPageCardMargin
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageTheme
@@ -57,67 +67,22 @@ import com.mutx163.qingyu.infra.AppUpdateDownloadChannel
 import com.mutx163.qingyu.infra.getEffectiveDownloadUrl
 import com.mutx163.qingyu.infra.getSystemDownloaderUrl
 import com.mutx163.qingyu.infra.releaseListUrlFor
+import com.mutx163.qingyu.theme.QingyuIconColors
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Tune
-import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.material.RuntimeShader
+import top.yukonga.miuix.kmp.material.asBrush
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Locale
-
-/**
- * 版本更新页 · Compose 渲染层。
- *
- * 2026-11-04 按已发布 Flutter（`lib/screens/about_screen.dart` 的 `AboutUpdateScreen`，
- * v2.1.4.1）重做观感，修正此前几处"丑点"：
- * - 主操作按钮用**主色**（原为 `buttonColors()` 灰底，看着像禁用/次要）；
- * - "更新说明"只在**一张卡**里出现一次（原先是 `QingyuSectionTitle` + 头部卡 + 正文卡
- *   三处重复"更新说明"、两张相邻卡片，层级散）；
- * - 卡片内边距/间距按 Flutter 的 16 / 8 / 20 分层，不再一律 10dp；
- * - "查看 Release" 改为**居中的文字动作**，不再与主按钮一样做成通栏按钮；
- * - 版本号用正文字阶（13sp）而非 11sp 等宽；检查中文案字号加大。
- *
- * 2026-11-08 全面优化（两轮）：第一轮对着官方 `miuix-demo` 的 `AboutPage` 去掉了垂直居中；
- * 第二轮按用户指定的参照（外部同类应用的更新页）重做状态区：
- *
- * - **取消身份块**：图标 + 居中标题 + 版本号那一堆东西全部不要了。参照页没有任何图标，
- *   状态就是一张普通卡里的两行字（「当前版本」+ 版本号）。
- * - **状态收进行尾**：「已是最新 / 有更新」只作为一个短标签挂在「重新检查」行的
- *   `endActions` 里，不再占一整块版面；有更新时另起「最新版本」区块 + 主按钮。
- * - **列表顶对齐**（去掉 `AboutPageListSpacingCentered`）：居中把约 165dp 空白搬到
- *   标题栏下方，被读成「没加载出来」。
- * - 「更新说明」回到 `QingyuSectionTitle` 卡外分组标题（28dp 轴线）；卡内不再重复一行
- *   「更新重点」小标题。
- * - `更新于 {时间}` 从卡首通栏降到卡尾弱色元信息：日期不该是这张卡最先被读到的内容。
- * - 行控件一律用官方 `ArrowPreference`（满行触控 + 右侧箭头），不再用裸文字当按钮。
- *
- * 判据与结构逐段对应 Dart `:605-1720`：顶栏标题 +「高级选项」入口 / 三态（检查中 /
- * 检查失败 / 就绪）/ 就绪=状态卡 + 更新说明分组 + 说明卡 / 底部下载进度条。
- * 文案全部取自 [AboutUpdatePageStrings] / [AboutUpdateStrings]（ARB 逐字），本文件无中文字面量。
- *
- * ## 2026-11-10 用户真机三件（同批修）
- *
- * 1. **展开更新说明后整页滑不动**：本页自 2026-11-08 起不画顶栏，却仍给列表挂了
- *    `MiuixScrollBehavior`。它的 `TopAppBarState.heightOffsetLimit` 没有 `TopAppBar`
- *    来写，停在默认 `-Float.MAX_VALUE`，`onPreScroll` 于是把每一段向上滚动都当成
- *    「收起不存在的大标题」整段吃掉。修法：本页**不建折叠行为、列表不传 `scrollBehavior`**
- *    （没有栏可折）；全仓由 `FoldBehaviorNeedsTopBarGuardTest` 钉住。
- * 2. **顶栏两钮离屏幕边缘不等**：原先 `padding(start = 4.dp, end = 8.dp)`，两颗都是同一个
- *    44dp 玻璃圆钮（`QingyuBackIconButton` 是 `QingyuGlassIconButton` 的薄封装），
- *    差异纯粹来自这行写死的边距。两侧统一 8dp。
- * 3. **从首页八宫格进入时不显示返回键**（用户指令「这样才才对」）：显隐走全站唯一判据
- *    [rememberShellShouldShowBackButton]（壳注入的顶页标记 → `ShellRootEntryRule`），
- *    本页自绘顶栏原先无条件画返回键、从没读过它。现在顶级目的地（八宫格进入）不画返回
- *    胶囊，但保留 44dp 占位防止 `SpaceBetween` 把右上那颗贴到左边。
- *    **有意偏离发布版**：`v2.1.4.1` 八宫格进更新页一律推路由、始终有返回箭头
- *    （`home_top_menu.dart:59-64`），按用户 2026-11-10 指令改成顶级态无返回。
- *    **现状（2026-11-11）**：页面侧已就绪，但壳还没给八宫格入口打来源标（`ShellRoute.Page.fromDockMenu`
- *    归美化十二的壳窗口批），所以此刻从八宫格进本页**仍会显示返回钮**；壳落地后无需再改本页。
- */
 
 /** 下载进行时的 UI 快照（宿主每帧喂入）。 */
 data class AboutUpdateDownloadUi(
@@ -125,6 +90,24 @@ data class AboutUpdateDownloadUi(
     val totalBytes: Long?,
     val cancelling: Boolean = false,
 )
+
+/**
+ * 版本更新页 · Compose 渲染层（2026-12-29 落地「精修 A」方案）。
+ *
+ * 当前版面骨架：
+ * - 顶部保留两颗玻璃圆钮（左返回 / 右高级选项），不画折叠顶栏、不给列表挂 `scrollBehavior`
+ *   （2026-11-10 真机事故根因：`MiuixScrollBehavior` 无顶栏时 `heightOffsetLimit` 停在默认值，
+ *   会把向上滚动整段吃掉；守卫 `FoldBehaviorNeedsTopBarGuardTest` 钉着）。
+ * - 展示区：应用图标 + 软件名 + 当前版本，背后一层 [UpdateBrandGlow] 局部流光；状态句
+ *   （「发现新版本 …」或绿点「已是最新版本」）直接排在流光下，不包状态白卡。
+ * - 按钮组：药丸形主按钮（有更新才出）+ 药丸形次按钮（重新检查 / 查看 Release）放在卡片外，
+ *   横向与下方 24dp「更新说明」卡严格对齐；「已是最新」不再把结论塞进右侧灰胶囊。
+ * - 更新说明：共享 `ReleaseNotesHighlightRow` 圆点行 + 共享 `ReleaseNotesExpandableBody`，
+ *   短版本无假展开钮，长版本原地展开完整分组、不重印重点，收起按钮在列表末尾。
+ *
+ * 下载执行在宿主 [AboutUpdateHostPage] 与 [UpdateDownloadHandle]；本文件只画界面，
+ * 下载中的进度通过 [DownloadProgressDialog]（`GlassDialog` + [QingyuLoadingProgressBar]）呈现。
+ */
 
 @Composable
 fun AboutUpdatePage(
@@ -218,8 +201,10 @@ fun AboutUpdatePage(
                     )
 
                     AboutUpdatePagePhase.CHECK_FAILED -> AboutUpdateCheckFailedView(
+                        appName = appName,
                         innerPadding = contentInsets,
                         onRefresh = onRefresh,
+                        onOpenAdvancedOptions = onOpenAdvancedOptions,
                     )
 
                     AboutUpdatePagePhase.READY -> AboutUpdateReadyView(
@@ -243,12 +228,6 @@ fun AboutUpdatePage(
     }
 }
 
-/** 应用图标徽标：全族共享 [AboutAppIconBadge]（单层干净图标；历史根因见 PagesCommon 注释）。 */
-@Composable
-private fun AppIconBadge(size: Dp = 72.dp) {
-    AboutAppIconBadge(size = size)
-}
-
 @Composable
 private fun AboutUpdateCheckingView(appName: String, innerPadding: PaddingValues) {
     val colors = MiuixTheme.colorScheme
@@ -256,64 +235,110 @@ private fun AboutUpdateCheckingView(appName: String, innerPadding: PaddingValues
         modifier = Modifier.fillMaxSize().padding(innerPadding),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            AppIconBadge()
-            if (appName.isNotEmpty()) {
-                Spacer(Modifier.height(16.dp))
+        Box(modifier = Modifier.fillMaxWidth()) {
+            UpdateBrandGlow(modifier = Modifier.matchParentSize())
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 32.dp, vertical = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                AboutAppIconBadge(size = 84.dp)
+                if (appName.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = appName,
+                        style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.MEDIUM),
+                        color = colors.onSurface,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                // 「检查中」保留发布版「图标 + 名称 + 文案、不画转圈」的口径（2026-11-10 拍板），
+                // 只把背后的静态底换成与展示区一致的柔光。
+                Spacer(Modifier.height(10.dp))
                 Text(
-                    text = appName,
-                    style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-                    color = colors.onSurface,
+                    text = AboutUpdatePageStrings.checkingForUpdate,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = colors.onSurfaceVariantSummary,
                     textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            // 发布版 `about_screen.dart:749-779` 的「检查中」整页只有图标 + 应用名 + 这句
-            // 「正在检查更新……」，**没有转圈**（2026-11-10 按发布版去掉，Chief 已拍板；
-            // D1 方案 §1.6 同一结论）。文字本身已经说明状态，多一颗转圈反而像还在干别的。
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = AboutUpdatePageStrings.checkingForUpdate,
-                style = MiuixTheme.textStyles.footnote1,
-                color = colors.onSurfaceVariantSummary,
-                textAlign = TextAlign.Center,
-            )
         }
     }
 }
 
 @Composable
 private fun AboutUpdateCheckFailedView(
+    appName: String,
     innerPadding: PaddingValues,
     onRefresh: () -> Unit,
+    onOpenAdvancedOptions: () -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
-    Box(
-        modifier = Modifier.fillMaxSize().padding(innerPadding),
-        contentAlignment = Alignment.Center,
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(innerPadding)
+            .padding(bottom = 32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            UpdateBrandGlow(modifier = Modifier.matchParentSize())
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 28.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                AboutAppIconBadge(size = 84.dp)
+                if (appName.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = appName,
+                        style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.MEDIUM),
+                        color = colors.onSurface,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    text = AboutUpdateStrings.checkFailedTitle,
+                    style = MiuixTheme.textStyles.title3.shiftWeight(QingyuWeightDelta.MEDIUM),
+                    color = colors.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
         Column(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = QingyuPageCardMargin),
         ) {
-            AppIconBadge()
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = AboutUpdateStrings.checkFailedTitle,
-                style = MiuixTheme.textStyles.main,
-                color = colors.onSurface,
-                textAlign = TextAlign.Center,
+            UpdatePillButton(
+                text = AboutUpdateStrings.retryAction,
+                onClick = onRefresh,
+                primary = true,
             )
-            Spacer(Modifier.height(12.dp))
-            InlineTextAction(text = AboutUpdateStrings.retryAction, onClick = onRefresh)
+            Spacer(Modifier.height(10.dp))
+            UpdatePillButton(
+                text = AboutUpdatePageStrings.mirrorSectionTitle,
+                onClick = onOpenAdvancedOptions,
+                primary = false,
+            )
         }
     }
 }
 
+/**
+ * 精修 A 的就绪态：流光展示区（Logo + 软件名 + 当前版本 + 状态句）不包白卡，
+ * 下面接药丸形主/次按钮组，最后一张 24dp 圆角的「更新说明」白卡收尾。
+ */
 @Composable
 private fun AboutUpdateReadyView(
     innerPadding: PaddingValues,
@@ -329,20 +354,27 @@ private fun AboutUpdateReadyView(
     val release = result.latestRelease
     QingyuPageList(
         innerPadding = innerPadding,
-        // 不传 `scrollBehavior`：本页没有顶栏可折，挂折叠行为会把向上滚动整段吃掉
-        //（根因见 [AboutUpdatePage] 头注，2026-11-10 修「展开更新说明后滑不动」）。
-        // 横向留白改为由每个块自己带：顶部身份区需要一层**通栏**的背景渐变，
-        // 列表级 padding 会把渐变裁在两侧 12dp 里，边界看得见。
+        // 不传 `scrollBehavior`：本页没有折叠顶栏，列表保持不挂折叠行为（FoldBehaviorNeedsTopBarGuardTest）。
         horizontalPadding = 0.dp,
         contentPadding = PaddingValues(bottom = AboutPageListBottomPadding),
         verticalArrangement = AboutPageListSpacing,
     ) {
-        item(key = "hero") {
-            UpdateHeroBlock(appName = appName, version = result.currentVersion)
+        item(key = "stage") {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                UpdateBrandGlow(modifier = Modifier.matchParentSize())
+                AboutUpdateStageContent(
+                    appName = appName,
+                    version = result.currentVersion,
+                    hasUpdate = result.hasUpdate,
+                    latestVersion = release?.version,
+                )
+            }
         }
-        item(key = "status") {
-            AboutUpdateStatusCardFull(
-                modifier = Modifier.padding(horizontal = QingyuPageCardMargin),
+        item(key = "actions") {
+            AboutUpdateReadyActions(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = QingyuPageCardMargin),
                 result = result,
                 settings = settings,
                 onRefresh = onRefresh,
@@ -353,68 +385,116 @@ private fun AboutUpdateReadyView(
             )
         }
         if (!release?.body.isNullOrBlank()) {
-            // 分组标题用默认 28dp 内边距：列表本身不再加横向留白，28 = 卡外 12 + 卡内 16，
-            // 正好和卡里的文字落在同一条轴线上。
-            item(key = "notes-title") {
-                QingyuSectionTitle(text = AboutUpdatePageStrings.releaseNotesTitle)
-            }
+            // 标题与卡片放进同一个 item：列表 12dp 间距 + SmallTitle 自带上下 8dp 内边距，
+            // 正好形成「距上组按钮 20dp、距下卡 8dp」的官方节奏；列表横向 0，标题默认 28dp
+            // 与卡外 12 + 卡内 16 = 28dp 严格同轴。
             item(key = "notes") {
-                NotesSection(
-                    release = release,
-                    modifier = Modifier.padding(horizontal = QingyuPageCardMargin),
-                )
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    QingyuSectionTitle(text = AboutUpdatePageStrings.releaseNotesTitle)
+                    NotesSection(
+                        release = release,
+                        modifier = Modifier.padding(horizontal = QingyuPageCardMargin),
+                    )
+                }
             }
         }
     }
 }
 
-/**
- * 顶部身份区：图标 + 软件名 + 版本号，背后一层**主色渐变**向下淡出。
- *
- * 渐变只用主题主色推透明度，而且**从透明起步**（0 → 9% → 3% → 0）：
- * 页底是浅色、顶栏也是页底色，如果渐变第一档就有颜色，栏底会切出一条硬边，
- * 整条顶栏看起来就像一张白卡片浮在上面。从 0 起步后，白底色是无缝接到淡蓝色上的。
- * 高度跟随内容（图标 80、名称一行、版本一行 + 上下留白 ≈ 190dp），不用固定高度硬撑。
- * 这一块是整页唯一的装饰，下面的卡片全部是白底/容器色 + 12dp 等间距——
- * 装饰只用来建立「这是谁」，不用来装饰每一个块。
- */
 @Composable
-private fun UpdateHeroBlock(appName: String, version: String) {
+private fun AboutUpdateStageContent(
+    appName: String,
+    version: String,
+    hasUpdate: Boolean,
+    latestVersion: String?,
+) {
     val colors = MiuixTheme.colorScheme
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 24.dp, top = 20.dp, end = 24.dp, bottom = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            AppIconBadge(size = 80.dp)
-            if (appName.isNotEmpty()) {
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    text = appName,
-                    style = MiuixTheme.textStyles.title1.shiftWeight(QingyuWeightDelta.BOLD),
-                    color = colors.onSurface,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.height(6.dp))
+    val dark = isSystemInDarkTheme()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        AboutAppIconBadge(size = 84.dp)
+        Spacer(Modifier.height(12.dp))
+        if (appName.isNotEmpty()) {
             Text(
-                text = version,
-                style = MiuixTheme.textStyles.footnote1,
-                color = colors.onSurfaceVariantSummary,
+                text = appName,
+                style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.MEDIUM),
+                color = colors.onSurface,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        Spacer(Modifier.height(5.dp))
+        Text(
+            text = AboutInfoStrings.versionLabel(version),
+            style = MiuixTheme.textStyles.footnote1,
+            color = colors.onSurfaceVariantSummary,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(22.dp))
+        if (hasUpdate) {
+            Text(
+                text = AboutUpdatePageStrings.updateAvailableHeadline +
+                    " " + (latestVersion ?: AboutUpdatePageStrings.unreleasedLabel),
+                style = MiuixTheme.textStyles.title3.shiftWeight(QingyuWeightDelta.MEDIUM),
+                color = colors.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(Color(QingyuTheme.success(dark))),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = AboutUpdateStrings.alreadyLatestHeadline,
+                    style = MiuixTheme.textStyles.title3.shiftWeight(QingyuWeightDelta.MEDIUM),
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** 药丸主/次按钮的统一封装（内部直调官方 miuix Button，不改变行为；颜色全部走官方配色槽）。 */
+@Composable
+private fun UpdatePillButton(
+    text: String,
+    onClick: () -> Unit,
+    primary: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.height(if (primary) 50.dp else 42.dp),
+        colors = if (primary) ButtonDefaults.buttonColorsPrimary() else ButtonDefaults.buttonColors(),
+        cornerRadius = if (primary) 25.dp else 21.dp,
+    ) {
+        Text(
+            text = text,
+            style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.MEDIUM),
+        )
     }
 }
 
 @Composable
-private fun AboutUpdateStatusCardFull(
+private fun AboutUpdateReadyActions(
     modifier: Modifier = Modifier,
     result: AppUpdateCheckResult,
     settings: AppUpdateSettings,
@@ -424,7 +504,6 @@ private fun AboutUpdateStatusCardFull(
     onSystemDownload: (url: String, expectedApkSha256: String?) -> Unit,
     onSystemDownloadUnavailable: () -> Unit,
 ) {
-    val colors = MiuixTheme.colorScheme
     val release = result.latestRelease
     val channel = settings.downloadChannel
     val mirrorPrefix = resolveMirrorUrlPrefix(settings.mirrorPreset, settings.mirrorUrlPrefix)
@@ -436,9 +515,9 @@ private fun AboutUpdateStatusCardFull(
     )
     val hasUpdate = result.hasUpdate
     val primaryLabel = when (primaryAction) {
-        AboutUpdatePrimaryAction.OPEN_RELEASE_PAGE -> AboutUpdateStrings.viewReleaseAction
-        AboutUpdatePrimaryAction.DOWNLOAD_IN_APP -> AboutUpdateStrings.downloadNowAction
-        AboutUpdatePrimaryAction.OPEN_DOWNLOAD_LINK -> AboutUpdateStrings.openDownloadPageAction
+        AboutUpdatePrimaryAction.OPEN_RELEASE_PAGE -> AboutUpdatePageStrings.viewReleaseAction
+        AboutUpdatePrimaryAction.DOWNLOAD_IN_APP -> AboutUpdatePageStrings.downloadNowAction
+        AboutUpdatePrimaryAction.OPEN_DOWNLOAD_LINK -> AboutUpdatePageStrings.openDownloadPageAction
     }
     val onPrimary: () -> Unit = {
         when (primaryAction) {
@@ -456,171 +535,73 @@ private fun AboutUpdateStatusCardFull(
         }
     }
     val openReleaseList: () -> Unit = { onOpenUrl(releaseListUrlFor(channel)) }
+    val showReleaseSecondary = !hasUpdate || primaryAction != AboutUpdatePrimaryAction.OPEN_RELEASE_PAGE
 
-    // 参照同类应用的更新页骨架：那边**没有大图标 + 居中状态块**，整个状态区就是一张卡里的
-    // 两行文字（「当前版本」+ 版本号），下面才是可点行；「已是最新」只做一个行尾短标签。
-    // 我们照这个骨架来：版本是陈述，行是动作，两者都不占整屏。
-    QingyuCard(
-        modifier = modifier.fillMaxWidth(),
-        insideMargin = PaddingValues(0.dp),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // 有更新：最新版本单独一段（主题色）+ 本页唯一的主按钮；没有更新时这一段整体不出现。
-            // 版本号改成**右侧取值**（与下面两行 preference 的「标题左 / 取值右」同一语法），
-            // 不再堆成「小字标签 + 大字版本」两层——两层在小卡里会多出一条重量级字行。
-            if (hasUpdate) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = AboutUpdateStrings.latestVersionLabel,
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = colors.onSurfaceVariantSummary,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = release?.version ?: AboutUpdatePageStrings.unreleasedLabel,
-                            style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-                            color = colors.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Button(
-                        onClick = onPrimary,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColorsPrimary(),
-                    ) {
-                        Text(primaryLabel)
-                    }
-                }
-                // 细线内缩 16dp：继续贴到卡片圆角上会把一张卡看成上下两张。
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    color = colors.dividerLine,
-                )
-            }
-
-            // 可点行：状态只挂在行尾（已是最新时），有更新时不重复说一遍。
-            ArrowPreference(
-                title = AboutUpdateStrings.retryAction,
-                endActions = {
-                    if (!hasUpdate) {
-                        // 「已是最新」是结论，不是取值：做成中性淡底小胶囊，
-                        // 跟右侧箭头分开层次，不再是一行灰字跟着箭头跑。
-                        Text(
-                            text = AboutUpdateStrings.alreadyLatestHeadline,
-                            style = MiuixTheme.textStyles.footnote2.shiftWeight(QingyuWeightDelta.MEDIUM),
-                            color = colors.onSurfaceSecondary,
-                            maxLines = 1,
-                            modifier = Modifier
-                                .background(colors.secondaryContainer, RoundedCornerShape(6.dp))
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
-                        )
-                    }
-                },
-                onClick = onRefresh,
+    if (hasUpdate) {
+        Column(modifier = modifier) {
+            UpdatePillButton(
+                text = primaryLabel,
+                onClick = onPrimary,
+                primary = true,
+                modifier = Modifier.fillMaxWidth(),
             )
-            // 主按钮已经是「查看 Release」时不再重复给行，避免两处同一动作。
-            if (!hasUpdate || primaryAction != AboutUpdatePrimaryAction.OPEN_RELEASE_PAGE) {
-                ArrowPreference(title = AboutUpdateStrings.viewReleaseAction, onClick = openReleaseList)
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                UpdatePillButton(
+                    text = AboutUpdateStrings.retryAction,
+                    onClick = onRefresh,
+                    primary = false,
+                    modifier = Modifier.weight(1f),
+                )
+                if (showReleaseSecondary) {
+                    UpdatePillButton(
+                        text = AboutUpdatePageStrings.viewReleaseAction,
+                        onClick = openReleaseList,
+                        primary = false,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
+        }
+    } else {
+        Row(
+            modifier = modifier,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            UpdatePillButton(
+                text = AboutUpdateStrings.retryAction,
+                onClick = onRefresh,
+                primary = false,
+                modifier = Modifier.weight(1f),
+            )
+            UpdatePillButton(
+                text = AboutUpdatePageStrings.viewReleaseAction,
+                onClick = openReleaseList,
+                primary = false,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
 
-/**
- * 一行纯文字动作：主色可点、无底色、无药丸背景——用于「检查失败 → 重新检查」这种唯一出口。
- *
- * 触控区最小 44dp（高）12dp（横向内边距）：之前是 30dp 高的裸文字，手指按不准；
- * 视觉尺寸不变，靠透明热区把命中范围扩大。
- */
-@Composable
-private fun InlineTextAction(text: String, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .heightIn(min = 44.dp)
-            .padding(horizontal = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            style = MiuixTheme.textStyles.footnote1.shiftWeight(QingyuWeightDelta.MEDIUM),
-            color = MiuixTheme.colorScheme.primary,
-        )
-    }
-}
-
-/**
- * 更新说明正文卡：**不再贴「更新说明」标题与装饰图标**——分组标题已经在卡外说明这是什么，
- * 卡片正文直接就是更新内容（用户原则：让布局自己说话、一条信息只出现一次）。
- *
- * 2026-11-08：`更新于 {时间}` 从**卡首通栏**降到**卡尾弱色元信息**。日期放在最上面时，
- * 它是这张卡里最先被读到的内容，而它恰恰是最不重要的；通栏细线还把圆角卡切成两段。
- * 现在信息次序是「重点 → 展开 → 分类计数 / 时间」。
- *
- * 2026-11-08 第二轮：分类计数从正文尾巴（紧跟条目、看着像第四行内容）移到卡尾，
- * 与更新时间并成一条元信息行（左计数 / 右时间，14dp 内边距、顶部内缩细线）。
- * 一条卡尾同时收尾「这版改了多少」和「何时发布」，正文区就只剩真正要读的字。
- */
 @Composable
 private fun NotesSection(release: AppReleaseInfo?, modifier: Modifier = Modifier) {
-    val colors = MiuixTheme.colorScheme
     val body = release?.body.orEmpty()
     val digest = remember(body) { buildReleaseNotesDigest(body) }
-    val countsText = releaseChangeCounts(digest).joinToString(" · ") { "${it.first} ${it.second}" }
-    val updatedText = release?.updatedAtMillis?.let {
-        AboutUpdatePageStrings.updatedAt(formatUpdateDateTime(it))
-    }
     QingyuCard(
         modifier = modifier.fillMaxWidth(),
+        cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
         insideMargin = PaddingValues(0.dp),
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 14.dp),
-            ) {
-                NotesBodyContent(body = body, digest = digest)
-            }
-            if (countsText.isNotEmpty() || updatedText != null) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    color = colors.dividerLine,
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (countsText.isNotEmpty()) {
-                        Text(
-                            text = countsText,
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = colors.onSurfaceVariantSummary,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    if (updatedText != null) {
-                        Text(
-                            text = updatedText,
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = colors.onSurfaceVariantSummary,
-                        )
-                    }
-                }
-            }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 14.dp),
+        ) {
+            NotesBodyContent(body = body, digest = digest)
         }
     }
 }
@@ -649,36 +630,206 @@ private fun NotesBodyContent(body: String, digest: ReleaseNotesDigest) {
     }
 }
 
-/** 更新重点 + 分类计数；完整条目默认收起、点开铺开（共享件，与更新日志页同一形态）。
- *
- *  与 Dart 的刻意分歧（Dart `initiallyExpanded: true`）：一版动辄几十条全部铺开会把
- *  文案堆成一整屏灰字；现在重点行 + 计数常显，全文在「查看全部 N 项」后面，
- *  信息一条不少、首屏只给重点。
- *
- *  2026-11-08：删掉卡内的「更新重点」小标题——卡外已经有「更新说明」分组标题，
- *  再压一行灰字就是同一句话说两遍；重点直接以列表开场，计数字接在列表尾部。
- *
- *  2026-11-08 第二轮：重点行的分类标签改成淡色胶囊（[ReleaseNotesHighlightRow] 的
- *  `useLabelChip`），并在「重点」与「展开入口」之间加一条内缩细线——把「读的内容」
- *  和「可以展开」两个动作分开。计数行已上提到卡尾（见 [NotesSection]）。
- *
- *  2026-11-08 第三轮（用户贴「已是最新」截图说不好看）：**去掉胶囊/圆点混排**。
- *  正文只给每组第一条挂分类词（「新增 2」下的第二条 label 是空串），直接按 label 判空
- *  会让同一分类的第 1、3 行是胶囊（文字从 88 起）、第 2 行退成圆点（文字从 40 起），
- *  左缘排成三档。现在用 [highlightsWithLabels] 把同分类的标签补齐，三行统一胶囊宽度；
- *  同时**删掉展开入口上方那条细线**——它和卡尾细线只隔 44dp，把链接夹成一条“工具条”。 */
+/**
+ * 精修 A 的更新说明：收起时走共享 [ReleaseNotesHighlightRow] 的圆点行（`useLabelChip = false`、
+ * 不挂分类胶囊，避免标签错配/空槽），展开状态与完整分组列表都由共享
+ * [ReleaseNotesExpandableBody] 收口——展开后不重复重点、没有隐藏条目不画假按钮。
+ */
 @Composable
 private fun ExpandedDigest(digest: ReleaseNotesDigest) {
-    val highlights = remember(digest) { highlightsWithLabels(digest) }
-    Column(modifier = Modifier.fillMaxWidth()) {
-        for (highlight in highlights) {
-            ReleaseNotesHighlightRow(highlight, useLabelChip = true)
-        }
-        if (digest.entries.isNotEmpty()) {
-            ReleaseNotesExpandableBody(digest)
+    ReleaseNotesExpandableBody(digest = digest) {
+        for (highlight in digest.highlights) {
+            ReleaseNotesHighlightRow(highlight.copy(label = ""), useLabelChip = false)
         }
     }
 }
+
+/**
+ * 更新页品牌展示区的流光托底（精修 A）：局部光晕围绕 Logo 与状态区自然消隐，四边不留矩形硬边。
+ *
+ * 用官方 miuix `RuntimeShader` 实时着色器画缓慢流动的青蓝光点，色板取自应用图标色
+ * [QingyuIconColors]（与 Logo 同色系），强度浅 36% / 深 22%，不铺满整页染色。
+ * 不支持 RuntimeShader / 系统关动画 / 退到后台 / IDE 预览时自动退回静态径向渐变，安全不闪退。
+ */
+@Composable
+private fun UpdateBrandGlow(modifier: Modifier = Modifier) {
+    val dark = isSystemInDarkTheme()
+    val teal = Color(QingyuIconColors.TEAL)
+    val cyan = Color(QingyuIconColors.CYAN)
+    val strength = if (dark) 0.22f else 0.36f
+    val palette = remember(dark) {
+        val surface = Color(QingyuTheme.scaffoldBackground(dark))
+        // 本地光晕色板：teal / cyan 柔白 / cyan / teal 柔白（四边由 uFadeEdges 消隐）
+        listOf(
+            teal,
+            lerp(cyan, Color.White, 0.35f),
+            cyan,
+            lerp(teal, Color.White, 0.45f),
+        )
+    }
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val animated = lifecycle == Lifecycle.State.RESUMED &&
+        !LocalInspectionMode.current &&
+        ValueAnimator.areAnimatorsEnabled() &&
+        isRuntimeShaderSupported()
+
+    if (!animated) {
+        Box(
+            modifier = modifier.drawWithCache {
+                val glow = Brush.radialGradient(
+                    colors = listOf(
+                        lerp(teal, cyan, 0.4f).copy(alpha = strength),
+                        Color.Transparent,
+                    ),
+                    center = Offset(size.width / 2f, size.height * 0.42f),
+                    radius = size.minDimension * 0.72f,
+                )
+                onDrawBehind { drawRect(glow) }
+            },
+        )
+        return
+    }
+
+    val points = remember { floatArrayOf(0.31f, 0.56f, 0.38f, 0.58f, 0.64f, 0.40f, 0.68f, 0.45f, 0.36f, 0.44f, 0.42f, 0.38f) }
+    val positions = remember { FloatArray(8) }
+    val shader = remember(palette, strength) {
+        RuntimeShader(UpdateGlowShader).apply {
+            setFloatUniform("uBound", floatArrayOf(0f, 0f, 1f, 1f))
+            setFloatUniform("uTranslateY", 0f)
+            setFloatUniform("uAlphaMulti", strength)
+            setFloatUniform("uFadeEdges", 1f)
+            setFloatUniform("uNoiseScale", 1.5f)
+            setFloatUniform("uPointRadiusMulti", 1f)
+            setFloatUniform("uLightOffset", 0.06f)
+            setFloatUniform("uSaturateOffset", 0.12f)
+            setFloatUniform("uPoints", points)
+            val colors = FloatArray(palette.size * 4)
+            palette.forEachIndexed { index, color ->
+                colors[index * 4] = color.red
+                colors[index * 4 + 1] = color.green
+                colors[index * 4 + 2] = color.blue
+                colors[index * 4 + 3] = color.alpha
+            }
+            setFloatUniform("uColors", colors)
+        }
+    }
+    val phase = rememberInfiniteTransition(label = "updateBrandGlow").animateFloat(
+        initialValue = 0f,
+        targetValue = (2 * Math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(16000, easing = LinearEasing)),
+        label = "phase",
+    )
+    Box(
+        modifier = modifier.drawWithCache {
+            shader.setFloatUniform("uResolution", size.width, size.height)
+            val brush = shader.asBrush()
+            onDrawBehind {
+                val angle = phase.value
+                for (i in 0 until 4) {
+                    val offset = angle + i * 1.57f
+                    positions[2 * i] = points[3 * i] + kotlin.math.sin(offset) * 0.11f
+                    positions[2 * i + 1] = points[3 * i + 1] + kotlin.math.cos(offset) * 0.09f
+                }
+                shader.setFloatUniform("uPointsAnim", positions)
+                shader.setFloatUniform("uAnimTime", kotlin.math.sin(angle))
+                drawRect(brush)
+            }
+        },
+    )
+}
+
+private val UpdateGlowShader = """
+uniform vec2 uResolution;
+    uniform float uAnimTime;
+    uniform vec4 uBound;
+    uniform float uTranslateY;
+    uniform vec3 uPoints[4];
+    uniform vec2 uPointsAnim[4];
+    uniform vec4 uColors[4];
+    uniform float uAlphaMulti;
+    uniform float uFadeEdges;
+    uniform float uNoiseScale;
+    uniform float uPointRadiusMulti;
+    uniform float uSaturateOffset;
+    uniform float uLightOffset;
+
+    vec3 rgb2hsv(vec3 c) {
+        vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+        vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+        vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+        float d = q.x - min(q.w, q.y);
+        float e = 1.0e-10;
+        return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+    }
+
+    vec3 hsv2rgb(vec3 c) {
+        vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0);
+        vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+        return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+    }
+
+    float hash(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx) * 0.13);
+        p3 += dot(p3, p3.yzx + 3.333);
+        return fract((p3.x + p3.y) * p3.z);
+    }
+
+    float perlin(vec2 x) {
+        vec2 i = floor(x); vec2 f = fract(x);
+
+        float a = hash(i); float b = hash(i + vec2(1.0, 0.0));
+        float c = hash(i + vec2(0.0, 1.0)); float d = hash(i + vec2(1.0, 1.0));
+
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(a, b, u.x) + (c - a) * u.y * (1.0 - u.x) + (d - b) * u.x * u.y;
+    }
+
+    float gradientNoise(in vec2 uv) {
+        return fract(52.9829189 * fract(dot(uv, vec2(0.06711056, 0.00583715))));
+    }
+
+    vec4 main(vec2 fragCoord){
+        vec2 vUv = fragCoord/uResolution;
+        vUv.y = 1.0-vUv.y;
+        vec2 uv = vUv;
+        uv -= vec2(0., uTranslateY);
+        uv.xy -= uBound.xy;
+        uv.xy /= uBound.zw;
+
+        vec4 color = vec4(0.0);
+        float noiseValue = perlin(vUv * uNoiseScale + vec2(-uAnimTime, -uAnimTime));
+
+        for (int i = 0; i < 4; i++){
+            vec4 pointColor = uColors[i];
+            pointColor.rgb *= pointColor.a;
+            vec2 point = uPointsAnim[i];
+            float rad = uPoints[i].z * uPointRadiusMulti;
+
+            float d = distance(uv, point);
+            float pct = 1.0 - smoothstep(0., rad, d);
+            color.rgb = mix(color.rgb, pointColor.rgb, pct);
+            color.a = mix(color.a, pointColor.a, pct);
+        }
+
+        float oppositeNoise = smoothstep(0., 1., noiseValue);
+        color.rgb /= max(color.a, 0.0001);
+        vec3 hsv = rgb2hsv(color.rgb);
+        hsv.y = mix(hsv.y, 0.0, oppositeNoise * uSaturateOffset);
+        color.rgb = hsv2rgb(hsv);
+        color.rgb += oppositeNoise * uLightOffset;
+
+        color.a = clamp(color.a, 0., 1.);
+        color.a *= uAlphaMulti;
+
+        color += (10.0 / 255.0) * gradientNoise(fragCoord.xy) - (5.0 / 255.0);
+        color.a = clamp(color.a, 0., 1.);
+        if (uFadeEdges > 0.5) {
+            color.a *= smoothstep(0., 0.18, vUv.y) * smoothstep(0., 0.18, 1. - vUv.y)
+                * smoothstep(0., 0.13, vUv.x) * smoothstep(0., 0.13, 1. - vUv.x);
+        }
+        return vec4(color.rgb * color.a, color.a);
+    }
+"""
 
 /** 下载进度弹窗：官方 `OverlayDialog` + D1 档 D 进度条（`QingyuLoadingProgressBar`）。
  *
