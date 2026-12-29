@@ -183,6 +183,7 @@ class SettingsTimetablePageTest {
         val page = spec(SettingsTimetableState(weatherCityName = "杭州"))
         assertEquals(
             listOf(
+                "timetable.appearance",
                 "timetable.courseCard",
                 "timetable.pageSettings",
                 "timetable.weather",
@@ -253,11 +254,11 @@ class SettingsTimetablePageTest {
     // --------------------------------------------------------- 应用 section
 
     @Test
-    fun `应用组三行`() {
+    fun `应用组保留首页导航与通用`() {
         // :532-567
         val page = spec()
         assertEquals(
-            listOf("timetable.appearance", "timetable.homeNavigation", "timetable.general"),
+            listOf("timetable.homeNavigation", "timetable.general"),
             page.group("timetable.section.app").childRowIds(),
         )
         assertEquals("外观与配色", page.row("timetable.appearance").title)

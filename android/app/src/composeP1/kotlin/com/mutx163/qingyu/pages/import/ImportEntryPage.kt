@@ -67,34 +67,6 @@ fun ImportEntryPage(
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // ── 随机配色（Dart `widgets/import_random_color_toggle.dart`）──
-            // 发布版是**一个 `HyperosListGroup` 两行同卡**（开关 + 选组行）；一行一张卡
-            // 会把整页摊成六张卡、看着像一排按钮，而不是设置组。
-            item(key = "random_color") {
-                QingyuCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = QingyuPageCardMargin),
-                ) {
-                    ImportSwitchRow(
-                        title = ImportStrings.importRandomCourseColorTitle.text,
-                        subtitle = ImportStrings.importRandomCourseColorSubtitle.text,
-                        icon = ImportEntryIcons.randomColor, // Dart Icons.palette_outlined 的最接近官方图标
-                        accentHex = "purple",
-                        checked = viewState.randomColorsEnabled,
-                        enabled = viewState.preferencesLoaded,
-                        onCheckedChange = onToggleRandomColors,
-                        inGroup = true,
-                    )
-                    ImportValueRow(
-                        title = ImportStrings.importRandomColorGroupTitle.text,
-                        value = ImportSharedModel.colorGroupDisplayName(viewState.randomColorGroupId),
-                        enabled = viewState.preferencesLoaded && viewState.randomColorsEnabled,
-                        onClick = onPickColorGroup,
-                        inGroup = true,
-                    )
-                }
-            }
             // ── 选择导入方式 ──
             item(key = "method_label") {
                 // 分组标题走官方 SmallTitle（自带 28dp 左缘 + 上下 8dp），
@@ -115,6 +87,34 @@ fun ImportEntryPage(
                             icon = entryIcon(entry.destination),
                             accentHex = entry.accentSlot,
                             onClick = { onOpenDestination(entry.destination) },
+                            inGroup = true,
+                        )
+                    }
+                }
+            }
+            item(key = "random_color") {
+                QingyuSectionTitle(text = ImportStrings.importOptionsTitle.text)
+                QingyuCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = QingyuPageCardMargin),
+                ) {
+                    ImportSwitchRow(
+                        title = ImportStrings.importRandomCourseColorTitle.text,
+                        subtitle = ImportStrings.importRandomCourseColorSubtitle.text,
+                        icon = ImportEntryIcons.randomColor, // Dart Icons.palette_outlined 的最接近官方图标
+                        accentHex = "purple",
+                        checked = viewState.randomColorsEnabled,
+                        enabled = viewState.preferencesLoaded,
+                        onCheckedChange = onToggleRandomColors,
+                        inGroup = true,
+                    )
+                    if (viewState.randomColorsEnabled) {
+                        ImportValueRow(
+                            title = ImportStrings.importRandomColorGroupTitle.text,
+                            value = ImportSharedModel.colorGroupDisplayName(viewState.randomColorGroupId),
+                            enabled = viewState.preferencesLoaded,
+                            onClick = onPickColorGroup,
                             inGroup = true,
                         )
                     }

@@ -208,6 +208,7 @@ object SettingsStringsExt2 {
     val holidaySettingsEntryTitle = ArbText("holidaySettingsEntryTitle", "节假日标记")
     val liveIslandLabelEntryEnabled = ArbText("liveIslandLabelEntryEnabled", "已开启")
     val liveIslandLabelEntryDisabled = ArbText("liveIslandLabelEntryDisabled", "已关闭")
+    val timetableAppearanceSectionTitle = ArbText("timetableAppearanceSectionTitle", "课表外观")
     val settingsDisplayAppearanceSectionTitle = ArbText("settingsDisplayAppearanceSectionTitle", "课表显示")
     val timetablePageSettingsTitle = ArbText("timetablePageSettingsTitle", "课表页面")
     val weatherSettingsEntryTitle = ArbText("weatherSettingsEntryTitle", "课程卡天气")
@@ -287,7 +288,7 @@ object SettingsStringsExt2 {
         homeMenuMoreTitle, dataTransferEntryTitle, cloudSyncTitle, lanEditTitle, coupleTimetableTitle, homeMenuSettingsTitle,
         statisticsSettingsTitle, homeMenuCoffeeTitle, aboutTitle, aboutChangelogTitle, userGuideEntryTitle, feedbackTitle,
         aboutOpenSourceLicensesTitle, memoryStatsEntryTitle, settingsTitle, settingsTimetableSectionTitle, timetableManagement, timeSchemeEntryTitle,
-        holidaySettingsEntryTitle, liveIslandLabelEntryEnabled, liveIslandLabelEntryDisabled, settingsDisplayAppearanceSectionTitle, timetablePageSettingsTitle,
+        holidaySettingsEntryTitle, liveIslandLabelEntryEnabled, liveIslandLabelEntryDisabled, timetableAppearanceSectionTitle, settingsDisplayAppearanceSectionTitle, timetablePageSettingsTitle,
         weatherSettingsEntryTitle, weatherCityNotSet, settingsReminderDesktopSectionTitle, liveSettingsTitle, liveNotificationPermissionMissing, homeWidgetEntryTitle,
         settingsAppSectionTitle, appearanceEntryTitle, settingsDataShareSectionTitle, cloudSyncEntryTitle, cloudSyncEntryDisabled, cloudSyncEntrySyncing,
         cloudSyncEntryError, cloudSyncEntryEnabled, lanEditEntryTitle, coupleTimetableEntryTitle, coupleTimetableEntryBound, coupleTimetableEntryUnboundLabel,

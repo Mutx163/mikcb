@@ -139,10 +139,18 @@ object SettingsTimetablePage {
         )
 
         // 2 — 课表显示
-        nodes += sectionHeader("timetableDisplay", SettingsStringsExt2.settingsDisplayAppearanceSectionTitle)
+        nodes += sectionHeader("timetableDisplay", SettingsStringsExt2.timetableAppearanceSectionTitle)
         nodes += SettingsGroup(
             id = "timetable.section.display",
             children = listOf(
+                settingsRow(
+                    id = "timetable.appearance",
+                    icon = SettingsRowIcon("theme", "#3482FF"),
+                    component = MiuixRowComponent.ARROW,
+                    title = SettingsStringsExt2.appearanceEntryTitle,
+                    action = SettingsAction.NAVIGATE,
+                    actionTarget = ROUTE_APPEARANCE,
+                ),
                 settingsRow(
                     id = "timetable.courseCard",
                     icon = SettingsRowIcon("gridView", "#8B5CF6"),
@@ -206,14 +214,6 @@ object SettingsTimetablePage {
         nodes += SettingsGroup(
             id = "timetable.section.app",
             children = listOf(
-                settingsRow(
-                    id = "timetable.appearance",
-                    icon = SettingsRowIcon("theme", "#3482FF"),
-                    component = MiuixRowComponent.ARROW,
-                    title = SettingsStringsExt2.appearanceEntryTitle,
-                    action = SettingsAction.NAVIGATE,
-                    actionTarget = ROUTE_APPEARANCE,
-                ),
                 settingsRow(
                     id = "timetable.homeNavigation",
                     icon = SettingsRowIcon("sidebar", "#14B8A6"),

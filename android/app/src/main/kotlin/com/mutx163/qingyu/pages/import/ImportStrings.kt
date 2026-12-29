@@ -30,6 +30,7 @@ object ImportStrings {
     val importMethodSpreadsheetSubtitle = ImportArbText("importMethodSpreadsheetSubtitle", "填写 Excel / CSV 模板后导入")
 
     // ── 随机配色开关（import_random_color_toggle.dart）──
+    val importOptionsTitle = ImportArbText("importOptionsTitle", "导入选项")
     val importRandomCourseColorTitle = ImportArbText("importRandomCourseColorTitle", "随机课程颜色")
     val importRandomCourseColorSubtitle = ImportArbText("importRandomCourseColorSubtitle", "按课程名与教师自动分配预设色")
     val importRandomColorGroupTitle = ImportArbText("importRandomColorGroupTitle", "随机配色组")
@@ -189,6 +190,7 @@ object ImportStrings {
             importMethodWarehouseSubtitle,
             importMethodSpreadsheetTitle,
             importMethodSpreadsheetSubtitle,
+            importOptionsTitle,
             importRandomCourseColorTitle,
             importRandomCourseColorSubtitle,
             importRandomColorGroupTitle,

@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.import
 
 import com.mutx163.qingyu.pages.import.ImportStrings.courseImportTitle
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -15,6 +16,19 @@ import org.junit.Test
  * 期望值从 Dart 源手推。
  */
 class ImportEntryModelTest {
+
+    @Test
+    fun `dependent controls follow their switch on the page`() {
+        val source = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/ImportEntryPage.kt",
+        )
+        val methods = source.indexOf("ImportEntryModel.entries.forEach")
+        val switch = source.indexOf("onCheckedChange = onToggleRandomColors")
+        assertTrue(methods in 0 until switch)
+        val options = source.substringAfter("if (viewState.randomColorsEnabled) {", "")
+        assertTrue("ImportValueRow(" in options.substringBefore("}"))
+        assertTrue("enabled = viewState.preferencesLoaded," in options.substringBefore("}"))
+    }
 
     @Test
     fun `入口清单按 Dart 顺序收录四种导入方式`() {
