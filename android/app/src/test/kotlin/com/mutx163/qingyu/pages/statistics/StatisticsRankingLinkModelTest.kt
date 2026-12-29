@@ -65,14 +65,14 @@ class StatisticsRankingLinkModelTest {
 
     @Test
     fun `组只按课名划分，同名不同教师也算同一组`() {
-        // Dart courseGroupForCourse 的判据只有 `c.name == course.name`。
-        val a = course(id = "c1", name = "高等数学", teacher = "张老师")
-        val b = course(id = "c2", name = "高等数学", teacher = "李老师")
-        val c = course(id = "c3", name = "高等数学（重修）", teacher = "张老师")
-
-        val link = StatisticsRankingLinkModel.resolve(listOf(a, b, c), "高等数学")
-
-        assertEquals("同名即同组，不看教师", listOf("c1", "c2"), link?.groupCourses?.map { it.id })
+        val a = course(id = "c1", name = "Math", teacher = "Lee")
+        val b = course(id = "c2", name = " math ", teacher = "Kim")
+        val c = course(id = "c3", name = "Math II", teacher = "Lee")
+        val courses = listOf(a, b, c)
+        assertEquals(b, StatisticsRankingLinkModel.resolve(courses, b.name)?.course)
+        val link = StatisticsRankingLinkModel.resolve(courses, "MATH")
+        assertEquals(listOf("c1", "c2"), link?.groupCourses?.map { it.id })
+        assertEquals(setOf(" MATH "), StatisticsRankingLinkModel.openableNames(courses, listOf(" MATH ", "Art")))
     }
 
     // ── 2. 可点性：只有当前课表里存在的课名才算数 ──

@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.pages.statistics
 
 import com.mutx163.qingyu.core.Course
+import com.mutx163.qingyu.course.CourseDomain
+import com.mutx163.qingyu.course.buildSharedCourseNameKey
 
 /**
  * 「课程排行」一行的落点解析。
@@ -41,7 +43,7 @@ object StatisticsRankingLinkModel {
         val course: Course,
         val groupCourses: List<Course>,
     ) {
-        /** 课程名，也是 [groupCourses] 里每门课的 `name`。 */
+        /** 首条安排的显示名称。 */
         val courseName: String get() = course.name
     }
 
@@ -54,11 +56,9 @@ object StatisticsRankingLinkModel {
      * - 空课名也按普通字符串匹配（Dart 没有额外判空），是否会出现空名由上游数据负责。
      */
     fun resolve(courses: List<Course>, courseName: String): RankingCourseLink? {
-        val first = courses.firstOrNull { it.name == courseName } ?: return null
-        return RankingCourseLink(
-            course = first,
-            groupCourses = courses.filter { it.name == courseName },
-        )
+        val group = CourseDomain.coursesSharingName(courses, courseName)
+        val first = group.firstOrNull { it.name == courseName } ?: group.firstOrNull() ?: return null
+        return RankingCourseLink(course = first, groupCourses = group)
     }
 
     /**
@@ -68,6 +68,8 @@ object StatisticsRankingLinkModel {
      * Dart 对不存在的课名是静默 `return`，若 Compose 仍挂点击热区，用户会看到
      * 「按下去什么都不发生」，这正是本次要消掉的 P0。
      */
-    fun openableNames(courses: List<Course>, rankingNames: List<String>): Set<String> =
-        rankingNames.filterTo(mutableSetOf()) { name -> courses.any { it.name == name } }
+    fun openableNames(courses: List<Course>, rankingNames: List<String>): Set<String> {
+        val keys = courses.mapTo(mutableSetOf(), CourseDomain::sharedKey)
+        return rankingNames.filterTo(mutableSetOf()) { buildSharedCourseNameKey(it) in keys }
+    }
 }
