@@ -323,8 +323,10 @@ fun GlassDockNavigationBar(
     val tabsCount = items.size
 
     // ② 层的录像带：把"图标+文字"录下来，供 ③ 层连同背景一起采样。
-    val tabsBackdrop = rememberLayerBackdrop()
-    val combinedBackdrop = backdrop?.let { rememberCombinedBackdrop(it, tabsBackdrop) }
+    val tabsBackdrop = if (hasSelection && isBlurActive) rememberLayerBackdrop() else null
+    val combinedBackdrop = backdrop?.let { pageBackdrop ->
+        tabsBackdrop?.let { rememberCombinedBackdrop(pageBackdrop, it) }
+    }
 
     var totalWidthPx by remember { mutableFloatStateOf(0f) }
 
@@ -697,7 +699,7 @@ fun GlassDockNavigationBar(
             // 这份副本 `alpha(0f)` 看不见，唯一作用是把自己**录进 tabsBackdrop**：
             // ③ 层采样 combinedBackdrop（背景 + 这份副本）时，图标就跟着玻璃一起被
             // lens 折射了。没有它，图标是"贴"在玻璃上的一层贴纸，一眼假。
-            if (isBlurActive && backdrop != null) {
+            if (tabsBackdrop != null && backdrop != null) {
                 CompositionLocalProvider(LocalContentColor provides accentColor) {
                     Row(
                         modifier = Modifier

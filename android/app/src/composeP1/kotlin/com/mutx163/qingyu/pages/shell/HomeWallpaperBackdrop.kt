@@ -319,16 +319,17 @@ fun HomeWallpaperBackdrop(
             // 直接算成 px，**不**乘取景倍数——用户把缩放拖到 4 倍也不会跟着变糊。
             val blurRadiusPx =
                 HomeBackgroundModel.blurRadiusPxForSigma(snapshot.blurSigma, LocalDensity.current.density)
-            // 高清图没到（或在淡入）时，缩略图就是屏幕上的底图；到了且 alpha=1 时不画它，省一次贴图。
-            val drawUnderlay = underlay != null && highResAlpha < 1f
-            // 淡入只允许发生在「下面已经有一张不透明的图」时（缩略图）。
-            // 没有垫底（缓存命中 / 缩略图没解出来）时直接不透明贴上去：
-            // 否则就是「从全透明淡入」——壁纸会以半透明状态在白底上停 160ms，
-            // 真机上读起来就是「白屏之后冒出一个奇怪的影子」（2026-11-09 用户实报）。
-            val imageAlpha = HomeBackgroundModel.wallpaperOverlayAlpha(
-                highResAlpha = highResAlpha,
-                hasOpaqueUnderlay = underlay != null,
-            )
+            val drawWallpaper: DrawScope.() -> Unit = {
+                // 在绘制阶段读取淡入进度，高清图就绪后也无需再画缩略图。
+                val alpha = if (underlay != null) highResAlpha else 1f
+                if (underlay != null && alpha < 1f) {
+                    drawWallpaperStrip(underlay, snapshot, pageOffsets)
+                }
+                drawWallpaperStrip(
+                    image, snapshot, pageOffsets,
+                    alpha = HomeBackgroundModel.wallpaperOverlayAlpha(alpha, underlay != null),
+                )
+            }
             if (blurRadiusPx > 0.0) {
                 // 模糊走 **miuix-blur**（MIUIX-FIRST 铁律：模糊用官方能力，不自己造效果）。
                 // 官方管线是两件套：
@@ -339,12 +340,7 @@ fun HomeWallpaperBackdrop(
                 val sampleLayer = rememberGraphicsLayer()
                 val sampleBackdrop = rememberLayerBackdrop(
                     graphicsLayer = sampleLayer,
-                    onDrawUnderlay = {
-                        if (drawUnderlay) {
-                            drawWallpaperStrip(underlay, snapshot, pageOffsets)
-                        }
-                        drawWallpaperStrip(image, snapshot, pageOffsets, alpha = imageAlpha)
-                    },
+                    onDrawUnderlay = drawWallpaper,
                 )
                 Box(modifier = Modifier.fillMaxSize().layerBackdrop(sampleBackdrop))
                 Box(
@@ -358,12 +354,7 @@ fun HomeWallpaperBackdrop(
                 )
             } else {
                 // 0 档 = 不模糊：原图直出，别让 miuix 白跑一趟采样 + 高斯链。
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    if (drawUnderlay) {
-                        drawWallpaperStrip(underlay, snapshot, pageOffsets)
-                    }
-                    drawWallpaperStrip(image, snapshot, pageOffsets, alpha = imageAlpha)
-                }
+                Canvas(modifier = Modifier.fillMaxSize(), onDraw = drawWallpaper)
             }
         }
         content()
@@ -606,7 +597,7 @@ private fun decodeWallpaper(path: String, decodeWidthPx: Int): ImageBitmap? = ru
  * * **列也只取可见列**（Dart 同口径）。
  * * **抽样步长**随区域放大（目标每档约 400×400 个样本）：平均亮度不需要逐像素，
  *   而同步路径跑在组合线程上，必须把最坏情况压住。
- * * 只读一次 `getPixels`，三档在同一份像素上求平均（分三次读会读三遍位图）。
+ * * 逐行复用一个缓冲，保留每条亮度带的取样坐标和累加顺序。
  */
 private fun measureInkBands(
     image: ImageBitmap,
@@ -645,32 +636,27 @@ private fun measureInkBands(
         HomeBackgroundModel.DOCK_BAND_TO,
     )) * height)
         .toInt().coerceIn(firstRow + 1, height)
-    val pixels = IntArray(width * lastRow)
-    bitmap.getPixels(pixels, 0, width, 0, 0, width, lastRow)
-
-    fun rowRange(fromFraction: Double, toFraction: Double): IntRange {
-        val from = ((top + sourceHeight * fromFraction) * height).toInt()
-            .coerceIn(0, height - 1)
-        val to = ((top + sourceHeight * toFraction) * height).toInt()
-            .coerceIn(from + 1, height)
-        return from until to
-    }
-
+    val visibleWidth = toColumn - fromColumn
+    val rowPixels = IntArray(visibleWidth)
     val rowStep = maxOf(1, (lastRow - firstRow) / 400)
-    val columnStep = maxOf(1, (toColumn - fromColumn) / 400)
+    val columnStep = maxOf(1, visibleWidth / 400)
     fun band(fromFraction: Double, toFraction: Double): Double? {
-        val rows = rowRange(fromFraction, toFraction)
-        if (rows.isEmpty()) return null
-        return HomeBackgroundModel.meanRelativeLuminance(
-            argbPixels = pixels,
-            width = width,
-            fromRow = rows.first,
-            toRow = rows.last + 1,
-            fromColumn = fromColumn,
-            toColumn = toColumn,
-            rowStep = rowStep,
-            columnStep = columnStep,
-        )
+        val fromRow = ((top + sourceHeight * fromFraction) * height).toInt()
+            .coerceIn(0, height - 1)
+        val toRow = ((top + sourceHeight * toFraction) * height).toInt()
+            .coerceIn(fromRow + 1, height)
+        // 极窄取景下强制取一行可能超过原采样底边，维持这档亮度未知。
+        if (toRow > lastRow) return null
+        var total = 0.0
+        var count = 0
+        for (row in fromRow until toRow step rowStep) {
+            bitmap.getPixels(rowPixels, 0, visibleWidth, fromColumn, row, visibleWidth, 1)
+            for (column in 0 until visibleWidth step columnStep) {
+                total += HomeBackgroundModel.relativeLuminance(rowPixels[column])
+                count++
+            }
+        }
+        return total / count
     }
     HomeBackgroundModel.InkBands(
         top = band(
