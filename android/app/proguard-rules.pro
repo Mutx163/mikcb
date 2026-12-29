@@ -23,6 +23,11 @@
 # -keep 带上成员块才会保构造函数；只写类名不够。
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
 
+# Firebase 按清单反射创建 ML Kit 注册器，组件自带规则只保住了类名。
+-keep class com.google.mlkit.** implements com.google.firebase.components.ComponentRegistrar {
+    public <init>();
+}
+
 # ── 平台 WebView 的 JS 桥（双保险，不是补缺口）────────────────────────────────
 #
 # 教务导入的 WebView 用 `addJavascriptInterface(bridgeProxy, "QingyuBridge")` 把
@@ -57,7 +62,7 @@
 #   · androidx.room:room-runtime 2.6.1 —— proguard.txt；上面那条 RoomDatabase
 #     构造 keep 是补它在 AGP 9.4.1 下「只保类名不保 <init>()」的实测缺口。
 #   · com.google.mlkit:barcode-scanning 17.3.0、androidx.camera:* 1.7.0 —— 均带
-#     proguard.txt（扫码/相机链不需要额外 keep）。
+#     proguard.txt，注册器的无参构造由上面的规则补齐。
 #   · com.squareup.okhttp3:okhttp 4.12.1 —— jar 内 META-INF/proguard/okhttp3.pro。
 #   · com.umeng.umsdk:apm 2.1.0 / uyumao 1.1.2 —— 带 proguard.txt；common / asms
 #     没有规则，由上面 `-keep class com.umeng.** { *; }` 兜住。
