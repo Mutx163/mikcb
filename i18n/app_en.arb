@@ -1409,6 +1409,7 @@
   "courseShortNameHelper": "Shown in Live Island, 3 characters max",
   "courseShortNameAutoFillAction": "First 2 chars",
   "teacherLabel": "Teacher",
+  "courseCreditLabel": "Credit",
   "courseNatureLabel": "Course Nature",
   "courseDescriptionOptional": "Course Description (Optional)",
   "profileCountValue": "{count}",

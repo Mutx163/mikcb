@@ -84,6 +84,8 @@ object WarehousePresetTimeSlotsWriteBack {
             val created: Boolean,
             val sectionCount: Int,
             val signature: String,
+            /** 本次生效的完整节次表（供组合作息差量合并与 `qingyu_only` 校区反推使用）。 */
+            val sections: List<SectionTime> = emptyList(),
         ) : PayloadResult
 
         /** 载荷不是 JSON 数组（对齐 Dart `invalidSectionTimeFormat` 的分支）。 */
@@ -138,6 +140,7 @@ object WarehousePresetTimeSlotsWriteBack {
                     created = true,
                     sectionCount = sections.size,
                     signature = sectionSignature(sections),
+                    sections = sections,
                 )
             } else {
                 val updateError = repository.updateTimeScheme(existing.id, existing.name, sections)
@@ -153,6 +156,7 @@ object WarehousePresetTimeSlotsWriteBack {
                     created = false,
                     sectionCount = sections.size,
                     signature = sectionSignature(sections),
+                    sections = sections,
                 )
             }
         } catch (error: Exception) {

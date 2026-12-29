@@ -104,6 +104,7 @@ object CourseDomain {
             color = source.color,
             textColor = source.textColor,
             courseNature = source.courseNature,
+            credit = source.credit,
             description = sharedDescription,
         )
     }

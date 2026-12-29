@@ -54,6 +54,7 @@ object CourseActionStrings {
         "你正在查看第 {week} 周，如该时段突发考试或冲突，可立即在下方执行快速调课或停课",
     )
     val unknownTeacher = CourseArbText("unknownTeacher", "未知教师")
+    val courseCreditLabel = CourseArbText("courseCreditLabel", "学分")
     val unknownLocation = CourseArbText("unknownLocation", "未知地点")
     val courseActionPartnerReadOnlyNotice = CourseArbText(
         "courseActionPartnerReadOnlyNotice",
@@ -97,6 +98,7 @@ object CourseActionStrings {
         selectTimeTitle,
         courseActionSheetNotice,
         unknownTeacher,
+        courseCreditLabel,
         unknownLocation,
         courseActionPartnerReadOnlyNotice,
         sectionLabel,

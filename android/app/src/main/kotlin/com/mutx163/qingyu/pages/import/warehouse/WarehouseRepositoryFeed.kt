@@ -195,8 +195,12 @@ class WarehouseRepositoryService(
      * 与两个索引走**同一条候选链**（GitCode 信封 / GitHub raw 回退 / 镜像），失败码也共用；
      * 额外两道校验：
      * - 正文空白 ⇒ [WarehouseFeedCodes.SCRIPT_EMPTY]（空脚本注入 WebView 只会白等超时）；
-     * - 索引声明了 `sha256` ⇒ 正文必须匹配（[verifyWarehouseScriptSha256]），否则
-     *   [WarehouseFeedCodes.SCRIPT_CHECKSUM_FAILED]，**不再换候选**——换了也是同一份内容。
+     * - 索引声明了 `sha256` ⇒ 正文必须匹配（[verifyWarehouseScriptSha256]），单次拉取里
+     *   **不换候选**——换了也是同一份内容。
+     *
+     * **6 小时磁盘缓存自愈**：宿主列表页可能用 `WarehouseRepositoryCache` 里 6 小时前的旧清单
+     * （旧 `sha256`）启动导入，而脚本拉的是仓库最新正文。首次摘要失败且声明了 `sha256` 时，
+     * 绕过缓存重拉一次 `adapters.yaml`；若清单里同一脚本的 `sha256` 已更新，用新摘要重试一次。
      */
     fun loadAdapterScript(
         school: WarehouseSchoolEntry,
@@ -206,15 +210,97 @@ class WarehouseRepositoryService(
         if (relativePath.isEmpty()) {
             return WarehouseLoad.Failed(code = WarehouseFeedCodes.SCRIPT_PATH_MISSING, attempts = 0)
         }
-        return load(relativePath) { content ->
+        val first = loadScriptOnce(relativePath, adapter.sha256, adapter.id)
+        if (adapter.sha256.isBlank()) return first
+        if (first !is WarehouseLoad.Failed || first.code != WarehouseFeedCodes.SCRIPT_CHECKSUM_FAILED) {
+            return first
+        }
+        val freshIndex = loadAdaptersIndex(school)
+        if (freshIndex !is WarehouseLoad.Ok) return first
+        val freshAdapter = freshIndex.value.adapters.firstOrNull {
+            it.id == adapter.id && it.script == adapter.script
+        } ?: freshIndex.value.adapters.firstOrNull { it.script == adapter.script }
+        val freshSha = freshAdapter?.sha256.orEmpty()
+        if (freshSha.isBlank() || freshSha.equals(adapter.sha256, ignoreCase = true)) return first
+        return loadScriptOnce(relativePath, freshSha, adapter.id)
+    }
+
+    private fun loadScriptOnce(
+        relativePath: String,
+        sha256Hex: String,
+        adapterId: String,
+    ): WarehouseLoad<String> =
+        load(relativePath) { content ->
             if (content.isBlank()) {
-                throw WarehouseFeedException(WarehouseFeedCodes.SCRIPT_EMPTY, adapter.id)
+                throw WarehouseFeedException(WarehouseFeedCodes.SCRIPT_EMPTY, adapterId)
             }
-            if (!verifyWarehouseScriptSha256(content.toByteArray(Charsets.UTF_8), adapter.sha256)) {
-                throw WarehouseFeedException(WarehouseFeedCodes.SCRIPT_CHECKSUM_FAILED, adapter.id)
+            if (!verifyWarehouseScriptSha256(content.toByteArray(Charsets.UTF_8), sha256Hex)) {
+                throw WarehouseFeedException(WarehouseFeedCodes.SCRIPT_CHECKSUM_FAILED, adapterId)
             }
             content
         }
+
+    /**
+     * 拉取并解析 `qingyu_only/<目录>/adapters.yaml`（轻屿专属适配增强条目）。
+     *
+     * 绝大多数学校没有该目录：走**单请求主地址短超时探测**（不走 5 个候选的完整链），
+     * 404 / 超时 / 网络失败一律安静返回空列表，不拖慢学校适配器列表页。
+     */
+    fun loadQingyuOnlyAdapters(school: WarehouseSchoolEntry): List<WarehouseAdapterEntry> {
+        val folder = school.resourceFolder
+        if (folder.isBlank() || folder.contains("..") || folder.contains("/") || folder.contains("\\")) {
+            return emptyList()
+        }
+        val text = fetchQingyuOnlyProbeText("qingyu_only/$folder/adapters.yaml") ?: return emptyList()
+        return try {
+            parseQingyuOnlyAdapters(text, school)
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    /**
+     * 拉取 `qingyu_only/<目录>/<fileName>` 下的数据文件（如 `time_schemes.json`）。
+     *
+     * 与 Dart `fetchQingyuOnlyText` 一致：文件名必须限制在同目录内（防目录穿越），
+     * 走完整候选链；失败返回 [WarehouseLoad.Failed] 由调用方决定降级（记日志继续，不影响已导入课程）。
+     */
+    fun fetchQingyuOnlyFile(
+        school: WarehouseSchoolEntry,
+        fileName: String,
+    ): WarehouseLoad<String> {
+        if (!isSafeQingyuOnlyRelativeName(fileName)) {
+            return WarehouseLoad.Failed(code = WarehouseFeedCodes.SCRIPT_PATH_MISSING, attempts = 0)
+        }
+        val folder = school.resourceFolder
+        if (folder.isBlank() || folder.contains("..") || folder.contains("/") || folder.contains("\\")) {
+            return WarehouseLoad.Failed(code = WarehouseFeedCodes.SCRIPT_PATH_MISSING, attempts = 0)
+        }
+        return load("qingyu_only/$folder/$fileName") { content ->
+            if (content.isBlank()) {
+                throw WarehouseFeedException(WarehouseFeedCodes.SCRIPT_EMPTY, fileName)
+            }
+            content
+        }
+    }
+
+    /** 单请求探测主地址（GitCode 信封已解码）；非 200 / 网络失败 / 空正文一律回 `null`。 */
+    private fun fetchQingyuOnlyProbeText(
+        relativePath: String,
+        timeoutMillis: Int = QINGYU_ONLY_PROBE_TIMEOUT_MILLIS,
+    ): String? {
+        val plan = candidatePlanFor(relativePath)
+        val candidate = plan.firstOrNull { it.family == WarehouseCandidateFamily.PRIMARY }
+            ?: plan.firstOrNull()
+            ?: return null
+        val response = try {
+            fetch.get(candidate.url, timeoutMillis)
+        } catch (_: Exception) {
+            null
+        } ?: return null
+        if (response.statusCode != 200) return null
+        val body = decodeBody(candidate.url, response.body) ?: return null
+        return body.takeIf { it.isNotBlank() }
     }
 
     /** 候选链（公开给单测与日志用；真实拉取走 [load]）。 */
@@ -346,6 +432,9 @@ private fun WarehouseCandidate.hostOrNull(): String? =
  * 它只是**一条链里的一条**，真正防白等的是总预算与同族跳过。
  */
 private const val PRIMARY_TIMEOUT_MILLIS = 15_000L
+
+/** `qingyu_only/` 单请求探测超时：锦上添花的数据不能因为半死主站把学校页卡住。 */
+private const val QINGYU_ONLY_PROBE_TIMEOUT_MILLIS = 2_500
 
 /** GitCode 主地址失败后的 GitHub raw 回退额度。 */
 private const val FALLBACK_TIMEOUT_MILLIS = 8_000L

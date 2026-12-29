@@ -1292,6 +1292,7 @@
   "courseShortNameHelper": "スーパーアイランドに表示、3文字以内",
   "courseShortNameAutoFillAction": "先頭2文字",
   "teacherLabel": "担当教師",
+  "courseCreditLabel": "単位",
   "courseNatureLabel": "授業性質",
   "courseDescriptionOptional": "授業概要（任意）",
   "profileCountValue": "{count}個",

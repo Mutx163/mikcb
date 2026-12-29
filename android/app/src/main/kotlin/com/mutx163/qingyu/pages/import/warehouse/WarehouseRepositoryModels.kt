@@ -48,10 +48,14 @@ data class WarehouseAdapterEntry(
     /**
      * 适配器脚本的 SHA-256（`adapters.yaml` 的 `sha256` 键）。
      *
-     * UI 不读它；留着是因为**脚本完整性校验**是导入执行链路的事（脚本从仓库拉下来要验签），
-     * 而那一层还没移植到 Kotlin。先把值解析出来，别让下一个接手的会话再去改数据类。
+     * `WarehouseRepositoryService.loadAdapterScript` 拉脚本时据此验签；
+     * 遇到清单缓存过旧导致的摘要不符会绕过缓存重拉清单重试一次。
      */
     val sha256: String = "",
+    /** `qingyu_only` 专属字段：同目录下结构化多校区/教学楼作息 JSON 文件名（空 = 无）。 */
+    val timeSchemesFile: String = "",
+    /** 来自 `qingyu_only/` 目录或由 `mergeQingyuOnlyUpgrades` 合并了专属字段的条目。 */
+    val isQingyuOnly: Boolean = false,
 ) {
     val adapterName: String get() = name.ifEmpty { id }
 }

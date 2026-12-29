@@ -33,6 +33,7 @@ import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageScaffold
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.MiniJson
+import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.app.TimetableHostLogic
 import com.mutx163.qingyu.pages.import.ImportFlowModel
 import com.mutx163.qingyu.pages.import.ImportRandomColorStore
@@ -253,6 +254,12 @@ fun WarehouseWebLoginHost(
     // 本次脚本会话里已落盘生效的节次签名（对齐 Dart `_appliedImportedSectionsSignature`）：
     // 同一份载荷不重复落盘，新脚本窗口（重新执行 / 页面跳转）清零。
     var appliedSectionsSignature by remember { mutableStateOf<String?>(null) }
+    // 本轮脚本会话的组合作息/专属作息上下文（去 Flutter 化 P4-C 后补回 qingyu_only 与 saveComboSchedule）。
+    var presetTimeSlotsSavedInSession by remember { mutableStateOf(false) }
+    var comboScheduleSavedInSession by remember { mutableStateOf(false) }
+    var lastImportedPresetSections by remember { mutableStateOf<List<SectionTime>>(emptyList()) }
+    var lastImportedPresetSchemeId by remember { mutableStateOf<String?>(null) }
+    var lastImportedBaseSchemeName by remember { mutableStateOf("") }
 
     // ---- 记住账号 / 密码（F28 收尾）----
     // 凭据**只以密文落盘**：AndroidKeyStore 里的 AES-256-GCM（`KeystoreSecretCipher`），
@@ -693,6 +700,9 @@ fun WarehouseWebLoginHost(
         // 停表——那一步有自己的成败收尾，不该被「脚本没回课程」的文案误伤。
         if (!playbackWaitingForCourses) cancelImportTimeout()
         scriptActive = false
+        // 脚本窗口关闭后不再接受新的作息写入（基础节次快照保留给随后 finalizeCoursesImport 套 qingyu_only 用）。
+        presetTimeSlotsSavedInSession = false
+        comboScheduleSavedInSession = false
         // 导航进行中 → 只落 LOADING：闸门据此关着，等新文档加载完再开（见 [pageNavigating]）。
         val stage = if (pageNavigating) {
             WarehouseWebLoginStage.LOADING
@@ -1046,6 +1056,9 @@ fun WarehouseWebLoginHost(
                 // 新一轮执行前排空上一轮可能还挂着的弹层（正常已被 complete/error/导航排空）。
                 cancelPendingDialog("re-execute")
                 appliedSectionsSignature = null
+                lastImportedPresetSections = emptyList()
+                lastImportedPresetSchemeId = null
+                lastImportedBaseSchemeName = ""
                 scope.launch {
                     // 时刻 B：网页里的上一轮脚本可能还活着。取消回放只停宿主侧的计时与 stage，
                     // **网页里没有取消原语** —— 旧脚本仍在抓数据、仍可能自己弹原生对话框。
@@ -1463,6 +1476,32 @@ fun WarehouseWebLoginHost(
                             withContext(Dispatchers.IO) { prefs.recordRecentSchool(school.id) }
                         }
                         Log.i(LOG_TAG, "courses import done importedCount=${result.importedCount}")
+                        // 轻屿专属教学楼/校区作息：必须在课程落库之后套用（课程教室分组据此把每门课分到对应作息）。
+                        // 必须在 onImported() 离开页面前完成；失败只记日志，绝不把已成功导入的课程翻成失败。
+                        val qingyuOnlyFile = adapter.timeSchemesFile
+                        if (qingyuOnlyFile.isNotEmpty()) {
+                            try {
+                                val scriptSections = lastImportedPresetSections.ifEmpty {
+                                    repo.snapshot.settings.sections
+                                }
+                                val qoResult = withContext(Dispatchers.IO) {
+                                    val fetched = service.fetchQingyuOnlyFile(school, qingyuOnlyFile)
+                                    val text = (fetched as? WarehouseLoad.Ok)?.value
+                                    applyQingyuOnlyTimeSchemesJson(
+                                        repository = repo,
+                                        jsonText = text,
+                                        scriptSections = scriptSections,
+                                        schoolId = school.id,
+                                    )
+                                }
+                                Log.i(
+                                    LOG_TAG,
+                                    "qingyu_only time schemes result=${qoResult?.javaClass?.simpleName ?: "null"}",
+                                )
+                            } catch (error: Exception) {
+                                Log.w(LOG_TAG, "qingyu_only time schemes skipped: ${error.javaClass.simpleName}")
+                            }
+                        }
                         // 写库成功 = 这一轮的真正终点（complete 可能先到或后到，两边都用
                         // endIfOpen，已定局时是 no-op——N10 的「迟到 complete 不改写」）。
                         if (WarehouseImportLogLifecycle.endIfOpen("complete")) persistImportLog()
@@ -1797,7 +1836,6 @@ fun WarehouseWebLoginHost(
         }
     }
 
-    /** 不经挂起弹层，直接把一个值 resolve 给网页侧 Promise（savePresetTimeSlots 用）。 */
     fun answerRequest(requestId: String, jsonValue: String, kind: String) {
         val script = warehouseBridgeResolveScript(requestId, jsonValue)
         if (script.isNotEmpty()) {
@@ -1806,6 +1844,61 @@ fun WarehouseWebLoginHost(
             recordWarehouseBridgeResolved(requestId)
         }
         Log.i(LOG_TAG, "bridge $kind answered with $jsonValue")
+    }
+
+    /**
+     * `saveComboSchedule`：上游组合作息方案（必须先成功 `savePresetTimeSlots`）。
+     * 成功 resolve `true`；失败 resolve JSON 编码的错误码字符串（JS 桥把它抛成 `Error`，与上游 `.d.ts` 一致）。
+     */
+    fun handleSaveComboSchedule(raw: String) {
+        val request = warehouseComboScheduleRequest(raw)
+        if (request == null) {
+            // 结构坏了也尽量回话，别让 Promise 永远悬着（不可信 requestId 绝不拼进 JS）。
+            val parsed = MiniJson.tryParse(raw) as? Map<*, *>
+            val rawId = (parsed?.get("requestId") as? String)?.trim().orEmpty()
+            if (isSafeWarehouseBridgeRequestId(rawId)) {
+                answerRequest(
+                    rawId,
+                    MiniJson.encode("warehouse_combo_schedule_invalid_format"),
+                    kind = "saveComboSchedule",
+                )
+            }
+            return
+        }
+        val repo = repository
+        if (repo == null || !presetTimeSlotsSavedInSession || lastImportedPresetSections.isEmpty()) {
+            Log.w(LOG_TAG, "saveComboSchedule rejected: missing preset time slots in session")
+            answerRequest(
+                request.requestId,
+                MiniJson.encode("warehouse_combo_schedule_base_missing"),
+                kind = "saveComboSchedule",
+            )
+            return
+        }
+        val baseSections = lastImportedPresetSections
+        val baseSchemeId = lastImportedPresetSchemeId
+        val baseName = lastImportedBaseSchemeName
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                WarehouseComboScheduleWriteBack.applyPayload(
+                    repository = repo,
+                    payload = request.payload,
+                    baseSections = baseSections,
+                    baseSchemeId = baseSchemeId,
+                    baseSchemeName = baseName,
+                    prefs = PrefsKeyValueStore(context),
+                )
+            }
+            if (result is WarehouseComboScheduleWriteBack.PayloadResult.Applied) {
+                comboScheduleSavedInSession = true
+                Log.i(LOG_TAG, "saveComboSchedule applied rules=${result.ruleCount}")
+                answerRequest(request.requestId, "true", kind = "saveComboSchedule")
+            } else {
+                val code = WarehouseComboScheduleWriteBack.failureCode(result)
+                Log.w(LOG_TAG, "saveComboSchedule failed code=$code")
+                answerRequest(request.requestId, MiniJson.encode(code), kind = "saveComboSchedule")
+            }
+        }
     }
 
     /**
@@ -1829,18 +1922,29 @@ fun WarehouseWebLoginHost(
             showToasts(listOf(WarehouseStrings.saveFailed.text))
             return
         }
+        // 上游顺序约束：saveComboSchedule 成功后本轮禁止再写基础时间（防止覆盖组合作息状态）。
+        if (comboScheduleSavedInSession) {
+            Log.w(LOG_TAG, "savePresetTimeSlots rejected: combo schedule already applied in session")
+            answerRequest(request.requestId, "false", kind = "savePresetTimeSlots")
+            return
+        }
+        val schemeName = WarehouseStrings.warehouseImportedTimeSchemeName
+            .filled("schoolName", school.name)
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 WarehousePresetTimeSlotsWriteBack.applyPayload(
                     repository = repo,
                     payload = request.payload,
-                    schemeName = WarehouseStrings.warehouseImportedTimeSchemeName
-                        .filled("schoolName", school.name),
+                    schemeName = schemeName,
                 )
             }
             when (result) {
                 is WarehousePresetTimeSlotsWriteBack.PayloadResult.Applied -> {
                     appliedSectionsSignature = result.signature
+                    presetTimeSlotsSavedInSession = true
+                    lastImportedPresetSections = result.sections
+                    lastImportedPresetSchemeId = result.schemeId
+                    lastImportedBaseSchemeName = schemeName
                     answerRequest(request.requestId, "true", kind = "savePresetTimeSlots")
                 }
 
@@ -2022,6 +2126,13 @@ fun WarehouseWebLoginHost(
                     Log.w(LOG_TAG, "dialog message dropped outside import execution: $type")
                 } else {
                     handleSavePresetTimeSlots(raw)
+                }
+            }
+            "saveComboSchedule" -> {
+                if (!scriptActive) {
+                    Log.w(LOG_TAG, "saveComboSchedule dropped outside import execution")
+                } else {
+                    handleSaveComboSchedule(raw)
                 }
             }
 

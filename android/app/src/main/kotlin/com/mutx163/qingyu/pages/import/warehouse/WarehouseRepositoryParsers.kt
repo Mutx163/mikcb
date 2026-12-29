@@ -108,6 +108,7 @@ fun parseWarehouseAdaptersIndex(
             maintainer = row["maintainer"].orEmpty(),
             importUrl = row["import_url"].orEmpty(),
             sha256 = row["sha256"].orEmpty(),
+            timeSchemesFile = row["time_schemes_file"].orEmpty(),
         )
     }.filter { it.id.isNotEmpty() && it.script.isNotEmpty() }
         // 同 adapter_id 出现两条 = 适配器列表 items(key = id) 首屏组合即崩（与根索引同一类洞）。

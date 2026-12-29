@@ -1441,6 +1441,7 @@
   "courseShortNameHelper": "超级岛显示，建议 3 字内",
   "courseShortNameAutoFillAction": "取前两字",
   "teacherLabel": "授课教师",
+  "courseCreditLabel": "学分",
   "courseNatureLabel": "课程性质",
   "courseDescriptionOptional": "课程简介（可选）",
   "profileCountValue": "{count} 个",

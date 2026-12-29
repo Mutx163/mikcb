@@ -1291,6 +1291,7 @@
   "courseShortNameHelper": "超級島顯示，建議 3 字內",
   "courseShortNameAutoFillAction": "取前兩字",
   "teacherLabel": "授課教師",
+  "courseCreditLabel": "學分",
   "courseNatureLabel": "課程性質",
   "courseDescriptionOptional": "課程簡介（可選）",
   "profileCountValue": "{count} 個",

@@ -240,7 +240,23 @@ object WarehouseCourseImportLogic {
             hasCustomTime = hasCustomTime,
             customWeeks = weeks,
             courseNature = CourseNature.fromValue(coerceText(map["courseNature"])),
+            credit = normalizeCredit(map["credit"]),
         )
+    }
+
+    /** 上游脚本下发的 `credit`：数字或纯数字字符串（如 `2` / `2.5`），其它脏值归空串不导入。 */
+    private fun normalizeCredit(raw: Any?): String {
+        val text = when (raw) {
+            is Number -> {
+                val d = raw.toDouble()
+                if (d.isNaN() || d.isInfinite() || d < 0) return ""
+                java.math.BigDecimal.valueOf(d).stripTrailingZeros().toPlainString()
+            }
+            is String -> raw.trim()
+            else -> return ""
+        }
+        if (text.isEmpty() || text.length > 16) return ""
+        return if (text.matches(Regex("""^\d{1,3}(\.\d{1,2})?$"""))) text else ""
     }
 
     private val CLOCK_PATTERN = Regex("""^(\d{1,2}):(\d{1,2})(?::(\d{2}))?$""")

@@ -158,13 +158,17 @@ const val WAREHOUSE_IMPORT_RUNNING_PROBE_JS = "!!window.$WAREHOUSE_IMPORT_RUNNIN
  * 提供的全局对象：
  * - `window.AndroidBridge`：`showToast` / `notifyTaskCompletion`；
  * - `window.AndroidBridgePromise`：`showAlert` / `showPrompt` / `showSingleSelection` /
- *   `saveCourseConfig` / `savePresetTimeSlots` / `saveImportedCourses`；
+ *   `saveCourseConfig` / `savePresetTimeSlots` / `saveImportedCourses` / `saveComboSchedule`；
  * - `window.shiguangBridge` / `window.shiguangBridgePromise`：上游 v2 协议别名。
  *
- * ⚠️ **诚实边界**：`showAlert` / `showPrompt` / `showSingleSelection` / `saveCourseConfig` /
- * `savePresetTimeSlots` 返回的 Promise 要靠原生侧调 [warehouseBridgeResolveScript] 才能 resolve。
- * 原生对话框与课表写入**还没接**（见文件头），所以依赖它们的脚本会停在等待态；
- * `saveImportedCourses` 会立刻回 `true` 并回传 `courses` 消息，不依赖原生回答。
+ * `showPrompt` 的第 4 参按上游语义在网页 JS 里调用校验函数（`false`/非字符串=通过，
+ * 非空字符串=错误提示并重新弹窗；同名函数找不到时放行）；`saveComboSchedule` 在原生落盘
+ * 成功时 resolve `true`，失败以错误码字符串 reject 成 `Error`（与上游 `.d.ts` 一致）。
+ *
+ * **Promise 回话链路**：`showAlert` / `showPrompt` / `showSingleSelection` / `saveCourseConfig` /
+ * `savePresetTimeSlots` / `saveComboSchedule` 的 Promise 由原生侧调 [warehouseBridgeResolveScript] resolve
+ * （原生对话框与课表/作息写链路均已接在 `WarehouseWebLoginHost`）；`saveComboSchedule` 失败时
+ * resolve 错误码字符串并由 JS 抛成 `Error`；`saveImportedCourses` 回传 `courses` 消息并返回 `true`。
  *
  * @param confirmText 原生确认按钮文案（取 ARB `confirmImportAction`，不在这里硬写中文）
  */
@@ -202,18 +206,50 @@ fun warehouseImportScriptWrapper(script: String, confirmText: String): String {
         "      });",
         "    },",
         "    showPrompt: async (title, message, defaultValue, validatorName) => {",
-        "      const requestId = 'prompt_' + Date.now() + '_' + Math.random().toString(36).slice(2);",
-        "      return await new Promise((resolve) => {",
-        "        window.__qingyuResolvers[requestId] = resolve;",
-        "        QingyuBridge.postMessage(JSON.stringify({",
-        "          type: 'prompt',",
-        "          requestId,",
-        "          title: String(title ?? ''),",
-        "          message: String(message ?? ''),",
-        "          defaultValue: String(defaultValue ?? ''),",
-        "          validatorName: String(validatorName ?? '')",
-        "        }));",
-        "      });",
+        "      const vName = String(validatorName ?? '').trim();",
+        "      let validatorFn = null;",
+        "      if (vName && /^[A-Za-z_][A-Za-z0-9_]*$/.test(vName)) {",
+        "        if (typeof window[vName] === 'function') {",
+        "          validatorFn = window[vName];",
+        "        } else {",
+        "          try {",
+        "            const resolved = eval(vName);",
+        "            if (typeof resolved === 'function') { validatorFn = resolved; window[vName] = resolved; }",
+        "          } catch (e) { validatorFn = null; }",
+        "        }",
+        "      }",
+        "      let currentDefault = defaultValue;",
+        "      let lastRejected = null;",
+        "      for (let attempt = 0; attempt < 8; attempt++) {",
+        "        const requestId = 'prompt_' + Date.now() + '_' + Math.random().toString(36).slice(2);",
+        "        const r = await new Promise((resolve) => {",
+        "          window.__qingyuResolvers[requestId] = resolve;",
+        "          QingyuBridge.postMessage(JSON.stringify({",
+        "            type: 'prompt',",
+        "            requestId,",
+        "            title: String(title ?? ''),",
+        "            message: String(message ?? ''),",
+        "            defaultValue: String(currentDefault ?? ''),",
+        "            validatorName: String(validatorName ?? '')",
+        "          }));",
+        "        });",
+        "        if (r === null || r === undefined) return null;",
+        "        const text = String(r);",
+        "        if (validatorFn) {",
+        "          let verdict;",
+        "          try { verdict = validatorFn(text); } catch (err) { return text; }",
+        "          const errText = (typeof verdict === 'string' && verdict.length > 0 && verdict.toLowerCase() !== 'false') ? verdict : '';",
+        "          if (errText) {",
+        "            window.AndroidBridge.showToast(errText);",
+        "            if (lastRejected !== null && lastRejected === text) return null;",
+        "            lastRejected = text;",
+        "            currentDefault = text;",
+        "            continue;",
+        "          }",
+        "        }",
+        "        return text;",
+        "      }",
+        "      return null;",
         "    },",
         "    showSingleSelection: async (title, optionsJson, selectedIndex, dialogId) => {",
         "      const requestId = 'single_selection_' + Date.now() + '_' + Math.random().toString(36).slice(2);",
@@ -250,6 +286,19 @@ fun warehouseImportScriptWrapper(script: String, confirmText: String): String {
         "          payload: String(json ?? '[]')",
         "        }));",
         "      });",
+        "    },",
+        "    saveComboSchedule: async (json) => {",
+        "      const requestId = 'combo_schedule_' + Date.now() + '_' + Math.random().toString(36).slice(2);",
+        "      const res = await new Promise((resolve) => {",
+        "        window.__qingyuResolvers[requestId] = resolve;",
+        "        QingyuBridge.postMessage(JSON.stringify({",
+        "          type: 'saveComboSchedule',",
+        "          requestId,",
+        "          payload: String(json ?? '{}')",
+        "        }));",
+        "      });",
+        "      if (res === true) return true;",
+        "      throw new Error(typeof res === 'string' && res ? res : 'saveComboSchedule failed');",
         "    },",
         "    saveImportedCourses: async (json) => {",
         "      QingyuBridge.postMessage(JSON.stringify({type: 'courses', payload: String(json ?? '[]')}));",

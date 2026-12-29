@@ -421,6 +421,23 @@ fun WarehouseSchoolAdaptersHost(
             phase = WarehouseListPhase.Loading
         }
 
+        // ①.5 轻屿专属增强条目（qingyu_only/<目录>/adapters.yaml）：主地址单请求短超时探测，
+        // 合并进标准列表后再用；缓存命中（含 fresh 直接返回）与网络刷新两条路径都覆盖。
+        val qingyuOnlyExtras = withContext(Dispatchers.IO) {
+            service.loadQingyuOnlyAdapters(school)
+        }
+        if (qingyuOnlyExtras.isNotEmpty()) {
+            val mergedCached = mergeQingyuOnlyUpgrades(adapters, qingyuOnlyExtras)
+            if (phase == WarehouseListPhase.Idle) {
+                adapters = mergedCached
+                macroMap = withContext(Dispatchers.IO) {
+                    mergedCached.associate { adapter ->
+                        adapter.id to macroStore.hasMacro(school.id, adapter.id)
+                    }
+                }
+            }
+        }
+
         // ② 6h 内同一份清单不再打网。
         if (cached != null && cache.isFresh(cached)) {
             Log.d(LOG_TAG, "adapters fresh cache hit school=${school.id} fetchedAt=${cached.fetchedAtMillis}")
@@ -437,12 +454,13 @@ fun WarehouseSchoolAdaptersHost(
         }
         when (loaded) {
             is WarehouseLoad.Ok -> {
-                adapters = loaded.value.adapters
+                val mergedLoaded = mergeQingyuOnlyUpgrades(loaded.value.adapters, qingyuOnlyExtras)
+                adapters = mergedLoaded
                 phase = WarehouseListPhase.Idle
                 state.lastLoadIssue = null
                 failure = null
                 macroMap = withContext(Dispatchers.IO) {
-                    loaded.value.adapters.associate { adapter ->
+                    mergedLoaded.associate { adapter ->
                         adapter.id to macroStore.hasMacro(school.id, adapter.id)
                     }
                 }

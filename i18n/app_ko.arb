@@ -1292,6 +1292,7 @@
   "courseShortNameHelper": "슈퍼아일랜드에 표시, 3자 이내",
   "courseShortNameAutoFillAction": "앞 2자",
   "teacherLabel": "담당 교사",
+  "courseCreditLabel": "학점",
   "courseNatureLabel": "수업 성격",
   "courseDescriptionOptional": "수업 개요 (선택)",
   "profileCountValue": "{count}개",

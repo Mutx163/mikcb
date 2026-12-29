@@ -182,6 +182,7 @@ enum class CourseActionRowKind {
     TASK,
     ALARM,
     NOTICE,
+    CREDIT,
 }
 
 /** 这一行点了之后弹层要做什么（宿主不参与）。 */
@@ -695,6 +696,17 @@ object CourseActionSheetModel {
                 weekDescription
             },
         )
+        // 学分（上游适配脚本下发 credit 时展示；未提供不占行，不影响原有行序）
+        val creditText = course.credit.trim()
+        if (creditText.isNotEmpty()) {
+            rows += CourseActionDetailRow(
+                kind = CourseActionRowKind.CREDIT,
+                icon = CourseActionIcon.COURSE,
+                title = com.mutx163.qingyu.app.CourseActionStrings.courseCreditLabel.text,
+                trailingText = creditText,
+            )
+        }
+
         // C4 天气行（Dart `:777-795`）
         buildWeatherRow(
             item = item,

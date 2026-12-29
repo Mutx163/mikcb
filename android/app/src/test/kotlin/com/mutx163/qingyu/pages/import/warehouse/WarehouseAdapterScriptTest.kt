@@ -196,7 +196,7 @@ class WarehouseAdapterScriptTest {
     }
 
     @Test
-    fun `校验失败不换候选 直接报仓库声明的错误码`() {
+    fun `校验失败不在脚本候选链盲试 只额外重拉一次清单核对 sha256`() {
         val wrongHash = "0".repeat(64)
         val fetch = FakeFetch { ok("console.log(1)") }
         val service = WarehouseRepositoryService(fetch, mirrorUrlPrefix = null)
@@ -207,7 +207,12 @@ class WarehouseAdapterScriptTest {
         val failure = loaded as WarehouseLoad.Failed
         assertEquals(WarehouseFeedCodes.SCRIPT_CHECKSUM_FAILED, failure.code)
         assertEquals(1, failure.attempts)
-        assertEquals("校验失败后不该再试别的候选", 1, fetch.calls.size)
+        val scriptUrl = WarehouseRepositoryUrls.rawGitHubUrl(
+            WarehouseRepositorySource.DEFAULT,
+            warehouseAdapterScriptPath(school, adapter),
+        )
+        assertEquals("校验失败后脚本本身不在候选链里盲试", 1, fetch.calls.count { it == scriptUrl })
+        assertTrue("只允许额外重拉 adapters.yaml 核对是否缓存过期", fetch.calls.size <= 2)
     }
 
     @Test

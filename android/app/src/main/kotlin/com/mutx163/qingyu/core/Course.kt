@@ -101,6 +101,8 @@ data class Course(
     /** 课程级时间模板覆盖。 */
     val timeSchemeIdOverride: String? = null,
     val hasCustomTime: Boolean = false,
+    /** 学分（可选，教务脚本 `credit` 字段归一化文本；空串 = 未提供，不写进 JSON 保持旧字节不变）。 */
+    val credit: String = "",
 ) {
 
     // ------------------------------------------------------------------
@@ -250,6 +252,9 @@ data class Course(
             }
         }
         map["timeSchemeIdOverride"] = timeSchemeIdOverride
+        if (credit.isNotBlank()) {
+            map["credit"] = credit
+        }
         return map
     }
 
@@ -397,6 +402,7 @@ data class Course(
                 note = readStringOrNull("note"),
                 sessionNotes = parseSessionNotes(json["sessionNotes"]),
                 timeSchemeIdOverride = readStringOrNull("timeSchemeIdOverride"),
+                credit = readStringOrNull("credit")?.trim().orEmpty(),
             )
         }
     }
