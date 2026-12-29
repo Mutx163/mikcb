@@ -70,14 +70,17 @@ object GuideStrings {
     val guideRiskParagraph1 = ArbText("guideRiskParagraph1", "1. 超级岛、焦点通知、后台提醒和保活效果受外部条件限制。各设备表现无法完全一致。限制条件包括系统版本、机型、厂商策略、权限、自启动和电池策略。")
     val guideRiskParagraph2 = ArbText("guideRiskParagraph2", "2. 检查更新、镜像下载、系统下载器、导入导出与分享，依赖三类外部条件：网络环境、第三方服务和系统文件能力。若出现失败、限速或文件异常，请以 Release 页面、你自己保存的备份文件和系统提示为准。")
     val guideRiskParagraph3 = ArbText("guideRiskParagraph3", "3. 在迁移、导入或覆盖数据前，请先自行确认备份文件完整可用，并妥善保管含有课表信息的文件；因用户自行删除、覆盖、分享或保管不当造成的数据问题，需要由用户自行承担相应风险。")
-    val guideUmengPrivacyLink = ArbText("guideUmengPrivacyLink", "友盟隐私政策：https://www.umeng.com/page/policy")
+    val guideUmengPrivacyLink = ArbText("guideUmengPrivacyLink", "友盟隐私政策")
+    val guideUmengTitle = ArbText("guideUmengTitle", "友盟 SDK")
     val guidePrivacyConsentLabel = ArbText("guidePrivacyConsentLabel", "我已阅读并同意友盟相关隐私说明")
     val guidePrivacyHelperRequireConsent = ArbText("guidePrivacyHelperRequireConsent", "你勾选同意后，代表你已阅读并同意上述友盟相关说明、隐私内容与免责提示")
     val guidePrivacyHelperViewOnly = ArbText("guidePrivacyHelperViewOnly", "这里保留与首次启动一致的隐私、第三方 SDK 与免责说明，方便你随时查看；当前页面不需要再次勾选同意")
 
     // ── 用户指南：系统权限页 ──
     val guidePermissionsPageTitle = ArbText("guidePermissionsPageTitle", "系统权限")
-    val guidePermissionsSubtitle = ArbText("guidePermissionsSubtitle", "完成这些设置，超级岛和提醒才能正常使用")
+    val guidePermissionsSubtitle = ArbText("guidePermissionsSubtitle", "可按需开启，稍后也能在设置中调整。")
+    val guideReminderPermissions = ArbText("guideReminderPermissions", "课程提醒")
+    val guideBackgroundPermissions = ArbText("guideBackgroundPermissions", "后台运行")
     val guidePermissionsProgressLabel = ArbText("guidePermissionsProgressLabel", "已就绪 {ready}/{total}")
     val guidePermissionsFooterHint = ArbText("guidePermissionsFooterHint", "自启动受系统限制，以系统开关为准")
     val guideStatusNotificationPermission = ArbText("guideStatusNotificationPermission", "通知权限")
@@ -93,12 +96,12 @@ object GuideStrings {
     val guideStatusBatteryRestricted = ArbText("guideStatusBatteryRestricted", "仍受限制")
     val guideStatusKeepAlive = ArbText("guideStatusKeepAlive", "后台保活辅助")
     val guideStatusDoNotDisturbAccess = ArbText("guideStatusDoNotDisturbAccess", "勿扰模式访问权限")
-    val guideStatusDoNotDisturbAccessHint = ArbText("guideStatusDoNotDisturbAccessHint", "未授权时课前静音点了没反应")
+    val guideStatusDoNotDisturbAccessHint = ArbText("guideStatusDoNotDisturbAccessHint", "课前自动静音需要此权限")
     val refreshStatusTooltip = ArbText("refreshStatusTooltip", "刷新状态")
 
     // ── 用户指南：个性化定制页 ──
     val guidePersonalizePageTitle = ArbText("guidePersonalizePageTitle", "个性化定制")
-    val guidePersonalizeSubtitle = ArbText("guidePersonalizeSubtitle", "更改即时生效，可随时在 设置 外观 中调整")
+    val guidePersonalizeSubtitle = ArbText("guidePersonalizeSubtitle", "更改立即生效，稍后也能在设置中调整。")
     val guidePersonalizeMenuStyleTitle = ArbText("guidePersonalizeMenuStyleTitle", "菜单样式")
     val homeMenuStyleList = ArbText("homeMenuStyleList", "列表菜单")
     val homeMenuStyleListSubtitle = ArbText("homeMenuStyleListSubtitle", "锚定列表，可自定义")
@@ -108,7 +111,7 @@ object GuideStrings {
     val frostedGlassModeLiquid = ArbText("frostedGlassModeLiquid", "液态玻璃")
     val guidePersonalizeVisualEffectSolid = ArbText("guidePersonalizeVisualEffectSolid", "实体卡片")
     val guideVisualEffectLiquidDesc = ArbText("guideVisualEffectLiquidDesc", "液态玻璃折射，更具质感")
-    val guideVisualEffectSolidDesc = ArbText("guideVisualEffectSolidDesc", "顶栏、玻璃坞与课程卡片回到实体，最省性能；弹窗等固定小件保持玻璃")
+    val guideVisualEffectSolidDesc = ArbText("guideVisualEffectSolidDesc", "顶栏、底栏和课程卡片不透明")
     val guideVisualEffectWallpaperHint = ArbText("guideVisualEffectWallpaperHint", "玻璃材质配上首页壁纸后效果更明显")
     val guidePersonalizeThemeModeTitle = ArbText("guidePersonalizeThemeModeTitle", "深浅色模式")
     /** 深浅色三段 Tab 文案（与设置页 `themeModeSystem/Light/Dark` 同键同值，逐字对齐 ARB）。 */
@@ -133,19 +136,17 @@ object GuideStrings {
     // ── 用户指南：使用技巧页与底部按钮 ──
     val guideTipsPageTitle = ArbText("guideTipsPageTitle", "使用技巧")
     val guideShortNameAdviceTitle = ArbText("guideShortNameAdviceTitle", "课程简称建议")
-    val guideShortNameAdviceSubtitle = ArbText("guideShortNameAdviceSubtitle", "简称需在课程编辑中手动填写，建议 3 字以内，显示更稳定")
-    val guideShortNameRecommended = ArbText("guideShortNameRecommended", "推荐示例")
+    val guideShortNameAdviceSubtitle = ArbText("guideShortNameAdviceSubtitle", "在课程编辑中填写，建议不超过 3 个字。")
     val guideShortNameRecommendedExample = ArbText("guideShortNameRecommendedExample", "高数 / 概率 / 数控")
-    val guideShortNameNotRecommended = ArbText("guideShortNameNotRecommended", "不推荐")
-    val guideShortNameNotRecommendedExample = ArbText("guideShortNameNotRecommendedExample", "高等数学A(1) / 数控技术及应用")
     val guideSetCourseShortNameAction = ArbText("guideSetCourseShortNameAction", "去设置课程简称")
     val guideImportMethodsTitle = ArbText("guideImportMethodsTitle", "课表导入方式")
-    val guideImportMethodsSubtitle = ArbText("guideImportMethodsSubtitle", "当前版本已经支持部分学校的教务系统网页登录导入；如果你的学校还没适配，也还有其他迁移方式")
+    val guideImportMethodsSubtitle = ArbText("guideImportMethodsSubtitle", "教务系统、日历文件或完整备份")
     val guideImportMethodStep1 = ArbText("guideImportMethodStep1", "建议进入 导入课程 > 教务系统导入，选择学校并在应用内登录完成导入。")
     val guideImportMethodStep2 = ArbText("guideImportMethodStep2", "如果你的学校暂时没有适配，可以先在其他课表应用里导入教务系统课程，再导出日历格式，最后回到本应用导入。")
     val guideImportMethodStep3 = ArbText("guideImportMethodStep3", "如果别人已经在用本应用，也可以让对方导出完整备份文件，你直接导入就能恢复课程和设置。")
     val guideImportMethodExtra = ArbText("guideImportMethodExtra", "如果你会抓包、网页调试或 JavaScript，也欢迎参与学校教务适配补充，让更多学校能直接导入。")
-    val guideFinalTipsTitle = ArbText("guideFinalTipsTitle", "最后再看这 3 条")
+    val guideFinalTipsTitle = ArbText("guideFinalTipsTitle", "课前提醒与超级岛")
+    val guideFinalTipsSummary = ArbText("guideFinalTipsSummary", "系统版本、提醒时间和通知测试")
     val guideFinalTip1 = ArbText("guideFinalTip1", "1. HyperOS 3.0.300 及以上才支持超级岛；如果系统版本不够，应用仍可正常发普通提醒。")
     val guideFinalTip2 = ArbText("guideFinalTip2", "2. 可在设置中调整上课前弹出与课中提醒时间。")
     val guideFinalTip3 = ArbText("guideFinalTip3", "3. 完成系统权限设置后，再用测试通知验证；如果超级岛还是偶尔消失，优先检查自启动和省电策略。")
@@ -286,11 +287,14 @@ object GuideStrings {
             guideRiskParagraph2,
             guideRiskParagraph3,
             guideUmengPrivacyLink,
+            guideUmengTitle,
             guidePrivacyConsentLabel,
             guidePrivacyHelperRequireConsent,
             guidePrivacyHelperViewOnly,
             guidePermissionsPageTitle,
             guidePermissionsSubtitle,
+            guideReminderPermissions,
+            guideBackgroundPermissions,
             guidePermissionsProgressLabel,
             guidePermissionsFooterHint,
             guideStatusNotificationPermission,
@@ -340,10 +344,7 @@ object GuideStrings {
             guideTipsPageTitle,
             guideShortNameAdviceTitle,
             guideShortNameAdviceSubtitle,
-            guideShortNameRecommended,
             guideShortNameRecommendedExample,
-            guideShortNameNotRecommended,
-            guideShortNameNotRecommendedExample,
             guideSetCourseShortNameAction,
             guideImportMethodsTitle,
             guideImportMethodsSubtitle,
@@ -352,6 +353,7 @@ object GuideStrings {
             guideImportMethodStep3,
             guideImportMethodExtra,
             guideFinalTipsTitle,
+            guideFinalTipsSummary,
             guideFinalTip1,
             guideFinalTip2,
             guideFinalTip3,

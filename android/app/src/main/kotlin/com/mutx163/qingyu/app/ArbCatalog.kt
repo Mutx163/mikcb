@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3057 条）──
+    // ── en（3058 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -968,25 +968,27 @@ object ArbCatalog {
         "goFeedbackAction" -> "Go to feedback"
         "goToWeekLabel" -> "Week {week}"
         "gotItAction" -> "Got it"
+        "guideBackgroundPermissions" -> "Background activity"
         "guideFinalTip1" -> "1. HyperOS 3.0.300 and above is required for the Island. If your system version is lower, the app can still send normal reminders."
         "guideFinalTip2" -> "2. Adjust the before-class popup and in-class and near-end reminder thresholds in Settings first."
         "guideFinalTip3" -> "3. After finishing the system permission setup, use a test notification to verify everything. If the Island still disappears occasionally, check auto-start and battery policy first."
-        "guideFinalTipsTitle" -> "Three final tips"
+        "guideFinalTipsSummary" -> "System, timing and test alerts"
+        "guideFinalTipsTitle" -> "Reminders & Live Island"
         "guideImportMethodExtra" -> "If you know packet capture, web debugging, or JavaScript, you are also welcome to help add school adapters so more schools can import directly."
         "guideImportMethodStep1" -> "Go to \"Import Courses > Academic System Import\" first, choose your school and adapter, then complete the import directly in the in-app web page."
         "guideImportMethodStep2" -> "If your school is not supported yet, you can first import courses into another timetable app, export them as a calendar file, and then import them into this app."
         "guideImportMethodStep3" -> "If someone else is already using this app, they can export a full backup and you can import it directly to restore courses and settings."
-        "guideImportMethodsSubtitle" -> "This version already supports web login import for some school systems. If your school is not supported yet, there are still other migration options"
+        "guideImportMethodsSubtitle" -> "School portal, calendar, backup"
         "guideImportMethodsTitle" -> "Timetable import methods"
         "guideNextButton" -> "Next"
         "guidePermissionsFooterHint" -> "System limits auto-start"
         "guidePermissionsPageTitle" -> "Permissions"
         "guidePermissionsProgressLabel" -> "Ready {ready}/{total}"
-        "guidePermissionsSubtitle" -> "Complete these settings for Live Island and reminders to work properly"
+        "guidePermissionsSubtitle" -> "Enable what you need. You can change these permissions later in Settings."
         "guidePersonalizeMenuStyleTitle" -> "Menu style"
         "guidePersonalizePageTitle" -> "Personalize"
         "guidePersonalizeSeedColorTitle" -> "Accent color"
-        "guidePersonalizeSubtitle" -> "These apply immediately and can be changed anytime in Settings → Appearance"
+        "guidePersonalizeSubtitle" -> "Changes apply immediately. You can adjust them later in Settings."
         "guidePersonalizeThemeModeTitle" -> "Theme mode"
         "guidePersonalizeVisualEffectSolid" -> "Solid cards"
         "guidePrevButton" -> "Previous"
@@ -1001,23 +1003,21 @@ object ArbCatalog {
         "guidePrivacyReadBeforeUse" -> "Please read and agree before use"
         "guidePrivacySectionTitle" -> "Privacy, third-party SDKs, and disclaimer"
         "guidePrivacyViewOnly" -> "Privacy, third-party SDKs, and disclaimer"
+        "guideReminderPermissions" -> "Class reminders"
         "guideRiskParagraph1" -> "1. Island behavior, promoted notifications, background reminders, and keep-alive effects depend on system version, device model, vendor policy, permissions, auto-start, battery policy, and other external conditions. Consistent behavior across all devices cannot be guaranteed."
         "guideRiskParagraph2" -> "2. Update checks, mirror downloads, system downloader, import/export, and sharing depend on network conditions, third-party services, and system file capabilities. If failures, throttling, or file issues occur, please refer to the Release page, your own backups, and system prompts."
         "guideRiskParagraph3" -> "3. Before migrating, importing, or overwriting data, please confirm that your backup files are complete and usable, and keep files containing timetable information safe. Risks caused by deletion, overwriting, sharing, or improper storage are the user's responsibility."
         "guideRiskTitle" -> "Disclaimer and risk notes"
         "guideSetCourseShortNameAction" -> "Set course short name"
-        "guideShortNameAdviceSubtitle" -> "Short names are set manually in the course editor; 3 characters or fewer works best"
+        "guideShortNameAdviceSubtitle" -> "Set a short name when editing a course. Aim for three characters or fewer."
         "guideShortNameAdviceTitle" -> "Course short-name tips"
-        "guideShortNameNotRecommended" -> "Not recommended"
-        "guideShortNameNotRecommendedExample" -> "Advanced Mathematics A(1) / CNC Technology and Applications"
-        "guideShortNameRecommended" -> "Recommended"
         "guideShortNameRecommendedExample" -> "Calc / Prob / CNC"
         "guideStatusBatteryOptimization" -> "Battery optimization"
         "guideStatusBatteryRestricted" -> "Restricted"
         "guideStatusBatteryUnrestricted" -> "Unrestricted"
         "guideStatusDisabled" -> "Disabled"
         "guideStatusDoNotDisturbAccess" -> "Do Not Disturb access"
-        "guideStatusDoNotDisturbAccessHint" -> "Required for silent action"
+        "guideStatusDoNotDisturbAccessHint" -> "For silent mode before class"
         "guideStatusEnabled" -> "Enabled"
         "guideStatusEnabledPending" -> "Enabled but not yet confirmed by system"
         "guideStatusIslandSupport" -> "Promoted notification / Island"
@@ -1026,9 +1026,10 @@ object ArbCatalog {
         "guideStatusSuggestedCheck" -> "Needs checking"
         "guideStatusSystemAllowed" -> "Allowed by system"
         "guideTipsPageTitle" -> "Tips"
-        "guideUmengPrivacyLink" -> "Umeng Privacy Policy: https://www.umeng.com/page/policy"
+        "guideUmengPrivacyLink" -> "Umeng Privacy Policy"
+        "guideUmengTitle" -> "Umeng SDKs"
         "guideVisualEffectLiquidDesc" -> "Liquid glass refraction with extra depth"
-        "guideVisualEffectSolidDesc" -> "Top bar, glass dock and course cards turn solid for the best performance; pinned pieces like dialogs stay glass"
+        "guideVisualEffectSolidDesc" -> "Opaque bars and course cards"
         "guideVisualEffectWallpaperHint" -> "Glass materials stand out most with a wallpaper set"
         "headerBlurStyleGaussian" -> "Gaussian blur"
         "headerBlurStyleInspire" -> "Progressive blur"
@@ -1234,10 +1235,10 @@ object ArbCatalog {
         "hyperosShowcaseSearchTooltip" -> "Search"
         "hyperosShowcaseSectionChoiceRows" -> "List rows · Radio / Select / Date"
         "hyperosShowcaseSectionColorChip" -> "ColorChip"
-        "hyperosShowcaseSectionControls" -> "Control card"
         else -> null
     }
     private fun lookupen5(key: String): String? = when (key) {
+        "hyperosShowcaseSectionControls" -> "Control card"
         "hyperosShowcaseSectionEmpty" -> "Empty / Divider / Decoration"
         "hyperosShowcaseSectionFeedback" -> "Feedback · overlays"
         "hyperosShowcaseSectionFrosted" -> "Frosted header · scroll physics"
@@ -1537,10 +1538,10 @@ object ArbCatalog {
         "liveGroupReminders" -> "Reminders"
         "liveImagePickFailed" -> "Could not read the image. Please try another one."
         "liveIslandExpandedPreviewCaption" -> "On Android 16 the expanded view is system-drawn while an in-class progress bar is shown; this setting does not apply"
-        "liveIslandExpandedPreviewEmptyHint" -> "All detail rows are hidden; the expanded view only shows the title and summary"
         else -> null
     }
     private fun lookupen6(key: String): String? = when (key) {
+        "liveIslandExpandedPreviewEmptyHint" -> "All detail rows are hidden; the expanded view only shows the title and summary"
         "liveIslandExpandedPreviewTitle" -> "Expanded preview"
         "liveIslandLabelEntryDisabled" -> "Off"
         "liveIslandLabelEntryEnabled" -> "On"
@@ -1840,10 +1841,10 @@ object ArbCatalog {
         "logFieldHasNotificationPermission" -> "has Notification Permission"
         "logFieldHasPromotedPermissionDeclared" -> "has Promoted Permission Declared"
         "logFieldHideFromRecentsEnabled" -> "hide From Recents Enabled"
-        "logFieldIgnoringBatteryOptimizations" -> "ignoring Battery Optimizations"
         else -> null
     }
     private fun lookupen7(key: String): String? = when (key) {
+        "logFieldIgnoringBatteryOptimizations" -> "ignoring Battery Optimizations"
         "logFieldIntentIsNull" -> "intent Is Null"
         "logFieldKeepAliveAccessibilityEnabled" -> "keep Alive Accessibility Enabled"
         "logFieldLastTaskRemovedAt" -> "last Task Removed At"
@@ -2143,10 +2144,10 @@ object ArbCatalog {
         "qrTransferFullBackupWarning" -> "This full backup will replace the data on this device after confirmation."
         "qrTransferImportFullBackup" -> "Import Full Backup"
         "qrTransferNewFrames" -> "New Frames"
-        "qrTransferPlaintextWarning" -> "QR transfer is plaintext. Nearby cameras may read it. Review the source before importing; nothing is overwritten without your confirmation."
         else -> null
     }
     private fun lookupen8(key: String): String? = when (key) {
+        "qrTransferPlaintextWarning" -> "QR transfer is plaintext. Nearby cameras may read it. Review the source before importing; nothing is overwritten without your confirmation."
         "qrTransferRawLengthMismatch" -> "Received data length verification failed. Please restart."
         "qrTransferReceiveComplete" -> "Data received, importing…"
         "qrTransferReceiveProgress" -> "{received} frames received · {decoded}/{total} decoded"
@@ -2446,10 +2447,10 @@ object ArbCatalog {
         "serviceMsgImportFileUnrecognized" -> "Import failed. The file content could not be recognized."
         "serviceMsgImportNoProfilesInBackup" -> "No recoverable timetables were found in the backup file."
         "serviceMsgImportRollbackIncomplete" -> "Import failed because the previous data could not be fully restored. Please try again or check device storage."
-        "serviceMsgImportUseOverwriteForFullBackup" -> "This is a full data backup. Please import using overwrite current timetable."
         else -> null
     }
     private fun lookupen9(key: String): String? = when (key) {
+        "serviceMsgImportUseOverwriteForFullBackup" -> "This is a full data backup. Please import using overwrite current timetable."
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub repository URL is incomplete."
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com URL is incomplete."
         "serviceMsgInvalidRepositoryUrl" -> "Repository URL format is invalid."
@@ -2749,10 +2750,10 @@ object ArbCatalog {
         "stopRecordingWithCount" -> "Stop recording ({count})"
         "supportAlipayHint" -> "Use Alipay to scan and support the creator"
         "supportChipAdapters" -> "Adapters"
-        "supportChipFixes" -> "Bug Fixes"
         else -> null
     }
     private fun lookupen10(key: String): String? = when (key) {
+        "supportChipFixes" -> "Bug Fixes"
         "supportChipPolish" -> "Polish"
         "supportCompleteThanks" -> "Thanks for supporting Qingyu Timetable ❤️"
         "supportConfirmedShort" -> "Supported"
@@ -3052,10 +3053,10 @@ object ArbCatalog {
         "weatherSnowGrains" -> "Snow grains"
         "weatherSnowShowers" -> "Snow showers"
         "weatherStatusFailed" -> "Last update failed"
-        "weatherSummarySeparator" -> " · "
         else -> null
     }
     private fun lookupen11(key: String): String? = when (key) {
+        "weatherSummarySeparator" -> " · "
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "Thunderstorm"
         "weatherThunderstormHail" -> "Thunderstorm with hail"
@@ -3116,7 +3117,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3057 条）──
+    // ── ja（3058 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -4061,25 +4062,27 @@ object ArbCatalog {
         "goFeedbackAction" -> "フィードバックページへ"
         "goToWeekLabel" -> "第{week}週"
         "gotItAction" -> "わかりました"
+        "guideBackgroundPermissions" -> "バックグラウンド動作"
         "guideFinalTip1" -> "1. HyperOS 3.0.300以上でスーパーアイランドに対応。システムバージョンが不足していても、アプリは通常のリマインダーを送信可能。"
         "guideFinalTip2" -> "2. まず設定ページで「授業前ポップアップ」と「授業中と終了間近リマインダー」のしきい値を調整。"
         "guideFinalTip3" -> "3. システム権限設定完了後、テスト通知で検証。アイランド表示がたまに消える場合は、自動起動と省電力戦略を優先確認。"
-        "guideFinalTipsTitle" -> "最後にこの3点を確認"
+        "guideFinalTipsSummary" -> "システム要件・通知時刻・動作確認"
+        "guideFinalTipsTitle" -> "授業通知とスーパーアイランド"
         "guideImportMethodExtra" -> "パケットキャプチャ、Webデバッグ、JavaScriptができる場合は、学校教務適応の補充に参加して、より多くの学校が直接インポートできるように歓迎。"
         "guideImportMethodStep1" -> "まず「授業インポート > 教務システムインポート」から学校とアダプタを選択し、アプリ内で教務Webページを開いてインポート完了。"
         "guideImportMethodStep2" -> "お使いの学校がまだ未対応の場合、他の時間割アプリで授業をインポートし、カレンダー形式でエクスポートしてから本アプリでインポート。"
         "guideImportMethodStep3" -> "他のユーザーが本アプリを使用している場合、完全バックアップファイルをエクスポートしてもらい、直接インポートで授業と設定を復元。"
-        "guideImportMethodsSubtitle" -> "現在のバージョンは一部学校の教務システムWebログインインポートに対応、未対応の学校でも他の移行方法があります"
+        "guideImportMethodsSubtitle" -> "教務・予定表・バックアップ"
         "guideImportMethodsTitle" -> "時間割インポート方法"
         "guideNextButton" -> "次へ"
         "guidePermissionsFooterHint" -> "システム制限あり、スイッチ優先"
         "guidePermissionsPageTitle" -> "システム権限"
         "guidePermissionsProgressLabel" -> "Ready {ready}/{total}"
-        "guidePermissionsSubtitle" -> "これらの設定を完了すると、スーパーアイランドとリマインダーが正常に使用可能"
+        "guidePermissionsSubtitle" -> "必要な権限だけ許可してください。後から設定で変更できます。"
         "guidePersonalizeMenuStyleTitle" -> "メニュー形式"
         "guidePersonalizePageTitle" -> "カスタマイズ"
         "guidePersonalizeSeedColorTitle" -> "テーマカラー"
-        "guidePersonalizeSubtitle" -> "選択はすぐに反映され、後から「設定 → 外観」でいつでも変更できます"
+        "guidePersonalizeSubtitle" -> "変更はすぐに反映されます。後から設定で変更できます。"
         "guidePersonalizeThemeModeTitle" -> "テーマモード"
         "guidePersonalizeVisualEffectSolid" -> "ソリッドカード"
         "guidePrevButton" -> "前へ"
@@ -4094,23 +4097,21 @@ object ArbCatalog {
         "guidePrivacyReadBeforeUse" -> "使用前に以下を読み同意してください"
         "guidePrivacySectionTitle" -> "プライバシー、サードパーティSDKと免責事項"
         "guidePrivacyViewOnly" -> "プライバシー、サードパーティSDKと免責事項"
+        "guideReminderPermissions" -> "授業の通知"
         "guideRiskParagraph1" -> "1. スーパーアイランド、フォーカス通知、バックグラウンドリマインダーと常駐効果はシステムバージョン、機種、メーカー戦略、権限、自動起動、バッテリー戦略などの外部条件に依存。全デバイスで完全に同じ動作を保証できない。"
         "guideRiskParagraph2" -> "2. 更新確認、ミラーダウンロード、システムダウンローダー、インポート/エクスポートと共有はネットワーク環境、サードパーティサービスとシステムファイル機能に依存。失敗、速度制限またはファイル異常の場合は、Releaseページ、バックアップファイルとシステム表示を参照。"
         "guideRiskParagraph3" -> "3. 移行、インポートまたはデータ上書き前に、バックアップファイルが完全に使用可能であることを自行確認し、時間割情報を含むファイルを適切に保管。ユーザーの自行削除、上書き、共有または保管不備によるデータ問題は、ユーザーが自行でリスクを負担。"
         "guideRiskTitle" -> "免責とリスクに関する注意"
         "guideSetCourseShortNameAction" -> "授業略称を設定"
-        "guideShortNameAdviceSubtitle" -> "略称は授業編集で手動入力します。3 文字以内を推奨します"
+        "guideShortNameAdviceSubtitle" -> "授業の編集画面で、3 文字以内の略称を入力するのがおすすめです。"
         "guideShortNameAdviceTitle" -> "授業略称の提案"
-        "guideShortNameNotRecommended" -> "非推奨"
-        "guideShortNameNotRecommendedExample" -> "高等数学A(1) / 数控技術及應用"
-        "guideShortNameRecommended" -> "推奨例"
         "guideShortNameRecommendedExample" -> "高数 / 確率 / 数控"
         "guideStatusBatteryOptimization" -> "バッテリー最適化"
         "guideStatusBatteryRestricted" -> "まだ制限あり"
         "guideStatusBatteryUnrestricted" -> "制限なし"
         "guideStatusDisabled" -> "無効"
         "guideStatusDoNotDisturbAccess" -> "おやすみモードのアクセス権限"
-        "guideStatusDoNotDisturbAccessHint" -> "未許可だとサイレントが効きません"
+        "guideStatusDoNotDisturbAccessHint" -> "授業前の自動消音に必要です"
         "guideStatusEnabled" -> "有効"
         "guideStatusEnabledPending" -> "有効だがシステム未確認"
         "guideStatusIslandSupport" -> "フォーカス通知 / スーパーアイランド"
@@ -4119,9 +4120,10 @@ object ArbCatalog {
         "guideStatusSuggestedCheck" -> "確認推奨"
         "guideStatusSystemAllowed" -> "システム許可済み"
         "guideTipsPageTitle" -> "使い方のコツ"
-        "guideUmengPrivacyLink" -> "Umengプライバシーポリシー：https://www.umeng.com/page/policy"
+        "guideUmengPrivacyLink" -> "Umengのプライバシーポリシー"
+        "guideUmengTitle" -> "Umeng SDK"
         "guideVisualEffectLiquidDesc" -> "リキッドグラスの屈折で質感をプラス"
-        "guideVisualEffectSolidDesc" -> "トップバー・ドック・コースカードはソリッドで最も高いパフォーマンス。ダイアログなどの固定パーツはガラスのまま"
+        "guideVisualEffectSolidDesc" -> "上下のバーと授業カードを不透明に"
         "guideVisualEffectWallpaperHint" -> "ガラス素材は壁紙を設定するとより映えます"
         "headerBlurStyleGaussian" -> "ガウスぼかし"
         "headerBlurStyleInspire" -> "プログレッシブぼかし"
@@ -4327,10 +4329,10 @@ object ArbCatalog {
         "hyperosShowcaseSearchTooltip" -> "Search"
         "hyperosShowcaseSectionChoiceRows" -> "リスト行 · 単一選択 / 選択 / 日付"
         "hyperosShowcaseSectionColorChip" -> "ColorChip"
-        "hyperosShowcaseSectionControls" -> "操作コントロールのカード"
         else -> null
     }
     private fun lookupja5(key: String): String? = when (key) {
+        "hyperosShowcaseSectionControls" -> "操作コントロールのカード"
         "hyperosShowcaseSectionEmpty" -> "空の状態 / 区切り線 / 装飾"
         "hyperosShowcaseSectionFeedback" -> "フィードバック · オーバーレイ"
         "hyperosShowcaseSectionFrosted" -> "ぼかし付きヘッダー · スクロール物理特性"
@@ -4630,10 +4632,10 @@ object ArbCatalog {
         "liveGroupReminders" -> "リマインダー"
         "liveImagePickFailed" -> "画像を読み込めませんでした。別の画像でお試しください。"
         "liveIslandExpandedPreviewCaption" -> "Android 16 の授業中に進捗バーが出る場合、展開状態はシステムが描画するためこの設定は反映されません"
-        "liveIslandExpandedPreviewEmptyHint" -> "詳細行をすべて非表示にしています。展開してもタイトルと概要のみ表示されます"
         else -> null
     }
     private fun lookupja6(key: String): String? = when (key) {
+        "liveIslandExpandedPreviewEmptyHint" -> "詳細行をすべて非表示にしています。展開してもタイトルと概要のみ表示されます"
         "liveIslandExpandedPreviewTitle" -> "展開状態プレビュー"
         "liveIslandLabelEntryDisabled" -> "オフ"
         "liveIslandLabelEntryEnabled" -> "オン"
@@ -4933,10 +4935,10 @@ object ArbCatalog {
         "logFieldHasNotificationPermission" -> "通知権限"
         "logFieldHasPromotedPermissionDeclared" -> "昇格通知の権限宣言"
         "logFieldHideFromRecentsEnabled" -> "最近使ったアプリ一覧から非表示"
-        "logFieldIgnoringBatteryOptimizations" -> "バッテリー最適化の除外"
         else -> null
     }
     private fun lookupja7(key: String): String? = when (key) {
+        "logFieldIgnoringBatteryOptimizations" -> "バッテリー最適化の除外"
         "logFieldIntentIsNull" -> "Intent が null"
         "logFieldKeepAliveAccessibilityEnabled" -> "常駐用ユーザー補助の有効状態"
         "logFieldLastTaskRemovedAt" -> "前回のタスク削除時刻"
@@ -5236,10 +5238,10 @@ object ArbCatalog {
         "qrTransferFullBackupWarning" -> "確認すると、この完全バックアップで端末のデータを置き換えます。"
         "qrTransferImportFullBackup" -> "完全バックアップを読み込む"
         "qrTransferNewFrames" -> "新規フレーム"
-        "qrTransferPlaintextWarning" -> "QR転送は平文です。近くのカメラで読み取られる可能性があります。送信元を確認してから読み込んでください。確認なしに上書きはしません。"
         else -> null
     }
     private fun lookupja8(key: String): String? = when (key) {
+        "qrTransferPlaintextWarning" -> "QR転送は平文です。近くのカメラで読み取られる可能性があります。送信元を確認してから読み込んでください。確認なしに上書きはしません。"
         "qrTransferRawLengthMismatch" -> "受信データの長さを検証できませんでした。最初からやり直してください"
         "qrTransferReceiveComplete" -> "データを受信しました。インポート中…"
         "qrTransferReceiveProgress" -> "受信 {received} フレーム · 解読 {decoded}/{total}"
@@ -5539,10 +5541,10 @@ object ArbCatalog {
         "serviceMsgImportFileUnrecognized" -> "インポートに失敗しました。ファイルの内容を認識できません。"
         "serviceMsgImportNoProfilesInBackup" -> "バックアップファイルに復元可能な時間割がありません。"
         "serviceMsgImportRollbackIncomplete" -> "インポートに失敗しました。インポート前のデータを完全に復元できませんでした。再試行するか、デバイスの保存状態を確認してください。"
-        "serviceMsgImportUseOverwriteForFullBackup" -> "このファイルは全データのバックアップです。現在の時間割を上書きする方法でインポートしてください。"
         else -> null
     }
     private fun lookupja9(key: String): String? = when (key) {
+        "serviceMsgImportUseOverwriteForFullBackup" -> "このファイルは全データのバックアップです。現在の時間割を上書きする方法でインポートしてください。"
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub リポジトリの URL が不完全です。"
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com の URL が不完全です。"
         "serviceMsgInvalidRepositoryUrl" -> "リポジトリ URL の形式が正しくありません。"
@@ -5842,10 +5844,10 @@ object ArbCatalog {
         "stopRecordingWithCount" -> "録画停止 ({count})"
         "supportAlipayHint" -> "AlipayでQRコードをスキャンして作者を支援"
         "supportChipAdapters" -> "教務適応"
-        "supportChipFixes" -> "問題修正"
         else -> null
     }
     private fun lookupja10(key: String): String? = when (key) {
+        "supportChipFixes" -> "問題修正"
         "supportChipPolish" -> "UX改善"
         "supportCompleteThanks" -> "軽屿時間割の継続的な改善を支援していただきありがとうございます ❤️"
         "supportConfirmedShort" -> "支援済み"
@@ -6145,10 +6147,10 @@ object ArbCatalog {
         "weatherSnowGrains" -> "霧雪"
         "weatherSnowShowers" -> "にわか雪"
         "weatherStatusFailed" -> "前回の更新に失敗しました"
-        "weatherSummarySeparator" -> " · "
         else -> null
     }
     private fun lookupja11(key: String): String? = when (key) {
+        "weatherSummarySeparator" -> " · "
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "雷雨"
         "weatherThunderstormHail" -> "ひょうを伴う雷雨"
@@ -6209,7 +6211,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3057 条）──
+    // ── ko（3058 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -7154,25 +7156,27 @@ object ArbCatalog {
         "goFeedbackAction" -> "피드백 페이지로"
         "goToWeekLabel" -> "제{week}주"
         "gotItAction" -> "알겠습니다"
+        "guideBackgroundPermissions" -> "백그라운드 실행"
         "guideFinalTip1" -> "1. HyperOS 3.0.300 이상에서 슈퍼아일랜드를 지원합니다. 시스템 버전이 부족해도 앱은 일반 알림을 정상적으로 보낼 수 있습니다."
         "guideFinalTip2" -> "2. 먼저 설정 페이지에서 '수업 전 팝업'과 '수업 중과 종료 임박 알림'의 임계값을 조정하세요."
         "guideFinalTip3" -> "3. 시스템 권한 설정 완료 후 테스트 알림으로 검증하세요. 아일랜드 표시가 가끔 사라지면 자동 시작과 절전 전략을 우선 확인하세요."
-        "guideFinalTipsTitle" -> "마지막으로 이 3가지를 확인하세요"
+        "guideFinalTipsSummary" -> "시스템 버전, 알림 시간 및 테스트"
+        "guideFinalTipsTitle" -> "수업 알림과 슈퍼아일랜드"
         "guideImportMethodExtra" -> "패킷 캡처, 웹 디버깅, JavaScript를 할 수 있다면, 학교 교무 적응 보충에 참여하여 더 많은 학교가 바로 가져올 수 있도록 해주세요."
         "guideImportMethodStep1" -> "먼저 '수업 가져오기 > 교무 시스템 가져오기'에서 학교와 어댑터를 선택하고, 앱 내에서 교무 웹페이지를 열어 가져오기를 완료하세요."
         "guideImportMethodStep2" -> "사용하는 학교가 아직 미대응인 경우, 다른 시간표 앱에서 수업을 가져온 뒤 캘린더 형식으로 내보내고 본 앱에서 가져오세요."
         "guideImportMethodStep3" -> "다른 사용자가 이미 본 앱을 사용 중인 경우, 전체 백업 파일을 내보내어 직접 가져오면 수업과 설정을 복원할 수 있습니다."
-        "guideImportMethodsSubtitle" -> "현재 버전은 일부 학교의 교무 시스템 웹 로그인 가져오기를 지원합니다. 미대응 학교라도 다른 마이그레이션 방법이 있습니다"
+        "guideImportMethodsSubtitle" -> "학사 시스템, 캘린더 또는 전체 백업"
         "guideImportMethodsTitle" -> "시간표 가져오기 방법"
         "guideNextButton" -> "다음"
         "guidePermissionsFooterHint" -> "시스템 제한 있음, 스위치 기준"
         "guidePermissionsPageTitle" -> "시스템 권한"
         "guidePermissionsProgressLabel" -> "Ready {ready}/{total}"
-        "guidePermissionsSubtitle" -> "이 설정을 완료해야 슈퍼아일랜드와 알림이 정상 작동합니다"
+        "guidePermissionsSubtitle" -> "필요한 권한만 허용하세요. 나중에 설정에서 변경할 수 있습니다."
         "guidePersonalizeMenuStyleTitle" -> "메뉴 스타일"
         "guidePersonalizePageTitle" -> "개인화 설정"
         "guidePersonalizeSeedColorTitle" -> "테마 색상"
-        "guidePersonalizeSubtitle" -> "선택한 항목은 즉시 적용되며, 언제든지 '설정 → 화면'에서 변경할 수 있습니다"
+        "guidePersonalizeSubtitle" -> "변경 사항은 즉시 적용되며 나중에 설정에서 바꿀 수 있습니다."
         "guidePersonalizeThemeModeTitle" -> "테마 모드"
         "guidePersonalizeVisualEffectSolid" -> "솔리드 카드"
         "guidePrevButton" -> "이전"
@@ -7187,23 +7191,21 @@ object ArbCatalog {
         "guidePrivacyReadBeforeUse" -> "사용 전 아래 내용을 읽고 동의하세요"
         "guidePrivacySectionTitle" -> "개인정보, 서드파티 SDK 및 면책 사항"
         "guidePrivacyViewOnly" -> "개인정보, 서드파티 SDK 및 면책 사항"
+        "guideReminderPermissions" -> "수업 알림"
         "guideRiskParagraph1" -> "1. 슈퍼아일랜드, 포커스 알림, 백그라운드 알림과 상주 효과는 시스템 버전, 기종, 제조사 전략, 권한, 자동 시작, 배터리 전략 등 외부 조건에 의존합니다. 모든 기기에서 완전히 동일한 동작을 보장할 수 없습니다."
         "guideRiskParagraph2" -> "2. 업데이트 확인, 미러 다운로드, 시스템 다운로더, 가져오기/내보내기와 공유는 네트워크 환경, 서드파티 서비스와 시스템 파일 기능에 의존합니다. 실패, 속도 제한 또는 파일 오류 시 Release 페이지, 백업 파일, 시스템 표시를 기준으로 하세요."
         "guideRiskParagraph3" -> "3. 마이그레이션, 가져오기 또는 데이터 덮어쓰기 전에 백업 파일이 완전히 사용 가능한지 직접 확인하고, 시간표 정보가 포함된 파일을 적절히 보관하세요. 사용자의 직접 삭제, 덮어쓰기, 공유 또는 보관 부주의로 인한 데이터 문제는 사용자가 직접 리스크를 부담해야 합니다."
         "guideRiskTitle" -> "면책 및 리스크 안내"
         "guideSetCourseShortNameAction" -> "수업 약칭 설정하기"
-        "guideShortNameAdviceSubtitle" -> "약칭은 수업 편집에서 직접 입력하며 3자 이하를 권장합니다"
+        "guideShortNameAdviceSubtitle" -> "수업 편집에서 약칭을 입력하세요. 3자 이내를 권장합니다."
         "guideShortNameAdviceTitle" -> "수업 약칭 권장사항"
-        "guideShortNameNotRecommended" -> "비권장"
-        "guideShortNameNotRecommendedExample" -> "고등수학A(1) / 수치제어기술및응용"
-        "guideShortNameRecommended" -> "권장 예시"
         "guideShortNameRecommendedExample" -> "미적 / 확률 / 수치"
         "guideStatusBatteryOptimization" -> "배터리 최적화"
         "guideStatusBatteryRestricted" -> "아직 제한됨"
         "guideStatusBatteryUnrestricted" -> "제한 없음"
         "guideStatusDisabled" -> "비활성화됨"
         "guideStatusDoNotDisturbAccess" -> "방해 금지 접근 권한"
-        "guideStatusDoNotDisturbAccessHint" -> "권한 없으면 무음이 안 됩니다"
+        "guideStatusDoNotDisturbAccessHint" -> "수업 전 자동 무음에 필요합니다"
         "guideStatusEnabled" -> "활성화됨"
         "guideStatusEnabledPending" -> "활성화됨 but 시스템 미확인"
         "guideStatusIslandSupport" -> "포커스 알림 / 슈퍼아일랜드"
@@ -7212,9 +7214,10 @@ object ArbCatalog {
         "guideStatusSuggestedCheck" -> "확인 권장"
         "guideStatusSystemAllowed" -> "시스템 허용됨"
         "guideTipsPageTitle" -> "사용 팁"
-        "guideUmengPrivacyLink" -> "Umeng 개인정보 처리방침: https://www.umeng.com/page/policy"
+        "guideUmengPrivacyLink" -> "Umeng 개인정보 처리방침"
+        "guideUmengTitle" -> "Umeng SDK"
         "guideVisualEffectLiquidDesc" -> "리퀴드 글래스 굴절로 질감을 더함"
-        "guideVisualEffectSolidDesc" -> "상단 바와 독, 강의 카드는 솔리드로 그려져 성능이 가장 좋고, 다이얼로그 등 고정 요소는 유리로 유지됩니다"
+        "guideVisualEffectSolidDesc" -> "상하단 바와 수업 카드 불투명"
         "guideVisualEffectWallpaperHint" -> "유리 재질은 배경화면을 설정하면 더 돋보입니다"
         "headerBlurStyleGaussian" -> "가우시안 블러"
         "headerBlurStyleInspire" -> "점진 블러"
@@ -7420,10 +7423,10 @@ object ArbCatalog {
         "hyperosShowcaseSearchTooltip" -> "Search"
         "hyperosShowcaseSectionChoiceRows" -> "목록 행 · 단일 선택 / 선택 / 날짜"
         "hyperosShowcaseSectionColorChip" -> "ColorChip"
-        "hyperosShowcaseSectionControls" -> "컨트롤 카드"
         else -> null
     }
     private fun lookupko5(key: String): String? = when (key) {
+        "hyperosShowcaseSectionControls" -> "컨트롤 카드"
         "hyperosShowcaseSectionEmpty" -> "빈 상태 / 구분선 / 장식"
         "hyperosShowcaseSectionFeedback" -> "피드백 · 오버레이"
         "hyperosShowcaseSectionFrosted" -> "흐린 상단바 · 스크롤 물리 효과"
@@ -7723,10 +7726,10 @@ object ArbCatalog {
         "liveGroupReminders" -> "알림"
         "liveImagePickFailed" -> "이미지를 읽지 못했습니다. 다른 이미지를 선택해 주세요."
         "liveIslandExpandedPreviewCaption" -> "Android 16에서 수업 중 진행 표시줄이 표시되면 확장 상태는 시스템이 그리므로 이 설정이 적용되지 않습니다"
-        "liveIslandExpandedPreviewEmptyHint" -> "세부 행을 모두 숨겼습니다. 확장해도 제목과 요약만 표시됩니다"
         else -> null
     }
     private fun lookupko6(key: String): String? = when (key) {
+        "liveIslandExpandedPreviewEmptyHint" -> "세부 행을 모두 숨겼습니다. 확장해도 제목과 요약만 표시됩니다"
         "liveIslandExpandedPreviewTitle" -> "확장 상태 미리보기"
         "liveIslandLabelEntryDisabled" -> "꺼짐"
         "liveIslandLabelEntryEnabled" -> "켜짐"
@@ -8026,10 +8029,10 @@ object ArbCatalog {
         "logFieldHasNotificationPermission" -> "알림 권한"
         "logFieldHasPromotedPermissionDeclared" -> "포커스 알림 권한 선언됨"
         "logFieldHideFromRecentsEnabled" -> "최근 작업에서 숨기기"
-        "logFieldIgnoringBatteryOptimizations" -> "배터리 최적화 제외"
         else -> null
     }
     private fun lookupko7(key: String): String? = when (key) {
+        "logFieldIgnoringBatteryOptimizations" -> "배터리 최적화 제외"
         "logFieldIntentIsNull" -> "Intent가 null임"
         "logFieldKeepAliveAccessibilityEnabled" -> "접근성 백그라운드 유지 활성화"
         "logFieldLastTaskRemovedAt" -> "마지막 작업 제거 시각"
@@ -8329,10 +8332,10 @@ object ArbCatalog {
         "qrTransferFullBackupWarning" -> "확인하면 이 전체 백업이 이 기기의 데이터를 대체합니다."
         "qrTransferImportFullBackup" -> "전체 백업 가져오기"
         "qrTransferNewFrames" -> "새 프레임"
-        "qrTransferPlaintextWarning" -> "QR 전송은 평문입니다. 가까운 카메라가 내용을 읽을 수 있습니다. 가져오기 전에 출처를 확인하며, 확인 없이 덮어쓰지 않습니다."
         else -> null
     }
     private fun lookupko8(key: String): String? = when (key) {
+        "qrTransferPlaintextWarning" -> "QR 전송은 평문입니다. 가까운 카메라가 내용을 읽을 수 있습니다. 가져오기 전에 출처를 확인하며, 확인 없이 덮어쓰지 않습니다."
         "qrTransferRawLengthMismatch" -> "수신 데이터 길이 검증에 실패했습니다. 다시 시작해 주세요"
         "qrTransferReceiveComplete" -> "데이터 수신 완료, 가져오는 중…"
         "qrTransferReceiveProgress" -> "{received}프레임 수신 · {decoded}/{total} 복호화됨"
@@ -8632,10 +8635,10 @@ object ArbCatalog {
         "serviceMsgImportFileUnrecognized" -> "파일 내용을 인식할 수 없어 가져오지 못했습니다."
         "serviceMsgImportNoProfilesInBackup" -> "백업 파일에 복원할 수 있는 시간표가 없습니다."
         "serviceMsgImportRollbackIncomplete" -> "가져오기에 실패했습니다. 가져오기 전 데이터를 완전히 복원하지 못했습니다. 다시 시도하거나 기기 저장 공간을 확인해 주세요."
-        "serviceMsgImportUseOverwriteForFullBackup" -> "전체 데이터 백업 파일입니다. 현재 시간표 덮어쓰기로 가져오세요."
         else -> null
     }
     private fun lookupko9(key: String): String? = when (key) {
+        "serviceMsgImportUseOverwriteForFullBackup" -> "전체 데이터 백업 파일입니다. 현재 시간표 덮어쓰기로 가져오세요."
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub 저장소 주소가 완전하지 않습니다."
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com 주소가 완전하지 않습니다."
         "serviceMsgInvalidRepositoryUrl" -> "저장소 주소 형식이 올바르지 않습니다."
@@ -8935,10 +8938,10 @@ object ArbCatalog {
         "stopRecordingWithCount" -> "녹화 중지 ({count})"
         "supportAlipayHint" -> "Alipay로 QR 코드를 스캔하여 개발자 지원"
         "supportChipAdapters" -> "교무 적응"
-        "supportChipFixes" -> "문제 수정"
         else -> null
     }
     private fun lookupko10(key: String): String? = when (key) {
+        "supportChipFixes" -> "문제 수정"
         "supportChipPolish" -> "UX 개선"
         "supportCompleteThanks" -> "칭위 시간표의 지속적인 개선을 지원해 주셔서 감사합니다 ❤️"
         "supportConfirmedShort" -> "후원함"
@@ -9238,10 +9241,10 @@ object ArbCatalog {
         "weatherSnowGrains" -> "싸락눈"
         "weatherSnowShowers" -> "눈 소나기"
         "weatherStatusFailed" -> "지난 업데이트 실패"
-        "weatherSummarySeparator" -> " · "
         else -> null
     }
     private fun lookupko11(key: String): String? = when (key) {
+        "weatherSummarySeparator" -> " · "
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "뇌우"
         "weatherThunderstormHail" -> "우박을 동반한 뇌우"
@@ -9302,7 +9305,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3057 条）──
+    // ── zh（3058 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -10247,25 +10250,27 @@ object ArbCatalog {
         "goFeedbackAction" -> "去反馈页"
         "goToWeekLabel" -> "第 {week} 周"
         "gotItAction" -> "知道了"
+        "guideBackgroundPermissions" -> "后台运行"
         "guideFinalTip1" -> "1. HyperOS 3.0.300 及以上才支持超级岛；如果系统版本不够，应用仍可正常发普通提醒。"
         "guideFinalTip2" -> "2. 可在设置中调整上课前弹出与课中提醒时间。"
         "guideFinalTip3" -> "3. 完成系统权限设置后，再用测试通知验证；如果超级岛还是偶尔消失，优先检查自启动和省电策略。"
-        "guideFinalTipsTitle" -> "最后再看这 3 条"
+        "guideFinalTipsSummary" -> "系统版本、提醒时间和通知测试"
+        "guideFinalTipsTitle" -> "课前提醒与超级岛"
         "guideImportMethodExtra" -> "如果你会抓包、网页调试或 JavaScript，也欢迎参与学校教务适配补充，让更多学校能直接导入。"
         "guideImportMethodStep1" -> "建议进入 导入课程 > 教务系统导入，选择学校并在应用内登录完成导入。"
         "guideImportMethodStep2" -> "如果你的学校暂时没有适配，可以先在其他课表应用里导入教务系统课程，再导出日历格式，最后回到本应用导入。"
         "guideImportMethodStep3" -> "如果别人已经在用本应用，也可以让对方导出完整备份文件，你直接导入就能恢复课程和设置。"
-        "guideImportMethodsSubtitle" -> "当前版本已经支持部分学校的教务系统网页登录导入；如果你的学校还没适配，也还有其他迁移方式"
+        "guideImportMethodsSubtitle" -> "教务系统、日历文件或完整备份"
         "guideImportMethodsTitle" -> "课表导入方式"
         "guideNextButton" -> "下一步"
         "guidePermissionsFooterHint" -> "自启动受系统限制，以系统开关为准"
         "guidePermissionsPageTitle" -> "系统权限"
         "guidePermissionsProgressLabel" -> "已就绪 {ready}/{total}"
-        "guidePermissionsSubtitle" -> "完成这些设置，超级岛和提醒才能正常使用"
+        "guidePermissionsSubtitle" -> "可按需开启，稍后也能在设置中调整。"
         "guidePersonalizeMenuStyleTitle" -> "菜单样式"
         "guidePersonalizePageTitle" -> "个性化定制"
         "guidePersonalizeSeedColorTitle" -> "主题色"
-        "guidePersonalizeSubtitle" -> "更改即时生效，可随时在 设置 外观 中调整"
+        "guidePersonalizeSubtitle" -> "更改立即生效，稍后也能在设置中调整。"
         "guidePersonalizeThemeModeTitle" -> "深浅色模式"
         "guidePersonalizeVisualEffectSolid" -> "实体卡片"
         "guidePrevButton" -> "上一步"
@@ -10280,23 +10285,21 @@ object ArbCatalog {
         "guidePrivacyReadBeforeUse" -> "使用前请阅读并同意以下内容"
         "guidePrivacySectionTitle" -> "隐私、第三方 SDK 与免责说明"
         "guidePrivacyViewOnly" -> "隐私、第三方 SDK 与免责说明"
+        "guideReminderPermissions" -> "课程提醒"
         "guideRiskParagraph1" -> "1. 超级岛、焦点通知、后台提醒和保活效果受外部条件限制。各设备表现无法完全一致。限制条件包括系统版本、机型、厂商策略、权限、自启动和电池策略。"
         "guideRiskParagraph2" -> "2. 检查更新、镜像下载、系统下载器、导入导出与分享，依赖三类外部条件：网络环境、第三方服务和系统文件能力。若出现失败、限速或文件异常，请以 Release 页面、你自己保存的备份文件和系统提示为准。"
         "guideRiskParagraph3" -> "3. 在迁移、导入或覆盖数据前，请先自行确认备份文件完整可用，并妥善保管含有课表信息的文件；因用户自行删除、覆盖、分享或保管不当造成的数据问题，需要由用户自行承担相应风险。"
         "guideRiskTitle" -> "免责与风险提示"
         "guideSetCourseShortNameAction" -> "去设置课程简称"
-        "guideShortNameAdviceSubtitle" -> "简称需在课程编辑中手动填写，建议 3 字以内，显示更稳定"
+        "guideShortNameAdviceSubtitle" -> "在课程编辑中填写，建议不超过 3 个字。"
         "guideShortNameAdviceTitle" -> "课程简称建议"
-        "guideShortNameNotRecommended" -> "不推荐"
-        "guideShortNameNotRecommendedExample" -> "高等数学A(1) / 数控技术及应用"
-        "guideShortNameRecommended" -> "推荐示例"
         "guideShortNameRecommendedExample" -> "高数 / 概率 / 数控"
         "guideStatusBatteryOptimization" -> "电池优化"
         "guideStatusBatteryRestricted" -> "仍受限制"
         "guideStatusBatteryUnrestricted" -> "无限制"
         "guideStatusDisabled" -> "未开启"
         "guideStatusDoNotDisturbAccess" -> "勿扰模式访问权限"
-        "guideStatusDoNotDisturbAccessHint" -> "未授权时课前静音点了没反应"
+        "guideStatusDoNotDisturbAccessHint" -> "课前自动静音需要此权限"
         "guideStatusEnabled" -> "已开启"
         "guideStatusEnabledPending" -> "已开启但系统暂未确认"
         "guideStatusIslandSupport" -> "焦点通知 / 超级岛"
@@ -10305,9 +10308,10 @@ object ArbCatalog {
         "guideStatusSuggestedCheck" -> "建议检查"
         "guideStatusSystemAllowed" -> "系统已允许"
         "guideTipsPageTitle" -> "使用技巧"
-        "guideUmengPrivacyLink" -> "友盟隐私政策：https://www.umeng.com/page/policy"
+        "guideUmengPrivacyLink" -> "友盟隐私政策"
+        "guideUmengTitle" -> "友盟 SDK"
         "guideVisualEffectLiquidDesc" -> "液态玻璃折射，更具质感"
-        "guideVisualEffectSolidDesc" -> "顶栏、玻璃坞与课程卡片回到实体，最省性能；弹窗等固定小件保持玻璃"
+        "guideVisualEffectSolidDesc" -> "顶栏、底栏和课程卡片不透明"
         "guideVisualEffectWallpaperHint" -> "玻璃材质配上首页壁纸后效果更明显"
         "headerBlurStyleGaussian" -> "高斯模糊"
         "headerBlurStyleInspire" -> "渐进模糊"
@@ -10513,10 +10517,10 @@ object ArbCatalog {
         "hyperosShowcaseSearchTooltip" -> "搜索"
         "hyperosShowcaseSectionChoiceRows" -> "列表行 · 单选、选择、日期"
         "hyperosShowcaseSectionColorChip" -> "颜色选择 · ColorChip"
-        "hyperosShowcaseSectionControls" -> "控件卡片"
         else -> null
     }
     private fun lookupzh5(key: String): String? = when (key) {
+        "hyperosShowcaseSectionControls" -> "控件卡片"
         "hyperosShowcaseSectionEmpty" -> "空态、分割线和装饰"
         "hyperosShowcaseSectionFeedback" -> "反馈 · 弹层"
         "hyperosShowcaseSectionFrosted" -> "模糊顶栏 · 滚动物理"
@@ -10816,10 +10820,10 @@ object ArbCatalog {
         "liveGroupReminders" -> "提醒"
         "liveImagePickFailed" -> "图片读取失败，请换一张再试"
         "liveIslandExpandedPreviewCaption" -> "Android 16 课中带进度条时，展开态由系统绘制，本设置不生效"
-        "liveIslandExpandedPreviewEmptyHint" -> "已隐藏全部详情行，展开后只显示标题与摘要"
         else -> null
     }
     private fun lookupzh6(key: String): String? = when (key) {
+        "liveIslandExpandedPreviewEmptyHint" -> "已隐藏全部详情行，展开后只显示标题与摘要"
         "liveIslandExpandedPreviewTitle" -> "展开态预览"
         "liveIslandLabelEntryDisabled" -> "已关闭"
         "liveIslandLabelEntryEnabled" -> "已开启"
@@ -11119,10 +11123,10 @@ object ArbCatalog {
         "logFieldHasNotificationPermission" -> "通知权限"
         "logFieldHasPromotedPermissionDeclared" -> "已声明提升通知权限"
         "logFieldHideFromRecentsEnabled" -> "从最近任务隐藏"
-        "logFieldIgnoringBatteryOptimizations" -> "忽略电池优化"
         else -> null
     }
     private fun lookupzh7(key: String): String? = when (key) {
+        "logFieldIgnoringBatteryOptimizations" -> "忽略电池优化"
         "logFieldIntentIsNull" -> "Intent 为空"
         "logFieldKeepAliveAccessibilityEnabled" -> "无障碍保活已启用"
         "logFieldLastTaskRemovedAt" -> "上次任务移除时间"
@@ -11422,10 +11426,10 @@ object ArbCatalog {
         "qrTransferFullBackupWarning" -> "确认后，该完整备份会替换本设备上的数据。"
         "qrTransferImportFullBackup" -> "导入完整备份"
         "qrTransferNewFrames" -> "新增帧"
-        "qrTransferPlaintextWarning" -> "二维码传输是明文，附近摄像头可能读取内容。请确认来源，未经确认不会覆盖数据。"
         else -> null
     }
     private fun lookupzh8(key: String): String? = when (key) {
+        "qrTransferPlaintextWarning" -> "二维码传输是明文，附近摄像头可能读取内容。请确认来源，未经确认不会覆盖数据。"
         "qrTransferRawLengthMismatch" -> "接收数据长度校验失败，请重新开始"
         "qrTransferReceiveComplete" -> "数据接收完成，正在导入……"
         "qrTransferReceiveProgress" -> "已接收 {received} 帧 · 已解出 {decoded}/{total}"
@@ -11725,10 +11729,10 @@ object ArbCatalog {
         "serviceMsgImportFileUnrecognized" -> "导入失败，文件内容无法识别"
         "serviceMsgImportNoProfilesInBackup" -> "备份文件中没有可恢复的课表"
         "serviceMsgImportRollbackIncomplete" -> "导入失败，导入前的数据未能完整恢复，请重试或检查设备存储"
-        "serviceMsgImportUseOverwriteForFullBackup" -> "此文件为完整备份，请使用覆盖方式导入"
         else -> null
     }
     private fun lookupzh9(key: String): String? = when (key) {
+        "serviceMsgImportUseOverwriteForFullBackup" -> "此文件为完整备份，请使用覆盖方式导入"
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub 仓库地址不完整"
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com 地址不完整"
         "serviceMsgInvalidRepositoryUrl" -> "仓库地址格式不正确"
@@ -12028,10 +12032,10 @@ object ArbCatalog {
         "stopRecordingWithCount" -> "停止录制 ({count})"
         "supportAlipayHint" -> "使用支付宝扫一扫支持作者"
         "supportChipAdapters" -> "教务适配"
-        "supportChipFixes" -> "修复问题"
         else -> null
     }
     private fun lookupzh10(key: String): String? = when (key) {
+        "supportChipFixes" -> "修复问题"
         "supportChipPolish" -> "体验优化"
         "supportCompleteThanks" -> "感谢你支持轻屿课表继续打磨"
         "supportConfirmedShort" -> "已支持"
@@ -12331,10 +12335,10 @@ object ArbCatalog {
         "weatherSnowGrains" -> "米雪"
         "weatherSnowShowers" -> "阵雪"
         "weatherStatusFailed" -> "上次更新失败"
-        "weatherSummarySeparator" -> " · "
         else -> null
     }
     private fun lookupzh11(key: String): String? = when (key) {
+        "weatherSummarySeparator" -> " · "
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "雷阵雨"
         "weatherThunderstormHail" -> "雷阵雨伴冰雹"
@@ -12395,7 +12399,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3057 条）──
+    // ── zh_HK（3058 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -13340,25 +13344,27 @@ object ArbCatalog {
         "goFeedbackAction" -> "去反饋頁"
         "goToWeekLabel" -> "第 {week} 週"
         "gotItAction" -> "知道了"
+        "guideBackgroundPermissions" -> "背景執行"
         "guideFinalTip1" -> "1. HyperOS 3.0.300 及以上才支持超級島；如果系統版本不夠，應用仍可正常發普通提醒。"
         "guideFinalTip2" -> "2. 可在設置中調整上課前彈出與課中提醒時間。"
         "guideFinalTip3" -> "3. 完成系統權限設定後，再用測試通知驗證；如果超級島還是偶爾消失，優先檢查自啟動和省電策略。"
-        "guideFinalTipsTitle" -> "最後再看這 3 條"
+        "guideFinalTipsSummary" -> "系統版本、提醒時間和通知測試"
+        "guideFinalTipsTitle" -> "課前提醒與超級島"
         "guideImportMethodExtra" -> "如果你會抓包、網頁偵錯或 JavaScript，也歡迎參與學校教務適配補充，讓更多學校能直接匯入。"
         "guideImportMethodStep1" -> "建議進入 匯入課程 > 教務系統匯入，選擇學校並在應用內登錄完成匯入。"
         "guideImportMethodStep2" -> "如果你的學校暫時沒有適配，可以先在其他課表應用裡匯入教務系統課程，再匯出日歷格式，最後回到本應用匯入。"
         "guideImportMethodStep3" -> "如果別人已經在用本應用，也可以讓對方匯出完整備份文件，你直接匯入就能恢複課程和設定。"
-        "guideImportMethodsSubtitle" -> "目前版本已經支持部分學校的教務系統網頁登入匯入；如果你的學校還沒適配，也還有其他遷移方式"
+        "guideImportMethodsSubtitle" -> "教務系統、日曆檔案或完整備份"
         "guideImportMethodsTitle" -> "課表匯入方式"
         "guideNextButton" -> "下一步"
         "guidePermissionsFooterHint" -> "自啟動受系統限制，以系統開關為準"
         "guidePermissionsPageTitle" -> "系統權限"
         "guidePermissionsProgressLabel" -> "已就緒 {ready}/{total}"
-        "guidePermissionsSubtitle" -> "完成這些設置，超級島和提醒才能正常使用"
+        "guidePermissionsSubtitle" -> "可按需要開啟，稍後也可在設定中調整。"
         "guidePersonalizeMenuStyleTitle" -> "選單樣式"
         "guidePersonalizePageTitle" -> "個人化設定"
         "guidePersonalizeSeedColorTitle" -> "主題色"
-        "guidePersonalizeSubtitle" -> "更改即時生效，可隨時在 設置 外觀 中調整"
+        "guidePersonalizeSubtitle" -> "更改即時生效，稍後也可在設定中調整。"
         "guidePersonalizeThemeModeTitle" -> "深淺色模式"
         "guidePersonalizeVisualEffectSolid" -> "實體卡片"
         "guidePrevButton" -> "上一步"
@@ -13373,23 +13379,21 @@ object ArbCatalog {
         "guidePrivacyReadBeforeUse" -> "使用前請閱讀並同意以下內容"
         "guidePrivacySectionTitle" -> "隱私、第三方 SDK 與免責說明"
         "guidePrivacyViewOnly" -> "私隱、第三方 SDK 與免責聲明"
+        "guideReminderPermissions" -> "課程提醒"
         "guideRiskParagraph1" -> "1. 超級島、焦點通知、後臺提醒和保活效果依賴系統版本、機型、廠商策略、權限、自啟動、電池策略等外部條件，無法保證所有裝置表現完全一致。"
         "guideRiskParagraph2" -> "2. 檢查更新、鏡像下載、系統下載器、匯入匯出與分享等能力依賴網絡環境、第三方服務和系統檔案能力；若出現失敗、限速或檔案異常，請以 Release 頁面、你自己儲存的備份檔案和系統提示為準。"
         "guideRiskParagraph3" -> "3. 在遷移、匯入或覆蓋資料前，請先自行確認備份文件完整可用，並妥善保管含有課表資訊的文件；因用戶自行刪除、覆蓋、分享或保管不當造成的資料問題，需要由用戶自行承擔相應風險。"
         "guideRiskTitle" -> "免責與風險提示"
         "guideSetCourseShortNameAction" -> "去設定課程簡稱"
-        "guideShortNameAdviceSubtitle" -> "簡稱需在課程編輯中手動填寫，建議 3 字以內，顯示更穩定"
+        "guideShortNameAdviceSubtitle" -> "編輯課程時填寫，建議不超過 3 個字。"
         "guideShortNameAdviceTitle" -> "課程簡稱建議"
-        "guideShortNameNotRecommended" -> "不推薦"
-        "guideShortNameNotRecommendedExample" -> "高等數學A(1) / 數控技術及應用"
-        "guideShortNameRecommended" -> "推薦示例"
         "guideShortNameRecommendedExample" -> "高數 / 概率 / 數控"
         "guideStatusBatteryOptimization" -> "電池優化"
         "guideStatusBatteryRestricted" -> "仍受限制"
         "guideStatusBatteryUnrestricted" -> "無限制"
         "guideStatusDisabled" -> "未開啟"
         "guideStatusDoNotDisturbAccess" -> "勿擾模式存取權限"
-        "guideStatusDoNotDisturbAccessHint" -> "未授權時課前靜音沒反應"
+        "guideStatusDoNotDisturbAccessHint" -> "上課前自動靜音需要此權限"
         "guideStatusEnabled" -> "已開啟"
         "guideStatusEnabledPending" -> "已開啟但系統暫未確認"
         "guideStatusIslandSupport" -> "焦點通知 / 超級島"
@@ -13398,9 +13402,10 @@ object ArbCatalog {
         "guideStatusSuggestedCheck" -> "建議檢查"
         "guideStatusSystemAllowed" -> "系統已允許"
         "guideTipsPageTitle" -> "使用技巧"
-        "guideUmengPrivacyLink" -> "友盟隱私政策：https://www.umeng.com/page/policy"
+        "guideUmengPrivacyLink" -> "友盟私隱政策"
+        "guideUmengTitle" -> "友盟 SDK"
         "guideVisualEffectLiquidDesc" -> "液態玻璃折射，更具質感"
-        "guideVisualEffectSolidDesc" -> "頂欄、玻璃塢與課程卡片回到實體，最省效能；彈窗等固定小件保持玻璃"
+        "guideVisualEffectSolidDesc" -> "頂欄、底欄和課程卡片不透明"
         "guideVisualEffectWallpaperHint" -> "玻璃材質配上首頁壁紙後效果更明顯"
         "headerBlurStyleGaussian" -> "高斯模糊"
         "headerBlurStyleInspire" -> "漸進模糊"
@@ -13606,10 +13611,10 @@ object ArbCatalog {
         "hyperosShowcaseSearchTooltip" -> "搜索"
         "hyperosShowcaseSectionChoiceRows" -> "列表行 · 單選 / 選擇 / 日期"
         "hyperosShowcaseSectionColorChip" -> "顏色選擇 · ColorChip"
-        "hyperosShowcaseSectionControls" -> "控件卡片"
         else -> null
     }
     private fun lookupzhHK5(key: String): String? = when (key) {
+        "hyperosShowcaseSectionControls" -> "控件卡片"
         "hyperosShowcaseSectionEmpty" -> "空態 / 分割線 / 裝飾"
         "hyperosShowcaseSectionFeedback" -> "反饋 · 彈層"
         "hyperosShowcaseSectionFrosted" -> "模糊頂欄 · 滾動物理"
@@ -13909,10 +13914,10 @@ object ArbCatalog {
         "liveGroupReminders" -> "提醒"
         "liveImagePickFailed" -> "圖片讀取失敗，請換一張再試"
         "liveIslandExpandedPreviewCaption" -> "Android 16 課中帶進度條時，展開狀態由系統繪製，本設定不生效"
-        "liveIslandExpandedPreviewEmptyHint" -> "已隱藏全部詳情行，展開後只顯示標題與摘要"
         else -> null
     }
     private fun lookupzhHK6(key: String): String? = when (key) {
+        "liveIslandExpandedPreviewEmptyHint" -> "已隱藏全部詳情行，展開後只顯示標題與摘要"
         "liveIslandExpandedPreviewTitle" -> "展開狀態預覽"
         "liveIslandLabelEntryDisabled" -> "已關閉"
         "liveIslandLabelEntryEnabled" -> "已開啟"
@@ -14212,10 +14217,10 @@ object ArbCatalog {
         "logFieldHasNotificationPermission" -> "通知權限"
         "logFieldHasPromotedPermissionDeclared" -> "已聲明提升通知權限"
         "logFieldHideFromRecentsEnabled" -> "從最近任務隱藏"
-        "logFieldIgnoringBatteryOptimizations" -> "忽略電池優化"
         else -> null
     }
     private fun lookupzhHK7(key: String): String? = when (key) {
+        "logFieldIgnoringBatteryOptimizations" -> "忽略電池優化"
         "logFieldIntentIsNull" -> "Intent 為空"
         "logFieldKeepAliveAccessibilityEnabled" -> "無障礙保活已啟用"
         "logFieldLastTaskRemovedAt" -> "上次任務移除時間"
@@ -14515,10 +14520,10 @@ object ArbCatalog {
         "qrTransferFullBackupWarning" -> "確認後，此完整備份會取代本裝置上的資料。"
         "qrTransferImportFullBackup" -> "匯入完整備份"
         "qrTransferNewFrames" -> "新增幀"
-        "qrTransferPlaintextWarning" -> "QR 碼傳輸是明文，附近相機可能讀取內容。請先確認來源，未經確認不會覆蓋資料。"
         else -> null
     }
     private fun lookupzhHK8(key: String): String? = when (key) {
+        "qrTransferPlaintextWarning" -> "QR 碼傳輸是明文，附近相機可能讀取內容。請先確認來源，未經確認不會覆蓋資料。"
         "qrTransferRawLengthMismatch" -> "接收資料長度校驗失敗，請重新開始"
         "qrTransferReceiveComplete" -> "資料接收完成，正在匯入…"
         "qrTransferReceiveProgress" -> "已接收 {received} 幀 · 已解出 {decoded}/{total}"
@@ -14818,10 +14823,10 @@ object ArbCatalog {
         "serviceMsgImportFileUnrecognized" -> "Import failed. The file content could not be recognized."
         "serviceMsgImportNoProfilesInBackup" -> "No recoverable timetables were found in the backup file."
         "serviceMsgImportRollbackIncomplete" -> "匯入失敗，匯入前的資料未能完整還原，請重試或檢查裝置儲存空間"
-        "serviceMsgImportUseOverwriteForFullBackup" -> "此文件為完整備份，請使用覆蓋方式匯入"
         else -> null
     }
     private fun lookupzhHK9(key: String): String? = when (key) {
+        "serviceMsgImportUseOverwriteForFullBackup" -> "此文件為完整備份，請使用覆蓋方式匯入"
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub repository URL is incomplete."
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com URL is incomplete."
         "serviceMsgInvalidRepositoryUrl" -> "Repository URL format is invalid."
@@ -15121,10 +15126,10 @@ object ArbCatalog {
         "stopRecordingWithCount" -> "停止錄製 ({count})"
         "supportAlipayHint" -> "使用支付寶掃一掃支持作者"
         "supportChipAdapters" -> "教務適配"
-        "supportChipFixes" -> "修複問題"
         else -> null
     }
     private fun lookupzhHK10(key: String): String? = when (key) {
+        "supportChipFixes" -> "修複問題"
         "supportChipPolish" -> "體驗優化"
         "supportCompleteThanks" -> "感謝你支持輕嶼課表繼續打磨 ❤️"
         "supportConfirmedShort" -> "已支持"
@@ -15424,10 +15429,10 @@ object ArbCatalog {
         "weatherSnowGrains" -> "米雪"
         "weatherSnowShowers" -> "陣雪"
         "weatherStatusFailed" -> "上次更新失敗"
-        "weatherSummarySeparator" -> " · "
         else -> null
     }
     private fun lookupzhHK11(key: String): String? = when (key) {
+        "weatherSummarySeparator" -> " · "
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "雷陣雨"
         "weatherThunderstormHail" -> "雷陣雨伴冰雹"
@@ -15488,7 +15493,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3057 条）──
+    // ── zh_TW（3058 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -16433,25 +16438,27 @@ object ArbCatalog {
         "goFeedbackAction" -> "去反饋頁"
         "goToWeekLabel" -> "第 {week} 週"
         "gotItAction" -> "知道了"
+        "guideBackgroundPermissions" -> "背景執行"
         "guideFinalTip1" -> "1. HyperOS 3.0.300 及以上才支持超級島；如果系統版本不夠，應用仍可正常發普通提醒。"
         "guideFinalTip2" -> "2. 可在設置中調整上課前彈出與課中提醒時間。"
         "guideFinalTip3" -> "3. 完成系統權限設定後，再用測試通知驗證；如果超級島還是偶爾消失，優先檢查自啟動和省電策略。"
-        "guideFinalTipsTitle" -> "最後再看這 3 條"
+        "guideFinalTipsSummary" -> "系統版本、提醒時間和通知測試"
+        "guideFinalTipsTitle" -> "課前提醒與超級島"
         "guideImportMethodExtra" -> "如果你會抓包、網頁偵錯或 JavaScript，也歡迎參與學校教務適配補充，讓更多學校能直接匯入。"
         "guideImportMethodStep1" -> "建議進入 匯入課程 > 教務系統匯入，選擇學校並在應用內登錄完成匯入。"
         "guideImportMethodStep2" -> "如果你的學校暫時沒有適配，可以先在其他課表應用裡匯入教務系統課程，再匯出日歷格式，最後回到本應用匯入。"
         "guideImportMethodStep3" -> "如果別人已經在用本應用，也可以讓對方匯出完整備份檔案，你直接匯入就能恢復課程和設定。"
-        "guideImportMethodsSubtitle" -> "目前版本已經支援部分學校的教務系統網頁登入匯入；如果你的學校還沒適配，也還有其他遷移方式"
+        "guideImportMethodsSubtitle" -> "教務系統、行事曆檔案或完整備份"
         "guideImportMethodsTitle" -> "課表匯入方式"
         "guideNextButton" -> "下一步"
         "guidePermissionsFooterHint" -> "自啟動受系統限制，以系統開關為準"
         "guidePermissionsPageTitle" -> "系統權限"
         "guidePermissionsProgressLabel" -> "已就緒 {ready}/{total}"
-        "guidePermissionsSubtitle" -> "完成這些設定，超級島和提醒才能正常使用"
+        "guidePermissionsSubtitle" -> "可依需要開啟，稍後也能在設定中調整。"
         "guidePersonalizeMenuStyleTitle" -> "選單樣式"
         "guidePersonalizePageTitle" -> "個人化設定"
         "guidePersonalizeSeedColorTitle" -> "主題色"
-        "guidePersonalizeSubtitle" -> "更改即時生效，可隨時在 設置 外觀 中調整"
+        "guidePersonalizeSubtitle" -> "變更會立即生效，稍後也能在設定中調整。"
         "guidePersonalizeThemeModeTitle" -> "深淺色模式"
         "guidePersonalizeVisualEffectSolid" -> "實體卡片"
         "guidePrevButton" -> "上一步"
@@ -16466,23 +16473,21 @@ object ArbCatalog {
         "guidePrivacyReadBeforeUse" -> "使用前請閱讀並同意以下內容"
         "guidePrivacySectionTitle" -> "隱私、第三方 SDK 與免責說明"
         "guidePrivacyViewOnly" -> "隱私權、第三方 SDK 與免責聲明"
+        "guideReminderPermissions" -> "課程提醒"
         "guideRiskParagraph1" -> "1. 超級島、焦點通知、背景提醒和保活效果依賴系統版本、機型、廠商策略、權限、自啟動、電池策略等外部條件，無法保證所有裝置表現完全一致。"
         "guideRiskParagraph2" -> "2. 檢查更新、鏡像下載、系統下載器、匯入匯出與分享等能力依賴網路環境、第三方服務和系統檔案能力；若出現失敗、限速或檔案異常，請以 Release 頁面、你自己儲存的備份檔案和系統提示為準。"
         "guideRiskParagraph3" -> "3. 在遷移、匯入或覆蓋資料前，請先自行確認備份檔案完整可用，並妥善保管含有課表資訊的檔案；因使用者自行刪除、覆蓋、分享或保管不當造成的資料問題，需要由使用者自行承擔相應風險。"
         "guideRiskTitle" -> "免責與風險提示"
         "guideSetCourseShortNameAction" -> "去設定課程簡稱"
-        "guideShortNameAdviceSubtitle" -> "簡稱需在課程編輯中手動填寫，建議 3 字以內，顯示更穩定"
+        "guideShortNameAdviceSubtitle" -> "在課程編輯中填寫，建議不超過 3 個字。"
         "guideShortNameAdviceTitle" -> "課程簡稱建議"
-        "guideShortNameNotRecommended" -> "不推薦"
-        "guideShortNameNotRecommendedExample" -> "高等數學A(1) / 數控技術及應用"
-        "guideShortNameRecommended" -> "推薦示例"
         "guideShortNameRecommendedExample" -> "高數 / 概率 / 數控"
         "guideStatusBatteryOptimization" -> "電池優化"
         "guideStatusBatteryRestricted" -> "仍受限制"
         "guideStatusBatteryUnrestricted" -> "無限制"
         "guideStatusDisabled" -> "未開啟"
         "guideStatusDoNotDisturbAccess" -> "勿擾模式存取權限"
-        "guideStatusDoNotDisturbAccessHint" -> "未授權時課前靜音沒反應"
+        "guideStatusDoNotDisturbAccessHint" -> "上課前自動靜音需要此權限"
         "guideStatusEnabled" -> "已開啟"
         "guideStatusEnabledPending" -> "已開啟但系統暫未確認"
         "guideStatusIslandSupport" -> "焦點通知 / 超級島"
@@ -16491,9 +16496,10 @@ object ArbCatalog {
         "guideStatusSuggestedCheck" -> "建議檢查"
         "guideStatusSystemAllowed" -> "系統已允許"
         "guideTipsPageTitle" -> "使用技巧"
-        "guideUmengPrivacyLink" -> "友盟隱私政策：https://www.umeng.com/page/policy"
+        "guideUmengPrivacyLink" -> "友盟隱私權政策"
+        "guideUmengTitle" -> "友盟 SDK"
         "guideVisualEffectLiquidDesc" -> "液態玻璃折射，更具質感"
-        "guideVisualEffectSolidDesc" -> "頂欄、玻璃塢與課程卡片回到實體，最省效能；彈窗等固定小件保持玻璃"
+        "guideVisualEffectSolidDesc" -> "頂列、底列和課程卡片不透明"
         "guideVisualEffectWallpaperHint" -> "玻璃材質配上首頁壁紙後效果更明顯"
         "headerBlurStyleGaussian" -> "高斯模糊"
         "headerBlurStyleInspire" -> "漸進模糊"
@@ -16699,10 +16705,10 @@ object ArbCatalog {
         "hyperosShowcaseSearchTooltip" -> "搜索"
         "hyperosShowcaseSectionChoiceRows" -> "清單列 · 單選 / 選擇 / 日期"
         "hyperosShowcaseSectionColorChip" -> "顏色選擇 · ColorChip"
-        "hyperosShowcaseSectionControls" -> "控件卡片"
         else -> null
     }
     private fun lookupzhTW5(key: String): String? = when (key) {
+        "hyperosShowcaseSectionControls" -> "控件卡片"
         "hyperosShowcaseSectionEmpty" -> "空狀態 / 分隔線 / 裝飾"
         "hyperosShowcaseSectionFeedback" -> "回饋 · 彈出層"
         "hyperosShowcaseSectionFrosted" -> "模糊頂部列 · 滾動物理效果"
@@ -17002,10 +17008,10 @@ object ArbCatalog {
         "liveGroupReminders" -> "提醒"
         "liveImagePickFailed" -> "圖片讀取失敗，請換一張再試"
         "liveIslandExpandedPreviewCaption" -> "Android 16 課中帶進度條時，展開狀態由系統繪製，本設定不生效"
-        "liveIslandExpandedPreviewEmptyHint" -> "已隱藏全部詳情行，展開後只顯示標題與摘要"
         else -> null
     }
     private fun lookupzhTW6(key: String): String? = when (key) {
+        "liveIslandExpandedPreviewEmptyHint" -> "已隱藏全部詳情行，展開後只顯示標題與摘要"
         "liveIslandExpandedPreviewTitle" -> "展開狀態預覽"
         "liveIslandLabelEntryDisabled" -> "已關閉"
         "liveIslandLabelEntryEnabled" -> "已開啟"
@@ -17305,10 +17311,10 @@ object ArbCatalog {
         "logFieldHasNotificationPermission" -> "通知權限"
         "logFieldHasPromotedPermissionDeclared" -> "已聲明提升通知權限"
         "logFieldHideFromRecentsEnabled" -> "從最近工作隱藏"
-        "logFieldIgnoringBatteryOptimizations" -> "忽略電池最佳化"
         else -> null
     }
     private fun lookupzhTW7(key: String): String? = when (key) {
+        "logFieldIgnoringBatteryOptimizations" -> "忽略電池最佳化"
         "logFieldIntentIsNull" -> "Intent 為空"
         "logFieldKeepAliveAccessibilityEnabled" -> "無障礙保活已啟用"
         "logFieldLastTaskRemovedAt" -> "上次工作移除時間"
@@ -17608,10 +17614,10 @@ object ArbCatalog {
         "qrTransferFullBackupWarning" -> "確認後，此完整備份會取代本裝置上的資料。"
         "qrTransferImportFullBackup" -> "匯入完整備份"
         "qrTransferNewFrames" -> "新增幀"
-        "qrTransferPlaintextWarning" -> "QR 碼傳輸是明文，附近相機可能讀取內容。請先確認來源，未經確認不會覆蓋資料。"
         else -> null
     }
     private fun lookupzhTW8(key: String): String? = when (key) {
+        "qrTransferPlaintextWarning" -> "QR 碼傳輸是明文，附近相機可能讀取內容。請先確認來源，未經確認不會覆蓋資料。"
         "qrTransferRawLengthMismatch" -> "接收資料長度校驗失敗，請重新開始"
         "qrTransferReceiveComplete" -> "資料接收完成，正在匯入…"
         "qrTransferReceiveProgress" -> "已接收 {received} 幀 · 已解出 {decoded}/{total}"
@@ -17911,10 +17917,10 @@ object ArbCatalog {
         "serviceMsgImportFileUnrecognized" -> "Import failed. The file content could not be recognized."
         "serviceMsgImportNoProfilesInBackup" -> "No recoverable timetables were found in the backup file."
         "serviceMsgImportRollbackIncomplete" -> "匯入失敗，匯入前的資料未能完整還原，請重試或檢查裝置儲存空間"
-        "serviceMsgImportUseOverwriteForFullBackup" -> "此文件為完整備份，請使用覆蓋方式匯入"
         else -> null
     }
     private fun lookupzhTW9(key: String): String? = when (key) {
+        "serviceMsgImportUseOverwriteForFullBackup" -> "此文件為完整備份，請使用覆蓋方式匯入"
         "serviceMsgIncompleteGithubRepoUrl" -> "GitHub repository URL is incomplete."
         "serviceMsgIncompleteRawGithubUrl" -> "raw.githubusercontent.com URL is incomplete."
         "serviceMsgInvalidRepositoryUrl" -> "Repository URL format is invalid."
@@ -18214,10 +18220,10 @@ object ArbCatalog {
         "stopRecordingWithCount" -> "停止錄製 ({count})"
         "supportAlipayHint" -> "使用支付寶掃一掃支持作者"
         "supportChipAdapters" -> "教務適配"
-        "supportChipFixes" -> "修複問題"
         else -> null
     }
     private fun lookupzhTW10(key: String): String? = when (key) {
+        "supportChipFixes" -> "修複問題"
         "supportChipPolish" -> "體驗優化"
         "supportCompleteThanks" -> "感謝你支持輕嶼課表繼續打磨 ❤️"
         "supportConfirmedShort" -> "已支持"
@@ -18517,10 +18523,10 @@ object ArbCatalog {
         "weatherSnowGrains" -> "米雪"
         "weatherSnowShowers" -> "陣雪"
         "weatherStatusFailed" -> "上次更新失敗"
-        "weatherSummarySeparator" -> " · "
         else -> null
     }
     private fun lookupzhTW11(key: String): String? = when (key) {
+        "weatherSummarySeparator" -> " · "
         "weatherTemperatureValue" -> "{temperature}°"
         "weatherThunderstorm" -> "雷陣雨"
         "weatherThunderstormHail" -> "雷陣雨伴冰雹"

@@ -1,13 +1,15 @@
 package com.mutx163.qingyu.pages.guide
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,45 +17,49 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mutx163.qingyu.components.QingyuBackIconButton
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuCardDefaults
+import com.mutx163.qingyu.components.QingyuGlassIconButton
+import com.mutx163.qingyu.components.QingyuLoadingProgressBar
 import com.mutx163.qingyu.components.QingyuPageCardMargin
+import com.mutx163.qingyu.components.QingyuPageContentScope
 import com.mutx163.qingyu.components.QingyuPageList
+import com.mutx163.qingyu.components.QingyuPageScaffold
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionGap
+import com.mutx163.qingyu.components.QingyuSectionTitle
+import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.pages.timetable.day.parseHexColorOrFallback
@@ -63,44 +69,20 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/**
- * 用户指南 / 新手引导 · Compose 渲染层（干净版）。
- *
- * ## 设计取向（2026-10-29 用户拍板）
- *
- * 走「干净、克制、无卡通图标」的路线：
- * - **无顶栏、无大标题折叠/缩放**：页面标题就是正文第一行（大号左对齐），和页面一体；
- * - **不放彩色图标徽章**：操作行只有「文字 + 细箭头」，权限状态用「小圆点 + 颜色」；
- * - 交互控件一律走 Miuix（[QingyuPageList] / [QingyuCard] / [Text] / [Button] / [TabRow] / [Checkbox]）；
- * - 文字保持最少：删掉复述性副标题，隐私页法律正文除外。
- *
- * 2026-11-09 美学复核：
- * - 标题、眉标、说明统一落到 **28dp 文字左缘**（页面 12 + 卡内 16），不再和卡片内容错开；
- * - 欢迎页标题升到 `title1`，并把「开始使用」拆成主题浅色主卡，与两项「已有课表」分层；
- * - 操作行改走官方 `BasicComponent`，行高与按压反馈不再自己拼 `clickable`。
- *
- * 行为真相仍是 `lib/screens/user_guide_screen.dart`；本层不探测系统、不写设置：六项权限真实状态
- * 经 [permissionState] 传入，个性化改动经 [onSettingsPatch] 交宿主落盘，权限行点击经
- * [onPermissionAction] 交宿主拉起系统页。契约类型见 GuideRuntimeTypes（Lead 冻结）。
- *
- * [initialPage] 只作为首次组合的起始页（0 起），之后仍由滑动 / 底栏按钮决定；宿主不传，
- * 静态预览用它直达隐私 / 权限 / 个性化 / 技巧页。首启模式未勾选隐私时会被收在第 2 页，
- * 不能靠传参绕过同意流程。
- */
 @Composable
 fun UserGuidePage(
     requirePrivacyConsent: Boolean = false,
@@ -123,7 +105,16 @@ fun UserGuidePage(
     onRefreshPermissions: () -> Unit = {},
     onSettingsPatch: (GuideSettingsPatch) -> Unit = {},
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = when (settings.themeMode) {
+        GuideThemeMode.LIGHT -> false
+        GuideThemeMode.DARK -> true
+        GuideThemeMode.SYSTEM -> {
+            // 外层主题已覆盖 LocalConfiguration，切回跟随系统时读取设备配置。
+            val mode = LocalContext.current.resources.configuration.uiMode
+            val systemDark = (mode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+            if (LocalInspectionMode.current) isSystemInDarkTheme() else systemDark
+        }
+    }
     val scope = rememberCoroutineScope()
 
     var privacyChecked by remember { mutableStateOf(initialPrivacyChecked) }
@@ -139,15 +130,6 @@ fun UserGuidePage(
         initialPage = startPage.coerceIn(0, TOTAL_GUIDE_PAGES - 1),
         pageCount = { TOTAL_GUIDE_PAGES },
     )
-    val currentPage = pagerState.currentPage
-
-    val pageTitles = listOf(
-        GuideStrings.welcomeTitle.text,
-        GuideStrings.guidePrivacyPageTitle.text,
-        GuideStrings.guidePermissionsPageTitle.text,
-        GuideStrings.guidePersonalizePageTitle.text,
-        GuideStrings.guideTipsPageTitle.text,
-    )
 
     val goToPage: (Int) -> Unit = { target ->
         scope.launch { pagerState.animateScrollToPage(target.coerceIn(0, TOTAL_GUIDE_PAGES - 1)) }
@@ -160,81 +142,89 @@ fun UserGuidePage(
     // 复看模式（从设置进入）才给关闭返回键；首启模式必须走完流程。
     val closeGuide: (() -> Unit)? = if (requirePrivacyConsent) null else onBack
 
-    Scaffold(
-        containerColor = Color(QingyuTheme.scaffoldBackground(dark)),
-        bottomBar = {
-            GuideBottomBar(
-                dark = dark,
-                currentPage = currentPage,
-                isPrivacyPage = requirePrivacyConsent && currentPage == 1,
-                isLastPage = currentPage == TOTAL_GUIDE_PAGES - 1,
-                canGoNext = !(requirePrivacyConsent && currentPage == 1) || privacyChecked,
-                requireConsent = requirePrivacyConsent,
-                onExit = onBack,
-                onPrev = { goToPage(currentPage - 1) },
-                onNext = {
-                    if (currentPage < TOTAL_GUIDE_PAGES - 1) goToPage(currentPage + 1) else onFinishGuide()
-                },
-            )
-        },
-    ) { innerPadding ->
-        QingyuPageTheme {
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxSize(),
-                userScrollEnabled = !gatedToPrivacy,
-            ) { page ->
-                when (page) {
-                    0 -> WelcomePage(
+    QingyuPageTheme(isDark = dark, seedColor = settings.seedHex) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            userScrollEnabled = !gatedToPrivacy,
+        ) { page ->
+            if (page == 0) {
+                Scaffold(
+                    containerColor = Color(QingyuTheme.scaffoldBackground(dark)),
+                    bottomBar = {
+                        GuideBottomBar(
+                            isPrivacyPage = false,
+                            isLastPage = false,
+                            consentChecked = privacyChecked,
+                            onConsentChanged = onPrivacyConsentChanged,
+                            requireConsent = requirePrivacyConsent,
+                            onExit = onBack,
+                            onNext = { goToPage(1) },
+                        )
+                    },
+                ) { innerPadding ->
+                    WelcomePage(
                         innerPadding = innerPadding,
-                        title = pageTitles[0],
+                        title = GuideStrings.welcomeTitle.text,
                         pageIndex = 0,
                         onBack = closeGuide,
                         onStart = { goToPage(1) },
                         onImport = { runWelcomeAction(onImportCourses) },
                         onRestore = { runWelcomeAction(onRestoreBackup) },
                     )
+                }
+                return@HorizontalPager
+            }
 
-                    1 -> PrivacyPage(
-                        innerPadding = innerPadding,
-                        title = pageTitles[1],
-                        pageIndex = 1,
-                        onBack = closeGuide,
-                        requireConsent = requirePrivacyConsent,
+            QingyuPageScaffold(
+                title = listOf(
+                    GuideStrings.guidePrivacyPageTitle,
+                    GuideStrings.guidePermissionsPageTitle,
+                    GuideStrings.guidePersonalizePageTitle,
+                    GuideStrings.guideTipsPageTitle,
+                )[page - 1].text,
+                onBack = { goToPage(page - 1) },
+                actions = {
+                    if (page == 2) {
+                        QingyuGlassIconButton(
+                            onClick = onRefreshPermissions,
+                            icon = MiuixIcons.Symbol.Refresh.toImageVector(),
+                            contentDescription = GuideStrings.refreshStatusTooltip.text,
+                        )
+                    }
+                    Text(
+                        text = "${page + 1} / $TOTAL_GUIDE_PAGES",
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                },
+                bottomBar = {
+                    GuideBottomBar(
+                        isPrivacyPage = requirePrivacyConsent && page == 1,
+                        isLastPage = page == TOTAL_GUIDE_PAGES - 1,
                         consentChecked = privacyChecked,
                         onConsentChanged = {
                             privacyChecked = it
                             onPrivacyConsentChanged(it)
                         },
+                        requireConsent = requirePrivacyConsent,
+                        onExit = onBack,
+                        onNext = {
+                            when (page) {
+                                1 -> goToPage(2)
+                                TOTAL_GUIDE_PAGES - 1 -> onFinishGuide()
+                                2, 3 -> goToPage(page + 1)
+                            }
+                        },
                     )
-
-                    2 -> PermissionsPage(
-                        innerPadding = innerPadding,
-                        title = pageTitles[2],
-                        pageIndex = 2,
-                        onBack = closeGuide,
-                        state = permissionState,
-                        onPermissionAction = onPermissionAction,
-                        onRefresh = onRefreshPermissions,
-                    )
-
-                    3 -> PersonalizePage(
-                        innerPadding = innerPadding,
-                        title = pageTitles[3],
-                        pageIndex = 3,
-                        onBack = closeGuide,
-                        settings = settings,
-                        seedOptions = seedOptions,
-                        onSettingsPatch = onSettingsPatch,
-                    )
-
-                    4 -> TipsPage(
-                        innerPadding = innerPadding,
-                        title = pageTitles[4],
-                        pageIndex = 4,
-                        onBack = closeGuide,
-                        onOpenCourseOverview = onOpenCourseOverview,
-                    )
+                },
+            ) {
+                when (page) {
+                    1 -> PrivacyPage(requirePrivacyConsent)
+                    2 -> PermissionsPage(permissionState, onPermissionAction)
+                    3 -> PersonalizePage(settings, seedOptions, onSettingsPatch)
+                    4 -> TipsPage(onOpenCourseOverview)
                 }
             }
         }
@@ -242,8 +232,6 @@ fun UserGuidePage(
 }
 
 private const val TOTAL_GUIDE_PAGES = 5
-
-// ───────────────────────────── 共用：页头（标题即正文首行） ─────────────────────────────
 
 @Composable
 private fun GuideHeader(
@@ -300,59 +288,6 @@ private fun GuideHeader(
         }
         // 标题与首张卡片之间多留 4dp：12dp 的分段间距读起来太挤，标题像贴在卡片上。
         Spacer(Modifier.height(4.dp))
-    }
-}
-
-@Composable
-private fun GuideGroupTitle(text: String, dark: Boolean) {
-    // 卡片标题提一档：13sp 灰色加粗和正文几乎同级，三张卡看起来像三坨灰字。
-    // 16sp 主文字色 + 半粗，先立标题再读说明，页面的层次才出来。
-    Text(
-        text = text,
-        style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-        color = Color(QingyuTheme.primaryText(dark)),
-    )
-}
-
-@Composable
-private fun GuideParagraph(text: String, dark: Boolean) {
-    Text(
-        text = text,
-        style = MiuixTheme.textStyles.footnote1,
-        color = Color(QingyuTheme.secondaryText(dark)),
-        lineHeight = 20.sp,
-    )
-}
-
-/**
- * 带图标的一行提示条（发布版 `HyperosHintBanner`：自适应卡片 + 18dp 图标 + 10dp 间距 + 一句说明）。
- *
- * 图标用 [MiuixIcons.Symbol.Info.toImageVector()]：miuix 图标集里没有发布版那颗 lightbulb，同仓 `CloudSyncPage`
- * 的 `HintCard` 也是用 Info，保持一致。
- */
-@Composable
-private fun GuideHintBanner(text: String, dark: Boolean) {
-    QingyuCard(
-        modifier = Modifier.fillMaxWidth(),
-        insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = MiuixIcons.Symbol.Info.toImageVector(),
-                contentDescription = null,
-                tint = Color(QingyuTheme.primary(dark = dark)),
-                modifier = Modifier.size(18.dp),
-            )
-            Text(
-                text = text,
-                style = MiuixTheme.textStyles.body2,
-                color = Color(QingyuTheme.primaryText(dark)),
-            )
-        }
     }
 }
 
@@ -498,438 +433,323 @@ private fun WelcomePage(
     }
 }
 
-// ───────────────────────────── 隐私页 ─────────────────────────────
+private val GuideSectionMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
 
 @Composable
-private fun PrivacyPage(
-    innerPadding: PaddingValues,
-    title: String,
-    pageIndex: Int,
-    onBack: (() -> Unit)?,
-    requireConsent: Boolean,
-    consentChecked: Boolean,
-    onConsentChanged: (Boolean) -> Unit,
-) {
-    val dark = isSystemInDarkTheme()
-    QingyuPageList(
-        innerPadding = innerPadding,
-        horizontalPadding = QingyuPageCardMargin,
-        contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(QingyuSectionGap),
-    ) {
-        item(key = "header") { GuideHeader(title, pageIndex, onBack) }
-
-        if (!requireConsent) {
-            // 复看模式（从设置进来看）：用户容易以为「又要我重新同意一次」。
-            // 这两句 ARB 六语早就备好了（`guidePrivacyViewOnly` / `guidePrivacyHelperViewOnly`），
-            // 此前全仓零渲染——这里补上，说明「本页只做查看，不会再次采集同意」。
-            item(key = "viewOnlyNote") {
-                QingyuCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = QingyuCardDefaults.ContentInsideMargin,
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GuideGroupTitle(GuideStrings.guidePrivacyViewOnly.text, dark)
-                        GuideParagraph(GuideStrings.guidePrivacyHelperViewOnly.text, dark)
-                    }
-                }
-            }
-        }
-
-        item(key = "privacy") {
-            QingyuCard(
-                modifier = Modifier.fillMaxWidth(),
-                insideMargin = QingyuCardDefaults.ContentInsideMargin,
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GuideParagraph(GuideStrings.guidePrivacyParagraph1.text, dark)
-                    GuideParagraph(GuideStrings.guidePrivacyParagraph2.text, dark)
-                    GuideParagraph(GuideStrings.guidePrivacyParagraph3.text, dark)
-                    GuideParagraph(GuideStrings.guidePrivacyParagraph4.text, dark)
-                }
-            }
-        }
-
-        item(key = "risk") {
-            QingyuCard(
-                modifier = Modifier.fillMaxWidth(),
-                insideMargin = QingyuCardDefaults.ContentInsideMargin,
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GuideGroupTitle(GuideStrings.guideRiskTitle.text, dark)
-                    GuideParagraph(GuideStrings.guideRiskParagraph1.text, dark)
-                    GuideParagraph(GuideStrings.guideRiskParagraph2.text, dark)
-                    GuideParagraph(GuideStrings.guideRiskParagraph3.text, dark)
-                }
-            }
-        }
-
-        item(key = "umeng") {
-            QingyuCard(
-                modifier = Modifier.fillMaxWidth(),
-                insideMargin = QingyuCardDefaults.ContentInsideMargin,
-            ) {
-                Text(
-                    text = GuideStrings.guideUmengPrivacyLink.text,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = Color(QingyuTheme.primary(dark = dark)),
-                )
-            }
-        }
-
-        if (requireConsent) {
-            item(key = "consent") {
-                QingyuCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onConsentChanged(!consentChecked) },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(
-                            state = if (consentChecked) ToggleableState.On else ToggleableState.Off,
-                            onClick = { onConsentChanged(!consentChecked) },
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = GuideStrings.guidePrivacyConsentLabel.text,
-                            style = MiuixTheme.textStyles.body2,
-                            color = Color(QingyuTheme.primaryText(dark)),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ───────────────────────────── 系统权限页 ─────────────────────────────
-
-@Composable
-private fun PermissionsPage(
-    innerPadding: PaddingValues,
-    title: String,
-    pageIndex: Int,
-    onBack: (() -> Unit)?,
-    state: GuidePermissionState,
-    onPermissionAction: (GuidePermissionAction) -> Unit,
-    onRefresh: () -> Unit,
-) {
-    val dark = isSystemInDarkTheme()
-    val items = UserGuideModel.permissionItems(state)
-    val progress = PermissionProgress.calculate(items)
-
-    QingyuPageList(
-        innerPadding = innerPadding,
-        horizontalPadding = QingyuPageCardMargin,
-        contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(QingyuSectionGap),
-    ) {
-        item(key = "header") {
-            GuideHeader(title, pageIndex, onBack, action = {
-                IconButton(onClick = onRefresh) {
-                    Icon(
-                        imageVector = MiuixIcons.Symbol.Refresh.toImageVector(),
-                        contentDescription = GuideStrings.refreshStatusTooltip.text,
-                        tint = Color(QingyuTheme.actionIcon(dark)),
-                    )
-                }
-            })
-        }
-
-        if (state.isLoading) {
-            item(key = "loading") {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
-        } else {
-            item(key = "progress") {
-                QingyuCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = QingyuCardDefaults.ContentInsideMargin,
-                ) {
-                    Column {
-                        // 发布版摘要卡的第一句（`HyperosTypography.listDetail`）：为什么这套设置值得做。
-                        GuideParagraph(GuideStrings.guidePermissionsSubtitle.text, dark)
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = GuideStrings.guidePermissionsProgressLabel.filled(
-                                "ready" to "${progress.readyCount}",
-                                "total" to "${progress.totalCount}",
-                            ),
-                            style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.BOLD),
-                            color = Color(QingyuTheme.primaryText(dark)),
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(7.dp)
-                                .clip(CircleShape)
-                                .background(Color(QingyuTheme.primary(dark = dark)).copy(alpha = 0.12f)),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(progress.ratio)
-                                    .height(7.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(QingyuTheme.primary(dark = dark))),
-                            )
-                        }
-                    }
-                }
-            }
-
-            item(key = "rows") {
-                QingyuCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                ) {
-                    Column {
-                        items.forEachIndexed { idx, item ->
-                            GuidePermissionRow(
-                                item = item,
-                                dark = dark,
-                                onClick = { permissionActionOf(item.id)?.let(onPermissionAction) },
-                            )
-                        }
-                    }
-                }
-            }
-
-            // 发布版在权限列表之后跟一条提示条（`HyperosHintBanner`：灯泡图标 + 一句话）。
-            item(key = "footerHint") {
-                GuideHintBanner(GuideStrings.guidePermissionsFooterHint.text, dark)
-            }
-        }
-    }
+private fun GuideGroupTitle(text: String) {
+    QingyuSectionTitle(text = text, insideMargin = GuideSectionMargin)
 }
 
 @Composable
-private fun GuidePermissionRow(
-    item: PermissionItemData,
-    dark: Boolean,
-    onClick: () -> Unit,
-) {
-    val statusColor = when (item.enabled) {
-        true -> Color(QingyuTheme.success(dark))
-        false -> Color(QingyuTheme.secondaryText(dark))
-        null -> Color(QingyuTheme.secondaryText(dark))
-    }
-    // 官方 BasicComponent：行内布局、56dp 最小行高、整行点击与**按压反馈**都由它给
-    // （`Modifier.clickable` + `MiuixTheme` 提供的 `LocalIndication`）。
-    // 以前这里是自己拼 `Row` + 裸 `.clickable`，视觉上按下去没有反馈。
-    // 卡片外层已给 16dp 横向内边距，这里 `insideMargin` 传 0 免得叠成 32dp。
-    BasicComponent(
-        modifier = Modifier.fillMaxWidth(),
-        insideMargin = PaddingValues(0.dp),
-        endActions = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(statusColor),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = if (item.enabled == true) item.enabledLabel else item.disabledLabel,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = statusColor,
-                )
-            }
-            Spacer(Modifier.width(4.dp))
-            Icon(
-                imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
-                contentDescription = null,
-                tint = Color(QingyuTheme.secondaryText(dark)).copy(alpha = 0.5f),
-                modifier = Modifier.size(15.dp),
-            )
-        },
-        onClick = onClick,
-    ) {
-        Text(
-            text = item.title,
-            style = MiuixTheme.textStyles.body1,
-            color = Color(QingyuTheme.primaryText(dark)),
-        )
-        if (item.subtitle != null) {
-            Text(
-                text = item.subtitle,
-                style = MiuixTheme.textStyles.footnote2,
-                color = Color(QingyuTheme.secondaryText(dark)),
-            )
-        }
-    }
-}
-
-private fun permissionActionOf(id: String): GuidePermissionAction? =
-    GuidePermissionAction.values().firstOrNull { it.name == id }
-
-// ───────────────────────────── 个性化页 ─────────────────────────────
-
-/** 卡片内分组标题：与官方选择行的 16dp 行内边距左缘对齐。 */
-@Composable
-private fun GuideCardTitle(text: String, dark: Boolean, top: Dp = 12.dp) {
+private fun GuideParagraph(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = MiuixTheme.textStyles.footnote1.shiftWeight(QingyuWeightDelta.BOLD),
-        color = Color(QingyuTheme.secondaryText(dark)),
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = top, bottom = 2.dp),
+        style = MiuixTheme.textStyles.body2,
+        color = MiuixTheme.colorScheme.onSurface,
+        modifier = modifier,
     )
 }
 
 @Composable
-private fun PersonalizePage(
-    innerPadding: PaddingValues,
-    title: String,
-    pageIndex: Int,
-    onBack: (() -> Unit)?,
+private fun GuideHint(text: String) {
+    Text(
+        text = text,
+        style = MiuixTheme.textStyles.footnote1,
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        modifier = Modifier.padding(horizontal = 16.dp),
+    )
+}
+
+@Composable
+private fun QingyuPageContentScope.PrivacyPage(requireConsent: Boolean) {
+    val uriHandler = LocalUriHandler.current
+    var policyAddress by rememberSaveable { mutableStateOf<String?>(null) }
+    QingyuPageList(
+        innerPadding = innerPadding,
+        scrollBehavior = scrollBehavior,
+        horizontalPadding = QingyuPageCardMargin,
+        extraTopPadding = 8.dp,
+        contentPadding = PaddingValues(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(QingyuSectionGap),
+    ) {
+        if (!requireConsent) {
+            item(key = "viewOnlyNote") {
+                GuideGroupTitle(GuideStrings.guidePrivacyViewOnly.text)
+                GuideParagraph(GuideStrings.guidePrivacyHelperViewOnly.text, Modifier.padding(horizontal = 16.dp))
+            }
+        }
+        item(key = "privacy") {
+            QingyuCard(modifier = Modifier.fillMaxWidth(), insideMargin = QingyuCardDefaults.ContentInsideMargin) {
+                GuideParagraph(GuideStrings.guidePrivacyParagraph1.text)
+                Spacer(Modifier.height(12.dp))
+                GuideParagraph(GuideStrings.guidePrivacyParagraph2.text)
+            }
+        }
+        item(key = "umeng") {
+            GuideGroupTitle(GuideStrings.guideUmengTitle.text)
+            QingyuCard {
+                Column(
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    GuideParagraph(GuideStrings.guidePrivacyParagraph3.text)
+                    GuideParagraph(GuideStrings.guidePrivacyParagraph4.text)
+                }
+                ArrowPreference(
+                    title = GuideStrings.guideUmengPrivacyLink.text,
+                    summary = policyAddress,
+                    onClick = {
+                        val policyUrl = "https://www.umeng.com/page/policy"
+                        try {
+                            uriHandler.openUri(policyUrl)
+                        } catch (_: IllegalArgumentException) {
+                            policyAddress = policyUrl
+                        }
+                    },
+                )
+            }
+        }
+        item(key = "risk") {
+            GuideGroupTitle(GuideStrings.guideRiskTitle.text)
+            QingyuCard(modifier = Modifier.fillMaxWidth(), insideMargin = QingyuCardDefaults.ContentInsideMargin) {
+                GuideParagraph(GuideStrings.guideRiskParagraph1.text)
+                Spacer(Modifier.height(12.dp))
+                GuideParagraph(GuideStrings.guideRiskParagraph2.text)
+                Spacer(Modifier.height(12.dp))
+                GuideParagraph(GuideStrings.guideRiskParagraph3.text)
+            }
+        }
+    }
+}
+
+@Composable
+private fun QingyuPageContentScope.PermissionsPage(
+    state: GuidePermissionState,
+    onPermissionAction: (GuidePermissionAction) -> Unit,
+) {
+    QingyuPageList(
+        innerPadding = innerPadding,
+        scrollBehavior = scrollBehavior,
+        horizontalPadding = QingyuPageCardMargin,
+        extraTopPadding = 8.dp,
+        contentPadding = PaddingValues(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(QingyuSectionGap),
+    ) {
+        if (state.isLoading) {
+            item(key = "loading") {
+                Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            }
+            return@QingyuPageList
+        }
+        val items = UserGuideModel.permissionItems(state)
+        val progress = PermissionProgress.calculate(items)
+        val (reminders, background) = items.partition {
+            it.id == GuidePermissionAction.Notification.name ||
+                it.id == GuidePermissionAction.PromotedIsland.name ||
+                it.id == GuidePermissionAction.DoNotDisturbAccess.name
+        }
+        item(key = "progress") {
+            GuideHint(GuideStrings.guidePermissionsSubtitle.text)
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text(
+                    text = GuideStrings.guidePermissionsProgressLabel.filled(
+                        "ready" to progress.readyCount.toString(),
+                        "total" to progress.totalCount.toString(),
+                    ),
+                    style = MiuixTheme.textStyles.body1,
+                )
+                Spacer(Modifier.height(8.dp))
+                QingyuLoadingProgressBar(progress = progress.ratio, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        item(key = "reminders") {
+            GuideGroupTitle(GuideStrings.guideReminderPermissions.text)
+            PermissionRows(reminders, onPermissionAction)
+        }
+        item(key = "background") {
+            GuideGroupTitle(GuideStrings.guideBackgroundPermissions.text)
+            PermissionRows(background, onPermissionAction)
+        }
+        item(key = "footerHint") { GuideHint(GuideStrings.guidePermissionsFooterHint.text) }
+    }
+}
+
+@Composable
+private fun PermissionRows(items: List<PermissionItemData>, onPermissionAction: (GuidePermissionAction) -> Unit) {
+    QingyuCard {
+        items.forEach { item ->
+            ArrowPreference(
+                title = item.title,
+                summary = item.subtitle,
+                endActions = {
+                    val enabled = item.enabled == true
+                    Text(
+                        text = if (enabled) item.enabledLabel else item.disabledLabel,
+                        style = MiuixTheme.textStyles.body2,
+                        color = if (enabled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                },
+                onClick = { onPermissionAction(GuidePermissionAction.valueOf(item.id)) },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun QingyuPageContentScope.PersonalizePage(
     settings: GuideSettingsSnapshot,
     seedOptions: List<GuideSeedOption>,
     onSettingsPatch: (GuideSettingsPatch) -> Unit,
 ) {
+    var showMenu by rememberSaveable { mutableStateOf(false) }
+    var showMaterial by rememberSaveable { mutableStateOf(false) }
     val dark = isSystemInDarkTheme()
-
+    val menu = if (settings.homeMenuGrid) GuideStrings.homeMenuStyleGrid else GuideStrings.homeMenuStyleList
+    val solid = GuideStrings.guidePersonalizeVisualEffectSolid
+    val material = if (settings.materialSolid) solid else GuideStrings.frostedGlassModeLiquid
+    val selectedSeed = seedOptions.firstOrNull { it.hex.equals(settings.seedHex, ignoreCase = true) }
     QingyuPageList(
         innerPadding = innerPadding,
+        scrollBehavior = scrollBehavior,
         horizontalPadding = QingyuPageCardMargin,
-        contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
+        extraTopPadding = 8.dp,
+        contentPadding = PaddingValues(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(QingyuSectionGap),
     ) {
-        item(key = "header") { GuideHeader(title, pageIndex, onBack) }
-
-        item(key = "subtitle") {
-            Text(
-                text = GuideStrings.guidePersonalizeSubtitle.text,
-                style = MiuixTheme.textStyles.footnote1,
-                color = Color(QingyuTheme.secondaryText(dark)),
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-        }
-
-        // 菜单样式：两条官方单选行（对齐发布版 HyperosChoiceTile，不再用画歪的分段控件）
-        item(key = "menuStyle") {
-            QingyuCard(modifier = Modifier.fillMaxWidth()) {
-                Column {
-                    GuideCardTitle(GuideStrings.guidePersonalizeMenuStyleTitle.text, dark)
-                    RadioButtonPreference(
-                        title = GuideStrings.homeMenuStyleList.text,
-                        summary = GuideStrings.homeMenuStyleListSubtitle.text,
-                        selected = !settings.homeMenuGrid,
-                        onClick = { onSettingsPatch(GuideSettingsPatch.HomeMenuGrid(false)) },
-                    )
-                    RadioButtonPreference(
-                        title = GuideStrings.homeMenuStyleGrid.text,
-                        summary = GuideStrings.homeMenuStyleGridSubtitle.text,
-                        selected = settings.homeMenuGrid,
-                        onClick = { onSettingsPatch(GuideSettingsPatch.HomeMenuGrid(true)) },
-                    )
-                    Spacer(Modifier.height(4.dp))
-                }
-            }
-        }
-
-        // 默认材质：液态玻璃 / 实体卡片（对齐发布版；实体档省性能，玻璃档提示需配壁纸）
-        item(key = "material") {
-            QingyuCard(modifier = Modifier.fillMaxWidth()) {
-                Column {
-                    GuideCardTitle(GuideStrings.frostedGlassModeLabel.text, dark)
-                    RadioButtonPreference(
-                        title = GuideStrings.frostedGlassModeLiquid.text,
-                        summary = GuideStrings.guideVisualEffectLiquidDesc.text,
-                        selected = !settings.materialSolid,
-                        onClick = { onSettingsPatch(GuideSettingsPatch.MaterialSolid(false)) },
-                    )
-                    RadioButtonPreference(
-                        title = GuideStrings.guidePersonalizeVisualEffectSolid.text,
-                        summary = GuideStrings.guideVisualEffectSolidDesc.text,
-                        selected = settings.materialSolid,
-                        onClick = { onSettingsPatch(GuideSettingsPatch.MaterialSolid(true)) },
-                    )
-                    if (!settings.materialSolid) {
-                        Text(
-                            text = GuideStrings.guideVisualEffectWallpaperHint.text,
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = Color(QingyuTheme.secondaryText(dark)),
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp),
-                        )
-                    } else {
-                        Spacer(Modifier.height(8.dp))
-                    }
-                }
-            }
-        }
-
-        // 深浅色模式：官方轮廓分段（TabRowWithContour，对齐发布版 HyperosTabRow 默认 contour 档）
+        item(key = "subtitle") { GuideHint(GuideStrings.guidePersonalizeSubtitle.text) }
         item(key = "themeMode") {
-            QingyuCard(
-                modifier = Modifier.fillMaxWidth(),
-                insideMargin = QingyuCardDefaults.ContentInsideMargin,
-            ) {
-                Column {
-                    GuideGroupTitle(GuideStrings.guidePersonalizeThemeModeTitle.text, dark)
-                    Spacer(Modifier.height(10.dp))
-                    TabRowWithContour(
-                        tabs = listOf(
-                            GuideStrings.themeModeSystem.text,
-                            GuideStrings.themeModeLight.text,
-                            GuideStrings.themeModeDark.text,
-                        ),
-                        selectedTabIndex = when (settings.themeMode) {
-                            GuideThemeMode.SYSTEM -> 0
-                            GuideThemeMode.LIGHT -> 1
-                            GuideThemeMode.DARK -> 2
-                        },
-                        onTabSelected = { index ->
-                            onSettingsPatch(
-                                GuideSettingsPatch.ThemeMode(
-                                    when (index) {
-                                        0 -> GuideThemeMode.SYSTEM
-                                        1 -> GuideThemeMode.LIGHT
-                                        else -> GuideThemeMode.DARK
-                                    },
-                                ),
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+            GuideGroupTitle(GuideStrings.guidePersonalizeThemeModeTitle.text)
+            QingyuCard(insideMargin = QingyuCardDefaults.ContentInsideMargin) {
+                TabRowWithContour(
+                    tabs = listOf(
+                        GuideStrings.themeModeSystem.text,
+                        GuideStrings.themeModeLight.text,
+                        GuideStrings.themeModeDark.text,
+                    ),
+                    selectedTabIndex = settings.themeMode.ordinal,
+                    onTabSelected = { index ->
+                        onSettingsPatch(GuideSettingsPatch.ThemeMode(GuideThemeMode.entries[index]))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
-
         item(key = "seedColor") {
-            QingyuCard(
-                modifier = Modifier.fillMaxWidth(),
-                insideMargin = QingyuCardDefaults.ContentInsideMargin,
-            ) {
-                Column {
-                    GuideGroupTitle(GuideStrings.guidePersonalizeSeedColorTitle.text, dark)
-                    Spacer(Modifier.height(12.dp))
-                    seedOptions.chunked(6).forEachIndexed { rowIdx, rowOptions ->
-                        if (rowIdx > 0) Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            rowOptions.forEach { option ->
-                                ThemeSwatch(
-                                    hex = option.hex,
-                                    label = option.label,
-                                    selected = option.hex.equals(settings.seedHex, ignoreCase = true),
-                                    dark = dark,
-                                    onClick = { onSettingsPatch(GuideSettingsPatch.SeedColor(option.hex)) },
-                                )
-                            }
-                        }
+            QingyuCard(insideMargin = QingyuCardDefaults.ContentInsideMargin) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = GuideStrings.guidePersonalizeSeedColorTitle.text,
+                        style = MiuixTheme.textStyles.body1,
+                        modifier = Modifier.weight(1f),
+                    )
+                    selectedSeed?.let {
+                        Text(
+                            text = it.label,
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    seedOptions.forEach { option ->
+                        ThemeSwatch(
+                            hex = option.hex,
+                            label = option.label,
+                            selected = option == selectedSeed,
+                            dark = dark,
+                            onClick = { onSettingsPatch(GuideSettingsPatch.SeedColor(option.hex)) },
+                        )
                     }
                 }
             }
         }
+        item(key = "appearance") {
+            QingyuCard {
+                ArrowPreference(
+                    title = GuideStrings.guidePersonalizeMenuStyleTitle.text,
+                    endActions = {
+                        Text(
+                            text = menu.text,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            style = MiuixTheme.textStyles.body2,
+                        )
+                    },
+                    onClick = { showMenu = true },
+                )
+                ArrowPreference(
+                    title = GuideStrings.frostedGlassModeLabel.text,
+                    endActions = {
+                        Text(
+                            text = material.text,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            style = MiuixTheme.textStyles.body2,
+                        )
+                    },
+                    onClick = { showMaterial = true },
+                )
+            }
+        }
+        if (!settings.materialSolid) {
+            item(key = "wallpaperHint") { GuideHint(GuideStrings.guideVisualEffectWallpaperHint.text) }
+        }
+    }
+    QingyuSheet(
+        show = showMenu,
+        title = GuideStrings.guidePersonalizeMenuStyleTitle.text,
+        contentPadsHorizontally = true,
+        onDismissRequest = { showMenu = false },
+    ) {
+        RadioButtonPreference(
+            title = GuideStrings.homeMenuStyleList.text,
+            summary = GuideStrings.homeMenuStyleListSubtitle.text,
+            selected = !settings.homeMenuGrid,
+            onClick = {
+                showMenu = false
+                onSettingsPatch(GuideSettingsPatch.HomeMenuGrid(false))
+            },
+        )
+        RadioButtonPreference(
+            title = GuideStrings.homeMenuStyleGrid.text,
+            summary = GuideStrings.homeMenuStyleGridSubtitle.text,
+            selected = settings.homeMenuGrid,
+            onClick = {
+                showMenu = false
+                onSettingsPatch(GuideSettingsPatch.HomeMenuGrid(true))
+            },
+        )
+    }
+    QingyuSheet(
+        show = showMaterial,
+        title = GuideStrings.frostedGlassModeLabel.text,
+        contentPadsHorizontally = true,
+        onDismissRequest = { showMaterial = false },
+    ) {
+        RadioButtonPreference(
+            title = GuideStrings.frostedGlassModeLiquid.text,
+            summary = GuideStrings.guideVisualEffectLiquidDesc.text,
+            selected = !settings.materialSolid,
+            onClick = {
+                showMaterial = false
+                onSettingsPatch(GuideSettingsPatch.MaterialSolid(false))
+            },
+        )
+        RadioButtonPreference(
+            title = solid.text,
+            summary = GuideStrings.guideVisualEffectSolidDesc.text,
+            selected = settings.materialSolid,
+            onClick = {
+                showMaterial = false
+                onSettingsPatch(GuideSettingsPatch.MaterialSolid(true))
+            },
+        )
     }
 }
 
@@ -942,7 +762,7 @@ private fun ThemeSwatch(
     onClick: () -> Unit,
 ) {
     val color = parseHexColorOrFallback(hex)
-    val ring = if (selected) Color(QingyuTheme.primary(dark = dark)) else Color(QingyuTheme.dividerLine(dark))
+    val ring = if (selected) MiuixTheme.colorScheme.primary else Color(QingyuTheme.dividerLine(dark))
     // 可点区撑到 48dp，色块视觉本体仍是 32dp；只放大命中面，不改视觉尺寸。
     Box(
         modifier = Modifier
@@ -958,312 +778,142 @@ private fun ThemeSwatch(
     ) {
         Box(
             modifier = Modifier
-                .size(32.dp)
+                .size(if (selected) 40.dp else 32.dp)
+                .border(width = if (selected) 2.dp else 1.dp, color = ring, shape = CircleShape)
+                .padding(if (selected) 4.dp else 0.dp)
                 .clip(CircleShape)
-                .background(color)
-                .border(width = if (selected) 2.dp else 1.dp, color = ring, shape = CircleShape),
+                .background(color),
         )
     }
 }
 
-// ───────────────────────────── 使用技巧页 ─────────────────────────────
-
 @Composable
-private fun TipsPage(
-    innerPadding: PaddingValues,
-    title: String,
-    pageIndex: Int,
-    onBack: (() -> Unit)?,
-    onOpenCourseOverview: () -> Unit,
-) {
-    val dark = isSystemInDarkTheme()
-
+private fun QingyuPageContentScope.TipsPage(onOpenCourseOverview: () -> Unit) {
+    var showImport by rememberSaveable { mutableStateOf(false) }
+    var showReminders by rememberSaveable { mutableStateOf(false) }
     QingyuPageList(
         innerPadding = innerPadding,
+        scrollBehavior = scrollBehavior,
         horizontalPadding = QingyuPageCardMargin,
-        contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
+        extraTopPadding = 8.dp,
+        contentPadding = PaddingValues(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(QingyuSectionGap),
     ) {
-        item(key = "header") { GuideHeader(title, pageIndex, onBack) }
-
-        item(key = "shortName") {
-            QingyuCard(
-                modifier = Modifier.fillMaxWidth(),
-                insideMargin = QingyuCardDefaults.ContentInsideMargin,
-            ) {
-                Column {
-                    GuideGroupTitle(GuideStrings.guideShortNameAdviceTitle.text, dark)
-                    Spacer(Modifier.height(6.dp))
-                    // 发布版卡片首句：先说「为什么简称值得填」，再给推荐 / 不推荐两行示例。
-                    GuideParagraph(GuideStrings.guideShortNameAdviceSubtitle.text, dark)
-                    Spacer(Modifier.height(16.dp))
-                    ExampleRow(ok = true, label = GuideStrings.guideShortNameRecommended.text, example = GuideStrings.guideShortNameRecommendedExample.text, dark = dark)
-                    Spacer(Modifier.height(12.dp))
-                    ExampleRow(ok = false, label = GuideStrings.guideShortNameNotRecommended.text, example = GuideStrings.guideShortNameNotRecommendedExample.text, dark = dark)
-                    Spacer(Modifier.height(18.dp))
-                    // 卡片内按钮是「次要动作」，不跟底栏主按钮抢视觉：主色 12% 的浅底 + 主色字。
-                    // 原来用卡片同色做底，在白卡上等于隐形，只剩一行飘着的文字。
-                    Button(
-                        onClick = onOpenCourseOverview,
-                        colors = ButtonDefaults.buttonColors(
-                            Color(QingyuTheme.primary(dark = dark)).copy(alpha = 0.12f),
-                        ),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            text = GuideStrings.guideSetCourseShortNameAction.text,
-                            style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.MEDIUM),
-                            color = Color(QingyuTheme.primary(dark = dark)),
-                        )
-                    }
-                }
-            }
-        }
-
         item(key = "importMethods") {
-            QingyuCard(
-                modifier = Modifier.fillMaxWidth(),
-                insideMargin = QingyuCardDefaults.ContentInsideMargin,
-            ) {
-                Column {
-                    GuideGroupTitle(GuideStrings.guideImportMethodsTitle.text, dark)
-                    Spacer(Modifier.height(6.dp))
-                    // 发布版卡片首句：先说整体有什么方式，再列 3 条步骤。
-                    GuideParagraph(GuideStrings.guideImportMethodsSubtitle.text, dark)
-                    Spacer(Modifier.height(16.dp))
-                    StepRow("1", GuideStrings.guideImportMethodStep1.text, dark)
-                    Spacer(Modifier.height(12.dp))
-                    StepRow("2", GuideStrings.guideImportMethodStep2.text, dark)
-                    Spacer(Modifier.height(12.dp))
-                    StepRow("3", GuideStrings.guideImportMethodStep3.text, dark)
-                    // 发布版在 3 条步骤之后补一句「也可以参与适配」的次要说明（mutedBody）。
-                    // 只靠 18dp 留白分层：守卫（RowDividerGuardTest）不允许在同一张卡的
-                    // 内容之间插 HorizontalDivider，官方 demo 也是用行距而不是横线。
-                    Spacer(Modifier.height(18.dp))
-                    GuideParagraph(GuideStrings.guideImportMethodExtra.text, dark)
-                }
+            QingyuCard {
+                ArrowPreference(
+                    title = GuideStrings.guideImportMethodsTitle.text,
+                    summary = GuideStrings.guideImportMethodsSubtitle.text,
+                    onClick = { showImport = true },
+                )
             }
         }
-
+        item(key = "shortName") {
+            QingyuCard {
+                Column(
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(GuideStrings.guideShortNameAdviceTitle.text, style = MiuixTheme.textStyles.body1)
+                    Text(
+                        text = GuideStrings.guideShortNameRecommendedExample.text,
+                        style = MiuixTheme.textStyles.title2,
+                        color = MiuixTheme.colorScheme.primary,
+                    )
+                    GuideParagraph(GuideStrings.guideShortNameAdviceSubtitle.text)
+                }
+                ArrowPreference(
+                    title = GuideStrings.guideSetCourseShortNameAction.text,
+                    onClick = onOpenCourseOverview,
+                )
+            }
+        }
         item(key = "finalTips") {
-            QingyuCard(
-                modifier = Modifier.fillMaxWidth(),
-                insideMargin = QingyuCardDefaults.ContentInsideMargin,
-            ) {
-                Column {
-                    GuideGroupTitle(GuideStrings.guideFinalTipsTitle.text, dark)
-                    Spacer(Modifier.height(10.dp))
-                    NumberedTip(GuideStrings.guideFinalTip1.text, dark)
-                    Spacer(Modifier.height(10.dp))
-                    NumberedTip(GuideStrings.guideFinalTip2.text, dark)
-                    Spacer(Modifier.height(10.dp))
-                    NumberedTip(GuideStrings.guideFinalTip3.text, dark)
-                }
+            QingyuCard {
+                ArrowPreference(
+                    title = GuideStrings.guideFinalTipsTitle.text,
+                    summary = GuideStrings.guideFinalTipsSummary.text,
+                    onClick = { showReminders = true },
+                )
             }
         }
     }
-}
-
-@Composable
-private fun ExampleRow(ok: Boolean, label: String, example: String, dark: Boolean) {
-    // 两行结构：第一行「对 / 错 + 结论」，第二行才是示例本身。
-    //
-    // 原来把结论和示例塞在同一行、给结论固定 56dp：中文「推荐示例」正好 52dp 勉强挤下，
-    // 英文 “Not recommended” 却要 90dp 左右，只能折行或把示例顶歪；示例列也永远对不齐。
-    // 改成上下两行后，结论宽度随语言自然撑开，示例统一从 20dp 缩进起步，哪种语言都齐。
-    val markColor = if (ok) {
-        Color(QingyuTheme.success(dark))
-    } else {
-        Color(QingyuTheme.secondaryText(dark)).copy(alpha = 0.55f)
-    }
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    QingyuSheet(
+        show = showImport,
+        title = GuideStrings.guideImportMethodsTitle.text,
+        onDismissRequest = { showImport = false },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            GuideParagraph(GuideStrings.guideImportMethodStep1.text)
+            GuideParagraph(GuideStrings.guideImportMethodStep2.text)
+            GuideParagraph(GuideStrings.guideImportMethodStep3.text)
             Text(
-                text = if (ok) "✓" else "✗",
-                style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.BOLD),
-                color = markColor,
-                modifier = Modifier.width(20.dp),
-            )
-            Text(
-                text = label,
-                style = MiuixTheme.textStyles.footnote1.shiftWeight(QingyuWeightDelta.MEDIUM),
-                color = Color(QingyuTheme.secondaryText(dark)),
+                text = GuideStrings.guideImportMethodExtra.text,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
         }
-        Spacer(Modifier.height(3.dp))
-        Text(
-            text = example,
-            style = MiuixTheme.textStyles.body2,
-            // 不推荐的那条压成次要色：不是「看不清」，而是明确降一级，眼睛先看到推荐写法。
-            color = if (ok) {
-                Color(QingyuTheme.primaryText(dark))
-            } else {
-                Color(QingyuTheme.secondaryText(dark))
-            },
-            lineHeight = 21.sp,
-            modifier = Modifier.padding(start = 20.dp),
-        )
+    }
+    QingyuSheet(
+        show = showReminders,
+        title = GuideStrings.guideFinalTipsTitle.text,
+        onDismissRequest = { showReminders = false },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            GuideParagraph(GuideStrings.guideFinalTip1.text)
+            GuideParagraph(GuideStrings.guideFinalTip2.text)
+            GuideParagraph(GuideStrings.guideFinalTip3.text)
+        }
     }
 }
-
-@Composable
-private fun StepRow(step: String, text: String, dark: Boolean) {
-    // 顶对齐：一条步骤经常两行以上，序号垂直居中会飘到段落中间（原来就是这样）。
-    Row(verticalAlignment = Alignment.Top) {
-        Text(
-            text = step,
-            style = MiuixTheme.textStyles.footnote1.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-            color = Color(QingyuTheme.primary(dark = dark)),
-            modifier = Modifier.width(20.dp),
-        )
-        Text(
-            text = text,
-            style = MiuixTheme.textStyles.footnote1,
-            color = Color(QingyuTheme.primaryText(dark)),
-            lineHeight = 20.sp,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-/** 匹配「1. 」「2、」这类写在文案里的序号（六份 ARB 都是同一格式）。 */
-private val orderedTipPrefix = Regex("""^[\s\u3000]*(\d+)[.、][\s\u3000]*""")
-
-/**
- * 把 ARB 里自带「1. 」的提醒拆成「序号列 + 正文」两段渲染。
- *
- * 只改排版、不改字：序号和正文仍然逐字上屏，只是正文折行后能对齐到 20dp 缩进，
- * 不会像整段 `1. …` 那样第二行顶回最左边。遇到没有序号的译文就原样交给 [GuideParagraph]，
- * 不为「格式」赌一条文案一定长什么样。
- */
-@Composable
-private fun NumberedTip(text: String, dark: Boolean) {
-    val prefix = orderedTipPrefix.find(text)
-    if (prefix == null) {
-        GuideParagraph(text, dark)
-        return
-    }
-    Row(verticalAlignment = Alignment.Top) {
-        Text(
-            text = prefix.groupValues[1],
-            style = MiuixTheme.textStyles.footnote1.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-            color = Color(QingyuTheme.primary(dark = dark)),
-            modifier = Modifier.width(20.dp),
-        )
-        Text(
-            text = text.substring(prefix.range.last + 1),
-            style = MiuixTheme.textStyles.footnote1,
-            color = Color(QingyuTheme.secondaryText(dark)),
-            lineHeight = 20.sp,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-// ───────────────────────────── 底栏 ─────────────────────────────
 
 @Composable
 private fun GuideBottomBar(
-    dark: Boolean,
-    currentPage: Int,
     isPrivacyPage: Boolean,
     isLastPage: Boolean,
-    canGoNext: Boolean,
+    consentChecked: Boolean,
+    onConsentChanged: (Boolean) -> Unit,
     requireConsent: Boolean,
     onExit: () -> Unit,
-    onPrev: () -> Unit,
     onNext: () -> Unit,
 ) {
-    val primary = Color(QingyuTheme.primary(dark = dark))
-    // 「下一步」按钮压在 primary 实底上：墨色按底色亮度翻黑/白（对齐发布版 onAccentInk），
-    // 避免选了浅色主题种子（如黄）时白字压浅底看不清。
-    val onAccentInk = if (primary.luminance() > 0.5f) Color.Black else Color.White
-
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color(QingyuTheme.scaffoldBackground(dark)))
-            .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 20.dp),
+        Modifier.fillMaxWidth()
+            .background(Color(QingyuTheme.scaffoldBackground(isSystemInDarkTheme())))
+            .navigationBarsPadding()
+            .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 12.dp),
     ) {
-        // 分段进度条：靠图形说明「走到第几步」，等分撑满更整齐。
-        Row(
-            modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
-                contentDescription = "${currentPage + 1} / $TOTAL_GUIDE_PAGES"
-            },
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            for (i in 0 until TOTAL_GUIDE_PAGES) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(1.5.dp))
-                        .background(
-                            if (i <= currentPage) primary
-                            else Color(QingyuTheme.dividerLine(dark)),
-                        ),
-                )
-            }
+        if (isPrivacyPage) {
+            CheckboxPreference(
+                title = GuideStrings.guidePrivacyConsentLabel.text,
+                checked = consentChecked,
+                onCheckedChange = onConsentChanged,
+                insideMargin = PaddingValues(vertical = 8.dp),
+            )
         }
-        Spacer(Modifier.height(16.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            val showPrev = isPrivacyPage || currentPage > 0
-            if (showPrev) {
-                GuideSecondaryButton(
-                    label = if (isPrivacyPage) GuideStrings.exitAppAction.text else GuideStrings.guidePrevButton.text,
-                    dark = dark,
-                    onClick = if (isPrivacyPage) onExit else onPrev,
-                    modifier = Modifier.weight(1f),
-                )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (isPrivacyPage) {
+                Button(onClick = onExit, modifier = Modifier.weight(1f)) {
+                    Text(GuideStrings.exitAppAction.text)
+                }
             }
             Button(
                 onClick = onNext,
-                enabled = if (isLastPage) true else canGoNext,
+                enabled = !isPrivacyPage || consentChecked,
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(primary),
+                colors = ButtonDefaults.buttonColorsPrimary(),
             ) {
-                Text(
-                    text = if (isLastPage) {
-                        if (requireConsent) GuideStrings.agreeAndStartAction.text else GuideStrings.gotItAction.text
-                    } else {
-                        GuideStrings.guideNextButton.text
-                    },
-                    color = onAccentInk,
-                    style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.MEDIUM),
-                )
+                val finish = if (requireConsent) GuideStrings.agreeAndStartAction else GuideStrings.gotItAction
+                Text(if (isLastPage) finish.text else GuideStrings.guideNextButton.text, color = MiuixTheme.colorScheme.onPrimary)
             }
         }
-    }
-}
-
-@Composable
-private fun GuideSecondaryButton(
-    label: String,
-    dark: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Button(
-        onClick = onClick,
-        modifier = modifier,
-        colors = ButtonDefaults.buttonColors(Color(QingyuTheme.card(dark))),
-    ) {
-        Text(
-            text = label,
-            color = Color(QingyuTheme.primaryText(dark)),
-            style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.MEDIUM),
-        )
     }
 }
 
 // ── 预览：Android Studio 里免装机看效果（2026-11-08 加，2026-11-09 补全状态）────────
 //
 // 一条预览 = 一个真实状态，覆盖「五页 × 首启 / 复看 × 明暗 × 大字号」以及页内分支：
-//   · 欢迎页：首启（无返回、底栏只有「下一步」）/ 复看（右上返回）/ 暗色；
+//   · 欢迎页：首启（无返回）/ 复看（可返回）/ 暗色；
 //   · 隐私页：待勾选（「下一步」禁用、次按钮变「退出」）/ 已勾选 / 复看（不显示勾选卡）/ 大字号；
 //   · 权限页：探测中（转圈）/ 3 of 6（含「已开启待生效」）/ 0 of 6（含「建议检查」）/ 全开 / 暗色；
 //   · 个性化页：默认档（宫格 + 液态玻璃 + 跟随系统 + 湖水蓝）/ 实体 + 暗色 + 竹林绿 / 大字号；
