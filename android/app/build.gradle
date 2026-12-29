@@ -102,7 +102,7 @@ android {
             versionNameSuffix "-debug"
             buildConfigField "String", "UMENG_CHANNEL", "\"official-debug\""
             manifestPlaceholders = [
-                    appLabel   : "轻屿课表调试版",
+                    appLabel   : "@string/app_label_dev",
                     umengScheme: "um.69c1fd8f9a7f3764889fba4f"
             ]
         }
@@ -112,14 +112,14 @@ android {
             versionNameSuffix "-profile"
             buildConfigField "String", "UMENG_CHANNEL", "\"official-profile\""
             manifestPlaceholders = [
-                    appLabel   : "轻屿课表性能版",
+                    appLabel   : "@string/app_label_perf",
                     umengScheme: "um.69c1fd8f9a7f3764889fba4f"
             ]
         }
         prod {
             dimension "env"
             manifestPlaceholders = [
-                    appLabel   : "轻屿课表",
+                    appLabel   : "@string/app_label_prod",
                     umengScheme: "um.69c1fd8f9a7f3764889fba4f"
             ]
         }
@@ -140,7 +140,7 @@ android {
             versionNameSuffix "-itest"
             buildConfigField "String", "UMENG_CHANNEL", "\"official-itest\""
             manifestPlaceholders = [
-                    appLabel   : "轻屿课表集成测试",
+                    appLabel   : "@string/app_label_itest",
                     umengScheme: "um.69c1fd8f9a7f3764889fba4f"
             ]
         }
