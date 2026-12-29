@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +49,7 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import java.time.LocalDate
 
 /**
  * 启动引导流程页面 · Compose 渲染层。
@@ -110,10 +112,17 @@ fun StartupFlowPage(
             }
 
             StartupStep.DATE_SETUP, StartupStep.GUIDE_TOUR, StartupStep.COMPLETED -> {
+                val defaultDate = remember { LocalDate.now().toString() }
+                LaunchedEffect(defaultDate) {
+                    if (currentState.semesterStartDate == null) {
+                        stateMachine.onUpdateSemesterStartDate(defaultDate)
+                        currentState = stateMachine.state
+                    }
+                }
                 DateSetupContent(
                     innerPadding = innerPadding,
                     scrollBehavior = scrollBehavior,
-                    initialDate = currentState.semesterStartDate ?: "2026-09-01",
+                    initialDate = currentState.semesterStartDate ?: defaultDate,
                     initialWeeks = currentState.totalWeeks,
                     calculatedWeek = currentState.currentWeek,
                     onDateChanged = { newDate ->
@@ -128,7 +137,7 @@ fun StartupFlowPage(
                         if (stateMachine.onCompleteDateSetup()) {
                             currentState = stateMachine.state
                             onFinishStartupFlow(
-                                currentState.semesterStartDate ?: "2026-09-01",
+                                currentState.semesterStartDate ?: defaultDate,
                                 currentState.totalWeeks
                             )
                         }

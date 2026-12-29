@@ -15,7 +15,7 @@ import java.time.YearMonth
  *
  * | 分支 | Dart 出处 |
  * |---|---|
- * | 日期弹层初值 `已设 ?: 今天`，范围 2020-01-01 ~ 2035-12-31，越界先夹 | `timetable_settings_screen.dart:764-767` + `miuix_date_picker_sheet.dart:23-56` |
+ * | 日期弹层初值 `已设 ?: 今天`，范围 2020-01-01 ~ 2100-12-31，越界先夹 | `timetable_settings_screen.dart:764-767` + `miuix_date_picker_sheet.dart:23-56`（上界自 2035 放宽至 2100） |
  * | 周数弹层范围 1~30，初值先夹 | `lib/widgets/semester_week_count_picker_sheet.dart:9-23` |
  * | 改开学日期后**立刻**按新日期对齐当前周（不是等用户再点一次） | `:788-791` |
  * | 同步当前周：开学前算第 1 周，超出学期周数钳到末周 | `timetable_provider.dart:3224-3252` |
@@ -42,8 +42,8 @@ object SemesterSettingsLogic {
     /** 日期弹层下界（Dart `firstDate: DateTime(2020)`）。 */
     const val FIRST_YEAR = 2020
 
-    /** 日期弹层上界（Dart `lastDate: DateTime(2035, 12, 31)`）。 */
-    const val LAST_YEAR = 2035
+    /** 日期弹层上界（原 Dart 2035，放宽到 2100 以免长期不更新卡死）。 */
+    const val LAST_YEAR = 2100
 
     /** 周数滚轮下界（`showSemesterWeekCountPickerSheet` 的 `minValue`）。 */
     const val MIN_WEEK_COUNT = 1
@@ -52,11 +52,11 @@ object SemesterSettingsLogic {
     const val MAX_WEEK_COUNT = 30
 
     /**
-     * 日期弹层展开时的选中值：`已设 ?: 今天`，再夹进 2020-01-01 ~ 2035-12-31。
+     * 日期弹层展开时的选中值：`已设 ?: 今天`，再夹进 2020-01-01 ~ 2100-12-31。
      *
      * Dart 在 `showMiuixDatePickerSheet` 里做同一件事（`:23-33`）：传进来的 `initialDate`
-     * 先只取日期部分，再夹到区间内。**不要**因为「用户不可能拖到 2040」就省掉夹取——
-     * 存档里完全可能存在 2036 年的开学日（老版本手改、导入的备份）。
+     * 先只取日期部分，再夹到区间内。**不要**因为「用户不可能拖到 2101」就省掉夹取——
+     * 存档里完全可能存在越界年份（老版本手改、导入的备份）。
      */
     fun pickerInitialDate(startDate: LocalDate?, today: LocalDate): LocalDate =
         clampPickerDate(startDate ?: today)

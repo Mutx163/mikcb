@@ -190,6 +190,21 @@ class HolidayProvider(
         notifyChanged()
     }
 
+    /**
+     * 只读读取某年的本地官方假期（本地缓存 → 内置资产，不联网、不改内存缓存）。
+     *
+     * 供月视图跨年翻页按年查表使用：不碰 [memoryCache]，避免与 [initialize] 的 IO 线程竞态，
+     * 也不会因翻页触发网络请求。
+     */
+    fun readCachedYear(year: Int): HolidayData? {
+        val cachedOnDisk = preferences.loadYear(year)
+        if (cachedOnDisk != null && cachedOnDisk.year == year && containsEntriesForYear(cachedOnDisk.entries, year)) {
+            return cachedOnDisk
+        }
+        val builtin = loadBuiltin(year)
+        return builtin.takeIf { it.entries.isNotEmpty() }
+    }
+
     // ---------- 自定义假期 ----------
 
     /**

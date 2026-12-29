@@ -849,7 +849,8 @@ btnExportBackup?.addEventListener('click', async () => {
     const a = document.createElement('a');
     
     const profile = state.session?.profileName || state.meta?.profileName || 'backup';
-    const dateStr = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     
     a.href = url;
     a.download = t('backupFileName', profile, dateStr);

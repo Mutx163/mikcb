@@ -2024,9 +2024,11 @@ internal fun findNextRefreshAtMillis(
         val year = calendar.get(Calendar.YEAR)
         val years = buildList {
             add(year)
-            // Semester / custom ranges near Dec 31 may need next year's cache.
+            // Semester / custom ranges near Dec 31 or Jan 1 may need adjacent year's cache.
             if (calendar.get(Calendar.MONTH) >= Calendar.NOVEMBER) {
                 add(year + 1)
+            } else if (calendar.get(Calendar.MONTH) == Calendar.JANUARY) {
+                add(year - 1)
             }
         }
         val entries = mutableListOf<WidgetHolidayEntry>()

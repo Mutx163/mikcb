@@ -453,6 +453,35 @@ class HolidayProviderTest {
         assertTrue("2027-01-31 为春节调休上班", data.isAdjustedWorkday(at(2027, 1, 31)))
         assertTrue("2027-10-09 为国庆调休上班", data.isAdjustedWorkday(at(2027, 10, 9)))
     }
+
+    @Test
+    fun `readCachedYear 只读本地缓存与内置资产且不联网`() {
+        val preferences = HolidayPreferences(InMemoryKeyValueStore())
+        preferences.saveYear(
+            2026,
+            HolidayData(2026, 1, listOf(entry(2026, 10, 1, "国庆节", HolidayType.Vacation, "holiday-2026-0"))),
+        )
+        val builtin2027 = """
+            {"year":2027,"version":1,"entries":[
+              {"date":"2027-01-01","name":"元旦","type":"vacation","groupId":"new-year-2027"}
+            ]}
+        """.trimIndent()
+        val gateway = FakeGateway(
+            mapOf(2028 to HolidayData(2028, 1, listOf(entry(2028, 1, 1, "元旦", HolidayType.Vacation, "ny-2028")))),
+        )
+        val provider = HolidayProvider(
+            gateway,
+            preferences,
+            { year -> if (year == 2027) builtin2027 else null },
+            clockAtNationalDay,
+            timeNineSharp,
+        )
+
+        assertTrue(provider.readCachedYear(2026)!!.isHoliday(at(2026, 10, 1)))
+        assertTrue(provider.readCachedYear(2027)!!.isHoliday(at(2027, 1, 1)))
+        assertNull(provider.readCachedYear(2028))
+        assertEquals("readCachedYear 绝不发网络请求", emptyList<Int>(), gateway.fetched)
+    }
 }
 
 /** 假网关：记录被问过哪几年，按年份查表返回（查不到 = 远端失败）。 */

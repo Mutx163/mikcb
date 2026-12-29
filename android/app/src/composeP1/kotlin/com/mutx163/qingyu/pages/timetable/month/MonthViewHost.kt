@@ -63,6 +63,7 @@ fun MonthViewHost(
     exams: List<Exam> = emptyList(),
     scheduleItems: List<ScheduleItem> = emptyList(),
     holidayData: HolidayData? = null,
+    holidayDataForYear: ((Int) -> HolidayData?)? = null,
     holidayOverrideEnabled: Boolean = false,
     holidayMarkingEnabled: Boolean = true,
     showWeekNumbers: Boolean = true,
@@ -123,6 +124,7 @@ fun MonthViewHost(
         exams,
         scheduleItems,
         holidayData,
+        holidayDataForYear,
         holidayOverrideEnabled,
         holidayMarkingEnabled,
     ) {
@@ -134,6 +136,7 @@ fun MonthViewHost(
             holidayData = holidayData,
             holidayOverrideEnabled = holidayOverrideEnabled,
             holidayMarkingEnabled = holidayMarkingEnabled,
+            holidayDataForYear = holidayDataForYear,
         )
     }
 

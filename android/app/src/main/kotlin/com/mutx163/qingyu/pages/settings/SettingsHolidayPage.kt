@@ -468,11 +468,8 @@ object SettingsHolidayPage {
     /**
      * 节假日区间文案（:633-650）。
      *
-     * 三分支：同一天 → 「M 月 D 日」；同月 → 「M 月 S 日～E 日」；
-     * 否则 → 「SM 月 SD 日～EM 月 ED 日」。
-     *
-     * **同月分支只比 `month`，不比 `year`**——Dart 就是这么写的（:641），
-     * 跨年同月（12-30 → 次年 12-31）会走这一支。忠实搬运，不"顺手修正"。
+     * 三分支：同一天 → 「M 月 D 日」；同年同月 → 「M 月 S 日～E 日」；
+     * 否则 → 「SM 月 SD 日～EM 月 ED 日」（含跨整年同月，避免误显示成同一个月）。
      */
     fun formatRange(start: String, end: String): RangeText {
         val s = SettingsStringsExt3
@@ -486,7 +483,7 @@ object SettingsHolidayPage {
                     .replace("{day}", startDate.day.toString()),
             )
 
-            startDate.month == endDate.month -> RangeText(
+            startDate.year == endDate.year && startDate.month == endDate.month -> RangeText(
                 s.holidayDateSameMonth.key,
                 s.holidayDateSameMonth.text
                     .replace("{month}", startDate.month.toString())

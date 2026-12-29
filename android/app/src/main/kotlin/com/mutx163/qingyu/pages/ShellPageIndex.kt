@@ -753,6 +753,7 @@ fun ShellPageContent(
                 exams = repository.exams,
                 scheduleItems = snapshot.scheduleItems,
                 holidayData = holidayState.holidayData,
+                holidayDataForYear = holidayState.holidayDataForYear,
                 holidayOverrideEnabled = holidayState.overrideEnabled,
                 holidayMarkingEnabled = holidayState.markingEnabled,
                 // 壁纸层 + 材质快照 + 顶栏墨色（与周 / 日视图同一个推导出口）。

@@ -178,7 +178,7 @@ fun TaskDueDatePickerSheet(
 ) {
     val colors = MiuixTheme.colorScheme
 
-    // 初值：当前到期日 ?: 今天，并夹进 Dart 给的范围（2020-01-01 ~ 2035-12-31）
+    // 初值：当前到期日 ?: 今天，并夹进范围（2020-01-01 ~ 2100-12-31）
     val base = (initial ?: LocalDateTime.now()).toLocalDate().let {
         when {
             it.year < MIN_YEAR -> it.withYear(MIN_YEAR).withMonth(1).withDayOfMonth(1)
@@ -291,8 +291,8 @@ fun TaskDueDatePickerSheet(
 /** Dart 的日期范围下界（`:355` `firstDate: DateTime(2020)`）。 */
 private const val MIN_YEAR = 2020
 
-/** Dart 的日期范围上界（`:356` `lastDate: DateTime(2035, 12, 31)`）。 */
-private const val MAX_YEAR = 2035
+/** 日期范围上界（原 Dart 2035，放宽到 2100 以免长期不更新卡死）。 */
+private const val MAX_YEAR = 2100
 
 /** Dart `add_task_screen.dart:303`：选项区最高 = 屏高 × 0.64。 */
 private const val SHEET_MAX_HEIGHT_FRACTION = 0.64f

@@ -14,6 +14,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.calendar.HolidayData
+import com.mutx163.qingyu.calendar.HolidayEntry
+import com.mutx163.qingyu.calendar.HolidayPreferences
 import com.mutx163.qingyu.calendar.HolidayProvider
 import com.mutx163.qingyu.pages.timetable.month.MonthHolidaySettings
 import com.mutx163.qingyu.pages.timetable.month.initializeMonthHolidayData
@@ -40,6 +42,12 @@ class MonthHolidayState internal constructor() {
     var holidayData: HolidayData? by mutableStateOf(null)
         private set
 
+    /** 按年份查询「官方 + 自定义」假期（跨年翻月用）；每次数据源刷新时换引用触发重组。 */
+    var holidayDataForYear: ((Int) -> HolidayData?)? by mutableStateOf(null)
+        private set
+
+    private val officialYearCache = HashMap<Int, HolidayData?>()
+
     /** 设置存档里的 `holidayOverrideEnabled`（缺键 / 坏值 = false）。 */
     var overrideEnabled: Boolean by mutableStateOf(false)
         private set
@@ -55,6 +63,30 @@ class MonthHolidayState internal constructor() {
 
     internal fun applyData(data: HolidayData?) {
         holidayData = data
+    }
+
+    internal fun refreshYearLookup(provider: HolidayProvider) {
+        officialYearCache.clear()
+        val custom: List<HolidayEntry> = provider.snapshot.customHolidays
+        holidayDataForYear = { year ->
+            val official = if (officialYearCache.containsKey(year)) {
+                officialYearCache[year]
+            } else {
+                runCatching { provider.readCachedYear(year) }.getOrNull()
+                    .also { officialYearCache[year] = it }
+            }
+            if (official == null && custom.isEmpty()) {
+                null
+            } else if (custom.isEmpty()) {
+                official
+            } else {
+                HolidayData(
+                    year = official?.year ?: year,
+                    version = official?.version ?: 0,
+                    entries = (official?.entries ?: emptyList()) + custom,
+                )
+            }
+        }
     }
 }
 
@@ -96,6 +128,7 @@ fun rememberMonthHolidayState(provider: HolidayProvider): MonthHolidayState {
     // 两个假期开关**跟着设置页变**（2026-12-03 补，与 `TimetableHost` 的 holidayRevision 同一写法）：
     // 以前只在挂载时读一次，月视图常驻在底栏翻页器里时，改了「假期标记 / 今天放假」回来还是旧值。
     var settingsRevision by remember { mutableIntStateOf(0) }
+    var holidayPrefsRevision by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     DisposableEffect(context) {
         val preferences = context.applicationContext
@@ -105,29 +138,43 @@ fun rememberMonthHolidayState(provider: HolidayProvider): MonthHolidayState {
                 ?: return@OnSharedPreferenceChangeListener
             // 回调线程 = 写入线程（设置页在 IO 上写），Compose 状态回主线程改。
             if (logical == TimetableStore.KEY_SETTINGS) scope.launch { settingsRevision++ }
+            if (logical == HolidayPreferences.CUSTOM_HOLIDAYS_KEY ||
+                logical.startsWith(HolidayPreferences.DATA_KEY_PREFIX)
+            ) {
+                scope.launch { holidayPrefsRevision++ }
+            }
         }
         preferences.registerOnSharedPreferenceChangeListener(listener)
         onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    return rememberMonthHolidayState(provider, store, settingsRevision)
+    return rememberMonthHolidayState(provider, store, settingsRevision, holidayPrefsRevision)
 }
 
 /**
  * 可注入 [store] 的重载（测试 / 将来的正式包宿主用；壳只调上面那个）。
  *
  * @param settingsRevision 设置存档变了就换一个值：两个假期开关随之重读。
+ * @param holidayPrefsRevision 假期缓存或自定义假期在外部改动时清空按年缓存。
  */
 @Composable
 internal fun rememberMonthHolidayState(
     provider: HolidayProvider,
     store: TimetableStore,
     settingsRevision: Int = 0,
+    holidayPrefsRevision: Int = 0,
 ): MonthHolidayState {
     // 初值同步取 provider 内存里那份（纯内存合并，不读盘）：以前从 null 起步，等 IO 初始化完
     // 才填入，于是每次进月视图假期底色 / 「班」都晚一拍冒出来，同时三页网格在进场动画里
     // 因版本戳变化整体重建一遍（2026-12-03 修）。
     val state = remember(provider, store) {
-        MonthHolidayState().apply { applyData(runCatching { provider.mergedData() }.getOrNull()) }
+        MonthHolidayState().apply {
+            applyData(runCatching { provider.mergedData() }.getOrNull())
+            refreshYearLookup(provider)
+        }
+    }
+
+    LaunchedEffect(provider, holidayPrefsRevision) {
+        if (holidayPrefsRevision > 0) state.refreshYearLookup(provider)
     }
 
     LaunchedEffect(provider, store, settingsRevision) {
@@ -144,6 +191,7 @@ internal fun rememberMonthHolidayState(
             initializeMonthHolidayData(provider, fallback = fallback)
         }
         state.applyData(data)
+        state.refreshYearLookup(provider)
     }
 
     // 订阅 provider：设置页改了自定义假期 / 点了「检查更新」后，月视图跟着换数据。
@@ -151,7 +199,10 @@ internal fun rememberMonthHolidayState(
     val scope = rememberCoroutineScope()
     DisposableEffect(provider) {
         val listener: () -> Unit = {
-            scope.launch(Dispatchers.Main.immediate) { state.applyData(provider.mergedData()) }
+            scope.launch(Dispatchers.Main.immediate) {
+                state.applyData(provider.mergedData())
+                state.refreshYearLookup(provider)
+            }
         }
         provider.addListener(listener)
         onDispose { provider.removeListener(listener) }

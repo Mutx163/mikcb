@@ -178,8 +178,8 @@ class SettingsHolidayPageTest {
     fun `区间格式对跨年同月同日也走同一天分支`() {
         // :652-653 `_isSameDate` 比年月日；同月同日必然同年同月
         assertEquals("1 月 1 日", SettingsHolidayPage.formatRange("2026-01-01", "2026-01-01").text)
-        // 跨年但同月 → 同月分支（Dart 只比 month，不比 year）
-        assertEquals("12 月 30 日～31 日", SettingsHolidayPage.formatRange("2026-12-30", "2027-12-31").text)
+        // 跨年但同月 → 不能误归到同月分支
+        assertEquals("12 月 30 日～12 月 31 日", SettingsHolidayPage.formatRange("2026-12-30", "2027-12-31").text)
     }
 
     @Test

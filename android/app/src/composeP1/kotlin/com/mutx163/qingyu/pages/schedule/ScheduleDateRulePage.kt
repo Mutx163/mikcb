@@ -54,6 +54,7 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Months
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import java.time.LocalDate
 
 /**
  * 作息时间表自动切换日期规则页 · Compose 渲染层（Phase 3）。
@@ -99,12 +100,13 @@ fun ScheduleDateRulePage(
                     }
                     bannerMessage = null
                     isAddingNew = true
+                    val (defaultStart, defaultEnd) = defaultScheduleDateRuleRange()
                     editingRule = ScheduleDateRuleData(
                         id = "rule_${System.currentTimeMillis()}",
                         name = "",
                         timeSchemeId = availableSchemes.first().first,
-                        startDate = "2026-10-01",
-                        endDate = "2027-04-30",
+                        startDate = defaultStart,
+                        endDate = defaultEnd,
                         enabled = true,
                     )
                     editorSession++
@@ -178,12 +180,13 @@ fun ScheduleDateRulePage(
                                     }
                                     bannerMessage = null
                                     isAddingNew = true
+                                    val (defaultStart, defaultEnd) = defaultScheduleDateRuleRange()
                                     editingRule = ScheduleDateRuleData(
                                         id = "rule_${System.currentTimeMillis()}",
                                         name = "",
                                         timeSchemeId = availableSchemes.first().first,
-                                        startDate = "2026-10-01",
-                                        endDate = "2027-04-30",
+                                        startDate = defaultStart,
+                                        endDate = defaultEnd,
                                         enabled = true,
                                     )
                                     editorSession++
@@ -666,3 +669,10 @@ private fun ScheduleDateRulePagePreviewOverview() {
         }
     }
 }
+
+private fun defaultScheduleDateRuleRange(today: LocalDate = LocalDate.now()): Pair<String, String> =
+    when {
+        today.monthValue >= 10 -> "${today.year}-10-01" to "${today.year + 1}-04-30"
+        today.monthValue <= 4 -> "${today.year - 1}-10-01" to "${today.year}-04-30"
+        else -> "${today.year}-05-01" to "${today.year}-09-30"
+    }

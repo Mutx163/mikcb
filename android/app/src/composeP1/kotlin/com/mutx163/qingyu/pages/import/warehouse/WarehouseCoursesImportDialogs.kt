@@ -52,8 +52,8 @@ import java.time.YearMonth
  * 参数），退场动画期间无塌空面。`OverlayDialog` 显式 16dp insideMargin。
  */
 
-/** 弹层里可选的开学日期范围（对齐旧版日期选择器 `DateTime(2020)`~`DateTime(2035)`）。 */
-private val IMPORT_START_DATE_YEAR_RANGE = 2020..2035
+/** 弹层里可选的开学日期范围（上界自 2035 放宽到 2100，以免长期不更新卡死）。 */
+private val IMPORT_START_DATE_YEAR_RANGE = 2020..2100
 
 /**
  * 第一步：有旧课表时问「覆盖导入还是更新课表」。
@@ -165,7 +165,7 @@ fun WarehouseSectionExpansionDialog(
  *    `QingyuSheet` KDoc「滚动区下面还有固定件」一段）。
  *
  * 滚轮行文按发布版语义对齐（首周从 1 起、范围 1..20；无课选第 2 周的提示；
- * 平移提示在抬手后反映当前选择）。开学日初值先夹进 `2020..2035`：
+ * 平移提示在抬手后反映当前选择）。开学日初值先夹进 `2020..2100`：
  * `NumberPicker` 只夹显示值，不夹状态，存档里的越界日期不在这里夹就会「看到 2020、
  * 写回 2019」。
  */
@@ -183,7 +183,7 @@ fun WarehouseSemesterMappingSheet(
     var day by remember(show, initialStartDate) { mutableIntStateOf(initialStartDate.dayOfMonth) }
     var firstWeek by remember(show, initialStartDate) { mutableIntStateOf(1) }
 
-    // 存档里的开学日可能落在 2020..2035 之外（旧版本手改 / 还原备份 / 设备时钟停住）。
+    // 存档里的开学日可能落在 2020..2100 之外（旧版本手改 / 还原备份 / 设备时钟停住）。
     // `NumberPicker` 只夹**显示值**，不夹 `year` 状态；不在这里夹，用户看到 2020、
     // 确认后却写回 2019。与 `SemesterSettingsLogic.clampPickerDate` 同口径。
     val safeYear = year.coerceIn(IMPORT_START_DATE_YEAR_RANGE)

@@ -51,9 +51,9 @@ class SemesterSettingsLogicTest {
     }
 
     @Test
-    fun `弹层初值越界要夹进 2020 到 2035`() {
-        // 存档里完全可能有 2019 / 2036（老版本手改、导入的备份）——
-        // Dart 的 showMiuixDatePickerSheet 也先夹再挂日历（miuix_date_picker_sheet.dart:46-57）
+    fun `弹层初值越界要夹进 2020 到 2100`() {
+        // 存档里可能存在越界年份（老版本手改、导入的备份）——
+        // 先夹再挂滚轮，2036 等未来年份不再被夹回 2035。
         assertEquals(
             LocalDate.of(2020, 1, 1),
             SemesterSettingsLogic.pickerInitialDate(
@@ -62,15 +62,22 @@ class SemesterSettingsLogicTest {
             ),
         )
         assertEquals(
-            LocalDate.of(2035, 12, 31),
+            LocalDate.of(2036, 1, 1),
             SemesterSettingsLogic.pickerInitialDate(
                 startDate = LocalDate.of(2036, 1, 1),
                 today = LocalDate.of(2026, 10, 29),
             ),
         )
         assertEquals(
-            LocalDate.of(2035, 12, 31),
-            SemesterSettingsLogic.clampPickerDate(LocalDate.of(2040, 6, 1)),
+            LocalDate.of(2100, 12, 31),
+            SemesterSettingsLogic.pickerInitialDate(
+                startDate = LocalDate.of(2101, 1, 1),
+                today = LocalDate.of(2026, 10, 29),
+            ),
+        )
+        assertEquals(
+            LocalDate.of(2100, 12, 31),
+            SemesterSettingsLogic.clampPickerDate(LocalDate.of(2105, 6, 1)),
         )
     }
 

@@ -431,6 +431,31 @@ class MonthViewDataSourceTest {
     }
 
     @Test
+    fun `跨年翻月按年取假期 2027年1月后回看2026与12月补位格均不丢假期`() {
+        val holidays2027 = HolidayData(
+            year = 2027,
+            version = 1,
+            entries = listOf(
+                HolidayEntry(LocalDateTime.of(2027, 1, 1, 0, 0), "元旦", HolidayType.Vacation),
+            ),
+        )
+        val byYear = mapOf(2026 to holidays2026, 2027 to holidays2027)
+        val dataSource = MonthViewDataSource(
+            snapshot = snapshot(),
+            now = LocalDateTime.of(2027, 1, 4, 10, 0),
+            holidayData = holidays2027,
+            holidayDataForYear = { byYear[it] },
+        )
+
+        val oct2026 = dataSource.grid(2026, 10)
+        assertTrue(oct2026.entryFor(LocalDateTime.of(2026, 10, 1, 0, 0))!!.isHoliday)
+        assertTrue(oct2026.entryFor(LocalDateTime.of(2026, 10, 10, 0, 0))!!.isAdjustedWorkday)
+
+        val dec2026 = dataSource.grid(2026, 12)
+        assertTrue(dec2026.entryFor(LocalDateTime.of(2027, 1, 1, 0, 0))!!.isHoliday)
+    }
+
+    @Test
     fun `标记关闭后假期与调休上班日都不亮`() {
         val withSaturday = snapshot(courses = listOf(tuesdayCourse, saturdayCourse))
         val grid = source(withSaturday, holidayData = holidays2026, holidayMarkingEnabled = false)
