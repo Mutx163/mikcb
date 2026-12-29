@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-12-28T08:42:34+00:00",
+  "updatedAt": "2026-12-29T08:44:47+00:00",
   "source": "https://github.com/Mutx163/qingyu_warehouse",
   "sourceRef": "main",
   "counts": {
-    "total": 298,
-    "schools": 293,
+    "total": 299,
+    "schools": 294,
     "generic": 5
   },
   "schools": [
@@ -468,6 +468,13 @@
       "name": "广东技术师范大学",
       "initial": "G",
       "resourceFolder": "GPNU",
+      "category": "school"
+    },
+    {
+      "id": "GDSSPT",
+      "name": "广东松山职业技术学院",
+      "initial": "G",
+      "resourceFolder": "GDSSPT",
       "category": "school"
     },
     {
