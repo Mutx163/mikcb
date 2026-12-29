@@ -21,6 +21,7 @@ import com.mutx163.qingyu.pages.diagnostics.PerfCostReading
 import com.mutx163.qingyu.pages.diagnostics.PerfPageLedger
 import com.mutx163.qingyu.pages.diagnostics.PerfProbeCore
 import com.mutx163.qingyu.pages.diagnostics.PerfSessionFiles
+import com.mutx163.qingyu.pages.diagnostics.ReportActionTrail
 import com.mutx163.qingyu.pages.diagnostics.perfSnapshotJsonText
 import java.io.File
 import java.time.Instant
@@ -177,6 +178,7 @@ object PerfProbe {
 
     /** 壳在每次换页时告知当前页面 id（Dart 靠 `NavigatorObserver` 自动拿到同一件事）。 */
     fun beginPage(pageId: String) {
+        ReportActionTrail.pageOpened(pageId)
         PerfProbeCore.beginPage(pageId)
     }
 

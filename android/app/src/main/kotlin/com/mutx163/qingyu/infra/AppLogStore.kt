@@ -293,7 +293,7 @@ object AppLogStore {
     private fun appendToRecordingLocked(payload: String): Boolean {
         val now = System.currentTimeMillis()
         val session = activeRecordingLocked(now) ?: return false
-        val bytes = payload.toByteArray()
+        val bytes = ReportRedactor.redact(payload).toByteArray()
         // Reserve room for the stop marker and never split a UTF-8 event.
         if (session.length() + bytes.size + 96 > REPORT_RECORDING_MAX_BYTES) {
             finishRecordingLocked(session, "size_limit", now)
