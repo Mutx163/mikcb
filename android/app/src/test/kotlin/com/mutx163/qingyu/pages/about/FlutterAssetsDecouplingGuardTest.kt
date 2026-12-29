@@ -93,7 +93,7 @@ class FlutterAssetsDecouplingGuardTest {
      */
     private val textPins = mapOf(
         "lan_edit/index.html" to "c405bc1a2b2a3777e1fa32384378ffb2faa98965c9b2830242a3394ec9580d1a",
-        "lan_edit/app.js" to "0a6cc14f0c5aed942ddfb455dcf1cf6d30123040e552a99c0d998c691e12b9ff",
+        "lan_edit/app.js" to "996752571f058eece267a75de88477ac3f2c4a5b0e7bc925b9ee0939e9d6b7e1",
         "lan_edit/i18n.js" to "1cd8784fe9eac6567e579365c6701650b3f58300f0ca8d139afbc2283d28be42",
         "lan_edit/lan-timetable.css" to "1775921243900872d299a71b6a2084725cf527142cc8e498c03117cad38d07cc",
         "lan_edit/tabler-icons-subset.css" to "d2e977c5168fecd9f49ff53006da7c676fcf759f68c8caa92e67f9c39df5e2fe",

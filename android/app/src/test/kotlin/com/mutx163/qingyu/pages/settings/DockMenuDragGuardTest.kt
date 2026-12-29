@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.settings
 
 import org.junit.Assert.assertEquals
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

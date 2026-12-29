@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.topbar
 
 import com.mutx163.qingyu.testutil.stripKotlinComments
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
