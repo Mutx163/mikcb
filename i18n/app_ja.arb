@@ -778,12 +778,7 @@
       }
     }
   },
-  "aboutHeroSubtitle": "時間割閲覧、授業リマインダー、HyperOSスーパーアイランド体験に磨きをかけたAndroidオープンソースプロジェクト",
-  "platformLabel": "プラットフォーム",
-  "focusLabel": "重点",
   "updateLabel": "更新",
-  "prereleaseIncluded": "プレリリース含む",
-  "stableOnly": "正式版",
   "aboutUpdatesTitle": "バージョン更新",
   "aboutUpdatesSubtitle": "更新確認とダウンロード",
   "aboutChangelogTitle": "更新履歴",

@@ -891,12 +891,7 @@
       }
     }
   },
-  "aboutHeroSubtitle": "An open-source Android project focused on timetable viewing, course reminders, and the HyperOS island experience",
-  "platformLabel": "Platform",
-  "focusLabel": "Focus",
   "updateLabel": "Updates",
-  "prereleaseIncluded": "Includes prerelease",
-  "stableOnly": "Stable only",
   "aboutUpdatesTitle": "App Updates",
   "aboutUpdatesSubtitle": "Check for updates and download the latest release",
   "aboutChangelogTitle": "Changelog",

@@ -915,12 +915,7 @@
       }
     }
   },
-  "aboutHeroSubtitle": "一个围绕课表查看、课程提醒和 HyperOS 超级岛体验打磨的 Android 开源项目",
-  "platformLabel": "平台",
-  "focusLabel": "重点",
   "updateLabel": "更新",
-  "prereleaseIncluded": "含预发布",
-  "stableOnly": "正式版",
   "aboutUpdatesTitle": "版本更新",
   "aboutUpdatesSubtitle": "检查更新与立即下载",
   "aboutChangelogTitle": "更新日志",

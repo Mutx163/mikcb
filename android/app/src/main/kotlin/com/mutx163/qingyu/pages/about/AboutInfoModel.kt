@@ -220,28 +220,11 @@ object AboutInfoStrings {
     /** ARB `timetableAppName`（头部信息卡的应用名）。 */
     const val appName = "轻屿课表"
 
-    /** ARB `aboutHeroSubtitle`（头部信息卡的一句定位）。 */
-    const val heroSubtitle =
-        "一个围绕课表查看、课程提醒和 HyperOS 超级岛体验打磨的 Android 开源项目"
-
     /** ARB `versionLabel`（`版本 {version}`）。加载完成前的兜底用 [loadingText]。 */
     fun versionLabel(version: String): String = "版本 $version"
 
     /** ARB `loadingText`（版本号读取中）。 */
     const val loadingText = "读取中"
-
-    /** 头部元信息条三格标签（ARB `platformLabel` / `focusLabel` / `updateLabel`）。 */
-    const val platformLabel = "平台"
-    const val focusLabel = "重点"
-    const val updateLabel = "更新"
-
-    /** 元信息条两端的固定取值（Dart 侧写死 'Android' / 'HyperOS'，非 ARB）。 */
-    const val platformValue = "Android"
-    const val focusValue = "HyperOS"
-
-    /** ARB `prereleaseIncluded` / `stableOnly`（元信息条「更新」格的两种取值）。 */
-    const val prereleaseIncluded = "含预发布"
-    const val stableOnly = "正式版"
 
     const val supportUpdatesSectionTitle = "支持与更新"
     const val coffeeTitle = "请喝咖啡"

@@ -778,12 +778,7 @@
       }
     }
   },
-  "aboutHeroSubtitle": "시간표 조회, 수업 알림, HyperOS 슈퍼아일랜드 경험에 집중한 Android 오픈소스 프로젝트",
-  "platformLabel": "플랫폼",
-  "focusLabel": "중점",
   "updateLabel": "업데이트",
-  "prereleaseIncluded": "시험판 포함",
-  "stableOnly": "정식판",
   "aboutUpdatesTitle": "버전 업데이트",
   "aboutUpdatesSubtitle": "업데이트 확인 및 다운로드",
   "aboutChangelogTitle": "업데이트 로그",

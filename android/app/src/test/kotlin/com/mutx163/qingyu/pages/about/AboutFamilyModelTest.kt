@@ -86,12 +86,6 @@ class AboutFamilyModelTest {
         val map = mapOf(
             "aboutTitle" to AboutInfoStrings.aboutTitle,
             "timetableAppName" to AboutInfoStrings.appName,
-            "aboutHeroSubtitle" to AboutInfoStrings.heroSubtitle,
-            "platformLabel" to AboutInfoStrings.platformLabel,
-            "focusLabel" to AboutInfoStrings.focusLabel,
-            "updateLabel" to AboutInfoStrings.updateLabel,
-            "prereleaseIncluded" to AboutInfoStrings.prereleaseIncluded,
-            "stableOnly" to AboutInfoStrings.stableOnly,
             "thirdPartyDisclaimer" to AboutInfoStrings.thirdPartyDisclaimer,
             "aboutRepositorySheetTitle" to AboutRepositoryStrings.sheetTitle,
             "aboutRepositorySheetHint" to AboutRepositoryStrings.sheetHint,

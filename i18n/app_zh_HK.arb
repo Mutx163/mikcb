@@ -777,12 +777,7 @@
       }
     }
   },
-  "aboutHeroSubtitle": "一個圍繞課表查看、課程提醒和 HyperOS 超級島體驗打磨的 Android 開源項目",
-  "platformLabel": "平台",
-  "focusLabel": "重點",
   "updateLabel": "更新",
-  "prereleaseIncluded": "含預發布",
-  "stableOnly": "正式版",
   "aboutUpdatesTitle": "版本更新",
   "aboutUpdatesSubtitle": "檢查更新與立即下載",
   "aboutChangelogTitle": "更新日誌",
