@@ -141,7 +141,7 @@ class MonthViewDataSource(
         now = now,
         isHoliday = HolidayResolver.isHoliday(
             date,
-            data = holidayDataForYear?.invoke(date.year) ?: holidayData,
+            data = holidayDataForMonth(date.toLocalDate()),
             overrideEnabled = holidayOverrideEnabled,
             markingEnabled = holidayMarkingEnabled,
         ),

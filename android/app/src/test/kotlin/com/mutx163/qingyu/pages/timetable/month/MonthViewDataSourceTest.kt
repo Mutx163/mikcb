@@ -431,6 +431,25 @@ class MonthViewDataSourceTest {
     }
 
     @Test
+    fun `跨年假期与调休只在上一年数据时当天课程仍与月历一致`() {
+        val date = LocalDateTime.of(2027, 1, 1, 0, 0)
+        val friday = tuesdayCourse.copy(dayOfWeek = 5, endWeek = 20)
+        for (type in listOf(HolidayType.Vacation, HolidayType.AdjustedWorkday)) {
+            val previous = holidays2026.copy(entries = holidays2026.entries + HolidayEntry(date, "元旦", type))
+            val current = HolidayData(2027, 1, listOf(HolidayEntry(date.plusDays(1), "元旦", HolidayType.Vacation)))
+            val byYear = mapOf(2026 to previous, 2027 to current)
+            val source = MonthViewDataSource(
+                snapshot = snapshot(courses = listOf(friday)), now = date,
+                holidayDataForYear = byYear::get,
+                holidayOverrideEnabled = type == HolidayType.AdjustedWorkday,
+            )
+            val expected = type == HolidayType.Vacation
+            assertEquals(expected, source.grid(2027, 1).entryFor(date)!!.isHoliday)
+            assertEquals(expected, source.agenda(date).single().isHoliday)
+        }
+    }
+
+    @Test
     fun `跨年翻月按年取假期 2027年1月后回看2026与12月补位格均不丢假期`() {
         val holidays2027 = HolidayData(
             year = 2027,
