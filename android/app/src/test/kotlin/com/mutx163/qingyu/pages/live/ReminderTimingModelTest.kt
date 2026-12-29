@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.live
 
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -23,6 +24,20 @@ import org.junit.Test
 class ReminderTimingModelTest {
 
     // ── 1. 默认值 ──
+
+    @Test
+    fun `dependent controls follow their switch on the page`() {
+        val source = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/live/ReminderTimingPage.kt",
+        )
+        val before = source.substringAfter("checked = state.liveEnableBeforeClass", "")
+            .substringBefore("checked = duringClassEnabled")
+        assertTrue("state.copy(liveEnableBeforeClass = it)" in before)
+        assertTrue("if (state.liveEnableBeforeClass) {" in before)
+        assertTrue("state.copy(liveShowBeforeClassMinutes = minutes)" in before.substringAfter("if (state.liveEnableBeforeClass) {", ""))
+        val off = ReminderTimingLogic.sanitize(ReminderTimingState(liveEnableBeforeClass = false, liveShowBeforeClassMinutes = 15))
+        assertEquals(15, off.copy(liveEnableBeforeClass = true).liveShowBeforeClassMinutes)
+    }
 
     @Test
     fun `默认状态与 Dart 构造函数真值一致`() {

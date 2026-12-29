@@ -83,6 +83,28 @@ fun LiveReminderTimingPage(
                         ),
                     )
 
+                    if (state.liveEnableBeforeClass) {
+                        val beforeClassOptions = ReminderTimingLogic.BEFORE_CLASS_MINUTES_OPTIONS
+                        val beforeClassIndex = beforeClassOptions
+                            .indexOf(state.liveShowBeforeClassMinutes)
+                            .coerceAtLeast(0)
+                        GlassDropdownPreference(
+                            backdrop = LocalQingyuPageBackdrop.current,
+                            items = beforeClassOptions.map { minutes ->
+                                ReminderTimingStrings.formatBeforeClassMinutesOption(minutes)
+                            },
+                            selectedIndex = beforeClassIndex,
+                            title = ReminderTimingStrings.beforeClassPopupLabel.text,
+                            onSelectedIndexChange = { index ->
+                                beforeClassOptions.getOrNull(index)?.let { minutes ->
+                                    onStateChange(
+                                        state.copy(liveShowBeforeClassMinutes = minutes),
+                                    )
+                                }
+                            },
+                        )
+                    }
+
                     SwitchPreference(
                         // 显示值与写回值都走 OR 判据：拨一下把两个字段一起写。
                         checked = duringClassEnabled,
@@ -151,26 +173,6 @@ fun LiveReminderTimingPage(
                 ReminderGroup(
                     label = ReminderTimingStrings.liveTimeThresholdTitle.text,
                 ) {
-                    val beforeClassOptions = ReminderTimingLogic.BEFORE_CLASS_MINUTES_OPTIONS
-                    val beforeClassIndex = beforeClassOptions
-                        .indexOf(state.liveShowBeforeClassMinutes)
-                        .coerceAtLeast(0)
-                    GlassDropdownPreference(
-                        backdrop = LocalQingyuPageBackdrop.current,
-                        items = beforeClassOptions.map { minutes ->
-                            ReminderTimingStrings.formatBeforeClassMinutesOption(minutes)
-                        },
-                        selectedIndex = beforeClassIndex,
-                        title = ReminderTimingStrings.beforeClassPopupLabel.text,
-                        onSelectedIndexChange = { index ->
-                            beforeClassOptions.getOrNull(index)?.let { minutes ->
-                                onStateChange(
-                                    state.copy(liveShowBeforeClassMinutes = minutes),
-                                )
-                            }
-                        },
-                    )
-
                     val endSecondsOptions = ReminderTimingLogic.END_SECONDS_OPTIONS
                     val endSecondsIndex = endSecondsOptions
                         .indexOf(state.liveEndSecondsCountdownThreshold)
