@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.guide
 
 import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -142,18 +143,24 @@ fun UserGuidePage(
         }
     }
 
+    val back: () -> Unit = back@{
+        if (currentPage == 0) return@back onBack()
+        goToPage(currentPage - 1)
+    }
+    BackHandler(enabled = currentPage > 0, onBack = back)
+
     QingyuPageTheme(isDark = dark, seedColor = settings.seedHex) {
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
-            userScrollEnabled = !gatedToPrivacy,
+            userScrollEnabled = false,
         ) { page ->
             if (page == 0) {
                 Scaffold(
                     containerColor = Color(QingyuTheme.scaffoldBackground(dark)),
                     topBar = {
                         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp)) {
-                            if (!requirePrivacyConsent) QingyuBackIconButton(onBack = onBack)
+                            if (!requirePrivacyConsent) QingyuBackIconButton(onBack = back)
                         }
                     },
                     bottomBar = {
@@ -188,7 +195,7 @@ fun UserGuidePage(
                     GuideStrings.guidePersonalizePageTitle,
                     GuideStrings.guideTipsPageTitle,
                 )[page - 1].text,
-                onBack = { goToPage(page - 1) },
+                onBack = back,
                 actions = {
                     if (page == 2) {
                         QingyuGlassIconButton(
@@ -322,6 +329,7 @@ private fun QingyuPageContentScope.PrivacyPage(requireConsent: Boolean) {
     QingyuPageList(
         innerPadding = innerPadding,
         scrollBehavior = scrollBehavior,
+        scrollOnlyOnOverflow = true,
         horizontalPadding = QingyuPageCardMargin,
         extraTopPadding = 8.dp,
         contentPadding = PaddingValues(bottom = 16.dp),
@@ -385,6 +393,7 @@ private fun QingyuPageContentScope.PermissionsPage(
     QingyuPageList(
         innerPadding = innerPadding,
         scrollBehavior = scrollBehavior,
+        scrollOnlyOnOverflow = true,
         horizontalPadding = QingyuPageCardMargin,
         extraTopPadding = 8.dp,
         contentPadding = PaddingValues(bottom = 16.dp),
@@ -467,6 +476,7 @@ private fun QingyuPageContentScope.PersonalizePage(
     QingyuPageList(
         innerPadding = innerPadding,
         scrollBehavior = scrollBehavior,
+        scrollOnlyOnOverflow = true,
         horizontalPadding = QingyuPageCardMargin,
         extraTopPadding = 8.dp,
         contentPadding = PaddingValues(bottom = 16.dp),
@@ -647,6 +657,7 @@ private fun QingyuPageContentScope.TipsPage(onOpenCourseOverview: () -> Unit) {
     QingyuPageList(
         innerPadding = innerPadding,
         scrollBehavior = scrollBehavior,
+        scrollOnlyOnOverflow = true,
         horizontalPadding = QingyuPageCardMargin,
         extraTopPadding = 8.dp,
         contentPadding = PaddingValues(bottom = 16.dp),

@@ -65,6 +65,17 @@ class GuidePageScrollGuardTest {
     private val startsWithBareLazyColumn = Regex("(?m)^\\s*LazyColumn\\s*\\(")
 
     @Test
+    fun `欢迎页固定且向导只滚动溢出的正文`() {
+        val source = read("UserGuidePage.kt")
+        val welcome = source.substringAfter("private fun WelcomePage(", "").substringBefore("private fun WelcomeActions(", "")
+        assertTrue(welcome.contains("BoxWithConstraints("))
+        assertTrue(!welcome.contains("QingyuPageList(") && !welcome.contains("verticalScroll("))
+        assertTrue(source.contains("userScrollEnabled = false"))
+        assertTrue(Regex("scrollOnlyOnOverflow = true").findAll(source).count() == 4)
+        assertTrue(source.contains("BackHandler(enabled = currentPage > 0, onBack = back)"))
+    }
+
+    @Test
     fun `欢迎流光铺满页面且不受顶底栏留白限制`() {
         val pager = read("UserGuidePage.kt")
             .substringAfter("if (page == 0) {", "")
