@@ -112,8 +112,8 @@ param(
     #
     # 语义（2026-11-12 新增，与 -Module 严格互斥）：
     #   · 测试面 = 该目录递归下所有 `*Test.kt`（外加始终并入的 `testutil/` 与 `-ExtraSources`）；
-    #   · **主源不新增收集**——全部仍来自第 1 段的共享面（13 个共享目录 + 根包白名单 + 按需桩），
-    #     所以缺 main 符号时用 `-ExtraSources` 逐文件点名补，脚本里不为任何目录开特例；
+    #   · 主源取共享面和下方登记表。components / platform 会通过 safe-gradle 排队跑 L2，
+    #     同批指定的目录一并按包筛选。
     #   · 空集保护：目录下没有任何 `*Test.kt` ⇒ 报错退出，禁止「0 个测试却绿」；
     #   · 锁粒度按目录（slug = `testdir_<dir>`），不同目录可并行。
     # `-Module` 的路径规整、`pages/<模块>` 目录、共享目录清单、根包白名单、moduleSourceFiles、
@@ -200,6 +200,19 @@ if ($TestDir.Count -gt 0) {
             exit 1
         }
         $testDirs += $absTestDir
+    }
+    # 这些测试直接使用官方字阶和 Coil，必须使用 Android 工程解析出的真实依赖。
+    if ($TestDir -contains "components" -or $TestDir -contains "platform") {
+        if ($ExtraSources.Count -or $ExcludeShared.Count -or $KotlincPath) {
+            throw "components / platform 由 Gradle 运行，不能同时指定轻量编译参数。"
+        }
+        $gradleTests = @(':app:testDevDebugUnitTest')
+        foreach ($d in $TestDir) {
+            $package = $d.Replace('/', '.').Replace('\', '.')
+            $gradleTests += @('--tests', "com.mutx163.qingyu.$package.*")
+        }
+        & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'safe-gradle.ps1') @gradleTests
+        exit $LASTEXITCODE
     }
     $testDirNames = @($TestDir)
     $cleanModule = $null
@@ -563,6 +576,14 @@ if ($cleanModule -and $moduleSourceFiles.ContainsKey($cleanModule)) {
 # 收录条件与 `$moduleSourceFiles` 一致：① 文件零 `android.*` / `androidx.compose` / miuix 导入；
 # ② 被该目录下的测试真实引用。渲染层（Compose 页）一律不收。
 $testDirExtraSources = @{
+    "sync" = @("pages/sync/WebdavRemoteTransport.kt")
+    "transfer" = @(
+        "pages/import/IcsImportModel.kt",
+        "pages/import/IcsHeaderKeywords.kt",
+        "pages/transfer/DataTransferImportLogic.kt",
+        "pages/transfer/DataTransferModel.kt",
+        "pages/transfer/TransferStrings.kt"
+    )
     "app" = @(
         # ── 测试直连的域外引用 ───────────────────────────────────────────────────────
         "pages/task/TaskStrings.kt",                        # 首次需要时的红点 app/AddTaskFormReducerTest.kt:43:22 unresolved reference 'TaskStrings'
