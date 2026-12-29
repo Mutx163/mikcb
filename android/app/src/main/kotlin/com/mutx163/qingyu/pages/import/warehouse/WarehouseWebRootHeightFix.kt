@@ -16,11 +16,8 @@ package com.mutx163.qingyu.pages.import.warehouse
  *
  * ## 触发条件（严格收窄，绝不动正常页面）
  *
- * 只有同时满足「页面里存在几何高度 ≥ 10px 的真实表单/按钮元素」且：
- * 1. 根元素 `<html>` 高度 < 5px（把 `html` 高度显式设为 `window.innerHeight` px；若 `body` 仍为 0 高也一并补）；
- * 2. 或有表单祖先容器同时满足「`overflowY !== 'visible'`（会裁剪）」且「自身高度 < 5px」
- *    （把该裁剪盒 inline 高度设为 `window.innerHeight` px，解除 0 高裁切）；
- * 才写入样式，并在窗口 resize 时同步已接管容器的高度。正常页面 `html` 高度非 0、裁剪盒高度正常，零写入。
+ * 仅当 html 高度不足 5px 且存在有尺寸的表单控件时，撑开根元素；
+ * 如果 body 仍塌缩，也同步它的高度。百分比子容器随父级重排，主动折叠的区域保留原高度。
  *
  * - CQU 等 Angular/Ionic 登录页需拉取完远程配置才挂载表单（实测 ~6.5s），因此观察器上限设为 15s（修好即停，不长期挂监听）。
  * 纯 JVM 字符串常量，不读取任何输入框内容（无 `.value`）。
@@ -52,61 +49,37 @@ const val WAREHOUSE_ROOT_HEIGHT_FIX_JS: String = """(() => {
     });
   };
   const tryFix = (trigger) => {
+    if (finished) return false;
     const de = document.documentElement;
     const body = document.body;
     if (!de || !body) return false;
     const innerH = Math.round(window.innerHeight || 0);
     if (innerH < 100) return false;
+    const rootH = de.getBoundingClientRect().height;
+    if (rootH >= 5) return false;
     const fields = document.querySelectorAll('form, input:not([type="hidden"]), select, button');
     let hasSizedField = false;
     for (let i = 0; i < fields.length; i++) {
       if (fields[i].getBoundingClientRect().height >= 10) { hasSizedField = true; break; }
     }
     if (!hasSizedField) return false;
-    const rootH = de.getBoundingClientRect().height;
-    const rootCollapsed = rootH < 5;
-    if (rootCollapsed) {
-      setH(de, innerH);
-      track(de);
-      if (body.getBoundingClientRect().height < 5) {
-        setH(body, innerH);
-        track(body);
-      }
+    setH(de, innerH);
+    track(de);
+    if (body.getBoundingClientRect().height < 5) {
+      setH(body, innerH);
+      track(body);
     }
-    let clipFixed = 0;
-    const visited = [];
-    for (let i = 0; i < fields.length; i++) {
-      const f = fields[i];
-      if (f.getBoundingClientRect().height < 10) continue;
-      let p = f.parentElement;
-      while (p && p !== de) {
-        if (visited.indexOf(p) < 0) {
-          visited.push(p);
-          const cs = getComputedStyle(p);
-          const ph = p.getBoundingClientRect().height;
-          if (cs.overflowY !== 'visible' && ph < 5) {
-            setH(p, innerH);
-            track(p);
-            clipFixed++;
-          }
-        }
-        p = p.parentElement;
-      }
-    }
-    if (rootCollapsed || clipFixed > 0) {
-      finished = true;
-      bindResize();
-      console.log('ROOT-HEIGHT-FIX applied trigger=' + trigger +
-        ' rootHBefore=' + Math.round(rootH) + ' innerH=' + innerH + ' clipBoxesFixed=' + clipFixed);
-      return true;
-    }
-    return false;
+    finished = true;
+    obs.disconnect();
+    bindResize();
+    console.log('ROOT-HEIGHT-FIX applied trigger=' + trigger +
+      ' rootHBefore=' + Math.round(rootH) + ' innerH=' + innerH);
+    return true;
   };
   const obs = new MutationObserver(() => {
-    if (finished) { obs.disconnect(); return; }
     try { tryFix('mutation'); } catch (_) {}
   });
-  try { obs.observe(document.documentElement, { childList: true, subtree: true }); } catch (_) {}
+  try { obs.observe(document, { childList: true, subtree: true }); } catch (_) {}
   window.addEventListener('DOMContentLoaded', () => { try { tryFix('domcontentloaded'); } catch (_) {} });
   window.addEventListener('load', () => { try { tryFix('load'); } catch (_) {} });
   setTimeout(() => { if (!finished) { try { tryFix('t300'); } catch (_) {} } }, 300);
