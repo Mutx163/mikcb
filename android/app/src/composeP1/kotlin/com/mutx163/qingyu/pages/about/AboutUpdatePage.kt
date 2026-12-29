@@ -74,6 +74,7 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Tune
@@ -95,9 +96,9 @@ data class AboutUpdateDownloadUi(
  * 版本更新页 · Compose 渲染层（2026-12-29 落地「精修 A」方案）。
  *
  * 当前版面骨架：
- * - 顶部保留两颗玻璃圆钮（左返回 / 右高级选项），不画折叠顶栏、不给列表挂 `scrollBehavior`
- *   （2026-11-10 真机事故根因：`MiuixScrollBehavior` 无顶栏时 `heightOffsetLimit` 停在默认值，
- *   会把向上滚动整段吃掉；守卫 `FoldBehaviorNeedsTopBarGuardTest` 钉着）。
+ * - 顶部两颗玻璃圆钮悬浮在列表上方（不画折叠顶栏、列表不挂顶栏折叠滚动行为，守卫
+ *   `FoldBehaviorNeedsTopBarGuardTest`）。列表视口全屏铺到状态栏背后，初始内边距让内容停在钮下，
+ *   上滑时内容穿透钮底与状态栏，由 miuix 官方 `GlassTopAppBarDefaults.bandBrush` 柔和渐隐（不再是实心块硬切）。
  * - 展示区：应用图标 + 软件名 + 当前版本，背后一层 [UpdateBrandGlow] 局部流光；状态句
  *   （「发现新版本 …」或绿点「已是最新版本」）直接排在流光下，不包状态白卡。
  * - 按钮组：药丸形主按钮（有更新才出）+ 药丸形次按钮（重新检查 / 查看 Release）放在卡片外，
@@ -129,94 +130,81 @@ fun AboutUpdatePage(
     val phase = resolveAboutUpdatePagePhase(packageInfoAvailable, checking, result)
     QingyuPageTheme {
         val dark = isSystemInDarkTheme()
-        val colors = MiuixTheme.colorScheme
-        // 本页**不向列表挂折叠行为**（`rememberQingyuScrollBehavior()` 已删，2026-11-10）：
-        // 本页没有 `TopAppBar`，`MiuixScrollBehavior` 的 `TopAppBarState.heightOffsetLimit`
-        // 会停在默认 `-Float.MAX_VALUE`，于是它的 `onPreScroll` 把每一段向上滚动都当成
-        // 「收起（不存在的）大标题」整段吃掉 —— 展开更新说明后整页就滑不动了。
-        // 没有栏可折，就不该建这个行为：列表不传 `scrollBehavior`（套件默认 null）。
-        // 这一页**不画顶栏**：没有标题、没有栏底、没有毛玻璃。
-        // 只有两颗胶囊浮在状态栏下面，页面内容直接在它们下面开始。
-        // 背景的蓝白渐变画在**最底层、不随内容滚动**（之前它做了列表的第一项，
-        // 一滑就被推走，看起来就是“壁纸在跟着动”）。
+        val pageBgColor = Color(QingyuTheme.scaffoldBackground(dark))
+        // 与官方骨架同一顶栏渐隐刷（非实心色块，下沿柔和淡出到透明）。
+        val bandBrush = remember(pageBgColor) { GlassTopAppBarDefaults.bandBrush(pageBgColor) }
+
+        // 顶部悬浮钮总高度 = 状态栏高度 + 上 4dp + 钮 44dp + 下 4dp（与原流式 Row 高度逐像素一致）。
+        // 把它作为列表的「内容顶部内边距」而不是「列表外的一行 Column」：
+        // LazyColumn 视口因此从 y=0（状态栏背后）一直铺到底部，初始内容仍停在钮下方原位置，
+        // 但向上滑时内容会真实穿过两颗玻璃钮、进入状态栏背后，被顶部 miuix bandBrush 柔和渐隐，
+        // 不再在按钮下沿被列表外框硬切（用户 2026-12-29 反馈「顶上像有实心块挡住、穿不到状态栏」）。
+        val topContentInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 52.dp
+        val contentInsets = PaddingValues(
+            top = topContentInset,
+            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+        )
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(QingyuTheme.scaffoldBackground(dark))),
+                .background(pageBgColor),
         ) {
+            when (phase) {
+                AboutUpdatePagePhase.CHECKING -> AboutUpdateCheckingView(
+                    appName = appName,
+                    innerPadding = contentInsets,
+                )
+
+                AboutUpdatePagePhase.CHECK_FAILED -> AboutUpdateCheckFailedView(
+                    appName = appName,
+                    innerPadding = contentInsets,
+                    onRefresh = onRefresh,
+                    onOpenAdvancedOptions = onOpenAdvancedOptions,
+                )
+
+                AboutUpdatePagePhase.READY -> AboutUpdateReadyView(
+                    innerPadding = contentInsets,
+                    appName = appName,
+                    result = result!!,
+                    settings = settings,
+                    onRefresh = onRefresh,
+                    onOpenUrl = onOpenUrl,
+                    onInAppDownload = onInAppDownload,
+                    onSystemDownload = onSystemDownload,
+                    onSystemDownloadUnavailable = onSystemDownloadUnavailable,
+                )
+            }
+
+            // 顶部官方 miuix bandBrush 渐隐带：盖在滚动内容之上、两颗玻璃钮之下（smootherstep 柔化过渡）。
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to colors.primary.copy(alpha = 0.10f),
-                            0.28f to colors.primary.copy(alpha = 0.045f),
-                            0.65f to Color.Transparent,
-                        ),
-                    ),
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(topContentInset + GlassTopAppBarDefaults.BandOverhang)
+                    .background(bandBrush),
             )
-            Column(modifier = Modifier.fillMaxSize()) {
-                // 顶栏两枚按钮用全站同一套：返回键 [QingyuBackIconButton]、右上动作键
-                // [QingyuGlassIconButton]，都是圆底玻璃钮。
-                // 骨架默认只在内容压到栏下时才给返回键长圆底；本页没有栏，就显式把
-                // `LocalQingyuBackButtonGlass` 置 true，让左边与右边从一开始就是同一颗圆钮。
-                //
-                // 返回键的**显隐**走全站唯一判据（与 `QingyuPageScaffold` 同一条）：
-                // 从首页八宫格进入时壳把本页标成顶级目的地 ⇒ 不画返回胶囊；从关于页
-                // 等嵌套路径进入时照常画。左右两侧统一 8dp：原先 start=4 / end=8，
-                // 两颗同尺寸玻璃钮离屏幕边缘差 4dp（2026-11-10 用户实报）。
-                CompositionLocalProvider(LocalQingyuBackButtonGlass provides true) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .windowInsetsPadding(WindowInsets.statusBars)
-                            .padding(start = 8.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        // 写法与 `RootEntryBackGuardTest` 对「手拼顶栏页」的期望一致：
-                        // 直接在 if 里调唯一取法（该守卫若将来把本页加进名单，不会因写法不合而红）。
-                        if (rememberShellShouldShowBackButton()) {
-                            QingyuBackIconButton(onBack = onBack)
-                        } else {
-                            // 顶级目的地：不画返回胶囊，但**占住同尺寸空位**——
-                            // `Row` 是 `SpaceBetween`，只剩一个子项时右上那颗会贴到左边。
-                            Spacer(Modifier.size(44.dp))
-                        }
-                        QingyuGlassIconButton(
-                            onClick = onOpenAdvancedOptions,
-                            contentDescription = AboutUpdatePageStrings.advancedOptionsTitle,
-                            icon = MiuixIcons.Symbol.Tune.toImageVector(),
-                        )
+
+            // 悬浮在列表之上的两颗玻璃圆钮：位置、尺寸、配色与原先完全一致（内容可从底下穿过）。
+            CompositionLocalProvider(LocalQingyuBackButtonGlass provides true) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .padding(start = 8.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (rememberShellShouldShowBackButton()) {
+                        QingyuBackIconButton(onBack = onBack)
+                    } else {
+                        Spacer(Modifier.size(44.dp))
                     }
-                }
-
-                val contentInsets = PaddingValues(
-                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-                )
-                when (phase) {
-                    AboutUpdatePagePhase.CHECKING -> AboutUpdateCheckingView(
-                        appName = appName,
-                        innerPadding = contentInsets,
-                    )
-
-                    AboutUpdatePagePhase.CHECK_FAILED -> AboutUpdateCheckFailedView(
-                        appName = appName,
-                        innerPadding = contentInsets,
-                        onRefresh = onRefresh,
-                        onOpenAdvancedOptions = onOpenAdvancedOptions,
-                    )
-
-                    AboutUpdatePagePhase.READY -> AboutUpdateReadyView(
-                        innerPadding = contentInsets,
-                        appName = appName,
-                        result = result!!,
-                        settings = settings,
-                        onRefresh = onRefresh,
-                        onOpenUrl = onOpenUrl,
-                        onInAppDownload = onInAppDownload,
-                        onSystemDownload = onSystemDownload,
-                        onSystemDownloadUnavailable = onSystemDownloadUnavailable,
+                    QingyuGlassIconButton(
+                        onClick = onOpenAdvancedOptions,
+                        contentDescription = AboutUpdatePageStrings.advancedOptionsTitle,
+                        icon = MiuixIcons.Symbol.Tune.toImageVector(),
                     )
                 }
             }
@@ -354,7 +342,7 @@ private fun AboutUpdateReadyView(
     val release = result.latestRelease
     QingyuPageList(
         innerPadding = innerPadding,
-        // 不传 `scrollBehavior`：本页没有折叠顶栏，列表保持不挂折叠行为（FoldBehaviorNeedsTopBarGuardTest）。
+        // 本页没有折叠顶栏，列表保持不挂顶栏滚动行为（FoldBehaviorNeedsTopBarGuardTest）。
         horizontalPadding = 0.dp,
         contentPadding = PaddingValues(bottom = AboutPageListBottomPadding),
         verticalArrangement = AboutPageListSpacing,
