@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.statistics
 
 import com.mutx163.qingyu.core.Course
+import com.mutx163.qingyu.core.WeekCalculator
 import com.mutx163.qingyu.pages.statistics.charts.BarChartSpec
 import com.mutx163.qingyu.pages.statistics.charts.DailyChartModel
 import com.mutx163.qingyu.statistics.Achievement
@@ -19,6 +20,8 @@ import com.mutx163.qingyu.statistics.WeeklyStats
 import com.mutx163.qingyu.statistics.TimeUtilizationStats
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -161,6 +164,7 @@ data class WeekContent(
     val weeklyStats: WeeklyStats? = null,
     val comparison: WeeklyComparison? = null,
     val timeUtilization: TimeUtilizationStats? = null,
+    val dateRange: String? = null,
 )
 
 /** 课程统计主页整页视图状态。 */
@@ -583,6 +587,12 @@ object CourseStatisticsLogic {
             currentWeek = resolvedWeek,
         )
 
+        val weekDateRange = semesterStartDate?.let { semesterStart ->
+            val monday = WeekCalculator.startOfWeek(semesterStart.atStartOfDay()).plusWeeks(resolvedWeek - 1L)
+            val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+            "${monday.format(formatter)} – ${monday.plusDays(6).format(formatter)}"
+        }
+
         return CourseStatisticsViewState(
             title = StatisticsStrings.statisticsTitle.text,
             tabs = tabLabels(),
@@ -609,6 +619,7 @@ object CourseStatisticsLogic {
                 weeklyStats = weekStats,
                 comparison = weekComparison,
                 timeUtilization = weekTimeUtil,
+                dateRange = weekDateRange,
             ),
             selectedWeek = resolvedWeek,
             currentWeek = currentWeek,

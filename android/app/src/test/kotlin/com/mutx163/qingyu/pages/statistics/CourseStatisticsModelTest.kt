@@ -412,6 +412,10 @@ class CourseStatisticsModelTest {
         assertEquals(2, week.weeklyStats!!.weekNumber)
         assertNotNull(week.comparison)
         assertNotNull(week.timeUtilization)
+        val formatter = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+        val start = LocalDate.of(2026, 9, 7).format(formatter)
+        val end = LocalDate.of(2026, 9, 13).format(formatter)
+        assertEquals("$start – $end", week.dateRange)
     }
 
     // ── 9. 数据故事（data_story_card.dart，`**` 由渲染层解析） ──

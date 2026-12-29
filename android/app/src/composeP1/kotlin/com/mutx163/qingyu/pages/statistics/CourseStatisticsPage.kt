@@ -1,13 +1,11 @@
 package com.mutx163.qingyu.pages.statistics
 
-import androidx.compose.foundation.Canvas
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,8 +30,8 @@ import androidx.compose.ui.Modifier
 import com.mutx163.qingyu.pages.statistics.charts.WeekStatsView
 import com.mutx163.qingyu.pages.timetable.WeekSelectorSheet
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -45,6 +43,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuEmptyState
 import com.mutx163.qingyu.components.QingyuPageCardMargin
 import com.mutx163.qingyu.components.QingyuPageList
@@ -53,23 +52,25 @@ import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
+import com.mutx163.qingyu.pages.course.CourseFollowupStrings
 import com.mutx163.qingyu.pages.statistics.charts.AchievementModel
-import com.mutx163.qingyu.pages.statistics.charts.BarChartCanvas
-import com.mutx163.qingyu.pages.statistics.charts.BarEmphasis
-import com.mutx163.qingyu.pages.statistics.charts.ChartAxisLabelRow
+import com.mutx163.qingyu.pages.statistics.charts.ChartCardHeader
 import com.mutx163.qingyu.pages.statistics.charts.ChartIconBadge
-import com.mutx163.qingyu.pages.statistics.charts.ChartLeftAxisLabels
+import com.mutx163.qingyu.pages.statistics.charts.DailyChartCard
 import com.mutx163.qingyu.pages.statistics.charts.ChartPalette
-import com.mutx163.qingyu.pages.statistics.charts.DailyChartModel
 import com.mutx163.qingyu.pages.statistics.charts.DonutRingCanvas
 import com.mutx163.qingyu.pages.statistics.charts.achievementAccentColor
-import com.mutx163.qingyu.pages.statistics.charts.achievementIconVector
 import com.mutx163.qingyu.theme.QingyuTheme
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Community
 import top.yukonga.miuix.kmp.icon.symbol.Location
 import top.yukonga.miuix.kmp.icon.symbol.Notes
@@ -87,8 +88,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * 对应 Flutter `lib/screens/course_statistics_screen.dart`（账单式：学期 / 周 双视图）：
  * - 顶栏：返回 + "课程统计"；**有数据时**才出现设置与分享两个动作；
- * - 学期视图：分段 → 总览四格 → 学期进度 → 本周小结 → 成就徽章 →
- *   （有故事时）数据故事 → 每日课时分布 → 必修/选修 → 深度分析入口组；
+ * - 学期视图：学期进度和总览 → 本周小结 → 每日平均课时 → 勋章 → 数据故事 → 必修 / 选修 → 深度分析；
  * - 周视图：分段 → 完整周视图（周选择器 + 本周小结 + 每日课时分布 + 必/选修比例 + 时间利用 + 课程明细）；
  * - 成就徽章：点击徽章呼出详情弹层（OverlayBottomSheet）；
  * - 无课程时是空态（图标 + "暂无课程数据" + "添加课程后即可查看统计"）。
@@ -143,6 +143,7 @@ fun CourseStatisticsPage(
     isExporting: Boolean = false,
 ) {
     val dark = isSystemInDarkTheme()
+    val currentSelectableWeek = viewState.currentWeek.takeIf { it in 1..viewState.semesterWeekCount }
     var activeAchievementDetail by remember { mutableStateOf<AchievementView?>(null) }
     // 周次选择弹层（2026-11-05 审核修复：复用 timetable 域现成的 [WeekSelectorSheet]，
     // 替换「点一下 +1、到头回 1」的循环——卡片右侧箭头本来就是「展开选周」的语义，
@@ -223,58 +224,54 @@ fun CourseStatisticsPage(
 
                 val semester = viewState.semester
                 if (viewState.selectedTabIndex == 0 && semester != null) {
-                    item(key = "overview") { OverviewCard(metrics = semester.overview, dark = dark) }
                     item(key = "semesterProgress") {
-                        SemesterProgressCard(view = semester.progress, dark = dark)
+                        SemesterProgressCard(view = semester.progress, metrics = semester.overview, dark = dark)
                     }
                     item(key = "weeklyComparison") {
-                        WeeklyComparisonCard(view = semester.comparison, dark = dark)
+                        QingyuCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            insideMargin = QingyuCardDefaults.ContentInsideMargin,
+                        ) {
+                            StatisticsWeekSummary(view = semester.comparison, dark = dark)
+                        }
                     }
-                    item(key = "achievements") {
-                        SectionBlock(StatisticsStrings.statisticsAchievementsTitle.text) {
-                            AchievementGrid(
-                                achievements = semester.achievements,
-                                dark = dark,
-                                onAchievementClick = { activeAchievementDetail = it },
-                            )
+                    item(key = "dailyDistribution") {
+                        DailyChartCard(
+                            spec = semester.dailyChart,
+                            dark = dark,
+                            title = StatisticsStrings.statisticsDailyAverageTitle.text,
+                            showValues = true,
+                        )
+                    }
+                    if (semester.achievements.isNotEmpty()) {
+                        item(key = "achievements") {
+                            QingyuCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                insideMargin = QingyuCardDefaults.ContentInsideMargin,
+                            ) {
+                                ChartCardHeader(
+                                    title = StatisticsStrings.statisticsAchievementsTitle.text,
+                                    icon = MiuixIcons.Symbol.TopDownloads.toImageVector(),
+                                    accent = ChartPalette.Orange,
+                                    dark = dark,
+                                    trailing = StatisticsStrings.statisticsMedalUnlockedCount.filled(
+                                        "done" to semester.achievements.count { it.isUnlocked }.toString(),
+                                        "total" to semester.achievements.size.toString(),
+                                    ),
+                                )
+                                Spacer(Modifier.height(12.dp))
+                                AchievementGrid(
+                                    achievements = semester.achievements,
+                                    dark = dark,
+                                    onAchievementClick = { activeAchievementDetail = it },
+                                )
+                            }
                         }
                     }
                     if (semester.showStoriesSection) {
                         item(key = "stories") {
                             SectionBlock(StatisticsStrings.statisticsStoriesTitle.text) {
                                 StoryList(stories = semester.stories, dark = dark)
-                            }
-                        }
-                    }
-                    item(key = "dailyDistribution") {
-                        SectionBlock(StatisticsStrings.statisticsDailyDistribution.text) {
-                            // 与周视图、导出图共用同一套柱图内核：网格按整数节、
-                            // 纵轴上限 = 最大均值 + 1、柱宽/圆角/强调档全部同源。
-                            val spec = semester.dailyChart
-                            if (spec != null && spec.bars.isNotEmpty()) {
-                                Row(modifier = Modifier.fillMaxWidth()) {
-                                    ChartLeftAxisLabels(
-                                        maxY = spec.maxY,
-                                        interval = spec.leftInterval,
-                                        heightDp = DailyChartModel.AVERAGE_CHART_HEIGHT_DP,
-                                        widthDp = DailyChartModel.AVERAGE_LEFT_RESERVE_DP,
-                                        dark = dark,
-                                    )
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        BarChartCanvas(
-                                            spec = spec,
-                                            dark = dark,
-                                            chartHeightDp = DailyChartModel.AVERAGE_CHART_HEIGHT_DP,
-                                        )
-                                        ChartAxisLabelRow(
-                                            labels = spec.bars.map { it.label },
-                                            dark = dark,
-                                            highlightIndex = spec.bars
-                                                .indexOfFirst { it.emphasis == BarEmphasis.MAX }
-                                                .takeIf { it >= 0 },
-                                        )
-                                    }
-                                }
                             }
                         }
                     }
@@ -307,11 +304,13 @@ fun CourseStatisticsPage(
                             if (weeklyStats != null && comparison != null) {
                                 WeekStatsView(
                                     stats = weeklyStats,
-                                    currentSemesterWeek = viewState.currentWeek,
+                                    currentSemesterWeek = currentSelectableWeek,
                                     comparison = comparison,
                                     dark = dark,
                                     timeUtilization = week.timeUtilization,
+                                    dateRange = week.dateRange,
                                     onWeekSelectorClick = { showWeekPicker = true },
+                                    onBackToCurrentWeek = currentSelectableWeek?.let { week -> { onWeekChanged(week) } },
                                 )
                             } else {
                                 WeekOverviewCard(
@@ -329,7 +328,9 @@ fun CourseStatisticsPage(
 
         AchievementDetailSheet(
             achievement = activeAchievementDetail,
+            achievements = viewState.semester?.achievements.orEmpty(),
             dark = dark,
+            onSelect = { activeAchievementDetail = it },
             onDismiss = { activeAchievementDetail = null },
         )
 
@@ -339,7 +340,7 @@ fun CourseStatisticsPage(
             show = showWeekPicker,
             availableWeeks = (1..viewState.semesterWeekCount).toList(),
             visibleWeek = viewState.selectedWeek,
-            currentSemesterWeek = viewState.currentWeek,
+            currentSemesterWeek = currentSelectableWeek,
             onDismiss = { showWeekPicker = false },
             onSelect = { week ->
                 showWeekPicker = false
@@ -376,244 +377,117 @@ private fun SectionBlock(
     }
 }
 
-// ── 学期总览：四格指标 + 细分隔线 ──
-
 @Composable
-private fun OverviewCard(metrics: List<StatisticsMetricView>, dark: Boolean) {
-    if (metrics.isEmpty()) return
-    QingyuCard(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            metrics.forEachIndexed { index, metric ->
-                if (index > 0) {
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(28.dp)
-                            .background(Color(QingyuTheme.dividerLine(dark))),
-                    )
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = metric.value,
-                        style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.MEDIUM),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = if (metric.highlight) {
-                            Color(QingyuTheme.primary(dark = dark))
-                        } else {
-                            Color(QingyuTheme.primaryText(dark))
-                        },
-                    )
-                    Text(
-                        text = metric.label,
-                        style = MiuixTheme.textStyles.footnote2,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = if (metric.highlight) {
-                            Color(QingyuTheme.primaryText(dark))
-                        } else {
-                            Color(QingyuTheme.secondaryText(dark))
-                        },
-                        modifier = Modifier.padding(top = 5.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-// ── 学期进度卡 ──
-
-@Composable
-private fun SemesterProgressCard(view: SemesterProgressView, dark: Boolean) {
+private fun SemesterProgressCard(
+    view: SemesterProgressView,
+    metrics: List<StatisticsMetricView>,
+    dark: Boolean,
+) {
     val primary = Color(QingyuTheme.primary(dark = dark))
-    QingyuCard(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = view.title,
-                style = MiuixTheme.textStyles.main.shiftWeight(QingyuWeightDelta.MEDIUM),
-                color = Color(QingyuTheme.primaryText(dark)),
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = view.weekLabel,
-                style = MiuixTheme.textStyles.main.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-                color = primary,
-            )
-        }
-        if (view.rangeLabel != null) {
-            Text(
-                text = view.rangeLabel,
-                style = MiuixTheme.textStyles.footnote2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = Color(QingyuTheme.secondaryText(dark)),
-                modifier = Modifier.padding(top = 6.dp),
-            )
-        }
-        // 进度条（Canvas 手绘，避免 fillMaxWidth(0f) 的边界问题）
-        val trackColor = Color(QingyuTheme.dividerLine(dark))
-        Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp)
-                .height(6.dp),
-        ) {
-            val radius = size.height / 2f
-            drawRoundRect(
-                color = trackColor,
-                size = size,
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius),
-            )
-            val fraction = view.percent.coerceIn(0.0, 1.0).toFloat()
-            if (fraction > 0f) {
-                drawRoundRect(
-                    color = primary,
-                    size = Size(size.width * fraction, size.height),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius),
-                )
-            }
-        }
+    val secondary = Color(QingyuTheme.secondaryText(dark))
+    QingyuCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
+        insideMargin = QingyuCardDefaults.ContentInsideMargin,
+        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.primary.copy(alpha = if (dark) 0.13f else 0.08f)
+            .compositeOver(MiuixTheme.colorScheme.surfaceContainer)),
+    ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 10.dp),
-            verticalAlignment = Alignment.Bottom,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = view.percentText,
-                    style = MiuixTheme.textStyles.title4.shiftWeight(QingyuWeightDelta.MEDIUM),
-                    color = Color(QingyuTheme.primaryText(dark)),
-                )
-                Text(
-                    text = view.detailLabel,
-                    style = MiuixTheme.textStyles.footnote2,
-                    maxLines = 2,
-                    color = Color(QingyuTheme.secondaryText(dark)),
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-            if (view.remainingLabel != null && view.factLabel != null) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.End,
-                ) {
-                    Text(
-                        text = view.remainingLabel,
-                        style = MiuixTheme.textStyles.title4.shiftWeight(QingyuWeightDelta.MEDIUM),
-                        textAlign = TextAlign.End,
-                        color = Color(QingyuTheme.primaryText(dark)),
+            Box(modifier = Modifier.weight(0.42f), contentAlignment = Alignment.Center) {
+                BoxWithConstraints(contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(
+                        progress = { view.percent.toFloat() },
+                        size = maxWidth.coerceAtMost(132.dp),
+                        strokeWidth = 9.dp,
+                        colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                            foregroundColor = primary,
+                            backgroundColor = primary.copy(alpha = 0.16f),
+                        ),
                     )
                     Text(
-                        text = view.factLabel,
-                        style = MiuixTheme.textStyles.footnote2,
-                        maxLines = 2,
-                        textAlign = TextAlign.End,
-                        color = Color(QingyuTheme.secondaryText(dark)),
-                        modifier = Modifier.padding(top = 2.dp),
+                        text = view.percentText,
+                        style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                        color = primary,
+                        maxLines = 1,
                     )
                 }
+            }
+            Column(
+                modifier = Modifier.weight(0.58f),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Text(view.title, style = MiuixTheme.textStyles.body2, color = secondary)
+                Text(view.weekLabel, style = MiuixTheme.textStyles.title3.shiftWeight(QingyuWeightDelta.SEMIBOLD))
+                view.factLabel?.let { Text(it, style = MiuixTheme.textStyles.footnote2, color = secondary) }
+                Text(view.detailLabel, style = MiuixTheme.textStyles.footnote1)
+                view.remainingLabel?.let { Text(it, style = MiuixTheme.textStyles.footnote1, color = primary) }
+            }
+        }
+        if (metrics.isNotEmpty()) {
+            val (courses, sections, _, streak) = metrics
+            Spacer(Modifier.height(16.dp))
+            StatisticsMetricsRow(
+                listOf(courses, sections.copy(label = StatisticsStrings.statisticsWeekScheduledToDate.text), streak),
+                dark,
+            )
+        }
+        view.rangeLabel?.let { range ->
+            Text(
+                text = range,
+                style = MiuixTheme.textStyles.footnote2,
+                color = secondary,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun StatisticsMetricsRow(metrics: List<StatisticsMetricView>, dark: Boolean) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        metrics.forEach { metric ->
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = metric.value,
+                    style = MiuixTheme.textStyles.title4.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                    color = if (metric.highlight) Color(QingyuTheme.primary(dark = dark)) else Color(QingyuTheme.primaryText(dark)),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(metric.label, style = MiuixTheme.textStyles.footnote2, color = Color(QingyuTheme.secondaryText(dark)))
             }
         }
     }
 }
 
-// ── 本周小结 ──
-
 @Composable
-private fun WeeklyComparisonCard(view: WeeklyComparisonView, dark: Boolean) {
+internal fun StatisticsWeekSummary(view: WeeklyComparisonView, dark: Boolean, dateRange: String? = null) {
+    val secondary = Color(QingyuTheme.secondaryText(dark))
+    val primary = Color(QingyuTheme.primary(dark = dark))
     val deltaColor = when (view.deltaTone) {
         DeltaTone.UP -> Color(QingyuTheme.error(dark))
         DeltaTone.DOWN -> Color(QingyuTheme.success(dark))
-        DeltaTone.FLAT -> Color(QingyuTheme.secondaryText(dark))
+        DeltaTone.FLAT -> secondary
     }
-    QingyuCard(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = view.title,
-                style = MiuixTheme.textStyles.main.shiftWeight(QingyuWeightDelta.MEDIUM),
-                color = Color(QingyuTheme.primaryText(dark)),
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = view.weekLabel,
-                style = MiuixTheme.textStyles.footnote2,
-                color = Color(QingyuTheme.secondaryText(dark)),
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(dateRange ?: view.weekLabel, style = MiuixTheme.textStyles.footnote1, color = secondary)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(view.weekSectionsValue, style = MiuixTheme.textStyles.title1.shiftWeight(QingyuWeightDelta.SEMIBOLD), color = primary)
+                Text(view.weekSectionsLabel, style = MiuixTheme.textStyles.footnote1)
+            }
+            Column(modifier = Modifier.weight(1.15f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(view.newSemesterHint ?: view.deltaLabel, style = MiuixTheme.textStyles.body2, color = deltaColor)
+                Text(
+                    text = "${view.averageLabel} ${view.averageValue} ${StatisticsStrings.statisticsSectionsUnit.text}",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = secondary,
+                )
+            }
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            ComparisonCell(
-                value = view.weekSectionsValue,
-                label = view.weekSectionsLabel,
-                accent = Color(QingyuTheme.primary(dark = dark)),
-                labelColor = Color(QingyuTheme.primaryText(dark)),
-                alignEnd = false,
-                modifier = Modifier.weight(1f),
-            )
-            ComparisonCell(
-                value = view.deltaValue,
-                label = view.deltaLabel,
-                accent = deltaColor,
-                labelColor = Color(QingyuTheme.secondaryText(dark)),
-                alignEnd = false,
-                modifier = Modifier.weight(1f),
-            )
-            ComparisonCell(
-                value = view.averageValue,
-                label = view.averageLabel,
-                accent = ChartPalette.Teal,
-                labelColor = Color(QingyuTheme.secondaryText(dark)),
-                alignEnd = true,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        if (view.newSemesterHint != null) {
-            Text(
-                text = view.newSemesterHint,
-                style = MiuixTheme.textStyles.footnote2,
-                color = Color(QingyuTheme.secondaryText(dark)),
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ComparisonCell(
-    value: String,
-    label: String,
-    accent: Color,
-    labelColor: Color,
-    alignEnd: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier, horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start) {
-        Text(
-            text = value,
-            style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.MEDIUM),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
-            color = accent,
-        )
-        Text(
-            text = label,
-            style = MiuixTheme.textStyles.footnote2,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
-            color = labelColor,
-            modifier = Modifier.padding(top = 5.dp),
-        )
     }
 }
 
@@ -654,77 +528,30 @@ private fun AchievementBadge(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Dart `achievement_badge.dart:344-360`：每枚成就按 id 取语义色（橙/绿/紫/黄/
-    // 蓝/青/靛/红），锁定态用同一色的淡底 + 描边，而不是全部灰色。
-    // 映射与共享徽章层 `AchievementModel.accentOf` 同源。
     val accent = achievementAccentColor(AchievementModel.accentOf(item.id))
-    val fill = if (item.isUnlocked) {
-        accent
-    } else {
-        accent.copy(
-            alpha = if (dark) AchievementModel.LOCKED_FILL_DARK else AchievementModel.LOCKED_FILL_LIGHT,
-        )
-    }
-    val lockBorder = accent.copy(
-        alpha = if (dark) AchievementModel.LOCKED_BORDER_DARK else AchievementModel.LOCKED_BORDER_LIGHT,
-    )
-    val lockIcon = accent.copy(
-        alpha = if (dark) AchievementModel.LOCKED_ICON_DARK else AchievementModel.LOCKED_ICON_LIGHT,
-    )
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    QingyuCard(
+        modifier = modifier,
+        insideMargin = PaddingValues(vertical = 6.dp, horizontal = 2.dp),
+        onClick = onClick,
+        colors = CardDefaults.defaultColors(color = accent.copy(alpha = 0.07f).compositeOver(MiuixTheme.colorScheme.surfaceContainer)),
     ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(fill)
-                .then(
-                    if (item.isUnlocked) {
-                        Modifier
-                    } else {
-                        Modifier.border(
-                            width = 1.dp,
-                            color = lockBorder,
-                            shape = RoundedCornerShape(12.dp),
-                        )
-                    },
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = achievementIconVector(AchievementModel.iconOf(item.id)),
-                contentDescription = null,
-                tint = if (item.isUnlocked) Color(QingyuTheme.onAccent(dark)) else lockIcon,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Text(
-            text = item.name,
-            style = MiuixTheme.textStyles.footnote2,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            color = if (item.isUnlocked) {
-                Color(QingyuTheme.primaryText(dark))
-            } else {
-                Color(QingyuTheme.secondaryText(dark))
-            },
-            modifier = Modifier.padding(top = 6.dp),
-        )
-        if (item.progressLabel != null) {
+        Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            StatisticsMedalThumbnail(id = item.id, unlocked = item.isUnlocked)
             Text(
-                text = item.progressLabel,
+                text = item.name,
                 style = MiuixTheme.textStyles.footnote2.shiftWeight(QingyuWeightDelta.MEDIUM),
-                maxLines = 1,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            Text(
+                text = item.progressLabel ?: item.statusLabel,
+                style = MiuixTheme.textStyles.footnote2,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 color = if (item.isUnlocked) accent else Color(QingyuTheme.secondaryText(dark)),
-                modifier = Modifier.padding(top = 2.dp),
             )
         }
     }
@@ -918,7 +745,7 @@ private fun iconFor(target: StatisticsEntryTarget) = when (target) {
     }
 }
 
-// ── 周视图（简化：仅总量口径，图表件待补） ──
+// 周统计明细未提供时显示基础读数。
 
 @Composable
 private fun WeekOverviewCard(
@@ -937,50 +764,24 @@ private fun WeekOverviewCard(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (week.weekNumber > 1) {
-                    Text(
-                        text = "‹",
-                        style = MiuixTheme.textStyles.title4,
-                        color = Color(QingyuTheme.primary(dark = dark)),
-                        modifier = Modifier
-                            .clickable { onWeekChanged(week.weekNumber - 1) }
-                            .padding(horizontal = 8.dp),
-                    )
+                    IconButton(onClick = { onWeekChanged(week.weekNumber - 1) }) {
+                        Icon(MiuixIcons.Symbol.ChevronBackward.toImageVector(), CourseFollowupStrings.reschedulePreviousWeekAction.text)
+                    }
                 }
                 if (week.weekNumber < week.maxWeek) {
-                    Text(
-                        text = "›",
-                        style = MiuixTheme.textStyles.title4,
-                        color = Color(QingyuTheme.primary(dark = dark)),
-                        modifier = Modifier
-                            .clickable { onWeekChanged(week.weekNumber + 1) }
-                            .padding(horizontal = 8.dp),
-                    )
+                    IconButton(onClick = { onWeekChanged(week.weekNumber + 1) }) {
+                        Icon(MiuixIcons.Symbol.ChevronForward.toImageVector(), CourseFollowupStrings.rescheduleNextWeekAction.text)
+                    }
                 }
             }
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            ComparisonCell(
-                value = week.courseCount.toString(),
-                label = StatisticsStrings.statisticsCourseCount.text,
-                accent = Color(QingyuTheme.primaryText(dark)),
-                labelColor = Color(QingyuTheme.secondaryText(dark)),
-                alignEnd = false,
-                modifier = Modifier.weight(1f),
-            )
-            ComparisonCell(
-                value = week.sectionCount.toString(),
-                label = StatisticsStrings.statisticsSectionCount.text,
-                accent = Color(QingyuTheme.primary(dark = dark)),
-                labelColor = Color(QingyuTheme.secondaryText(dark)),
-                alignEnd = false,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        StatisticsMetricsRow(
+            metrics = listOf(
+                StatisticsMetricView(week.courseCount.toString(), StatisticsStrings.statisticsCourseCount.text),
+                StatisticsMetricView(week.sectionCount.toString(), StatisticsStrings.statisticsSectionCount.text, highlight = true),
+            ),
+            dark = dark,
+        )
         Text(
             text = StatisticsStrings.statisticsWeekSelector.filled("week", currentWeek.toString()),
             style = MiuixTheme.textStyles.footnote2,

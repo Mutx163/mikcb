@@ -3112,6 +3112,23 @@
   "statisticsSemesterLabelWeeks": "週",
   "statisticsSemesterLabelDayStreak": "日連続",
   "statisticsAchievementsTitle": "実績バッジ",
+  "statisticsDailyAverageTitle": "曜日別の平均授業時数",
+  "statisticsWeekFreeDays": "授業のない日数",
+  "statisticsWeekScheduledToDate": "今週末までの授業時数",
+  "statisticsMedalUnlockedCount": "{done}/{total} 獲得",
+  "statisticsMedalDrag": "ドラッグして回転",
+  "statisticsMedalPause": "回転を一時停止",
+  "statisticsMedalPlay": "自動回転",
+  "statisticsMedalFlip": "メダルを裏返す",
+  "statisticsMedalReset": "正面に戻す",
+  "statisticsMedalPrevious": "前のメダル",
+  "statisticsMedalNext": "次のメダル",
+  "@statisticsMedalUnlockedCount": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
   "statisticsStoriesTitle": "データストーリー",
   "statisticsRankingTitle": "科目ランキング",
   "statisticsNoDataHint": "授業を追加すると統計を表示できます",

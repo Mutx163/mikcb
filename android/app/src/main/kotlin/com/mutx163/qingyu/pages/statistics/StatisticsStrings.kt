@@ -40,6 +40,17 @@ object StatisticsStrings {
     val statisticsSemesterLabelDayStreak = ArbText("statisticsSemesterLabelDayStreak", "天连续")
 
     val statisticsAchievementsTitle = ArbText("statisticsAchievementsTitle", "成就徽章")
+    val statisticsDailyAverageTitle = ArbText("statisticsDailyAverageTitle", "每日平均课时")
+    val statisticsWeekFreeDays = ArbText("statisticsWeekFreeDays", "无课天数")
+    val statisticsWeekScheduledToDate = ArbText("statisticsWeekScheduledToDate", "排课至本周末")
+    val statisticsMedalUnlockedCount = ArbText("statisticsMedalUnlockedCount", "已解锁 {done}/{total}")
+    val statisticsMedalDrag = ArbText("statisticsMedalDrag", "按住拖动旋转")
+    val statisticsMedalPause = ArbText("statisticsMedalPause", "暂停旋转")
+    val statisticsMedalPlay = ArbText("statisticsMedalPlay", "自动旋转")
+    val statisticsMedalFlip = ArbText("statisticsMedalFlip", "翻面")
+    val statisticsMedalReset = ArbText("statisticsMedalReset", "回到正面")
+    val statisticsMedalPrevious = ArbText("statisticsMedalPrevious", "上一枚")
+    val statisticsMedalNext = ArbText("statisticsMedalNext", "下一枚")
     val statisticsStoriesTitle = ArbText("statisticsStoriesTitle", "数据故事")
 
     // ── 深度分析入口组 ──
@@ -300,6 +311,17 @@ object StatisticsStrings {
         statisticsSemesterLabelWeeks,
         statisticsSemesterLabelDayStreak,
         statisticsAchievementsTitle,
+        statisticsDailyAverageTitle,
+        statisticsWeekFreeDays,
+        statisticsWeekScheduledToDate,
+        statisticsMedalUnlockedCount,
+        statisticsMedalDrag,
+        statisticsMedalPause,
+        statisticsMedalPlay,
+        statisticsMedalFlip,
+        statisticsMedalReset,
+        statisticsMedalPrevious,
+        statisticsMedalNext,
         statisticsStoriesTitle,
         statisticsMoreTitle,
         statisticsSessionTitle,

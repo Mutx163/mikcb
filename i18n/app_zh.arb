@@ -3430,6 +3430,23 @@
   "statisticsSemesterLabelWeeks": "周",
   "statisticsSemesterLabelDayStreak": "天连续",
   "statisticsAchievementsTitle": "成就徽章",
+  "statisticsDailyAverageTitle": "每日平均课时",
+  "statisticsWeekFreeDays": "无课天数",
+  "statisticsWeekScheduledToDate": "排课至本周末",
+  "statisticsMedalUnlockedCount": "已解锁 {done}/{total}",
+  "statisticsMedalDrag": "按住拖动旋转",
+  "statisticsMedalPause": "暂停旋转",
+  "statisticsMedalPlay": "自动旋转",
+  "statisticsMedalFlip": "翻面",
+  "statisticsMedalReset": "回到正面",
+  "statisticsMedalPrevious": "上一枚",
+  "statisticsMedalNext": "下一枚",
+  "@statisticsMedalUnlockedCount": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
   "statisticsStoriesTitle": "数据故事",
   "statisticsRankingTitle": "课程排行",
   "statisticsNoDataHint": "添加课程后即可查看统计",

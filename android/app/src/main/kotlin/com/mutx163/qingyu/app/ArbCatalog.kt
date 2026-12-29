@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3062 条）──
+    // ── en（3073 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2658,6 +2658,7 @@ object ArbCatalog {
         "statisticsComparisonVsLastWeek" -> "{delta} vs last week"
         "statisticsCourseCount" -> "Courses"
         "statisticsCourseList" -> "Course List"
+        "statisticsDailyAverageTitle" -> "Daily average"
         "statisticsDailyDistribution" -> "Daily Distribution"
         "statisticsExportAction" -> "Export"
         "statisticsExportBrandTagline" -> "Course info, system experience"
@@ -2668,6 +2669,14 @@ object ArbCatalog {
         "statisticsExportTitle" -> "Export statistics"
         "statisticsHeatmapHint" -> "Darker means more sections"
         "statisticsHeatmapTitle" -> "Semester Heatmap"
+        "statisticsMedalDrag" -> "Drag to rotate"
+        "statisticsMedalFlip" -> "Flip medal"
+        "statisticsMedalNext" -> "Next medal"
+        "statisticsMedalPause" -> "Pause rotation"
+        "statisticsMedalPlay" -> "Auto-rotate"
+        "statisticsMedalPrevious" -> "Previous medal"
+        "statisticsMedalReset" -> "Reset to front"
+        "statisticsMedalUnlockedCount" -> "{done}/{total} unlocked"
         "statisticsMoreTitle" -> "Deep Dive"
         "statisticsNatureLegendDetail" -> "{count} courses · {sections} sections"
         "statisticsNatureNoneElective" -> "No elective courses"
@@ -2741,18 +2750,20 @@ object ArbCatalog {
         "statisticsTimeWeekend" -> "Weekend Sections"
         "statisticsTitle" -> "Course Statistics"
         "statisticsTrendTitle" -> "Weekly trend"
+        else -> null
+    }
+    private fun lookupen10(key: String): String? = when (key) {
         "statisticsTrendTooltip" -> "Week {week} · {sections} sections"
         "statisticsVenueBuildings" -> "Sections by Building"
         "statisticsVenueTitle" -> "Rooms & Buildings"
         "statisticsVenueTopRooms" -> "Favorite Rooms"
         "statisticsVenueVisits" -> "{count} visits"
         "statisticsWeekCurrentHint" -> "This week"
+        "statisticsWeekFreeDays" -> "Days without class"
+        "statisticsWeekScheduledToDate" -> "Scheduled through this week"
         "statisticsWeekSelector" -> "Week {week}"
         "statisticsWeeklyCourses" -> "This Week"
         "stepLabel" -> "Step {step}"
-        else -> null
-    }
-    private fun lookupen10(key: String): String? = when (key) {
         "stopRecordingTooltip" -> "Stop recording"
         "stopRecordingWithCount" -> "Stop recording ({count})"
         "supportAlipayHint" -> "Use Alipay to scan and support the creator"
@@ -3042,6 +3053,9 @@ object ArbCatalog {
         "weatherSectionDisplayTitle" -> "Display"
         "weatherSectionSearchCity" -> "Search city"
         "weatherSectionSourceTitle" -> "Data source"
+        else -> null
+    }
+    private fun lookupen11(key: String): String? = when (key) {
         "weatherSettingsEntryTitle" -> "Weather on course cards"
         "weatherSettingsTitle" -> "Weather"
         "weatherShowOnDayCardTitle" -> "Day view cards"
@@ -3053,9 +3067,6 @@ object ArbCatalog {
         "weatherShowProbabilitySubtitle" -> "Hidden below 30%"
         "weatherShowProbabilityTitle" -> "Rain chance"
         "weatherShowTemperatureTitle" -> "Temperature"
-        else -> null
-    }
-    private fun lookupen11(key: String): String? = when (key) {
         "weatherSnow" -> "Snow"
         "weatherSnowGrains" -> "Snow grains"
         "weatherSnowShowers" -> "Snow showers"
@@ -3121,7 +3132,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3062 条）──
+    // ── ja（3073 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5756,6 +5767,7 @@ object ArbCatalog {
         "statisticsComparisonVsLastWeek" -> "先週比 {delta} コマ"
         "statisticsCourseCount" -> "科目数"
         "statisticsCourseList" -> "授業リスト"
+        "statisticsDailyAverageTitle" -> "曜日別の平均授業時数"
         "statisticsDailyDistribution" -> "日別授業分布"
         "statisticsExportAction" -> "書き出す"
         "statisticsExportBrandTagline" -> "授業情報をシステム体験に"
@@ -5766,6 +5778,14 @@ object ArbCatalog {
         "statisticsExportTitle" -> "統計を書き出す"
         "statisticsHeatmapHint" -> "色が濃いほど授業が多い"
         "statisticsHeatmapTitle" -> "学期ヒートマップ"
+        "statisticsMedalDrag" -> "ドラッグして回転"
+        "statisticsMedalFlip" -> "メダルを裏返す"
+        "statisticsMedalNext" -> "次のメダル"
+        "statisticsMedalPause" -> "回転を一時停止"
+        "statisticsMedalPlay" -> "自動回転"
+        "statisticsMedalPrevious" -> "前のメダル"
+        "statisticsMedalReset" -> "正面に戻す"
+        "statisticsMedalUnlockedCount" -> "{done}/{total} 獲得"
         "statisticsMoreTitle" -> "詳細分析"
         "statisticsNatureLegendDetail" -> "{count} 科目 · {sections} コマ"
         "statisticsNatureNoneElective" -> "選択なし"
@@ -5839,18 +5859,20 @@ object ArbCatalog {
         "statisticsTimeWeekend" -> "週末の授業"
         "statisticsTitle" -> "授業統計"
         "statisticsTrendTitle" -> "週別授業数の推移"
+        else -> null
+    }
+    private fun lookupja10(key: String): String? = when (key) {
         "statisticsTrendTooltip" -> "第 {week} 週 · {sections} コマ"
         "statisticsVenueBuildings" -> "校舎別授業数"
         "statisticsVenueTitle" -> "教室と校舎"
         "statisticsVenueTopRooms" -> "よく行く教室"
         "statisticsVenueVisits" -> "{count} 回"
         "statisticsWeekCurrentHint" -> "今週"
+        "statisticsWeekFreeDays" -> "授業のない日数"
+        "statisticsWeekScheduledToDate" -> "今週末までの授業時数"
         "statisticsWeekSelector" -> "第 {week} 週"
         "statisticsWeeklyCourses" -> "今週の授業"
         "stepLabel" -> "ステップ{step}"
-        else -> null
-    }
-    private fun lookupja10(key: String): String? = when (key) {
         "stopRecordingTooltip" -> "録画停止"
         "stopRecordingWithCount" -> "録画停止 ({count})"
         "supportAlipayHint" -> "AlipayでQRコードをスキャンして作者を支援"
@@ -6140,6 +6162,9 @@ object ArbCatalog {
         "weatherSectionDisplayTitle" -> "表示"
         "weatherSectionSearchCity" -> "都市を検索"
         "weatherSectionSourceTitle" -> "データ提供元"
+        else -> null
+    }
+    private fun lookupja11(key: String): String? = when (key) {
         "weatherSettingsEntryTitle" -> "授業カードの天気"
         "weatherSettingsTitle" -> "天気"
         "weatherShowOnDayCardTitle" -> "日表示のカード"
@@ -6151,9 +6176,6 @@ object ArbCatalog {
         "weatherShowProbabilitySubtitle" -> "30% 未満のときは表示しません"
         "weatherShowProbabilityTitle" -> "降水確率"
         "weatherShowTemperatureTitle" -> "気温"
-        else -> null
-    }
-    private fun lookupja11(key: String): String? = when (key) {
         "weatherSnow" -> "雪"
         "weatherSnowGrains" -> "霧雪"
         "weatherSnowShowers" -> "にわか雪"
@@ -6219,7 +6241,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3062 条）──
+    // ── ko（3073 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -8854,6 +8876,7 @@ object ArbCatalog {
         "statisticsComparisonVsLastWeek" -> "지난주 대비 {delta}교시"
         "statisticsCourseCount" -> "수업 수"
         "statisticsCourseList" -> "수업 목록"
+        "statisticsDailyAverageTitle" -> "요일별 평균 수업 시수"
         "statisticsDailyDistribution" -> "요일별 수업 분포"
         "statisticsExportAction" -> "내보내기"
         "statisticsExportBrandTagline" -> "수업 정보를 시스템 경험으로"
@@ -8864,6 +8887,14 @@ object ArbCatalog {
         "statisticsExportTitle" -> "통계 내보내기"
         "statisticsHeatmapHint" -> "색이 진할수록 수업이 많음"
         "statisticsHeatmapTitle" -> "학기 히트맵"
+        "statisticsMedalDrag" -> "드래그하여 회전"
+        "statisticsMedalFlip" -> "메달 뒤집기"
+        "statisticsMedalNext" -> "다음 메달"
+        "statisticsMedalPause" -> "회전 일시 정지"
+        "statisticsMedalPlay" -> "자동 회전"
+        "statisticsMedalPrevious" -> "이전 메달"
+        "statisticsMedalReset" -> "앞면으로 돌아가기"
+        "statisticsMedalUnlockedCount" -> "{done}/{total}개 획득"
         "statisticsMoreTitle" -> "심층 분석"
         "statisticsNatureLegendDetail" -> "{count} 과목 · {sections} 교시"
         "statisticsNatureNoneElective" -> "선택 과목 없음"
@@ -8937,18 +8968,20 @@ object ArbCatalog {
         "statisticsTimeWeekend" -> "주말 수업"
         "statisticsTitle" -> "수업 통계"
         "statisticsTrendTitle" -> "주별 수업 시간 추이"
+        else -> null
+    }
+    private fun lookupko10(key: String): String? = when (key) {
         "statisticsTrendTooltip" -> "{week}주차 · {sections}교시"
         "statisticsVenueBuildings" -> "건물별 수업 시간"
         "statisticsVenueTitle" -> "강의실과 건물"
         "statisticsVenueTopRooms" -> "자주 가는 강의실"
         "statisticsVenueVisits" -> "{count}회"
         "statisticsWeekCurrentHint" -> "이번 주"
+        "statisticsWeekFreeDays" -> "수업 없는 날"
+        "statisticsWeekScheduledToDate" -> "이번 주까지의 수업 시수"
         "statisticsWeekSelector" -> "{week}주차"
         "statisticsWeeklyCourses" -> "이번 주 수업"
         "stepLabel" -> "단계 {step}"
-        else -> null
-    }
-    private fun lookupko10(key: String): String? = when (key) {
         "stopRecordingTooltip" -> "녹화 중지"
         "stopRecordingWithCount" -> "녹화 중지 ({count})"
         "supportAlipayHint" -> "Alipay로 QR 코드를 스캔하여 개발자 지원"
@@ -9238,6 +9271,9 @@ object ArbCatalog {
         "weatherSectionDisplayTitle" -> "표시"
         "weatherSectionSearchCity" -> "도시 검색"
         "weatherSectionSourceTitle" -> "데이터 출처"
+        else -> null
+    }
+    private fun lookupko11(key: String): String? = when (key) {
         "weatherSettingsEntryTitle" -> "수업 카드 날씨"
         "weatherSettingsTitle" -> "날씨"
         "weatherShowOnDayCardTitle" -> "일간 보기 카드"
@@ -9249,9 +9285,6 @@ object ArbCatalog {
         "weatherShowProbabilitySubtitle" -> "30% 미만이면 표시하지 않습니다"
         "weatherShowProbabilityTitle" -> "강수 확률"
         "weatherShowTemperatureTitle" -> "기온"
-        else -> null
-    }
-    private fun lookupko11(key: String): String? = when (key) {
         "weatherSnow" -> "눈"
         "weatherSnowGrains" -> "싸락눈"
         "weatherSnowShowers" -> "눈 소나기"
@@ -9317,7 +9350,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3062 条）──
+    // ── zh（3073 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -11952,6 +11985,7 @@ object ArbCatalog {
         "statisticsComparisonVsLastWeek" -> "较上周 {delta} 节"
         "statisticsCourseCount" -> "课程门数"
         "statisticsCourseList" -> "课程列表"
+        "statisticsDailyAverageTitle" -> "每日平均课时"
         "statisticsDailyDistribution" -> "每日课时分布"
         "statisticsExportAction" -> "开始导出"
         "statisticsExportBrandTagline" -> "把课程信息做成系统体验"
@@ -11962,6 +11996,14 @@ object ArbCatalog {
         "statisticsExportTitle" -> "导出统计"
         "statisticsHeatmapHint" -> "颜色越深，课时越多"
         "statisticsHeatmapTitle" -> "学期热力图"
+        "statisticsMedalDrag" -> "按住拖动旋转"
+        "statisticsMedalFlip" -> "翻面"
+        "statisticsMedalNext" -> "下一枚"
+        "statisticsMedalPause" -> "暂停旋转"
+        "statisticsMedalPlay" -> "自动旋转"
+        "statisticsMedalPrevious" -> "上一枚"
+        "statisticsMedalReset" -> "回到正面"
+        "statisticsMedalUnlockedCount" -> "已解锁 {done}/{total}"
         "statisticsMoreTitle" -> "深度分析"
         "statisticsNatureLegendDetail" -> "{count} 门 · {sections} 节"
         "statisticsNatureNoneElective" -> "暂无选修"
@@ -12035,18 +12077,20 @@ object ArbCatalog {
         "statisticsTimeWeekend" -> "周末课时"
         "statisticsTitle" -> "课程统计"
         "statisticsTrendTitle" -> "每周课时趋势"
+        else -> null
+    }
+    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsTrendTooltip" -> "第 {week} 周 · {sections} 节"
         "statisticsVenueBuildings" -> "教学楼课时"
         "statisticsVenueTitle" -> "教室与教学楼"
         "statisticsVenueTopRooms" -> "常去教室"
         "statisticsVenueVisits" -> "{count} 次"
         "statisticsWeekCurrentHint" -> "本周"
+        "statisticsWeekFreeDays" -> "无课天数"
+        "statisticsWeekScheduledToDate" -> "排课至本周末"
         "statisticsWeekSelector" -> "第 {week} 周"
         "statisticsWeeklyCourses" -> "本周课程"
         "stepLabel" -> "步骤 {step}"
-        else -> null
-    }
-    private fun lookupzh10(key: String): String? = when (key) {
         "stopRecordingTooltip" -> "停止录制"
         "stopRecordingWithCount" -> "停止录制 ({count})"
         "supportAlipayHint" -> "使用支付宝扫一扫支持作者"
@@ -12336,6 +12380,9 @@ object ArbCatalog {
         "weatherSectionDisplayTitle" -> "显示"
         "weatherSectionSearchCity" -> "搜索城市"
         "weatherSectionSourceTitle" -> "数据来源"
+        else -> null
+    }
+    private fun lookupzh11(key: String): String? = when (key) {
         "weatherSettingsEntryTitle" -> "课程卡天气"
         "weatherSettingsTitle" -> "天气"
         "weatherShowOnDayCardTitle" -> "日视图课卡"
@@ -12347,9 +12394,6 @@ object ArbCatalog {
         "weatherShowProbabilitySubtitle" -> "低于 30% 时不显示"
         "weatherShowProbabilityTitle" -> "降水概率"
         "weatherShowTemperatureTitle" -> "温度"
-        else -> null
-    }
-    private fun lookupzh11(key: String): String? = when (key) {
         "weatherSnow" -> "中雪"
         "weatherSnowGrains" -> "米雪"
         "weatherSnowShowers" -> "阵雪"
@@ -12415,7 +12459,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3062 条）──
+    // ── zh_HK（3073 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -15050,6 +15094,7 @@ object ArbCatalog {
         "statisticsComparisonVsLastWeek" -> "較上週 {delta} 節"
         "statisticsCourseCount" -> "課程門數"
         "statisticsCourseList" -> "課程列表"
+        "statisticsDailyAverageTitle" -> "每日平均課時"
         "statisticsDailyDistribution" -> "每日課時分佈"
         "statisticsExportAction" -> "開始匯出"
         "statisticsExportBrandTagline" -> "把課程資訊做成系統體驗"
@@ -15060,6 +15105,14 @@ object ArbCatalog {
         "statisticsExportTitle" -> "匯出統計"
         "statisticsHeatmapHint" -> "顏色越深，課時越多"
         "statisticsHeatmapTitle" -> "學期熱力圖"
+        "statisticsMedalDrag" -> "按住拖動旋轉"
+        "statisticsMedalFlip" -> "翻面"
+        "statisticsMedalNext" -> "下一枚"
+        "statisticsMedalPause" -> "暫停旋轉"
+        "statisticsMedalPlay" -> "自動旋轉"
+        "statisticsMedalPrevious" -> "上一枚"
+        "statisticsMedalReset" -> "回到正面"
+        "statisticsMedalUnlockedCount" -> "已解鎖 {done}/{total}"
         "statisticsMoreTitle" -> "深度分析"
         "statisticsNatureLegendDetail" -> "{count} 門 · {sections} 節"
         "statisticsNatureNoneElective" -> "暫無選修"
@@ -15133,18 +15186,20 @@ object ArbCatalog {
         "statisticsTimeWeekend" -> "週末課時"
         "statisticsTitle" -> "課程統計"
         "statisticsTrendTitle" -> "每週課時趨勢"
+        else -> null
+    }
+    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsTrendTooltip" -> "第 {week} 週 · {sections} 節"
         "statisticsVenueBuildings" -> "教學樓課時"
         "statisticsVenueTitle" -> "教室與教學樓"
         "statisticsVenueTopRooms" -> "常去教室"
         "statisticsVenueVisits" -> "{count} 次"
         "statisticsWeekCurrentHint" -> "本週"
+        "statisticsWeekFreeDays" -> "無課天數"
+        "statisticsWeekScheduledToDate" -> "排課至本週末"
         "statisticsWeekSelector" -> "第 {week} 週"
         "statisticsWeeklyCourses" -> "本週課程"
         "stepLabel" -> "步驟 {step}"
-        else -> null
-    }
-    private fun lookupzhHK10(key: String): String? = when (key) {
         "stopRecordingTooltip" -> "停止錄製"
         "stopRecordingWithCount" -> "停止錄製 ({count})"
         "supportAlipayHint" -> "使用支付寶掃一掃支持作者"
@@ -15434,6 +15489,9 @@ object ArbCatalog {
         "weatherSectionDisplayTitle" -> "顯示"
         "weatherSectionSearchCity" -> "搜尋城市"
         "weatherSectionSourceTitle" -> "資料來源"
+        else -> null
+    }
+    private fun lookupzhHK11(key: String): String? = when (key) {
         "weatherSettingsEntryTitle" -> "課程卡天氣"
         "weatherSettingsTitle" -> "天氣"
         "weatherShowOnDayCardTitle" -> "日檢視課卡"
@@ -15445,9 +15503,6 @@ object ArbCatalog {
         "weatherShowProbabilitySubtitle" -> "低於 30% 時不顯示"
         "weatherShowProbabilityTitle" -> "降水概率"
         "weatherShowTemperatureTitle" -> "溫度"
-        else -> null
-    }
-    private fun lookupzhHK11(key: String): String? = when (key) {
         "weatherSnow" -> "中雪"
         "weatherSnowGrains" -> "米雪"
         "weatherSnowShowers" -> "陣雪"
@@ -15513,7 +15568,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3062 条）──
+    // ── zh_TW（3073 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -18148,6 +18203,7 @@ object ArbCatalog {
         "statisticsComparisonVsLastWeek" -> "較上週 {delta} 節"
         "statisticsCourseCount" -> "課程門數"
         "statisticsCourseList" -> "課程列表"
+        "statisticsDailyAverageTitle" -> "每日平均課時"
         "statisticsDailyDistribution" -> "每日課時分佈"
         "statisticsExportAction" -> "開始匯出"
         "statisticsExportBrandTagline" -> "把課程資訊做成系統體驗"
@@ -18158,6 +18214,14 @@ object ArbCatalog {
         "statisticsExportTitle" -> "匯出統計"
         "statisticsHeatmapHint" -> "顏色越深，課時越多"
         "statisticsHeatmapTitle" -> "學期熱力圖"
+        "statisticsMedalDrag" -> "按住拖曳旋轉"
+        "statisticsMedalFlip" -> "翻面"
+        "statisticsMedalNext" -> "下一枚"
+        "statisticsMedalPause" -> "暫停旋轉"
+        "statisticsMedalPlay" -> "自動旋轉"
+        "statisticsMedalPrevious" -> "上一枚"
+        "statisticsMedalReset" -> "回到正面"
+        "statisticsMedalUnlockedCount" -> "已解鎖 {done}/{total}"
         "statisticsMoreTitle" -> "深度分析"
         "statisticsNatureLegendDetail" -> "{count} 門 · {sections} 節"
         "statisticsNatureNoneElective" -> "暫無選修"
@@ -18231,18 +18295,20 @@ object ArbCatalog {
         "statisticsTimeWeekend" -> "週末課時"
         "statisticsTitle" -> "課程統計"
         "statisticsTrendTitle" -> "每週課時趨勢"
+        else -> null
+    }
+    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsTrendTooltip" -> "第 {week} 週 · {sections} 節"
         "statisticsVenueBuildings" -> "教學樓課時"
         "statisticsVenueTitle" -> "教室與教學樓"
         "statisticsVenueTopRooms" -> "常去教室"
         "statisticsVenueVisits" -> "{count} 次"
         "statisticsWeekCurrentHint" -> "本週"
+        "statisticsWeekFreeDays" -> "無課天數"
+        "statisticsWeekScheduledToDate" -> "排課至本週末"
         "statisticsWeekSelector" -> "第 {week} 週"
         "statisticsWeeklyCourses" -> "本週課程"
         "stepLabel" -> "步驟 {step}"
-        else -> null
-    }
-    private fun lookupzhTW10(key: String): String? = when (key) {
         "stopRecordingTooltip" -> "停止錄製"
         "stopRecordingWithCount" -> "停止錄製 ({count})"
         "supportAlipayHint" -> "使用支付寶掃一掃支持作者"
@@ -18532,6 +18598,9 @@ object ArbCatalog {
         "weatherSectionDisplayTitle" -> "顯示"
         "weatherSectionSearchCity" -> "搜尋城市"
         "weatherSectionSourceTitle" -> "資料來源"
+        else -> null
+    }
+    private fun lookupzhTW11(key: String): String? = when (key) {
         "weatherSettingsEntryTitle" -> "課卡天氣"
         "weatherSettingsTitle" -> "天氣"
         "weatherShowOnDayCardTitle" -> "日檢視課卡"
@@ -18543,9 +18612,6 @@ object ArbCatalog {
         "weatherShowProbabilitySubtitle" -> "低於 30% 時不顯示"
         "weatherShowProbabilityTitle" -> "降水機率"
         "weatherShowTemperatureTitle" -> "溫度"
-        else -> null
-    }
-    private fun lookupzhTW11(key: String): String? = when (key) {
         "weatherSnow" -> "中雪"
         "weatherSnowGrains" -> "米雪"
         "weatherSnowShowers" -> "陣雪"

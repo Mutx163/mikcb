@@ -3370,6 +3370,23 @@
   "statisticsSemesterLabelWeeks": "weeks",
   "statisticsSemesterLabelDayStreak": "day streak",
   "statisticsAchievementsTitle": "Achievements",
+  "statisticsDailyAverageTitle": "Daily average",
+  "statisticsWeekFreeDays": "Days without class",
+  "statisticsWeekScheduledToDate": "Scheduled through this week",
+  "statisticsMedalUnlockedCount": "{done}/{total} unlocked",
+  "statisticsMedalDrag": "Drag to rotate",
+  "statisticsMedalPause": "Pause rotation",
+  "statisticsMedalPlay": "Auto-rotate",
+  "statisticsMedalFlip": "Flip medal",
+  "statisticsMedalReset": "Reset to front",
+  "statisticsMedalPrevious": "Previous medal",
+  "statisticsMedalNext": "Next medal",
+  "@statisticsMedalUnlockedCount": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
   "statisticsStoriesTitle": "Data Stories",
   "statisticsRankingTitle": "Course Ranking",
   "statisticsNoDataHint": "Add courses to view statistics",

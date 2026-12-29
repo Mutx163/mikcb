@@ -102,10 +102,9 @@ fun DailyChartCard(
     chartHeightDp: Float = DailyChartModel.AVERAGE_CHART_HEIGHT_DP,
     leftReserveDp: Float = DailyChartModel.AVERAGE_LEFT_RESERVE_DP,
     title: String? = null,
+    showValues: Boolean = false,
 ) {
     if (spec == null || spec.isEmpty) return
-
-    val maxIndex = spec.bars.indexOfFirst { it.emphasis == BarEmphasis.MAX }
 
     QingyuCard(
         modifier = modifier.fillMaxWidth(),
@@ -121,28 +120,52 @@ fun DailyChartCard(
                 )
                 Spacer(Modifier.height(12.dp))
             }
-            Row {
-                ChartLeftAxisLabels(
-                    maxY = spec.maxY,
-                    heightDp = chartHeightDp,
-                    widthDp = leftReserveDp,
-                    dark = dark,
-                    interval = spec.leftInterval,
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    BarChartCanvas(
-                        spec = spec,
-                        dark = dark,
-                        chartHeightDp = chartHeightDp,
-                    )
-                    ChartAxisLabelRow(
-                        labels = spec.bars.map { it.label },
-                        dark = dark,
-                        highlightIndex = if (maxIndex >= 0) maxIndex else null,
+            DailyChartBody(spec, dark, chartHeightDp, leftReserveDp, showValues)
+        }
+    }
+}
+
+@Composable
+internal fun DailyChartBody(
+    spec: BarChartSpec,
+    dark: Boolean,
+    chartHeightDp: Float,
+    leftReserveDp: Float,
+    showValues: Boolean = false,
+) {
+    val maxIndex = spec.bars.indexOfFirst { it.emphasis == BarEmphasis.MAX }
+    Column {
+        if (showValues) {
+            val primary = Color(QingyuTheme.primary(dark = dark))
+            Row(modifier = Modifier.fillMaxWidth().padding(start = leftReserveDp.dp, bottom = 6.dp)) {
+                spec.bars.forEach { bar ->
+                    Text(
+                        text = if (bar.value % 1 == 0.0) bar.value.toInt().toString() else ChartMath.oneDecimal(bar.value),
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = if (bar.emphasis == BarEmphasis.MAX) primary else MiuixTheme.colorScheme.onSurfaceContainer,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
         }
+        Row {
+            ChartLeftAxisLabels(
+                maxY = spec.maxY,
+                heightDp = chartHeightDp,
+                widthDp = leftReserveDp,
+                dark = dark,
+                interval = spec.leftInterval,
+            )
+            BarChartCanvas(spec = spec, dark = dark, modifier = Modifier.weight(1f), chartHeightDp = chartHeightDp)
+        }
+        ChartAxisLabelRow(
+            labels = spec.bars.map { it.label },
+            dark = dark,
+            modifier = Modifier.padding(start = leftReserveDp.dp),
+            highlightIndex = maxIndex.takeIf { it >= 0 },
+        )
     }
 }
 

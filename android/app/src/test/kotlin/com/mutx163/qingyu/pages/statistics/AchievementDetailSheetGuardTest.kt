@@ -5,19 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/**
- * 成就详情弹层守卫（2026-11-03，弹层全参数审核 statistics ×3 修复后的棘轮）。
- *
- * 钉三件事（都是「不编译报错、单测照绿、只有盯屏才看得出」的弹层病）：
- *
- * 1. **常驻组合**：不许退回 `if (achievement == null) return` / `show = true` 的
- *    条件挂载——那会让官方退场动画一次都不播。必须 `show = achievement != null` +
- *    `rememberLastNonNull` 退场快照（与 time_scheme 域同口径）。
- * 2. **per-id 语义色**：accent 必须按 `AchievementModel.accentOf(id)` 取
- *    （Dart `_achievementAccent` 的「每个成就一个颜色身份」），不许退回主题 `primary` 一刀切。
- * 3. **未解锁淡染**：锁定徽章用 accent 的 `LOCKED_FILL_*` 淡染，不许退回中性的
- *    `surfaceContainerHighest` 填底（徽章颜色身份丢失）。
- */
+/** 详情弹层的显隐和旋转接线。 */
 class AchievementDetailSheetGuardTest {
 
     @Test
@@ -54,23 +42,15 @@ class AchievementDetailSheetGuardTest {
     }
 
     @Test
-    fun `成就配色按 id 取语义色 锁定徽章淡染`() {
+    fun `id切换重置勋章 退场不再自转`() {
         val text = codeLines(sheetFile())
-        assertTrue(
-            "详情弹层 accent 必须按 AchievementModel.accentOf(id) 取 per-id 语义色（Dart _achievementAccent）",
-            text.contains("AchievementModel.accentOf(view.id)"),
-        )
-        assertTrue(
-            "锁定徽章必须用 accent 淡染（LOCKED_FILL_*），不许用中性 surfaceContainerHighest 填徽章",
-            text.contains("AchievementModel.LOCKED_FILL_LIGHT") &&
-                text.contains("AchievementModel.LOCKED_FILL_DARK"),
-        )
+        assertTrue(text.contains("key(view.id)"))
+        assertTrue(text.contains("StatisticsMedal(achievement = view, visible = achievement != null)"))
+        assertTrue(text.contains("AchievementModel.accentOf(view.id)"))
 
         val page = codeLines(pageFile())
-        assertTrue(
-            "CourseStatisticsPage 徽章格子同样要 per-id 语义色（审核 :59 项同病同修）",
-            page.contains("AchievementModel.accentOf(item.id)"),
-        )
+        assertTrue(page.contains("StatisticsMedalThumbnail(id = item.id, unlocked = item.isUnlocked)"))
+        assertTrue(page.contains("AchievementModel.accentOf(item.id)"))
     }
 
     // ------------------------------------------------------------------

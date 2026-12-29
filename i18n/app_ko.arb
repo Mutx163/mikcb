@@ -3112,6 +3112,23 @@
   "statisticsSemesterLabelWeeks": "주",
   "statisticsSemesterLabelDayStreak": "일 연속",
   "statisticsAchievementsTitle": "업적 배지",
+  "statisticsDailyAverageTitle": "요일별 평균 수업 시수",
+  "statisticsWeekFreeDays": "수업 없는 날",
+  "statisticsWeekScheduledToDate": "이번 주까지의 수업 시수",
+  "statisticsMedalUnlockedCount": "{done}/{total}개 획득",
+  "statisticsMedalDrag": "드래그하여 회전",
+  "statisticsMedalPause": "회전 일시 정지",
+  "statisticsMedalPlay": "자동 회전",
+  "statisticsMedalFlip": "메달 뒤집기",
+  "statisticsMedalReset": "앞면으로 돌아가기",
+  "statisticsMedalPrevious": "이전 메달",
+  "statisticsMedalNext": "다음 메달",
+  "@statisticsMedalUnlockedCount": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
   "statisticsStoriesTitle": "데이터 스토리",
   "statisticsRankingTitle": "과목 순위",
   "statisticsNoDataHint": "수업을 추가하면 통계를 볼 수 있습니다",

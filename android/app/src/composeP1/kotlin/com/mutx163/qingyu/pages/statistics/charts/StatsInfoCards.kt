@@ -34,6 +34,8 @@ import com.mutx163.qingyu.statistics.TimeUtilizationStats
 import com.mutx163.qingyu.statistics.VenueStats
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Community
 import top.yukonga.miuix.kmp.icon.symbol.Location
@@ -59,6 +61,7 @@ fun TimeUtilizationCard(
     dark: Boolean,
     modifier: Modifier = Modifier,
     standalone: Boolean = false,
+    weekSections: Int? = null,
 ) {
     if (stats.isEmpty) return
     val facts = TimeUtilizationModel.facts(stats)
@@ -76,6 +79,40 @@ fun TimeUtilizationCard(
                     dark = dark,
                 )
                 Spacer(Modifier.height(8.dp))
+            }
+            if (weekSections != null) {
+                val required = facts.take(6)
+                val gap = facts.last()
+                Text(
+                    text = "${gap.label} · ${gap.value}",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceContainer,
+                )
+                Spacer(Modifier.height(12.dp))
+                val total = weekSections
+                if (total > 0) {
+                    LinearProgressIndicator(
+                        progress = { stats.morningSections.toFloat() / total },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                            foregroundColor = Color(QingyuTheme.primary(dark = dark)),
+                            backgroundColor = ChartPalette.Teal.copy(alpha = 0.28f),
+                        ),
+                        height = 7.dp,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
+                required.chunked(2).forEach { row ->
+                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { fact ->
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(fact.label, style = MiuixTheme.textStyles.footnote2, color = Color(QingyuTheme.secondaryText(dark)))
+                                Text(fact.value, style = MiuixTheme.textStyles.body1, color = accentColor(fact.accent))
+                            }
+                        }
+                    }
+                }
+                return@QingyuCard
             }
             facts.forEachIndexed { index, fact ->
                 Row(
