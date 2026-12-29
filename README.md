@@ -35,13 +35,16 @@
 
 详细界面演示与设计规范请参阅 [官方站点](https://163366.xyz)。
 
-当前版本配置为 `3.1.1-0`，对应 [v3.1.1 预发布版](https://github.com/Mutx163/mikcb/releases/tag/v3.1.1)。Android 主工程已迁移到 Jetpack Compose 和 miuix，不再依赖 Flutter SDK。下方截图仍来自 2.x，需用当前版本的真机截图替换。
+当前[版本配置](android/version.properties)为 `3.1.2-0`，详见 [v3.1.2 更新说明](docs/releases/v3.1.2.md)。Android 主工程使用 Jetpack Compose 和 miuix，无需 Flutter SDK。
 
 ---
 
 ## 界面展示
 
-> **截图状态**：下方 8 张为 2.x（Flutter 版）实机截图。3.x 界面由 Compose 重写，需维护者用当前安装包重新截取；旧图仅作示意。
+3.x 使用 Jetpack Compose 和 miuix。下方保留了 2.x 的 8 张实机截图，供查看旧版界面。
+
+<details>
+<summary>展开 2.x 界面截图</summary>
 
 <p align="center">
   <a href="docs/screenshots/01-week-timetable.png"><img src="docs/screenshots/01-week-timetable.png" width="23%" alt="周课表全貌" /></a>
@@ -55,6 +58,8 @@
   <a href="docs/screenshots/07-timetable-settings.png"><img src="docs/screenshots/07-timetable-settings.png" width="23%" alt="课表设置中心" /></a>
   <a href="docs/screenshots/08-about-app.png"><img src="docs/screenshots/08-about-app.png" width="23%" alt="纯粹克制与开源" /></a>
 </p>
+
+</details>
 
 ---
 
