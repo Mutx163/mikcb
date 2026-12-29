@@ -16,10 +16,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -232,42 +228,5 @@ internal fun highlightsWithLabels(digest: ReleaseNotesDigest): List<ReleaseChang
         .associate { it.kind to it.label }
     return digest.highlights.map { entry ->
         if (entry.label.isNotEmpty()) entry else entry.copy(label = labelByKind[entry.kind].orEmpty())
-    }
-}
-
-/**
- * 版本更新页的展开区容器（仅 [AboutUpdatePage] 使用；更新日志页直接组合
- * [ReleaseNotesHighlightRow] 与 [ReleaseNotesGroupedEntries]）。
- *
- * 2026-12-29 随「精修 A」收口为**原地切换、不重印、末尾收起**：
- * - 收起态：渲染调用方传入的 [collapsedContent]（重点列表）；
- * - 展开态：整体替换为 [ReleaseNotesGroupedEntries] 完整分组列表，不再把上面的重点重印一遍；
- * - 展开/收起入口统一放在内容**末尾**（读完即可收起，不用滚回中间）；
- * - 仅当确有未展示条目（`total > highlights.size`）时才画入口，短版本不再出现
- *   点了只重复同几条内容的假「查看完整说明」。
- */
-@Composable
-internal fun ReleaseNotesExpandableBody(
-    digest: ReleaseNotesDigest,
-    modifier: Modifier = Modifier,
-    collapsedContent: @Composable () -> Unit,
-) {
-    var expanded by remember(digest) { mutableStateOf(false) }
-    val hasHiddenEntries = digest.total > digest.highlights.size
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        if (!expanded) {
-            collapsedContent()
-        } else {
-            ReleaseNotesGroupedEntries(digest)
-        }
-        if (hasHiddenEntries) {
-            ReleaseNotesExpandToggle(
-                expanded = expanded,
-                revealsHiddenEntries = true,
-                total = digest.total,
-                onToggle = { expanded = !expanded },
-            )
-        }
     }
 }

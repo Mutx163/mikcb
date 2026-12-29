@@ -155,29 +155,47 @@ class AboutStyleRatchetGuardTest {
     // ---- 5. 发布说明摘要一套渲染 ----
 
     @Test
-    fun `release digest rendering is shared not duplicated`() {
+    fun `release digest rendering is shared and update notes always expanded`() {
         val update = codeOf("$aboutDir/AboutUpdatePage.kt")
         val changelog = codeOf("$aboutDir/ChangelogPage.kt")
-        // 两页都吃共享的重点行；更新页的完整条目经 ReleaseNotesExpandableBody（默认收起），
-        // 日志页自持展开状态直接调分组件。
+        // 更新页（2026-12-29 用户拍板）：不折叠，直接走共享 ReleaseNotesGroupedEntries 全量展示，
+        // 不再调用折叠器 ReleaseNotesExpandableBody，也不私造 HighlightRow / GroupedEntries。
+        assertTrue("更新页源码读取异常（为空则后续判据不可信）", update.isNotBlank())
         assertTrue(
-            "更新页发布说明没走共享件（ReleaseNotesHighlightRow / ReleaseNotesExpandableBody）",
-            update.contains("ReleaseNotesHighlightRow(") && update.contains("ReleaseNotesExpandableBody("),
+            "更新页发布说明必须全量展开且走共享分组组件（ReleaseNotesGroupedEntries）",
+            updateDigestFullExpandedSharedHolds(update),
         )
         assertTrue(
             "更新日志页发布说明没走共享件（ReleaseNotesHighlightRow / ReleaseNotesGroupedEntries）",
             changelog.contains("ReleaseNotesHighlightRow(") && changelog.contains("ReleaseNotesGroupedEntries("),
         )
-        for ((name, code) in listOf("AboutUpdatePage.kt" to update, "ChangelogPage.kt" to changelog)) {
-            assertFalse(
-                "页面里又长出私有摘要实现（两页各写一套就是这么来的）：$name",
-                Regex("""private fun (Update)?HighlightRow\(""").containsMatchIn(code) ||
-                    Regex("""private fun (Update)?GroupedEntries\(""").containsMatchIn(code),
-            )
-        }
-        assertTrue(
-            "更新页发布说明没有展开/收起入口（长文不许一坨灰字堆着）",
-            update.contains("ReleaseNotesExpandableBody("),
+        assertFalse(
+            "日志页长出私有 HighlightRow/GroupedEntries 私有摘要实现",
+            Regex("""private fun (Update)?HighlightRow\(""").containsMatchIn(changelog) ||
+                Regex("""private fun (Update)?GroupedEntries\(""").containsMatchIn(changelog),
+        )
+
+        // 咬合探针 1：把共享全量分组列表换回折叠容器，必须判不通过（对应「又加回收起按钮」回归）。
+        val foldedProbe = update.replace("ReleaseNotesGroupedEntries(", "ReleaseNotesExpandableBody(")
+        assertTrue("咬合探针自身构造失败：替换未生效", foldedProbe != update)
+        assertFalse(
+            "咬合探针失效：把全量分组改回折叠容器 ReleaseNotesExpandableBody 后守卫仍判通过",
+            updateDigestFullExpandedSharedHolds(foldedProbe),
+        )
+        // 咬合探针 2：删掉共享分组调用，加私有 HighlightRow/GroupedEntries 私造实现，必须判不通过。
+        val privateProbe = update.replace("ReleaseNotesGroupedEntries(digest)", "HighlightsPlaceholder()") +
+            "\nprivate fun HighlightRow() {}\nprivate fun GroupedEntries() {}\n"
+        assertTrue("咬合探针自身构造失败：私有探针未删掉共享调用", privateProbe != update)
+        assertFalse(
+            "咬合探针失效：私有 HighlightRow/GroupedEntries 私造实现后守卫仍判通过",
+            updateDigestFullExpandedSharedHolds(privateProbe),
         )
     }
 }
+
+/** 「更新说明全量展开且走共享分组、无私有重造」判据（正向真值与反向探针共用同一函数）。 */
+private fun updateDigestFullExpandedSharedHolds(updateCode: String): Boolean =
+    updateCode.contains("ReleaseNotesGroupedEntries(") &&
+        !updateCode.contains("ReleaseNotesExpandableBody(") &&
+        !Regex("""private fun (Update)?HighlightRow\(""").containsMatchIn(updateCode) &&
+        !Regex("""private fun (Update)?GroupedEntries\(""").containsMatchIn(updateCode)

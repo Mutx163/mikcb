@@ -102,8 +102,8 @@ data class AboutUpdateDownloadUi(
  *   （「发现新版本 …」或绿点「已是最新版本」）直接排在流光下，不包状态白卡。
  * - 按钮组：药丸形主按钮（有更新才出）+ 药丸形次按钮（重新检查 / 查看 Release）放在卡片外，
  *   横向与下方 24dp「更新说明」卡严格对齐；「已是最新」不再把结论塞进右侧灰胶囊。
- * - 更新说明：共享 `ReleaseNotesHighlightRow` 圆点行 + 共享 `ReleaseNotesExpandableBody`，
- *   短版本无假展开钮，长版本原地展开完整分组、不重印重点，收起按钮在列表末尾。
+ * - 更新说明：直接全量展开共享 `ReleaseNotesGroupedEntries` 完整分组列表，不做折叠、
+ *   不提供收起按钮（用户 2026-12-29 拍板：下面没有其他内容，收起没有意义）。
  *
  * 下载执行在宿主 [AboutUpdateHostPage] 与 [UpdateDownloadHandle]；本文件只画界面，
  * 下载中的进度通过 [DownloadProgressDialog]（`GlassDialog` + [QingyuLoadingProgressBar]）呈现。
@@ -472,7 +472,15 @@ private fun AboutUpdateStageContent(
     }
 }
 
-/** 药丸主/次按钮的统一封装（内部直调官方 miuix Button，不改变行为；颜色全部走官方配色槽）。 */
+/**
+ * 药丸主/次按钮（内部直调官方 miuix `Button`）。
+ *
+ * 高度只传 `minHeight`、外层绝不套 `Modifier.height` 固定死高：官方 `Button` 自带
+ * `insideMargin`（默认上下各 13dp）在 `Row` 里再减一次内边距——若外层写死 42dp，文字最多只剩
+ * 16dp 高的测量框，16sp 字形下半截会被裁掉（用户 2026-12-29 真机实报「字只显示一半」）。
+ * 这里用 `minHeight`（只设下限、上不封顶）并把 `insideMargin` 纵向收窄到 4dp，文字测量框充裕；
+ * 用户开大字时按钮还能随文字自然长高，永不裁字。
+ */
 @Composable
 private fun UpdatePillButton(
     text: String,
@@ -482,13 +490,17 @@ private fun UpdatePillButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.height(if (primary) 50.dp else 42.dp),
+        modifier = modifier,
+        minHeight = if (primary) 50.dp else 42.dp,
+        insideMargin = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
         colors = if (primary) ButtonDefaults.buttonColorsPrimary() else ButtonDefaults.buttonColors(),
         cornerRadius = if (primary) 25.dp else 21.dp,
     ) {
         Text(
             text = text,
             style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.MEDIUM),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -631,17 +643,14 @@ private fun NotesBodyContent(body: String, digest: ReleaseNotesDigest) {
 }
 
 /**
- * 精修 A 的更新说明：收起时走共享 [ReleaseNotesHighlightRow] 的圆点行（`useLabelChip = false`、
- * 不挂分类胶囊，避免标签错配/空槽），展开状态与完整分组列表都由共享
- * [ReleaseNotesExpandableBody] 收口——展开后不重复重点、没有隐藏条目不画假按钮。
+ * 更新说明直接全量展示完整分组列表（共享 [ReleaseNotesGroupedEntries]），不提供折叠/收起。
+ *
+ * 用户 2026-12-29 拍板：「更新说明下面也不会再显示任何其他东西了，收起来没有任何作用」，
+ * 因此本页不再挂展开/收起器，也不再只显示几条重点摘要。
  */
 @Composable
 private fun ExpandedDigest(digest: ReleaseNotesDigest) {
-    ReleaseNotesExpandableBody(digest = digest) {
-        for (highlight in digest.highlights) {
-            ReleaseNotesHighlightRow(highlight.copy(label = ""), useLabelChip = false)
-        }
-    }
+    ReleaseNotesGroupedEntries(digest)
 }
 
 /**
