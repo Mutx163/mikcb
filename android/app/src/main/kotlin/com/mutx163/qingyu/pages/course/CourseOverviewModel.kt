@@ -2,6 +2,7 @@ package com.mutx163.qingyu.pages.course
 
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseNature
+import com.mutx163.qingyu.course.CourseDomain
 
 /**
  * 课程总览排序模式（对齐 `lib/screens/course_overview_screen.dart:_SortMode`，默认 added）。
@@ -62,14 +63,11 @@ data class CourseGroup(
     }
 
     companion object {
-        /** 按名字分组，保持课程在列表中的出现顺序（对齐 CourseGroup.buildFrom）。 */
-        fun buildFrom(courses: List<Course>): List<CourseGroup> {
-            val grouped = LinkedHashMap<String, MutableList<Course>>()
-            for (course in courses) {
-                grouped.getOrPut(course.name) { mutableListOf() }.add(course)
+        /** 按保存用的课名键分组，保留第一条安排的显示名称和原有顺序。 */
+        fun buildFrom(courses: List<Course>): List<CourseGroup> =
+            courses.groupBy(CourseDomain::sharedKey).values.map { group ->
+                CourseGroup(name = group.first().name, courses = group)
             }
-            return grouped.map { (name, list) -> CourseGroup(name = name, courses = list.toList()) }
-        }
     }
 }
 

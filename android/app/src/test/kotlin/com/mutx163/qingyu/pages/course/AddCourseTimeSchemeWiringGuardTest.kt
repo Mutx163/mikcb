@@ -58,6 +58,7 @@ class AddCourseTimeSchemeWiringGuardTest {
         // C2：壳必须注入「解析模板的节数」与生效解析，不能只传全局节数。
         assertTrue("壳必须接 entrySchemeSectionCount", shell.contains("entrySchemeSectionCount = {"))
         assertTrue("壳必须接 entryTimeSchemeInfo", shell.contains("entryTimeSchemeInfo = {"))
+        assertTrue(shell.contains("clockResolver = { entry -> resolveEntryTimeScheme(entry, entry.location).clock }"))
         assertTrue("壳必须用同一个解析器", shell.contains("AddCourseEntryTimeSchemeLogic.resolve("))
     }
 

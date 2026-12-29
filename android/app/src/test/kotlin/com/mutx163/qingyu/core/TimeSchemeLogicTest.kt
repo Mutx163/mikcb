@@ -626,6 +626,43 @@ class TimeSchemeLogicTest {
     }
 
     @Test
+    fun sync_parsedSchemeWithEmptyPlaceholderDoesNotClearClockAndPreservesIndex() {
+        val parsed = TimeScheme.fromJsonString(
+            """{"id":"hole","name":"残缺模板","sections":[{"startTime":"08:00","endTime":"08:45"},{},{"startTime":"10:00","endTime":"10:45"}]}""",
+        )
+        val courseOneTwo = course("c1", startSection = 1, endSection = 2)
+        val appliedSettings = TimetableSettings(activeTimeSchemeId = parsed.id, sections = parsed.sections)
+        val syncedApplied = TimeSchemeLogic.syncCourseWithEffectiveTimeScheme(
+            courseOneTwo,
+            schemes = listOf(parsed),
+            settings = appliedSettings,
+        )
+        assertEquals("08:00", syncedApplied.startTime)
+        assertEquals("09:40", syncedApplied.endTime)
+
+        val fallbackSettings = TimetableSettings(
+            activeTimeSchemeId = parsed.id,
+            sections = listOf(SectionTime("09:00", "09:45"), SectionTime("09:55", "10:40")),
+        )
+        val syncedFallback = TimeSchemeLogic.syncCourseWithEffectiveTimeScheme(
+            courseOneTwo,
+            schemes = listOf(parsed),
+            settings = fallbackSettings,
+        )
+        assertEquals("09:00", syncedFallback.startTime)
+        assertEquals("10:40", syncedFallback.endTime)
+
+        val courseThree = course("c3", startSection = 3, endSection = 3)
+        val syncedThree = TimeSchemeLogic.syncCourseWithEffectiveTimeScheme(
+            courseThree,
+            schemes = listOf(parsed),
+            settings = appliedSettings,
+        )
+        assertEquals("10:00", syncedThree.startTime)
+        assertEquals("10:45", syncedThree.endTime)
+    }
+
+    @Test
     fun syncCourses_mapsAllCourses() { // [Dart推演 :398-418]
         val scheme = scheme("main")
         val settings = TimetableSettings(activeTimeSchemeId = scheme.id)

@@ -75,8 +75,7 @@ fun CourseOverviewHost(
         },
         onOpenGroup = { group ->
             // 组编辑：与单课编辑互斥，只填组意图。
-            wiring.pendingEditCourse = null
-            wiring.pendingAddCourseSeed = null
+            wiring.clearAddCourseIntent()
             wiring.pendingEditGroup = group
             onOpenPage("d1.addCourse")
         },

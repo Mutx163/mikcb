@@ -126,6 +126,8 @@ data class AddCourseScheduleEntryData(
             startTime = startTime,
             endTime = endTime,
             color = color,
+            textColor = originalCourse?.textColor,
+            credit = originalCourse?.credit.orEmpty(),
             startWeek = if (useCustom) sortedCustom.first() else startWeek,
             endWeek = if (useCustom) sortedCustom.last() else endWeek,
             isOddWeek = if (useCustom) false else isOddWeek,

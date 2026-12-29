@@ -97,7 +97,8 @@ import com.mutx163.qingyu.pages.about.OpenSourceLicensesHost
 import com.mutx163.qingyu.pages.about.SupportCreatorHostPage
 import com.mutx163.qingyu.pages.conflict.CourseConflictPage
 import com.mutx163.qingyu.pages.conflict.buildCourseConflictView
-import com.mutx163.qingyu.pages.course.AddCourseEntryClock
+import com.mutx163.qingyu.course.CourseDomain
+import com.mutx163.qingyu.pages.course.CourseGroup
 import com.mutx163.qingyu.pages.course.AddCourseEntryTimeSchemeLogic
 import com.mutx163.qingyu.pages.course.AddCourseScheduleEntryData
 import com.mutx163.qingyu.pages.course.AddCoursePage
@@ -1228,11 +1229,14 @@ fun ShellPageContent(
                     endSection = entry.endSection,
                     originalCourse = entry.originalCourse,
                 )
+            // 保存会替换同名整组，编辑入口只给一条课次时也要载入完整分组。
+            val editGroupName = wiring.pendingEditGroup?.name ?: wiring.pendingEditCourse?.name
+            val editGroup = editGroupName?.let { name ->
+                CourseGroup(name, CourseDomain.coursesSharingName(snapshot.courses, name))
+            }
             AddCoursePage(
                 initialCourse = wiring.pendingEditCourse,
-                // 组编辑：课程总览点某个课程组进来时带整组（Dart `AddCourseScreen(courseGroup:)`），
-                // 让「改名 / 改整组课次」走 updateCourseGroup，而不是只改单门课。
-                courseGroup = wiring.pendingEditGroup,
+                courseGroup = editGroup,
                 // 「作业 → 查看课程」带进来的来源周次（Dart `AddCourseScreen(initialWeek: task.sourceWeek)`）。
                 // 其余入口为 null，行为与之前一致。
                 initialWeek = wiring.pendingEditWeek,
@@ -1253,29 +1257,7 @@ fun ShellPageContent(
                     resolveEntryTimeScheme(entry, location).sectionCount.takeIf { it > 0 }
                 },
                 entryTimeSchemeInfo = { entry, location -> resolveEntryTimeScheme(entry, location) },
-                // 表单要一个「节次 → 起止时间」的解析器；优先用**用户自己的作息表**，
-                // 拿不到才退回壳里的线性示例（08:00 起每节 45+10 分）。
-                clockResolver = { entry ->
-                    val sections = snapshot.settings.sections
-                    val index = (entry.startSection - 1).coerceAtLeast(0)
-                    val section = sections.getOrNull(index)
-                    val templateStartTime = section?.startTime ?: clockText(8 * 60 + index * 55)
-                    val templateEndTime = section?.endTime ?: clockText(8 * 60 + index * 55 + 45)
-                    // Dart add_course_screen.dart:2021-2039：编辑既有课且原文 hasCustomTime、节次未变时，
-                    // 模板不得覆盖适配脚本钉住的钟点（否则「改个教师再保存」会把 07:00 静默改回 08:00）。
-                    val clock = com.mutx163.qingyu.course.CourseDomain.editCourseClock(
-                        original = entry.originalCourse,
-                        startSection = entry.startSection,
-                        endSection = entry.endSection,
-                        templateStartTime = templateStartTime,
-                        templateEndTime = templateEndTime,
-                    )
-                    AddCourseEntryClock(
-                        startTime = clock.startTime,
-                        endTime = clock.endTime,
-                        hasCustomTime = clock.hasCustomTime,
-                    )
-                },
+                clockResolver = { entry -> resolveEntryTimeScheme(entry, entry.location).clock },
                 onSave = { payload ->
                     // 服务校验 / 落盘失败会抛异常。不接的话异常从 Compose 点击回调里逃逸，
                     // 用户可能看到闪退；Dart 口径是「失败弹保存失败、**不关页**」，填好的内容还在。
@@ -1381,8 +1363,8 @@ fun ShellPageContent(
             // `AddCourseScreen(course: course, initialWeek: task.sourceWeek)`，
             // 少这一条则打开后周次区间落在默认值上，看不到这条作业的来源周。
             onOpenCourse = { course, sourceWeek ->
+                wiring.clearAddCourseIntent()
                 wiring.pendingEditCourse = course
-                wiring.pendingEditGroup = null
                 wiring.pendingEditWeek = sourceWeek
                 onOpenPage("d1.addCourse")
             },
@@ -2913,14 +2895,6 @@ private fun WarehouseImportBranch(
             fetch = fetch,
         )
     }
-}
-
-/** `mm:ss` → 起点算出来的 `HH:mm`。日视图与课程表单共用的一小段换算。 */
-private fun clockText(minutesOfDay: Int): String {
-    val normalized = ((minutesOfDay % (24 * 60)) + 24 * 60) % (24 * 60)
-    val hour = normalized / 60
-    val minute = normalized % 60
-    return "${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}"
 }
 
 // 2026-10-29：`shellSampleTaskViewState()` 已删除。

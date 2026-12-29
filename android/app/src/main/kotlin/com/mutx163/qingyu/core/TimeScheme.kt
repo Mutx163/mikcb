@@ -201,6 +201,36 @@ fun isSectionTimeSpanValid(startTime: String, endTime: String): Boolean {
     return minutesOrZero(endTime) > minutesOrZero(startTime)
 }
 
+internal fun parseClockMinutesOrNull(value: String): Int? =
+    try {
+        clockMinutes(value)
+    } catch (_: DartFormatException) {
+        null
+    }
+
+/** 起止钟点均须为合法非空 HH:mm 且结束严格晚于开始（不把空串当成 00:00）。 */
+fun isClockSpanValid(startTime: String, endTime: String): Boolean {
+    val startMinutes = parseClockMinutesOrNull(startTime) ?: return false
+    val endMinutes = parseClockMinutesOrNull(endTime) ?: return false
+    return endMinutes > startMinutes
+}
+
+/** 取 [sections] 中第 [startSection]..[endSection] 节（1-based）的有效起止钟点；越界、空位或非法时返回 null。 */
+fun validSectionClockSpan(
+    sections: List<SectionTime>?,
+    startSection: Int,
+    endSection: Int,
+): Pair<String, String>? {
+    if (sections == null) return null
+    val startIndex = startSection - 1
+    val endIndex = endSection - 1
+    if (startIndex < 0 || endIndex < startIndex || endIndex >= sections.size) return null
+    val startTime = sections[startIndex].startTime
+    val endTime = sections[endIndex].endTime
+    if (!isClockSpanValid(startTime, endTime)) return null
+    return startTime to endTime
+}
+
 /**
  * 快速生成节次表（time_scheme.dart:168-237）。任一参数非法即抛
  * DartFormatException（消息与 Dart FormatException.message 逐字一致）。

@@ -52,10 +52,10 @@ class CourseOverviewModelTest {
 
     @Test
     fun `buildFrom 按名字聚合并保持首次出现顺序`() {
-        val groups = CourseGroup.buildFrom(listOf(linearA, linearB, english, pe))
+        val groups = CourseGroup.buildFrom(listOf(linearA.copy(name = "Math"), linearB.copy(name = " math "), english, pe))
 
         assertEquals(3, groups.size)
-        assertEquals(listOf("线性代数", "大学英语", "体育"), groups.map { it.name })
+        assertEquals(listOf("Math", "大学英语", "体育"), groups.map { it.name })
 
         // 同名课程聚合进同一组，保持列表内出现顺序
         val linear = groups[0]

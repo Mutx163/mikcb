@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.course
 
+import com.mutx163.qingyu.core.Course
+
 /**
  * 同名课程共享元数据键：去除首尾空白并转小写。
  *
@@ -107,6 +109,11 @@ object CourseDomain {
             credit = source.credit,
             description = sharedDescription,
         )
+    }
+
+    fun coursesSharingName(courses: List<Course>, name: String): List<Course> {
+        val key = buildSharedCourseNameKey(name)
+        return courses.filter { sharedKey(it) == key }
     }
 
     /** [course] 名称对应的共享键。 */

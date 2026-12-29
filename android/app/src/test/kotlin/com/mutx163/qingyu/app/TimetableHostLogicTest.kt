@@ -1,9 +1,14 @@
 package com.mutx163.qingyu.app
 
 import com.mutx163.qingyu.core.Course
+import com.mutx163.qingyu.core.CourseTask
+import com.mutx163.qingyu.course.CourseDomain
+import com.mutx163.qingyu.pages.course.AddCourseEntryClock
+import com.mutx163.qingyu.pages.course.AddCourseEntryTimeSchemeLogic
 import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.TimeScheme
 import com.mutx163.qingyu.core.TimetableProfile
+import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.pages.course.AddCourseFormLogic
 import com.mutx163.qingyu.pages.course.AddCourseGroupData
 import com.mutx163.qingyu.pages.course.AddCourseSaveMode
@@ -312,6 +317,151 @@ class TimetableHostLogicTest {
     )
 
     // ── 6. 保存分派：整组替换（P3.5-1c 的验收核心）──
+
+    @Test
+    fun `saving a course opened from a task keeps the other meetings and their tasks`() {
+        val repo = newRepository()
+        val a = course("a", "Math", 1, 1).copy(teacher = "Lee", location = "101")
+        val b = course("b", " math ", 3, 1).copy(
+            teacher = "Kim", location = "202", credit = "2.5", textColor = "#112233",
+        )
+        val other = course("c", "Physics", 5, 2)
+        repo.courses = listOf(a, other, b)
+        val tasks = listOf(a, b).map { meeting ->
+            CourseTask("t-${meeting.id}", "Reading", meeting.id, sourceWeek = 7, createdAt = baseTime, updatedAt = baseTime)
+        }
+        repo.tasks = tasks
+        val task = tasks.last()
+
+        fun saveFromTask(newRoom: String? = null) {
+            val picked = repo.snapshot.courses.single { it.id == task.courseId }
+            val group = AddCourseGroupData(picked.name, CourseDomain.coursesSharingName(repo.snapshot.courses, picked.name))
+            val state = AddCourseFormLogic.buildInitialState(picked, group, initialWeek = task.sourceWeek!!.toInt())
+            assertEquals(picked.id, state.entries.first().id)
+            val entries = state.entries.map { entry ->
+                if (entry.id != picked.id || newRoom == null) return@map entry
+                entry.copy(location = newRoom, followsSharedLocation = false)
+            }
+            val payload = AddCourseFormLogic.buildSavePayload(
+                initialCourse = picked, courseGroup = group, name = state.sharedName, shortName = state.sharedShortName,
+                description = state.sharedDescription, color = state.color, courseNature = state.courseNature,
+                entries = entries,
+                clockResolver = { entry ->
+                    val original = entry.originalCourse!!
+                    AddCourseEntryClock(original.startTime, original.endTime, original.hasCustomTime)
+                },
+            )
+            TimetableSaveDispatcher.applySave(repo, payload.targetGroupName, payload.courses)
+        }
+        fun assertMeetings(room: String) {
+            assertEquals(setOf("a", "b", "c"), repo.snapshot.courses.map { it.id }.toSet())
+            val meetings = repo.snapshot.courses.associate { it.id to (it.teacher to it.location) }
+            assertEquals("Lee" to "101", meetings["a"])
+            assertEquals("Kim" to room, meetings["b"])
+            val saved = repo.snapshot.courses.single { it.id == b.id }
+            assertEquals(b.credit, saved.credit)
+            assertEquals(b.textColor, saved.textColor)
+            assertEquals(other, repo.snapshot.courses.single { it.id == other.id })
+            assertEquals(tasks.associateBy { it.id }, repo.tasks.associateBy { it.id })
+        }
+        saveFromTask()
+        assertMeetings("202")
+        saveFromTask("303")
+        assertMeetings("303")
+    }
+
+    @Test
+    fun `saving default timetable course spanning sections 10 to 11 keeps 1955 to 2135`() {
+        val repo = newRepository()
+        val existing = course("late", "Evening", dayOfWeek = 1, section = 10).copy(
+            endSection = 11,
+            startTime = "19:55",
+            endTime = "21:35",
+            hasCustomTime = false,
+        )
+        repo.courses = listOf(existing)
+        val snapshot = repo.snapshot
+        val state = AddCourseFormLogic.buildInitialState(initialCourse = existing)
+        val payload = AddCourseFormLogic.buildSavePayload(
+            initialCourse = existing,
+            courseGroup = AddCourseGroupData(existing.name, listOf(existing)),
+            name = state.sharedName,
+            shortName = state.sharedShortName,
+            description = state.sharedDescription,
+            color = state.color,
+            courseNature = state.courseNature,
+            entries = state.entries,
+            clockResolver = { entry ->
+                AddCourseEntryTimeSchemeLogic.resolve(
+                    schemes = snapshot.timeSchemes,
+                    settings = snapshot.settings,
+                    locationTimeGroups = snapshot.locationTimeGroups,
+                    timeSchemeIdOverride = entry.timeSchemeIdOverride,
+                    location = entry.location,
+                    startSection = entry.startSection,
+                    endSection = entry.endSection,
+                    originalCourse = entry.originalCourse,
+                ).clock
+            },
+        )
+        TimetableSaveDispatcher.applySave(repo, payload.targetGroupName, payload.courses)
+        val saved = repo.snapshot.courses.single { it.id == "late" }
+        assertEquals("19:55" to "21:35", saved.startTime to saved.endTime)
+    }
+
+    @Test
+    fun `adding and editing with parsed scheme hole never clears endTime`() {
+        val repo = newRepository()
+        val parsed = TimeScheme.fromJsonString(
+            """{"id":"hole","name":"残缺模板","sections":[{"startTime":"08:00","endTime":"08:45"},{}]}""",
+        )
+        repo.replaceTimeSchemes(listOf(parsed))
+        assertNull(repo.applyTimeScheme(parsed.id))
+        val existing = course("e1", "Morning", dayOfWeek = 1, section = 1).copy(
+            endSection = 2,
+            startTime = "08:00",
+            endTime = "09:40",
+            hasCustomTime = false,
+        )
+        repo.courses = listOf(existing)
+        val snapshot = repo.snapshot
+        val editState = AddCourseFormLogic.buildInitialState(initialCourse = existing)
+        val editPayload = AddCourseFormLogic.buildSavePayload(
+            initialCourse = existing,
+            courseGroup = AddCourseGroupData(existing.name, listOf(existing)),
+            name = editState.sharedName,
+            shortName = editState.sharedShortName,
+            description = editState.sharedDescription,
+            color = editState.color,
+            courseNature = editState.courseNature,
+            entries = editState.entries,
+            clockResolver = { entry ->
+                AddCourseEntryTimeSchemeLogic.resolve(
+                    schemes = snapshot.timeSchemes,
+                    settings = snapshot.settings,
+                    locationTimeGroups = snapshot.locationTimeGroups,
+                    timeSchemeIdOverride = entry.timeSchemeIdOverride,
+                    location = entry.location,
+                    startSection = entry.startSection,
+                    endSection = entry.endSection,
+                    originalCourse = entry.originalCourse,
+                ).clock
+            },
+        )
+        TimetableSaveDispatcher.applySave(repo, editPayload.targetGroupName, editPayload.courses)
+        val savedEdit = repo.snapshot.courses.single { it.id == "e1" }
+        assertEquals("08:00" to "09:40", savedEdit.startTime to savedEdit.endTime)
+
+        val added = course("n1", "New Morning", dayOfWeek = 2, section = 1).copy(
+            endSection = 2,
+            startTime = "08:00",
+            endTime = "09:40",
+            hasCustomTime = false,
+        )
+        TimetableSaveDispatcher.applySave(repo, null, listOf(added))
+        val savedAdd = repo.snapshot.courses.single { it.id == "n1" }
+        assertEquals("08:00" to "09:40", savedAdd.startTime to savedAdd.endTime)
+    }
 
     @Test
     fun `组编辑后只剩两门课时 第三门必须真的从仓储消失`() {

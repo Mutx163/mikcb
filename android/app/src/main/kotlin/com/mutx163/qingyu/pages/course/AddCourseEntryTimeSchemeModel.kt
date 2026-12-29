@@ -1,12 +1,17 @@
 package com.mutx163.qingyu.pages.course
 
 import com.mutx163.qingyu.core.Course
-import com.mutx163.qingyu.course.CourseDomain
 import com.mutx163.qingyu.core.LocationTimeGroup
 import com.mutx163.qingyu.core.LocationTimeMatchLogic
 import com.mutx163.qingyu.core.TimeScheme
 import com.mutx163.qingyu.core.TimeSchemeLogic
 import com.mutx163.qingyu.core.TimetableSettings
+import com.mutx163.qingyu.core.isClockSpanValid
+import com.mutx163.qingyu.core.minutesToClock
+import com.mutx163.qingyu.core.parseClockMinutesOrNull
+import com.mutx163.qingyu.core.validSectionClockSpan
+import com.mutx163.qingyu.course.CourseDomain
+import com.mutx163.qingyu.transfer.buildExpandedSections
 
 /**
  * 单条排课记录「时间模板」行的生效解析（发布版 `add_course_screen.dart:1300-1360`
@@ -40,7 +45,7 @@ data class AddCourseEntryTimeSchemeInfo(
     val effectiveSchemeName: String?,
     /** 生效模板的节数（0 = 未知 / 解析不到）——节次候选的上界靠它。 */
     val sectionCount: Int,
-    /** 「保存后真正会用的钟点」`HH:mm-HH:mm`（节次越界 / 解析不到模板时为 null）。 */
+    val clock: AddCourseEntryClock,
     val clockHint: String?,
     /** 自动模式下生效来源（显式覆盖时为 [AddCourseEntryTimeSchemeSource.OVERRIDE]）。 */
     val autoSource: AddCourseEntryTimeSchemeSource,
@@ -101,39 +106,74 @@ object AddCourseEntryTimeSchemeLogic {
             autoScheme != null -> AddCourseEntryTimeSchemeSource.TIMETABLE
             else -> AddCourseEntryTimeSchemeSource.NONE
         }
-        val sectionCount = effective?.sections?.size ?: 0
-        return AddCourseEntryTimeSchemeInfo(
-            effectiveSchemeName = effective?.name,
-            sectionCount = sectionCount,
-            clockHint = clockHintOf(
-                scheme = effective,
+        val schemeSpan = validSectionClockSpan(effective?.sections, startSection, endSection)
+        val templateSpan = schemeSpan
+            ?: validSectionClockSpan(settings.sections, startSection, endSection)
+            ?: resolveFallbackSpan(
+                settings = settings,
+                originalCourse = originalCourse,
                 startSection = startSection,
                 endSection = endSection,
-                originalCourse = originalCourse,
-            ),
+            )
+        val clock = CourseDomain.editCourseClock(
+            original = originalCourse,
+            startSection = startSection,
+            endSection = endSection,
+            templateStartTime = templateSpan.first,
+            templateEndTime = templateSpan.second,
+        )
+        return AddCourseEntryTimeSchemeInfo(
+            effectiveSchemeName = effective?.name,
+            sectionCount = effective?.sections?.size ?: 0,
+            clock = AddCourseEntryClock(clock.startTime, clock.endTime, clock.hasCustomTime),
+            clockHint = schemeSpan?.let { "${clock.startTime}-${clock.endTime}" },
             autoSource = source,
             autoGroupName = locationMatch?.groupName,
             autoSchemeName = autoScheme?.name,
         )
     }
 
-    /** 发布版 `clockHint`：节次在模板范围内才算，越界不给（避免下标崩）。 */
-    private fun clockHintOf(
-        scheme: TimeScheme?,
+    private fun resolveFallbackSpan(
+        settings: TimetableSettings,
+        originalCourse: Course?,
         startSection: Int,
         endSection: Int,
-        originalCourse: Course?,
-    ): String? {
-        if (scheme == null) return null
-        if (startSection < 1 || endSection > scheme.sections.size) return null
-        val clock = CourseDomain.editCourseClock(
-            original = originalCourse,
-            startSection = startSection,
-            endSection = endSection,
-            templateStartTime = scheme.sections[startSection - 1].startTime,
-            templateEndTime = scheme.sections[endSection - 1].endTime,
-        )
-        return "${clock.startTime}-${clock.endTime}"
+    ): Pair<String, String> {
+        if (originalCourse != null &&
+            originalCourse.startSection == startSection &&
+            originalCourse.endSection == endSection &&
+            isClockSpanValid(originalCourse.startTime, originalCourse.endTime)
+        ) {
+            return originalCourse.startTime to originalCourse.endTime
+        }
+        val startIndex = (startSection - 1).coerceAtLeast(0)
+        val endIndex = (endSection - 1).coerceAtLeast(startIndex)
+        val expanded = if (settings.sections.isNotEmpty()) {
+            val candidate = buildExpandedSections(settings.sections, endSection)
+            validSectionClockSpan(candidate, startSection, endSection)?.let { return it }
+            candidate
+        } else {
+            emptyList()
+        }
+        val rawStart = parseClockMinutesOrNull(expanded.getOrNull(startIndex)?.startTime.orEmpty())
+        val rawEnd = parseClockMinutesOrNull(expanded.getOrNull(endIndex)?.endTime.orEmpty())
+        if (rawStart != null && rawEnd != null && rawEnd > rawStart) {
+            return minutesToClock(rawStart) to minutesToClock(rawEnd)
+        }
+        val step = 55
+        val duration = 45
+        val span = ((endIndex - startIndex) * step.toLong() + duration).coerceAtMost(24 * 60L).toInt()
+        if (rawStart != null) {
+            val endMinutes = (rawStart + span).coerceAtMost(24 * 60)
+            if (endMinutes > rawStart) return minutesToClock(rawStart) to minutesToClock(endMinutes)
+        }
+        if (rawEnd != null) {
+            val startMinutes = (rawEnd - span).coerceAtLeast(0)
+            if (rawEnd > startMinutes) return minutesToClock(startMinutes) to minutesToClock(rawEnd)
+        }
+        val startMinutes = (8 * 60L + startIndex * step.toLong()).coerceAtMost((24 * 60 - span).toLong()).toInt()
+        val endMinutes = startMinutes + span
+        return minutesToClock(startMinutes) to minutesToClock(endMinutes)
     }
 
     /** 只为解析构造的临时课（字段与发布版 `_resolveEntryTimeScheme` 的匿名 Course 同口径）。 */

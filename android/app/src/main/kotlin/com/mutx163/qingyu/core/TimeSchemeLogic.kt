@@ -343,6 +343,11 @@ object TimeSchemeLogic {
         settingsOverride: TimetableSettings? = null,
         onDate: LocalDateTime? = null,
     ): Course {
+        if (course.hasCustomTime) {
+            // 权威时间来自适配脚本，模板不得覆盖。
+            return course
+        }
+
         val resolvedScheme = resolveCourseTimeScheme(
             schemes,
             settings,
@@ -352,21 +357,17 @@ object TimeSchemeLogic {
             scheduleDateRules = scheduleDateRules,
             onDate = onDate,
         )
-        val sections = resolvedScheme?.sections ?: (settingsOverride ?: settings).sections
-        val startIndex = course.startSection - 1
-        val endIndex = course.endSection - 1
-        if (sections.isEmpty() || startIndex < 0 || endIndex >= sections.size) {
-            // 越界/无 sections：不改写（Dart 返回 copyWith 原值的等价物）。
-            return course
-        }
+        val fallbackSections = (settingsOverride ?: settings).sections
+        val (startTime, endTime) = validSectionClockSpan(
+            resolvedScheme?.sections,
+            course.startSection,
+            course.endSection,
+        ) ?: validSectionClockSpan(
+            fallbackSections,
+            course.startSection,
+            course.endSection,
+        ) ?: return course
 
-        if (course.hasCustomTime) {
-            // 权威时间来自适配脚本，模板不得覆盖。
-            return course
-        }
-
-        val startTime = sections[startIndex].startTime
-        val endTime = sections[endIndex].endTime
         if (course.startTime == startTime && course.endTime == endTime) {
             return course
         }
