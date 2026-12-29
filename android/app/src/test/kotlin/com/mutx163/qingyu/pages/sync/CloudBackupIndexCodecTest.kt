@@ -167,7 +167,7 @@ class CloudBackupIndexCodecTest {
     }
 
     @Test
-    fun `decodeIndex_非Map条目跳过_未知来源回落auto`() {
+    fun `decodeIndex_非Map条目跳过_未知来源单独保留`() {
         val sample = """
             {"version":1,"entries":[
               {"id":"a","fileName":"a.mikcb","exportedAt":"2026-11-01T09:15:00.000",
@@ -179,7 +179,7 @@ class CloudBackupIndexCodecTest {
         """.trimIndent()
         val entries = CloudBackupIndexCodec.decodeIndex(sample)
         assertEquals(2, entries.size)
-        assertEquals(CloudBackupSource.AUTO, entries[0].source)
+        assertEquals(CloudBackupSource.UNKNOWN, entries[0].source)
         assertEquals("b", entries[1].id)
     }
 

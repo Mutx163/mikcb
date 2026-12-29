@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.sync
 
 import com.mutx163.qingyu.core.MiniJson
-import com.mutx163.qingyu.sync.BackupIndexRecoveryAction
 import com.mutx163.qingyu.sync.GetBytesResult
 import com.mutx163.qingyu.sync.SyncConflictChoice
 import com.mutx163.qingyu.sync.SyncConflictInfo
@@ -10,7 +9,6 @@ import com.mutx163.qingyu.sync.WebdavWriteResult
 import com.mutx163.qingyu.sync.bytesEqual
 import com.mutx163.qingyu.sync.checkSnapshotEnvelopeAndChecksum
 import com.mutx163.qingyu.sync.computeContentSha256
-import com.mutx163.qingyu.sync.decideBackupIndexRecovery
 import com.mutx163.qingyu.sync.decodeSnapshotObject
 import com.mutx163.qingyu.sync.parseSnapshotMetaFields
 import com.mutx163.qingyu.sync.resolveSyncConflictAutomatically
@@ -36,7 +34,7 @@ import java.security.MessageDigest
  *
  * 取独占锁（服务器不支持锁→继续，锁被占→硬失败）→ PUT 版本化正文 → **读回校验** →
  * PUT meta → **再读 meta 校验**（contentSha256 与 snapshotPath 必须等于本次发布的）
- * → 解锁。读回校验保证「正文/meta 配对」不被并发写者拆散——服务器没有锁和 ETag 也成立。
+ * → 更新历史和索引 → 解锁。读回校验保证「正文/meta 配对」不被并发写者拆散——服务器没有锁和 ETag 也成立。
  *
  * 数据面依赖 [WebdavRemoteTransport] 这个缝，单测注入内存假实现即可覆盖全路径。
  */
@@ -74,10 +72,7 @@ data class RemoteBackupFile(
     val appVersion: String? = null,
     /** 索引条目自带的「当前版本」标记；重建自 listing 时由 meta 哈希判定。 */
     val isCurrent: Boolean = false,
-    /**
-     * 备份来源。索引互通后来自 index.json（Flutter 写的真实来源）；
-     * 重建自 listing 的条目只能给缺省 AUTO——文件名里没有来源信息。
-     */
+    /** 无法从索引确认的来源保留为 UNKNOWN。 */
     val source: CloudBackupSource = CloudBackupSource.AUTO,
     val profileCount: Int? = null,
     val courseCount: Int? = null,
@@ -215,57 +210,40 @@ class WebdavSyncCoordinator(
         }
     }
 
-    /**
-     * 装载历史索引（Dart `_loadRemoteBackupIndex` 原样口径）：
-     * 1. index.json 可读且是合法结构 → 直接用；
-     * 2. index 缺失/损坏 → 按 `decideBackupIndexRecovery` 决策：
-     *    空远端 → 空；listing 也拿不到 → 失败（**瞬时错误绝不用空索引顶掉好索引**）；
-     *    否则从 listing 重建——逐个下载历史文件解析快照体，坏体跳过（绝不删）。
-     */
-    fun loadBackupIndex(config: WebdavSyncConfig): BackupIndexLoad {
-        val indexResult = transport.getBytes(config.historyIndexRemotePath)
-        var readable = indexResult
-        if (!indexResult.isFailed && !indexResult.isNotFound) {
-            val bytes = indexResult.bytes
-            val decoded = bytes?.let {
-                try {
-                    MiniJson.parse(String(it, Charsets.UTF_8))
-                } catch (_: Exception) {
-                    null
-                }
-            }
-            if (decoded is Map<*, *> && decoded["entries"] is List<*>) {
-                return BackupIndexLoad.Ok(CloudBackupIndexCodec.decodeIndex(String(bytes, Charsets.UTF_8)))
-            }
-            // 结构不合法：按 Dart `readableIndexResult = failed('sync_failed')` 进恢复决策。
-            readable = GetBytesResult.failed("sync_failed")
-        }
-
+    /** 目录补回并发写入漏掉的条目。待删条目只有在文件仍存在时才恢复。 */
+    private fun loadBackupIndex(
+        config: WebdavSyncConfig,
+        index: GetBytesResult? = null,
+    ): BackupIndexLoad {
+        val result = index ?: transport.getBytes(config.historyIndexRemotePath)
+        if (result.isFailed) return BackupIndexLoad.Failed(result.errorMessage ?: "sync_failed")
+        val json = result.bytes?.let { runCatching { MiniJson.parse(it.decodeToString()) }.getOrNull() as? Map<*, *> }
         val listing = transport.listHistoryBackupFiles(config.historyRemoteFolder)
-        return when (decideBackupIndexRecovery(readable, listing)) {
-            BackupIndexRecoveryAction.USE_INDEX -> BackupIndexLoad.Failed("sync_failed")
-            BackupIndexRecoveryAction.EMPTY -> BackupIndexLoad.Ok(emptyList())
-            BackupIndexRecoveryAction.FAILED -> BackupIndexLoad.Failed(
-                listing.errorMessage ?: readable.errorMessage ?: "sync_failed",
-            )
-            BackupIndexRecoveryAction.REBUILD_FROM_LISTING ->
-                rebuildIndexFromListing(config, listing.fileNames)
+        val raw = json?.get("entries") as? List<*>
+        val pending = json?.get("pendingDeletes") as? List<*>
+        if (listing.isFailed) {
+            if (index == null && raw != null && pending == null) {
+                return BackupIndexLoad.Ok(CloudBackupIndexCodec.decodeEntries(raw))
+            }
+            return BackupIndexLoad.Failed(listing.errorMessage ?: "sync_failed")
         }
+        val names = listing.fileNames.toSet()
+        val known = CloudBackupIndexCodec.decodeEntries(raw.orEmpty() + pending.orEmpty())
+            .filter { it.fileName in names }
+        val missing = names - known.map { it.fileName }.toSet()
+        if (missing.isEmpty()) return BackupIndexLoad.Ok(known)
+        return rebuildIndexFromListing(config, known, missing)
     }
 
-    /**
-     * 从 listing 重建索引（Dart `_loadRemoteBackupIndex` 重建分支）：
-     * 逐个下载 → 解析快照体 → `id = 文件名去 .mikcb`；单个体损坏跳过不外抛
-     * （一个坏文件不许把全部历史藏掉）；旧命名（`snapshot-*`）与新命名同样可读。
-     */
     private fun rebuildIndexFromListing(
         config: WebdavSyncConfig,
-        fileNames: List<String>,
+        known: List<CloudBackupEntryModel>,
+        fileNames: Set<String>,
     ): BackupIndexLoad {
         val meta = fetchRemoteMeta(config)
         if (meta is RemoteMetaFetch.Failed) return BackupIndexLoad.Failed(meta.errorCode)
-        val currentHash = (meta as? RemoteMetaFetch.Ok)?.contentSha256 ?: ""
-        val entries = ArrayList<CloudBackupEntryModel>(fileNames.size)
+        val currentHash = (meta as? RemoteMetaFetch.Ok)?.contentSha256.orEmpty()
+        val entries = known.toMutableList()
         for (name in fileNames) {
             val backup = transport.getBytes(config.historyBackupRemotePath(name))
             if (backup.isFailed) {
@@ -289,24 +267,46 @@ class WebdavSyncCoordinator(
                     contentSha256 = envelope.actualHash,
                     deviceId = payload["deviceId"] as? String ?: "",
                     deviceLabel = "",
-                    isCurrent = envelope.actualHash == currentHash,
-                    source = CloudBackupSource.AUTO,
+                    source = CloudBackupSource.UNKNOWN,
                     profileCount = CloudBackupIndexCodec.countProfilesInSnapshot(payload),
                     courseCount = CloudBackupIndexCodec.countCoursesInSnapshot(payload),
                 ),
             )
         }
-        return BackupIndexLoad.Ok(entries)
+        if (currentHash.isEmpty()) return BackupIndexLoad.Ok(entries)
+        return BackupIndexLoad.Ok(CloudBackupIndexCodec.markCurrent(entries, currentHash))
     }
 
-    /** 覆写 `history/index.json`（失败即失败，调用方决定是否外显）。 */
-    fun saveBackupIndex(
+    /** 条件必须来自读取索引正文的同一次响应，不能另查一个可能已更新的版本号。 */
+    private fun saveBackupIndex(
         config: WebdavSyncConfig,
-        entries: List<CloudBackupEntryModel>,
-    ): WebdavWriteResult = transport.putBytes(
-        config.historyIndexRemotePath,
-        CloudBackupIndexCodec.encodeIndex(entries),
-    )
+        previous: GetBytesResult,
+        bytes: ByteArray,
+        lockToken: String?,
+    ): WebdavWriteResult {
+        val path = config.historyIndexRemotePath
+        val headers = when {
+            previous.isNotFound -> mapOf("If-None-Match" to "*")
+            previous.etag?.startsWith('"') == true -> mapOf("If-Match" to previous.etag)
+            else -> emptyMap()
+        }
+        if (headers.isEmpty() && lockToken == null) {
+            val latest = transport.getBytes(path)
+            if (latest.isFailed) return WebdavWriteResult.failed(latest.errorMessage ?: "sync_failed")
+            if (!latest.bytes.contentEquals(previous.bytes)) return WebdavWriteResult.failed("sync_failed", 412)
+        }
+        return transport.putBytesConditional(path, bytes, headers, lockToken)
+    }
+
+    fun deleteBackup(config: WebdavSyncConfig, entryId: String): String? {
+        val lock = transport.acquireWriteLock(config.normalizedRemoteFolder)
+        if (lock.isFailed) return lock.errorMessage ?: "sync_failed"
+        try {
+            return updateHistory(config, lock.lockToken, deleteId = entryId)
+        } finally {
+            lock.lockToken?.let { transport.releaseWriteLock(config.normalizedRemoteFolder, it) }
+        }
+    }
 
     private fun toRemoteBackupFile(config: WebdavSyncConfig, entry: CloudBackupEntryModel): RemoteBackupFile {
         val millis = CloudBackupIndexCodec.entryMillis(entry)
@@ -329,7 +329,7 @@ class WebdavSyncCoordinator(
     // ---------- 上传（发布正文 + meta + 历史与索引） ----------
 
     /**
-     * 上传一份快照：按 Dart 协议发布（锁 → 正文 → 读回 → meta → 校验 → 解锁 → 历史 → 索引）。
+     * 上传一份快照：按 Dart 协议发布（锁 → 正文 → 读回 → meta → 校验 → 历史 → 索引 → 解锁）。
      *
      * @param snapshotBytes 快照正文（UTF-8 JSON 字节）
      * @param exportedAtIso 导出时刻（快照信封里的 `exportedAt` 原串；meta 与历史命名都用它）
@@ -443,31 +443,21 @@ class WebdavSyncCoordinator(
                     errorCode = "sync_failed",
                 )
             }
+            if (cancelled) return UploadSnapshotOutcome(SyncOpKind.CANCELLED)
+            val error = writeBackupHistory(
+                config, snapshotBytes, contentSha256, exportedAtIso, deviceId, source, appVersion, lockToken,
+            )
+            return UploadSnapshotOutcome(
+                kind = if (error == null) SyncOpKind.OK else SyncOpKind.FAILED,
+                remotePath = versionedPath,
+                contentSha256 = contentSha256,
+                errorCode = error,
+            )
         } finally {
-            // 锁有服务端超时；解锁失败不掩盖发布结果（Dart finally 注释原样）。
             if (lockToken != null) {
                 runCatching { transport.releaseWriteLock(config.normalizedRemoteFolder, lockToken) }
             }
         }
-
-        if (cancelled) return UploadSnapshotOutcome(SyncOpKind.CANCELLED)
-
-        // ── 历史与索引（Dart `_writeBackupHistory`）。
-        // 失败按 Dart 口径整体报失败——正文与 meta 已发布（不可变正文有意保留），
-        // 下一次同步可安全重试或由保留策略回收。
-        return writeBackupHistory(config, snapshotBytes, contentSha256, exportedAtIso, deviceId, source, appVersion)
-            .let { historyError ->
-                if (historyError == null) {
-                    UploadSnapshotOutcome(SyncOpKind.OK, remotePath = versionedPath, contentSha256 = contentSha256)
-                } else {
-                    UploadSnapshotOutcome(
-                        SyncOpKind.FAILED,
-                        remotePath = versionedPath,
-                        contentSha256 = contentSha256,
-                        errorCode = historyError,
-                    )
-                }
-            }
     }
 
     /** 历史备份 + 索引维护；null = 成功，非 null = 失败短码（正文/meta 已发布不受影响）。 */
@@ -479,6 +469,7 @@ class WebdavSyncCoordinator(
         deviceId: String,
         source: CloudBackupSource,
         appVersion: String?,
+        lockToken: String?,
     ): String? {
         val folderResult = transport.ensureRemoteFolder(config.historyRemoteFolder)
         if (folderResult.isFailed) {
@@ -488,17 +479,6 @@ class WebdavSyncCoordinator(
         // Dart 命名：本地墙上时刻 yyyyMMdd-HHmmss + hash8（CloudBackupIndexService.buildBackupId）。
         val backupId = CloudBackupIndexCodec.buildBackupId(exportedAtIso, contentSha256)
         val fileName = CloudBackupIndexCodec.buildBackupFileName(backupId)
-        val historyResult = transport.putBytes(config.historyBackupRemotePath(fileName), snapshotBytes)
-        if (historyResult.isFailed) {
-            return historyResult.errorMessage ?: "sync_failed"
-        }
-
-        val loaded = loadBackupIndex(config)
-        val existingEntries = when (loaded) {
-            is BackupIndexLoad.Failed -> return loaded.errorCode
-            is BackupIndexLoad.Ok -> loaded.entries
-        }
-
         val payload = runCatching {
             decodeSnapshotObject(String(snapshotBytes, Charsets.UTF_8))
         }.getOrNull() ?: return "invalid_sync_snapshot_payload"
@@ -514,25 +494,110 @@ class WebdavSyncCoordinator(
             profileCount = CloudBackupIndexCodec.countProfilesInSnapshot(payload),
             courseCount = CloudBackupIndexCodec.countCoursesInSnapshot(payload),
         )
-        val withNew = CloudBackupIndexCodec.addEntry(
-            entries = existingEntries,
-            entry = entry,
-            currentContentSha256 = contentSha256,
-            allowDuplicateHash = source == CloudBackupSource.MANUAL,
-        )
-        val removals = CloudBackupIndexCodec.planHistoryPrune(
-            entries = withNew,
-            config = config,
-            nowMillis = nowMillis(),
-            manualFileNames = emptySet(),
-        )
-        for (removed in removals) {
-            // 索引已裁掉但远端删除失败 → 孤儿文件，下一轮 prune 再试（Dart 同口径：只记日志不中断）。
-            runCatching { transport.deleteRemoteFile(config.historyBackupRemotePath(removed.fileName)) }
+        return updateHistory(config, lockToken, upload = entry to snapshotBytes)
+    }
+
+    /** 只在条件写冲突时重新读取并合并，绝不重发正文和 meta。 */
+    private fun updateHistory(
+        config: WebdavSyncConfig,
+        lockToken: String?,
+        upload: Pair<CloudBackupEntryModel, ByteArray>? = null,
+        deleteId: String? = null,
+    ): String? {
+        repeat(3) {
+            val previous = transport.getBytes(config.historyIndexRemotePath)
+            val existing = when (val loaded = loadBackupIndex(config, previous)) {
+                is BackupIndexLoad.Failed -> return loaded.errorCode
+                is BackupIndexLoad.Ok -> loaded.entries
+            }
+            val meta = fetchRemoteMeta(config)
+            if (meta is RemoteMetaFetch.Failed) return meta.errorCode
+            val currentHash = (meta as? RemoteMetaFetch.Ok)?.contentSha256.orEmpty()
+            val entries: List<CloudBackupEntryModel>
+            val removals: List<CloudBackupEntryModel>
+            when {
+                deleteId != null -> {
+                    val target = existing.firstOrNull { it.fileName == deleteId || it.id == deleteId }
+                        ?: return "backup_not_found"
+                    if (target.isCurrent || target.contentSha256 == currentHash ||
+                        target.contentSha256 == config.lastUploadedLocalHash
+                    ) return "cannot_delete_current_backup"
+                    entries = existing
+                    removals = listOf(target)
+                }
+                upload != null -> {
+                    if (currentHash.isEmpty()) return "sync_failed"
+                    val entry = upload.first
+                    val sameFile = existing.firstOrNull { it.fileName == entry.fileName }
+                    val duplicate = entry.source == CloudBackupSource.AUTO && existing.any {
+                        it.contentSha256 == entry.contentSha256
+                    }
+                    if (!duplicate && sameFile == null) {
+                        val saved = transport.putBytesConditional(
+                            config.historyBackupRemotePath(entry.fileName), upload.second,
+                            headers = mapOf("If-None-Match" to "*"), lockToken = lockToken,
+                        )
+                        if (saved.statusCode == 412) return@repeat
+                        if (saved.isFailed) return saved.errorMessage ?: "sync_failed"
+                    }
+                    if (sameFile != null && sameFile.contentSha256 != entry.contentSha256) return "sync_failed"
+                    entries = CloudBackupIndexCodec.addEntry(
+                        existing, entry, currentHash, allowDuplicateHash = entry.source == CloudBackupSource.MANUAL,
+                    )
+                    removals = CloudBackupIndexCodec.planHistoryPrune(entries, config, nowMillis())
+                        .filterNot { it.fileName == entry.fileName }
+                }
+                else -> return "sync_failed"
+            }
+            val retained = entries - removals.toSet()
+            val staged = CloudBackupIndexCodec.encodeIndex(retained, removals)
+            val result = saveBackupIndex(config, previous, staged, lockToken)
+            if (result.statusCode == 412) return@repeat
+            if (result.isFailed) return result.errorMessage ?: "sync_failed"
+            val saved = transport.getBytes(config.historyIndexRemotePath)
+            if (saved.isFailed) return saved.errorMessage ?: "sync_failed"
+            if (!saved.bytes.contentEquals(staged)) return@repeat
+            if (removals.isNotEmpty()) {
+                if (fetchRemoteMeta(config) != meta) return@repeat
+                for (removed in removals) {
+                    val deleted = transport.deleteRemoteFile(config.historyBackupRemotePath(removed.fileName))
+                    if (deleted.isFailed) return deleted.errorMessage ?: "delete_failed"
+                }
+                val final = saveBackupIndex(config, saved, CloudBackupIndexCodec.encodeIndex(retained), lockToken)
+                if (final.isFailed) return final.errorMessage ?: "sync_failed"
+            }
+            if (upload == null) return null
+            return pruneExpiredSnapshots(config, retained)
         }
-        val saveResult = saveBackupIndex(config, withNew - removals.toSet())
-        if (saveResult.isFailed) {
-            return saveResult.errorMessage ?: "sync_failed"
+        return "sync_failed"
+    }
+
+    /** 只回收过期且文件名能由快照自身完整重建的正文，保留仍有引用的版本。 */
+    private fun pruneExpiredSnapshots(config: WebdavSyncConfig, retained: List<CloudBackupEntryModel>): String? {
+        val folder = config.normalizedRemoteFolder
+        val listing = transport.listHistoryBackupFiles(folder)
+        if (listing.isFailed) return listing.errorMessage ?: "sync_failed"
+        val cutoff = nowMillis() - config.maxBackupAgeDays * 86_400_000L
+        val referenced = retained.map {
+            versionedSnapshotRemotePath(folder, it.contentSha256, CloudBackupIndexCodec.entryMillis(it) * 1000, it.deviceId)
+        }.toSet()
+        val pattern = Regex("""snapshot-([0-9a-f]{64})-([0-9]+)-[A-Za-z0-9_.-]+[.]mikcb""")
+        for (name in listing.fileNames) {
+            val match = pattern.matchEntire(name) ?: continue
+            val hash = match.groupValues[1]
+            val micros = match.groupValues[2].toLongOrNull() ?: continue
+            val path = folder + name
+            if (path in referenced || micros <= 0 || micros / 1000 >= cutoff) continue
+            val snapshot = fetchSnapshotBytes(path) as? SnapshotBytesFetch.Ok ?: continue
+            val exported = CloudBackupListLogic.parseExportedAtMillis(snapshot.payload["exportedAt"] as? String)
+            val device = snapshot.payload["deviceId"] as? String ?: continue
+            if (versionedSnapshotRemotePath(folder, snapshot.contentSha256, exported * 1000, device) != path) continue
+            val current = fetchRemoteMeta(config) as? RemoteMetaFetch.Ok ?: return "sync_failed"
+            if (current.snapshotPath == path || current.snapshotPath == name ||
+                (current.snapshotPath.isNullOrBlank() && current.contentSha256 == hash)
+            ) continue
+            val deleted = transport.deleteRemoteFile(path)
+            if (deleted.isFailed) return deleted.errorMessage ?: "delete_failed"
         }
         return null
     }

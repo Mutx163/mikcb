@@ -394,9 +394,7 @@ class CloudSyncControllerTest {
     }
 
     @Test
-    fun `删除中断_文件已删索引没存上_重启后重删可清掉幽灵行`() {
-        // 被杀点：远端文件已删，index.json 还没保存。重启后索引里那条是幽灵，
-        // 再点一次删除必须成功把索引摘干净，且不得动到别的备份。
+    fun `删除中断_索引写失败保留原文件_重启可重试`() {
         val transport = FakeRemoteTransport()
         val store = FakeConfigStore()
         val first = seededBackups(transport, store)
@@ -405,7 +403,7 @@ class CloudSyncControllerTest {
         assertEquals(SyncResultKind.FAILED, first.deleteBackup("old.mikcb"))
         assertEquals("connection_failed", first.lastErrorCode)
         val folder = WebdavSyncConfig().historyRemoteFolder
-        assertFalse("文件已经删了", transport.files.containsKey("${folder}old.mikcb"))
+        assertArrayEquals(buildSyncSnapshotBytes(profileId = "pOld"), transport.files["${folder}old.mikcb"])
 
         transport.putFailureCode = null
         val second = controller(
@@ -415,7 +413,7 @@ class CloudSyncControllerTest {
         )
         second.connect("me@example.com", "pw")
         second.refreshBackups()
-        assertEquals("索引没更新，重启后仍会看到幽灵行", 2, second.backupListViewState().rows.size)
+        assertEquals("重启后两份备份都可恢复", 2, second.backupListViewState().rows.size)
 
         assertEquals("重删应把索引摘干净", SyncResultKind.BACKUP_DELETED, second.deleteBackup("old.mikcb"))
         assertEquals(1, second.backupListViewState().rows.size)
@@ -427,6 +425,25 @@ class CloudSyncControllerTest {
     }
 
     @Test
+    fun interruptedDeleteBeforeFileRemovalKeepsBackupVisible() {
+        val remote = FakeRemoteTransport()
+        val store = FakeConfigStore()
+        val first = seededBackups(remote, store)
+        remote.afterPut = { if (it == first.config.historyIndexRemotePath) throw KilledMidway() }
+        try {
+            first.deleteBackup("old.mikcb")
+            throw AssertionError("expected interrupted deletion")
+        } catch (_: KilledMidway) {
+            remote.afterPut = {}
+        }
+        val second = controller(transport = remote, store = store)
+        second.connect("me@example.com", "pw")
+        second.refreshBackups()
+        assertEquals(2, second.backupListViewState().rows.size)
+        assertEquals(SyncResultKind.BACKUP_DELETED, second.deleteBackup("old.mikcb"))
+    }
+
+    @Test
     fun `删除中断_索引已存列表刷新被杀_重启状态干净`() {
         // 被杀点：文件已删、index.json 已保存，列表刷新（listing）时进程死掉。
         // 磁盘状态已是最终态，重启后不得残留条目，重复删除按 backup_not_found 处理。
@@ -435,7 +452,7 @@ class CloudSyncControllerTest {
         val first = seededBackups(transport, store)
         val indexRemotePath = first.config.historyIndexRemotePath
         transport.afterPut = { path ->
-            if (path == indexRemotePath) throw KilledMidway() // 索引刚写完，列表刷新前被杀
+            if (path == indexRemotePath && first.config.historyBackupRemotePath("old.mikcb") !in transport.files) throw KilledMidway() // 索引刚写完，列表刷新前被杀
         }
 
         try {

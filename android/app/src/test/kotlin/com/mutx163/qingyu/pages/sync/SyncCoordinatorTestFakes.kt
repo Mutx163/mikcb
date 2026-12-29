@@ -52,6 +52,7 @@ class FakeRemoteTransport : WebdavRemoteTransport {
 
     /** false = 服务器不支持 LOCK（`acquireWriteLock` 返回 unsupported，与旧行为一致）。 */
     var lockSupported: Boolean = false
+    var etagSupported: Boolean = true
 
     /** true = 模拟别的客户端正持锁（取锁硬失败）。 */
     var lockConflict: Boolean = false
@@ -79,11 +80,21 @@ class FakeRemoteTransport : WebdavRemoteTransport {
             tamperNextGet = false
             return GetBytesResult.ok(bytes + byteArrayOf(0x7F))
         }
-        return GetBytesResult.ok(bytes)
+        return GetBytesResult.ok(bytes, etag(bytes).takeIf { etagSupported })
     }
 
     override fun putBytes(remotePath: String, bytes: ByteArray): WebdavWriteResult {
+        return write(remotePath, bytes, emptyMap())
+    }
+
+    private fun etag(bytes: ByteArray) = "\"${bytes.contentHashCode()}\""
+
+    private fun write(remotePath: String, bytes: ByteArray, headers: Map<String, String>): WebdavWriteResult {
         beforePut()
+        val current = files[remotePath]
+        if ((headers["If-None-Match"] == "*" && current != null) ||
+            ("If-Match" in headers && headers["If-Match"] != current?.let(::etag))
+        ) return WebdavWriteResult.failed("invalid_response", 412)
         putFailureCode?.let { return WebdavWriteResult.failed(it) }
         files[remotePath] = bytes
         afterPut(remotePath)
@@ -98,7 +109,7 @@ class FakeRemoteTransport : WebdavRemoteTransport {
     ): WebdavWriteResult {
         lastConditionalPutHeaders = headers
         lastConditionalPutLockToken = lockToken
-        return putBytes(remotePath, bytes)
+        return write(remotePath, bytes, headers)
     }
 
     override fun acquireWriteLock(remotePath: String): LockResult = when {

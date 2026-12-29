@@ -79,9 +79,10 @@ class WebdavHttpTransportTest {
     @Test
     fun getBytesRoundTripSendsMethodPathAndBasicAuth() {
         val payload = byteArrayOf(1, 2, 3, 4, 5)
-        server.handler = { exchange, _ -> exchange.respond(200, payload) }
+        server.handler = { exchange, _ -> exchange.respond(200, payload, mapOf("ETag" to "\"rev-1\"")) }
 
         val result = transport().getBytes("/Apps/qingyu-sync/snapshot.mikcb")
+        assertEquals("\"rev-1\"", result.etag)
 
         assertFalse(result.isFailed)
         assertFalse(result.isNotFound)

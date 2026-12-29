@@ -136,6 +136,81 @@ class CloudSyncCoordinatorTest {
         assertEquals("connection_failed", outcome.errorCode)
     }
 
+    @Test
+    fun rebuiltAndUnindexedBackupsSurvivePruning() {
+        for (index in listOf(null, "broken", """{"version":1,"entries":[]}""")) {
+            val remote = FakeRemoteTransport()
+            val config = WebdavSyncConfig(maxBackupCount = 1)
+            val path = config.historyBackupRemotePath("old.mikcb")
+            val old = buildSyncSnapshotBytes("2024-01-01T00:00:00", profileId = "old")
+            remote.files[path] = old
+            if (index != null) remote.files[config.historyIndexRemotePath] = index.toByteArray()
+            val sync = coordinator(remote)
+            assertEquals(SyncOpKind.OK, sync.uploadSnapshot(config, buildSyncSnapshotBytes(), exportIso, "devA").kind)
+            assertArrayEquals(old, remote.files[path])
+            assertEquals(2, sync.listRemoteBackups(config).files.size)
+            assertEquals(2, CloudBackupIndexCodec.decodeIndex(remote.files.getValue(config.historyIndexRemotePath).decodeToString()).size)
+        }
+    }
+
+    @Test
+    fun concurrentUploadsMergeBothHistoryEntries() {
+        val remote = FakeRemoteTransport()
+        val config = WebdavSyncConfig()
+        val first = coordinator(remote)
+        var puts = 0
+        remote.beforePut = {
+            if (++puts == 4) {
+                remote.beforePut = {}
+                val other = coordinator(remote).uploadSnapshot(config, buildSyncSnapshotBytes(profileId = "other"), exportIso, "B")
+                assertEquals(SyncOpKind.OK, other.kind)
+            }
+        }
+        assertEquals(SyncOpKind.OK, first.uploadSnapshot(config, buildSyncSnapshotBytes(), exportIso, "devA").kind)
+        val entries = CloudBackupIndexCodec.decodeIndex(remote.files.getValue(config.historyIndexRemotePath).decodeToString())
+        assertEquals(2, entries.size)
+        assertEquals("B", entries.single { it.isCurrent }.deviceId)
+    }
+
+    @Test
+    fun missingEtagAndStaleIndexStillExposeBothFiles() {
+        val remote = FakeRemoteTransport().apply { etagSupported = false }
+        val config = WebdavSyncConfig()
+        val sync = coordinator(remote)
+        sync.uploadSnapshot(config, buildSyncSnapshotBytes(), exportIso, "devA", CloudBackupSource.MANUAL)
+        val stale = remote.files.getValue(config.historyIndexRemotePath)
+        sync.uploadSnapshot(config, buildSyncSnapshotBytes(profileId = "second"), exportIso, "devB")
+        remote.files[config.historyIndexRemotePath] = stale
+        val files = sync.listRemoteBackups(config).files
+        assertEquals(2, files.size)
+        assertEquals(CloudBackupSource.MANUAL, files.first().source)
+        assertEquals(CloudBackupSource.UNKNOWN, files.last().source)
+        assertTrue(files.last().isCurrent)
+        assertFalse(files.first().isCurrent)
+    }
+
+    @Test
+    fun failedPruneKeepsRecoverableEntryAndRetriesOnUpload() {
+        val remote = FakeRemoteTransport()
+        val config = WebdavSyncConfig(maxBackupCount = 1)
+        val sync = coordinator(remote)
+        val old = "2024-01-01T00:00:00"
+        val body = sync.uploadSnapshot(config, buildSyncSnapshotBytes(old), old, "devA").remotePath!!
+        remote.deleteFailureCode = "connection_failed"
+        val result = sync.uploadSnapshot(config, buildSyncSnapshotBytes(profileId = "two"), exportIso, "devA")
+        assertEquals("connection_failed", result.errorCode)
+        assertEquals(2, sync.listRemoteBackups(config).files.size)
+        remote.deleteFailureCode = null
+        val unrelated = body.replace("devA", "foreign")
+        remote.files[unrelated] = remote.files.getValue(body)
+        val current = sync.uploadSnapshot(config, buildSyncSnapshotBytes(profileId = "three"), exportIso, "devA")
+        assertEquals(SyncOpKind.OK, current.kind)
+        assertEquals(1, sync.listRemoteBackups(config).files.size)
+        assertTrue(current.remotePath in remote.files)
+        assertTrue(unrelated in remote.files)
+        assertFalse(body in remote.files)
+    }
+
     // ---------- 上传（发布正文 + meta + 历史 + 索引） ----------
 
     @Test
@@ -215,7 +290,7 @@ class CloudSyncCoordinatorTest {
 
         assertEquals(SyncOpKind.OK, outcome.kind)
         assertNull("无锁路径不得带 If 头", transport.lastConditionalPutLockToken)
-        assertTrue(transport.lastConditionalPutHeaders.isNullOrEmpty())
+        assertEquals(mapOf("If-None-Match" to "*"), transport.lastConditionalPutHeaders)
         assertNotNull(transport.files[config.metaRemotePath])
     }
 

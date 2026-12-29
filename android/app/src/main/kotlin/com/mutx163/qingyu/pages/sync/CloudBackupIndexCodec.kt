@@ -82,18 +82,22 @@ object CloudBackupIndexCodec {
      * 单条缺失的 `appVersion`/`profileCount`/`courseCount`：Dart 条件写入（null 不写键），
      * 这里同样删掉 null 键，保证 Flutter 端 `as String?` / `as num?` 读到的就是 null。
      */
-    fun encodeIndex(entries: List<CloudBackupEntryModel>): ByteArray {
+    fun encodeIndex(
+        entries: List<CloudBackupEntryModel>,
+        pendingDeletes: List<CloudBackupEntryModel> = emptyList(),
+    ): ByteArray {
         val root = linkedMapOf<String, Any?>(
             "version" to SCHEMA_VERSION,
             "entries" to entries.map { entryToJson(it) },
         )
+        if (pendingDeletes.isNotEmpty()) root["pendingDeletes"] = pendingDeletes.map(::entryToJson)
         return MiniJson.encode(root).toByteArray(Charsets.UTF_8)
     }
 
     /**
      * Dart `CloudBackupIndex.fromJson`：根不是 Map / `entries` 不是 List → 空索引；
      * 单条不是 Map 跳过；单条解析按 [CloudBackupEntryModel.fromJson] 的缺省口径
-     * （缺字段给空/纪元，source 未知回落 auto）。
+     * （缺字段给空/纪元，source 未知保留为 unknown）。
      */
     fun decodeIndex(content: String): List<CloudBackupEntryModel> {
         val decoded = try {
@@ -102,14 +106,15 @@ object CloudBackupIndexCodec {
             return emptyList()
         }
         if (decoded !is Map<*, *>) return emptyList()
-        val rawEntries = decoded["entries"] ?: return emptyList()
-        if (rawEntries !is List<*>) return emptyList()
-        return rawEntries.filterIsInstance<Map<*, *>>().map { item ->
+        return decodeEntries(decoded["entries"] as? List<*> ?: return emptyList())
+    }
+
+    internal fun decodeEntries(rawEntries: List<*>): List<CloudBackupEntryModel> =
+        rawEntries.filterIsInstance<Map<*, *>>().map { item ->
             @Suppress("UNCHECKED_CAST")
             val map = item as Map<String, Any?>
             CloudBackupEntryModel.fromJson(map)
         }
-    }
 
     // ---------- index 条目纯操作（Dart CloudBackupIndexService 同名方法） ----------
 
@@ -159,7 +164,6 @@ object CloudBackupIndexCodec {
         entries: List<CloudBackupEntryModel>,
         config: WebdavSyncConfig,
         nowMillis: Long,
-        manualFileNames: Set<String> = emptySet(),
     ): List<CloudBackupEntryModel> {
         if (entries.isEmpty()) return emptyList()
         val dayMillis = 24L * 60L * 60L * 1000L
@@ -171,8 +175,8 @@ object CloudBackupIndexCodec {
         val kept = ArrayList<CloudBackupEntryModel>(sorted.size)
         val removed = ArrayList<CloudBackupEntryModel>()
         for ((entry, millis) in sorted) {
-            val isProtectedManual = config.manualBackupProtected &&
-                (entry.source == CloudBackupSource.MANUAL || entry.fileName in manualFileNames)
+            if (entry.source == CloudBackupSource.UNKNOWN) continue
+            val isProtectedManual = config.manualBackupProtected && entry.source == CloudBackupSource.MANUAL
             when {
                 entry.isCurrent || isProtectedManual -> kept.add(entry)
                 millis < cutoff || kept.size >= config.maxBackupCount -> removed.add(entry)

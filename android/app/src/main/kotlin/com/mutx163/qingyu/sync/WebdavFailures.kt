@@ -21,9 +21,10 @@ data class GetBytesResult(
     val bytes: ByteArray?,
     val isFailed: Boolean,
     val errorMessage: String?,
+    val etag: String? = null,
 ) {
     companion object {
-        fun ok(bytes: ByteArray) = GetBytesResult(bytes, false, null)
+        fun ok(bytes: ByteArray, etag: String? = null) = GetBytesResult(bytes, false, null, etag)
         fun notFound() = GetBytesResult(null, false, null)
         fun failed(message: String) = GetBytesResult(null, true, message)
     }

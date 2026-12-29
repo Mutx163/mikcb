@@ -133,15 +133,6 @@ class CloudSyncController(
         private set
 
     /**
-     * 本会话里「立即备份」（手动）成功写出的远端文件名。
-     *
-     * 来源不落在版本化文件名里，目录列出来的条目缺省都是 AUTO；保留策略的
-     * 「手动备份保护」与列表的「来源」展示只能对**本会话亲手备份的那几条**如实，
-     * 会话外/别的设备的手动备份无从知晓（彻底解法要 index 互通，另案）。
-     */
-    private val manualBackupFileNames = LinkedHashSet<String>()
-
-    /**
      * 上传字节来源：优先用调用方注入的；否则若给了仓储，就从**当前课表**现组一份；
      * 都没有才退回本地快照文件（旧路径）。
      */
@@ -402,7 +393,6 @@ class CloudSyncController(
         remoteFiles = emptyList()
         undoStore.clear()
         pendingRestore = null
-        manualBackupFileNames.clear()
         status = CloudSyncStatusSource()
         notifyChanged()
     }
@@ -806,50 +796,10 @@ class CloudSyncController(
     fun backupEntry(entryId: String): CloudBackupEntryModel? =
         backupEntries.firstOrNull { it.id == entryId }
 
-    /** 删除某条远端备份（Dart `deleteBackup`：索引查条目 → 当前版本拒绝 → 删文件 → 维护索引）。
-     *
-     * 条目从 `history/index.json` 查（读不到走恢复重建）；文件与索引都认识它才动得起来，
-     * 不认识的远端文件永远不会被这条路删掉。当前版本闸门是两道：索引的 `isCurrent`，
-     * 以及本机上传基线（`lastUploadedLocalHash`）——它是其他设备「最新一份」的参照。
-     */
+    /** 删除和上传共用同一把云端写锁。 */
     fun deleteBackup(entryId: String): SyncResultKind {
-        // Dart `deleteBackup`：`buildConnectionParams == null` → `missing_credentials`，
-        // 索引里查不到条目 → `backup_not_found`（都不是泛化的「同步失败」）。
         val coordinator = coordinatorOrNull() ?: return failWithCode("missing_credentials")
-        val entries = when (val loaded = coordinator.loadBackupIndex(config)) {
-            is BackupIndexLoad.Failed -> {
-                status = status.copy(lastErrorCode = loaded.errorCode)
-                notifyChanged()
-                return SyncResultKind.FAILED
-            }
-            is BackupIndexLoad.Ok -> loaded.entries
-        }
-        // UI 行 id 用的是文件名；索引 id 用的是 backupId，两个都能定位到同一条。
-        val entry = entries.firstOrNull { it.fileName == entryId || it.id == entryId }
-            ?: return failWithCode("backup_not_found")
-        if (entry.isCurrent || entry.contentSha256 == config.lastUploadedLocalHash) {
-            status = status.copy(lastErrorCode = "cannot_delete_current_backup")
-            notifyChanged()
-            return SyncResultKind.FAILED
-        }
-        val active = ensureTransport() ?: return failWithCode("missing_credentials")
-        val result = active.deleteRemoteFile(config.historyBackupRemotePath(entry.fileName))
-        if (result.isFailed) {
-            status = status.copy(lastErrorCode = result.errorMessage ?: "delete_failed")
-            notifyChanged()
-            return SyncResultKind.FAILED
-        }
-        // 索引同步摘掉这条：失败的顺序与 Dart 一致（文件先删，索引保存失败按失败报，
-        // 文件已删不回滚——孤儿索引条目下次重建自 listing 会自然消失）。
-        val saveResult = coordinator.saveBackupIndex(
-            config,
-            CloudBackupIndexCodec.removeEntry(entries, entry.id),
-        )
-        if (saveResult.isFailed) {
-            status = status.copy(lastErrorCode = saveResult.errorMessage ?: "delete_failed")
-            notifyChanged()
-            return SyncResultKind.FAILED
-        }
+        coordinator.deleteBackup(config, entryId)?.let { return failWithCode(it) }
         refreshBackups()
         return SyncResultKind.BACKUP_DELETED
     }
@@ -903,11 +853,6 @@ class CloudSyncController(
                 // lastSyncedAtIso，`lastUploadedLocalHash` 恒 null ⇒ 列表「当前版本」
                 // 永不出现、删除闸门恒放行、冲突判定恒误报（本条修的就是它）。
                 markSynced(outcome.contentSha256)
-                // 手动来源只在内存里记文件名（index 互通后条目来源已如实落盘）。
-                outcome.remotePath
-                    ?.substringAfterLast('/')
-                    ?.takeIf { source == CloudBackupSource.MANUAL }
-                    ?.let { manualBackupFileNames.add(it) }
                 refreshBackups()
                 SyncResultKind.UPLOADED
             }
@@ -1271,13 +1216,7 @@ class CloudSyncController(
         // 索引条目自带 isCurrent（Flutter 端写的也算数）；本机基线命中同样算当前版本。
         isCurrent = file.isCurrent ||
             (file.contentSha256 != null && file.contentSha256 == config.lastUploadedLocalHash),
-        // 来源不再硬编码 AUTO：index 互通后条目来源已如实落盘（Flutter 写的 MANUAL 也认）；
-        // 本会话手动备份的那几条由内存记录兜底（重建自 listing 的条目没有来源信息）。
-        source = if (file.fileName in manualBackupFileNames) {
-            CloudBackupSource.MANUAL
-        } else {
-            file.source
-        },
+        source = file.source,
         profileCount = file.profileCount,
         courseCount = file.courseCount,
     )

@@ -107,7 +107,7 @@ class WebdavHttpTransport(
         if (response.body.isEmpty()) {
             return GetBytesResult.notFound()
         }
-        return GetBytesResult.ok(response.body)
+        return GetBytesResult.ok(response.body, response.headers.first("ETag"))
     }
 
     /** PROPFIND 取资源列表（`Depth: 0` 查单条，`Depth: 1` 查目录一层）。 */

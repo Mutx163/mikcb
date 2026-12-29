@@ -17,12 +17,13 @@ import java.time.ZoneId
 /** 备份来源（Dart `CloudBackupSource`）。 */
 enum class CloudBackupSource(val wire: String) {
     AUTO("auto"),
-    MANUAL("manual");
+    MANUAL("manual"),
+    UNKNOWN("unknown");
 
     companion object {
-        /** 未知值回落自动备份（Dart `firstWhere(..., orElse: auto)`）。 */
+        /** 旧文件和未识别的来源都不能按自动备份清理。 */
         fun fromWire(raw: Any?): CloudBackupSource =
-            entries.firstOrNull { it.wire == raw?.toString() } ?: AUTO
+            entries.firstOrNull { it.wire == raw?.toString() } ?: UNKNOWN
     }
 }
 
@@ -162,6 +163,7 @@ object CloudBackupListLogic {
     fun resolveBackupSourceLabel(source: CloudBackupSource): String = when (source) {
         CloudBackupSource.AUTO -> SyncStrings.cloudBackupSourceAuto.text
         CloudBackupSource.MANUAL -> SyncStrings.cloudBackupSourceManual.text
+        CloudBackupSource.UNKNOWN -> "—"
     }
 
     /** 内容摘要；两项计数缺一即为 null（Dart 同口径）。 */

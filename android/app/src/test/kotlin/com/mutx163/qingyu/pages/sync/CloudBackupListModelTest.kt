@@ -325,15 +325,15 @@ class CloudBackupListModelTest {
         assertEquals("", parsed.deviceLabel)
         assertNull(parsed.appVersion)
         assertFalse(parsed.isCurrent)
-        assertEquals(CloudBackupSource.AUTO, parsed.source)
+        assertEquals(CloudBackupSource.UNKNOWN, parsed.source)
         assertNull(parsed.profileCount)
         assertNull(parsed.courseCount)
     }
 
     @Test
-    fun `未知来源回落到自动备份`() {
+    fun `未知来源不得按自动备份处理`() {
         assertEquals(
-            CloudBackupSource.AUTO,
+            CloudBackupSource.UNKNOWN,
             CloudBackupEntryModel.fromJson(mapOf("source" to "weekly")).source,
         )
         assertEquals(
