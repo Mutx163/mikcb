@@ -41,13 +41,12 @@ class AboutInfoModelTest {
     }
 
     @Test
-    fun `支持与更新组五行顺序固定`() {
+    fun `支持与更新优先列出更新和反馈`() {
         val kinds = aboutInfoSections()[0].entries.map { it.kind }
         assertEquals(
             listOf(
-                AboutEntryKind.COFFEE,
-                AboutEntryKind.FEEDBACK,
                 AboutEntryKind.UPDATES,
+                AboutEntryKind.FEEDBACK,
                 AboutEntryKind.CHANGELOG,
                 AboutEntryKind.APP_LOGS,
             ),
@@ -56,7 +55,7 @@ class AboutInfoModelTest {
     }
 
     @Test
-    fun `产品组两行与社区组三行顺序固定`() {
+    fun `支持作者归入社区`() {
         assertEquals(
             listOf(AboutEntryKind.POSITIONING, AboutEntryKind.IMPORT_MIGRATION),
             aboutInfoSections()[1].entries.map { it.kind },
@@ -66,6 +65,7 @@ class AboutInfoModelTest {
                 AboutEntryKind.CONTRIBUTORS,
                 AboutEntryKind.REPOSITORY,
                 AboutEntryKind.OPEN_SOURCE_LICENSES,
+                AboutEntryKind.COFFEE,
             ),
             aboutInfoSections()[2].entries.map { it.kind },
         )
@@ -109,7 +109,7 @@ class AboutInfoModelTest {
 
     @Test
     fun `请喝咖啡的副标题与支持作者页标题同源`() {
-        val entry = aboutInfoSections()[0].entries.first { it.kind == AboutEntryKind.COFFEE }
+        val entry = aboutInfoSections().flatMap { it.entries }.single { it.kind == AboutEntryKind.COFFEE }
         // Dart :304 —— 副标题直接用了 supportHeroTitle。
         assertEquals(SupportCreatorStrings.heroTitle, entry.subtitle)
         assertEquals(entry.subtitle, AboutInfoStrings.coffeeSubtitle)

@@ -117,21 +117,16 @@ data class AboutInfoSection(
     val entries: List<AboutInfoEntry>,
 )
 
-/**
- * 静态区三个分组，**顺序与 Dart 源码逐行一致**（`about_screen.dart:297 / 369 / 414`）。
- *
- * 顺序是可见结果的一部分：分组顺序或行内顺序漂移，用户一眼就能看出与老版本不一致。
- */
 fun aboutInfoSections(): List<AboutInfoSection> = listOf(
     AboutInfoSection(
         label = AboutInfoStrings.supportUpdatesSectionTitle,
         entries = listOf(
             AboutInfoEntry(
-                kind = AboutEntryKind.COFFEE,
-                icon = AboutRowIcon.FAVORITES,
-                accentArgb = QingyuIconColors.YELLOW,
-                title = AboutInfoStrings.coffeeTitle,
-                subtitle = AboutInfoStrings.coffeeSubtitle,
+                kind = AboutEntryKind.UPDATES,
+                icon = AboutRowIcon.UPDATE,
+                accentArgb = QingyuIconColors.ORANGE,
+                title = AboutInfoStrings.updatesTitle,
+                subtitle = AboutInfoStrings.updatesSubtitle,
             ),
             AboutInfoEntry(
                 kind = AboutEntryKind.FEEDBACK,
@@ -139,13 +134,6 @@ fun aboutInfoSections(): List<AboutInfoSection> = listOf(
                 accentArgb = QingyuIconColors.GREEN,
                 title = AboutInfoStrings.feedbackTitle,
                 subtitle = AboutInfoStrings.feedbackSubtitle,
-            ),
-            AboutInfoEntry(
-                kind = AboutEntryKind.UPDATES,
-                icon = AboutRowIcon.UPDATE,
-                accentArgb = QingyuIconColors.ORANGE,
-                title = AboutInfoStrings.updatesTitle,
-                subtitle = AboutInfoStrings.updatesSubtitle,
             ),
             AboutInfoEntry(
                 kind = AboutEntryKind.CHANGELOG,
@@ -208,6 +196,13 @@ fun aboutInfoSections(): List<AboutInfoSection> = listOf(
                 // 与开源许可页同源，避免同一句话在两处各写一遍（改一处漏一处）。
                 title = OpenSourceLicensesStrings.title,
                 subtitle = OpenSourceLicensesStrings.subtitle,
+            ),
+            AboutInfoEntry(
+                kind = AboutEntryKind.COFFEE,
+                icon = AboutRowIcon.FAVORITES,
+                accentArgb = QingyuIconColors.YELLOW,
+                title = AboutInfoStrings.coffeeTitle,
+                subtitle = AboutInfoStrings.coffeeSubtitle,
             ),
         ),
     ),
