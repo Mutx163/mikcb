@@ -84,12 +84,9 @@ import com.mutx163.qingyu.pages.timetable.day.LocalEmbeddedDayInkBands
 import com.mutx163.qingyu.pages.timetable.day.LocalEmbeddedDayWallpaperBackdrop
 import com.mutx163.qingyu.pages.timetable.day.LocalEmbeddedDayTransitionSettled
 import com.mutx163.qingyu.pages.timetable.day.LocalEmbeddedDayUnderlapBand
-import com.mutx163.qingyu.pages.timetable.month.MonthGridMetrics
-import com.mutx163.qingyu.pages.timetable.month.MonthMetrics
 import com.mutx163.qingyu.pages.shell.HomeInkPolarity
 import com.mutx163.qingyu.core.Exam
 import com.mutx163.qingyu.core.ScheduleItem
-import com.mutx163.qingyu.core.WeekCalculator
 import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.TimeScheme
 import com.mutx163.qingyu.core.TimetableSettings
@@ -308,9 +305,9 @@ fun TimetableWeekPage(
      * 所以周 / 日 / 月三态切换不会带动壁纸。
      */
     monthMode: Boolean = false,
-    /** 顶部角格显示的月份（只月份，不带年份；由月页翻月落定后回传）。 */
+    /** 月页翻月落定后回传的月份。 */
     monthLabel: String? = null,
-    /** 月网格选中的日期；顶部星期栏据此显示选中周与选中日。 */
+    /** 月网格选中的日期。 */
     monthSelectedDate: LocalDateTime? = null,
     /** 月视图正文（由宿主注入 `ShellPageContent("c2.month", monthEmbedded = true)`）。 */
     monthContent: (@Composable () -> Unit)? = null,
@@ -788,15 +785,8 @@ fun TimetableWeekPage(
     // 旧实现写成 `coerceAtLeast(12)`，用户把作息表配成 10 节时 Compose 仍画 12 行、Dart 只画 10 行。
     val sectionCount = sectionTimes.size
     val semesterStart = settings.semesterStartDate?.toLocalDate()
-    // 月视图的顶部星期栏：默认跟今天，选中某天后跟那一天所在的周。
-    val monthHeaderDate = monthSelectedDate?.toLocalDate() ?: todayDate
-    val monthHeaderWeek = WeekCalculator.weekForDate(
-        date = monthHeaderDate.atStartOfDay(),
-        semesterStart = semesterStart?.atStartOfDay(),
-        semesterWeekCount = totalWeeks,
-        fallback = displayedPage + 1,
-    )
-    val monthHeaderDayOfWeek = monthSelectedDate?.dayOfWeek?.value
+    // 月页先处理退出概览及展开日历，其余返回与日视图共用回周视图的入口。
+    androidx.activity.compose.BackHandler(enabled = monthMode && !previewMode, onBack = onCloseDay)
 
     // 单节课提醒键（`courseId|yyyy-MM-dd`）：课卡右上角铃铛的唯一数据源
     //（`core/TimetableSettings.classReminders`，随仓储快照进来）。
@@ -979,24 +969,13 @@ fun TimetableWeekPage(
                         )
                     }
 
-                    // ── 星期栏：从 pager 里提出来，不跟横向翻页滑动 ──
-                    // 显示「落定后的那一页」；滑动过程中保持上一页（见 displayedPage）。
-                    // 日视图展开时改跟「日视图正在看的那一周/那一天」：日视图可以连续翻周，
-                    // 而周 pager 停在下面不动，继续读 displayedPage 会把星期栏钉在旧周上。
-                    TimetableWeekdayHeader(
-                        // 2141：不再需要飞行起点测量。
-                        week = if (monthMode) {
-                            monthHeaderWeek
-                        } else if (dayVisible) {
-                            selectedWeek
-                        } else {
-                            displayedPage + 1
-                        },
+                    // 月历卡内已有七列星期表头，周、日视图仍共用本栏。
+                    if (!monthMode) TimetableWeekdayHeader(
+                        week = if (dayVisible) selectedWeek else displayedPage + 1,
                         currentWeek = currentWeek,
                         todayDate = todayDate,
                         semesterStartDate = semesterStart,
-                        // 月视图恒为 7 列：月网格不跟「隐藏周末」走，列头也不能只画 5 列。
-                        visibleDays = if (monthMode) MONTH_HEADER_DAYS else visibleDays,
+                        visibleDays = visibleDays,
                         // 跨周平移时把页号夹在学期内（末周不会画出第 N+1 周）。
                         totalWeeks = totalWeeks,
                         style = style,
@@ -1007,29 +986,9 @@ fun TimetableWeekPage(
                         wallpaperLuminance = wallpaperBands?.weekday?.takeIf {
                             bandOverWallpaper
                         },
-                        timeColumnWidth = if (monthMode) {
-                            MonthGridMetrics.WEEK_LABEL_WIDTH.dp
-                        } else {
-                            style.timeColumnWidthDp.dp
-                        },
-                        // 月视图：列几何跟**月网格**走，不跟周视图的时间列走——网格在一张内缩的
-                        // 日历卡里（屏边 → 卡外沿 → 卡内边距 = GRID_HORIZONTAL_PADDING，再 40dp 周次轨），
-                        // 星期栏照同一套内缩，七个列头才落在七列日期正上方（2026-12-03 修：以前两端
-                        // 各错约半列）。角格里的月份落在周次轨正上方。
-                        rowInsetStart = if (monthMode) MonthMetrics.GRID_HORIZONTAL_PADDING.dp else 0.dp,
-                        rowInsetEnd = if (monthMode) MonthMetrics.GRID_HORIZONTAL_PADDING.dp else 0.dp,
-                        // 月视图只把左端周次换成月份，并把日期/今天/考试点关掉。
-                        monthMode = monthMode,
-                        monthLabel = monthLabel,
-                        // 日视图用强调色标出正在看的那一天（Dart 同一条栏、同一个高亮）；
-                        // 周视图不标。
-                        selectedDayOfWeek = if (monthMode) {
-                            monthHeaderDayOfWeek
-                        } else {
-                            selectedDayOfWeek.takeIf { dayVisible }
-                        },
-                        // 日视图改读分页器实时选中（即时跟手 + 蓝条平滑滑动）；周视图 / 预览为 null。
-                        selectionBridge = if (!monthMode && dayVisible) daySelectionBridge else null,
+                        timeColumnWidth = style.timeColumnWidthDp.dp,
+                        selectedDayOfWeek = selectedDayOfWeek.takeIf { dayVisible },
+                        selectionBridge = daySelectionBridge.takeIf { dayVisible },
                         hasExamOnDate = hasExamOnDate,
                         hasScheduleOnDate = hasScheduleOnDate,
                         // 周视图：点哪天 = 从周视图展开到那一天（不再推 c3.day 路由）。
@@ -1038,18 +997,17 @@ fun TimetableWeekPage(
                         // `sameSelectionCloses = true`，底栏与星期栏同一条口径）。
                         onDayClick = { dayOfWeek ->
                             when {
-                                // 预览 / 月视图：星期栏只作列头，点它不切视图。
+                                // 普通预览里点星期栏不切视图。
                                 // 例外（2026-11-10）：课程卡片设置页的预览显式要「点星期栏切日视图」，
                                 // 由 `previewAllowsDaySwitch` 单独放开；其余预览调用点仍走原封禁。
-                                (previewMode && !previewAllowsDaySwitch) || monthMode -> Unit
+                                previewMode && !previewAllowsDaySwitch -> Unit
                                 dayMode && dayOfWeek == selectedDayOfWeek -> onCloseDay()
                                 dayMode -> onSelectDay(selectedWeek, dayOfWeek)
                                 else -> onSelectDay(displayedPage + 1, dayOfWeek)
                             }
                         },
                         onWeekTitleClick = {
-                            // 预览 / 月视图不弹周次选择。
-                            if (!previewMode && !monthMode) showWeekSelectorDialog = true
+                            if (!previewMode) showWeekSelectorDialog = true
                         },
                         // 限宽档（中宽 / 宽屏）：星期栏与正文列同宽（同一个 wideContentCap），
                         // 由外层 Column 居中；紧凑档传 Plain Modifier，星期栏自己 fillMaxWidth 铺满。
@@ -2073,6 +2031,3 @@ private fun TimetableWeekPagePreviewDark() {
 private fun TimetableWeekPagePreviewLargeText() {
     PreviewTimetableWeekPage(textScale = 1.3f)
 }
-
-/** 月视图星期栏的列：恒为周一…周日（月网格不跟「隐藏周末」走）。 */
-private val MONTH_HEADER_DAYS: List<Int> = (1..7).toList()

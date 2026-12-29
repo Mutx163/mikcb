@@ -570,50 +570,6 @@ class MonthPanelModelTest {
     }
 
     // ------------------------------------------------------------------
-    // 四、拖拽分流（这段位移归网格还是归列表）
-    // ------------------------------------------------------------------
-
-    @Test
-    fun `两个方向都是先动网格_再动列表`() {
-        // 上滑（dy < 0）：网格只要还能收就先让它收。
-        assertTrue(
-            MonthPanelDragRouting.collapseTakesPriority(dy = -20.0, gridCanAbsorb = true),
-        )
-        // 网格已经收到底：位移交给列表。
-        assertFalse(
-            MonthPanelDragRouting.collapseTakesPriority(dy = -20.0, gridCanAbsorb = false),
-        )
-        // 下滑（dy > 0）：网格只要还能展开就先让它展开（2026-11-08 改）。
-        // 旧实现这里会被列表吃掉，用户看到的就是「往下拉半天日历都不下来」。
-        assertTrue(
-            MonthPanelDragRouting.collapseTakesPriority(dy = 20.0, gridCanAbsorb = true),
-        )
-        // 网格已全展开：位移交给列表。
-        assertFalse(
-            MonthPanelDragRouting.collapseTakesPriority(dy = 20.0, gridCanAbsorb = false),
-        )
-        // 零位移不归任何人（避免空转一顿开始/结束回调）。
-        assertFalse(
-            MonthPanelDragRouting.collapseTakesPriority(dy = 0.0, gridCanAbsorb = true),
-        )
-    }
-
-
-    @Test
-    fun `抬手惯性线性估算_与速度同号且轻甩不补`() {
-        // 手指向下甩 200dp/s：惯性 24dp（200 × 0.12），同号为正（内容回退）。
-        assertEquals(24.0, MonthPanelDragRouting.flingDelta(200.0), 1e-9)
-        // 手指向上甩 200dp/s：−24dp（内容继续往下走）。
-        assertEquals(-24.0, MonthPanelDragRouting.flingDelta(-200.0), 1e-9)
-        // 甩太轻（< 120）不补惯性。
-        assertEquals(0.0, MonthPanelDragRouting.flingDelta(50.0), 1e-9)
-        assertEquals(0.0, MonthPanelDragRouting.flingDelta(-50.0), 1e-9)
-
-        assertTrue(MonthPanelDragRouting.hasFling(120.0))
-        assertFalse(MonthPanelDragRouting.hasFling(119.9))
-    }
-
-    // ------------------------------------------------------------------
     // 夹具
     // ------------------------------------------------------------------
 

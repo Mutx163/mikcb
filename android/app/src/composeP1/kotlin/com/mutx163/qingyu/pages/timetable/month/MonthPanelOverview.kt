@@ -2,15 +2,12 @@ package com.mutx163.qingyu.pages.timetable.month
 
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.symbol.toImageVector
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -151,137 +147,41 @@ internal object MonthOverviewMetrics {
     /** 空态标题与说明之间。 */
     const val EMPTY_HINT_GAP = 6.0
 
-    /** 非填满模式下最多列几行预览（Dart `maxUpcoming` 的默认值）。 */
-    const val FIXED_MAX_UPCOMING = 3
 }
 
-/**
- * 月视图下半屏在**没选中日期**时的内容：本月概览 + 本月有安排的日子。
- *
- * 移植自 `lib/widgets/timetable/month_view/month_panel_overview.dart`（2026-10-27
- * 的 789 行那版）。结构是「一列卡，每张卡自带标题」：
- *
- * ```text
- * ┌ 本月概览 ─────────────────┐
- * │ 4 节       0 场      1 条  │
- * │ 有安排 3 天                │
- * └───────────────────────────┘
- * ┌ 本月有安排的日子 ─── 还有 2 天 ┐
- * │ [周五] 10月24日 2节课 · 1个日程 │
- * └───────────────────────────────┘
- * ```
- *
- * ## 填满模式（[fillHeight]）
- *
- * 收起日历后信息区变高，预览列表要**跟着多列几行**，而不是把腾出来的空间留成空白
- * （Dart 旧实现固定 3 行，收起态实测空出 304px = 35.7% 屏高：用户看到的是
- * 「上面收起来了、下面什么也没多给我」）。
- *
- * 实现方式是 `weight(1f)` + [BoxWithConstraints]：拿到「这张卡实际多高」再反算
- * 能列几行（[MonthPanelModel.upcomingSlice]），行数因此随高度自适应。
- * **父级必须给出确定高度**（页面里是 `weight`），否则无界高度下算不出行数。
- *
- * @param grid 当前聚焦月的网格（统计取自它的格子）。
- * @param upcoming 「本月有安排的日子」，顺序由页面按「从今天起轮转」排好
- *   （[MonthPanelModel.scheduledDays]）。
- * @param onDayTap 点一行预览 = 选中那一天。
- * @param fillHeight 是否填满可用高度（页面里恒为 true；组件级预览可关掉）。
- */
+/** 统计和日期列表一起滚动，短屏也能到达月末。 */
 @Composable
 fun MonthPanelOverview(
     grid: MonthGrid,
-    upcoming: List<MonthDayEntry>,
+    selectedDate: LocalDateTime,
     onDayTap: (LocalDateTime) -> Unit,
-    modifier: Modifier = Modifier,
-    fillHeight: Boolean = true,
+    onReturn: () -> Unit,
 ) {
     val counts = MonthPanelModel.overviewCounts(grid)
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        MonthPanelCard(title = MonthViewStrings.monthOverviewTitle.text) {
-            if (counts.isEmpty) {
-                // 整月没有任何安排：只留一块空态，不摆三个 0 ——
-                // 「0 节课 / 0 场考试 / 0 个日程」读起来像加载失败。
-                MonthEmptyMonthBody(MonthPanelModel.emptyMonthReason(grid))
-            } else {
-                OverviewStatsBody(counts)
-            }
-        }
-
-        if (!counts.isEmpty && upcoming.isNotEmpty()) {
-            Spacer(Modifier.height(MonthMetrics.ITEM_GAP.dp))
-            if (fillHeight) {
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = true),
-                ) {
-                    // 卡高 → 内容区高（扣掉卡壳），再反算能列几行。
-                    val slice = MonthPanelModel.upcomingSlice(
-                        upcoming = upcoming,
-                        contentHeightDp = MonthPanelChrome.contentHeight(maxHeight.value.toDouble()),
-                    )
-                    // 诊断探针：这段是 `BoxWithConstraints` 的子组合，卡高每变一点就重跑一次。
-                    // 拖拽时它跟着帧数长，就说明「收起/展开每帧都在给概览卡重算行数」。
-                    SideEffect { MonthScrollProbe.bump(MonthScrollProbe.C_OVERVIEW_SLICE) }
-                    UpcomingCard(
-                        slice = slice,
-                        onDayTap = onDayTap,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            } else {
-                // 固定模式（组件级预览 / 没有确定高度的宿主）：最多 3 行，高度按行数给足，
-                // 免得容量算法把「正好这么多条」判成放不下。
-                val taken = upcoming.take(MonthOverviewMetrics.FIXED_MAX_UPCOMING)
-                UpcomingCard(
-                    slice = MonthPanelModel.upcomingSlice(
-                        upcoming = taken,
-                        contentHeightDp = MonthMetrics.upcomingListHeight(taken.size),
-                    ),
-                    onDayTap = onDayTap,
-                )
-            }
-        }
-    }
-}
-
-/** 「本月有安排的日子」那张卡（标题右端带「另 N 天未列出」）。 */
-@Composable
-private fun UpcomingCard(
-    slice: MonthUpcomingSlice,
-    onDayTap: (LocalDateTime) -> Unit,
-    modifier: Modifier = Modifier,
-) {
     val ink = MonthPanelSurface.ink()
     MonthPanelCard(
-        title = MonthViewStrings.monthOverviewDaysTitle.text,
-        modifier = modifier,
-        // 「另 N 天未列出」放在标题右端：语义从「这是哪一节」变成「这一节还有多少没列」，
-        // 信息量增加、高度不增。
-        trailing = if (slice.remaining > 0) MonthViewStrings.monthOverviewMoreDays.filled("count", slice.remaining.toString()) else null,
+        title = MonthViewStrings.monthOverviewTitle.text,
+        actionLabel = MonthText.dayLabel(selectedDate.monthValue, selectedDate.dayOfMonth),
+        onAction = onReturn,
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(MonthMetrics.ROW_GAP.dp),
-        ) {
-            for (entry in slice.shown) {
-                UpcomingDayRow(
-                    entry = entry,
-                    ink = ink,
-                    onTap = { onDayTap(entry.date) },
-                )
-            }
+        if (counts.isEmpty) {
+            MonthEmptyMonthBody(MonthPanelModel.emptyMonthReason(grid))
+            return@MonthPanelCard
+        }
+        OverviewStatsBody(counts)
+        Spacer(Modifier.height(MonthMetrics.SECTION_GAP.dp))
+        Text(
+            text = MonthViewStrings.monthOverviewDaysTitle.text,
+            style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+            color = ink,
+        )
+        for (entry in grid.busyDays) {
+            Spacer(Modifier.height(MonthMetrics.ROW_GAP.dp))
+            UpcomingDayRow(entry = entry, ink = ink, onTap = { onDayTap(entry.date) })
         }
     }
 }
 
-/**
- * 「本月有安排的日子」里的**一行**（不是一张卡：卡由 [MonthPanelCard] 提供）。
- *
- * 点它等于选中那一天（下面立刻换成当日议程），所以右侧的箭头与当日议程行的
- * 箭头同一个语义。
- */
 @Composable
 private fun UpcomingDayRow(
     entry: MonthDayEntry,

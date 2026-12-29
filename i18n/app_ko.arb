@@ -5942,14 +5942,7 @@
   "monthOverviewTitle": "이번 달 요약",
   "monthOverviewDaysTitle": "일정 있는 날",
   "monthOverviewScheduledDays": "일정 있는 날 {count}일",
-  "monthOverviewMoreDays": "외 {count}일",
-  "@monthOverviewMoreDays": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "monthOverviewRailLabel": "주",
   "monthViewEmptyMonthHint": "수업을 추가하면 달력에 점이 표시됩니다",
   "monthViewEmptyMonthNoSemesterHint": "학기 시작일이 설정되지 않아 수업을 달력에 표시할 수 없습니다. 시간표 설정에서 학기 시작일을 입력하면 표시됩니다",
   "monthViewEmptyMonthOutsideSemesterHint": "이번 달은 학기 기간이 아니어서 수업이 표시되지 않습니다",

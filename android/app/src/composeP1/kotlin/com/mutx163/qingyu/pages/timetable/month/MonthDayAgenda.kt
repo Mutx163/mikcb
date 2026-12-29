@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.pages.timetable.TimetableStrings
+import com.mutx163.qingyu.pages.timetable.day.DayViewStrings
 import com.mutx163.qingyu.pages.timetable.day.parseHexColorOrFallback
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -53,10 +54,10 @@ internal object MonthAgendaMetrics {
     const val ACCENT_GAP = 12.0
 
     /** 钟点列的固定宽度（左对齐，让所有标题的起始横线对齐）。 */
-    const val CLOCK_WIDTH = 44.0
+    const val CLOCK_WIDTH = 56.0
 
     /** 行的上下内边距。 */
-    const val ROW_VERTICAL = 2.0
+    const val ROW_VERTICAL = 6.0
 
     /** 行圆角（点按水波纹范围）。 */
     const val ROW_RADIUS = 12.0
@@ -117,15 +118,15 @@ fun MonthDayAgenda(
     date: LocalDateTime,
     rows: List<MonthAgendaRow>,
     onRowTap: (MonthAgendaRow) -> Unit,
+    onOverview: () -> Unit,
     modifier: Modifier = Modifier,
     onAddCourse: (() -> Unit)? = null,
 ) {
     val ink = MonthPanelSurface.ink()
     MonthPanelCard(
-        title = MonthViewStrings.monthViewAgendaTitle.filled(
-            "month" to date.monthValue.toString(),
-            "day" to date.dayOfMonth.toString(),
-        ),
+        title = DayViewStrings.dateWithWeekday(date.monthValue, date.dayOfMonth, date.dayOfWeek.value),
+        actionLabel = MonthViewStrings.monthOverviewTitle.text,
+        onAction = onOverview,
         modifier = modifier,
         // 议程卡标题与内容之间是 12（概览卡是 10）：Dart 两份原件的实测值不同，
         // 所以由卡壳开一个参数，而不是在内容里再塞一个 Spacer 把两层间距叠起来。
@@ -250,19 +251,23 @@ private fun AgendaRow(
                     ),
             )
             Spacer(Modifier.width(MonthAgendaMetrics.ACCENT_GAP.dp))
-            Box(modifier = Modifier.width(MonthAgendaMetrics.CLOCK_WIDTH.dp)) {
+            Column(modifier = Modifier.width(MonthAgendaMetrics.CLOCK_WIDTH.dp)) {
                 Text(
-                    // 钟点缺失（课程节次映射不到作息时间）→ 占位，不留空。
                     text = row.clockText ?: CLOCK_PLACEHOLDER,
-                    style = MiuixTheme.textStyles.footnote2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-                    color = secondary,
+                    style = MiuixTheme.textStyles.footnote1.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                    color = ink,
                     maxLines = 1,
                 )
+                val end = row.course?.endTime ?: row.exam?.endTime ?: row.schedule?.item?.endTime
+                if (!end.isNullOrBlank()) {
+                    Text(text = end, style = MiuixTheme.textStyles.footnote2, color = secondary, maxLines = 1)
+                }
             }
             Column(modifier = Modifier.weight(1f)) {
                 // 假期优先于停课（与周视图 `CourseGridCard` 同一优先级、同一枚 ARB 文案）；
                 // 不上的课标题降到副行墨色，与周视图「压淡」同义。
                 val badge = when {
+                    row.kind == MonthAgendaKind.EXAM -> MonthPanelLabels.exam
                     row.isHoliday -> TimetableStrings.holidayBadgeLabel.text
                     row.isSuspended -> TimetableStrings.suspendedBadgeLabel.text
                     else -> null
@@ -271,7 +276,7 @@ private fun AgendaRow(
                     Text(
                         text = row.title,
                         style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-                        color = if (badge != null) secondary else ink,
+                        color = if (row.isHoliday || row.isSuspended) secondary else ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),

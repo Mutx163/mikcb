@@ -3,8 +3,6 @@ package com.mutx163.qingyu.pages.timetable.month
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -23,13 +21,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.pages.timetable.day.DayViewStrings
-import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
@@ -38,44 +34,22 @@ import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDate
+import java.time.LocalDateTime
+import com.mutx163.qingyu.pages.course.CourseFollowupStrings
 
-/**
- * 月视图的**卡顶导航行**：`‹ 2026年10月 › 今天`。
- *
- * 移植自 `lib/widgets/timetable/month_view/month_view_toolbar.dart`（2026-10-27 快照）。
- * 高度由 [MonthCalendarChrome.NAV_HEIGHT] 定死（40 = 周/日视图星期栏同高，
- * 用户报过「三个视图顶栏不一样高」），本组件自身不设高。
- *
- * ## 墨色跟卡面走，不跟壁纸走
- *
- * 这一行现在躺在**白色日历卡**里（Dart 2026-10-23 把它从满宽玻璃带搬进卡内）。
- * 卡是实底的，所以文字一律按主题取（[QingyuTheme.primaryText] /
- * [QingyuTheme.actionIcon]），**不要**用「压在壁纸上该黑还是白」那套判据 ——
- * 暗壁纸下它会给出白字，白压白直接看不见。
- *
- * ## 标题跟着翻页连续滑动
- *
- * Dart 版读 `PageController` 的连续值，让两个月份各露一半。Compose 侧把
- * 「滑到几成」收成一个普通参数 [pageFraction]（0 = 当前月完全在位，1 = 下个月
- * 完全进来）：页面用 pager 的 `currentPageOffsetFraction` 驱动重组即可。
- * 参数化而不是传控制器，是因为翻页状态属于页面（月视图还有面板联动），
- * 渲染层不该反向持有它。
- */
+/** 展开时月份标题随页移动，收起时显示本周起止日。 */
 @Composable
 fun MonthViewToolbar(
     year: Int,
     month: Int,
-    isCurrentMonth: Boolean,
+    weekStart: LocalDateTime?,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onBackToCurrentMonth: () -> Unit,
     modifier: Modifier = Modifier,
     pageFraction: Float = 0f,
 ) {
-    val dark = isSystemInDarkTheme()
-    val ink = Color(QingyuTheme.primaryText(dark))
-    // 箭头与年份：旧实现用 `actionIcon`（40% 黑，亮色约 2.85:1）——图标低于 3:1、
-    // 13sp 年份低于 4.5:1，正是注释里「靠猜」的那档。统一提到 SECONDARY（约 5.7:1）。
+    val ink = MiuixTheme.colorScheme.onSurfaceContainer
     val muted = ink.copy(alpha = MonthInk.SECONDARY.toFloat())
 
     Row(
@@ -86,57 +60,50 @@ fun MonthViewToolbar(
             .padding(horizontal = (MonthMetrics.GRID_INNER_PADDING - MonthMetrics.CELL_GAP).dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (weekStart != null) {
+            val end = weekStart.plusDays(6)
+            val firstLabel = MonthText.dayLabel(weekStart.monthValue, weekStart.dayOfMonth)
+            val lastLabel = MonthText.dayLabel(end.monthValue, end.dayOfMonth)
+            Text(
+                text = "$firstLabel – $lastLabel",
+                style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                color = ink,
+                modifier = Modifier.weight(1f),
+                maxLines = 2,
+            )
+        }
+        if (weekStart == null) {
+            MonthNavTitle(
+                year = year,
+                month = month,
+                ink = ink,
+                muted = muted,
+                fraction = pageFraction,
+                modifier = Modifier.weight(1f).height(MonthMetrics.CALENDAR_NAV_HEIGHT.dp),
+            )
+        }
+        MonthTodayPill(
+            label = MonthText.backToCurrentMonthShort.text,
+            ink = MiuixTheme.colorScheme.primary,
+            onTap = onBackToCurrentMonth,
+        )
         MonthNavArrow(
             forward = false,
-            contentDescription = MonthText.previousMonth.text,
+            contentDescription = if (weekStart == null) MonthText.previousMonth.text
+                else CourseFollowupStrings.reschedulePreviousWeekAction.text,
             tint = muted,
             onTap = onPreviousMonth,
         )
-        MonthNavTitle(
-            year = year,
-            month = month,
-            ink = ink,
-            muted = muted,
-            fraction = pageFraction,
-            modifier = Modifier
-                // 标题槽随系统字号放宽：固定 112dp 在 1.3 倍字号下会把「2026年10月」两端裁掉。
-                .width(
-                    (MonthViewToolbarMetrics.TITLE_WIDTH *
-                        LocalDensity.current.fontScale.coerceAtLeast(1f)).dp,
-                )
-                .height(MonthMetrics.CALENDAR_NAV_HEIGHT.dp),
-        )
         MonthNavArrow(
             forward = true,
-            contentDescription = MonthText.nextMonth.text,
+            contentDescription = if (weekStart == null) MonthText.nextMonth.text
+                else CourseFollowupStrings.rescheduleNextWeekAction.text,
             tint = muted,
             onTap = onNextMonth,
         )
-        // 标题组左对齐，右侧留弹性空间给「今天」。
-        //
-        // 旧实现是「左箭头 + 弹性标题 + 右箭头 + 56dp 尾槽」：标题被尾槽往左推
-        // 28dp，而网格又被周次列往右推 20dp，两者中线差 48dp——读起来像「标题
-        // 几乎居中但没有居正」。现在标题组从网格左沿起排，不再假装居中。
-        Spacer(modifier = Modifier.weight(1f))
-        // 尾部固定槽位：本月留空（同宽），非本月放「今天」。
-        Box(
-            modifier = Modifier
-                .width(MonthViewToolbarMetrics.TRAILING_SLOT_WIDTH.dp)
-                .height(MonthMetrics.CALENDAR_NAV_HEIGHT.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (!isCurrentMonth) {
-                MonthTodayPill(
-                    label = MonthText.backToCurrentMonthShort.text,
-                    ink = ink,
-                    onTap = onBackToCurrentMonth,
-                )
-            }
-        }
     }
 }
 
-/** 卡顶导航行的几何常量（与 [MonthCalendarChrome] 同源，不另发明数值）。 */
 object MonthViewToolbarMetrics {
 
     /** 左右箭头的**命中**尺寸（正方形）。视觉图标只有 20，命中区 40。 */
@@ -145,13 +112,6 @@ object MonthViewToolbarMetrics {
     /** 视觉图标尺寸。 */
     const val ICON_SIZE = 20.0
 
-    /** 尾部槽位宽度：「今天」药丸与箭头同宽，本月空着时标题也不偏移。 */
-    const val TRAILING_SLOT_WIDTH = 56.0
-
-    /** 标题组宽度：固定值，翻页时两个月份标签在其中滑动，箭头不跟着字宽跳。 */
-    const val TITLE_WIDTH = 112.0
-
-    /** 「今天」药丸圆角。 */
     const val TODAY_PILL_RADIUS = 13.0
 }
 
@@ -206,7 +166,7 @@ private fun MonthNavTitle(
             modifier = Modifier
                 .fillMaxSize()
                 .offset(x = -slotWidth * clamped),
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.CenterStart,
         ) {
             MonthNavTitleLabel(year, month, ink, muted)
         }
@@ -215,7 +175,7 @@ private fun MonthNavTitle(
                 modifier = Modifier
                     .fillMaxSize()
                     .offset(x = slotWidth * (1f - clamped)),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.CenterStart,
             ) {
                 MonthNavTitleLabel(next.first, next.second, ink, muted)
             }

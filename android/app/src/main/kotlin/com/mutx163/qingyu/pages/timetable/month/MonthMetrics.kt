@@ -205,8 +205,8 @@ object MonthMetrics {
      */
     const val UPCOMING_ROW_HEIGHT = 44.0
 
-    /** 日历卡底部拉杆区的高度（视觉只是 5dp 横条，命中区不能是 5dp —— 手指点不中）。 */
-    const val CALENDAR_HANDLE_HEIGHT = 26.0
+    /** 日历卡底部收放按钮的点按和拖动区域高度。 */
+    const val CALENDAR_HANDLE_HEIGHT = 40.0
 
     /**
      * 日历卡**卡顶导航行**的高度（`‹ 2026年10月 › 今天`）。

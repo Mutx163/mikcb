@@ -20,7 +20,7 @@ ORDER = [
     "monthViewEmptyMonthTitle", "monthViewEmptyMonthHint",
     "monthViewEmptyMonthNoSemesterHint", "monthViewEmptyMonthOutsideSemesterHint",
     "monthOverviewTitle", "monthOverviewDaysTitle", "monthOverviewScheduledDays",
-    "monthOverviewMoreDays",
+    "monthOverviewRailLabel",
     "monthViewDaySemantics", "monthViewCourseCountSemantics",
     "monthViewExamCountSemantics", "monthViewScheduleCountSemantics",
     "monthViewExpandCalendar", "monthViewCollapseCalendar",

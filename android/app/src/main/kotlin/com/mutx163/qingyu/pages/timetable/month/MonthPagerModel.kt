@@ -1,5 +1,8 @@
 package com.mutx163.qingyu.pages.timetable.month
 
+import java.time.LocalDateTime
+import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -27,6 +30,23 @@ object MonthPagerModel {
 
     /** 总页数（2400）。 */
     const val PAGE_COUNT: Int = YEAR_SPAN * 12
+
+    private val firstDate = LocalDateTime.of(BASE_YEAR, 1, 1, 0, 0)
+    private val lastDate = firstDate.plusYears(YEAR_SPAN.toLong()).minusDays(1)
+    private val firstMonday = firstDate.minusDays(firstDate.dayOfWeek.value - 1L)
+    val weekPageCount = ChronoUnit.WEEKS.between(firstMonday, lastDate).toInt() + 1
+
+    fun pageOf(date: LocalDateTime, weekly: Boolean): Int =
+        if (weekly) ChronoUnit.WEEKS.between(firstMonday, date).toInt() else pageOf(date.year, date.monthValue)
+
+    fun dateOnPage(page: Int, weekly: Boolean, weekday: Int, preferredDay: Int): LocalDateTime {
+        if (weekly) {
+            return firstMonday.plusWeeks(page.toLong()).plusDays(weekday - 1L).coerceIn(firstDate, lastDate)
+        }
+        val (year, month) = monthOfPage(page)
+        val target = YearMonth.of(year, month)
+        return target.atDay(minOf(preferredDay, target.lengthOfMonth())).atStartOfDay()
+    }
 
     /** 给定年月得到页号。月份按 1 起；越界页在 [pagerPage] 里钳制。 */
     fun pageOf(year: Int, month: Int): Int =

@@ -1,10 +1,8 @@
 package com.mutx163.qingyu.pages.timetable.month
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,19 +10,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -33,36 +27,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
-import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDateTime
 
-/**
- * 月历网格：星期表头 + 4~6 行 × 7 列日期格 + 每行学期周次行标。
- *
- * 移植自 `lib/widgets/timetable/month_view/month_grid.dart`（2026-10-27 快照）。
- *
- * ## 数据恒 42 格，只画需要的行数
- *
- * [MonthGrid.weeks] 恒 6 行（翻月时网格不重建、行数不跳变），但尾部整行都是
- * 邻月补位格时不画 —— 判据在 [MonthGrid.rowsInMonth]（2026-10-25 用户口径：
- * 「永远六行」的代价是约一半月份尾部多一整行灰数字，白占 ~45dp）。
- *
- * ## 收起 / 拖拽
- *
- * 收起是**裁剪 + 平移**而不是隐藏行：表头固定，只裁剪平移行区 —— Dart
- * 2026-10-21 实测过：把表头一起平移，收起后会露出半格上一行、表头也不见了。
- * 本组件接收两个量：[visibleRows]（窗口行数，**含小数**，收起时≈1）与 [rowOffset]
- * （内容上移量），页面每帧改这两个参数即可。
- *
- * ⚠️ 与 Dart 的唯一差别：Dart 的 42 格**始终在树上**，是为了保住 `InkWell`
- * 的按压状态与 widget key；Compose 这边的格子是**无状态**的（选中/今天都由
- * 参数驱动），所以收起态只组出可见的那几行，展开时重建不丢任何交互状态。
- * 需要「行数恒定」的是**外部卡片高度账**（见 [MonthCalendarChrome]），不是树形。
- *
- * 墨色按**卡面**（主题）判，不按壁纸 —— 整块网格躺在一张不透明白卡里。
- */
+/** 星期和日期使用同一组列宽，折叠后只组合当前自然周。 */
 @Composable
 fun MonthGrid(
     grid: MonthGrid,
@@ -80,72 +49,47 @@ fun MonthGrid(
      * 改成 lambda 后进度变化只让测量的那几层重新测量 / 重放绘图层，数值不变。
      */
     rowOffset: () -> Dp = { 0.dp },
-    /** 是否画星期表头（高度 = [MonthGridMetrics.HEADER_HEIGHT]，与周/日星期栏同高）；嵌入 c1.week 时为 false（顶部带已经画了）。 */
-    showHeader: Boolean = true,
-    /** 是否无论有没有周次都保留 40dp 竖槽（嵌入态给顶部角格的月份用同一条列）。 */
-    reserveRail: Boolean = false,
+    weekRow: Int? = null,
     showWeekNumbers: Boolean = true,
 ) {
     // 诊断探针：拖拽时这一层应为 0 次（42 格的状态都由参数驱动，不该每帧重组）。
     SideEffect { MonthScrollProbe.bump(MonthScrollProbe.C_GRID_COMPOSE) }
 
-    val dark = isSystemInDarkThemeSafe()
-    // 表头与周次轨：压在白卡上，跟主题走。
-    //
-    // 2026-11-07：七列**统一一色**。旧实现工作日用 `actionIcon`（40% 黑，亮色下
-    // 正好等于 #999999），周末用 `secondaryText`（也是 #999999）——所谓「周末重
-    // 一档」在亮色下根本没有发生；而且周末比工作日更重，与「周一为列首」的扫读
-    // 锚点无关。现在统一用 SECONDARY（亮色约 5.7:1），11sp 小字也达标。
-    val headerInk = Color(QingyuTheme.primaryText(dark))
-        .copy(alpha = MonthInk.SECONDARY.toFloat())
-    // 周次轨是索引，不是内容，但仍是 11sp 文字：按 [MonthInk.TERTIARY] 自己的规定
-    // （11sp 及以下文字一律 SECONDARY，TERTIARY 只约 3.2:1）与表头同档，层级靠右侧那条
-    // 细线与更窄的列表达（2026-12-03 改）。
-    val railInk = headerInk
-    val railRule = Color(QingyuTheme.primaryText(dark))
-        .copy(alpha = MonthInk.HAIRLINE.toFloat())
-
-    // 周次行标列：嵌入态强制保留（顶部角格的月份与周次共用同一条列）；
-    // 普通页面仍按“有周次才占位”收列。
-    val weekNumberColumnVisible = reserveRail ||
-        (showWeekNumbers && grid.days.any { it.weekIndex != null })
+    val headerInk = MiuixTheme.colorScheme.onSurfaceContainer.copy(alpha = MonthInk.SECONDARY.toFloat())
+    val weekNumberColumnVisible = showWeekNumbers && grid.hasSemester
     val todayDay = dayOnly(today)
     val selectedDay = selectedDate?.let { dayOnly(it) }
 
-    val rootModifier = if (weekNumberColumnVisible) {
-        modifier.fillMaxWidth().drawBehind {
-            val x = MonthGridMetrics.WEEK_LABEL_WIDTH.dp.toPx()
-            drawLine(
-                color = railRule,
-                start = Offset(x, 0f),
-                end = Offset(x, size.height),
-                strokeWidth = 1f,
-            )
-        }
-    } else {
-        modifier.fillMaxWidth()
-    }
-
     // 诊断探针：只数「这一页网格画了几次」。非诊断包不挂这一层，正式包的绘制链不变。
     val probedModifier = if (MonthScrollProbe.enabled) {
-        rootModifier.drawWithContent {
+        modifier.drawWithContent {
             MonthScrollProbe.bump(MonthScrollProbe.C_GRID_DRAW)
             drawContent()
         }
     } else {
-        rootModifier
+        modifier
     }
 
     Column(modifier = probedModifier) {
         // 表头：钉在固定高度（与页面行高预算、裁剪窗口上沿同一个数）。
-        if (showHeader) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(MonthGridMetrics.HEADER_HEIGHT.dp),
         ) {
             if (weekNumberColumnVisible) {
-                Spacer(modifier = Modifier.width(MonthGridMetrics.WEEK_LABEL_WIDTH.dp))
+                Box(
+                    modifier = Modifier.width(MonthGridMetrics.WEEK_LABEL_WIDTH.dp).fillMaxHeight(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = MonthViewStrings.monthOverviewRailLabel.text,
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = headerInk,
+                        maxLines = 1,
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
+                }
             }
             for (dayOfWeek in 1..MonthGridModel.DAYS_PER_ROW) {
                 Box(
@@ -165,20 +109,21 @@ fun MonthGrid(
                 }
             }
         }
+
+        if (weekRow != null) {
+            val week = grid.weeks[weekRow]
+            MonthWeekRow(
+                week = week.copy(days = week.days.map { it.copy(isOutsideMonth = false) }),
+                weekNumberColumnVisible = weekNumberColumnVisible,
+                railInk = headerInk,
+                rowHeight = rowHeight,
+                today = todayDay,
+                selectedDate = selectedDay,
+                onDayTap = onDayTap,
+            )
+            return@Column
         }
 
-        // 行区：表头固定，只裁剪平移这一块。
-        //
-        // 复刻 Dart `month_grid.dart`（ClipRect + SizedBox(visibleRows×rowHeight) +
-        // OverflowBox(maxHeight=∞) + Transform.translate）：
-        //  * 外层 Box 高度 = **窗口**高度（visibleRows 行，含小数 ⇒ 拖拽连续）；
-        //  * 内层 Column 用 `requiredHeight(全部行)` **无视父级窗口约束**、按全部行满高
-        //    布局，再整体上移 rowOffset，只靠外层 clip 露窗口那几行。
-        //
-        // ⚠️ 之前内层 Column 被父级高度约束（`Modifier.height` 会被窗口压回去），
-        // 收起时 `offset(-rowOffset)` 把整块内容推出窗口 ⇒ **一行都不剩**——这就是
-        // 「上滑收起后日期表格消失」的根因（keptRow>0 时必现）。用 requiredHeight 兜住，
-        // 与 Dart 的 OverflowBox 同义。
         val windowRows = { visibleRows().coerceIn(1f, grid.rowsInMonth.toFloat()) }
         Box(
             modifier = Modifier
@@ -190,6 +135,7 @@ fun MonthGrid(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .wrapContentHeight(Alignment.Top, unbounded = true)
                     .requiredHeight(rowHeight * grid.rowsInMonth)
                     // 平移用 graphicsLayer（绘制期变换，不触发子项重新测量/布局）：
                     // 每帧只改这一个平移量，42 格不必逐帧重排；位移量同样在**绘制阶段**才读。
@@ -199,10 +145,7 @@ fun MonthGrid(
                     MonthWeekRow(
                         week = grid.weeks[row],
                         weekNumberColumnVisible = weekNumberColumnVisible,
-                        showWeekNumbers = showWeekNumbers,
-                        headerInk = headerInk,
-                        railInk = railInk,
-                        isDark = dark,
+                        railInk = headerInk,
                         rowHeight = rowHeight,
                         today = todayDay,
                         selectedDate = selectedDay,
@@ -219,10 +162,7 @@ fun MonthGrid(
 private fun MonthWeekRow(
     week: MonthWeek,
     weekNumberColumnVisible: Boolean,
-    showWeekNumbers: Boolean,
-    headerInk: Color,
     railInk: Color,
-    isDark: Boolean,
     rowHeight: Dp,
     today: LocalDateTime,
     selectedDate: LocalDateTime?,
@@ -240,14 +180,16 @@ private fun MonthWeekRow(
                     .fillMaxHeight(),
                 contentAlignment = Alignment.Center,
             ) {
-                // 行标取**行内首个落在本月的日期**的周次；整行都在月外（首末行常见）
-                // 时取行首那天的周次，仍能标出「这行属于第几周」。
-                val anchor = week.days.firstOrNull { !it.isOutsideMonth } ?: week.days.firstOrNull()
-                val weekIndex = anchor?.weekIndex
-                if (showWeekNumbers && weekIndex != null) {
-                    WeekRailLabel(
-                        text = MonthText.weekRail(weekIndex.toInt()),
+                val weekIndex = week.weekIndex
+                if (weekIndex != null) {
+                    Text(
+                        text = weekIndex.toString(),
+                        style = MiuixTheme.textStyles.footnote2,
                         color = railInk,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .padding(bottom = MonthMetrics.CELL_MARK_SLOT_HEIGHT.dp)
+                            .semantics { contentDescription = MonthText.weekRail(weekIndex.toInt()) },
                     )
                 }
             }
@@ -270,55 +212,6 @@ private fun MonthWeekRow(
     }
 }
 
-/**
- * 周次轨：「第 17 周」必须压进 40dp 一行。
- *
- * 40dp 去掉右侧留白只剩 ~36dp，而「第 17 周」在 11sp 中文下约 44dp ——
- * Dart 用 `FittedBox(scaleDown)` 兜底。Compose 对应做法：先按**无界宽度**
- * 量一次，超宽就按比例缩放绘制（不折行、不省略）。
- */
-@Composable
-private fun WeekRailLabel(
-    text: String,
-    color: Color,
-) {
-    var scale by remember(text) { mutableFloatStateOf(1f) }
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(end = 4.dp)
-            // 与日号共享光学中心：日号下面恒有 8dp 标记槽，整块内容因此上移 4dp；
-            // 周次轨也补同样的底边距，才不会被读成「比日号低一行」。
-            .padding(bottom = MonthMetrics.CELL_MARK_SLOT_HEIGHT.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        val maxWidthPx = constraints.maxWidth.toFloat()
-        Text(
-            text = text,
-            style = MiuixTheme.textStyles.footnote2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-            color = color,
-            maxLines = 1,
-            softWrap = false,
-            textAlign = TextAlign.Center,
-            onTextLayout = { result ->
-                val measured = result.size.width.toFloat()
-                val next = if (maxWidthPx > 0f && measured > maxWidthPx) {
-                    (maxWidthPx / measured).coerceIn(0.6f, 1f)
-                } else {
-                    1f
-                }
-                if (next != scale) scale = next
-            },
-            modifier = Modifier
-                .wrapContentWidth(unbounded = true)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                },
-        )
-    }
-}
-
 /** 网格的几何常量（与 [MonthMetrics] 同源，不另发明数值）。 */
 object MonthGridMetrics {
 
@@ -333,11 +226,7 @@ object MonthGridMetrics {
      */
     const val HEADER_HEIGHT = 40.0
 
-    /**
-     * 周次行标列宽（Dart 从 34 提到 40 的实测结论：34dp 里「第 17 周」会折成
-     * 两行，读起来像误入的鬼影；再加宽就挤压 7 列格宽）。
-     */
-    const val WEEK_LABEL_WIDTH = 40.0
+    const val WEEK_LABEL_WIDTH = 32.0
 
     /** 行高可读下限：再矮日号与色带会挤在一起。 */
     const val MIN_ROW_HEIGHT = 44.0
@@ -354,10 +243,6 @@ object MonthGridMetrics {
 /** 日历卡的一行需要多少高度（表头 + N 行），页面算卡片高度时用。 */
 fun monthCalendarGridHeight(rows: Int, rowHeight: Dp): Dp =
     MonthGridMetrics.HEADER_HEIGHT.dp + rowHeight * rows
-
-/** 判断系统明暗（抽出来便于将来接「跟随主题」而不改调用点）。 */
-@Composable
-private fun isSystemInDarkThemeSafe(): Boolean = androidx.compose.foundation.isSystemInDarkTheme()
 
 /** 归一到当天 00:00（日历日口径）。 */
 private fun dayOnly(value: LocalDateTime): LocalDateTime =

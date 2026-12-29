@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -14,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.HomeNavigationForm
 import com.mutx163.qingyu.app.TimetableSettingsModel
 import com.mutx163.qingyu.app.TimetableSnapshot
+import com.mutx163.qingyu.components.LocalGlassDockScrollRelief
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.Exam
@@ -26,6 +28,7 @@ import com.mutx163.qingyu.pages.shell.HomeBackdropSnapshot
 import com.mutx163.qingyu.pages.shell.HomeDockNavModel
 import com.mutx163.qingyu.pages.shell.HomeGlassDock
 import com.mutx163.qingyu.pages.shell.HomeWallpaperBackdrop
+import com.mutx163.qingyu.pages.shell.rememberHomeFloatingInsets
 import com.mutx163.qingyu.pages.timetable.day.DayViewDataAssembler
 import com.mutx163.qingyu.pages.timetable.day.DayViewPage
 import com.mutx163.qingyu.pages.timetable.day.dayViewPageDataOf
@@ -40,8 +43,7 @@ import java.time.LocalDateTime
 // ## 与页面文件里那些 @Preview 的分工
 //
 // · 页面文件里的预览是**组件级**：只铺页面自己的布局，没有坞，也看不到「另一层画的那条
-//   顶栏」。月视图尤其容易看错：真机上它是周页里的第三种页内态，顶栏（含月份角格）与
-//   星期栏都由周页画，`MonthViewPage` 自己那条只是独立形态。
+//   顶栏」。月视图嵌在周页中，周页提供首页顶栏，月历卡内显示星期和周次。
 // · 本文件是**首页级**：把真机首页那一层壳也画进来 —— 顶栏 / 星期栏 + 玻璃坞 + 页面，
 //   用来核对「三态切换时 chrome 是否对齐、坞有没有压住内容」这类只有整屏才看得出的问题。
 //
@@ -193,6 +195,12 @@ private val previewShellDockSettings: TimetableSettingsModel = TimetableSettings
     homeNavigationForm = HomeNavigationForm.GLASS_DOCK,
 )
 
+private val previewMonthDockSettings = previewShellDockSettings.copy(
+    glassDockActions = listOf(
+        HomeDockNavModel.ACTION_DAY, HomeDockNavModel.ACTION_WEEK, "monthView", "exams", "settings",
+    ),
+)
+
 /**
  * 一档预览的公共身体：页面内容 + 外壳坞。
  *
@@ -203,6 +211,7 @@ private val previewShellDockSettings: TimetableSettingsModel = TimetableSettings
 @Composable
 private fun PreviewHomeShell(
     dockSelectedId: String,
+    dockSettings: TimetableSettingsModel = previewShellDockSettings,
     dark: Boolean = false,
     textScale: Float = 1f,
     content: @Composable () -> Unit,
@@ -211,7 +220,7 @@ private fun PreviewHomeShell(
         Box(modifier = Modifier.fillMaxSize()) {
             content()
             HomeGlassDock(
-                settingsModel = previewShellDockSettings,
+                settingsModel = dockSettings,
                 selectedId = dockSelectedId,
                 isNavigable = { true },
                 onSelect = {},
@@ -281,9 +290,7 @@ private fun PreviewHomeShellDay() {
 @Preview(name = "3 月视图 · 整屏", showBackground = true, widthDp = 400, heightDp = 900)
 @Composable
 private fun PreviewHomeShellMonth() {
-    // 月视图在真机上是周页的第三种页内态：顶栏（含月份角格）与星期栏都由周页画，
-    // 正文由 `MonthViewHost(embedded = true)` 铺在下面。这里照这条链原样拼。
-    PreviewHomeShell(dockSelectedId = HomeDockNavModel.ACTION_WEEK) {
+    PreviewHomeShell(dockSelectedId = "monthView", dockSettings = previewMonthDockSettings) {
         PreviewWeekPageWithMonth()
     }
 }
@@ -362,7 +369,7 @@ private fun findRepoFile(relative: String): File? {
 @Composable
 private fun PreviewHomeShellWallpaper(
     dockSelectedId: String?,
-    dockForm: HomeNavigationForm = HomeNavigationForm.GLASS_DOCK,
+    dockSettings: TimetableSettingsModel = previewShellWallpaperDockSettings,
     showDock: Boolean = true,
     dark: Boolean = false,
     content: @Composable (hasWallpaper: Boolean) -> Unit,
@@ -397,11 +404,7 @@ private fun PreviewHomeShellWallpaper(
             }
             if (showDock) {
                 HomeGlassDock(
-                    settingsModel = if (dockForm == HomeNavigationForm.GLASS_DOCK) {
-                        previewShellWallpaperDockSettings
-                    } else {
-                        previewShellClassicDockSettings
-                    },
+                    settingsModel = dockSettings,
                     selectedId = dockSelectedId,
                     isNavigable = { true },
                     onSelect = {},
@@ -450,6 +453,7 @@ private fun PreviewWeekPageWithMonth(wallpaper: Boolean = false) {
         now = previewShellNow,
         todayDate = previewShellNow.toLocalDate(),
         monthMode = true,
+        homeMenuItems = TimetableMenuDefaults.entries(),
         monthLabel = MonthText.monthLabel(11),
         monthSelectedDate = LocalDateTime.of(2026, 11, 5, 0, 0),
         hasBackdrop = wallpaper,
@@ -512,11 +516,17 @@ private fun PreviewHomeShellDayWallpaper() {
 }
 
 @Suppress("unused")
-@Preview(name = "6 月视图 · 壁纸整屏", showBackground = true, widthDp = 400, heightDp = 900)
+@Preview(
+    name = "6 月视图 · 壁纸整屏", showBackground = true, showSystemUi = true, widthDp = 400, heightDp = 900,
+)
 @Composable
 private fun PreviewHomeShellMonthWallpaper() {
-    PreviewHomeShellWallpaper(dockSelectedId = HomeDockNavModel.ACTION_WEEK) {
-        PreviewWeekPageWithMonth(wallpaper = true)
+    PreviewHomeShellWallpaper(dockSelectedId = "monthView", dockSettings = previewMonthDockSettings) { hasWallpaper ->
+        CompositionLocalProvider(
+            LocalGlassDockScrollRelief provides rememberHomeFloatingInsets(previewMonthDockSettings).scrollRelief,
+        ) {
+            PreviewWeekPageWithMonth(wallpaper = hasWallpaper)
+        }
     }
 }
 
@@ -527,7 +537,7 @@ private fun PreviewHomeShellClassicBar() {
     // A 档：不画玻璃药丸，走经典底栏形态（坞内部按 homeNavigationForm 自己切）。
     PreviewHomeShellWallpaper(
         dockSelectedId = HomeDockNavModel.ACTION_WEEK,
-        dockForm = HomeNavigationForm.CLASSIC,
+        dockSettings = previewShellClassicDockSettings,
     ) { hasWallpaper ->
         PreviewWeekPageWithWallpaper(hasWallpaper)
     }

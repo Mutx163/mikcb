@@ -19,44 +19,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.theme.QingyuTheme
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/**
- * 月视图上半的**日历卡**：卡顶导航行 + 星期表头 / 日期格 + 卡底拉杆。
- *
- * 移植自 `lib/widgets/timetable/month_view/month_calendar_card.dart`（2026-10-27 快照）。
- *
- * ## 月份导航进卡（本轮的核心决定）
- *
- * 用户口径是「顶部的 2026年10月、左右按钮、回今日区域，能不能和下面的日期做一下
- * 整体化」。改造前竖向上并存四种左沿、两种容器（满宽玻璃带 + 浮卡），而导航控制
- * 的正是下面那张卡，读起来像「上面的仪表盘在遥控下面的表格」。
- *
- * 现在卡片内部自上而下是一套：
- *
- * ```text
- * ┌────────────────────────────┐
- * │ ‹      2026年 10月    ›  今天 │  ← 卡内导航行（40）
- * │ 周一  周二  周三 ...          │  ← 星期表头（40）
- * │  28   29   30   1   2 ...    │  ← 4~6 行日期格
- * │            ▬                │  ← 卡底拉杆（26）
- * └────────────────────────────┘
- * ```
- *
- * ## 高度账必须算清（Dart 踩过一次）
- *
- * 卡片总高 = 导航 + 分隔线 + 表格内容 + 拉杆。**算漏任何一段都会溢出**
- *（Dart 2026-10-23 实测：导航搬进卡后只扣了拉杆 → 溢出 41px，正好 40 + 1）。
- * 所以卡内「不属于表格」的高度收成一个常量 [MonthCalendarChrome.CARD_CHROME]，
- * 页面用 `表格高 + CARD_CHROME` 定卡高；面板的布局预算引用同一个常量。
- * **不要在调用方自己拼 40 + 1 + 26。**
- *
- * ## 投影
- *
- * Dart 版给白卡一层 `black @ 6%`、blur 16、offset (0,4) 的柔和投影（白卡压在
- * 彩色壁纸上，没有投影时边界只能靠色差读）。Miuix 的 `Card` 没有投影参数，
- * 这里用 [Modifier.shadow] 补同一档，颜色仍取 [MonthMetrics.CARD_SHADOW_ALPHA]。
- */
+/** 月份导航、星期、日期和收放按钮共享卡面。 */
 @Composable
 fun MonthCalendarCard(
     modifier: Modifier = Modifier,
@@ -64,19 +28,11 @@ fun MonthCalendarCard(
     navigator: (@Composable () -> Unit)? = null,
     /** 导航行与表格之间的上边距（页面传同一笔账算进高度预算）。 */
     contentTopPadding: Dp = MonthMetrics.CARD_PADDING.dp,
-    /** 拉杆颜色：默认按卡面墨色的 hairline 档（与 Dart 一致）。 */
-    handleBarColor: Color? = null,
     onDragStart: () -> Unit = {},
     onDragUpdate: (dy: Float) -> Unit = {},
     onDragEnd: (velocityDy: Float) -> Unit = {},
-    /** 在卡底拉杆带上向左划 = 看下个月。 */
-    onSwipeLeft: () -> Unit = {},
-    /** 在卡底拉杆带上向右划 = 看上个月。 */
-    onSwipeRight: () -> Unit = {},
-    /** 日历是否算展开（拉杆读屏文案用）。 */
-    calendarExpanded: () -> Boolean = { true },
-    /** 拉杆的非手势收放入口（读屏双击 / 键盘）；null = 不提供。 */
-    onToggleCalendar: (() -> Unit)? = null,
+    calendarExpanded: () -> Boolean,
+    onToggleCalendar: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
@@ -137,7 +93,6 @@ fun MonthCalendarCard(
                 }
             }
 
-            // ── 卡底拉杆：视觉只是 5dp 细条，命中区由 MonthGridHandle 自己撑到 24dp ──
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -145,12 +100,10 @@ fun MonthCalendarCard(
                 contentAlignment = Alignment.Center,
             ) {
                 MonthGridHandle(
-                    barColor = handleBarColor ?: ink.copy(alpha = MonthInk.HAIRLINE.toFloat()),
+                    barColor = ink.copy(alpha = MonthInk.SECONDARY.toFloat()),
                     onDragStart = onDragStart,
                     onDragUpdate = onDragUpdate,
                     onDragEnd = onDragEnd,
-                    onSwipeLeft = onSwipeLeft,
-                    onSwipeRight = onSwipeRight,
                     calendarExpanded = calendarExpanded,
                     onToggleCalendar = onToggleCalendar,
                     modifier = Modifier.fillMaxWidth(),
@@ -175,9 +128,9 @@ object MonthCalendarChrome {
     /** 导航与表格之间的分隔线高度。 */
     const val DIVIDER_HEIGHT = 1.0
 
-    /** 卡底拉杆区高度（视觉只有 5dp 细条，命中区不能是 5dp）。 */
+    /** 卡底收放按钮高度。 */
     const val HANDLE_AREA_HEIGHT = MonthMetrics.CALENDAR_HANDLE_HEIGHT
 
-    /** 卡片内部全部「非表格」高度 = 40 + 1 + 26 = 67。 */
+    /** 导航行、分隔线、收放按钮合计高度。 */
     const val CARD_CHROME = NAV_HEIGHT + DIVIDER_HEIGHT + HANDLE_AREA_HEIGHT
 }

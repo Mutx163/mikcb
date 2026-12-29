@@ -5942,14 +5942,7 @@
   "monthOverviewTitle": "Month at a glance",
   "monthOverviewDaysTitle": "Days with plans",
   "monthOverviewScheduledDays": "Days with plans: {count}",
-  "monthOverviewMoreDays": "+{count} more",
-  "@monthOverviewMoreDays": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "monthOverviewRailLabel": "Wk",
   "monthViewEmptyMonthHint": "Add a class and its dots appear here",
   "monthViewEmptyMonthNoSemesterHint": "No semester start date yet, so classes can't be placed on the calendar. Set it in timetable settings to show them",
   "monthViewEmptyMonthOutsideSemesterHint": "This month is outside the semester, so no classes are shown",

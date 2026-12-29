@@ -93,7 +93,7 @@ class MonthViewStringsParityTest {
         assertEquals("1场考试", arb("monthViewExamCountSemantics").filled("count", "1"))
         assertEquals("2个日程", arb("monthViewScheduleCountSemantics").filled("count", "2"))
         assertEquals("有安排 12 天", arb("monthOverviewScheduledDays").filled("count", "12"))
-        assertEquals("另 3 天未列出", arb("monthOverviewMoreDays").filled("count", "3"))
+        assertEquals("周次", arb("monthOverviewRailLabel").zh)
         // 不带占位符的那几条原样返回。
         assertEquals("今天", arb("monthViewBackToCurrentMonthShort").filled("count", "9"))
     }

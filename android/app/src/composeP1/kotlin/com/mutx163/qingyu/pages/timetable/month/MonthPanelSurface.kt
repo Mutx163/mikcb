@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.timetable.month
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -27,6 +26,7 @@ import com.mutx163.qingyu.components.shiftWeight
 import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -99,22 +99,13 @@ object MonthPanelSurface {
         base.copy(alpha = level.toFloat())
 }
 
-/**
- * 信息区的**通用卡壳**：圆角实底卡 + 卡内标题（+ 可选右端附属信息）+ 内容。
- *
- * 把「标题 + 内容」收进同一张卡是 Dart 2026-10-23 那轮的核心结构改动：标题浮在
- * 壁纸上时，用户在高饱和壁纸上读到的是一段找不到归属的碎字。Compose 页面没有
- * 壁纸，但结构照搬 —— 一张卡 = 一个语义块，卡里的第一行就是它的标题。
- *
- * ⚠️ **卡内上下内边距与标题行高是 [MonthPanelChrome] 那一份**：概览的「本月有
- * 安排的日子」要按卡高反算能列几行，账必须与这里的真实占位同源，否则会溢出
- * （算多了）或留白（算少了）。
- */
+/** 卡头显示当前范围，右侧按钮在当日和整月间切换。 */
 @Composable
 fun MonthPanelCard(
     title: String,
     modifier: Modifier = Modifier,
-    trailing: String? = null,
+    actionLabel: String,
+    onAction: () -> Unit,
     /** 标题与内容之间的间距。概览卡 10（Dart `_InfoCard.titleGap`）、议程卡 12。 */
     titleGap: Dp = MonthPanelChrome.CARD_TITLE_GAP.dp,
     content: @Composable ColumnScope.() -> Unit,
@@ -123,8 +114,6 @@ fun MonthPanelCard(
     QingyuCard(
         modifier = modifier,
         cornerRadius = MonthPanelSurface.Radius,
-        // 内边距自己给：Dart 那张卡是「左右 14 / 上下 13」，与 Miuix 的 16 不同，
-        // 而上下 13 参与 [MonthPanelChrome] 的高度账，必须精确。
         insideMargin = PaddingValues(0.dp),
         colors = MonthPanelSurface.cardColors(),
     ) {
@@ -142,25 +131,13 @@ fun MonthPanelCard(
                 Text(
                     text = title,
                     modifier = Modifier.weight(1f),
-                    // 14dp = body2（Dart MonthType.title；官方 body2 实际就是 14sp）
-                    style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.BOLD),
+                    style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.BOLD),
                     color = ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (trailing != null) {
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = trailing,
-                        // 11dp = footnote2（Dart MonthType.caption）
-                        style = MiuixTheme.textStyles.footnote2.shiftWeight(QingyuWeightDelta.MEDIUM),
-                        // 11dp = footnote2（Dart MonthType.caption）；这是 11sp 小字，
-                        // 用 SECONDARY（亮色约 5.7:1），不能用 TERTIARY（约 3.2:1）。
-                        color = MonthPanelSurface.muted(ink, MonthInk.SECONDARY),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Spacer(Modifier.width(6.dp))
+                TextButton(text = actionLabel, onClick = onAction)
             }
             Spacer(Modifier.height(titleGap))
             content()

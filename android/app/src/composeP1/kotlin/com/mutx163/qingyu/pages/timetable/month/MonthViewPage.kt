@@ -5,8 +5,10 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.mutx163.qingyu.components.QingyuPageList
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -41,12 +42,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.HomeMenuStyle
 import com.mutx163.qingyu.app.HomeTitleStyle
@@ -57,7 +55,6 @@ import com.mutx163.qingyu.components.rememberShellShouldShowBackButton
 import com.mutx163.qingyu.pages.timetable.TimetableMenuItem
 import com.mutx163.qingyu.pages.timetable.TimetableChromeBandGlass
 import com.mutx163.qingyu.pages.timetable.TimetableTopBar
-import com.mutx163.qingyu.pages.timetable.chromeDisplayedPage
 import com.mutx163.qingyu.pages.settings.HomeMaterialRenderSpec
 import com.mutx163.qingyu.pages.settings.SettingsMaterialModel
 import com.mutx163.qingyu.pages.settings.SurfaceMaterialState
@@ -78,31 +75,7 @@ import com.mutx163.qingyu.components.QingyuPageTheme
 import java.util.LinkedHashMap
 
 /**
- * 月视图整页壳：**日历卡**（上半）+ **可折叠信息面板**（下半）。
- *
- * 移植自 `lib/screens/month_view_screen.dart`（2026-10-27 的 952 行那版）。那一页
- * 自己的注释把「为什么是这样的结构」写透了，这里只留三条对 Compose 同样成立的：
- *
- * 1. **不是「一个滚动视图把网格和议程串起来」**，而是「网格在上、面板在下」两段式。
- *    用户口径：「上滑 → 上面几行向上收起、下面几行被下面的东西盖起来、底部出现
- *    拉杆；条目视图只支持上下滑（那就是收放）；月份网格支持左右滑（翻月）」。
- * 2. **两个位移同时发生**：网格窗口变矮 **且** 面板变高。只做其中一个，收起后
- *    会露出半格（Dart 2026-10-21 实际踩过）。
- * 3. **面板的列表用户滚动必须关掉**（`userScrollEnabled = false`）：只要面板高度
- *    在同一次手势里变化，`Scrollable` 就会自己被边界判定结束拖动。位移由
- *    [MonthPanelDragArea] 一处算好再落进去（详见那个文件）。
- *
- * ## 本页只管四件事
- *
- * * 聚焦哪个月（工具栏箭头 / 横向手势翻月 / 点邻月补位格）；
- * * 选中哪天（点格子 / 点预览行；再点同一天取消）；
- * * 展开进度（拉杆 / 面板任意位置纵向拖 / 松手吸附）；
- * * 把两半画出来。
- *
- * 数据与导航去处都由宿主注入：网格来自 [MonthGridModel.build]、议程行来自
- * [MonthDayAgendaModel.build]，本页不读 provider。**42 格缓存留在本页**（只留三页，
- * 对应 Dart `MonthViewDataCache`）：横向滑动会同时组合相邻月，交给宿主反而要求
- * 它替我们做缓存。
+ * 月历和议程独立操作。收起后分页单位为自然周，展开后恢复整月。
  *
  * @param gridProvider 给定年月产出 42 格月历。**必须幂等**：本页在年月或
  *   [dataRevision] 变化时重新调用，其余时间复用最近三页的结果。
@@ -120,16 +93,14 @@ fun MonthViewPage(
     initialYear: Int = LocalDate.now().year,
     initialMonth: Int = LocalDate.now().monthValue,
     today: LocalDateTime = LocalDateTime.now(),
-    /**
-     * 初始选中的日期（null = 进页面不选中）。**只作初值**：之后由点格子 / 点预览行接管，
-     * 宿主换页不重设。预览靠它铺「当日议程」两档（静态预览点不了格子）。
-     */
+    /** 未指定时优先选今天，其他月份选当月首日。 */
     initialSelectedDate: LocalDateTime? = null,
     /**
      * 初始展开进度：1 = 展开（默认，Dart 口径）、0 = 收起。同样**只作初值**，
      * 之后由拖拽 / 吸附接管；预览靠它铺「日历收起」那一档版面。
      */
     initialExpandProgress: Float = 1f,
+    initialOverview: Boolean = false,
     dataRevision: Any? = null,
     showWeekNumbers: Boolean = true,
     onOpenAgendaRow: (MonthAgendaRow) -> Unit = {},
@@ -137,10 +108,10 @@ fun MonthViewPage(
     homeTitleStyle: HomeTitleStyle = HomeTitleStyle.CLASSIC,
     profileName: String? = null,
     showTopBar: Boolean = true,
-    /** 把当前聚焦月（只月份，不带年份）回传给宿主，供顶部角格显示。 */
+    /** 把当前聚焦月（只月份，不带年份）回传给宿主。 */
     onMonthLabelChanged: (String) -> Unit = {},
     onHolidayYearsChanged: (IntRange) -> Unit = {},
-    /** 把月网格里选中的日期回传给宿主，供顶部星期栏显示“选中那一天所在周”的日期。 */
+    /** 把月网格里选中的日期回传给宿主。 */
     onSelectedDateChanged: (LocalDateTime?) -> Unit = {},
     /**
      * 非空 = 作为 `c1.week` 的**第三种页内态**渲染（2026-11-07）。
@@ -175,27 +146,16 @@ fun MonthViewPage(
     /** 无壁纸 / 实体玻璃带用的页底色（ARGB，来自 `HomeBackdropSnapshot.pageColorArgb`）。 */
     pageColorArgb: Int? = null,
 ) {
-    // ── 状态：翻月 pager + 选中日 + 展开进度 ──
-    //
-    // 初始进度 1 = 展开：用户没要求记住收起态，进页面看整月是默认预期（Dart 口径）。
-    val initialPage = remember(initialYear, initialMonth) {
-        MonthPagerModel.pageOf(initialYear, initialMonth)
+    var selectedDate by rememberSaveable {
+        val initial = initialSelectedDate ?: today.takeIf {
+            it.year == initialYear && it.monthValue == initialMonth
+        } ?: LocalDateTime.of(initialYear, initialMonth, 1, 0, 0)
+        mutableStateOf(initial.toLocalDate().atStartOfDay())
     }
-    val pagerState = rememberPagerState(
-        initialPage = initialPage,
-        pageCount = { MonthPagerModel.PAGE_COUNT },
-    )
-    // 聚焦月跟**落定的页**走，不直接读 `currentPage`：手指还按着时那个值在
-    // 滑过半页就跳，标题与面板会中途改字。判据复用周视图那条（`chromeDisplayedPage`
-    // 已有 JVM 单测）：手势进行中保持上一次落定页，完全停稳后才跟当前页。
-    var appliedPage by remember(pagerState) { mutableIntStateOf(initialPage) }
-    val focused = MonthPagerModel.monthOfPage(appliedPage)
-    val focusedYear = focused.first
-    val focusedMonth = focused.second
-    var selectedDate by remember { mutableStateOf(initialSelectedDate) }
-    LaunchedEffect(selectedDate) {
-        onSelectedDateChanged(selectedDate)
-    }
+    var preferredDay by rememberSaveable { mutableIntStateOf(selectedDate.dayOfMonth) }
+    var overview by rememberSaveable { mutableStateOf(initialOverview) }
+    LaunchedEffect(selectedDate) { onSelectedDateChanged(selectedDate) }
+
     // 展开进度（1 = 展开、0 = 收起）。用普通 Float 状态而不是 `Animatable`：
     // 拖拽中每次指针事件**同步**写入（Compose 快照合并到每帧一次重组），
     // 不再为每个事件 `launch { snapTo() }`（那会排队/掉帧，是收起生硬的根因之一）；
@@ -205,15 +165,8 @@ fun MonthViewPage(
     }
     // 进行中的吸附动画：新一次按下/松手先取消它，避免两条动画抢同一个值。
     var settleJob by remember { mutableStateOf<Job?>(null) }
-    // 这次吸附**要去的那一端**（0 或 1）：吸附被新触摸打断时把进度直接补到它，
-    // 而不是把动画停在半截（见下方 onDragStart）。
     var settleTargetValue by remember { mutableStateOf<Float?>(null) }
-    // 吸附**世代令牌**：每次起吸附 / 每次按下打断都自增。
-    //
-    // 为什么必须有：`cancel()` 不等待——挂在 `withFrameNanos` 上的取消要**下一帧**才落地，
-    // 于是旧 job 的 `finally` 会在新手势的第一发 update **之后**才执行。没有令牌时它会把
-    // `expandValue` 写回**旧 target**（一帧回跳）、还会把可能已是新目标的 `settleTargetValue`
-    // 清成 null。`finally` 只在自己仍是当前世代时才落端点（2026-11-11 复核指出）。
+    // 打断动画时，旧任务迟到的 finally 不得写回原目标。
     var settleGeneration by remember { mutableIntStateOf(0) }
     // 拖拽起点：松手判「翻面还是弹回」的基准（判据在 settleTarget）。
     var dragStart by remember { mutableStateOf(1f) }
@@ -265,8 +218,26 @@ fun MonthViewPage(
     // 日历当前算「展开」还是「收起」（读屏的展开 / 收起动作据此取反）：只在越过中点时变，
     // 拖拽中不会每帧重组。
     val calendarExpanded by remember { derivedStateOf { expandValue >= 0.5f } }
+    val weekly = remember { derivedStateOf { expandValue == 0f } }.value
+    val pagerState = key(weekly) {
+        rememberPagerState(initialPage = MonthPagerModel.pageOf(selectedDate, weekly)) {
+            if (weekly) MonthPagerModel.weekPageCount else MonthPagerModel.PAGE_COUNT
+        }
+    }
+    val focusedYear = selectedDate.year
+    val focusedMonth = selectedDate.monthValue
+    val appliedPage = MonthPagerModel.pageOf(focusedYear, focusedMonth)
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect { page ->
+            if (page != MonthPagerModel.pageOf(selectedDate, weekly)) {
+                selectedDate = MonthPagerModel.dateOnPage(
+                    page, weekly, selectedDate.dayOfWeek.value, preferredDay,
+                )
+                if (weekly) preferredDay = selectedDate.dayOfMonth
+            }
+        }
+    }
 
-    // 数据：只在年月 / 版本戳变化时重取（拖拽期间每帧重算 42 格是纯浪费）。
     val gridSource by rememberUpdatedState(gridProvider)
     val agendaSource by rememberUpdatedState(agendaProvider)
     // 翻月缓存（「最近最少使用」淘汰，`accessOrder = true`）：滑动途中相邻页会被组合，
@@ -289,33 +260,13 @@ fun MonthViewPage(
         }
     }
     val grid = remember(appliedPage, dataRevision) { gridForPage(appliedPage) }
-    val selectedInMonth = selectedDate?.takeIf {
-        it.year == focusedYear && it.monthValue == focusedMonth
-    }
-    val agendaRows = remember(selectedInMonth, dataRevision) {
-        selectedInMonth?.let { agendaSource(it) } ?: emptyList()
-    }
-    val upcoming = remember(grid, today) {
-        MonthPanelModel.scheduledDays(grid, today)
-    }
-
-    // 翻页落定 → 聚焦月同步**一次**（与周视图 `chromeDisplayedPage` 同一条规则）：
-    // 手势 / 吸附进行中保持旧页，停稳后才切换。这里没有第二条「外部周次」跳页
-    // 源（`initialYear/initialMonth` 只是初值），所以不需要 `targetPage` 那种防抢。
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.currentPage to pagerState.isScrollInProgress }
-            .collect { (page, scrolling) ->
-                val next = chromeDisplayedPage(page, scrolling, appliedPage)
-                if (next != appliedPage) appliedPage = next
-            }
-    }
+    val agendaRows = remember(selectedDate, dataRevision) { agendaSource(selectedDate) }
 
     // ── 壁纸 + 顶栏玻璃带（2026-11-01 补，与周 / 日视图同一套）──
     // 之前月视图没有这三层：壁纸不显示、顶栏是一块不透明主题底。用户从周视图
     // 切到月视图会看到壁纸"消失"。
     //   ① 把壁纸层录进 `pageBackdrop`（记录 ≠ 上屏，壁纸照常画）；
     //   ② 顶栏带（状态栏 + 标题行）在带子上采样 + 高斯 + 折射 + 染色。
-    val density = LocalDensity.current
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
     val scaffoldBg = Color(QingyuTheme.scaffoldBackground(dark))
     val pageBackdrop = rememberLayerBackdrop()
@@ -335,39 +286,47 @@ fun MonthViewPage(
     val pageBackdropActive = bandBlurActive
 
     // ── 拖拽接线：拉杆与面板共用同一份状态 ──
-    val scope = rememberCoroutineScope()
-    val dragState = remember {
-        MonthPanelDragState()
-    }
-
-    // ── 纵向滑动诊断（2026-11-11 加）──
+    val scope = key(pagerState) { rememberCoroutineScope() }
+    // ── 日历收放诊断 ──
     // 只在 dev / bench 包里挂窗口帧监听：正式包里 `attach` 第一行就返回 false，
     // 不采数、不打日志。证据口径与怎么读见 `MonthScrollProbe` 的类注释。
     val probeContext = LocalContext.current
     LaunchedEffect(probeContext) { MonthScrollProbe.attach(probeContext) }
 
-    val isCurrentMonth = focusedYear == today.year && focusedMonth == today.monthValue
     LaunchedEffect(focusedYear, focusedMonth) {
         onHolidayYearsChanged(monthHolidayYears(focusedYear, focusedMonth))
         onMonthLabelChanged(MonthText.monthLabel(focusedMonth))
     }
-    // 翻月入口（箭头 / 补位格）统一走 pager：`animateScrollToPage` 会自己把
-    // 标题的连续进度喂给工具栏，落定后再由上面的 effect 同步聚焦月。
-    val slideToPage: (Int) -> Unit = { page ->
+    fun selectDay(date: LocalDateTime) {
+        val page = MonthPagerModel.pageOf(date, weekly)
+        if (date.year !in MonthPagerModel.BASE_YEAR until MonthPagerModel.BASE_YEAR + MonthPagerModel.YEAR_SPAN) return
         scope.launch {
-            pagerState.animateScrollToPage(
-                page.coerceIn(0, MonthPagerModel.PAGE_COUNT - 1),
-                animationSpec = MONTH_SLIDE_SPEC,
-            )
+            if (page != pagerState.currentPage || pagerState.isScrollInProgress) {
+                pagerState.animateScrollToPage(page, animationSpec = MONTH_SLIDE_SPEC)
+            }
+            selectedDate = date
+            preferredDay = date.dayOfMonth
+            overview = false
         }
     }
-    // 连点箭头必须**累加目标**，不能读 `currentPage`：动画前半程 currentPage 还没翻页，
-    // 第二下会算出同一个目标（用户口径：连点三下只走一个月）。`targetPage` 是动画的
-    // 目的地，进行中读它才是「上一跳之后该去的页」。
-    val shiftMonth: (Int) -> Unit = { delta ->
+
+    fun shiftPage(delta: Int) {
         val base = if (pagerState.isScrollInProgress) pagerState.targetPage else pagerState.currentPage
-        slideToPage(base + delta)
+        val target = (base + delta).coerceIn(0, pagerState.pageCount - 1)
+        scope.launch { pagerState.animateScrollToPage(target, animationSpec = MONTH_SLIDE_SPEC) }
     }
+
+    fun back() {
+        when {
+            overview -> overview = false
+            expandValue < 1f || settleTargetValue == 0f -> settleTo(1f)
+            else -> onBack()
+        }
+    }
+    val interceptBack by remember {
+        derivedStateOf { overview || expandValue < 1f || settleTargetValue == 0f }
+    }
+    BackHandler(enabled = interceptBack) { back() }
 
     // 网格 + 面板的统一出口：正常页面把它放进 Scaffold 的内容区；embedded 模式
     // （c1.week 的第三种页内态）直接把它铺在宿主顶栏下方，不再自己搭壳。
@@ -377,21 +336,13 @@ fun MonthViewPage(
             gridForPage = gridForPage,
             pagerState = pagerState,
             agendaRows = agendaRows,
-            upcoming = upcoming,
             today = today,
-            selectedInMonth = selectedInMonth,
-            focusedYear = focusedYear,
-            focusedMonth = focusedMonth,
-            isCurrentMonth = isCurrentMonth,
+            selectedDate = selectedDate,
+            weekly = weekly,
+            overview = overview,
+            onToggleOverview = { overview = !overview },
             expandProgress = { expandValue },
-            // 小数页号也走 lambda：组合期读它会让整个 body（含两页 42 格）每帧重组，
-            // 见 MonthViewBody 里「卡高在测量阶段才取页号」那段。
-            pageValue = {
-                pagerState.currentPage.toDouble() +
-                    pagerState.currentPageOffsetFraction.toDouble()
-            },
             showWeekNumbers = showWeekNumbers,
-            showWeekdayHeader = !embedded,
             innerBottomPadding = bottomInset,
             // 顶栏玻璃的内容采样源：只录带子以下的正文（日历卡 + 面板），不含带子。
             // 嵌入态不录（宿主周页有自己的 bandContentBackdrop，带子由宿主画）。
@@ -400,37 +351,14 @@ fun MonthViewPage(
             } else {
                 Modifier
             },
-            dragState = dragState,
-            onPreviousMonth = { shiftMonth(-1) },
-            onNextMonth = { shiftMonth(1) },
-            // 三条翻月入口都**只滑、不预置 appliedPage**：聚焦月由落定判据同步（见上面
-            // 的 snapshotFlow）。以前先把 appliedPage 写成目标月，于是面板 / 选中态 /
-            // 「本月」药丸当帧就换到目标月，卡片却还在旧页——观感是「内容先跳、卡片后到」。
-            onBackToCurrentMonth = {
-                // 药丸写的是「今天」：滑回本月的同时选中今天，面板直接给出今天的议程
-                //（以前只滑回本月、不选中，名字和行为对不上）。
-                selectedDate = LocalDateTime.of(today.year, today.monthValue, today.dayOfMonth, 0, 0)
-                slideToPage(MonthPagerModel.pageOf(today.year, today.monthValue))
-            },
-            onDayTap = { date ->
-                val page = MonthPagerModel.pageOf(date.year, date.monthValue)
-                if (page != appliedPage) {
-                    selectedDate = date
-                    slideToPage(page)
-                } else {
-                    selectedDate = if (selectedDate == date) null else date
-                }
-            },
-            onDaySelect = { date -> selectedDate = date },
+            onPreviousMonth = { shiftPage(-1) },
+            onNextMonth = { shiftPage(1) },
+            onBackToCurrentMonth = { selectDay(today.toLocalDate().atStartOfDay()) },
+            onDayTap = ::selectDay,
             onOpenAgendaRow = onOpenAgendaRow,
             onAddCourse = onAddCourse,
             onDragStart = {
-                // 先作废在跑的吸附（连同它**迟到的 finally**）。
                 cancelSettle()
-                // 被打断的吸附**不留半行**（2026-11-11 用户报「收起后卡在两行中间」）：
-                // 旧写法只 cancel，进度就冻在动画中途（例如 0.1 ⇒ 窗口 1.5 行、横切行边界）。
-                // 现在直接补到它原本要去的那一端，再以那一端作为本次拖拽的起点。
-                settleTargetValue?.let { expandValue = it }
                 settleTargetValue = null
                 dragStart = expandValue
             },
@@ -459,23 +387,13 @@ fun MonthViewPage(
             },
             calendarExpanded = { calendarExpanded },
             onToggleCalendar = {
-                // 读屏 / 键盘的非手势入口：与一次拖拽同样先作废在跑的吸附，再吸到另一端。
-                cancelSettle()
-                settleTargetValue = null
-                settleTo(if (calendarExpanded) 0f else 1f)
+                val target = settleTargetValue ?: if (calendarExpanded) 1f else 0f
+                settleTo(1f - target)
             },
         )
     }
 
     if (embedded) {
-        // 宿主已经画了状态栏 / 顶栏 / 壁纸；这里只铺网格与面板，底部避让交给
-        // `LocalGlassDockScrollRelief`（坞的占位），不重复吃系统内边距。
-        //
-        // 系统返回：月视图是 c1.week 的第三种**页内态**，返回应该先回周视图，而不是
-        // 直接退出 App（宿主给 embedded 页传的 onBack 就是 selectRoot(ROOT_WEEK)）。
-        // 这里不画顶栏返回键（宿主顶栏已经有一条），只接管系统返回。
-        // 选中了某天时，返回先回到「本月概览」，再按一次才回周视图（与选中日的点按取消同义）。
-        BackHandler { if (selectedDate != null) selectedDate = null else onBack() }
         renderBody(0.dp)
         return
     }
@@ -541,7 +459,7 @@ fun MonthViewPage(
                             backdrop = bandGlassSource.takeIf { bandBlurActive },
                             // 根页（底栏栈底）不画返回键；从「更多功能」等处推入时画出。
                             navigationIcon = if (rememberShellShouldShowBackButton()) {
-                                { QingyuBackIconButton(onBack = onBack) }
+                                { QingyuBackIconButton(onBack = ::back) }
                             } else {
                                 null
                             },
@@ -564,7 +482,7 @@ private const val SNAP_MS_MAX = 220
 @Composable
 private fun MonthNavigatorForPage(
     pageValue: () -> Double,
-    isCurrentMonth: Boolean,
+    weekStart: LocalDateTime?,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onBackToCurrentMonth: () -> Unit,
@@ -575,7 +493,7 @@ private fun MonthNavigatorForPage(
     MonthViewToolbar(
         year = baseYear,
         month = baseMonth,
-        isCurrentMonth = isCurrentMonth,
+        weekStart = weekStart,
         onPreviousMonth = onPreviousMonth,
         onNextMonth = onNextMonth,
         onBackToCurrentMonth = onBackToCurrentMonth,
@@ -597,7 +515,7 @@ private const val GRID_CACHE_PAGES = 5
 
 // 月份切换不需要额外节流：连续快速点箭头时 `PagerState.animateScrollToPage`
 // 会从当前位置接续（新的目标覆盖旧的动画），不会叠成一串排队动画。
-// 但目标页必须从 `targetPage` 累加，不能读 `currentPage`（见 `shiftMonth`）。
+// 但目标页必须从 `targetPage` 累加，不能读 `currentPage`（见 `shiftPage`）。
 
 /** 页面主体：把「版面账」与「两半内容」放在同一个有界宽高里算。 */
 @Composable
@@ -606,33 +524,19 @@ private fun MonthViewBody(
     gridForPage: (Int) -> MonthGrid,
     pagerState: PagerState,
     agendaRows: List<MonthAgendaRow>,
-    upcoming: List<MonthDayEntry>,
     today: LocalDateTime,
-    selectedInMonth: LocalDateTime?,
-    focusedYear: Int,
-    focusedMonth: Int,
-    isCurrentMonth: Boolean,
+    selectedDate: LocalDateTime,
+    weekly: Boolean,
+    overview: Boolean,
+    onToggleOverview: () -> Unit,
     expandProgress: () -> Float,
-    /** 小数页号（`currentPage + offsetFraction`）。**只能是 lambda**：组合期读它会让整页逐帧重组。 */
-    pageValue: () -> Double,
     showWeekNumbers: Boolean,
-    /**
-     * 是否画卡内的星期表头；嵌入 c1.week 时为 false（宿主顶部那条星期栏按网格列几何画了）。
-     *
-     * 卡顶的月份导航行（‹ 年月 › 今天）两种形态**都画**（2026-12-03）：嵌入态以前连它一起
-     * 关掉，首页月视图于是没有翻月按钮、看不到年份、翻远了也回不到今天。
-     */
-    showWeekdayHeader: Boolean,
-    /** Scaffold 的底部内边距（系统栏内边距）：与坞避让取 max 去重，不双计。 */
     innerBottomPadding: Dp,
-    /** 顶栏玻璃的内容录制修饰（layerBackdrop）；嵌入态 / 非液态档传 Plain Modifier。 */
-    bandRecordModifier: Modifier = Modifier,
-    dragState: MonthPanelDragState,
+    bandRecordModifier: Modifier,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onBackToCurrentMonth: () -> Unit,
     onDayTap: (LocalDateTime) -> Unit,
-    onDaySelect: (LocalDateTime) -> Unit,
     onOpenAgendaRow: (MonthAgendaRow) -> Unit,
     onAddCourse: (LocalDateTime) -> Unit,
     onDragStart: () -> Unit,
@@ -652,40 +556,17 @@ private fun MonthViewBody(
     ) {
         val availableWidthDp = maxWidth.value.toDouble()
         val availableHeightDp = maxHeight.value.toDouble()
-        // 嵌入态：星期由宿主顶部那条栏画，卡里不再画；周次轨的 40dp 竖槽仍保留，
-        // 宿主栏的角格与网格的周次共用同一条列，列才能对齐（几何见 `MonthMetrics.embeddedHeader*`）。
-        val reserveRail = !showWeekdayHeader
-        val weekNumberColumnVisible = reserveRail ||
-            (showWeekNumbers && grid.days.any { it.weekIndex != null })
-        val headerHeight = if (showWeekdayHeader) MonthGridMetrics.HEADER_HEIGHT else 0.0
+        val weekNumberColumnVisible = showWeekNumbers && grid.hasSemester
+        val headerHeight = MonthGridMetrics.HEADER_HEIGHT
         val cardChrome = MonthCalendarChrome.CARD_CHROME
-        val keptRow = MonthPanelModel.rowToKeep(
-            dates = grid.days.map { it.date },
-            year = focusedYear,
-            month = focusedMonth,
-            selectedDate = selectedInMonth,
-            today = today,
-        )
-        // 拖拽行程按**跨着的两页**里较多的行数算（判据在 `MonthPagerModel.cardRowCount`）：
-        // 5 行月挨着 6 行月时行程若用聚焦月的行数，会走不满 / 走过头（差一整行）。
-        //
-        // 行高与行数**不在组合期算**（也就不会读 pageValue）：拖拽事件发生时才算，
-        // 见下方 `dragMetrics()`。
+        val keptRow = remember(grid, selectedDate, today) {
+            MonthPanelModel.rowToKeep(grid.days.map { it.date }, grid.year, grid.month, selectedDate, today)
+        }
+        val pageValue: () -> Double = {
+            if (weekly) MonthPagerModel.pageOf(grid.year, grid.month).toDouble()
+            else pagerState.currentPage.toDouble() + pagerState.currentPageOffsetFraction.toDouble()
+        }
 
-        // ── 版面账：只读同一个函数，只有「读进度的时机」变了（2026-11-05）──
-        //
-        // 以前组合期直接把 `expandProgress()` 读出来算 3 次 `MonthPanelModel.layout`，
-        // 于是每个指针事件都重组整个 `MonthViewBody` + 两页内容；拖动时真正在变的
-        // 只有「卡高 / 表格窗口高 / 窗口行数 / 内容位移」这四个量。
-        //
-        // 现在组合期**一个进度都不读**：几何在 `heightDeferred` 的 measure lambda、
-        // `graphicsLayer` 的绘图层里现取；`derivedStateOf` 让同一帧内多次读取只算一遍。
-        // 公式、参数、返回的数值与改前**逐位相同**（同一个 `layout(...)`、同一组入参），
-        // 变的只有「什么时候读」，所以观感、动画时长、缓动一律未动。
-        //
-        // `keptRow` 必须**显式传参**（2026-12-03 修）：以前闭包里直接读聚焦月的 keptRow，
-        // 收起态翻到邻月时邻月页用的是聚焦月的保留行（露出的不是 1 号那行），而且
-        // `derivedStateOf` 把首组合时的闭包存住，落定后也不纠正。
         fun layoutAt(
             progress: Double,
             rowCount: Int,
@@ -738,7 +619,7 @@ private fun MonthViewBody(
         // 同一页会在新旧两张表里各建一次网格。
         val cardLayout by remember(
             availableHeightDp, availableWidthDp, keptRow, weekNumberColumnVisible,
-            gridForPage, headerHeight, cardChrome,
+            gridForPage, headerHeight, cardChrome, pagerState, grid,
         ) {
             derivedStateOf {
                 layoutCardAt(
@@ -764,13 +645,6 @@ private fun MonthViewBody(
             val (height, rows) = dragMetrics()
             onDragUpdate(dy, height, rows)
         }
-        // 手势协程的 key 必须恒定：旧写法 `.pointerInput(rowHeightDp, cardRowCount)` 的两个
-        // key 都会随翻月进度变 → 拖动中途协程被取消，onDragEnd / onDragCancel 都不跑，
-        // 日历停在半收（看起来像“收起后还剩两行”）。现在改用 rememberUpdatedState 拿最新值。
-        val latestDragStart = rememberUpdatedState(onDragStart)
-        val latestDragUpdate = rememberUpdatedState(dragUpdate)
-        val latestDragEnd = rememberUpdatedState(onDragEnd)
-
         Column(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
@@ -790,7 +664,7 @@ private fun MonthViewBody(
                         // 这个子组件里：滑动时只重组标题行，卡片与网格不跟着重组。
                         MonthNavigatorForPage(
                             pageValue = pageValue,
-                            isCurrentMonth = isCurrentMonth,
+                            weekStart = if (weekly) selectedDate.minusDays(selectedDate.dayOfWeek.value - 1L) else null,
                             onPreviousMonth = onPreviousMonth,
                             onNextMonth = onNextMonth,
                             onBackToCurrentMonth = onBackToCurrentMonth,
@@ -801,9 +675,6 @@ private fun MonthViewBody(
                     // 两者取不同的量是有意的——行程要“走满”，卡高要“不跳”。
                     onDragUpdate = dragUpdate,
                     onDragEnd = onDragEnd,
-                    // 卡底拉杆带不在 pager 里：横向手势在那里自己转成翻月。
-                    onSwipeLeft = onNextMonth,
-                    onSwipeRight = onPreviousMonth,
                     calendarExpanded = calendarExpanded,
                     onToggleCalendar = onToggleCalendar,
                 ) {
@@ -818,89 +689,47 @@ private fun MonthViewBody(
                                 (cardLayout.gridHeight - MonthMetrics.CARD_PADDING)
                                     .coerceAtLeast(0.0).dp
                             }
-                            .clipToBounds()
-                            // Dart 把纵向拖拽挂在整个日历 PageView 上（`month_view_screen.dart:439-443`），
-                            // 不是只挂 26dp 拉杆：在格子上上下滑同样能收放。用触摸斜率判据
-                            // （`detectVerticalDragGestures`），点格选日期不会被拖拽抢走；
-                            // 与 pager 的横向手势正交，同一手势不会互相抢。
-                            .pointerInput(Unit) {
-                                // 速度按位移增量采样（见 `DragVelocitySampler`）。网格这层
-                                // 上沿不动，`VelocityTracker` 本来也不会反号，但三条入口
-                                // 用同一把尺子，免得以后挪动拖拽区又踩回面板那个坑。
-                                val sampler = DragVelocitySampler()
-                                detectVerticalDragGestures(
-                                    onDragStart = {
-                                        sampler.reset()
-                                        MonthScrollProbe.beginDrag("grid")
-                                        latestDragStart.value()
-                                    },
-                                    onVerticalDrag = { change, dragAmount ->
-                                        sampler.add(change.uptimeMillis, dragAmount)
-                                        change.consume()
-                                        // PointerInputScope 本身就是 Density，直接换 dp；
-                                        // 不再把 density / 行高捕获进协程（那会让 key 必须变）。
-                                        latestDragUpdate.value(dragAmount.toDp().value)
-                                    },
-                                    onDragEnd = {
-                                        // `detectVerticalDragGestures` 不给抬手事件：取当前 uptime
-                                        // （与 `PointerInputChange.uptimeMillis` 同一时钟），停住再松手速度归零。
-                                        val upTime = android.os.SystemClock.uptimeMillis()
-                                        latestDragEnd.value(
-                                            sampler.velocityPerSecond(nowMillis = upTime).toDp().value,
-                                        )
-                                    },
-                                    onDragCancel = { latestDragEnd.value(0f) },
-                                )
-                            },
+                            .clipToBounds(),
                     ) {
                         HorizontalPager(
                             state = pagerState,
-                            // 预组合左右各一页（默认 0）：不预组合时，进页面后的**第一下**
-                            // 横滑要现组 42 格，最常见的「第一次滑顿一下」就在这里。
                             beyondViewportPageCount = 1,
                             modifier = Modifier.fillMaxSize(),
                         ) { page ->
-                            // 每页用**自己**的行数与保留行算版面：相邻月行数可能不同，
-                            // 复用聚焦月那份会让另一页格子高度错一整行（Dart
-                            // `_buildGridPage` 同口径）。
-                            val (year, month) = MonthPagerModel.monthOfPage(page)
-                            val pageGrid = gridForPage(page)
-                            val pageSelected = selectedInMonth?.takeIf {
-                                it.year == year && it.monthValue == month
+                            val anchor = if (weekly) {
+                                MonthPagerModel.dateOnPage(
+                                    page, true, selectedDate.dayOfWeek.value, selectedDate.dayOfMonth,
+                                )
+                            } else selectedDate
+                            val monthPage = if (weekly) MonthPagerModel.pageOf(anchor, false) else page
+                            val pageGrid = gridForPage(monthPage)
+                            val pageKeptRow = remember(pageGrid, anchor, today) {
+                                MonthPanelModel.rowToKeep(
+                                    pageGrid.days.map { it.date }, pageGrid.year, pageGrid.month, anchor, today,
+                                )
                             }
-                            val pageKeptRow = MonthPanelModel.rowToKeep(
-                                dates = pageGrid.days.map { it.date },
-                                year = year,
-                                month = month,
-                                selectedDate = pageSelected,
-                                today = today,
-                            )
                             val pageRows = pageGrid.rowsInMonth
-                            val pageWeekNumberVisible = reserveRail ||
-                                (showWeekNumbers && pageGrid.days.any { it.weekIndex != null })
-                            // 这一页的版面账：同样「读它才取进度」（测量 / 绘制阶段），
-                            // 几何仍是同一个 `layoutAt`，参数与改前逐项一致。
                             val pageLayout by remember(
                                 availableHeightDp,
                                 availableWidthDp,
                                 pageKeptRow,
                                 pageRows,
-                                pageWeekNumberVisible,
+                                weekNumberColumnVisible,
                             ) {
                                 derivedStateOf {
                                     layoutAt(
                                         progress = expandProgress().toDouble(),
                                         rowCount = pageRows,
-                                        weekNumberVisible = pageWeekNumberVisible,
+                                        weekNumberVisible = weekNumberColumnVisible,
                                         rowToKeep = pageKeptRow,
                                     )
                                 }
                             }
                             // 该页行高与进度无关（见上方 `rowHeightDp` 的说明），组合期取一次。
                             val pageRowHeightDp = remember(
-                                availableHeightDp, availableWidthDp, pageRows, pageWeekNumberVisible,
+                                availableHeightDp, availableWidthDp, pageRows, weekNumberColumnVisible,
                             ) {
-                                layoutAt(1.0, pageRows, pageWeekNumberVisible, pageKeptRow).rowHeight
+                                layoutAt(1.0, pageRows, weekNumberColumnVisible, pageKeptRow).rowHeight
                             }.dp
                             Box(
                                 modifier = Modifier
@@ -915,11 +744,10 @@ private fun MonthViewBody(
                                 MonthGrid(
                                     grid = pageGrid,
                                     today = today,
-                                    selectedDate = pageSelected,
+                                    selectedDate = selectedDate,
                                     onDayTap = onDayTap,
                                     rowHeight = pageRowHeightDp,
-                                    showHeader = showWeekdayHeader,
-                                    reserveRail = reserveRail,
+                                    weekRow = pageKeptRow.takeIf { weekly },
                                     // 窗口行数（含小数）跟着展开进度走：收起只露 1 行，
                                     // 拖拽时连续变化；MonthGrid 内部据此裁剪、内容整体上移。
                                     // 两个都是 lambda：值在测量 / 绘制阶段才读（组合期不读进度）。
@@ -933,79 +761,36 @@ private fun MonthViewBody(
                 }
             }
 
-            // ── 下半：信息面板（概览态填满 / 议程态可滚）──
-            MonthPanelDragArea(
-                state = dragState,
+            MonthPanelContent(
+                grid = grid,
+                agendaRows = agendaRows,
+                selectedDate = selectedDate,
+                overview = overview,
+                onToggleOverview = onToggleOverview,
+                innerBottomPadding = innerBottomPadding,
+                onDaySelect = onDayTap,
+                onOpenAgendaRow = onOpenAgendaRow,
+                onAddCourse = onAddCourse,
                 modifier = Modifier.weight(1f),
-            ) {
-                MonthPanelContent(
-                    grid = grid,
-                    agendaRows = agendaRows,
-                    upcoming = upcoming,
-                    selectedInMonth = selectedInMonth,
-                    innerBottomPadding = innerBottomPadding,
-                    dragState = dragState,
-                    onDaySelect = onDaySelect,
-                    onOpenAgendaRow = onOpenAgendaRow,
-                    onAddCourse = onAddCourse,
-                )
-            }
-        }
-
-        // 接线在重组时刷新：拖拽回调闭包捕获的是**这一帧**的行高与状态读取器。
-        // 走 `SideEffect`（与同文件 `MonthPanelContent` 里 `dragState.listState = …` 同一写法）：
-        // 组合期只描述 UI、不写外部状态，真正的赋值放到这一帧提交之后。
-        SideEffect {
-            dragState.gridCanAbsorb = { dy ->
-                if (dy < 0) {
-                    expandProgress() > 0f
-                } else if (dy > 0) {
-                    expandProgress() < 1f
-                } else {
-                    false
-                }
-            }
-            dragState.onCollapseStart = onDragStart
-            // 行程同样按跨页口径（与卡高、拉杆两处一致）。
-            dragState.onCollapseUpdate = { dy -> dragUpdate(dy) }
-            dragState.onCollapseEnd = onDragEnd
+            )
         }
     }
 }
 
-/**
- * 面板内容：**没选中日期**走概览（填满高度、不滚动），**选中了**走当日议程
- * （自然高度、可滚）。
- *
- * 两支的滚动策略不同是 Dart 侧踩出来的结论：
- * * 概览态的内容按可用高度反算行数，天然不会溢出，**不需要滚动视图**
- *   （那种树上 `ScrollController` 没有 clients，无条件 `jumpTo` 会断言失败）；
- * * 议程态可能有十几节课，高度不可预知，必须能滚；但它不能走「填满」那条路，
- *   否则短议程会被拉出一堆空白。
- */
 @Composable
 private fun MonthPanelContent(
     grid: MonthGrid,
     agendaRows: List<MonthAgendaRow>,
-    upcoming: List<MonthDayEntry>,
-    selectedInMonth: LocalDateTime?,
+    selectedDate: LocalDateTime,
+    overview: Boolean,
+    onToggleOverview: () -> Unit,
     innerBottomPadding: Dp,
-    dragState: MonthPanelDragState,
     onDaySelect: (LocalDateTime) -> Unit,
     onOpenAgendaRow: (MonthAgendaRow) -> Unit,
     onAddCourse: (LocalDateTime) -> Unit,
+    modifier: Modifier,
 ) {
-    // 诊断探针：拖拽时这一层应为 0 次；跟着帧数长说明面板每帧都在重组。
     SideEffect { MonthScrollProbe.bump(MonthScrollProbe.C_PANEL_COMPOSE) }
-
-    // 底部避让（2026-11-11 用户口径，按复核员的三处代码证据定稿）：
-    // **底栏可见时与底栏之间留一条间距；关掉底栏只留系统底内边距**——手势条的安全距离要留，
-    // 去掉的是原来那 28dp 设计留白（`MonthMetrics.PANEL_BOTTOM_INSET` 已退役）。
-    // 坞档 = 药丸总占用（已含系统栏）+ 12dp（与「回今日 / 回本周」浮钮同一口径，不新写数）。
-    // 系统底内边距：嵌入 c1.week 时宿主传的 `innerBottomPadding` 是 0.dp（月层只留顶部 14dp、
-    // 壳主屏是裸 Box、本页嵌入态 renderBody(0.dp)，三处都没补），所以这里自己取
-    // `WindowInsets.navigationBars` 的底值并与宿主传值取 max（两处都含系统栏，取 max 不双计）。
-    // 判据是纯函数 `MonthPanelModel.panelBottomInsetDp`（有单测）。
     val dockRelief = LocalGlassDockScrollRelief.current
     val systemBottomDp = maxOf(
         innerBottomPadding.value,
@@ -1016,53 +801,30 @@ private fun MonthPanelContent(
         systemBottomDp = systemBottomDp.toDouble(),
         dockGapDp = HomeFloatingMetrics.DOCK_GAP_DP.toDouble(),
     ).dp
-    val padding = PaddingValues(
-        start = MonthMetrics.CARD_INSET.dp,
-        end = MonthMetrics.CARD_INSET.dp,
-        top = MonthMetrics.ITEM_GAP.dp,
-        // 底部留白：玻璃坞药丸悬在它上面，滚到底时最后一张卡不被压住。
-        bottom = bottomInset,
-    )
-
-    if (selectedInMonth == null) {
-        // 概览态：没有滚动视图 → 位移全部归网格收放（判据自己会得到这个结论）。
-        SideEffect { dragState.listState = null }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-        ) {
-            MonthPanelOverview(
-                grid = grid,
-                upcoming = upcoming,
-                onDayTap = onDaySelect,
-                fillHeight = true,
-            )
-        }
-        return
-    }
-
-    // 议程态：列表只作容器，用户滚动关掉（位移由 MonthPanelDragArea 落进来）。
     val listState = rememberLazyListState()
-    SideEffect { dragState.listState = listState }
-    // 换了一天就把列表滚回顶部：否则在概览里滚到 240dp 再点某天，议程会从半截开始
-    //（Dart 2026-10-22 实测：14 节课时面板停在 240dp，标题已在屏幕外）。
-    LaunchedEffect(selectedInMonth) {
-        listState.scrollToItem(0)
-    }
-
-    LazyColumn(
+    LaunchedEffect(overview, selectedDate) { listState.scrollToItem(0) }
+    QingyuPageList(
+        modifier = modifier,
+        innerPadding = PaddingValues(top = MonthMetrics.ITEM_GAP.dp, bottom = bottomInset),
         state = listState,
-        userScrollEnabled = false,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = padding,
+        horizontalPadding = MonthMetrics.CARD_INSET.dp,
     ) {
-        item(key = "agenda") {
+        item {
+            if (overview) {
+                MonthPanelOverview(
+                    grid = grid,
+                    selectedDate = selectedDate,
+                    onDayTap = onDaySelect,
+                    onReturn = onToggleOverview,
+                )
+                return@item
+            }
             MonthDayAgenda(
-                date = selectedInMonth,
+                date = selectedDate,
                 rows = agendaRows,
                 onRowTap = onOpenAgendaRow,
-                onAddCourse = { onAddCourse(selectedInMonth) },
+                onAddCourse = { onAddCourse(selectedDate) },
+                onOverview = onToggleOverview,
             )
         }
     }
@@ -1230,6 +992,7 @@ private fun PreviewMonthViewPage(
             today = previewToday,
             initialSelectedDate = selectedDate,
             initialExpandProgress = expandProgress,
+            initialOverview = selectedDate == null && expandProgress == 1f,
             dataRevision = source.revision,
             // 预览里点不了，但参数留着：不传就是默认空实现，这里显式写明不做去处。
             onOpenAgendaRow = {},

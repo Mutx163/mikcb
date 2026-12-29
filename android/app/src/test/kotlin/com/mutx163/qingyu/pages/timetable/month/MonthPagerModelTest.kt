@@ -3,6 +3,7 @@ package com.mutx163.qingyu.pages.timetable.month
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDateTime
 import kotlin.math.abs
 
 /**
@@ -14,6 +15,26 @@ import kotlin.math.abs
  * `lib/domain/month_grid_collapse.dart:151-163` 的 `monthGridCardRowCount`。
  */
 class MonthPagerModelTest {
+
+    @Test
+    fun 翻过短月仍保留原来的日期() {
+        val feb = MonthPagerModel.pageOf(2028, 2)
+        assertEquals(29, MonthPagerModel.dateOnPage(feb, false, 1, 31).dayOfMonth)
+        assertEquals(31, MonthPagerModel.dateOnPage(feb + 1, false, 1, 31).dayOfMonth)
+        assertEquals(28, MonthPagerModel.dateOnPage(feb - 12, false, 1, 31).dayOfMonth)
+    }
+
+    @Test
+    fun 收起按周一分页且跨年保持星期() {
+        val thursday = LocalDateTime.of(2026, 12, 31, 0, 0)
+        val page = MonthPagerModel.pageOf(thursday, true)
+        assertEquals(page, MonthPagerModel.pageOf(thursday.plusDays(3), true))
+        assertEquals(page + 1, MonthPagerModel.pageOf(thursday.plusDays(4), true))
+        assertEquals(thursday.plusWeeks(1), MonthPagerModel.dateOnPage(page + 1, true, 4, 31))
+        assertEquals(thursday.minusWeeks(1), MonthPagerModel.dateOnPage(page - 1, true, 4, 31))
+        assertEquals(2000, MonthPagerModel.dateOnPage(0, true, 1, 1).year)
+        assertEquals(2199, MonthPagerModel.dateOnPage(MonthPagerModel.weekPageCount - 1, true, 7, 1).year)
+    }
 
     @Test
     fun 页号以_2000_年_1_月为第零页() {

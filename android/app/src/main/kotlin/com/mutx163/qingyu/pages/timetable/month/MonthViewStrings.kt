@@ -29,7 +29,7 @@ object MonthViewStrings {
     val monthOverviewTitle = ArbText("monthOverviewTitle", "本月概览")
     val monthOverviewDaysTitle = ArbText("monthOverviewDaysTitle", "本月有安排的日子")
     val monthOverviewScheduledDays = ArbText("monthOverviewScheduledDays", "有安排 {count} 天")
-    val monthOverviewMoreDays = ArbText("monthOverviewMoreDays", "另 {count} 天未列出")
+    val monthOverviewRailLabel = ArbText("monthOverviewRailLabel", "周次")
     val monthViewDaySemantics = ArbText("monthViewDaySemantics", "{month}月{day}日")
     val monthViewCourseCountSemantics = ArbText("monthViewCourseCountSemantics", "{count}节课")
     val monthViewExamCountSemantics = ArbText("monthViewExamCountSemantics", "{count}场考试")
@@ -57,7 +57,7 @@ object MonthViewStrings {
         monthOverviewTitle,
         monthOverviewDaysTitle,
         monthOverviewScheduledDays,
-        monthOverviewMoreDays,
+        monthOverviewRailLabel,
         monthViewDaySemantics,
         monthViewCourseCountSemantics,
         monthViewExamCountSemantics,
