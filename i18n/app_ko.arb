@@ -1726,6 +1726,8 @@
   "aboutRefreshCheckTooltip": "다시 확인",
   "aboutCheckingLatestVersion": "최신 버전 정보 확인 중…",
   "aboutCheckingForUpdate": "업데이트 확인 중…",
+  "aboutCheckFailedShort": "업데이트 확인 실패",
+  "aboutVersionHistory": "이전 버전",
   "aboutReadVersionFailed": "업데이트 확인에 실패했습니다. 나중에 다시 시도하세요.",
   "aboutReadVersionFailedHint": "현재 네트워크에서 GitHub 접속이 불안정하면 나중에 다시 시도하거나, 아래의 국내 다운로드 방식으로 전환한 뒤 재시도하세요",
   "aboutViewReleaseAction": "Release 보기",

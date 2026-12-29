@@ -1939,6 +1939,8 @@
   "aboutRefreshCheckTooltip": "Check again",
   "aboutCheckingLatestVersion": "Checking the latest version information…",
   "aboutCheckingForUpdate": "Checking for updates…",
+  "aboutCheckFailedShort": "Update check failed",
+  "aboutVersionHistory": "Past versions",
   "aboutReadVersionFailed": "Update check failed. Try again later.",
   "aboutReadVersionFailedHint": "If GitHub access is unstable on your network, try again later or switch to the domestic download route below",
   "aboutViewReleaseAction": "View Release",

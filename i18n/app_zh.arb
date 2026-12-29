@@ -1966,6 +1966,8 @@
   "aboutRefreshCheckTooltip": "重新检查",
   "aboutCheckingLatestVersion": "正在检查最新版本信息……",
   "aboutCheckingForUpdate": "正在检查更新……",
+  "aboutCheckFailedShort": "检查更新失败",
+  "aboutVersionHistory": "历史版本",
   "aboutReadVersionFailed": "检查更新失败，请稍后重试",
   "aboutReadVersionFailedHint": "如果你当前网络访问 GitHub 不稳定，可稍后再试，或切到下面的国内下载方式后重试",
   "aboutViewReleaseAction": "查看 Release",

@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.about
 
 import com.mutx163.qingyu.core.MiniJson
+import com.mutx163.qingyu.infra.AppUpdateCheckResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,11 +27,27 @@ class AboutUpdatePageStringsArbTest {
     }
 
     @Test
+    fun `version line tracks the check phase even while the previous result is retained`() {
+        val arb = arb()
+        val latest = AppUpdateCheckResult(hasRelease = true, hasUpdate = false, currentVersion = "3.1.2")
+        val update = latest.copy(hasUpdate = true, currentVersion = "3.1.1")
+        fun status(checking: Boolean, result: AppUpdateCheckResult?) = AboutUpdatePageStrings.statusLine(
+            resolveAboutUpdatePagePhase(true, checking, result), result,
+        )
+        assertEquals(arb["aboutCheckingForUpdate"], status(true, latest))
+        assertEquals(arb["aboutCheckFailedShort"], status(false, null))
+        assertEquals("3.1.2 · ${arb["aboutAlreadyLatestHeadline"]}", status(false, latest))
+        assertEquals("${arb["aboutCurrentVersionLabel"]} 3.1.1", status(false, update))
+    }
+
+    @Test
     fun `all screen strings match arb verbatim`() {
         val arb = arb()
         val pairs = mapOf(
             "aboutUpdateScreenTitle" to AboutUpdatePageStrings.screenTitle,
             "aboutCheckingForUpdate" to AboutUpdatePageStrings.checkingForUpdate,
+            "aboutVersionHistory" to AboutUpdatePageStrings.versionHistory,
+            "aboutRefreshCheckTooltip" to AboutUpdatePageStrings.retryAction,
             "aboutUnreleasedLabel" to AboutUpdatePageStrings.unreleasedLabel,
             "aboutReleaseNotesTitle" to AboutUpdatePageStrings.releaseNotesTitle,
             "aboutAdvancedOptionsTitle" to AboutUpdatePageStrings.advancedOptionsTitle,

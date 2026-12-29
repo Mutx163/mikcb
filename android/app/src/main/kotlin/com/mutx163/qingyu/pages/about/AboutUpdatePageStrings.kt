@@ -1,16 +1,10 @@
 package com.mutx163.qingyu.pages.about
 
 import com.mutx163.qingyu.app.AppLocaleRuntime
-
+import com.mutx163.qingyu.infra.AppUpdateCheckResult
 import com.mutx163.qingyu.infra.AppUpdateDownloadChannel
 
-/**
- * 「版本更新页 / 高级选项页」的屏上文案 —— **逐字镜像 `lib/l10n/app_zh.arb`**，
- * 键名写在每行注释里。渲染层不许再出现中文字面量（`CjkLiteralGateTest` 管着），
- * 所有字都从这里取；[AboutUpdatePageStringsArbTest] 直读 ARB 对拍，防「看着对其实不一样」。
- *
- * 复用既有 `about*` 键（不新增 ARB 键），因此不触碰 copy-style 基线。
- */
+/** 版本更新页与高级选项文案，中文与 i18n/app_zh.arb 对拍。 */
 object AboutUpdatePageStrings {
 
     // ---------- 主页面 ----------
@@ -20,6 +14,21 @@ object AboutUpdatePageStrings {
 
     /** aboutCheckingForUpdate */
     val checkingForUpdate: String get() = AppLocaleRuntime.text("aboutCheckingForUpdate", "正在检查更新……")
+
+    val retryAction: String get() = AppLocaleRuntime.text("aboutRefreshCheckTooltip", AboutUpdateStrings.retryAction)
+    val versionHistory: String get() = AppLocaleRuntime.text("aboutVersionHistory", "历史版本")
+
+    fun statusLine(phase: AboutUpdatePagePhase, result: AppUpdateCheckResult?): String {
+        if (phase == AboutUpdatePagePhase.CHECKING) return checkingForUpdate
+        if (phase == AboutUpdatePagePhase.CHECK_FAILED) return AppLocaleRuntime.text("aboutCheckFailedShort", "检查更新失败")
+        val version = result!!.currentVersion
+        if (result.hasUpdate) {
+            val label = AppLocaleRuntime.text("aboutCurrentVersionLabel", AboutUpdateStrings.currentVersionLabel)
+            return "$label $version"
+        }
+        val latest = AppLocaleRuntime.text("aboutAlreadyLatestHeadline", AboutUpdateStrings.alreadyLatestHeadline)
+        return "$version · $latest"
+    }
 
     /** aboutUnreleasedLabel */
     val unreleasedLabel: String get() = AppLocaleRuntime.text("aboutUnreleasedLabel", "未发布")

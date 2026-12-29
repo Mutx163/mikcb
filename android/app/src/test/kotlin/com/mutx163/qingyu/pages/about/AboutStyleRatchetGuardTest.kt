@@ -183,7 +183,7 @@ class AboutStyleRatchetGuardTest {
             updateDigestFullExpandedSharedHolds(foldedProbe),
         )
         // 咬合探针 2：删掉共享分组调用，加私有 HighlightRow/GroupedEntries 私造实现，必须判不通过。
-        val privateProbe = update.replace("ReleaseNotesGroupedEntries(digest)", "HighlightsPlaceholder()") +
+        val privateProbe = update.replace("ReleaseNotesGroupedEntries(", "HighlightsPlaceholder(") +
             "\nprivate fun HighlightRow() {}\nprivate fun GroupedEntries() {}\n"
         assertTrue("咬合探针自身构造失败：私有探针未删掉共享调用", privateProbe != update)
         assertFalse(

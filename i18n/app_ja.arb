@@ -1726,6 +1726,8 @@
   "aboutRefreshCheckTooltip": "再確認",
   "aboutCheckingLatestVersion": "最新バージョン情報を確認中…",
   "aboutCheckingForUpdate": "更新を確認中…",
+  "aboutCheckFailedShort": "更新の確認に失敗しました",
+  "aboutVersionHistory": "過去のバージョン",
   "aboutReadVersionFailed": "更新の確認に失敗しました。後でもう一度お試しください。",
   "aboutReadVersionFailedHint": "現在のネットワークでGitHubへのアクセスが不安定な場合、後でもう一度お試しいただくか、下の国内ダウンロード方式に切替えてから再試行",
   "aboutViewReleaseAction": "Releaseを確認",

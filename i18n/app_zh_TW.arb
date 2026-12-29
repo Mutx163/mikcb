@@ -1719,6 +1719,8 @@
   "aboutRefreshCheckTooltip": "重新檢查",
   "aboutCheckingLatestVersion": "正在檢查最新版本資訊…",
   "aboutCheckingForUpdate": "正在檢查更新……",
+  "aboutCheckFailedShort": "檢查更新失敗",
+  "aboutVersionHistory": "歷史版本",
   "aboutReadVersionFailed": "檢查更新失敗，請稍後重試",
   "aboutReadVersionFailedHint": "如果你目前網路訪問 GitHub 不穩定，可稍後再試，或切到下面的國內下載方式後重試",
   "aboutViewReleaseAction": "查看 Release",

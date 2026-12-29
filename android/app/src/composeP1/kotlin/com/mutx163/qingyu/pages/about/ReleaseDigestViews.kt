@@ -20,7 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mutx163.qingyu.components.QingyuWeightDelta
@@ -138,27 +141,54 @@ internal fun ReleaseNotesHighlightRow(
 
 /** 展开区按分类分组：标题形如「新增 · 12」，条目本身不再重复分类词。 */
 @Composable
-internal fun ReleaseNotesGroupedEntries(digest: ReleaseNotesDigest) {
+internal fun ReleaseNotesGroupedEntries(digest: ReleaseNotesDigest, showBullets: Boolean = false) {
     val colors = MiuixTheme.colorScheme
+    val entries = if (showBullets) digest.entries.ifEmpty { digest.highlights } else digest.entries
     var isFirstGroup = true
 
     for (kind in releaseNotesGroupOrder) {
-        val group = digest.entries.filter { it.kind == kind }
+        val group = entries.filter { it.kind == kind }
         if (group.isEmpty()) continue
-        if (!isFirstGroup) Spacer(Modifier.height(12.dp))
+        if (!isFirstGroup) Spacer(Modifier.height(if (showBullets) 18.dp else 12.dp))
         isFirstGroup = false
 
         val label = group.firstOrNull { it.label.isNotEmpty() }?.label
         if (label != null) {
+            val style = if (showBullets) MiuixTheme.textStyles.body2 else MiuixTheme.textStyles.footnote1
+            val color = if (showBullets) colors.onSurface else releaseNotesKindColor(kind, colors)
             Text(
-                text = "$label · ${group.size}",
-                style = MiuixTheme.textStyles.footnote1.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-                color = releaseNotesKindColor(kind, colors),
+                text = buildAnnotatedString {
+                    append(label)
+                    withStyle(SpanStyle(color = if (showBullets) color.copy(alpha = 0.7f) else color)) {
+                        append(" · ${group.size}")
+                    }
+                },
+                style = style.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                color = color,
             )
             Spacer(Modifier.height(6.dp))
         }
-        for (entry in group) {
-            ReleaseNotesEntryRow(entry)
+        for ((index, entry) in group.withIndex()) {
+            if (!showBullets) {
+                ReleaseNotesEntryRow(entry)
+                continue
+            }
+            if (index > 0) Spacer(Modifier.height(10.dp))
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "•",
+                    modifier = Modifier.width(14.dp),
+                    style = MiuixTheme.textStyles.body1,
+                    lineHeight = 22.sp,
+                    color = colors.primary,
+                )
+                Text(
+                    text = entry.text,
+                    style = MiuixTheme.textStyles.body2,
+                    color = colors.onSurface,
+                    lineHeight = 22.sp,
+                )
+            }
         }
     }
 }
