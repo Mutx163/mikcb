@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3070 条）──
+    // ── en（3072 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2227,6 +2227,8 @@ object ArbCatalog {
         "resetDefaultAction" -> "Restore Defaults"
         "resetExpandedDetailDefaultAction" -> "Restore default order and visibility"
         "restoreBackupTitle" -> "Restore from Backup"
+        "restoreCloudVersion" -> "Cloud backup"
+        "restoreLocalFile" -> "Local backup file"
         "restoreRepositoryAddressAction" -> "Restore repository address"
         "restoredRepositoryImportUrl" -> "Repository login address restored"
         "reuseExistingCourseHelper" -> "Fills in existing info"
@@ -2445,11 +2447,11 @@ object ArbCatalog {
         "serviceMsgFieldMustBeInteger" -> "{field} must be an integer."
         "serviceMsgFieldStartSection" -> "Start section"
         "serviceMsgFieldStartWeek" -> "Start week"
-        "serviceMsgFieldWeekday" -> "Weekday"
-        "serviceMsgGithubOnlySupported" -> "Only GitHub repository URLs are supported."
         else -> null
     }
     private fun lookupen9(key: String): String? = when (key) {
+        "serviceMsgFieldWeekday" -> "Weekday"
+        "serviceMsgGithubOnlySupported" -> "Only GitHub repository URLs are supported."
         "serviceMsgImportFileUnrecognized" -> "Import failed. The file content could not be recognized."
         "serviceMsgImportNoProfilesInBackup" -> "No recoverable timetables were found in the backup file."
         "serviceMsgImportRollbackIncomplete" -> "Import failed because the previous data could not be fully restored. Please try again or check device storage."
@@ -2748,11 +2750,11 @@ object ArbCatalog {
         "statisticsTitle" -> "Course Statistics"
         "statisticsTrendTitle" -> "Weekly trend"
         "statisticsTrendTooltip" -> "Week {week} · {sections} sections"
-        "statisticsVenueBuildings" -> "Sections by Building"
-        "statisticsVenueTitle" -> "Rooms & Buildings"
         else -> null
     }
     private fun lookupen10(key: String): String? = when (key) {
+        "statisticsVenueBuildings" -> "Sections by Building"
+        "statisticsVenueTitle" -> "Rooms & Buildings"
         "statisticsVenueTopRooms" -> "Favorite Rooms"
         "statisticsVenueVisits" -> "{count} visits"
         "statisticsWeekCurrentHint" -> "This week"
@@ -3051,11 +3053,11 @@ object ArbCatalog {
         "weatherSectionSearchCity" -> "Search city"
         "weatherSectionSourceTitle" -> "Data source"
         "weatherSettingsEntryTitle" -> "Weather on course cards"
-        "weatherSettingsTitle" -> "Weather"
-        "weatherShowOnDayCardTitle" -> "Day view cards"
         else -> null
     }
     private fun lookupen11(key: String): String? = when (key) {
+        "weatherSettingsTitle" -> "Weather"
+        "weatherShowOnDayCardTitle" -> "Day view cards"
         "weatherShowOnSheetTitle" -> "Course detail sheet"
         "weatherShowOnWeekCardSubtitle" -> "One item only, temp first"
         "weatherShowOnWeekCardTitle" -> "Week view cards"
@@ -3129,7 +3131,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3070 条）──
+    // ── ja（3072 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5333,6 +5335,8 @@ object ArbCatalog {
         "resetDefaultAction" -> "デフォルトに戻す"
         "resetExpandedDetailDefaultAction" -> "既定の順序と表示に戻す"
         "restoreBackupTitle" -> "バックアップから復元"
+        "restoreCloudVersion" -> "クラウドバックアップ"
+        "restoreLocalFile" -> "端末のバックアップファイル"
         "restoreRepositoryAddressAction" -> "リポジトリアドレスを復元"
         "restoredRepositoryImportUrl" -> "リポジトリのログインアドレスを復元済み"
         "reuseExistingCourseHelper" -> "既存の情報を入力"
@@ -5551,11 +5555,11 @@ object ArbCatalog {
         "serviceMsgFieldMustBeInteger" -> "{field} は整数で指定してください。"
         "serviceMsgFieldStartSection" -> "開始時限"
         "serviceMsgFieldStartWeek" -> "開始週"
-        "serviceMsgFieldWeekday" -> "Weekday"
-        "serviceMsgGithubOnlySupported" -> "現在は GitHub リポジトリの URL のみ対応しています。"
         else -> null
     }
     private fun lookupja9(key: String): String? = when (key) {
+        "serviceMsgFieldWeekday" -> "Weekday"
+        "serviceMsgGithubOnlySupported" -> "現在は GitHub リポジトリの URL のみ対応しています。"
         "serviceMsgImportFileUnrecognized" -> "インポートに失敗しました。ファイルの内容を認識できません。"
         "serviceMsgImportNoProfilesInBackup" -> "バックアップファイルに復元可能な時間割がありません。"
         "serviceMsgImportRollbackIncomplete" -> "インポートに失敗しました。インポート前のデータを完全に復元できませんでした。再試行するか、デバイスの保存状態を確認してください。"
@@ -5854,11 +5858,11 @@ object ArbCatalog {
         "statisticsTitle" -> "授業統計"
         "statisticsTrendTitle" -> "週別授業数の推移"
         "statisticsTrendTooltip" -> "第 {week} 週 · {sections} コマ"
-        "statisticsVenueBuildings" -> "校舎別授業数"
-        "statisticsVenueTitle" -> "教室と校舎"
         else -> null
     }
     private fun lookupja10(key: String): String? = when (key) {
+        "statisticsVenueBuildings" -> "校舎別授業数"
+        "statisticsVenueTitle" -> "教室と校舎"
         "statisticsVenueTopRooms" -> "よく行く教室"
         "statisticsVenueVisits" -> "{count} 回"
         "statisticsWeekCurrentHint" -> "今週"
@@ -6157,11 +6161,11 @@ object ArbCatalog {
         "weatherSectionSearchCity" -> "都市を検索"
         "weatherSectionSourceTitle" -> "データ提供元"
         "weatherSettingsEntryTitle" -> "授業カードの天気"
-        "weatherSettingsTitle" -> "天気"
-        "weatherShowOnDayCardTitle" -> "日表示のカード"
         else -> null
     }
     private fun lookupja11(key: String): String? = when (key) {
+        "weatherSettingsTitle" -> "天気"
+        "weatherShowOnDayCardTitle" -> "日表示のカード"
         "weatherShowOnSheetTitle" -> "授業詳細シート"
         "weatherShowOnWeekCardSubtitle" -> "狭いので気温を優先表示"
         "weatherShowOnWeekCardTitle" -> "週表示のカード"
@@ -6235,7 +6239,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3070 条）──
+    // ── ko（3072 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -8439,6 +8443,8 @@ object ArbCatalog {
         "resetDefaultAction" -> "기본값 복원"
         "resetExpandedDetailDefaultAction" -> "기본 순서와 표시로 복원"
         "restoreBackupTitle" -> "백업에서 복원"
+        "restoreCloudVersion" -> "클라우드 백업"
+        "restoreLocalFile" -> "로컬 백업 파일"
         "restoreRepositoryAddressAction" -> "저장소 주소 복원"
         "restoredRepositoryImportUrl" -> "저장소의 로그인 주소를 복원했습니다"
         "reuseExistingCourseHelper" -> "기존 정보를 채웁니다"
@@ -8657,11 +8663,11 @@ object ArbCatalog {
         "serviceMsgFieldMustBeInteger" -> "{field} 값은 정수여야 합니다."
         "serviceMsgFieldStartSection" -> "시작 교시"
         "serviceMsgFieldStartWeek" -> "시작 주차"
-        "serviceMsgFieldWeekday" -> "Weekday"
-        "serviceMsgGithubOnlySupported" -> "현재 GitHub 저장소 주소만 지원합니다."
         else -> null
     }
     private fun lookupko9(key: String): String? = when (key) {
+        "serviceMsgFieldWeekday" -> "Weekday"
+        "serviceMsgGithubOnlySupported" -> "현재 GitHub 저장소 주소만 지원합니다."
         "serviceMsgImportFileUnrecognized" -> "파일 내용을 인식할 수 없어 가져오지 못했습니다."
         "serviceMsgImportNoProfilesInBackup" -> "백업 파일에 복원할 수 있는 시간표가 없습니다."
         "serviceMsgImportRollbackIncomplete" -> "가져오기에 실패했습니다. 가져오기 전 데이터를 완전히 복원하지 못했습니다. 다시 시도하거나 기기 저장 공간을 확인해 주세요."
@@ -8960,11 +8966,11 @@ object ArbCatalog {
         "statisticsTitle" -> "수업 통계"
         "statisticsTrendTitle" -> "주별 수업 시간 추이"
         "statisticsTrendTooltip" -> "{week}주차 · {sections}교시"
-        "statisticsVenueBuildings" -> "건물별 수업 시간"
-        "statisticsVenueTitle" -> "강의실과 건물"
         else -> null
     }
     private fun lookupko10(key: String): String? = when (key) {
+        "statisticsVenueBuildings" -> "건물별 수업 시간"
+        "statisticsVenueTitle" -> "강의실과 건물"
         "statisticsVenueTopRooms" -> "자주 가는 강의실"
         "statisticsVenueVisits" -> "{count}회"
         "statisticsWeekCurrentHint" -> "이번 주"
@@ -9263,11 +9269,11 @@ object ArbCatalog {
         "weatherSectionSearchCity" -> "도시 검색"
         "weatherSectionSourceTitle" -> "데이터 출처"
         "weatherSettingsEntryTitle" -> "수업 카드 날씨"
-        "weatherSettingsTitle" -> "날씨"
-        "weatherShowOnDayCardTitle" -> "일간 보기 카드"
         else -> null
     }
     private fun lookupko11(key: String): String? = when (key) {
+        "weatherSettingsTitle" -> "날씨"
+        "weatherShowOnDayCardTitle" -> "일간 보기 카드"
         "weatherShowOnSheetTitle" -> "수업 상세 시트"
         "weatherShowOnWeekCardSubtitle" -> "칸이 좁아 한 항목만(기온 우선)"
         "weatherShowOnWeekCardTitle" -> "주간 보기 카드"
@@ -9341,7 +9347,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3070 条）──
+    // ── zh（3072 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -11545,6 +11551,8 @@ object ArbCatalog {
         "resetDefaultAction" -> "恢复默认"
         "resetExpandedDetailDefaultAction" -> "恢复默认顺序与显示"
         "restoreBackupTitle" -> "从备份恢复"
+        "restoreCloudVersion" -> "云端备份"
+        "restoreLocalFile" -> "本地备份文件"
         "restoreRepositoryAddressAction" -> "恢复仓库地址"
         "restoredRepositoryImportUrl" -> "已恢复仓库里的登录地址"
         "reuseExistingCourseHelper" -> "带入这门课已有的信息"
@@ -11763,11 +11771,11 @@ object ArbCatalog {
         "serviceMsgFieldMustBeInteger" -> "{field} 必须是整数"
         "serviceMsgFieldStartSection" -> "开始节数"
         "serviceMsgFieldStartWeek" -> "开始周"
-        "serviceMsgFieldWeekday" -> "星期"
-        "serviceMsgGithubOnlySupported" -> "当前只支持 GitHub 仓库地址"
         else -> null
     }
     private fun lookupzh9(key: String): String? = when (key) {
+        "serviceMsgFieldWeekday" -> "星期"
+        "serviceMsgGithubOnlySupported" -> "当前只支持 GitHub 仓库地址"
         "serviceMsgImportFileUnrecognized" -> "导入失败，文件内容无法识别"
         "serviceMsgImportNoProfilesInBackup" -> "备份文件中没有可恢复的课表"
         "serviceMsgImportRollbackIncomplete" -> "导入失败，导入前的数据未能完整恢复，请重试或检查设备存储"
@@ -12066,11 +12074,11 @@ object ArbCatalog {
         "statisticsTitle" -> "课程统计"
         "statisticsTrendTitle" -> "每周课时趋势"
         "statisticsTrendTooltip" -> "第 {week} 周 · {sections} 节"
-        "statisticsVenueBuildings" -> "教学楼课时"
-        "statisticsVenueTitle" -> "教室与教学楼"
         else -> null
     }
     private fun lookupzh10(key: String): String? = when (key) {
+        "statisticsVenueBuildings" -> "教学楼课时"
+        "statisticsVenueTitle" -> "教室与教学楼"
         "statisticsVenueTopRooms" -> "常去教室"
         "statisticsVenueVisits" -> "{count} 次"
         "statisticsWeekCurrentHint" -> "本周"
@@ -12369,11 +12377,11 @@ object ArbCatalog {
         "weatherSectionSearchCity" -> "搜索城市"
         "weatherSectionSourceTitle" -> "数据来源"
         "weatherSettingsEntryTitle" -> "课程卡天气"
-        "weatherSettingsTitle" -> "天气"
-        "weatherShowOnDayCardTitle" -> "日视图课卡"
         else -> null
     }
     private fun lookupzh11(key: String): String? = when (key) {
+        "weatherSettingsTitle" -> "天气"
+        "weatherShowOnDayCardTitle" -> "日视图课卡"
         "weatherShowOnSheetTitle" -> "课程详情弹窗"
         "weatherShowOnWeekCardSubtitle" -> "格子窄，只写一项，优先温度"
         "weatherShowOnWeekCardTitle" -> "周视图课卡"
@@ -12447,7 +12455,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3070 条）──
+    // ── zh_HK（3072 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -14651,6 +14659,8 @@ object ArbCatalog {
         "resetDefaultAction" -> "還原預設"
         "resetExpandedDetailDefaultAction" -> "恢復預設順序與顯示"
         "restoreBackupTitle" -> "從備份還原"
+        "restoreCloudVersion" -> "雲端備份"
+        "restoreLocalFile" -> "本機備份檔案"
         "restoreRepositoryAddressAction" -> "恢複倉庫地址"
         "restoredRepositoryImportUrl" -> "已恢複倉庫裡的登入地址"
         "reuseExistingCourseHelper" -> "帶入這門課已有的資訊"
@@ -14869,11 +14879,11 @@ object ArbCatalog {
         "serviceMsgFieldMustBeInteger" -> "{field} must be an integer."
         "serviceMsgFieldStartSection" -> "Start section"
         "serviceMsgFieldStartWeek" -> "Start week"
-        "serviceMsgFieldWeekday" -> "Weekday"
-        "serviceMsgGithubOnlySupported" -> "Only GitHub repository URLs are supported."
         else -> null
     }
     private fun lookupzhHK9(key: String): String? = when (key) {
+        "serviceMsgFieldWeekday" -> "Weekday"
+        "serviceMsgGithubOnlySupported" -> "Only GitHub repository URLs are supported."
         "serviceMsgImportFileUnrecognized" -> "Import failed. The file content could not be recognized."
         "serviceMsgImportNoProfilesInBackup" -> "No recoverable timetables were found in the backup file."
         "serviceMsgImportRollbackIncomplete" -> "匯入失敗，匯入前的資料未能完整還原，請重試或檢查裝置儲存空間"
@@ -15172,11 +15182,11 @@ object ArbCatalog {
         "statisticsTitle" -> "課程統計"
         "statisticsTrendTitle" -> "每週課時趨勢"
         "statisticsTrendTooltip" -> "第 {week} 週 · {sections} 節"
-        "statisticsVenueBuildings" -> "教學樓課時"
-        "statisticsVenueTitle" -> "教室與教學樓"
         else -> null
     }
     private fun lookupzhHK10(key: String): String? = when (key) {
+        "statisticsVenueBuildings" -> "教學樓課時"
+        "statisticsVenueTitle" -> "教室與教學樓"
         "statisticsVenueTopRooms" -> "常去教室"
         "statisticsVenueVisits" -> "{count} 次"
         "statisticsWeekCurrentHint" -> "本週"
@@ -15475,11 +15485,11 @@ object ArbCatalog {
         "weatherSectionSearchCity" -> "搜尋城市"
         "weatherSectionSourceTitle" -> "資料來源"
         "weatherSettingsEntryTitle" -> "課程卡天氣"
-        "weatherSettingsTitle" -> "天氣"
-        "weatherShowOnDayCardTitle" -> "日檢視課卡"
         else -> null
     }
     private fun lookupzhHK11(key: String): String? = when (key) {
+        "weatherSettingsTitle" -> "天氣"
+        "weatherShowOnDayCardTitle" -> "日檢視課卡"
         "weatherShowOnSheetTitle" -> "課程詳情彈窗"
         "weatherShowOnWeekCardSubtitle" -> "格子窄，只寫一項，優先溫度"
         "weatherShowOnWeekCardTitle" -> "週檢視課卡"
@@ -15553,7 +15563,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3070 条）──
+    // ── zh_TW（3072 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -17757,6 +17767,8 @@ object ArbCatalog {
         "resetDefaultAction" -> "還原預設"
         "resetExpandedDetailDefaultAction" -> "恢復預設順序與顯示"
         "restoreBackupTitle" -> "從備份還原"
+        "restoreCloudVersion" -> "雲端備份"
+        "restoreLocalFile" -> "本機備份檔案"
         "restoreRepositoryAddressAction" -> "恢複倉庫地址"
         "restoredRepositoryImportUrl" -> "已恢複倉庫裡的登入地址"
         "reuseExistingCourseHelper" -> "帶入這門課既有的資訊"
@@ -17975,11 +17987,11 @@ object ArbCatalog {
         "serviceMsgFieldMustBeInteger" -> "{field} must be an integer."
         "serviceMsgFieldStartSection" -> "Start section"
         "serviceMsgFieldStartWeek" -> "Start week"
-        "serviceMsgFieldWeekday" -> "Weekday"
-        "serviceMsgGithubOnlySupported" -> "Only GitHub repository URLs are supported."
         else -> null
     }
     private fun lookupzhTW9(key: String): String? = when (key) {
+        "serviceMsgFieldWeekday" -> "Weekday"
+        "serviceMsgGithubOnlySupported" -> "Only GitHub repository URLs are supported."
         "serviceMsgImportFileUnrecognized" -> "Import failed. The file content could not be recognized."
         "serviceMsgImportNoProfilesInBackup" -> "No recoverable timetables were found in the backup file."
         "serviceMsgImportRollbackIncomplete" -> "匯入失敗，匯入前的資料未能完整還原，請重試或檢查裝置儲存空間"
@@ -18278,11 +18290,11 @@ object ArbCatalog {
         "statisticsTitle" -> "課程統計"
         "statisticsTrendTitle" -> "每週課時趨勢"
         "statisticsTrendTooltip" -> "第 {week} 週 · {sections} 節"
-        "statisticsVenueBuildings" -> "教學樓課時"
-        "statisticsVenueTitle" -> "教室與教學樓"
         else -> null
     }
     private fun lookupzhTW10(key: String): String? = when (key) {
+        "statisticsVenueBuildings" -> "教學樓課時"
+        "statisticsVenueTitle" -> "教室與教學樓"
         "statisticsVenueTopRooms" -> "常去教室"
         "statisticsVenueVisits" -> "{count} 次"
         "statisticsWeekCurrentHint" -> "本週"
@@ -18581,11 +18593,11 @@ object ArbCatalog {
         "weatherSectionSearchCity" -> "搜尋城市"
         "weatherSectionSourceTitle" -> "資料來源"
         "weatherSettingsEntryTitle" -> "課卡天氣"
-        "weatherSettingsTitle" -> "天氣"
-        "weatherShowOnDayCardTitle" -> "日檢視課卡"
         else -> null
     }
     private fun lookupzhTW11(key: String): String? = when (key) {
+        "weatherSettingsTitle" -> "天氣"
+        "weatherShowOnDayCardTitle" -> "日檢視課卡"
         "weatherShowOnSheetTitle" -> "課程詳情彈窗"
         "weatherShowOnWeekCardSubtitle" -> "格子窄，只寫一項，優先溫度"
         "weatherShowOnWeekCardTitle" -> "週檢視課卡"

@@ -773,6 +773,8 @@
   "thirdPartyDisclaimer": "特此声明：本应用由第三方开发者独立开发，仅用于学习研究用途，不属于小米官方软件，与小米科技有限责任公司无任何隶属、合作或授权关系。如涉及内容侵权，请权利方联系作者，我们将第一时间下架并删除相关内容。",
   "startUsingTitle": "开始使用",
   "importTimetableTitle": "导入课表",
+  "restoreLocalFile": "本地备份文件",
+  "restoreCloudVersion": "云端备份",
   "restoreBackupTitle": "从备份恢复",
   "migrationTitle": "迁移旧数据",
   "migrationSafeTitle": "别担心，这不是数据丢失",

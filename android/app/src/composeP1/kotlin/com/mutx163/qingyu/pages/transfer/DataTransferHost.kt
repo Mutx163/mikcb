@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +70,7 @@ fun DataTransferHost(
     onOpenPage: (String) -> Unit,
     onRequestQrSend: () -> Unit,
     onRequestQrScan: () -> Unit,
+    pickFileOnEntry: Boolean = false,
 ) {
     val context = LocalContext.current
     val appSnackbar = LocalAppSnackbar.current
@@ -297,6 +299,14 @@ fun DataTransferHost(
             // （工作区 `lib/main.dart:1669` / 发布版 v2.1.4.1 `:1569`；弹框本体
             // 工作区 `:1490-1522` / 发布版 `:1401-1422`）。文件选择 / 二维码 / 局域网保持三条。
             openImportPreview(payload.text, TransferChannel.FILE, ImportEntry.EXTERNAL_OPEN)
+        }
+    }
+
+    var pickerOpened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(pickFileOnEntry) {
+        if (pickFileOnEntry && !pickerOpened) {
+            pickerOpened = true
+            importLauncher.launch(TransferShareContract.OPEN_MIME_TYPES.toTypedArray())
         }
     }
 

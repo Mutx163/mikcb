@@ -636,6 +636,8 @@
   "thirdPartyDisclaimer": "고지: 본 앱은 제3자 개발자가 독립적으로 개발하였으며 학습 및 연구 목적으로만 사용됩니다. Xiaomi(샤오미) 공식 소프트웨어가 아니며 Xiaomi Technology Co., Ltd.와 어떠한 소속, 협력 또는 승인 관계도 없습니다. 콘텐츠 침해가 있는 경우 권리자는 작성자에게 연락해 주시기 바랍니다. 확인 즉시 관련 콘텐츠를 게시 중단하고 삭제하겠습니다.",
   "startUsingTitle": "시작하기",
   "importTimetableTitle": "시간표 가져오기",
+  "restoreLocalFile": "로컬 백업 파일",
+  "restoreCloudVersion": "클라우드 백업",
   "restoreBackupTitle": "백업에서 복원",
   "migrationTitle": "이전 데이터 마이그레이션",
   "migrationSafeTitle": "걱정 마세요, 데이터가 사라진 것이 아닙니다",

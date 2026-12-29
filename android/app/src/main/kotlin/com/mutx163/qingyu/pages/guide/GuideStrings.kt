@@ -53,6 +53,8 @@ object GuideStrings {
     val languageModeLabel = ArbText("languageModeLabel", "语言选择")
     val startUsingTitle = ArbText("startUsingTitle", "开始使用")
     val importTimetableTitle = ArbText("importTimetableTitle", "导入课表")
+    val restoreLocalFile = ArbText("restoreLocalFile", "本地备份文件")
+    val restoreCloudVersion = ArbText("restoreCloudVersion", "云端备份")
     val restoreBackupTitle = ArbText("restoreBackupTitle", "从备份恢复")
 
     // ── 用户指南：隐私与免责页 ──
@@ -268,6 +270,8 @@ object GuideStrings {
             languageModeLabel,
             startUsingTitle,
             importTimetableTitle,
+            restoreLocalFile,
+            restoreCloudVersion,
             restoreBackupTitle,
             guidePrivacyPageTitle,
             guidePrivacyReadBeforeUse,

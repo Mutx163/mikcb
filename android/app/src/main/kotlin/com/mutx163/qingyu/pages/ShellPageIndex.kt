@@ -2239,7 +2239,9 @@ fun ShellPageContent(
         )
 
         // ── P3-G3 导出与传输 ──────────────────────────────────────────
+        "g3.restoreFile",
         "g3.dataTransfer" -> DataTransferHost(
+            pickFileOnEntry = pageId == "g3.restoreFile",
             repository = wiring.timetable,
             onBack = onBack,
             onOpenPage = onOpenPage,

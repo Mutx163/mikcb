@@ -756,6 +756,8 @@
   "thirdPartyDisclaimer": "Disclaimer: This app is independently developed by a third-party developer for learning and research purposes only. It is not official Xiaomi software and has no affiliation, partnership, or authorization relationship with Xiaomi Technology Co., Ltd. If you believe any content infringes your rights, please contact the author. We will promptly remove the relevant content upon notification.",
   "startUsingTitle": "Start Using",
   "importTimetableTitle": "Import Timetable",
+  "restoreLocalFile": "Local backup file",
+  "restoreCloudVersion": "Cloud backup",
   "restoreBackupTitle": "Restore from Backup",
   "migrationTitle": "Migrate Old Data",
   "migrationSafeTitle": "Don’t worry, your data is not lost",

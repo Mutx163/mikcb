@@ -5,13 +5,16 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.pages.ShellWiring
 import com.mutx163.qingyu.platform.guide.GuidePermissionProbe
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 /**
  * 用户指南页的**宿主接线**（从 `ShellPageIndex` 的 `i.userGuide` 分支原样抽出）。
@@ -36,6 +39,7 @@ fun UserGuideHost(
     onFinishGuide: () -> Unit = onBack,
 ) {
     val context = LocalContext.current
+    var chooseRestore by rememberSaveable { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     var permissionState by remember { mutableStateOf(GuidePermissionProbe.probe(context)) }
     var guideSettings by remember {
@@ -70,9 +74,29 @@ fun UserGuideHost(
             guideSettings = GuideSettingsMapping.snapshotFrom(next)
         },
         onImportCourses = { onOpenPage("g1.importEntry") },
-        onRestoreBackup = { onOpenPage("f.backupList") },
+        onRestoreBackup = { chooseRestore = true },
         onOpenCourseOverview = { onOpenPage("d1.overview") },
         onPrivacyConsentChanged = onPrivacyConsentChanged,
         onFinishGuide = onFinishGuide,
     )
+    QingyuSheet(
+        show = chooseRestore,
+        title = GuideStrings.restoreBackupTitle.text,
+        onDismissRequest = { chooseRestore = false },
+    ) {
+        ArrowPreference(
+            title = GuideStrings.restoreLocalFile.text,
+            onClick = {
+                chooseRestore = false
+                onOpenPage("g3.restoreFile")
+            },
+        )
+        ArrowPreference(
+            title = GuideStrings.restoreCloudVersion.text,
+            onClick = {
+                chooseRestore = false
+                onOpenPage("f.backupList")
+            },
+        )
+    }
 }

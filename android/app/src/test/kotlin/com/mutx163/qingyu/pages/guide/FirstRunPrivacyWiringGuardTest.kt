@@ -35,6 +35,28 @@ import org.junit.Test
 class FirstRunPrivacyWiringGuardTest {
 
     @Test
+    fun `本地恢复只在进入传输页时选一次文件且云端恢复打开备份列表`() {
+        val guide = readKotlinSourceNormalized(FIRST_RUN_GATE.replace("FirstRunPrivacyGate", "UserGuideHost"))
+        assertTrue("onRestoreBackup = { chooseRestore = true }" in guide)
+        val local = guide.substringAfter("GuideStrings.restoreLocalFile.text", "")
+            .substringBefore("GuideStrings.restoreCloudVersion.text", "")
+        assertTrue("""onOpenPage("g3.restoreFile")""" in local)
+        val cloud = guide.substringAfter("GuideStrings.restoreCloudVersion.text", "")
+        assertTrue("""onOpenPage("f.backupList")""" in cloud)
+
+        val route = readKotlinSourceNormalized(SHELL_INDEX).substringAfter("\"g3.restoreFile\",", "").trimStart()
+        assertTrue(route.startsWith("\"g3.dataTransfer\" -> DataTransferHost("))
+        assertTrue("pickFileOnEntry = pageId == \"g3.restoreFile\"" in route.substringBefore("repository ="))
+        val transfer = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/transfer/DataTransferHost.kt",
+        )
+        assertTrue("pickFileOnEntry: Boolean = false" in transfer)
+        assertTrue("pickerOpened by rememberSaveable { mutableStateOf(false) }" in transfer)
+        val pick = transfer.substringAfter("if (pickFileOnEntry && !pickerOpened) {", "").substringBefore('}')
+        assertTrue("pickerOpened = true" in pick && "importLauncher.launch(" in pick)
+    }
+
+    @Test
     fun `冷启动必须先过首启门再挂壳`() {
         val code = readKotlinSourceNoStrings(ACTIVITY)
 
