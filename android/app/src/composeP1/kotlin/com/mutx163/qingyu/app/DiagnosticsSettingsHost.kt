@@ -130,32 +130,34 @@ fun DiagnosticsSettingsHost(
         toast(SettingsStringsExt3.performanceSnapshotEntryDone.text)
     }
 
-    val data = DiagnosticsPageData(
-        // 同步门控：true/false 直接定格，不再有 FutureBuilder 的 null 中间态。
-        showMemoryStats = isDiagnosticsBuild,
-        recordingEnabled = model.liveEnableLocalDiagnostics,
-    )
-    val spec = SettingsDiagnosticsPage.spec(SettingsPageState(), data)
-
-    SettingsPageScreen(
-        spec = spec,
-        onBack = onBack,
-        onAction = { action, target, rowId ->
-            when (action) {
-                // 「应用日志」「内存状态」两行都是箭头行，target 由模型层给（逻辑键 / 具名路由）。
-                SettingsAction.NAVIGATE -> (target ?: rowId).let(onNavigate)
-                SettingsAction.WRITE_SETTING ->
-                    if (rowId == DiagnosticsRecordingLogic.ROW_RECORD_DIAGNOSTICS) {
-                        toggleRecording(!model.liveEnableLocalDiagnostics)
+    ProblemReportHost(model, coreStore) { reportActive, reportReady, onReportAction ->
+        val data = DiagnosticsPageData(
+            showMemoryStats = isDiagnosticsBuild,
+            recordingEnabled = model.liveEnableLocalDiagnostics,
+            reportRecordingActive = reportActive,
+            reportActionsReady = reportReady,
+        )
+        SettingsPageScreen(
+            spec = SettingsDiagnosticsPage.spec(SettingsPageState(), data),
+            onBack = onBack,
+            onAction = { action, target, rowId ->
+                when (action) {
+                    SettingsAction.NAVIGATE -> (target ?: rowId).let(onNavigate)
+                    SettingsAction.WRITE_SETTING ->
+                        if (rowId == DiagnosticsRecordingLogic.ROW_RECORD_DIAGNOSTICS) {
+                            toggleRecording(!model.liveEnableLocalDiagnostics)
+                        }
+                    SettingsAction.RUN_NOW -> when (rowId) {
+                        DiagnosticsRecordingLogic.ROW_PERFORMANCE_SNAPSHOT -> logPerformanceSnapshot()
+                        SettingsDiagnosticsPage.ROW_REPORT_RECORDING -> onReportAction(true)
+                        SettingsDiagnosticsPage.ROW_PROBLEM_REPORT -> onReportAction(false)
+                        else -> Unit
                     }
-                SettingsAction.RUN_NOW ->
-                    if (rowId == DiagnosticsRecordingLogic.ROW_PERFORMANCE_SNAPSHOT) {
-                        logPerformanceSnapshot()
-                    }
-                else -> {}
-            }
-        },
-    )
+                    else -> Unit
+                }
+            },
+        )
+    }
 }
 
 /**

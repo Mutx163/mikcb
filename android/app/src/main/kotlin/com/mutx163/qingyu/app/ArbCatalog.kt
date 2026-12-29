@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3075 条）──
+    // ── en（3089 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2130,6 +2130,23 @@ object ArbCatalog {
         "prereleaseIncluded" -> "Includes prerelease"
         "previewAction" -> "Preview"
         "previewTitle" -> "Preview"
+        "problemReportBackToPreview" -> "Back to report preview"
+        "problemReportEmptyFile" -> "This file is empty"
+        "problemReportOpen" -> "Report a problem"
+        "problemReportPreview" -> "Report preview"
+        "problemReportReadFailed" -> "Could not create the report"
+        "problemReportRecent" -> "Uses app logs from the past hour."
+        "problemReportRecorded" -> "Uses the latest recording."
+        "problemReportRecording" -> "Recording for up to 30 minutes"
+        "problemReportReviewHint" -> "Sensitive log data is masked. Review each file before sharing."
+        "problemReportStart" -> "Record reproduction steps"
+        "problemReportStartFailed" -> "Could not start recording"
+        "problemReportStartHint" -> "Return here after reproducing the issue"
+        "problemReportStarted" -> "Recording started. Reproduce the issue, then return here to stop."
+        "problemReportStop" -> "Stop and report"
+        else -> null
+    }
+    private fun lookupen8(key: String): String? = when (key) {
         "profileCountLabel" -> "Profiles"
         "profileCountValue" -> "{count}"
         "promptCopiedHint" -> "Prompt copied. Go to Doubao and send the screenshots with the prompt"
@@ -2144,9 +2161,6 @@ object ArbCatalog {
         "qrTransferDuplicateFrames" -> "Duplicate Frames"
         "qrTransferElapsed" -> "Elapsed"
         "qrTransferFileData" -> "File Data"
-        else -> null
-    }
-    private fun lookupen8(key: String): String? = when (key) {
         "qrTransferFileDataDetail" -> "Original {rawSize} · Compressed {compressedSize}"
         "qrTransferFrameProgress" -> "{sent} frames sent, about {total} needed"
         "qrTransferFullBackupWarning" -> "This full backup will replace the data on this device after confirmation."
@@ -2433,6 +2447,9 @@ object ArbCatalog {
         "serviceMsgClassDurationMustPositive" -> "Class duration must be greater than 0."
         "serviceMsgClassWeeksRequired" -> "Class weeks cannot be empty."
         "serviceMsgCourseNameRequired" -> "Course name cannot be empty."
+        else -> null
+    }
+    private fun lookupen9(key: String): String? = when (key) {
         "serviceMsgCourseNotFoundForDelete" -> "Course to delete was not found."
         "serviceMsgCourseNotFoundForReschedule" -> "Course to reschedule was not found."
         "serviceMsgCourseNotScheduledWeek" -> "This course is not scheduled in week {sourceWeek}."
@@ -2447,9 +2464,6 @@ object ArbCatalog {
         "serviceMsgFieldEndWeek" -> "End week"
         "serviceMsgFieldMustBeAtLeast1" -> "{field} must be at least 1."
         "serviceMsgFieldMustBeInteger" -> "{field} must be an integer."
-        else -> null
-    }
-    private fun lookupen9(key: String): String? = when (key) {
         "serviceMsgFieldStartSection" -> "Start section"
         "serviceMsgFieldStartWeek" -> "Start week"
         "serviceMsgFieldWeekday" -> "Weekday"
@@ -2736,6 +2750,9 @@ object ArbCatalog {
         "statisticsStoryLightestDayTitle" -> "Lightest Day"
         "statisticsStoryTimeRangeContent" -> "Your earliest class is **{earliest}**, latest is **{latest}**"
         "statisticsStoryTimeRangeTitle" -> "Time Range"
+        else -> null
+    }
+    private fun lookupen10(key: String): String? = when (key) {
         "statisticsTabSemester" -> "Semester"
         "statisticsTabWeek" -> "Week"
         "statisticsTeacherCourseCount" -> "{count} courses"
@@ -2750,9 +2767,6 @@ object ArbCatalog {
         "statisticsTimeUtilTitle" -> "Time Usage"
         "statisticsTimeWeekend" -> "Weekend Sections"
         "statisticsTitle" -> "Course Statistics"
-        else -> null
-    }
-    private fun lookupen10(key: String): String? = when (key) {
         "statisticsTrendTitle" -> "Weekly trend"
         "statisticsTrendTooltip" -> "Week {week} · {sections} sections"
         "statisticsVenueBuildings" -> "Sections by Building"
@@ -3039,6 +3053,9 @@ object ArbCatalog {
         "weatherLocationAddressUnavailable" -> "Located, but couldn't resolve a place name. Search for a city instead"
         "weatherLocationEstimated" -> "Estimated from your network location, so it may be off"
         "weatherLocationFailed" -> "Locating failed. Search for a city instead"
+        else -> null
+    }
+    private fun lookupen11(key: String): String? = when (key) {
         "weatherLocationPermissionDenied" -> "No location permission, so your position can't be read"
         "weatherLocationPermissionDeniedForever" -> "Location permission was denied. Allow location access for this app in system settings"
         "weatherLocationServiceDisabled" -> "Turn on system location services first"
@@ -3053,9 +3070,6 @@ object ArbCatalog {
         "weatherSectionContentTitle" -> "What to show"
         "weatherSectionCurrentLocation" -> "Current location"
         "weatherSectionDisplayTitle" -> "Display"
-        else -> null
-    }
-    private fun lookupen11(key: String): String? = when (key) {
         "weatherSectionSearchCity" -> "Search city"
         "weatherSectionSourceTitle" -> "Data source"
         "weatherSettingsEntryTitle" -> "Weather on course cards"
@@ -3134,7 +3148,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3075 条）──
+    // ── ja（3089 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5241,6 +5255,23 @@ object ArbCatalog {
         "prereleaseIncluded" -> "プレリリース含む"
         "previewAction" -> "プレビュー"
         "previewTitle" -> "プレビュー"
+        "problemReportBackToPreview" -> "プレビューに戻る"
+        "problemReportEmptyFile" -> "このファイルは空です"
+        "problemReportOpen" -> "問題を報告"
+        "problemReportPreview" -> "報告書のプレビュー"
+        "problemReportReadFailed" -> "報告書を作成できませんでした"
+        "problemReportRecent" -> "過去1時間のアプリログを使用します。"
+        "problemReportRecorded" -> "直近の再現記録を使用します。"
+        "problemReportRecording" -> "記録中（最長30分）"
+        "problemReportReviewHint" -> "ログの機密情報は伏せています。共有前に各ファイルを確認してください。"
+        "problemReportStart" -> "再現手順を記録"
+        "problemReportStartFailed" -> "記録を開始できませんでした"
+        "problemReportStartHint" -> "再現後にここで記録を終了"
+        "problemReportStarted" -> "記録を開始しました。問題を再現したら、ここに戻って記録を終了してください。"
+        "problemReportStop" -> "記録を終了して報告"
+        else -> null
+    }
+    private fun lookupja8(key: String): String? = when (key) {
         "profileCountLabel" -> "時間割"
         "profileCountValue" -> "{count}個"
         "promptCopiedHint" -> "プロンプトをコピーしました、Doubaoでスクリーンショットとプロンプトを送信"
@@ -5255,9 +5286,6 @@ object ArbCatalog {
         "qrTransferDuplicateFrames" -> "重複フレーム"
         "qrTransferElapsed" -> "経過時間"
         "qrTransferFileData" -> "ファイルデータ"
-        else -> null
-    }
-    private fun lookupja8(key: String): String? = when (key) {
         "qrTransferFileDataDetail" -> "元 {rawSize} · 圧縮 {compressedSize}"
         "qrTransferFrameProgress" -> "送信 {sent} フレーム / 目安 {total} フレーム"
         "qrTransferFullBackupWarning" -> "確認すると、この完全バックアップで端末のデータを置き換えます。"
@@ -5544,6 +5572,9 @@ object ArbCatalog {
         "serviceMsgClassDurationMustPositive" -> "授業時間は 0 より長くしてください。"
         "serviceMsgClassWeeksRequired" -> "授業週を空にできません。"
         "serviceMsgCourseNameRequired" -> "授業名を空にできません。"
+        else -> null
+    }
+    private fun lookupja9(key: String): String? = when (key) {
         "serviceMsgCourseNotFoundForDelete" -> "削除する授業が見つかりません。"
         "serviceMsgCourseNotFoundForReschedule" -> "日程を変更する授業が見つかりません。"
         "serviceMsgCourseNotScheduledWeek" -> "この授業は第 {sourceWeek} 週に予定されていません。"
@@ -5558,9 +5589,6 @@ object ArbCatalog {
         "serviceMsgFieldEndWeek" -> "終了週"
         "serviceMsgFieldMustBeAtLeast1" -> "{field} は 1 以上にしてください。"
         "serviceMsgFieldMustBeInteger" -> "{field} は整数で指定してください。"
-        else -> null
-    }
-    private fun lookupja9(key: String): String? = when (key) {
         "serviceMsgFieldStartSection" -> "開始時限"
         "serviceMsgFieldStartWeek" -> "開始週"
         "serviceMsgFieldWeekday" -> "Weekday"
@@ -5847,6 +5875,9 @@ object ArbCatalog {
         "statisticsStoryLightestDayTitle" -> "最も楽な日"
         "statisticsStoryTimeRangeContent" -> "最も早い授業は **{earliest}**、最も遅い授業は **{latest}**"
         "statisticsStoryTimeRangeTitle" -> "時間帯"
+        else -> null
+    }
+    private fun lookupja10(key: String): String? = when (key) {
         "statisticsTabSemester" -> "学期"
         "statisticsTabWeek" -> "週"
         "statisticsTeacherCourseCount" -> "{count} 科目"
@@ -5861,9 +5892,6 @@ object ArbCatalog {
         "statisticsTimeUtilTitle" -> "時間の使い方"
         "statisticsTimeWeekend" -> "週末の授業"
         "statisticsTitle" -> "授業統計"
-        else -> null
-    }
-    private fun lookupja10(key: String): String? = when (key) {
         "statisticsTrendTitle" -> "週別授業数の推移"
         "statisticsTrendTooltip" -> "第 {week} 週 · {sections} コマ"
         "statisticsVenueBuildings" -> "校舎別授業数"
@@ -6150,6 +6178,9 @@ object ArbCatalog {
         "weatherLocationAddressUnavailable" -> "位置は取得できましたが地名を解決できません。都市を検索してください"
         "weatherLocationEstimated" -> "ネットワーク位置から推定しました。正確でない場合があります"
         "weatherLocationFailed" -> "位置を取得できませんでした。都市を検索してください"
+        else -> null
+    }
+    private fun lookupja11(key: String): String? = when (key) {
         "weatherLocationPermissionDenied" -> "位置情報の権限がないため現在地を取得できません"
         "weatherLocationPermissionDeniedForever" -> "位置情報の権限が拒否されています。システム設定で本アプリの位置情報を許可してください"
         "weatherLocationServiceDisabled" -> "先に端末の位置情報サービスを有効にしてください"
@@ -6164,9 +6195,6 @@ object ArbCatalog {
         "weatherSectionContentTitle" -> "表示する項目"
         "weatherSectionCurrentLocation" -> "現在地"
         "weatherSectionDisplayTitle" -> "表示"
-        else -> null
-    }
-    private fun lookupja11(key: String): String? = when (key) {
         "weatherSectionSearchCity" -> "都市を検索"
         "weatherSectionSourceTitle" -> "データ提供元"
         "weatherSettingsEntryTitle" -> "授業カードの天気"
@@ -6245,7 +6273,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3075 条）──
+    // ── ko（3089 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -8352,6 +8380,23 @@ object ArbCatalog {
         "prereleaseIncluded" -> "시험판 포함"
         "previewAction" -> "미리보기"
         "previewTitle" -> "미리보기"
+        "problemReportBackToPreview" -> "보고서 미리보기로 돌아가기"
+        "problemReportEmptyFile" -> "이 파일은 비어 있어요"
+        "problemReportOpen" -> "문제 보고"
+        "problemReportPreview" -> "보고서 미리보기"
+        "problemReportReadFailed" -> "보고서를 만들 수 없어요"
+        "problemReportRecent" -> "최근 1시간의 앱 로그를 사용해요."
+        "problemReportRecorded" -> "가장 최근의 재현 기록을 사용해요."
+        "problemReportRecording" -> "기록 중, 최대 30분"
+        "problemReportReviewHint" -> "로그의 민감 정보를 가렸어요. 공유하기 전에 각 파일을 확인하세요."
+        "problemReportStart" -> "재현 단계 기록"
+        "problemReportStartFailed" -> "기록을 시작할 수 없어요"
+        "problemReportStartHint" -> "문제를 재현한 뒤 여기에서 기록 종료"
+        "problemReportStarted" -> "기록을 시작했어요. 문제를 재현한 뒤 여기로 돌아와 기록을 종료하세요."
+        "problemReportStop" -> "기록 종료 및 보고"
+        else -> null
+    }
+    private fun lookupko8(key: String): String? = when (key) {
         "profileCountLabel" -> "시간표"
         "profileCountValue" -> "{count}개"
         "promptCopiedHint" -> "프롬프트를 복사했습니다. Doubao에서 스크린샷과 프롬프트를 전송하세요"
@@ -8366,9 +8411,6 @@ object ArbCatalog {
         "qrTransferDuplicateFrames" -> "중복 프레임"
         "qrTransferElapsed" -> "경과 시간"
         "qrTransferFileData" -> "파일 데이터"
-        else -> null
-    }
-    private fun lookupko8(key: String): String? = when (key) {
         "qrTransferFileDataDetail" -> "원본 {rawSize} · 압축 {compressedSize}"
         "qrTransferFrameProgress" -> "{sent}프레임 전송 / 약 {total}프레임 필요"
         "qrTransferFullBackupWarning" -> "확인하면 이 전체 백업이 이 기기의 데이터를 대체합니다."
@@ -8655,6 +8697,9 @@ object ArbCatalog {
         "serviceMsgClassDurationMustPositive" -> "수업 시간은 0보다 커야 합니다."
         "serviceMsgClassWeeksRequired" -> "수업 주차를 입력하세요."
         "serviceMsgCourseNameRequired" -> "강의명을 입력하세요."
+        else -> null
+    }
+    private fun lookupko9(key: String): String? = when (key) {
         "serviceMsgCourseNotFoundForDelete" -> "삭제할 강의를 찾을 수 없습니다."
         "serviceMsgCourseNotFoundForReschedule" -> "시간을 변경할 강의를 찾을 수 없습니다."
         "serviceMsgCourseNotScheduledWeek" -> "이 강의는 {sourceWeek}주차에 수업이 없습니다."
@@ -8669,9 +8714,6 @@ object ArbCatalog {
         "serviceMsgFieldEndWeek" -> "종료 주차"
         "serviceMsgFieldMustBeAtLeast1" -> "{field} 값은 1 이상이어야 합니다."
         "serviceMsgFieldMustBeInteger" -> "{field} 값은 정수여야 합니다."
-        else -> null
-    }
-    private fun lookupko9(key: String): String? = when (key) {
         "serviceMsgFieldStartSection" -> "시작 교시"
         "serviceMsgFieldStartWeek" -> "시작 주차"
         "serviceMsgFieldWeekday" -> "Weekday"
@@ -8958,6 +9000,9 @@ object ArbCatalog {
         "statisticsStoryLightestDayTitle" -> "가장 여유로운 날"
         "statisticsStoryTimeRangeContent" -> "가장 이른 수업 **{earliest}**, 가장 늦은 수업 **{latest}**"
         "statisticsStoryTimeRangeTitle" -> "시간 범위"
+        else -> null
+    }
+    private fun lookupko10(key: String): String? = when (key) {
         "statisticsTabSemester" -> "학기"
         "statisticsTabWeek" -> "주"
         "statisticsTeacherCourseCount" -> "{count}과목"
@@ -8972,9 +9017,6 @@ object ArbCatalog {
         "statisticsTimeUtilTitle" -> "시간 활용"
         "statisticsTimeWeekend" -> "주말 수업"
         "statisticsTitle" -> "수업 통계"
-        else -> null
-    }
-    private fun lookupko10(key: String): String? = when (key) {
         "statisticsTrendTitle" -> "주별 수업 시간 추이"
         "statisticsTrendTooltip" -> "{week}주차 · {sections}교시"
         "statisticsVenueBuildings" -> "건물별 수업 시간"
@@ -9261,6 +9303,9 @@ object ArbCatalog {
         "weatherLocationAddressUnavailable" -> "위치는 확인했지만 지명을 찾지 못했습니다. 도시를 검색해 주세요"
         "weatherLocationEstimated" -> "네트워크 위치로 추정했습니다. 정확하지 않을 수 있습니다"
         "weatherLocationFailed" -> "위치 확인에 실패했습니다. 도시를 검색해 주세요"
+        else -> null
+    }
+    private fun lookupko11(key: String): String? = when (key) {
         "weatherLocationPermissionDenied" -> "위치 권한이 없어 현재 위치를 가져올 수 없습니다"
         "weatherLocationPermissionDeniedForever" -> "위치 권한이 거부되었습니다. 시스템 설정에서 이 앱의 위치 사용을 허용해 주세요"
         "weatherLocationServiceDisabled" -> "먼저 기기의 위치 서비스를 켜 주세요"
@@ -9275,9 +9320,6 @@ object ArbCatalog {
         "weatherSectionContentTitle" -> "표시할 항목"
         "weatherSectionCurrentLocation" -> "현재 위치"
         "weatherSectionDisplayTitle" -> "표시"
-        else -> null
-    }
-    private fun lookupko11(key: String): String? = when (key) {
         "weatherSectionSearchCity" -> "도시 검색"
         "weatherSectionSourceTitle" -> "데이터 출처"
         "weatherSettingsEntryTitle" -> "수업 카드 날씨"
@@ -9356,7 +9398,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3075 条）──
+    // ── zh（3089 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -11463,6 +11505,23 @@ object ArbCatalog {
         "prereleaseIncluded" -> "含预发布"
         "previewAction" -> "预览"
         "previewTitle" -> "预览"
+        "problemReportBackToPreview" -> "返回报告预览"
+        "problemReportEmptyFile" -> "此文件没有内容"
+        "problemReportOpen" -> "报告问题"
+        "problemReportPreview" -> "报告预览"
+        "problemReportReadFailed" -> "无法生成报告"
+        "problemReportRecent" -> "使用最近一小时的应用日志。"
+        "problemReportRecorded" -> "使用最近一次复现录制。"
+        "problemReportRecording" -> "录制中，最长 30 分钟"
+        "problemReportReviewHint" -> "日志已脱敏，分享前请检查每个文件。"
+        "problemReportStart" -> "录制复现步骤"
+        "problemReportStartFailed" -> "无法开始录制"
+        "problemReportStartHint" -> "复现后回来结束录制"
+        "problemReportStarted" -> "已开始录制。复现问题后，回到这里结束录制。"
+        "problemReportStop" -> "结束并报告"
+        else -> null
+    }
+    private fun lookupzh8(key: String): String? = when (key) {
         "profileCountLabel" -> "课表"
         "profileCountValue" -> "{count} 个"
         "promptCopiedHint" -> "提示词已复制，去豆包发送截图和提示词"
@@ -11477,9 +11536,6 @@ object ArbCatalog {
         "qrTransferDuplicateFrames" -> "重复帧"
         "qrTransferElapsed" -> "已用时间"
         "qrTransferFileData" -> "文件数据"
-        else -> null
-    }
-    private fun lookupzh8(key: String): String? = when (key) {
         "qrTransferFileDataDetail" -> "原始 {rawSize} · 压缩 {compressedSize}"
         "qrTransferFrameProgress" -> "已发送 {sent} 帧，约需 {total} 帧"
         "qrTransferFullBackupWarning" -> "确认后，该完整备份会替换本设备上的数据。"
@@ -11766,6 +11822,9 @@ object ArbCatalog {
         "serviceMsgClassDurationMustPositive" -> "上课时长必须大于 0"
         "serviceMsgClassWeeksRequired" -> "上课周不能为空"
         "serviceMsgCourseNameRequired" -> "课程名称不能为空"
+        else -> null
+    }
+    private fun lookupzh9(key: String): String? = when (key) {
         "serviceMsgCourseNotFoundForDelete" -> "未找到要删除的课程"
         "serviceMsgCourseNotFoundForReschedule" -> "未找到要调课的课程"
         "serviceMsgCourseNotScheduledWeek" -> "这门课在第 {sourceWeek} 周没有排课"
@@ -11780,9 +11839,6 @@ object ArbCatalog {
         "serviceMsgFieldEndWeek" -> "结束周"
         "serviceMsgFieldMustBeAtLeast1" -> "{field} 必须大于等于 1"
         "serviceMsgFieldMustBeInteger" -> "{field} 必须是整数"
-        else -> null
-    }
-    private fun lookupzh9(key: String): String? = when (key) {
         "serviceMsgFieldStartSection" -> "开始节数"
         "serviceMsgFieldStartWeek" -> "开始周"
         "serviceMsgFieldWeekday" -> "星期"
@@ -12069,6 +12125,9 @@ object ArbCatalog {
         "statisticsStoryLightestDayTitle" -> "最轻松的一天"
         "statisticsStoryTimeRangeContent" -> "你最早的课是 **{earliest}**，最晚的课是 **{latest}**"
         "statisticsStoryTimeRangeTitle" -> "时间跨度"
+        else -> null
+    }
+    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsTabSemester" -> "学期"
         "statisticsTabWeek" -> "周"
         "statisticsTeacherCourseCount" -> "{count} 门课"
@@ -12083,9 +12142,6 @@ object ArbCatalog {
         "statisticsTimeUtilTitle" -> "时间利用"
         "statisticsTimeWeekend" -> "周末课时"
         "statisticsTitle" -> "课程统计"
-        else -> null
-    }
-    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsTrendTitle" -> "每周课时趋势"
         "statisticsTrendTooltip" -> "第 {week} 周 · {sections} 节"
         "statisticsVenueBuildings" -> "教学楼课时"
@@ -12372,6 +12428,9 @@ object ArbCatalog {
         "weatherLocationAddressUnavailable" -> "已定位，但解析不出地名，请改用手动搜索城市"
         "weatherLocationEstimated" -> "已按网络位置估算，可能不精确"
         "weatherLocationFailed" -> "定位失败，请改用手动搜索城市"
+        else -> null
+    }
+    private fun lookupzh11(key: String): String? = when (key) {
         "weatherLocationPermissionDenied" -> "没有位置权限，无法获取当前位置"
         "weatherLocationPermissionDeniedForever" -> "位置权限已被拒绝，请到系统设置里允许本应用使用位置"
         "weatherLocationServiceDisabled" -> "请先开启系统定位服务"
@@ -12386,9 +12445,6 @@ object ArbCatalog {
         "weatherSectionContentTitle" -> "显示内容"
         "weatherSectionCurrentLocation" -> "当前位置"
         "weatherSectionDisplayTitle" -> "显示"
-        else -> null
-    }
-    private fun lookupzh11(key: String): String? = when (key) {
         "weatherSectionSearchCity" -> "搜索城市"
         "weatherSectionSourceTitle" -> "数据来源"
         "weatherSettingsEntryTitle" -> "课程卡天气"
@@ -12467,7 +12523,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3075 条）──
+    // ── zh_HK（3089 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -14574,6 +14630,23 @@ object ArbCatalog {
         "prereleaseIncluded" -> "含預發布"
         "previewAction" -> "預覽"
         "previewTitle" -> "預覽"
+        "problemReportBackToPreview" -> "返回報告預覽"
+        "problemReportEmptyFile" -> "此檔案沒有內容"
+        "problemReportOpen" -> "報告問題"
+        "problemReportPreview" -> "報告預覽"
+        "problemReportReadFailed" -> "無法產生報告"
+        "problemReportRecent" -> "使用最近一小時的應用程式日誌。"
+        "problemReportRecorded" -> "使用最近一次重現錄製。"
+        "problemReportRecording" -> "錄製中，最長 30 分鐘"
+        "problemReportReviewHint" -> "日誌已遮蔽敏感資料，分享前請檢查每個檔案。"
+        "problemReportStart" -> "錄製重現步驟"
+        "problemReportStartFailed" -> "無法開始錄製"
+        "problemReportStartHint" -> "重現後返回結束錄製"
+        "problemReportStarted" -> "已開始錄製。重現問題後，返回此處結束錄製。"
+        "problemReportStop" -> "結束並報告"
+        else -> null
+    }
+    private fun lookupzhHK8(key: String): String? = when (key) {
         "profileCountLabel" -> "課表"
         "profileCountValue" -> "{count} 個"
         "promptCopiedHint" -> "提示詞已複制，去豆包發送截圖和提示詞"
@@ -14588,9 +14661,6 @@ object ArbCatalog {
         "qrTransferDuplicateFrames" -> "重複幀"
         "qrTransferElapsed" -> "已用時間"
         "qrTransferFileData" -> "檔案資料"
-        else -> null
-    }
-    private fun lookupzhHK8(key: String): String? = when (key) {
         "qrTransferFileDataDetail" -> "原始 {rawSize} · 壓縮 {compressedSize}"
         "qrTransferFrameProgress" -> "已發送 {sent} 幀，約需 {total} 幀"
         "qrTransferFullBackupWarning" -> "確認後，此完整備份會取代本裝置上的資料。"
@@ -14877,6 +14947,9 @@ object ArbCatalog {
         "serviceMsgClassDurationMustPositive" -> "Class duration must be greater than 0."
         "serviceMsgClassWeeksRequired" -> "Class weeks cannot be empty."
         "serviceMsgCourseNameRequired" -> "Course name cannot be empty."
+        else -> null
+    }
+    private fun lookupzhHK9(key: String): String? = when (key) {
         "serviceMsgCourseNotFoundForDelete" -> "Course to delete was not found."
         "serviceMsgCourseNotFoundForReschedule" -> "Course to reschedule was not found."
         "serviceMsgCourseNotScheduledWeek" -> "This course is not scheduled in week {sourceWeek}."
@@ -14891,9 +14964,6 @@ object ArbCatalog {
         "serviceMsgFieldEndWeek" -> "End week"
         "serviceMsgFieldMustBeAtLeast1" -> "{field} must be at least 1."
         "serviceMsgFieldMustBeInteger" -> "{field} must be an integer."
-        else -> null
-    }
-    private fun lookupzhHK9(key: String): String? = when (key) {
         "serviceMsgFieldStartSection" -> "Start section"
         "serviceMsgFieldStartWeek" -> "Start week"
         "serviceMsgFieldWeekday" -> "Weekday"
@@ -15180,6 +15250,9 @@ object ArbCatalog {
         "statisticsStoryLightestDayTitle" -> "最輕鬆的一天"
         "statisticsStoryTimeRangeContent" -> "你最早的課是 **{earliest}**，最晚的課是 **{latest}**"
         "statisticsStoryTimeRangeTitle" -> "時間跨度"
+        else -> null
+    }
+    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsTabSemester" -> "學期"
         "statisticsTabWeek" -> "週"
         "statisticsTeacherCourseCount" -> "{count} 門課"
@@ -15194,9 +15267,6 @@ object ArbCatalog {
         "statisticsTimeUtilTitle" -> "時間利用"
         "statisticsTimeWeekend" -> "週末課時"
         "statisticsTitle" -> "課程統計"
-        else -> null
-    }
-    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsTrendTitle" -> "每週課時趨勢"
         "statisticsTrendTooltip" -> "第 {week} 週 · {sections} 節"
         "statisticsVenueBuildings" -> "教學樓課時"
@@ -15483,6 +15553,9 @@ object ArbCatalog {
         "weatherLocationAddressUnavailable" -> "已定位，但解析不出地名，請改用手動搜尋城市"
         "weatherLocationEstimated" -> "已按網絡位置估算，可能不精確"
         "weatherLocationFailed" -> "定位失敗，請改用手動搜尋城市"
+        else -> null
+    }
+    private fun lookupzhHK11(key: String): String? = when (key) {
         "weatherLocationPermissionDenied" -> "沒有位置權限，無法取得目前位置"
         "weatherLocationPermissionDeniedForever" -> "位置權限已被拒絕，請到系統設定裡允許本應用程式使用位置"
         "weatherLocationServiceDisabled" -> "請先開啟系統定位服務"
@@ -15497,9 +15570,6 @@ object ArbCatalog {
         "weatherSectionContentTitle" -> "顯示內容"
         "weatherSectionCurrentLocation" -> "目前位置"
         "weatherSectionDisplayTitle" -> "顯示"
-        else -> null
-    }
-    private fun lookupzhHK11(key: String): String? = when (key) {
         "weatherSectionSearchCity" -> "搜尋城市"
         "weatherSectionSourceTitle" -> "資料來源"
         "weatherSettingsEntryTitle" -> "課程卡天氣"
@@ -15578,7 +15648,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3075 条）──
+    // ── zh_TW（3089 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -17685,6 +17755,23 @@ object ArbCatalog {
         "prereleaseIncluded" -> "含預發布"
         "previewAction" -> "預覽"
         "previewTitle" -> "預覽"
+        "problemReportBackToPreview" -> "返回報告預覽"
+        "problemReportEmptyFile" -> "此檔案沒有內容"
+        "problemReportOpen" -> "回報問題"
+        "problemReportPreview" -> "報告預覽"
+        "problemReportReadFailed" -> "無法產生報告"
+        "problemReportRecent" -> "使用最近一小時的應用程式日誌。"
+        "problemReportRecorded" -> "使用最近一次重現錄製。"
+        "problemReportRecording" -> "錄製中，最長 30 分鐘"
+        "problemReportReviewHint" -> "日誌已遮蔽敏感資訊，分享前請檢查每個檔案。"
+        "problemReportStart" -> "錄製重現步驟"
+        "problemReportStartFailed" -> "無法開始錄製"
+        "problemReportStartHint" -> "重現後回來結束錄製"
+        "problemReportStarted" -> "已開始錄製。重現問題後，回到這裡結束錄製。"
+        "problemReportStop" -> "結束並回報"
+        else -> null
+    }
+    private fun lookupzhTW8(key: String): String? = when (key) {
         "profileCountLabel" -> "課表"
         "profileCountValue" -> "{count} 個"
         "promptCopiedHint" -> "提示詞已複制，去豆包發送截圖和提示詞"
@@ -17699,9 +17786,6 @@ object ArbCatalog {
         "qrTransferDuplicateFrames" -> "重複幀"
         "qrTransferElapsed" -> "已用時間"
         "qrTransferFileData" -> "檔案資料"
-        else -> null
-    }
-    private fun lookupzhTW8(key: String): String? = when (key) {
         "qrTransferFileDataDetail" -> "原始 {rawSize} · 壓縮 {compressedSize}"
         "qrTransferFrameProgress" -> "已發送 {sent} 幀，約需 {total} 幀"
         "qrTransferFullBackupWarning" -> "確認後，此完整備份會取代本裝置上的資料。"
@@ -17988,6 +18072,9 @@ object ArbCatalog {
         "serviceMsgClassDurationMustPositive" -> "Class duration must be greater than 0."
         "serviceMsgClassWeeksRequired" -> "Class weeks cannot be empty."
         "serviceMsgCourseNameRequired" -> "Course name cannot be empty."
+        else -> null
+    }
+    private fun lookupzhTW9(key: String): String? = when (key) {
         "serviceMsgCourseNotFoundForDelete" -> "Course to delete was not found."
         "serviceMsgCourseNotFoundForReschedule" -> "Course to reschedule was not found."
         "serviceMsgCourseNotScheduledWeek" -> "This course is not scheduled in week {sourceWeek}."
@@ -18002,9 +18089,6 @@ object ArbCatalog {
         "serviceMsgFieldEndWeek" -> "End week"
         "serviceMsgFieldMustBeAtLeast1" -> "{field} must be at least 1."
         "serviceMsgFieldMustBeInteger" -> "{field} must be an integer."
-        else -> null
-    }
-    private fun lookupzhTW9(key: String): String? = when (key) {
         "serviceMsgFieldStartSection" -> "Start section"
         "serviceMsgFieldStartWeek" -> "Start week"
         "serviceMsgFieldWeekday" -> "Weekday"
@@ -18291,6 +18375,9 @@ object ArbCatalog {
         "statisticsStoryLightestDayTitle" -> "最輕鬆的一天"
         "statisticsStoryTimeRangeContent" -> "你最早的課是 **{earliest}**，最晚的課是 **{latest}**"
         "statisticsStoryTimeRangeTitle" -> "時間跨度"
+        else -> null
+    }
+    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsTabSemester" -> "學期"
         "statisticsTabWeek" -> "週"
         "statisticsTeacherCourseCount" -> "{count} 門課"
@@ -18305,9 +18392,6 @@ object ArbCatalog {
         "statisticsTimeUtilTitle" -> "時間利用"
         "statisticsTimeWeekend" -> "週末課時"
         "statisticsTitle" -> "課程統計"
-        else -> null
-    }
-    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsTrendTitle" -> "每週課時趨勢"
         "statisticsTrendTooltip" -> "第 {week} 週 · {sections} 節"
         "statisticsVenueBuildings" -> "教學樓課時"
@@ -18594,6 +18678,9 @@ object ArbCatalog {
         "weatherLocationAddressUnavailable" -> "已定位，但解析不出地名，請改用手動搜尋城市"
         "weatherLocationEstimated" -> "已按網路位置估算，可能不精確"
         "weatherLocationFailed" -> "定位失敗，請改用手動搜尋城市"
+        else -> null
+    }
+    private fun lookupzhTW11(key: String): String? = when (key) {
         "weatherLocationPermissionDenied" -> "沒有位置權限，無法取得目前位置"
         "weatherLocationPermissionDeniedForever" -> "位置權限已被拒絕，請到系統設定裡允許本應用程式使用位置"
         "weatherLocationServiceDisabled" -> "請先開啟系統定位服務"
@@ -18608,9 +18695,6 @@ object ArbCatalog {
         "weatherSectionContentTitle" -> "顯示內容"
         "weatherSectionCurrentLocation" -> "目前位置"
         "weatherSectionDisplayTitle" -> "顯示"
-        else -> null
-    }
-    private fun lookupzhTW11(key: String): String? = when (key) {
         "weatherSectionSearchCity" -> "搜尋城市"
         "weatherSectionSourceTitle" -> "資料來源"
         "weatherSettingsEntryTitle" -> "課卡天氣"

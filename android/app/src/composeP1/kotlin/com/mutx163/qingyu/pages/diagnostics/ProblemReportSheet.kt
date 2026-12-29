@@ -1,0 +1,56 @@
+package com.mutx163.qingyu.pages.diagnostics
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.mutx163.qingyu.components.QingyuPageList
+import com.mutx163.qingyu.components.QingyuSheet
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+@Composable
+internal fun ProblemReportSheet(bundle: ProblemReportBundle, onDismiss: () -> Unit) {
+    val s = DiagnosticsStrings
+    var selected by remember(bundle) { mutableStateOf<ReportFile?>(null) }
+    val file = selected
+    QingyuSheet(
+        show = true,
+        onDismissRequest = { if (file == null) onDismiss() else selected = null },
+        title = file?.name ?: s.problemReportPreview.text,
+        maxHeightFraction = 0.82f,
+        contentScrolls = file != null,
+    ) {
+        if (file == null) {
+            val source = if (bundle.stopReason == null) s.problemReportRecent else s.problemReportRecorded
+            Text(
+                text = source.text + "\n" + s.problemReportReviewHint.text,
+                style = MiuixTheme.textStyles.body2,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            bundle.files.forEach { entry ->
+                ArrowPreference(title = entry.name, onClick = { selected = entry })
+            }
+            return@QingyuSheet
+        }
+
+        val lines = remember(file) { file.text.lineSequence().flatMap { it.chunked(2_048).ifEmpty { listOf("") } }.toList() }
+        QingyuPageList(innerPadding = PaddingValues(bottom = bottomInset)) {
+            item {
+                ArrowPreference(title = s.problemReportBackToPreview.text, onClick = { selected = null })
+            }
+            if (file.text.isEmpty()) {
+                item { Text(s.problemReportEmptyFile.text, style = MiuixTheme.textStyles.body2) }
+            } else {
+                items(lines) { line -> Text(line.ifEmpty { " " }, style = MiuixTheme.textStyles.body2) }
+            }
+        }
+    }
+}

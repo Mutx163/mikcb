@@ -6313,5 +6313,19 @@
   "executeTimeoutAdvice": "可以点重试、改用手动导入，或换到 Wi-Fi 再试",
   "executeSwitchToManualAction": "改用手动导入",
   "executeViewLogAction": "查看日志",
-  "warehouseImportExecutionLogShareAction": "分享"
+  "warehouseImportExecutionLogShareAction": "分享",
+  "problemReportStart": "录制复现步骤",
+  "problemReportStartHint": "复现后回来结束录制",
+  "problemReportStop": "结束并报告",
+  "problemReportRecording": "录制中，最长 30 分钟",
+  "problemReportOpen": "报告问题",
+  "problemReportStarted": "已开始录制。复现问题后，回到这里结束录制。",
+  "problemReportStartFailed": "无法开始录制",
+  "problemReportReadFailed": "无法生成报告",
+  "problemReportPreview": "报告预览",
+  "problemReportRecent": "使用最近一小时的应用日志。",
+  "problemReportRecorded": "使用最近一次复现录制。",
+  "problemReportReviewHint": "日志已脱敏，分享前请检查每个文件。",
+  "problemReportBackToPreview": "返回报告预览",
+  "problemReportEmptyFile": "此文件没有内容"
 }

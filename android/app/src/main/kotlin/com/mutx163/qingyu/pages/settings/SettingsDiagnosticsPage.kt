@@ -45,6 +45,8 @@ object SettingsDiagnosticsPage {
 
     /** 应用日志不是路由：走 `openLogViewer`（:118-119），这里只作接线层的逻辑键。 */
     const val ROUTE_APP_LOGS = "app-logs"
+    const val ROW_REPORT_RECORDING = "diagnostics.reportRecording"
+    const val ROW_PROBLEM_REPORT = "diagnostics.problemReport"
 
     fun spec(
         state: SettingsPageState,
@@ -52,6 +54,22 @@ object SettingsDiagnosticsPage {
     ): SettingsPageSpec {
         val s = SettingsStringsExt3
         val rows = mutableListOf<SettingsNode>()
+
+        rows += settingsRow(
+            id = ROW_REPORT_RECORDING,
+            component = MiuixRowComponent.ARROW,
+            title = if (data.reportRecordingActive) s.problemReportStop else s.problemReportStart,
+            subtitle = if (data.reportRecordingActive) s.problemReportRecording else s.problemReportStartHint,
+            enabled = data.reportActionsReady,
+            action = SettingsAction.RUN_NOW,
+        )
+        rows += settingsRow(
+            id = ROW_PROBLEM_REPORT,
+            component = MiuixRowComponent.ARROW,
+            title = s.problemReportOpen,
+            enabled = data.reportActionsReady && !data.reportRecordingActive,
+            action = SettingsAction.RUN_NOW,
+        )
 
         // :56-60 `HyperosListTile(title: aboutAppLogsTitle, details: aboutAppLogsSubtitle)`
         // 注意：说明在 details（行尾）槽位，不是 subtitle —— Dart 就是这么写的
@@ -116,4 +134,6 @@ data class DiagnosticsPageData(
     val showMemoryStats: Boolean? = null,
     /** `settings.liveEnableLocalDiagnostics`，默认 false（`timetable_settings.dart:851`）。 */
     val recordingEnabled: Boolean = false,
+    val reportRecordingActive: Boolean = false,
+    val reportActionsReady: Boolean = true,
 )

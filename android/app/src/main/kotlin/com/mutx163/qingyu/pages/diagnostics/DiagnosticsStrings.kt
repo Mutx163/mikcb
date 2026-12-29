@@ -15,6 +15,16 @@ typealias ArbText = com.mutx163.qingyu.app.ArbText
 
 object DiagnosticsStrings {
 
+    val problemReportStarted = ArbText("problemReportStarted", "已开始录制。复现问题后，回到这里结束录制。")
+    val problemReportStartFailed = ArbText("problemReportStartFailed", "无法开始录制")
+    val problemReportReadFailed = ArbText("problemReportReadFailed", "无法生成报告")
+    val problemReportPreview = ArbText("problemReportPreview", "报告预览")
+    val problemReportRecent = ArbText("problemReportRecent", "使用最近一小时的应用日志。")
+    val problemReportRecorded = ArbText("problemReportRecorded", "使用最近一次复现录制。")
+    val problemReportReviewHint = ArbText("problemReportReviewHint", "日志已脱敏，分享前请检查每个文件。")
+    val problemReportBackToPreview = ArbText("problemReportBackToPreview", "返回报告预览")
+    val problemReportEmptyFile = ArbText("problemReportEmptyFile", "此文件没有内容")
+
     // ── 日志查看器：顶栏动作与提示 ──
     val appLogsCopyAction = ArbText("appLogsCopyAction", "复制日志")
     val appLogsCopied = ArbText("appLogsCopied", "已复制当前日志")
@@ -105,6 +115,15 @@ object DiagnosticsStrings {
     /** 所有 ARB 文案清单，用于机械化单测逐字对拍。 */
     val allTexts: List<ArbText> by lazy {
         listOf(
+            problemReportStarted,
+            problemReportStartFailed,
+            problemReportReadFailed,
+            problemReportPreview,
+            problemReportRecent,
+            problemReportRecorded,
+            problemReportReviewHint,
+            problemReportBackToPreview,
+            problemReportEmptyFile,
             appLogsCopyAction,
             appLogsCopied,
             appLogsExportAction,

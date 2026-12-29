@@ -6115,5 +6115,19 @@
   "executeTimeoutAdvice": "可以點擊重試、改用手動匯入，或換到 Wi-Fi 再試",
   "executeSwitchToManualAction": "改用手動匯入",
   "executeViewLogAction": "查看日誌",
-  "warehouseImportExecutionLogShareAction": "分享"
+  "warehouseImportExecutionLogShareAction": "分享",
+  "problemReportStart": "錄製重現步驟",
+  "problemReportStartHint": "重現後返回結束錄製",
+  "problemReportStop": "結束並報告",
+  "problemReportRecording": "錄製中，最長 30 分鐘",
+  "problemReportOpen": "報告問題",
+  "problemReportStarted": "已開始錄製。重現問題後，返回此處結束錄製。",
+  "problemReportStartFailed": "無法開始錄製",
+  "problemReportReadFailed": "無法產生報告",
+  "problemReportPreview": "報告預覽",
+  "problemReportRecent": "使用最近一小時的應用程式日誌。",
+  "problemReportRecorded": "使用最近一次重現錄製。",
+  "problemReportReviewHint": "日誌已遮蔽敏感資料，分享前請檢查每個檔案。",
+  "problemReportBackToPreview": "返回報告預覽",
+  "problemReportEmptyFile": "此檔案沒有內容"
 }

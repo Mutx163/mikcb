@@ -6115,5 +6115,19 @@
   "executeTimeoutAdvice": "재시도를 누르거나, 수동 가져오기로 전환하거나, Wi-Fi에서 다시 시도해 보세요",
   "executeSwitchToManualAction": "수동 가져오기로 전환",
   "executeViewLogAction": "로그 보기",
-  "warehouseImportExecutionLogShareAction": "공유"
+  "warehouseImportExecutionLogShareAction": "공유",
+  "problemReportStart": "재현 단계 기록",
+  "problemReportStartHint": "문제를 재현한 뒤 여기에서 기록 종료",
+  "problemReportStop": "기록 종료 및 보고",
+  "problemReportRecording": "기록 중, 최대 30분",
+  "problemReportOpen": "문제 보고",
+  "problemReportStarted": "기록을 시작했어요. 문제를 재현한 뒤 여기로 돌아와 기록을 종료하세요.",
+  "problemReportStartFailed": "기록을 시작할 수 없어요",
+  "problemReportReadFailed": "보고서를 만들 수 없어요",
+  "problemReportPreview": "보고서 미리보기",
+  "problemReportRecent": "최근 1시간의 앱 로그를 사용해요.",
+  "problemReportRecorded": "가장 최근의 재현 기록을 사용해요.",
+  "problemReportReviewHint": "로그의 민감 정보를 가렸어요. 공유하기 전에 각 파일을 확인하세요.",
+  "problemReportBackToPreview": "보고서 미리보기로 돌아가기",
+  "problemReportEmptyFile": "이 파일은 비어 있어요"
 }

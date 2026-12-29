@@ -6115,5 +6115,19 @@
   "executeTimeoutAdvice": "Tap Retry, switch to manual import, or try again on Wi-Fi",
   "executeSwitchToManualAction": "Switch to manual import",
   "executeViewLogAction": "View log",
-  "warehouseImportExecutionLogShareAction": "Share"
+  "warehouseImportExecutionLogShareAction": "Share",
+  "problemReportStart": "Record reproduction steps",
+  "problemReportStartHint": "Return here after reproducing the issue",
+  "problemReportStop": "Stop and report",
+  "problemReportRecording": "Recording for up to 30 minutes",
+  "problemReportOpen": "Report a problem",
+  "problemReportStarted": "Recording started. Reproduce the issue, then return here to stop.",
+  "problemReportStartFailed": "Could not start recording",
+  "problemReportReadFailed": "Could not create the report",
+  "problemReportPreview": "Report preview",
+  "problemReportRecent": "Uses app logs from the past hour.",
+  "problemReportRecorded": "Uses the latest recording.",
+  "problemReportReviewHint": "Sensitive log data is masked. Review each file before sharing.",
+  "problemReportBackToPreview": "Back to report preview",
+  "problemReportEmptyFile": "This file is empty"
 }

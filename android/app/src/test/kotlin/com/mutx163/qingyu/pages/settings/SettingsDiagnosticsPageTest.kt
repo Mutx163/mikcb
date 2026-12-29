@@ -39,10 +39,10 @@ class SettingsDiagnosticsPageTest {
     }
 
     @Test
-    fun `普通构建只有前两行`() {
+    fun `普通构建显示复现入口与常规日志`() {
         // settings_diagnostics.dart:67 / :83 两个 `if (showMemoryStats)`
         assertEquals(
-            listOf("diagnostics.appLogs", "diagnostics.recordDiagnostics"),
+            listOf("diagnostics.reportRecording", "diagnostics.problemReport", "diagnostics.appLogs", "diagnostics.recordDiagnostics"),
             page(DiagnosticsPageData(showMemoryStats = false)).group("diagnostics.group.main").childRowIds(),
         )
     }
@@ -52,6 +52,8 @@ class SettingsDiagnosticsPageTest {
         // settings_diagnostics.dart:67-88
         assertEquals(
             listOf(
+                "diagnostics.reportRecording",
+                "diagnostics.problemReport",
                 "diagnostics.appLogs",
                 "diagnostics.recordDiagnostics",
                 "diagnostics.memoryStats",
@@ -65,7 +67,7 @@ class SettingsDiagnosticsPageTest {
     fun `异步标志未取到时按普通构建渲染`() {
         // settings_diagnostics.dart:48 `snapshot.data == true`——拿不到就是 false
         assertEquals(
-            listOf("diagnostics.appLogs", "diagnostics.recordDiagnostics"),
+            listOf("diagnostics.reportRecording", "diagnostics.problemReport", "diagnostics.appLogs", "diagnostics.recordDiagnostics"),
             page(DiagnosticsPageData(showMemoryStats = null)).group("diagnostics.group.main").childRowIds(),
         )
     }
@@ -105,6 +107,26 @@ class SettingsDiagnosticsPageTest {
             DiagnosticsPageData(recordingEnabled = true),
         )
         assertEquals(true, spec.row("diagnostics.recordDiagnostics").switchValue)
+    }
+
+    @Test
+    fun `复现录制独立于常规日志并在录制时提供结束入口`() {
+        val idle = page(DiagnosticsPageData(recordingEnabled = true))
+        assertEquals("录制复现步骤", idle.row("diagnostics.reportRecording").title)
+        assertTrue(idle.row("diagnostics.problemReport").enabled)
+
+        val active = page(DiagnosticsPageData(reportRecordingActive = true))
+        val stop = active.row("diagnostics.reportRecording")
+        assertEquals("结束并报告", stop.title)
+        assertEquals(SettingsAction.RUN_NOW, stop.action)
+        assertTrue(stop.enabled)
+        assertEquals(SettingsAction.RUN_NOW, active.row("diagnostics.problemReport").action)
+        assertFalse(active.row("diagnostics.problemReport").enabled)
+        assertEquals(false, active.row("diagnostics.recordDiagnostics").switchValue)
+
+        val busy = page(DiagnosticsPageData(reportActionsReady = false))
+        assertFalse(busy.row("diagnostics.reportRecording").enabled)
+        assertFalse(busy.row("diagnostics.problemReport").enabled)
     }
 
     @Test
