@@ -90,6 +90,8 @@ data class TimetableSettingsModel(
     val courseCardShowTimeLabels: Boolean = true, // :1410
     val courseCardShowWeeks: Boolean = false, // :1412
     val courseCardShowDescription: Boolean = false, // :1413
+    /** 课卡是否显示作业圆点与单节提醒铃铛（默认显示；隐藏不影响数据本身）。 */
+    val courseCardShowIndicators: Boolean = true,
     /** `courseCardSurfaceStyle`（:1260 / 读侧枚举 `fromValue`，磁盘值见枚举 KDoc）。 */
     val courseCardSurfaceStyle: CourseCardSurfaceStyle = CourseCardSurfaceStyle.SOLID,
     val courseCardVerticalAlign: CourseCardVerticalAlign = CourseCardVerticalAlign.CENTER, // :1426
@@ -381,6 +383,7 @@ data class TimetableSettingsModel(
         "courseCardShowTimeLabels" to courseCardShowTimeLabels,
         "courseCardShowWeeks" to courseCardShowWeeks,
         "courseCardShowDescription" to courseCardShowDescription,
+        "courseCardShowIndicators" to courseCardShowIndicators,
         "courseCardSurfaceStyle" to courseCardSurfaceStyle.value,
         "courseCardVerticalAlign" to courseCardVerticalAlign.value,
         "courseCardHorizontalAlign" to courseCardHorizontalAlign.value,
@@ -687,6 +690,7 @@ data class TimetableSettingsModel(
             "courseCardShowTimeLabels",
             "courseCardShowWeeks",
             "courseCardShowDescription",
+            "courseCardShowIndicators",
             "courseCardSurfaceStyle",
             "courseCardVerticalAlign",
             "courseCardHorizontalAlign",
@@ -849,6 +853,8 @@ data class TimetableSettingsModel(
                 courseCardShowWeeks = LenientJson.bool(json["courseCardShowWeeks"]) ?: false,
                 courseCardShowDescription =
                     LenientJson.bool(json["courseCardShowDescription"]) ?: false,
+                courseCardShowIndicators =
+                    LenientJson.bool(json["courseCardShowIndicators"]) ?: true,
                 courseCardSurfaceStyle = CourseCardSurfaceStyle.fromValue(
                     LenientJson.string(json["courseCardSurfaceStyle"]),
                 ),

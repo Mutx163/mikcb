@@ -35,6 +35,7 @@ object TimetableStyleMapping {
      * | 设置键（`lib/models/timetable_settings.dart`） | 本函数去处 |
      * |---|---|
      * | `courseCardShowName/Teacher/Location/Time/TimeLabels/Weeks/Description` | 同名字段 |
+     * | `courseCardShowIndicators` | `showCardIndicators` |
      * | `courseCardFontSize`（默认 9）/ `compactFontSize`（9） | `cardTitleFontSize` / `compactFontSize` |
      * | `courseCardVerticalAlign` / `HorizontalAlign` | 同名枚举（页面本地枚举） |
      * | `courseCardSurfaceStyle`：`solid`/`gaussian`/`refraction` | `SOLID`/`GAUSSIAN`/`TRANSLUCENT`（无壁纸时折射档在 Dart 也退化成半透明） |
@@ -60,6 +61,7 @@ object TimetableStyleMapping {
         showTimeLabels = model.courseCardShowTimeLabels,
         showWeeks = model.courseCardShowWeeks,
         showDescription = model.courseCardShowDescription,
+        showCardIndicators = model.courseCardShowIndicators,
         cardTitleFontSize = model.courseCardFontSize.toFloat(),
         compactFontSize = model.compactFontSize.toFloat(),
         verticalAlign = when (model.courseCardVerticalAlign) {

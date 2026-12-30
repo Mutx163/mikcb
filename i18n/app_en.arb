@@ -1916,6 +1916,8 @@
   "layoutVerticalAlignLabel": "Vertical alignment",
   "layoutHorizontalAlignLabel": "Alignment",
   "layoutShowConflictBadgeTitle": "Home conflict pill",
+  "layoutShowCardIndicatorsTitle": "Show card badges",
+  "layoutShowCardIndicatorsSubtitle": "Hide homework & reminder icons",
   "layoutConflictOpacityTitle": "Conflict opacity",
   "currentWeekCompact": "Week {week}",
   "@currentWeekCompact": {

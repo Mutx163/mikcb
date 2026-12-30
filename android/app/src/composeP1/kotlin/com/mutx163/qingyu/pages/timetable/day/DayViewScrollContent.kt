@@ -78,6 +78,8 @@ fun DayViewScrollContent(
     weatherAwaiting: Boolean = false,
     /** 「课卡显示冲突角标」开关（Dart `showConflictBadgeOnTimetable`）。 */
     showConflictBadge: Boolean = true,
+    /** 课卡是否显示作业圆点（设置 `courseCardShowIndicators`，默认显示）。 */
+    showCardIndicators: Boolean = true,
     /** 冲突课程卡面透明度（设置 `timetableConflictCourseOpacity`，默认 0.70）。见 [DayViewCourseCard]。 */
     conflictCourseOpacity: Float = 0.70f,
     /** 课程卡是否按课程颜色上色（设置 `dayViewUseCourseColor`）。见 [DayViewCourseCard]。 */
@@ -319,6 +321,7 @@ fun DayViewScrollContent(
                             weatherInfo = weatherLines[entry.id],
                             weatherAwaiting = weatherAwaiting,
                             showConflictBadge = showConflictBadge,
+                            showCardIndicators = showCardIndicators,
                             conflictCourseOpacity = conflictCourseOpacity,
                             useCourseColor = useCourseColors,
                             material = material,

@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3152 条）──
+    // ── en（3154 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -1421,6 +1421,8 @@ object ArbCatalog {
         "layoutHideWeekendsTitle" -> "Hide weekends"
         "layoutHorizontalAlignLabel" -> "Alignment"
         "layoutSectionHeightTitle" -> "Row height"
+        "layoutShowCardIndicatorsSubtitle" -> "Hide homework & reminder icons"
+        "layoutShowCardIndicatorsTitle" -> "Show card badges"
         "layoutShowClassroomTitle" -> "Show classroom"
         "layoutShowConflictBadgeTitle" -> "Home conflict pill"
         "layoutShowDescriptionTitle" -> "Show description"
@@ -1536,11 +1538,11 @@ object ArbCatalog {
         "liveExpandedDetailUnfilledValue" -> "None"
         "liveExpandedIconSectionTitle" -> "Expanded Card Large Icon"
         "liveGroupDisplay" -> "Display content"
-        "liveGroupMaintenance" -> "Maintenance & self-check"
-        "liveGroupReminders" -> "Reminders"
         else -> null
     }
     private fun lookupen6(key: String): String? = when (key) {
+        "liveGroupMaintenance" -> "Maintenance & self-check"
+        "liveGroupReminders" -> "Reminders"
         "liveImagePickFailed" -> "Could not read the image. Please try another one."
         "liveIslandExpandedPreviewCaption" -> "On Android 16 the expanded view is system-drawn while an in-class progress bar is shown; this setting does not apply"
         "liveIslandExpandedPreviewEmptyHint" -> "All detail rows are hidden; the expanded view only shows the title and summary"
@@ -1839,11 +1841,11 @@ object ArbCatalog {
         "logFieldDeletedCount" -> "deleted Count"
         "logFieldError" -> "error"
         "logFieldExtras" -> "extras"
-        "logFieldFrom" -> "from"
-        "logFieldHasNotificationPermission" -> "has Notification Permission"
         else -> null
     }
     private fun lookupen7(key: String): String? = when (key) {
+        "logFieldFrom" -> "from"
+        "logFieldHasNotificationPermission" -> "has Notification Permission"
         "logFieldHasPromotedPermissionDeclared" -> "has Promoted Permission Declared"
         "logFieldHideFromRecentsEnabled" -> "hide From Recents Enabled"
         "logFieldIgnoringBatteryOptimizations" -> "ignoring Battery Optimizations"
@@ -2142,11 +2144,11 @@ object ArbCatalog {
         "problemReportIssueExpected" -> "Expected normal behavior."
         "problemReportIssueGo" -> "Open GitHub form"
         "problemReportIssueHint" -> "Version, device and summary are pre-filled; attach the file on GitHub."
-        "problemReportIssueLastPage" -> "Page near the issue: {page}"
-        "problemReportIssueOpenFailed" -> "Could not open the GitHub issue form"
         else -> null
     }
     private fun lookupen8(key: String): String? = when (key) {
+        "problemReportIssueLastPage" -> "Page near the issue: {page}"
+        "problemReportIssueOpenFailed" -> "Could not open the GitHub issue form"
         "problemReportIssueRecordedSteps" -> "Started recording, reproduced the issue, then stopped recording (full trail in attached report)."
         "problemReportIssueScreenshotsLocalNote" -> "Screenshots are not uploaded automatically. Mention or attach the report ZIP manually if needed."
         "problemReportIssueShots" -> ", {shots} screenshots"
@@ -2445,11 +2447,11 @@ object ArbCatalog {
         "selectEndTimeTitle" -> "Select End Time"
         "selectEvenWeeksAction" -> "Even Weeks"
         "selectImageAction" -> "Choose Image"
-        "selectImportModeMerge" -> "Merge changes"
-        "selectImportModeMessage" -> "You can overwrite the current timetable, or import the backup as a new standalone timetable"
         else -> null
     }
     private fun lookupen9(key: String): String? = when (key) {
+        "selectImportModeMerge" -> "Merge changes"
+        "selectImportModeMessage" -> "You can overwrite the current timetable, or import the backup as a new standalone timetable"
         "selectImportModeTitle" -> "Choose Import Mode"
         "selectLocationTitle" -> "Select location"
         "selectOddWeeksAction" -> "Odd Weeks"
@@ -2748,11 +2750,11 @@ object ArbCatalog {
         "statisticsMedalPause" -> "Pause rotation"
         "statisticsMedalPlay" -> "Auto-rotate"
         "statisticsMedalPrevious" -> "Previous medal"
-        "statisticsMedalReset" -> "Reset to front"
-        "statisticsMedalUnlockedCount" -> "{done}/{total} unlocked"
         else -> null
     }
     private fun lookupen10(key: String): String? = when (key) {
+        "statisticsMedalReset" -> "Reset to front"
+        "statisticsMedalUnlockedCount" -> "{done}/{total} unlocked"
         "statisticsMedals" -> "Medals"
         "statisticsMoreTitle" -> "Deep Dive"
         "statisticsNatureLegendDetail" -> "{count} courses · {sections} sections"
@@ -3051,11 +3053,11 @@ object ArbCatalog {
         "versionLabel" -> "Version {version}"
         "viewDetailsAction" -> "View details"
         "viewUsageAction" -> "View Usage"
-        "wallpaperGalleryShowingCached" -> "The network seems unstable — showing images from last time"
-        "wallpaperHistoryRemoveBadgeTooltip" -> "Remove from Recently used"
         else -> null
     }
     private fun lookupen11(key: String): String? = when (key) {
+        "wallpaperGalleryShowingCached" -> "The network seems unstable — showing images from last time"
+        "wallpaperHistoryRemoveBadgeTooltip" -> "Remove from Recently used"
         "wallpaperHistoryRemoveConfirmHint" -> "It will be removed from Recently used, and the image file will be deleted too"
         "wallpaperHistoryRemoveInUseToast" -> "This wallpaper is in use. Switch to another one before removing it"
         "wallpaperHistoryRemoveUndo" -> "Undo"
@@ -3211,7 +3213,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3152 条）──
+    // ── ja（3154 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -4609,6 +4611,8 @@ object ArbCatalog {
         "layoutHideWeekendsTitle" -> "土日を非表示"
         "layoutHorizontalAlignLabel" -> "水平レイアウト"
         "layoutSectionHeightTitle" -> "時間割の行の高さ"
+        "layoutShowCardIndicatorsSubtitle" -> "オフでカードのアイコンを非表示"
+        "layoutShowCardIndicatorsTitle" -> "宿題とリマインダー表示"
         "layoutShowClassroomTitle" -> "教室を表示"
         "layoutShowConflictBadgeTitle" -> "競合カプセルを表示"
         "layoutShowDescriptionTitle" -> "授業概要を表示"
@@ -4724,11 +4728,11 @@ object ArbCatalog {
         "liveExpandedDetailUnfilledValue" -> "なし"
         "liveExpandedIconSectionTitle" -> "展開カード大アイコン"
         "liveGroupDisplay" -> "表示内容"
-        "liveGroupMaintenance" -> "メンテナンスと自己診断"
-        "liveGroupReminders" -> "リマインダー"
         else -> null
     }
     private fun lookupja6(key: String): String? = when (key) {
+        "liveGroupMaintenance" -> "メンテナンスと自己診断"
+        "liveGroupReminders" -> "リマインダー"
         "liveImagePickFailed" -> "画像を読み込めませんでした。別の画像でお試しください。"
         "liveIslandExpandedPreviewCaption" -> "Android 16 の授業中に進捗バーが出る場合、展開状態はシステムが描画するためこの設定は反映されません"
         "liveIslandExpandedPreviewEmptyHint" -> "詳細行をすべて非表示にしています。展開してもタイトルと概要のみ表示されます"
@@ -5027,11 +5031,11 @@ object ArbCatalog {
         "logFieldDeletedCount" -> "削除件数"
         "logFieldError" -> "error"
         "logFieldExtras" -> "extras"
-        "logFieldFrom" -> "from"
-        "logFieldHasNotificationPermission" -> "通知権限"
         else -> null
     }
     private fun lookupja7(key: String): String? = when (key) {
+        "logFieldFrom" -> "from"
+        "logFieldHasNotificationPermission" -> "通知権限"
         "logFieldHasPromotedPermissionDeclared" -> "昇格通知の権限宣言"
         "logFieldHideFromRecentsEnabled" -> "最近使ったアプリ一覧から非表示"
         "logFieldIgnoringBatteryOptimizations" -> "バッテリー最適化の除外"
@@ -5330,11 +5334,11 @@ object ArbCatalog {
         "problemReportIssueExpected" -> "正常に動作すること。"
         "problemReportIssueGo" -> "GitHub を開く"
         "problemReportIssueHint" -> "バージョンと端末情報と概要は自動入力されます。ファイルは Web ページで添付してください。"
-        "problemReportIssueLastPage" -> "問題発生前後の画面：{page}"
-        "problemReportIssueOpenFailed" -> "GitHub の報告フォームを開けませんでした"
         else -> null
     }
     private fun lookupja8(key: String): String? = when (key) {
+        "problemReportIssueLastPage" -> "問題発生前後の画面：{page}"
+        "problemReportIssueOpenFailed" -> "GitHub の報告フォームを開けませんでした"
         "problemReportIssueRecordedSteps" -> "記録を開始して問題を再現し、記録を終了しました（詳細な操作履歴は添付レポート内）。"
         "problemReportIssueScreenshotsLocalNote" -> "スクリーンショットは自動アップロードに含まれません。必要な場合は手動でレポート ZIP を添付してください。"
         "problemReportIssueShots" -> "、画像 {shots} 枚"
@@ -5633,11 +5637,11 @@ object ArbCatalog {
         "selectEndTimeTitle" -> "終了時間を選択"
         "selectEvenWeeksAction" -> "偶数週"
         "selectImageAction" -> "画像を選択"
-        "selectImportModeMerge" -> "変更をマージ"
-        "selectImportModeMessage" -> "現在の時間割を上書きするか、バックアップを新しい独立した時間割としてインポート可能"
         else -> null
     }
     private fun lookupja9(key: String): String? = when (key) {
+        "selectImportModeMerge" -> "変更をマージ"
+        "selectImportModeMessage" -> "現在の時間割を上書きするか、バックアップを新しい独立した時間割としてインポート可能"
         "selectImportModeTitle" -> "インポートモード選択"
         "selectLocationTitle" -> "教室を選択"
         "selectOddWeeksAction" -> "奇数週"
@@ -5936,11 +5940,11 @@ object ArbCatalog {
         "statisticsMedalPause" -> "回転を一時停止"
         "statisticsMedalPlay" -> "自動回転"
         "statisticsMedalPrevious" -> "前のメダル"
-        "statisticsMedalReset" -> "正面に戻す"
-        "statisticsMedalUnlockedCount" -> "{done}/{total} 獲得"
         else -> null
     }
     private fun lookupja10(key: String): String? = when (key) {
+        "statisticsMedalReset" -> "正面に戻す"
+        "statisticsMedalUnlockedCount" -> "{done}/{total} 獲得"
         "statisticsMedals" -> "獲得メダル"
         "statisticsMoreTitle" -> "詳細分析"
         "statisticsNatureLegendDetail" -> "{count} 科目 · {sections} コマ"
@@ -6239,11 +6243,11 @@ object ArbCatalog {
         "versionLabel" -> "バージョン{version}"
         "viewDetailsAction" -> "詳細を確認"
         "viewUsageAction" -> "使用状況を確認"
-        "wallpaperGalleryShowingCached" -> "通信が不安定です。前回の画像を表示しています"
-        "wallpaperHistoryRemoveBadgeTooltip" -> "最近使った壁紙から削除"
         else -> null
     }
     private fun lookupja11(key: String): String? = when (key) {
+        "wallpaperGalleryShowingCached" -> "通信が不安定です。前回の画像を表示しています"
+        "wallpaperHistoryRemoveBadgeTooltip" -> "最近使った壁紙から削除"
         "wallpaperHistoryRemoveConfirmHint" -> "最近使った壁紙から削除され、画像ファイルも一緒に削除されます"
         "wallpaperHistoryRemoveInUseToast" -> "この壁紙は使用中です。別の壁紙に切り替えてから削除してください"
         "wallpaperHistoryRemoveUndo" -> "元に戻す"
@@ -6399,7 +6403,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3152 条）──
+    // ── ko（3154 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -7797,6 +7801,8 @@ object ArbCatalog {
         "layoutHideWeekendsTitle" -> "주말 숨기기"
         "layoutHorizontalAlignLabel" -> "수평 레이아웃"
         "layoutSectionHeightTitle" -> "시간표 행 높이"
+        "layoutShowCardIndicatorsSubtitle" -> "끄면 카드의 아이콘을 숨깁니다"
+        "layoutShowCardIndicatorsTitle" -> "과제·알림 표시"
         "layoutShowClassroomTitle" -> "강의실 표시"
         "layoutShowConflictBadgeTitle" -> "홈에 충돌 캡슐 표시"
         "layoutShowDescriptionTitle" -> "수업 개요 표시"
@@ -7912,11 +7918,11 @@ object ArbCatalog {
         "liveExpandedDetailUnfilledValue" -> "없음"
         "liveExpandedIconSectionTitle" -> "확장 카드 큰 아이콘"
         "liveGroupDisplay" -> "표시 내용"
-        "liveGroupMaintenance" -> "유지 관리 및 셀프 점검"
-        "liveGroupReminders" -> "알림"
         else -> null
     }
     private fun lookupko6(key: String): String? = when (key) {
+        "liveGroupMaintenance" -> "유지 관리 및 셀프 점검"
+        "liveGroupReminders" -> "알림"
         "liveImagePickFailed" -> "이미지를 읽지 못했습니다. 다른 이미지를 선택해 주세요."
         "liveIslandExpandedPreviewCaption" -> "Android 16에서 수업 중 진행 표시줄이 표시되면 확장 상태는 시스템이 그리므로 이 설정이 적용되지 않습니다"
         "liveIslandExpandedPreviewEmptyHint" -> "세부 행을 모두 숨겼습니다. 확장해도 제목과 요약만 표시됩니다"
@@ -8215,11 +8221,11 @@ object ArbCatalog {
         "logFieldDeletedCount" -> "삭제한 수"
         "logFieldError" -> "error"
         "logFieldExtras" -> "extras"
-        "logFieldFrom" -> "from"
-        "logFieldHasNotificationPermission" -> "알림 권한"
         else -> null
     }
     private fun lookupko7(key: String): String? = when (key) {
+        "logFieldFrom" -> "from"
+        "logFieldHasNotificationPermission" -> "알림 권한"
         "logFieldHasPromotedPermissionDeclared" -> "포커스 알림 권한 선언됨"
         "logFieldHideFromRecentsEnabled" -> "최근 작업에서 숨기기"
         "logFieldIgnoringBatteryOptimizations" -> "배터리 최적화 제외"
@@ -8518,11 +8524,11 @@ object ArbCatalog {
         "problemReportIssueExpected" -> "정상적으로 동작해야 해요."
         "problemReportIssueGo" -> "GitHub 열기"
         "problemReportIssueHint" -> "버전, 기기, 요약은 자동 입력돼요. 파일은 GitHub 페이지에 첨부해 주세요."
-        "problemReportIssueLastPage" -> "문제 발생 전후 화면: {page}"
-        "problemReportIssueOpenFailed" -> "GitHub 문제 신고 양식을 열 수 없어요"
         else -> null
     }
     private fun lookupko8(key: String): String? = when (key) {
+        "problemReportIssueLastPage" -> "문제 발생 전후 화면: {page}"
+        "problemReportIssueOpenFailed" -> "GitHub 문제 신고 양식을 열 수 없어요"
         "problemReportIssueRecordedSteps" -> "녹화를 시작해 문제를 재현한 뒤 종료했어요(자세한 동선은 첨부 보고서 참고)."
         "problemReportIssueScreenshotsLocalNote" -> "스크린샷은 자동으로 업로드되지 않아요. 필요하면 보고서 ZIP을 직접 첨부해 주세요."
         "problemReportIssueShots" -> ", 스크린샷 {shots}장"
@@ -8821,11 +8827,11 @@ object ArbCatalog {
         "selectEndTimeTitle" -> "종료 시간 선택"
         "selectEvenWeeksAction" -> "짝수 주"
         "selectImageAction" -> "이미지 선택"
-        "selectImportModeMerge" -> "변경 사항 병합"
-        "selectImportModeMessage" -> "현재 시간표를 덮어쓰거나, 백업을 독립된 새 시간표로 가져올 수 있습니다"
         else -> null
     }
     private fun lookupko9(key: String): String? = when (key) {
+        "selectImportModeMerge" -> "변경 사항 병합"
+        "selectImportModeMessage" -> "현재 시간표를 덮어쓰거나, 백업을 독립된 새 시간표로 가져올 수 있습니다"
         "selectImportModeTitle" -> "가져오기 모드 선택"
         "selectLocationTitle" -> "강의실 선택"
         "selectOddWeeksAction" -> "홀수 주"
@@ -9124,11 +9130,11 @@ object ArbCatalog {
         "statisticsMedalPause" -> "회전 일시 정지"
         "statisticsMedalPlay" -> "자동 회전"
         "statisticsMedalPrevious" -> "이전 메달"
-        "statisticsMedalReset" -> "앞면으로 돌아가기"
-        "statisticsMedalUnlockedCount" -> "{done}/{total}개 획득"
         else -> null
     }
     private fun lookupko10(key: String): String? = when (key) {
+        "statisticsMedalReset" -> "앞면으로 돌아가기"
+        "statisticsMedalUnlockedCount" -> "{done}/{total}개 획득"
         "statisticsMedals" -> "성취 메달"
         "statisticsMoreTitle" -> "심층 분석"
         "statisticsNatureLegendDetail" -> "{count} 과목 · {sections} 교시"
@@ -9427,11 +9433,11 @@ object ArbCatalog {
         "versionLabel" -> "버전 {version}"
         "viewDetailsAction" -> "상세 보기"
         "viewUsageAction" -> "사용 현황 확인"
-        "wallpaperGalleryShowingCached" -> "네트워크가 원활하지 않습니다. 이전에 불러온 이미지를 표시합니다"
-        "wallpaperHistoryRemoveBadgeTooltip" -> "최근 사용에서 삭제"
         else -> null
     }
     private fun lookupko11(key: String): String? = when (key) {
+        "wallpaperGalleryShowingCached" -> "네트워크가 원활하지 않습니다. 이전에 불러온 이미지를 표시합니다"
+        "wallpaperHistoryRemoveBadgeTooltip" -> "최근 사용에서 삭제"
         "wallpaperHistoryRemoveConfirmHint" -> "최근 사용에서 삭제되며 이미지 파일도 함께 삭제됩니다"
         "wallpaperHistoryRemoveInUseToast" -> "현재 사용 중인 배경화면입니다. 다른 배경으로 바꾼 뒤 삭제하세요"
         "wallpaperHistoryRemoveUndo" -> "실행 취소"
@@ -9587,7 +9593,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3152 条）──
+    // ── zh（3154 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -10985,6 +10991,8 @@ object ArbCatalog {
         "layoutHideWeekendsTitle" -> "隐藏周六周日"
         "layoutHorizontalAlignLabel" -> "水平排版"
         "layoutSectionHeightTitle" -> "课表行高"
+        "layoutShowCardIndicatorsSubtitle" -> "关闭后隐藏卡片上的作业和提醒图标"
+        "layoutShowCardIndicatorsTitle" -> "显示作业与提醒标记"
         "layoutShowClassroomTitle" -> "显示教室"
         "layoutShowConflictBadgeTitle" -> "首页显示冲突小胶囊"
         "layoutShowDescriptionTitle" -> "显示课程简介"
@@ -11100,11 +11108,11 @@ object ArbCatalog {
         "liveExpandedDetailUnfilledValue" -> "无"
         "liveExpandedIconSectionTitle" -> "展开卡片大图标"
         "liveGroupDisplay" -> "显示内容"
-        "liveGroupMaintenance" -> "维护与自检"
-        "liveGroupReminders" -> "提醒"
         else -> null
     }
     private fun lookupzh6(key: String): String? = when (key) {
+        "liveGroupMaintenance" -> "维护与自检"
+        "liveGroupReminders" -> "提醒"
         "liveImagePickFailed" -> "图片读取失败，请换一张再试"
         "liveIslandExpandedPreviewCaption" -> "Android 16 课中带进度条时，展开态由系统绘制，本设置不生效"
         "liveIslandExpandedPreviewEmptyHint" -> "已隐藏全部详情行，展开后只显示标题与摘要"
@@ -11403,11 +11411,11 @@ object ArbCatalog {
         "logFieldDeletedCount" -> "删除数量"
         "logFieldError" -> "错误"
         "logFieldExtras" -> "附加信息"
-        "logFieldFrom" -> "来源页面"
-        "logFieldHasNotificationPermission" -> "通知权限"
         else -> null
     }
     private fun lookupzh7(key: String): String? = when (key) {
+        "logFieldFrom" -> "来源页面"
+        "logFieldHasNotificationPermission" -> "通知权限"
         "logFieldHasPromotedPermissionDeclared" -> "已声明提升通知权限"
         "logFieldHideFromRecentsEnabled" -> "从最近任务隐藏"
         "logFieldIgnoringBatteryOptimizations" -> "忽略电池优化"
@@ -11706,11 +11714,11 @@ object ArbCatalog {
         "problemReportIssueExpected" -> "按预期正常使用功能。"
         "problemReportIssueGo" -> "去 GitHub 填写"
         "problemReportIssueHint" -> "版本、设备与摘要会自动填好，文件需在网页手动上传。"
-        "problemReportIssueLastPage" -> "问题附近的页面：{page}"
-        "problemReportIssueOpenFailed" -> "无法打开 GitHub 报告表单"
         else -> null
     }
     private fun lookupzh8(key: String): String? = when (key) {
+        "problemReportIssueLastPage" -> "问题附近的页面：{page}"
+        "problemReportIssueOpenFailed" -> "无法打开 GitHub 报告表单"
         "problemReportIssueRecordedSteps" -> "开启录制后复现问题并结束录制（完整操作轨迹在报告文件中）。"
         "problemReportIssueScreenshotsLocalNote" -> "截图附件未包含在自动上传中；如需提供请在下方补充或手动上传报告 ZIP。"
         "problemReportIssueShots" -> "，截图 {shots} 张"
@@ -12009,11 +12017,11 @@ object ArbCatalog {
         "selectEndTimeTitle" -> "选择结束时间"
         "selectEvenWeeksAction" -> "双周"
         "selectImageAction" -> "选择图片"
-        "selectImportModeMerge" -> "合并更改"
-        "selectImportModeMessage" -> "你可以覆盖当前课表，或者把备份导入成一个新的独立课表"
         else -> null
     }
     private fun lookupzh9(key: String): String? = when (key) {
+        "selectImportModeMerge" -> "合并更改"
+        "selectImportModeMessage" -> "你可以覆盖当前课表，或者把备份导入成一个新的独立课表"
         "selectImportModeTitle" -> "选择导入方式"
         "selectLocationTitle" -> "选择教室"
         "selectOddWeeksAction" -> "单周"
@@ -12312,11 +12320,11 @@ object ArbCatalog {
         "statisticsMedalPause" -> "暂停旋转"
         "statisticsMedalPlay" -> "自动旋转"
         "statisticsMedalPrevious" -> "上一枚"
-        "statisticsMedalReset" -> "回到正面"
-        "statisticsMedalUnlockedCount" -> "已解锁 {done}/{total}"
         else -> null
     }
     private fun lookupzh10(key: String): String? = when (key) {
+        "statisticsMedalReset" -> "回到正面"
+        "statisticsMedalUnlockedCount" -> "已解锁 {done}/{total}"
         "statisticsMedals" -> "成就勋章"
         "statisticsMoreTitle" -> "深度分析"
         "statisticsNatureLegendDetail" -> "{count} 门 · {sections} 节"
@@ -12615,11 +12623,11 @@ object ArbCatalog {
         "versionLabel" -> "版本 {version}"
         "viewDetailsAction" -> "查看详情"
         "viewUsageAction" -> "查看使用情况"
-        "wallpaperGalleryShowingCached" -> "网络不太顺畅，显示的是上次的图"
-        "wallpaperHistoryRemoveBadgeTooltip" -> "从最近使用中移除"
         else -> null
     }
     private fun lookupzh11(key: String): String? = when (key) {
+        "wallpaperGalleryShowingCached" -> "网络不太顺畅，显示的是上次的图"
+        "wallpaperHistoryRemoveBadgeTooltip" -> "从最近使用中移除"
         "wallpaperHistoryRemoveConfirmHint" -> "将从最近使用中移除，图片文件也会一起删除"
         "wallpaperHistoryRemoveInUseToast" -> "正在使用这张壁纸，请先换成别的再删除"
         "wallpaperHistoryRemoveUndo" -> "撤销"
@@ -12775,7 +12783,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3152 条）──
+    // ── zh_HK（3154 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -14173,6 +14181,8 @@ object ArbCatalog {
         "layoutHideWeekendsTitle" -> "隱藏週六週日"
         "layoutHorizontalAlignLabel" -> "水平排版"
         "layoutSectionHeightTitle" -> "課表行高"
+        "layoutShowCardIndicatorsSubtitle" -> "關閉後隱藏卡片上的作業和提醒圖示"
+        "layoutShowCardIndicatorsTitle" -> "顯示作業與提醒標記"
         "layoutShowClassroomTitle" -> "顯示教室"
         "layoutShowConflictBadgeTitle" -> "首頁顯示衝突小膠囊"
         "layoutShowDescriptionTitle" -> "顯示課程簡介"
@@ -14288,11 +14298,11 @@ object ArbCatalog {
         "liveExpandedDetailUnfilledValue" -> "無"
         "liveExpandedIconSectionTitle" -> "展開卡片大圖示"
         "liveGroupDisplay" -> "顯示內容"
-        "liveGroupMaintenance" -> "維護與自檢"
-        "liveGroupReminders" -> "提醒"
         else -> null
     }
     private fun lookupzhHK6(key: String): String? = when (key) {
+        "liveGroupMaintenance" -> "維護與自檢"
+        "liveGroupReminders" -> "提醒"
         "liveImagePickFailed" -> "圖片讀取失敗，請換一張再試"
         "liveIslandExpandedPreviewCaption" -> "Android 16 課中帶進度條時，展開狀態由系統繪製，本設定不生效"
         "liveIslandExpandedPreviewEmptyHint" -> "已隱藏全部詳情行，展開後只顯示標題與摘要"
@@ -14591,11 +14601,11 @@ object ArbCatalog {
         "logFieldDeletedCount" -> "刪除數量"
         "logFieldError" -> "錯誤"
         "logFieldExtras" -> "附加信息"
-        "logFieldFrom" -> "來源頁面"
-        "logFieldHasNotificationPermission" -> "通知權限"
         else -> null
     }
     private fun lookupzhHK7(key: String): String? = when (key) {
+        "logFieldFrom" -> "來源頁面"
+        "logFieldHasNotificationPermission" -> "通知權限"
         "logFieldHasPromotedPermissionDeclared" -> "已聲明提升通知權限"
         "logFieldHideFromRecentsEnabled" -> "從最近任務隱藏"
         "logFieldIgnoringBatteryOptimizations" -> "忽略電池優化"
@@ -14894,11 +14904,11 @@ object ArbCatalog {
         "problemReportIssueExpected" -> "按預期正常使用功能。"
         "problemReportIssueGo" -> "前往 GitHub 填寫"
         "problemReportIssueHint" -> "版本、裝置與摘要會自動填好，檔案需在網頁手動上傳。"
-        "problemReportIssueLastPage" -> "問題發生時附近的頁面：{page}"
-        "problemReportIssueOpenFailed" -> "無法開啟 GitHub 回報表格"
         else -> null
     }
     private fun lookupzhHK8(key: String): String? = when (key) {
+        "problemReportIssueLastPage" -> "問題發生時附近的頁面：{page}"
+        "problemReportIssueOpenFailed" -> "無法開啟 GitHub 回報表格"
         "problemReportIssueRecordedSteps" -> "開啟錄製後重現問題並結束錄製（完整操作軌跡在報告檔案中）。"
         "problemReportIssueScreenshotsLocalNote" -> "截圖附件未包含在自動上傳中；如需提供請在下方補充或手動上傳報告 ZIP。"
         "problemReportIssueShots" -> "，截圖 {shots} 張"
@@ -15197,11 +15207,11 @@ object ArbCatalog {
         "selectEndTimeTitle" -> "選擇結束時間"
         "selectEvenWeeksAction" -> "雙週"
         "selectImageAction" -> "選擇圖片"
-        "selectImportModeMerge" -> "合併變更"
-        "selectImportModeMessage" -> "你可以覆蓋目前課表，或者把備份匯入成一個新的獨立課表"
         else -> null
     }
     private fun lookupzhHK9(key: String): String? = when (key) {
+        "selectImportModeMerge" -> "合併變更"
+        "selectImportModeMessage" -> "你可以覆蓋目前課表，或者把備份匯入成一個新的獨立課表"
         "selectImportModeTitle" -> "選擇匯入方式"
         "selectLocationTitle" -> "選擇地點"
         "selectOddWeeksAction" -> "單週"
@@ -15500,11 +15510,11 @@ object ArbCatalog {
         "statisticsMedalPause" -> "暫停旋轉"
         "statisticsMedalPlay" -> "自動旋轉"
         "statisticsMedalPrevious" -> "上一枚"
-        "statisticsMedalReset" -> "回到正面"
-        "statisticsMedalUnlockedCount" -> "已解鎖 {done}/{total}"
         else -> null
     }
     private fun lookupzhHK10(key: String): String? = when (key) {
+        "statisticsMedalReset" -> "回到正面"
+        "statisticsMedalUnlockedCount" -> "已解鎖 {done}/{total}"
         "statisticsMedals" -> "成就勳章"
         "statisticsMoreTitle" -> "深度分析"
         "statisticsNatureLegendDetail" -> "{count} 門 · {sections} 節"
@@ -15803,11 +15813,11 @@ object ArbCatalog {
         "versionLabel" -> "版本 {version}"
         "viewDetailsAction" -> "查看詳情"
         "viewUsageAction" -> "查看使用情況"
-        "wallpaperGalleryShowingCached" -> "網絡不太順暢，顯示的是上次的圖"
-        "wallpaperHistoryRemoveBadgeTooltip" -> "從最近使用中移除"
         else -> null
     }
     private fun lookupzhHK11(key: String): String? = when (key) {
+        "wallpaperGalleryShowingCached" -> "網絡不太順暢，顯示的是上次的圖"
+        "wallpaperHistoryRemoveBadgeTooltip" -> "從最近使用中移除"
         "wallpaperHistoryRemoveConfirmHint" -> "會由最近使用中移除，圖片檔案亦會一併刪除"
         "wallpaperHistoryRemoveInUseToast" -> "正在使用這張桌布，請先換成別的再刪除"
         "wallpaperHistoryRemoveUndo" -> "復原"
@@ -15963,7 +15973,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3152 条）──
+    // ── zh_TW（3154 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -17361,6 +17371,8 @@ object ArbCatalog {
         "layoutHideWeekendsTitle" -> "隱藏週六週日"
         "layoutHorizontalAlignLabel" -> "水平排版"
         "layoutSectionHeightTitle" -> "課表行高"
+        "layoutShowCardIndicatorsSubtitle" -> "關閉後隱藏卡片上的作業和提醒圖示"
+        "layoutShowCardIndicatorsTitle" -> "顯示作業與提醒標記"
         "layoutShowClassroomTitle" -> "顯示教室"
         "layoutShowConflictBadgeTitle" -> "首頁顯示衝突小膠囊"
         "layoutShowDescriptionTitle" -> "顯示課程簡介"
@@ -17476,11 +17488,11 @@ object ArbCatalog {
         "liveExpandedDetailUnfilledValue" -> "無"
         "liveExpandedIconSectionTitle" -> "展開卡片大圖示"
         "liveGroupDisplay" -> "顯示內容"
-        "liveGroupMaintenance" -> "維護與自檢"
-        "liveGroupReminders" -> "提醒"
         else -> null
     }
     private fun lookupzhTW6(key: String): String? = when (key) {
+        "liveGroupMaintenance" -> "維護與自檢"
+        "liveGroupReminders" -> "提醒"
         "liveImagePickFailed" -> "圖片讀取失敗，請換一張再試"
         "liveIslandExpandedPreviewCaption" -> "Android 16 課中帶進度條時，展開狀態由系統繪製，本設定不生效"
         "liveIslandExpandedPreviewEmptyHint" -> "已隱藏全部詳情行，展開後只顯示標題與摘要"
@@ -17779,11 +17791,11 @@ object ArbCatalog {
         "logFieldDeletedCount" -> "刪除數量"
         "logFieldError" -> "錯誤"
         "logFieldExtras" -> "附加信息"
-        "logFieldFrom" -> "來源頁面"
-        "logFieldHasNotificationPermission" -> "通知權限"
         else -> null
     }
     private fun lookupzhTW7(key: String): String? = when (key) {
+        "logFieldFrom" -> "來源頁面"
+        "logFieldHasNotificationPermission" -> "通知權限"
         "logFieldHasPromotedPermissionDeclared" -> "已聲明提升通知權限"
         "logFieldHideFromRecentsEnabled" -> "從最近工作隱藏"
         "logFieldIgnoringBatteryOptimizations" -> "忽略電池最佳化"
@@ -18082,11 +18094,11 @@ object ArbCatalog {
         "problemReportIssueExpected" -> "按預期正常使用功能。"
         "problemReportIssueGo" -> "前往 GitHub 填寫"
         "problemReportIssueHint" -> "版本、裝置與摘要會自動填好，檔案需在網頁手動上傳。"
-        "problemReportIssueLastPage" -> "問題發生時附近的頁面：{page}"
-        "problemReportIssueOpenFailed" -> "無法開啟 GitHub 回報表單"
         else -> null
     }
     private fun lookupzhTW8(key: String): String? = when (key) {
+        "problemReportIssueLastPage" -> "問題發生時附近的頁面：{page}"
+        "problemReportIssueOpenFailed" -> "無法開啟 GitHub 回報表單"
         "problemReportIssueRecordedSteps" -> "開啟錄製後重現問題並結束錄製（完整操作軌跡在報告檔案中）。"
         "problemReportIssueScreenshotsLocalNote" -> "截圖附件未包含在自動上傳中；如需提供請在下方補充或手動上傳報告 ZIP。"
         "problemReportIssueShots" -> "，截圖 {shots} 張"
@@ -18385,11 +18397,11 @@ object ArbCatalog {
         "selectEndTimeTitle" -> "選擇結束時間"
         "selectEvenWeeksAction" -> "雙週"
         "selectImageAction" -> "選擇圖片"
-        "selectImportModeMerge" -> "合併變更"
-        "selectImportModeMessage" -> "你可以覆蓋目前課表，或者把備份匯入成一個新的獨立課表"
         else -> null
     }
     private fun lookupzhTW9(key: String): String? = when (key) {
+        "selectImportModeMerge" -> "合併變更"
+        "selectImportModeMessage" -> "你可以覆蓋目前課表，或者把備份匯入成一個新的獨立課表"
         "selectImportModeTitle" -> "選擇匯入方式"
         "selectLocationTitle" -> "選擇地點"
         "selectOddWeeksAction" -> "單週"
@@ -18688,11 +18700,11 @@ object ArbCatalog {
         "statisticsMedalPause" -> "暫停旋轉"
         "statisticsMedalPlay" -> "自動旋轉"
         "statisticsMedalPrevious" -> "上一枚"
-        "statisticsMedalReset" -> "回到正面"
-        "statisticsMedalUnlockedCount" -> "已解鎖 {done}/{total}"
         else -> null
     }
     private fun lookupzhTW10(key: String): String? = when (key) {
+        "statisticsMedalReset" -> "回到正面"
+        "statisticsMedalUnlockedCount" -> "已解鎖 {done}/{total}"
         "statisticsMedals" -> "成就勳章"
         "statisticsMoreTitle" -> "深度分析"
         "statisticsNatureLegendDetail" -> "{count} 門 · {sections} 節"
@@ -18991,11 +19003,11 @@ object ArbCatalog {
         "versionLabel" -> "版本 {version}"
         "viewDetailsAction" -> "查看詳情"
         "viewUsageAction" -> "查看使用情況"
-        "wallpaperGalleryShowingCached" -> "網路不太順暢，顯示的是上次的圖"
-        "wallpaperHistoryRemoveBadgeTooltip" -> "從最近使用中移除"
         else -> null
     }
     private fun lookupzhTW11(key: String): String? = when (key) {
+        "wallpaperGalleryShowingCached" -> "網路不太順暢，顯示的是上次的圖"
+        "wallpaperHistoryRemoveBadgeTooltip" -> "從最近使用中移除"
         "wallpaperHistoryRemoveConfirmHint" -> "將從最近使用中移除，圖片檔案也會一併刪除"
         "wallpaperHistoryRemoveInUseToast" -> "正在使用這張桌布，請先換成別的再刪除"
         "wallpaperHistoryRemoveUndo" -> "復原"

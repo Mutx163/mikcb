@@ -1943,6 +1943,8 @@
   "layoutVerticalAlignLabel": "垂直排版",
   "layoutHorizontalAlignLabel": "水平排版",
   "layoutShowConflictBadgeTitle": "首页显示冲突小胶囊",
+  "layoutShowCardIndicatorsTitle": "显示作业与提醒标记",
+  "layoutShowCardIndicatorsSubtitle": "关闭后隐藏卡片上的作业和提醒图标",
   "layoutConflictOpacityTitle": "冲突课程透明度",
   "currentWeekCompact": "{week} 周",
   "@currentWeekCompact": {

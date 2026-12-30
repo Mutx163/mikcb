@@ -56,6 +56,7 @@ class TimetableSettingsModelTest {
         assertTrue(model.courseCardShowTimeLabels) // :1410
         assertFalse(model.courseCardShowWeeks) // :1412
         assertFalse(model.courseCardShowDescription) // :1413
+        assertTrue(model.courseCardShowIndicators)
         assertEquals(CourseCardSurfaceStyle.SOLID, model.courseCardSurfaceStyle)
         assertEquals(CourseCardVerticalAlign.CENTER, model.courseCardVerticalAlign) // :1426
         assertEquals(CourseCardHorizontalAlign.CENTER, model.courseCardHorizontalAlign) // :1429
@@ -600,6 +601,7 @@ class TimetableSettingsModelTest {
             courseCardShowTimeLabels = false,
             courseCardShowWeeks = true,
             courseCardShowDescription = true,
+            courseCardShowIndicators = false,
             courseCardSurfaceStyle = CourseCardSurfaceStyle.LIQUID_GLASS,
             courseCardVerticalAlign = CourseCardVerticalAlign.SPACE_EVENLY,
             courseCardHorizontalAlign = CourseCardHorizontalAlign.RIGHT,

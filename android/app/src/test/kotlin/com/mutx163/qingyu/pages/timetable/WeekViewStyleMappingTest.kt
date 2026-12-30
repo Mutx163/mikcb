@@ -39,6 +39,7 @@ class WeekViewStyleMappingTest {
         assertTrue(style.showTimeLabels)
         assertFalse(style.showWeeks)
         assertFalse(style.showDescription)
+        assertTrue(style.showCardIndicators)
         // :1432 / :1386：课卡字号 9、紧凑字号 9。
         assertEquals(9f, style.cardTitleFontSize)
         assertEquals(9f, style.compactFontSize)
@@ -71,6 +72,7 @@ class WeekViewStyleMappingTest {
     fun `自定义存档逐键进入周视图风格（含枚举与 clamp）`() {
         val custom = TimetableSettingsModel().copy(
             courseCardShowTeacher = false,
+            courseCardShowIndicators = false,
             courseCardFontSize = 12.0,
             compactFontSize = 10.0,
             courseCardVerticalAlign = CourseCardVerticalAlign.TOP,
@@ -99,6 +101,7 @@ class WeekViewStyleMappingTest {
         val style = TimetableStyleMapping.weekViewStyle(custom)
 
         assertFalse(style.showTeacher)
+        assertFalse(style.showCardIndicators)
         assertEquals(12f, style.cardTitleFontSize)
         assertEquals(10f, style.compactFontSize)
         assertEquals(WeekCardVerticalAlign.TOP, style.verticalAlign)

@@ -103,6 +103,12 @@ object SettingsCourseCardPage {
                 ),
                 switchRow("courseCard.show.weeks", SettingsStrings.layoutShowWeeksTitle, state.courseCardShowWeeks),
                 switchRow("courseCard.show.description", SettingsStrings.layoutShowDescriptionTitle, state.courseCardShowDescription),
+                switchRow(
+                    id = "courseCard.show.indicators",
+                    title = SettingsStrings.layoutShowCardIndicatorsTitle,
+                    subtitle = SettingsStrings.layoutShowCardIndicatorsSubtitle,
+                    value = state.courseCardShowIndicators,
+                ),
             ),
         )
 
@@ -349,10 +355,12 @@ object SettingsCourseCardPage {
         title: ArbText,
         value: Boolean,
         enabled: Boolean = true,
+        subtitle: ArbText? = null,
     ) = settingsRow(
         id = id,
         component = MiuixRowComponent.SWITCH,
         title = title,
+        subtitle = subtitle,
         switchValue = value,
         enabled = enabled,
         action = SettingsAction.WRITE_SETTING,

@@ -87,8 +87,8 @@ class SettingsCourseCardPageTest {
     // ------------------------------------------------------------ 显示字段
 
     @Test
-    fun `显示字段七行顺序`() {
-        // :137-194
+    fun `显示字段八行顺序`() {
+        // :137-194 + 新增「显示作业与提醒标记」
         assertEquals("courseCardSectionFields", spec().flatten()
             .filterIsInstance<SettingsLabel>().first { it.id == "courseCard.fields.label" }.textKey)
         assertEquals(
@@ -100,13 +100,14 @@ class SettingsCourseCardPageTest {
                 "courseCard.show.timeLabels",
                 "courseCard.show.weeks",
                 "courseCard.show.description",
+                "courseCard.show.indicators",
             ),
             spec().group("courseCard.fields").childRowIds(),
         )
     }
 
     @Test
-    fun `显示字段七行的文案与默认开关`() {
+    fun `显示字段八行的文案与默认开关`() {
         // 文案 :141-192；默认值 timetable_settings.dart:765-771
         val page = spec()
         val expected = listOf(
@@ -117,6 +118,7 @@ class SettingsCourseCardPageTest {
             Triple("courseCard.show.timeLabels", "显示上下课字样", true),
             Triple("courseCard.show.weeks", "显示周数", false),
             Triple("courseCard.show.description", "显示课程简介", false),
+            Triple("courseCard.show.indicators", "显示作业与提醒标记", true),
         )
         expected.forEach { (id, title, default) ->
             val row = page.row(id)
@@ -124,8 +126,12 @@ class SettingsCourseCardPageTest {
             assertEquals("$id 应是开关行", MiuixRowComponent.SWITCH, row.component)
             assertEquals("$id 的默认开关态", default, row.switchValue)
         }
-        assertTrue("显示字段组七行都无副标题", page.group("courseCard.fields").children
-            .filterIsInstance<SettingsRow>().all { it.subtitle == null })
+        val rows = page.group("courseCard.fields").children.filterIsInstance<SettingsRow>()
+        assertTrue("显示字段组原有七行都无副标题", rows
+            .filter { it.id != "courseCard.show.indicators" }.all { it.subtitle == null })
+        val indicator = page.row("courseCard.show.indicators")
+        assertEquals("layoutShowCardIndicatorsSubtitle", indicator.subtitleKey)
+        assertEquals("关闭后隐藏卡片上的作业和提醒图标", indicator.subtitle)
     }
 
     @Test

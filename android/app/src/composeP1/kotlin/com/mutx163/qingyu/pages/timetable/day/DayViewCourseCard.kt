@@ -91,6 +91,8 @@ fun DayViewCourseCard(
     weatherAwaiting: Boolean = false,
     /** 「课卡显示冲突角标」开关（Dart `showConflictBadgeOnTimetable`）。关掉只藏角标，边框仍在。 */
     showConflictBadge: Boolean = true,
+    /** 课卡是否显示作业圆点（设置 `courseCardShowIndicators`，默认显示）。 */
+    showCardIndicators: Boolean = true,
     /**
      * 是否按课程颜色上色（设置 `dayViewUseCourseColor`，默认开）。
      *
@@ -338,7 +340,7 @@ fun DayViewCourseCard(
                     }
 
                     // 本周有作业指示红点
-                    if (entry.course.hasHomeworkInWeek(week)) {
+                    if (entry.course.hasHomeworkInWeek(week) && showCardIndicators) {
                         DayAgendaHomeworkDot()
                     }
                 }

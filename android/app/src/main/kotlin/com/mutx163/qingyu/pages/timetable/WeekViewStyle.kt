@@ -28,6 +28,8 @@ data class WeekViewStyle(
     val showTimeLabels: Boolean = true,
     val showWeeks: Boolean = false,
     val showDescription: Boolean = false,
+    /** 课卡是否显示作业圆点与单节提醒铃铛（默认显示）。 */
+    val showCardIndicators: Boolean = true,
     // ── 课卡排版（Dart `:1432` `courseCardFontSize` / `:1386` `compactFontSize`）──
     val cardTitleFontSize: Float = 9f,
     val compactFontSize: Float = 9f,

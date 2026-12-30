@@ -564,7 +564,8 @@ fun CourseGridCard(
             if (model.isSuspended && !isHoliday) add(TimetableStrings.suspendedBadgeLabel.text)
             if (model.badge == WeekCardBadge.CONFLICT) add(TimetableStrings.conflictLabel.text)
         }
-        if (model.hasReminder || badges.isNotEmpty()) {
+        val showReminder = model.hasReminder && style.showCardIndicators
+        if (showReminder || badges.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -574,7 +575,7 @@ fun CourseGridCard(
             ) {
                 // 提醒铃铛（Dart `_buildReminderIndicator`）：16dp 白底圆 + 主题蓝图标，
                 // 与作业红点同尺寸、同「白底 + 圆」口径，只靠图标区分语义。
-                if (model.hasReminder) {
+                if (showReminder) {
                     Box(
                         modifier = Modifier
                             .size(16.dp)
@@ -611,7 +612,7 @@ fun CourseGridCard(
 
         // ── 左上角「本周有作业」小红点（Dart `showHomeworkIndicator`，
         //    `course_card.dart:443-449` 的 `_buildHomeworkIndicator(size: 15, iconSize: 9)`）──
-        if (model.hasHomework) {
+        if (model.hasHomework && style.showCardIndicators) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)

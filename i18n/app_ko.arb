@@ -1703,6 +1703,8 @@
   "layoutVerticalAlignLabel": "수직 레이아웃",
   "layoutHorizontalAlignLabel": "수평 레이아웃",
   "layoutShowConflictBadgeTitle": "홈에 충돌 캡슐 표시",
+  "layoutShowCardIndicatorsTitle": "과제·알림 표시",
+  "layoutShowCardIndicatorsSubtitle": "끄면 카드의 아이콘을 숨깁니다",
   "layoutConflictOpacityTitle": "충돌 수업 투명도",
   "currentWeekCompact": "{week}주",
   "@currentWeekCompact": {

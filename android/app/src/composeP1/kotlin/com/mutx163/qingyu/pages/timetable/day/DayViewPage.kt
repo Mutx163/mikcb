@@ -257,6 +257,8 @@ fun DayViewPage(
     weekdayStyle: WeekViewStyle = WeekViewStyle(),
     /** 「课卡显示冲突角标」开关（Dart `showConflictBadgeOnTimetable`；关掉只藏角标，保留冲突边框）。 */
     showConflictBadge: Boolean = true,
+    /** 课卡是否显示作业圆点（默认跟随 [weekdayStyle] 的 `showCardIndicators`）。 */
+    showCardIndicators: Boolean = weekdayStyle.showCardIndicators,
     /** 日视图课程卡是否按课程颜色上色（设置 `dayViewUseCourseColor`，默认开）。 */
     useCourseColors: Boolean = true,
     /**
@@ -963,6 +965,7 @@ fun DayViewPage(
                             onViewAllOverdue = onViewAllOverdue,
                             courseResolver = courseResolver,
                             showConflictBadge = showConflictBadge,
+                            showCardIndicators = showCardIndicators,
                             // 冲突透明度：与周视图同一个设置键（Dart `courseDisplayOpacity` 共用判据）。
                             conflictCourseOpacity = conflictCourseOpacity,
                             // 日视图课程卡是否按课程颜色上色（关闭后改用主题卡片底色）。

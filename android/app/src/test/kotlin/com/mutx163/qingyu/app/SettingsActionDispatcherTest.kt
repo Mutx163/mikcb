@@ -212,7 +212,7 @@ class SettingsActionDispatcherTest {
     // ================================================================
 
     @Test
-    fun `七个显示字段开关取反`() {
+    fun `八个显示字段开关取反`() {
         assertFalse(write(SettingsActionDispatcher.ROW_CARD_SHOW_NAME, null).courseCardShowName)
         assertFalse(write(SettingsActionDispatcher.ROW_CARD_SHOW_TEACHER, null).courseCardShowTeacher)
         assertFalse(write(SettingsActionDispatcher.ROW_CARD_SHOW_LOCATION, null).courseCardShowLocation)
@@ -220,6 +220,7 @@ class SettingsActionDispatcherTest {
         assertFalse(write(SettingsActionDispatcher.ROW_CARD_SHOW_TIME_LABELS, null).courseCardShowTimeLabels)
         assertTrue(write(SettingsActionDispatcher.ROW_CARD_SHOW_WEEKS, null).courseCardShowWeeks)
         assertTrue(write(SettingsActionDispatcher.ROW_CARD_SHOW_DESCRIPTION, null).courseCardShowDescription)
+        assertFalse(write(SettingsActionDispatcher.ROW_CARD_SHOW_INDICATORS, null).courseCardShowIndicators)
     }
 
     @Test
@@ -331,10 +332,11 @@ class SettingsActionDispatcherTest {
     // ================================================================
 
     @Test
-    fun `课卡作用域恢复 20 个字段 但不动材质档`() {
+    fun `课卡作用域恢复 22 个字段 但不动材质档`() {
         val dirty = TimetableSettingsModel(
             courseCardShowName = false,
             courseCardShowTime = true,
+            courseCardShowIndicators = false,
             courseCardVerticalAlign = CourseCardVerticalAlign.BOTTOM,
             courseCardHorizontalAlign = CourseCardHorizontalAlign.RIGHT,
             courseCardFontSize = 12.0,
@@ -356,6 +358,7 @@ class SettingsActionDispatcherTest {
             SettingsActionDispatcher.SCOPE_COURSE_CARD,
         )!!
         assertEquals(true, reset.courseCardShowName)
+        assertEquals(true, reset.courseCardShowIndicators)
         assertEquals(false, reset.courseCardShowTime)
         assertEquals(CourseCardVerticalAlign.CENTER, reset.courseCardVerticalAlign)
         assertEquals(CourseCardHorizontalAlign.CENTER, reset.courseCardHorizontalAlign)

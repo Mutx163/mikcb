@@ -133,6 +133,7 @@ enum class SettingsResetScope(
             "courseCardShowTimeLabels",
             "courseCardShowWeeks",
             "courseCardShowDescription",
+            "courseCardShowIndicators",
             "courseCardVerticalAlign",
             "courseCardHorizontalAlign",
             "courseCardFontSize",

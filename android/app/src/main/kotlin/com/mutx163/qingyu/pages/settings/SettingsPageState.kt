@@ -47,6 +47,8 @@ data class SettingsPageState(
     val courseCardShowTimeLabels: Boolean = true, // :769
     val courseCardShowWeeks: Boolean = false, // :770
     val courseCardShowDescription: Boolean = false, // :771
+    /** 课卡是否显示作业圆点与单节提醒铃铛（默认显示）。 */
+    val courseCardShowIndicators: Boolean = true,
     val courseCardSurfaceStyle: CourseCardSurfaceStyle = CourseCardSurfaceStyle.SOLID,
     val courseCardVerticalAlign: CourseCardVerticalAlign = CourseCardVerticalAlign.CENTER, // :780
     val courseCardHorizontalAlign: CourseCardHorizontalAlign = CourseCardHorizontalAlign.CENTER, // :781

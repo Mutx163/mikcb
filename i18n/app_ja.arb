@@ -1703,6 +1703,8 @@
   "layoutVerticalAlignLabel": "垂直レイアウト",
   "layoutHorizontalAlignLabel": "水平レイアウト",
   "layoutShowConflictBadgeTitle": "競合カプセルを表示",
+  "layoutShowCardIndicatorsTitle": "宿題とリマインダー表示",
+  "layoutShowCardIndicatorsSubtitle": "オフでカードのアイコンを非表示",
   "layoutConflictOpacityTitle": "競合授業の透明度",
   "currentWeekCompact": "{week}週",
   "@currentWeekCompact": {

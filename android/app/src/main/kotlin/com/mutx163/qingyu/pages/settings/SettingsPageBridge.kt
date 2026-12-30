@@ -370,6 +370,7 @@ object SettingsPageBridge {
             courseCardShowTimeLabels = model.courseCardShowTimeLabels,
             courseCardShowWeeks = model.courseCardShowWeeks,
             courseCardShowDescription = model.courseCardShowDescription,
+            courseCardShowIndicators = model.courseCardShowIndicators,
             courseCardSurfaceStyle = pick(
                 CourseCardSurfaceStyle.entries,
                 { it.value },

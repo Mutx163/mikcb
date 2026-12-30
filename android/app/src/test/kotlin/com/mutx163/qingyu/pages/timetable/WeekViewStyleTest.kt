@@ -117,6 +117,7 @@ class WeekViewStyleTest {
         assertTrue("courseCardShowTimeLabels = true", style.showTimeLabels)
         assertFalse("courseCardShowWeeks = false", style.showWeeks)
         assertFalse("courseCardShowDescription = false", style.showDescription)
+        assertTrue("courseCardShowIndicators 默认显示", style.showCardIndicators)
     }
 
     @Test

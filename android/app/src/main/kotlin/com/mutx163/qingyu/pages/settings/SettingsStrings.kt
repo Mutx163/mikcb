@@ -189,6 +189,10 @@ object SettingsStrings {
     val layoutShowTimeLabelsTitle = ArbText("layoutShowTimeLabelsTitle", "显示上下课字样")
     val layoutShowWeeksTitle = ArbText("layoutShowWeeksTitle", "显示周数")
     val layoutShowDescriptionTitle = ArbText("layoutShowDescriptionTitle", "显示课程简介")
+    val layoutShowCardIndicatorsTitle =
+        ArbText("layoutShowCardIndicatorsTitle", "显示作业与提醒标记")
+    val layoutShowCardIndicatorsSubtitle =
+        ArbText("layoutShowCardIndicatorsSubtitle", "关闭后隐藏卡片上的作业和提醒图标")
     val courseCardSectionLayout = ArbText("courseCardSectionLayout", "布局")
     val courseCardSurfaceStyleLabel = ArbText("courseCardSurfaceStyleLabel", "卡片外观")
     val courseCardSurfaceStyleSolid = ArbText("courseCardSurfaceStyleSolid", "实体卡片")

@@ -158,6 +158,7 @@ object SettingsActionDispatcher {
     const val ROW_CARD_SHOW_TIME_LABELS = "courseCard.show.timeLabels"
     const val ROW_CARD_SHOW_WEEKS = "courseCard.show.weeks"
     const val ROW_CARD_SHOW_DESCRIPTION = "courseCard.show.description"
+    const val ROW_CARD_SHOW_INDICATORS = "courseCard.show.indicators"
     const val ROW_CARD_VERTICAL_ALIGN = "courseCard.verticalAlign"
     const val ROW_CARD_HORIZONTAL_ALIGN = "courseCard.horizontalAlign"
     const val ROW_CARD_FONT_SIZE = "courseCard.cardFontSize"
@@ -495,6 +496,7 @@ object SettingsActionDispatcher {
                 courseCardShowTimeLabels = true,
                 courseCardShowWeeks = false,
                 courseCardShowDescription = false,
+                courseCardShowIndicators = true,
                 courseCardVerticalAlign = CourseCardVerticalAlign.CENTER,
                 courseCardHorizontalAlign = CourseCardHorizontalAlign.CENTER,
                 courseCardFontSize = 9.0,
@@ -681,6 +683,8 @@ object SettingsActionDispatcher {
             ROW_CARD_SHOW_WEEKS -> model.copy(courseCardShowWeeks = !model.courseCardShowWeeks)
             ROW_CARD_SHOW_DESCRIPTION ->
                 model.copy(courseCardShowDescription = !model.courseCardShowDescription)
+            ROW_CARD_SHOW_INDICATORS ->
+                model.copy(courseCardShowIndicators = !model.courseCardShowIndicators)
 
             ROW_CARD_VERTICAL_ALIGN ->
                 model.copy(courseCardVerticalAlign = CourseCardVerticalAlign.fromValue(target))
