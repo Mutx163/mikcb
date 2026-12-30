@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3110 条）──
+    // ── en（3132 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2045,6 +2045,21 @@ object ArbCatalog {
         "moreTooltip" -> "More"
         "morningFirstSectionTimeLabel" -> "First Morning Class Time"
         "morningSectionCountLabel" -> "Morning Sections"
+        "navBackAnimDefault" -> "Miuix default"
+        "navBackAnimNone" -> "None"
+        "navBackAnimScale" -> "Scale"
+        "navBackAnimationSubtitle" -> "Subpage pop transition"
+        "navBackAnimationTitle" -> "Back animation"
+        "navBackDirFollow" -> "Follow gesture"
+        "navBackDirLeft" -> "Always left"
+        "navBackDirRight" -> "Always right"
+        "navBackExitDirectionSubtitle" -> "Slide direction when scaling"
+        "navBackExitDirectionTitle" -> "Exit direction"
+        "navBackPredictiveSubtitle" -> "Use system predictive back"
+        "navBackPredictiveTitle" -> "Predictive back"
+        "navBackSectionTitle" -> "Back and motion"
+        "navBackSwipeSubtitle" -> "Swipe edge to go back"
+        "navBackSwipeTitle" -> "Swipe back gesture"
         "newSchemeTooltip" -> "Create Scheme"
         "noAvailableSchools" -> "No schools available yet"
         "noChangesDetected" -> "No changes detected"
@@ -2432,6 +2447,9 @@ object ArbCatalog {
         "semesterSetup" -> "Set up"
         "semesterStartBullet" -> "Semester start date: {date}"
         "semesterStartDateAction" -> "Semester Start"
+        else -> null
+    }
+    private fun lookupen9(key: String): String? = when (key) {
         "semesterStartDateLabel" -> "Semester Start Date"
         "semesterStartSet" -> "Starts {date}"
         "semesterStartUnset" -> "Semester start date not set"
@@ -2454,9 +2472,6 @@ object ArbCatalog {
         "serviceMsgAiWarningItemMustBeString" -> "Each warnings item must be a string."
         "serviceMsgAiWarningsMustBeArray" -> "warnings must be a string array."
         "serviceMsgAiWeekListInvalid" -> "{itemName} can only contain integers greater than or equal to 1."
-        else -> null
-    }
-    private fun lookupen9(key: String): String? = when (key) {
         "serviceMsgAiWeekListTypeInvalid" -> "{field} must be an integer array or week string."
         "serviceMsgAlreadyLatest" -> "You are already on the latest version."
         "serviceMsgAtLeastOnePeriodSection" -> "At least one period must have sections"
@@ -2735,6 +2750,9 @@ object ArbCatalog {
         "statisticsSemesterLabelDayStreak" -> "day streak"
         "statisticsSemesterLabelSections" -> "sections"
         "statisticsSemesterLabelWeeks" -> "weeks"
+        else -> null
+    }
+    private fun lookupen10(key: String): String? = when (key) {
         "statisticsSemesterProgressAsOf" -> "Today {date}"
         "statisticsSemesterProgressDetail" -> "As of week {week}, {done} of {total} sections taken"
         "statisticsSemesterProgressEstimated" -> "Estimated by week"
@@ -2757,9 +2775,6 @@ object ArbCatalog {
         "statisticsSessionPhaseDone" -> "Past"
         "statisticsSessionPhaseHoliday" -> "Holiday"
         "statisticsSessionPhaseSuspended" -> "Suspended"
-        else -> null
-    }
-    private fun lookupen10(key: String): String? = when (key) {
         "statisticsSessionPhaseToday" -> "Today"
         "statisticsSessionPhaseUndated" -> "No date"
         "statisticsSessionPhaseUpcoming" -> "Upcoming"
@@ -3038,6 +3053,9 @@ object ArbCatalog {
         "warehouseImportExecutionLogShareAction" -> "Share"
         "warehouseImportExecutionLogShareSubject" -> "Qingyu Timetable - Import execution log"
         "warehouseImportExecutionLogShareText" -> "This is the academic-system import execution log exported from Qingyu Timetable. It includes script injection, bridge messages, timeouts, and import results for troubleshooting."
+        else -> null
+    }
+    private fun lookupen11(key: String): String? = when (key) {
         "warehouseImportExecutionLogTitle" -> "Import execution log"
         "warehouseImportedTimeSchemeName" -> "{schoolName} imported sections"
         "warehouseLoadIssueInvalidFormat" -> "The adapter repository returned data we cannot read, please report it to the maintainers"
@@ -3060,9 +3078,6 @@ object ArbCatalog {
         "weatherCityNotSet" -> "Not set"
         "weatherCityPickerTitle" -> "Choose a city"
         "weatherCitySearchEmpty" -> "No matching city found"
-        else -> null
-    }
-    private fun lookupen11(key: String): String? = when (key) {
         "weatherCitySearchFailed" -> "Search failed, please try again later"
         "weatherCitySearchHint" -> "Enter a city name"
         "weatherClear" -> "Clear"
@@ -3176,7 +3191,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3110 条）──
+    // ── ja（3132 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5198,6 +5213,21 @@ object ArbCatalog {
         "moreTooltip" -> "もっと見る"
         "morningFirstSectionTimeLabel" -> "午前1時限目の開始時間"
         "morningSectionCountLabel" -> "午前の時限数"
+        "navBackAnimDefault" -> "Miuix 標準"
+        "navBackAnimNone" -> "なし"
+        "navBackAnimScale" -> "縮小 (Scale)"
+        "navBackAnimationSubtitle" -> "子画面の戻り遷移"
+        "navBackAnimationTitle" -> "戻るアニメーション"
+        "navBackDirFollow" -> "ジェスチャーに追従"
+        "navBackDirLeft" -> "常に左"
+        "navBackDirRight" -> "常に右"
+        "navBackExitDirectionSubtitle" -> "縮小時のスライド方向"
+        "navBackExitDirectionTitle" -> "終了方向"
+        "navBackPredictiveSubtitle" -> "システムの予測戻るアニメを使用"
+        "navBackPredictiveTitle" -> "予測型戻るジェスチャー"
+        "navBackSectionTitle" -> "戻るとモーション"
+        "navBackSwipeSubtitle" -> "端をスワイプして前の画面へ"
+        "navBackSwipeTitle" -> "スワイプで戻る"
         "newSchemeTooltip" -> "新規テンプレート"
         "noAvailableSchools" -> "利用可能な学校がありません"
         "noChangesDetected" -> "変更が検出されませんでした"
@@ -5585,6 +5615,9 @@ object ArbCatalog {
         "semesterSetup" -> "設定する"
         "semesterStartBullet" -> "学期開始日：{date}"
         "semesterStartDateAction" -> "学期開始日"
+        else -> null
+    }
+    private fun lookupja9(key: String): String? = when (key) {
         "semesterStartDateLabel" -> "学期開始日"
         "semesterStartSet" -> "{date}開始"
         "semesterStartUnset" -> "学期開始日未設定"
@@ -5607,9 +5640,6 @@ object ArbCatalog {
         "serviceMsgAiWarningItemMustBeString" -> "warnings の各要素は文字列で指定してください。"
         "serviceMsgAiWarningsMustBeArray" -> "warnings は文字列の配列で指定してください。"
         "serviceMsgAiWeekListInvalid" -> "{itemName} に指定できるのは 1 以上の整数のみです。"
-        else -> null
-    }
-    private fun lookupja9(key: String): String? = when (key) {
         "serviceMsgAiWeekListTypeInvalid" -> "{field} は整数の配列または週を表す文字列で指定してください。"
         "serviceMsgAlreadyLatest" -> "すでに最新バージョンです。"
         "serviceMsgAtLeastOnePeriodSection" -> "少なくとも1つの時間帯に時限数を設定してください"
@@ -5888,6 +5918,9 @@ object ArbCatalog {
         "statisticsSemesterLabelDayStreak" -> "日連続"
         "statisticsSemesterLabelSections" -> "コマ"
         "statisticsSemesterLabelWeeks" -> "週"
+        else -> null
+    }
+    private fun lookupja10(key: String): String? = when (key) {
         "statisticsSemesterProgressAsOf" -> "今日 {date}"
         "statisticsSemesterProgressDetail" -> "第 {week} 週時点、受講済み {done} コマ / 全 {total} コマ"
         "statisticsSemesterProgressEstimated" -> "週単位の概算"
@@ -5910,9 +5943,6 @@ object ArbCatalog {
         "statisticsSessionPhaseDone" -> "終了"
         "statisticsSessionPhaseHoliday" -> "休日"
         "statisticsSessionPhaseSuspended" -> "休講"
-        else -> null
-    }
-    private fun lookupja10(key: String): String? = when (key) {
         "statisticsSessionPhaseToday" -> "今日"
         "statisticsSessionPhaseUndated" -> "日付なし"
         "statisticsSessionPhaseUpcoming" -> "予定"
@@ -6191,6 +6221,9 @@ object ArbCatalog {
         "warehouseImportExecutionLogShareAction" -> "共有"
         "warehouseImportExecutionLogShareSubject" -> "軽屿時間割 - 時間割インポート実行ログ"
         "warehouseImportExecutionLogShareText" -> "軽屿時間割から書き出した教務インポート実行ログです。スクリプト注入、ブリッジ通信、タイムアウト、インポート結果などの過程記録が含まれ、開発者へのフィードバックに使えます。"
+        else -> null
+    }
+    private fun lookupja11(key: String): String? = when (key) {
         "warehouseImportExecutionLogTitle" -> "時間割インポート実行ログ"
         "warehouseImportedTimeSchemeName" -> "{schoolName}インポート時限"
         "warehouseLoadIssueInvalidFormat" -> "取得した内容を認識できません。適応倉庫のメンテナーに報告してください"
@@ -6213,9 +6246,6 @@ object ArbCatalog {
         "weatherCityNotSet" -> "未設定"
         "weatherCityPickerTitle" -> "都市を選択"
         "weatherCitySearchEmpty" -> "一致する都市が見つかりません"
-        else -> null
-    }
-    private fun lookupja11(key: String): String? = when (key) {
         "weatherCitySearchFailed" -> "検索に失敗しました。しばらくしてからお試しください"
         "weatherCitySearchHint" -> "都市名を入力"
         "weatherClear" -> "晴れ"
@@ -6329,7 +6359,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3110 条）──
+    // ── ko（3132 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -8351,6 +8381,21 @@ object ArbCatalog {
         "moreTooltip" -> "더 보기"
         "morningFirstSectionTimeLabel" -> "오전 1교시 시작 시간"
         "morningSectionCountLabel" -> "오전 교시 수"
+        "navBackAnimDefault" -> "Miuix 기본"
+        "navBackAnimNone" -> "없음"
+        "navBackAnimScale" -> "축소 (Scale)"
+        "navBackAnimationSubtitle" -> "하위 화면 전환 효과"
+        "navBackAnimationTitle" -> "뒤로 애니메이션"
+        "navBackDirFollow" -> "제스처 따르기"
+        "navBackDirLeft" -> "항상 왼쪽"
+        "navBackDirRight" -> "항상 오른쪽"
+        "navBackExitDirectionSubtitle" -> "축소 시 슬라이드 방향"
+        "navBackExitDirectionTitle" -> "종료 방향"
+        "navBackPredictiveSubtitle" -> "시스템 예측 뒤로가기 사용"
+        "navBackPredictiveTitle" -> "예측형 뒤로가기"
+        "navBackSectionTitle" -> "뒤로 및 모션"
+        "navBackSwipeSubtitle" -> "가장자리를 밀어 이전 화면으로"
+        "navBackSwipeTitle" -> "스와이프로 뒤로"
         "newSchemeTooltip" -> "새 템플릿"
         "noAvailableSchools" -> "사용 가능한 학교가 없습니다"
         "noChangesDetected" -> "변경 사항이 감지되지 않았습니다"
@@ -8738,6 +8783,9 @@ object ArbCatalog {
         "semesterSetup" -> "설정"
         "semesterStartBullet" -> "학기 시작일: {date}"
         "semesterStartDateAction" -> "학기 시작일"
+        else -> null
+    }
+    private fun lookupko9(key: String): String? = when (key) {
         "semesterStartDateLabel" -> "학기 시작일"
         "semesterStartSet" -> "{date} 개강"
         "semesterStartUnset" -> "학기 시작일 미설정"
@@ -8760,9 +8808,6 @@ object ArbCatalog {
         "serviceMsgAiWarningItemMustBeString" -> "warnings의 모든 항목은 문자열이어야 합니다."
         "serviceMsgAiWarningsMustBeArray" -> "warnings는 문자열 배열이어야 합니다."
         "serviceMsgAiWeekListInvalid" -> "{itemName}에는 1 이상의 정수만 포함할 수 있습니다."
-        else -> null
-    }
-    private fun lookupko9(key: String): String? = when (key) {
         "serviceMsgAiWeekListTypeInvalid" -> "{field} 값은 정수 배열 또는 주차 문자열이어야 합니다."
         "serviceMsgAlreadyLatest" -> "이미 최신 버전입니다."
         "serviceMsgAtLeastOnePeriodSection" -> "최소 한 시간대의 교시 수를 설정해야 합니다"
@@ -9041,6 +9086,9 @@ object ArbCatalog {
         "statisticsSemesterLabelDayStreak" -> "일 연속"
         "statisticsSemesterLabelSections" -> "교시"
         "statisticsSemesterLabelWeeks" -> "주"
+        else -> null
+    }
+    private fun lookupko10(key: String): String? = when (key) {
         "statisticsSemesterProgressAsOf" -> "오늘 {date}"
         "statisticsSemesterProgressDetail" -> "{week}주차 기준, 수강 {done}교시 / 총 {total}교시"
         "statisticsSemesterProgressEstimated" -> "주 단위 추정"
@@ -9063,9 +9111,6 @@ object ArbCatalog {
         "statisticsSessionPhaseDone" -> "지난 수업"
         "statisticsSessionPhaseHoliday" -> "휴일"
         "statisticsSessionPhaseSuspended" -> "휴강"
-        else -> null
-    }
-    private fun lookupko10(key: String): String? = when (key) {
         "statisticsSessionPhaseToday" -> "오늘"
         "statisticsSessionPhaseUndated" -> "날짜 없음"
         "statisticsSessionPhaseUpcoming" -> "예정"
@@ -9344,6 +9389,9 @@ object ArbCatalog {
         "warehouseImportExecutionLogShareAction" -> "공유"
         "warehouseImportExecutionLogShareSubject" -> "칭위 시간표 - 시간표 가져오기 실행 로그"
         "warehouseImportExecutionLogShareText" -> "칭위 시간표에서 내보낸 학사 시스템 가져오기 실행 로그입니다. 스크립트 주입, 브리지 메시지, 시간 초과 및 가져오기 결과가 기록되어 있어 개발자에게 전달해 문제의 원인을 찾을 수 있습니다."
+        else -> null
+    }
+    private fun lookupko11(key: String): String? = when (key) {
         "warehouseImportExecutionLogTitle" -> "시간표 가져오기 실행 로그"
         "warehouseImportedTimeSchemeName" -> "{schoolName} 가져온 교시"
         "warehouseLoadIssueInvalidFormat" -> "받아온 내용을 인식할 수 없습니다. 적응 저장소 관리자에게 알려 주세요"
@@ -9366,9 +9414,6 @@ object ArbCatalog {
         "weatherCityNotSet" -> "설정 안 됨"
         "weatherCityPickerTitle" -> "도시 선택"
         "weatherCitySearchEmpty" -> "일치하는 도시를 찾을 수 없습니다"
-        else -> null
-    }
-    private fun lookupko11(key: String): String? = when (key) {
         "weatherCitySearchFailed" -> "검색에 실패했습니다. 잠시 후 다시 시도해 주세요"
         "weatherCitySearchHint" -> "도시 이름 입력"
         "weatherClear" -> "맑음"
@@ -9482,7 +9527,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3110 条）──
+    // ── zh（3132 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -11504,6 +11549,21 @@ object ArbCatalog {
         "moreTooltip" -> "更多"
         "morningFirstSectionTimeLabel" -> "早上第一节时间"
         "morningSectionCountLabel" -> "上午几节"
+        "navBackAnimDefault" -> "Miuix 默认"
+        "navBackAnimNone" -> "无动画"
+        "navBackAnimScale" -> "缩放 (Scale)"
+        "navBackAnimationSubtitle" -> "子页切换动效"
+        "navBackAnimationTitle" -> "返回动画"
+        "navBackDirFollow" -> "跟随手势"
+        "navBackDirLeft" -> "始终向左"
+        "navBackDirRight" -> "始终向右"
+        "navBackExitDirectionSubtitle" -> "缩放退出的滑动方向"
+        "navBackExitDirectionTitle" -> "退出方向"
+        "navBackPredictiveSubtitle" -> "使用系统预测返回动画"
+        "navBackPredictiveTitle" -> "预测性返回手势"
+        "navBackSectionTitle" -> "返回与动效"
+        "navBackSwipeSubtitle" -> "边缘横滑返回上一级"
+        "navBackSwipeTitle" -> "横移返回手势"
         "newSchemeTooltip" -> "新建模板"
         "noAvailableSchools" -> "暂无可用学校"
         "noChangesDetected" -> "未检测到变更"
@@ -11891,6 +11951,9 @@ object ArbCatalog {
         "semesterSetup" -> "去设置"
         "semesterStartBullet" -> "开学日期：{date}"
         "semesterStartDateAction" -> "开学日期"
+        else -> null
+    }
+    private fun lookupzh9(key: String): String? = when (key) {
         "semesterStartDateLabel" -> "开学日期"
         "semesterStartSet" -> "{date}开学"
         "semesterStartUnset" -> "未设置开学日期"
@@ -11913,9 +11976,6 @@ object ArbCatalog {
         "serviceMsgAiWarningItemMustBeString" -> "warnings 中的每一项都必须是字符串"
         "serviceMsgAiWarningsMustBeArray" -> "warnings 必须是字符串数组"
         "serviceMsgAiWeekListInvalid" -> "{itemName} 只能包含大于等于 1 的整数"
-        else -> null
-    }
-    private fun lookupzh9(key: String): String? = when (key) {
         "serviceMsgAiWeekListTypeInvalid" -> "{field} 必须是整数数组或周次字符串"
         "serviceMsgAlreadyLatest" -> "当前已经是最新版本"
         "serviceMsgAtLeastOnePeriodSection" -> "至少需要设置一个时段的节次数"
@@ -12194,6 +12254,9 @@ object ArbCatalog {
         "statisticsSemesterLabelDayStreak" -> "天连续"
         "statisticsSemesterLabelSections" -> "节课"
         "statisticsSemesterLabelWeeks" -> "周"
+        else -> null
+    }
+    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsSemesterProgressAsOf" -> "今天 {date}"
         "statisticsSemesterProgressDetail" -> "截至第 {week} 周，已上 {done} 节 / 共 {total} 节"
         "statisticsSemesterProgressEstimated" -> "按周估算"
@@ -12216,9 +12279,6 @@ object ArbCatalog {
         "statisticsSessionPhaseDone" -> "已过"
         "statisticsSessionPhaseHoliday" -> "假期"
         "statisticsSessionPhaseSuspended" -> "停课"
-        else -> null
-    }
-    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsSessionPhaseToday" -> "今天"
         "statisticsSessionPhaseUndated" -> "日期未定"
         "statisticsSessionPhaseUpcoming" -> "未到"
@@ -12497,6 +12557,9 @@ object ArbCatalog {
         "warehouseImportExecutionLogShareAction" -> "分享"
         "warehouseImportExecutionLogShareSubject" -> "轻屿课表 - 课表导入执行日志"
         "warehouseImportExecutionLogShareText" -> "这是轻屿课表导出的教务导入执行日志，包含脚本注入、桥接消息、超时与导入结果等过程记录，可直接反馈给开发人员排查问题"
+        else -> null
+    }
+    private fun lookupzh11(key: String): String? = when (key) {
         "warehouseImportExecutionLogTitle" -> "课表导入执行日志"
         "warehouseImportedTimeSchemeName" -> "{schoolName} 导入节次"
         "warehouseLoadIssueInvalidFormat" -> "适配仓返回的内容无法识别，请反馈给适配仓维护者"
@@ -12519,9 +12582,6 @@ object ArbCatalog {
         "weatherCityNotSet" -> "未设置"
         "weatherCityPickerTitle" -> "选择城市"
         "weatherCitySearchEmpty" -> "没有找到匹配的城市"
-        else -> null
-    }
-    private fun lookupzh11(key: String): String? = when (key) {
         "weatherCitySearchFailed" -> "搜索失败，请稍后重试"
         "weatherCitySearchHint" -> "输入城市名称"
         "weatherClear" -> "晴"
@@ -12635,7 +12695,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3110 条）──
+    // ── zh_HK（3132 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -14657,6 +14717,21 @@ object ArbCatalog {
         "moreTooltip" -> "更多"
         "morningFirstSectionTimeLabel" -> "早上第一節時間"
         "morningSectionCountLabel" -> "上午幾節"
+        "navBackAnimDefault" -> "Miuix 預設"
+        "navBackAnimNone" -> "無動畫"
+        "navBackAnimScale" -> "縮放 (Scale)"
+        "navBackAnimationSubtitle" -> "子頁切換動效"
+        "navBackAnimationTitle" -> "返回動畫"
+        "navBackDirFollow" -> "跟隨手勢"
+        "navBackDirLeft" -> "始終向左"
+        "navBackDirRight" -> "始終向右"
+        "navBackExitDirectionSubtitle" -> "縮放退出的滑動方向"
+        "navBackExitDirectionTitle" -> "退出方向"
+        "navBackPredictiveSubtitle" -> "使用系統預測返回動畫"
+        "navBackPredictiveTitle" -> "預測性返回手勢"
+        "navBackSectionTitle" -> "返回與動效"
+        "navBackSwipeSubtitle" -> "邊緣橫滑返回上一級"
+        "navBackSwipeTitle" -> "橫移返回手勢"
         "newSchemeTooltip" -> "新建範本"
         "noAvailableSchools" -> "暫無可用學校"
         "noChangesDetected" -> "未檢測到變更"
@@ -15044,6 +15119,9 @@ object ArbCatalog {
         "semesterSetup" -> "去設定"
         "semesterStartBullet" -> "開學日期：{date}"
         "semesterStartDateAction" -> "開學日期"
+        else -> null
+    }
+    private fun lookupzhHK9(key: String): String? = when (key) {
         "semesterStartDateLabel" -> "開學日期"
         "semesterStartSet" -> "{date}開學"
         "semesterStartUnset" -> "未設定開學日期"
@@ -15066,9 +15144,6 @@ object ArbCatalog {
         "serviceMsgAiWarningItemMustBeString" -> "Each warnings item must be a string."
         "serviceMsgAiWarningsMustBeArray" -> "warnings must be a string array."
         "serviceMsgAiWeekListInvalid" -> "{itemName} can only contain integers greater than or equal to 1."
-        else -> null
-    }
-    private fun lookupzhHK9(key: String): String? = when (key) {
         "serviceMsgAiWeekListTypeInvalid" -> "{field} must be an integer array or week string."
         "serviceMsgAlreadyLatest" -> "You are already on the latest version."
         "serviceMsgAtLeastOnePeriodSection" -> "At least one period must have sections."
@@ -15347,6 +15422,9 @@ object ArbCatalog {
         "statisticsSemesterLabelDayStreak" -> "天連續"
         "statisticsSemesterLabelSections" -> "節課"
         "statisticsSemesterLabelWeeks" -> "週"
+        else -> null
+    }
+    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsSemesterProgressAsOf" -> "今天 {date}"
         "statisticsSemesterProgressDetail" -> "截至第 {week} 週，已上 {done} 節 / 共 {total} 節"
         "statisticsSemesterProgressEstimated" -> "按週估算"
@@ -15369,9 +15447,6 @@ object ArbCatalog {
         "statisticsSessionPhaseDone" -> "已過"
         "statisticsSessionPhaseHoliday" -> "假期"
         "statisticsSessionPhaseSuspended" -> "停課"
-        else -> null
-    }
-    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsSessionPhaseToday" -> "今天"
         "statisticsSessionPhaseUndated" -> "日期未定"
         "statisticsSessionPhaseUpcoming" -> "未到"
@@ -15650,6 +15725,9 @@ object ArbCatalog {
         "warehouseImportExecutionLogShareAction" -> "分享"
         "warehouseImportExecutionLogShareSubject" -> "輕嶼課表 - 課表匯入執行日誌"
         "warehouseImportExecutionLogShareText" -> "這是輕嶼課表匯出的教務匯入執行日誌，包含腳本注入、橋接訊息、逾時與匯入結果等過程記錄，可直接回饋給開發人員排查問題"
+        else -> null
+    }
+    private fun lookupzhHK11(key: String): String? = when (key) {
         "warehouseImportExecutionLogTitle" -> "課表匯入執行日誌"
         "warehouseImportedTimeSchemeName" -> "{schoolName} 匯入節次"
         "warehouseLoadIssueInvalidFormat" -> "適配倉回傳的內容無法辨識，請回報給適配倉維護者"
@@ -15672,9 +15750,6 @@ object ArbCatalog {
         "weatherCityNotSet" -> "未設定"
         "weatherCityPickerTitle" -> "選擇城市"
         "weatherCitySearchEmpty" -> "沒有找到符合的城市"
-        else -> null
-    }
-    private fun lookupzhHK11(key: String): String? = when (key) {
         "weatherCitySearchFailed" -> "搜尋失敗，請稍後再試"
         "weatherCitySearchHint" -> "輸入城市名稱"
         "weatherClear" -> "晴"
@@ -15788,7 +15863,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3110 条）──
+    // ── zh_TW（3132 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -17810,6 +17885,21 @@ object ArbCatalog {
         "moreTooltip" -> "更多"
         "morningFirstSectionTimeLabel" -> "早上第一節時間"
         "morningSectionCountLabel" -> "上午幾節"
+        "navBackAnimDefault" -> "Miuix 預設"
+        "navBackAnimNone" -> "無動畫"
+        "navBackAnimScale" -> "縮放 (Scale)"
+        "navBackAnimationSubtitle" -> "子頁切換動效"
+        "navBackAnimationTitle" -> "返回動畫"
+        "navBackDirFollow" -> "跟隨手勢"
+        "navBackDirLeft" -> "始終向左"
+        "navBackDirRight" -> "始終向右"
+        "navBackExitDirectionSubtitle" -> "縮放退出的滑動方向"
+        "navBackExitDirectionTitle" -> "退出方向"
+        "navBackPredictiveSubtitle" -> "使用系統預測返回動畫"
+        "navBackPredictiveTitle" -> "預測性返回手勢"
+        "navBackSectionTitle" -> "返回與動效"
+        "navBackSwipeSubtitle" -> "邊緣橫滑返回上一級"
+        "navBackSwipeTitle" -> "橫移返回手勢"
         "newSchemeTooltip" -> "新建範本"
         "noAvailableSchools" -> "暫無可用學校"
         "noChangesDetected" -> "未檢測到變更"
@@ -18197,6 +18287,9 @@ object ArbCatalog {
         "semesterSetup" -> "去設定"
         "semesterStartBullet" -> "開學日期：{date}"
         "semesterStartDateAction" -> "開學日期"
+        else -> null
+    }
+    private fun lookupzhTW9(key: String): String? = when (key) {
         "semesterStartDateLabel" -> "開學日期"
         "semesterStartSet" -> "{date}開學"
         "semesterStartUnset" -> "未設定開學日期"
@@ -18219,9 +18312,6 @@ object ArbCatalog {
         "serviceMsgAiWarningItemMustBeString" -> "Each warnings item must be a string."
         "serviceMsgAiWarningsMustBeArray" -> "warnings must be a string array."
         "serviceMsgAiWeekListInvalid" -> "{itemName} can only contain integers greater than or equal to 1."
-        else -> null
-    }
-    private fun lookupzhTW9(key: String): String? = when (key) {
         "serviceMsgAiWeekListTypeInvalid" -> "{field} must be an integer array or week string."
         "serviceMsgAlreadyLatest" -> "You are already on the latest version."
         "serviceMsgAtLeastOnePeriodSection" -> "At least one period must have sections."
@@ -18500,6 +18590,9 @@ object ArbCatalog {
         "statisticsSemesterLabelDayStreak" -> "天連續"
         "statisticsSemesterLabelSections" -> "節課"
         "statisticsSemesterLabelWeeks" -> "週"
+        else -> null
+    }
+    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsSemesterProgressAsOf" -> "今天 {date}"
         "statisticsSemesterProgressDetail" -> "截至第 {week} 週，已上 {done} 節 / 共 {total} 節"
         "statisticsSemesterProgressEstimated" -> "按週估算"
@@ -18522,9 +18615,6 @@ object ArbCatalog {
         "statisticsSessionPhaseDone" -> "已過"
         "statisticsSessionPhaseHoliday" -> "假期"
         "statisticsSessionPhaseSuspended" -> "停課"
-        else -> null
-    }
-    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsSessionPhaseToday" -> "今天"
         "statisticsSessionPhaseUndated" -> "日期未定"
         "statisticsSessionPhaseUpcoming" -> "未到"
@@ -18803,6 +18893,9 @@ object ArbCatalog {
         "warehouseImportExecutionLogShareAction" -> "分享"
         "warehouseImportExecutionLogShareSubject" -> "輕嶼課表 - 課表匯入執行日誌"
         "warehouseImportExecutionLogShareText" -> "這是輕嶼課表匯出的教務匯入執行日誌，包含腳本注入、橋接訊息、逾時與匯入結果等過程記錄，可直接回饋給開發人員排查問題"
+        else -> null
+    }
+    private fun lookupzhTW11(key: String): String? = when (key) {
         "warehouseImportExecutionLogTitle" -> "課表匯入執行日誌"
         "warehouseImportedTimeSchemeName" -> "{schoolName} 匯入節次"
         "warehouseLoadIssueInvalidFormat" -> "適配倉回傳的內容無法辨識，請回報給適配倉維護者"
@@ -18825,9 +18918,6 @@ object ArbCatalog {
         "weatherCityNotSet" -> "未設定"
         "weatherCityPickerTitle" -> "選擇城市"
         "weatherCitySearchEmpty" -> "找不到符合的城市"
-        else -> null
-    }
-    private fun lookupzhTW11(key: String): String? = when (key) {
         "weatherCitySearchFailed" -> "搜尋失敗，請稍後再試"
         "weatherCitySearchHint" -> "輸入城市名稱"
         "weatherClear" -> "晴"
