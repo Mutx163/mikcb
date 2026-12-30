@@ -21,6 +21,54 @@ import java.time.LocalDateTime
  */
 class MonthPanelModelTest {
 
+    @Test
+    fun 一次上推跨过两档后只把剩余距离交给议程() {
+        val result = MonthPanelModel.dragCalendar(2.0, -560.0, 200.0, 200.0, true)
+        assertEquals(0.0, result.progress, 1e-6)
+        assertEquals(-480.0, result.consumed, 1e-6)
+    }
+
+    @Test
+    fun 下拉先回顶再展开且跨过整月有阻尼() {
+        val beforeTop = MonthPanelModel.dragCalendar(0.0, 60.0, 200.0, 200.0, false)
+        assertEquals(0.0, beforeTop.consumed, 0.0)
+        assertEquals(0.0, beforeTop.progress, 0.0)
+        val afterTop = MonthPanelModel.dragCalendar(0.0, 340.0, 200.0, 200.0, true)
+        assertEquals(1.5, afterTop.progress, 1e-6)
+        assertEquals(340.0, afterTop.consumed, 1e-6)
+        val reverse = MonthPanelModel.dragCalendar(afterTop.progress, -240.0, 200.0, 200.0, true)
+        assertEquals(0.5, reverse.progress, 1e-6)
+    }
+
+    @Test
+    fun 松手不跳过整月且继续下拉可停到全屏() {
+        assertEquals(0.0, MonthPanelModel.calendarTarget(1.0, 0.0, 800.0), 0.0)
+        assertEquals(2.0, MonthPanelModel.calendarTarget(1.0, 2.0, -800.0), 0.0)
+        assertEquals(1.0, MonthPanelModel.calendarTarget(2.0, 0.96, -800.0), 0.0)
+        assertEquals(1.0, MonthPanelModel.calendarTarget(0.0, 1.04, 800.0), 0.0)
+        assertEquals(2.0, MonthPanelModel.calendarTarget(0.0, 1.4, 0.0), 0.0)
+        assertEquals(1.0, MonthPanelModel.calendarTarget(2.0, 1.7, -300.0), 0.0)
+        assertEquals(0.0, MonthPanelModel.calendarTarget(2.0, 0.5, -300.0), 0.0)
+    }
+
+
+    @Test
+    fun 全屏月历铺满可用区且整月到全屏行高连续() {
+        for (rows in 4..6) {
+            fun layout(progress: Double) = MonthPanelModel.layout(
+                progress, 668.0, 393.0, 36.0, 29.0, 44.0, 44.0, 2,
+                handleHeightDp = 32.0, rowCount = rows,
+            )
+            val full = layout(2.0)
+            assertEquals(0.0, full.panelHeight, 1e-6)
+            assertEquals(636.0, full.gridHeight, 1e-6)
+            assertEquals(600.0 / rows, full.rowHeight, 1e-6)
+            assertEquals(0.0, full.scrollOffset, 1e-6)
+            assertEquals((44.0 + full.rowHeight) / 2, layout(1.5).rowHeight, 1e-6)
+        }
+    }
+
+
     // ------------------------------------------------------------------
     // 一、折叠状态机
     // ------------------------------------------------------------------

@@ -40,6 +40,8 @@ import com.mutx163.qingyu.pages.timetable.month.monthFrostEnabled
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.key
+import com.mutx163.qingyu.pages.timetable.month.monthScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -101,7 +103,6 @@ import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.theme.QingyuTheme
 import com.mutx163.qingyu.widgetdata.CoupleOverlay
 import kotlin.math.max
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.blur.Backdrop
@@ -860,6 +861,10 @@ fun TimetableWeekPage(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .then(
+                    monthNavigation.value?.takeIf { toMode == TimetableHomeViewMode.MONTH }
+                        ?.let { Modifier.monthScroll(it.scroll) } ?: Modifier,
+                )
                 // 左右吃安全区；顶部**刻意不吃**——玻璃带要从 y = 0（状态栏背后）开始，
                 // 由带子内部用等高的 Spacer 把标题行顶到状态栏下面。
                 // 底部也刻意不吃——滚动视口要铺到屏幕最底，卡片从手势条底下穿过去
@@ -919,111 +924,87 @@ fun TimetableWeekPage(
                     if (!previewMode) {
                         // 状态栏区域留白：带子画到屏幕最顶，内容仍停在状态栏下面。
                         Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding()))
-
-                        // ── 顶栏「轻屿课表」+ 右上角「更多」菜单（三视图共用一份）──
-                        TimetableTopBar(
-                            brand = homeTitleStyle == HomeTitleStyle.BRAND,
-                            inkPolarity = chromeInk,
-                            profileName = profileName,
-                            onTitleClick = onSwitchProfileClick,
-                            monthNavigation = monthNavigation.value.takeIf {
-                                toMode == TimetableHomeViewMode.MONTH
-                            },
-                            homeMenuStyle = homeMenuStyle,
-                            menuItems = homeMenuItems,
-                            onMenuSelect = onHomeMenuSelect,
-                            // 「更多」玻璃球的采样源 = 顶栏玻璃带自己在用的那一层（同一个对象）。
-                            // 但实体档 / 无壁纸 / 无 shader 时带子根本不画玻璃（见
-                            // `TimetableChromeBandGlass`），那层也就没录进任何内容；球若照旧走
-                            // 玻璃分支就是在「模糊空气」，模糊会把它自己圆形蒙版的边缘量化成
-                            // 多边形（2026-11-14 用户实报）。所以这种档位传 null，走
-                            // `HomeTopBarActionBallChrome` 已有的实心圆退化分支。
-                            backdrop = bandGlassSource.takeIf { bandBlurActive },
-                        )
                     }
-
-                    // 月历卡内已有七列星期表头，周、日视图仍共用本栏。
-                    // 涉及月视图切换时在测量/绘制期随同一过渡进度同步展开/收起，避免顶栏高度当帧跳变。
-                    val showWeekdayHeader = fromMode != TimetableHomeViewMode.MONTH ||
-                        toMode != TimetableHomeViewMode.MONTH
-                    if (showWeekdayHeader) {
-                        val headerTransitionModifier = if (
-                            fromMode == TimetableHomeViewMode.MONTH ||
-                            toMode == TimetableHomeViewMode.MONTH
-                        ) {
-                            Modifier
-                                .layout { measurable, constraints ->
-                                    val fraction = (
-                                        if (toMode == TimetableHomeViewMode.MONTH) {
-                                            1f - transitionProgress.value
-                                        } else {
-                                            transitionProgress.value
-                                        }
-                                        ).coerceIn(0f, 1f)
-                                    val placeable = measurable.measure(constraints)
-                                    val h = (placeable.height * fraction).roundToInt().coerceAtLeast(0)
-                                    layout(placeable.width, h) { placeable.place(0, 0) }
-                                }
-                                .graphicsLayer {
-                                    val fraction = if (toMode == TimetableHomeViewMode.MONTH) {
-                                        1f - transitionProgress.value
-                                    } else {
-                                        transitionProgress.value
+                    // 月历自带星期行。两组等高顶栏和正文共用横向位移，切换中不改变正文起点。
+                    val headerHeight = WeekdayHeaderMetrics.HEIGHT_DP.dp + WeekdayHeaderMetrics.DIVIDER_DP.dp +
+                        (if (previewMode) 0.dp else TimetableTopBarMetrics.HEIGHT.dp)
+                    val headers = if (monthVisible && inTransition) listOf(fromMode, toMode) else listOf(toMode)
+                    Box(Modifier.fillMaxWidth().height(headerHeight).clipToBounds()) {
+                        for (mode in headers) {
+                            val monthly = mode == TimetableHomeViewMode.MONTH
+                            val navigation = monthNavigation.value.takeIf { monthly }
+                            if (monthly && navigation == null) continue
+                            key(monthly) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().graphicsLayer {
+                                        translationX = if (monthVisible) horizontalTranslationX(mode, size.width) else 0f
+                                    },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    if (!previewMode) {
+                                        TimetableTopBar(
+                                            brand = homeTitleStyle == HomeTitleStyle.BRAND,
+                                            inkPolarity = chromeInk,
+                                            profileName = profileName,
+                                            onTitleClick = onSwitchProfileClick,
+                                            monthNavigation = navigation,
+                                            homeMenuStyle = homeMenuStyle,
+                                            menuItems = homeMenuItems,
+                                            onMenuSelect = onHomeMenuSelect,
+                                            backdrop = bandGlassSource.takeIf { bandBlurActive },
+                                        )
                                     }
-                                    alpha = fraction.coerceIn(0f, 1f)
-                                    clip = true
+                                    if (!monthly) {
+                                        TimetableWeekdayHeader(
+                                            week = if (dayVisible) selectedWeek else displayedPage + 1,
+                                            currentWeek = currentWeek,
+                                            todayDate = todayDate,
+                                            semesterStartDate = semesterStart,
+                                            visibleDays = visibleDays,
+                                            // 跨周平移时把页号夹在学期内（末周不会画出第 N+1 周）。
+                                            totalWeeks = totalWeeks,
+                                            style = style,
+                                            // 星期栏压在**壁纸**上才谈壁纸墨色：实体档的带子是不透明的页底色条，
+                                            // 底下根本没有壁纸（Dart `homePageWeekdayBarOverWallpaper`，
+                                            // `home_page_region_blur.dart:332-347`）。以前无脑传会得到
+                                            // 「浅色实心带 + 白色字」。
+                                            wallpaperLuminance = wallpaperBands?.weekday?.takeIf {
+                                                bandOverWallpaper
+                                            },
+                                            timeColumnWidth = style.timeColumnWidthDp.dp,
+                                            selectedDayOfWeek = selectedDayOfWeek.takeIf { dayVisible },
+                                            selectionBridge = daySelectionBridge.takeIf { dayVisible },
+                                            hasExamOnDate = hasExamOnDate,
+                                            hasScheduleOnDate = hasScheduleOnDate,
+                                            // 周视图：点哪天 = 从周视图展开到那一天（不再推 c3.day 路由）。
+                                            // 日视图：点另一天 = 在同一展开层里换日；点**当前这一天** = 收起
+                                            //（Dart `DayViewTransitionController.toggle` 的
+                                            // `sameSelectionCloses = true`，底栏与星期栏同一条口径）。
+                                            onDayClick = { dayOfWeek ->
+                                                when {
+                                                    // 普通预览里点星期栏不切视图。
+                                                    // 例外（2026-11-10）：课程卡片设置页的预览显式要「点星期栏切日视图」，
+                                                    // 由 `previewAllowsDaySwitch` 单独放开；其余预览调用点仍走原封禁。
+                                                    previewMode && !previewAllowsDaySwitch -> Unit
+                                                    dayMode && dayOfWeek == selectedDayOfWeek -> onCloseDay()
+                                                    dayMode -> onSelectDay(selectedWeek, dayOfWeek)
+                                                    else -> onSelectDay(displayedPage + 1, dayOfWeek)
+                                                }
+                                            },
+                                            onWeekTitleClick = {
+                                                if (!previewMode) showWeekSelectorDialog = true
+                                            },
+                                            // 限宽档（中宽 / 宽屏）：星期栏与正文列同宽（同一个 wideContentCap），
+                                            // 由外层 Column 居中；紧凑档传 Plain Modifier，星期栏自己 fillMaxWidth 铺满。
+                                            modifier = if (wideContentCap != null) {
+                                                Modifier.widthIn(max = wideContentCap)
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
+                                    }
                                 }
-                        } else {
-                            Modifier
-                        }
-                        Box(modifier = headerTransitionModifier) {
-                        TimetableWeekdayHeader(
-                        week = if (dayVisible) selectedWeek else displayedPage + 1,
-                        currentWeek = currentWeek,
-                        todayDate = todayDate,
-                        semesterStartDate = semesterStart,
-                        visibleDays = visibleDays,
-                        // 跨周平移时把页号夹在学期内（末周不会画出第 N+1 周）。
-                        totalWeeks = totalWeeks,
-                        style = style,
-                        // 星期栏压在**壁纸**上才谈壁纸墨色：实体档的带子是不透明的页底色条，
-                        // 底下根本没有壁纸（Dart `homePageWeekdayBarOverWallpaper`，
-                        // `home_page_region_blur.dart:332-347`）。以前无脑传会得到
-                        // 「浅色实心带 + 白色字」。
-                        wallpaperLuminance = wallpaperBands?.weekday?.takeIf {
-                            bandOverWallpaper
-                        },
-                        timeColumnWidth = style.timeColumnWidthDp.dp,
-                        selectedDayOfWeek = selectedDayOfWeek.takeIf { dayVisible },
-                        selectionBridge = daySelectionBridge.takeIf { dayVisible },
-                        hasExamOnDate = hasExamOnDate,
-                        hasScheduleOnDate = hasScheduleOnDate,
-                        // 周视图：点哪天 = 从周视图展开到那一天（不再推 c3.day 路由）。
-                        // 日视图：点另一天 = 在同一展开层里换日；点**当前这一天** = 收起
-                        //（Dart `DayViewTransitionController.toggle` 的
-                        // `sameSelectionCloses = true`，底栏与星期栏同一条口径）。
-                        onDayClick = { dayOfWeek ->
-                            when {
-                                // 普通预览里点星期栏不切视图。
-                                // 例外（2026-11-10）：课程卡片设置页的预览显式要「点星期栏切日视图」，
-                                // 由 `previewAllowsDaySwitch` 单独放开；其余预览调用点仍走原封禁。
-                                previewMode && !previewAllowsDaySwitch -> Unit
-                                dayMode && dayOfWeek == selectedDayOfWeek -> onCloseDay()
-                                dayMode -> onSelectDay(selectedWeek, dayOfWeek)
-                                else -> onSelectDay(displayedPage + 1, dayOfWeek)
                             }
-                        },
-                        onWeekTitleClick = {
-                            if (!previewMode) showWeekSelectorDialog = true
-                        },
-                        // 限宽档（中宽 / 宽屏）：星期栏与正文列同宽（同一个 wideContentCap），
-                        // 由外层 Column 居中；紧凑档传 Plain Modifier，星期栏自己 fillMaxWidth 铺满。
-                        modifier = if (wideContentCap != null) {
-                            Modifier.widthIn(max = wideContentCap)
-                        } else {
-                            Modifier
-                        },
-                    )
                         }
                     }
                 }

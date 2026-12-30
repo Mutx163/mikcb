@@ -12,9 +12,6 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun MonthCalendarCard(
     modifier: Modifier = Modifier,
-    onDragStart: () -> Unit = {},
-    onDragUpdate: (dy: Float) -> Unit = {},
-    onDragEnd: (velocityDy: Float) -> Unit = {},
     calendarExpanded: () -> Boolean,
     onToggleCalendar: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
@@ -26,9 +23,6 @@ fun MonthCalendarCard(
         )
         MonthGridHandle(
             barColor = MonthPanelSurface.muted(MonthPanelSurface.ink()),
-            onDragStart = onDragStart,
-            onDragUpdate = onDragUpdate,
-            onDragEnd = onDragEnd,
             calendarExpanded = calendarExpanded,
             onToggleCalendar = onToggleCalendar,
             modifier = Modifier.fillMaxWidth(),

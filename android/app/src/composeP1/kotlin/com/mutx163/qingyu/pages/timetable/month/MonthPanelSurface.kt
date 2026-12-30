@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -37,6 +38,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+internal val LocalMonthList = staticCompositionLocalOf<LazyListState> { error("Missing month list") }
 internal val LocalMonthWallpaper = staticCompositionLocalOf<Backdrop?> { null }
 
 internal fun monthFrostEnabled(hasBackdrop: Boolean, material: HomeMaterialRenderSpec?): Boolean =
@@ -100,9 +102,9 @@ fun MonthPanelCard(
         Column(
             modifier = Modifier.fillMaxWidth()
                 .padding(horizontal = MonthMetrics.CARD_PADDING.dp)
-                .padding(top = 4.dp, bottom = 8.dp),
+                .padding(top = 8.dp, bottom = 8.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,
                     modifier = Modifier.weight(1f),
@@ -112,12 +114,21 @@ fun MonthPanelCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.width(6.dp))
-                TextButton(text = actionLabel, onClick = onAction)
+                TextButton(
+                    text = actionLabel,
+                    onClick = onAction,
+                    minWidth = 0.dp,
+                    minHeight = 28.dp,
+                    insideMargin = PaddingValues(horizontal = 10.dp),
+                    textStyle = MiuixTheme.textStyles.footnote1,
+                )
             }
             QingyuPageList(
                 innerPadding = PaddingValues(0.dp),
+                state = LocalMonthList.current,
                 modifier = Modifier.heightIn(max = listMaxHeight),
-                scrollOnlyOnOverflow = true,
+                // 月历收起时列表可能刚好不再溢出，同一次手势仍需继续派发给外层。
+                scrollOnlyOnOverflow = false,
                 showScrollBar = false,
                 content = content,
             )

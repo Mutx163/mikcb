@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.semantics.contentDescription
@@ -38,7 +37,7 @@ fun MonthGrid(
     today: LocalDateTime,
     selectedDate: LocalDateTime?,
     onDayTap: (LocalDateTime) -> Unit,
-    rowHeight: Dp,
+    rowHeight: () -> Dp,
     modifier: Modifier = Modifier,
     /** 窗口露几行（**含小数**：拖拽时直线插值，收起态≈1）。**在测量阶段才读**（见 [heightDeferred]）。 */
     visibleRows: () -> Float = { grid.rowsInMonth.toFloat() },
@@ -127,14 +126,14 @@ fun MonthGrid(
             modifier = Modifier
                 .fillMaxWidth()
                 // 高度在**测量阶段**才读进度（见 [heightDeferred]）：拖拽时只重测这一层。
-                .heightDeferred { rowHeight * windowRows() }
+                .heightDeferred { rowHeight() * windowRows() }
                 .clipToBounds(),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .wrapContentHeight(Alignment.Top, unbounded = true)
-                    .requiredHeight(rowHeight * grid.rowsInMonth)
+                    .heightDeferred { rowHeight() * grid.rowsInMonth }
                     // 平移用 graphicsLayer（绘制期变换，不触发子项重新测量/布局）：
                     // 每帧只改这一个平移量，42 格不必逐帧重排；位移量同样在**绘制阶段**才读。
                     .graphicsLayer { translationY = -rowOffset().toPx() },
@@ -161,7 +160,7 @@ private fun MonthWeekRow(
     week: MonthWeek,
     weekNumberColumnVisible: Boolean,
     railInk: Color,
-    rowHeight: Dp,
+    rowHeight: () -> Dp,
     today: LocalDateTime,
     selectedDate: LocalDateTime?,
     onDayTap: (LocalDateTime) -> Unit,
@@ -169,7 +168,7 @@ private fun MonthWeekRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(rowHeight),
+            .heightDeferred(rowHeight),
     ) {
         if (weekNumberColumnVisible) {
             Box(

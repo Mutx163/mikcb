@@ -1,82 +1,38 @@
 package com.mutx163.qingyu.pages.timetable.month
 
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.draw.rotate
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.symbol.toImageVector
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
-import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 
 @Composable
 fun MonthGridHandle(
     barColor: Color,
-    onDragStart: () -> Unit,
-    onDragUpdate: (dy: Float) -> Unit,
-    onDragEnd: (velocityDy: Float) -> Unit,
     modifier: Modifier = Modifier,
     calendarExpanded: () -> Boolean,
     onToggleCalendar: () -> Unit,
 ) {
-    // 回调一律经 `rememberUpdatedState` 取最新值，手势协程 key 恒定：
-    // 以前 `pointerInput(density)` 直接捕获首帧的回调，旋转 / 分屏后（Manifest 声明了
-    // configChanges，Activity 不重建）拉杆拖动还在用旧的可用高度与行高，日历不再 1:1 跟手。
-    val latestDragStart by rememberUpdatedState(onDragStart)
-    val latestDragUpdate by rememberUpdatedState(onDragUpdate)
-    val latestDragEnd by rememberUpdatedState(onDragEnd)
     val expanded = calendarExpanded()
     IconButton(
         onClick = onToggleCalendar,
         modifier = modifier
-            .height(MonthMetrics.CALENDAR_HANDLE_HEIGHT.dp)
-            .pointerInput(Unit) {
-                val sampler = DragVelocitySampler()
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    sampler.reset()
-                    // 先过 slop 再接管：轻点拉杆不应该取消正在跑的吸附，也不应该夺走横向滑动。
-                    var overSlop = 0f
-                    val crossing = awaitVerticalTouchSlopOrCancellation(down.id) { change, over ->
-                        change.consume()
-                        overSlop = over
-                    }
-                    if (crossing == null) return@awaitEachGesture
-                    // 按下点作时间锚，越阈值那段位移才算进速度（第一个样本只当锚点）。
-                    sampler.add(down.uptimeMillis, 0f)
-                    sampler.add(crossing.uptimeMillis, overSlop)
-                    MonthScrollProbe.beginDrag("handle")
-                    latestDragStart()
-                    // 阈值内的位移补上，避免「起手丢几像素」。
-                    if (overSlop != 0f) latestDragUpdate(overSlop.toDp().value)
-                    drag(crossing.id) { change ->
-                        // 位移取「本次事件相对上次事件」的差，与 Dart 那份
-                        // `_onPointerMove` 的 dy 口径一致（不是相对按下点的累计）。
-                        val dyPx = change.position.y - change.previousPosition.y
-                        sampler.add(change.uptimeMillis, dyPx)
-                        change.consume()
-                        if (dyPx != 0f) {
-                            latestDragUpdate(dyPx.toDp().value)
-                        }
-                    }
-                    // 抬手：速度交给吸附判据（px/s → dp/s，判据常量是 dp 口径）。
-                    // 以抬手事件的时刻为准：停住一会儿再松手，速度归零，不沿用停之前那一甩。
-                    val upTime = currentEvent.changes.firstOrNull()?.uptimeMillis ?: Long.MAX_VALUE
-                    val velocityDp = sampler.velocityPerSecond(nowMillis = upTime).toDp().value
-                    latestDragEnd(velocityDp)
-                }
-            },
+            .height(MonthMetrics.CALENDAR_HANDLE_HEIGHT.dp),
     ) {
         Icon(
             imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
@@ -87,3 +43,64 @@ fun MonthGridHandle(
         )
     }
 }
+
+/** 列表使用自身的滚动与惯性。顶栏、网格和空白区也驱动同一个列表。 */
+internal class MonthScrollConnection(
+    val list: LazyListState,
+    private val density: Float,
+    private val progress: () -> Float,
+    private val onStart: () -> Unit,
+    private val onProgress: (Float) -> Unit,
+    private val onRelease: (Float, Float) -> Unit,
+) : NestedScrollConnection {
+    var collapseDistance = 0.0
+    var fullscreenDistance = 0.0
+    private var dragStart: Float? = null
+
+    private fun move(dy: Float): Offset {
+        if (dy == 0f) return Offset.Zero
+        val current = progress()
+        val drag = MonthPanelModel.dragCalendar(
+            current.toDouble(), dy / density.toDouble(), collapseDistance, fullscreenDistance,
+            listAtTop = !list.canScrollBackward,
+        )
+        if (drag.consumed == 0.0) return Offset.Zero
+        if (dragStart == null) {
+            dragStart = current
+            onStart()
+            MonthScrollProbe.beginDrag("page")
+        }
+        onProgress(drag.progress.toFloat())
+        MonthScrollProbe.onDragEvent(drag.consumed.toFloat())
+        return Offset(0f, drag.consumed.toFloat() * density)
+    }
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput) return Offset.Zero
+        return move(available.y)
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
+        // 列表刚好在本次移动中到顶，余量不用等下一次触摸。
+        return move(available.y)
+    }
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        val start = dragStart ?: return Velocity.Zero
+        dragStart = null
+        val velocity = available.y / density
+        val end = progress()
+        MonthScrollProbe.endDrag(velocity.toDouble(), start, end)
+        onRelease(start, velocity)
+        if (end == 0f && velocity <= 0f) return Velocity.Zero
+        return Velocity(0f, available.y)
+    }
+}
+
+internal fun Modifier.monthScroll(connection: MonthScrollConnection): Modifier =
+    nestedScroll(connection).scrollable(
+        state = connection.list,
+        orientation = Orientation.Vertical,
+        reverseDirection = true,
+    )

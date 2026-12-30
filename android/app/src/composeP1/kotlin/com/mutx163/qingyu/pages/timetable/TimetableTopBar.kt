@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import com.mutx163.qingyu.pages.timetable.month.MonthNavigation
+import com.mutx163.qingyu.pages.timetable.month.MonthViewHeading
 import com.mutx163.qingyu.pages.timetable.month.MonthViewToolbar
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -148,7 +149,7 @@ private val updateBadgeLabel: String
 /**
  * 右上角动作球的直径：与全站顶栏玻璃钮同档（44dp；发布版 `FHeaderActionBall` 同一颗球）。
  */
-private val HomeTopBarBallSize: Dp = 44.dp
+internal val HomeTopBarBallSize: Dp = 44.dp
 
 /**
  * 动作球的玻璃口径：与 `QingyuPageScaffold` 里那颗顶栏玻璃钮**同值**——薄磨砂、不做折射/高光
@@ -224,7 +225,7 @@ private fun HomeTopBarActionBallChrome(
  * 「双重圈圈」（2026-11-08 用户实报）。这里只保留外层这一层球。
  */
 @Composable
-private fun HomeTopBarActionBall(
+internal fun HomeTopBarActionBall(
     dark: Boolean,
     backdrop: Backdrop?,
     onClick: () -> Unit,
@@ -446,128 +447,135 @@ fun TimetableTopBar(
         )
     }
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(TimetableTopBarMetrics.HEIGHT.dp)
-            .padding(horizontal = TimetableTopBarMetrics.H_PADDING.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = TimetableTopBarMetrics.H_PADDING.dp),
     ) {
-        if (navigationIcon != null) {
-            navigationIcon()
-        }
         if (monthNavigation != null) {
-            MonthViewToolbar(
+            MonthViewHeading(
                 navigation = monthNavigation,
                 ink = primaryText,
-                modifier = Modifier.weight(1f),
-                subtitle = listOfNotNull(title, profileName?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                subtitle = profileName?.takeIf { it.isNotBlank() } ?: title,
                 onTitleClick = onTitleClick,
             )
-            Spacer(Modifier.width(8.dp))
         }
-        if (monthNavigation == null) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .then(
-                        if (onTitleClick != null) {
-                            Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable(onClick = onTitleClick)
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .padding(vertical = 4.dp),
-            ) {
-                Text(
-                    text = title,
-                    style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.BOLD),
-                    color = primaryText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+        Row(
+            modifier = Modifier.fillMaxWidth().height(TimetableTopBarMetrics.HEIGHT.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            navigationIcon?.invoke()
+            if (monthNavigation != null) {
+                MonthViewToolbar(
+                    navigation = monthNavigation,
+                    ink = primaryText,
+                    modifier = Modifier.weight(1f),
+                    backdrop = ballBackdrop,
+                    gridMenu = homeMenuStyle == HomeMenuStyle.GRID,
                 )
-                if (brand) {
+                Spacer(Modifier.width(6.dp))
+            }
+            if (monthNavigation == null) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(
+                            if (onTitleClick != null) {
+                                Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable(onClick = onTitleClick)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .padding(vertical = 4.dp),
+                ) {
                     Text(
-                        text = profileName?.takeIf { it.isNotBlank() }
-                            ?: TimetableStrings.switchProfileHint.text,
-                        style = MiuixTheme.textStyles.footnote2.shiftWeight(QingyuWeightDelta.MEDIUM),
-                        color = secondaryText,
+                        text = title,
+                        style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.BOLD),
+                        color = primaryText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                }
-            }
-        }
-
-        // ── 情侣课表叠加开关（发布版顶栏爱心，`timetable_screen.dart:1036-1059`）──
-        // 只在已绑定时出现；点一下开/关叠加（状态与持久化由宿主负责，页面只回传点击）。
-        // 实心/空心切换用 miuix 官方 `FavoritesFill` / `Favorites`，颜色走主题强调色
-        //（发布版这里是硬编码粉；渲染层守 R5 不写死色值，跟随主题）。
-        if (topBarState.coupleOverlayAvailable) {
-            IconButton(onClick = topBarState.onToggleCoupleOverlay) {
-                Icon(
-                    imageVector = if (topBarState.coupleOverlayEnabled) {
-                        MiuixIcons.Symbol.FavoritesFill.toImageVector()
-                    } else {
-                        MiuixIcons.Symbol.Favorites.toImageVector()
-                    },
-                    contentDescription = if (topBarState.coupleOverlayEnabled) {
-                        coupleOverlayDisableLabel
-                    } else {
-                        coupleOverlayEnableLabel
-                    },
-                    tint = if (topBarState.coupleOverlayEnabled) accent else primaryText,
-                    modifier = Modifier.size(TimetableTopBarMetrics.ICON.dp),
-                )
-            }
-            // 发布版两颗球之间 8dp（`timetable_screen.dart:1060-1064`：只在与爱心
-            // 同时出现时插，单独一颗与原来一致）。
-            Spacer(modifier = Modifier.width(8.dp))
-        }
-
-        if (menuItems.isNotEmpty()) {
-            if (homeMenuStyle == HomeMenuStyle.LIST) {
-                // 官方玻璃菜单：从这颗球变形展开；「添加」二级由官方 GlassIconDropdownMenu 接管。
-                // backdrop 必传：顶栏外的 GlassIconButton 没采样源会退化成白实心 fill。
-                GlassIconButton(
-                    onClick = { showMenu = true },
-                    backdrop = ballBackdrop,
-                    modifier = Modifier
-                        .size(HomeTopBarBallSize)
-                        .onGloballyPositioned { ballBoundsInWindow = it.boundsInWindow() }
-                        .glassPopupAnchor(
-                            anchor = menuAnchor,
-                            cornerRadius = HomeTopBarBallSize / 2,
-                            floating = true,
-                        ),
-                    size = HomeTopBarBallSize,
-                ) {
-                    Box(modifier = Modifier.glassPopupAnchorContent(menuAnchor)) {
-                        moreIcon()
+                    if (brand) {
+                        Text(
+                            text = profileName?.takeIf { it.isNotBlank() }
+                                ?: TimetableStrings.switchProfileHint.text,
+                            style = MiuixTheme.textStyles.footnote2.shiftWeight(QingyuWeightDelta.MEDIUM),
+                            color = secondaryText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
-            } else {
-                // 八宫格档：**同一颗玻璃球**，只是点击自己接（官方级联菜单那颗按钮不在这里）。
-                // 两档切换时球不变形，用户不需要重新建立预期。
-                HomeTopBarActionBall(
-                    dark = dark,
-                    backdrop = ballBackdrop,
-                    onClick = { showMenu = true },
-                ) {
-                    // 「更多」图标 + 待更新红点（发布版 `_buildMoreActionIcon`）。
-                    BadgedBox(
-                        badge = { if (topBarState.hasAvailableUpdate) Badge() },
-                        content = {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.More.toImageVector(),
-                                contentDescription = TimetableStrings.moreTooltip.text,
-                                tint = primaryText,
-                                modifier = Modifier.size(TimetableTopBarMetrics.ICON.dp),
-                            )
+            }
+
+            // ── 情侣课表叠加开关（发布版顶栏爱心，`timetable_screen.dart:1036-1059`）──
+            // 只在已绑定时出现；点一下开/关叠加（状态与持久化由宿主负责，页面只回传点击）。
+            // 实心/空心切换用 miuix 官方 `FavoritesFill` / `Favorites`，颜色走主题强调色
+            //（发布版这里是硬编码粉；渲染层守 R5 不写死色值，跟随主题）。
+            if (topBarState.coupleOverlayAvailable) {
+                IconButton(onClick = topBarState.onToggleCoupleOverlay) {
+                    Icon(
+                        imageVector = if (topBarState.coupleOverlayEnabled) {
+                            MiuixIcons.Symbol.FavoritesFill.toImageVector()
+                        } else {
+                            MiuixIcons.Symbol.Favorites.toImageVector()
                         },
+                        contentDescription = if (topBarState.coupleOverlayEnabled) {
+                            coupleOverlayDisableLabel
+                        } else {
+                            coupleOverlayEnableLabel
+                        },
+                        tint = if (topBarState.coupleOverlayEnabled) accent else primaryText,
+                        modifier = Modifier.size(TimetableTopBarMetrics.ICON.dp),
                     )
+                }
+                // 发布版两颗球之间 8dp（`timetable_screen.dart:1060-1064`：只在与爱心
+                // 同时出现时插，单独一颗与原来一致）。
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+
+            if (menuItems.isNotEmpty()) {
+                if (homeMenuStyle == HomeMenuStyle.LIST) {
+                    // 官方玻璃菜单：从这颗球变形展开；「添加」二级由官方 GlassIconDropdownMenu 接管。
+                    // backdrop 必传：顶栏外的 GlassIconButton 没采样源会退化成白实心 fill。
+                    GlassIconButton(
+                        onClick = { showMenu = true },
+                        backdrop = ballBackdrop,
+                        modifier = Modifier
+                            .size(HomeTopBarBallSize)
+                            .onGloballyPositioned { ballBoundsInWindow = it.boundsInWindow() }
+                            .glassPopupAnchor(
+                                anchor = menuAnchor,
+                                cornerRadius = HomeTopBarBallSize / 2,
+                                floating = true,
+                            ),
+                        size = HomeTopBarBallSize,
+                    ) {
+                        Box(modifier = Modifier.glassPopupAnchorContent(menuAnchor)) {
+                            moreIcon()
+                        }
+                    }
+                } else {
+                    // 八宫格档：**同一颗玻璃球**，只是点击自己接（官方级联菜单那颗按钮不在这里）。
+                    // 两档切换时球不变形，用户不需要重新建立预期。
+                    HomeTopBarActionBall(
+                        dark = dark,
+                        backdrop = ballBackdrop,
+                        onClick = { showMenu = true },
+                    ) {
+                        // 「更多」图标 + 待更新红点（发布版 `_buildMoreActionIcon`）。
+                        BadgedBox(
+                            badge = { if (topBarState.hasAvailableUpdate) Badge() },
+                            content = {
+                                Icon(
+                                    imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                                    contentDescription = TimetableStrings.moreTooltip.text,
+                                    tint = primaryText,
+                                    modifier = Modifier.size(TimetableTopBarMetrics.ICON.dp),
+                                )
+                            },
+                        )
+                    }
                 }
             }
         }

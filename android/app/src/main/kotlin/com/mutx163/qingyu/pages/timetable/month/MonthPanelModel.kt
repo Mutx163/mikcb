@@ -324,6 +324,39 @@ data class MonthAgendaRow(
  */
 object MonthPanelModel {
 
+    /** 手指向下为正。整月以上多拉四成距离，越过收起端的余量交给列表。 */
+    fun dragCalendar(
+        progress: Double,
+        delta: Double,
+        collapseDistance: Double,
+        fullscreenDistance: Double,
+        listAtTop: Boolean,
+    ): CalendarDrag {
+        if (delta > 0 && !listAtTop) return CalendarDrag(progress, 0.0)
+        val first = collapseDistance.coerceAtLeast(1.0)
+        val second = fullscreenDistance.coerceAtLeast(1.0) * 1.4
+        val start = min(progress, 1.0) * first + max(progress - 1.0, 0.0) * second
+        val end = (start + delta).coerceIn(0.0, first + second)
+        val next = when {
+            end >= first + second -> 2.0
+            end > first -> 1.0 + (end - first) / second
+            else -> end / first
+        }
+        return CalendarDrag(next, end - start)
+    }
+
+    data class CalendarDrag(val progress: Double, val consumed: Double)
+
+    /** 整月是独立停靠点，甩到整月附近不会直接跳过它进入全屏。 */
+    fun calendarTarget(start: Double, current: Double, velocity: Double): Double {
+        if (current == 0.0 || current == 1.0 || current == 2.0) return current
+        if (start > 1.0 && current in 0.85..1.0) return 1.0
+        if (current < 1.0) return settleTarget(min(start, 1.0), current, velocity)
+        if (start <= 1.0 && current < 1.15) return 1.0
+        return 1.0 + settleTarget(max(start - 1.0, 0.0), current - 1.0, velocity)
+    }
+
+
     // ------------------------------------------------------------------
     // 一、折叠状态机
     // ------------------------------------------------------------------
@@ -652,10 +685,13 @@ object MonthPanelModel {
             topPaddingDp + headerHeightDp + rowHeight,
             availableHeightDp - handleHeightDp - MonthCollapse.PANEL_MIN_HEIGHT,
         )
-        val gridHeight = min(rawGridHeight, gridHeightCap)
+        val normalHeight = min(rawGridHeight, gridHeightCap)
+        val extra = (availableHeightDp - handleHeightDp - normalHeight).coerceAtLeast(0.0) *
+            (progress - 1.0).coerceIn(0.0, 1.0)
+        val gridHeight = normalHeight + extra
 
         return MonthPanelLayout(
-            rowHeight = rowHeight,
+            rowHeight = rowHeight + extra / rows,
             gridHeight = gridHeight,
             // 面板吃掉剩下的空间，扣掉网格窗口与卡内开销那一条。
             //
