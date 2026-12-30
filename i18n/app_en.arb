@@ -6137,7 +6137,14 @@
   "problemReportStartFailed": "Could not start recording",
   "problemReportReadFailed": "Could not create the report",
   "problemReportPreview": "Report preview",
-  "problemReportRecent": "Uses app logs from the past hour.",
+  "problemReportMark": "Mark issue time",
+  "problemReportMarkHint": "Recording. Tap to mark when the issue occurred.",
+  "problemReportMarked": "Issue time marked",
+  "problemReportStopped": "Recording stopped. See Diagnostics.",
+  "problemReportWriteFailed": "Recording failed. Check free storage.",
+  "problemReportNone": "Record the steps first.",
+  "problemReportSaveCancelled": "Save cancelled",
+  "problemReportShareUnknown": "Sharing unconfirmed. It may have been cancelled.",
   "problemReportRecorded": "Uses the latest recording.",
   "problemReportReviewHint": "Sensitive log data is masked. Review each file before sharing.",
   "problemReportBackToPreview": "Back to report preview",
@@ -6150,5 +6157,5 @@
   "problemReportIssueHint": "GitHub receives only a summary. Add the steps and actual result, attach the ZIP if needed, then submit.",
   "problemReportIssueOpenFailed": "Could not open the GitHub issue form",
   "problemReportIssueSummary": "Log entries: {count}. Errors: {errors}.",
-  "problemReportIssueLastPage": "Last page visited during recording: {page}"
+  "problemReportIssueLastPage": "Page near the issue: {page}"
 }

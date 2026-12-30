@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.BuildConfig
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.infra.AppLogStore
+import com.mutx163.qingyu.infra.ReportActionTrail
+import com.mutx163.qingyu.platform.IcsShareResultReceiver
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsStrings
 import com.mutx163.qingyu.pages.diagnostics.ProblemReportBundle
 import com.mutx163.qingyu.pages.diagnostics.ProblemReportSheet
@@ -44,7 +46,7 @@ internal fun rememberProblemReportSave(): ((ProblemReportBundle) -> Unit)? {
     var pendingName by rememberSaveable { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
 
-    fun finish(uri: Uri?) {
+    fun finish(uri: Uri?, cancelled: Boolean = false) {
         val name = pendingName
         pendingName = null
         if (name == null) {
@@ -59,6 +61,7 @@ internal fun rememberProblemReportSave(): ((ProblemReportBundle) -> Unit)? {
                         uri?.let { context.contentResolver.openOutputStream(it) }
                     }
                 }
+                if (cancelled) snackbar.show(DiagnosticsStrings.problemReportSaveCancelled.text)
                 if (uri == null) return@launch
                 snackbar.show(if (saved) DiagnosticsStrings.problemReportSaved.text else DiagnosticsStrings.problemReportExportFailed.text)
             } catch (_: IOException) {
@@ -73,7 +76,7 @@ internal fun rememberProblemReportSave(): ((ProblemReportBundle) -> Unit)? {
 
     val launcher = rememberLauncherForActivityResult(
         remember { ActivityResultContracts.CreateDocument(PROBLEM_REPORT_MIME_TYPE) },
-        onResult = ::finish,
+        onResult = { finish(it, cancelled = it == null) },
     )
     if (saving || pendingName != null) return null
     return save@{ bundle ->
@@ -108,6 +111,9 @@ internal fun ProblemReportHost(
     val snackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
     val save = LocalProblemReportSave.current
+    val share = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (IcsShareResultReceiver.take() == null) snackbar.show(DiagnosticsStrings.problemReportShareUnknown.text)
+    }
     var active by remember { mutableStateOf<Boolean?>(null) }
     var busy by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<ProblemReportBundle?>(null) }
@@ -129,6 +135,15 @@ internal fun ProblemReportHost(
                 if (toggleRecording && active == false) {
                     val started = withContext(Dispatchers.IO) { AppLogStore.startReportRecording() != null }
                     active = started
+                    if (started) {
+                        val config = context.resources.configuration
+                        val granted = context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                        ReportActionTrail.pageVisible(ReportActionTrail.visiblePage())
+                        ReportActionTrail.action("environment", phase = "snapshot", result = "sdk_${Build.VERSION.SDK_INT}",
+                            detail = "orientation_${config.orientation}.font_${config.fontScale}.notifications_$granted")
+                        ReportActionTrail.action("settings", phase = "snapshot", result = model.timetableHomeViewMode.name,
+                            detail = "diagnostics_${model.liveEnableLocalDiagnostics}.hide_weekends_${model.timetableHideWeekends}")
+                    }
                     snackbar.show(
                         if (started) DiagnosticsStrings.problemReportStarted.text
                         else DiagnosticsStrings.problemReportStartFailed.text,
@@ -142,12 +157,8 @@ internal fun ProblemReportHost(
                     } else {
                         AppLogStore.latestReportRecording()
                     }
-                    val now = System.currentTimeMillis()
-                    val recording = if (file != null) {
-                        ReportRecording.completed(file.readText()) ?: throw IOException("Incomplete report recording")
-                    } else {
-                        ReportRecording.recent(AppLogStore.readMergedText(), now - 3_600_000, now)
-                    }
+                    if (file == null) return@withContext null
+                    val recording = ReportRecording.completed(file.readText()) ?: throw IOException("Invalid recording")
                     ProblemReportBundle.build(
                         recording,
                         ReportEnvironment(BuildConfig.VERSION_NAME, Build.MODEL, Build.VERSION.SDK_INT),
@@ -156,6 +167,7 @@ internal fun ProblemReportHost(
                     )
                 }
                 if (toggleRecording) active = false
+                if (report == null) snackbar.show(DiagnosticsStrings.problemReportNone.text)
                 preview = report
             } catch (_: IOException) {
                 snackbar.show(DiagnosticsStrings.problemReportReadFailed.text)
@@ -175,8 +187,10 @@ internal fun ProblemReportHost(
             scope.launch {
                 try {
                     val chooser = withContext(Dispatchers.IO) { problemReportShareIntent(context, bundle) }
-                    context.startActivity(chooser)
+                    share.launch(chooser)
                 } catch (_: IOException) {
+                    snackbar.show(DiagnosticsStrings.problemReportExportFailed.text)
+                } catch (_: SecurityException) {
                     snackbar.show(DiagnosticsStrings.problemReportExportFailed.text)
                 } catch (_: IllegalArgumentException) {
                     snackbar.show(DiagnosticsStrings.problemReportExportFailed.text)

@@ -46,6 +46,7 @@ object SettingsDiagnosticsPage {
     /** 应用日志不是路由：走 `openLogViewer`（:118-119），这里只作接线层的逻辑键。 */
     const val ROUTE_APP_LOGS = "app-logs"
     const val ROW_REPORT_RECORDING = "diagnostics.reportRecording"
+    const val ROW_MARK_PROBLEM = "diagnostics.markProblem"
     const val ROW_PROBLEM_REPORT = "diagnostics.problemReport"
 
     fun spec(
@@ -63,6 +64,15 @@ object SettingsDiagnosticsPage {
             enabled = data.reportActionsReady,
             action = SettingsAction.RUN_NOW,
         )
+        if (data.reportRecordingActive) {
+            rows += settingsRow(
+                id = ROW_MARK_PROBLEM,
+                component = MiuixRowComponent.ARROW,
+                title = s.problemReportMark,
+                enabled = data.reportActionsReady,
+                action = SettingsAction.RUN_NOW,
+            )
+        }
         rows += settingsRow(
             id = ROW_PROBLEM_REPORT,
             component = MiuixRowComponent.ARROW,

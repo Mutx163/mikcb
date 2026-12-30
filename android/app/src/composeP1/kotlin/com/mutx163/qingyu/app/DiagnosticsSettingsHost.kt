@@ -150,6 +150,11 @@ fun DiagnosticsSettingsHost(
                     SettingsAction.RUN_NOW -> when (rowId) {
                         DiagnosticsRecordingLogic.ROW_PERFORMANCE_SNAPSHOT -> logPerformanceSnapshot()
                         SettingsDiagnosticsPage.ROW_REPORT_RECORDING -> onReportAction(true)
+                        SettingsDiagnosticsPage.ROW_MARK_PROBLEM -> {
+                            if (com.mutx163.qingyu.infra.ReportActionTrail.markProblem()) {
+                                toast(com.mutx163.qingyu.pages.diagnostics.DiagnosticsStrings.problemReportMarked.text)
+                            }
+                        }
                         SettingsDiagnosticsPage.ROW_PROBLEM_REPORT -> onReportAction(false)
                         else -> Unit
                     }

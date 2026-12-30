@@ -12,6 +12,7 @@ import android.provider.Settings
 import android.view.Choreographer
 import android.view.View
 import android.view.WindowManager
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -87,6 +88,7 @@ import com.mutx163.qingyu.pages.guide.PrivacyConsentPreferences
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.platform.PerfProbe
 import com.mutx163.qingyu.platform.ScreenCaptureWatcher
+import com.mutx163.qingyu.infra.ReportActionTrail
 import com.mutx163.qingyu.app.CourseRecolorSheetHost
 import com.mutx163.qingyu.pages.import.CourseRecolorHistoryStore
 import com.mutx163.qingyu.pages.import.ImportRandomColorStore
@@ -167,6 +169,40 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
  */
 class PagesShellActivity : ComponentActivity() {
 
+    override fun onStart() {
+        super.onStart()
+        com.mutx163.qingyu.platform.ReportMonitor.foreground = true
+        ReportActionTrail.lifecycle("foreground")
+    }
+
+    override fun onStop() {
+        ReportActionTrail.lifecycle("background")
+        com.mutx163.qingyu.platform.ReportMonitor.foreground = false
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        ReportActionTrail.lifecycle("destroyed")
+        super.onDestroy()
+    }
+
+    private val reportWindow by lazy { com.mutx163.qingyu.platform.ReportWindow(this) }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        reportWindow.focus(hasFocus)
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean =
+        reportWindow.dispatch(event) { super.dispatchTouchEvent(event) }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK && event.action == android.view.KeyEvent.ACTION_DOWN) {
+            ReportActionTrail.action("back", phase = "input", result = "observed")
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     /**
      * 通知权限申请入口（Android 13+）。
      *
@@ -179,7 +215,9 @@ class PagesShellActivity : ComponentActivity() {
      * 用户随时可以自己开。
      */
     private val notificationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            ReportActionTrail.action("notifications_permission", phase = "result", result = if (granted) "granted" else "not_granted")
+        }
 
     /**
      * 应用语言：在 Context 挂载前按存档里的 `appLocaleTag` 覆写配置语言。
@@ -205,6 +243,7 @@ class PagesShellActivity : ComponentActivity() {
      */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        ReportActionTrail.action("configuration", phase = "change", result = "orientation_${newConfig.orientation}", detail = "multi_window_$isInMultiWindowMode")
         // 不要用 newConfig.locales[0]：它可能带着本 Activity 的手选语言覆写值。
         // 真源是全局系统资源（与 systemLocaleTagOf 同一处）。
         AppLocaleRuntime.setSystemLocaleTag(systemLocaleTagOf())
@@ -407,7 +446,8 @@ class PagesShellActivity : ComponentActivity() {
                 val snackbar = rememberAppSnackbarController()
                 val snackbarDockRelief = rememberHomeFloatingInsets(settingsModel).contentBottom
                 Box(modifier = Modifier.fillMaxSize()) {
-                    CompositionLocalProvider(LocalAppSnackbar provides snackbar) {
+                    reportWindow.ObserveFrames()
+                    CompositionLocalProvider(LocalAppSnackbar provides snackbar, com.mutx163.qingyu.platform.LocalReportWindow provides reportWindow) {
                         // 语言切走的是「重组」而不是「重建壳」：`ArbText.text` 每次取值都会读
                         // `AppLocaleUiBridge` 的 revision state，语言一变，正在显示的文案自动重组；
                         // 返回栈、滚动位置、表单草稿都保留（不会弹回首页）。
@@ -483,6 +523,7 @@ class PagesShellActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        ReportActionTrail.lifecycle("new_intent")
         NotificationLaunchTarget.postLaunchPage(intent)
     }
 
@@ -742,7 +783,7 @@ private fun PagesShell(
     SideEffect { wiring.homeDockIds = dockIds }
     SideEffect {
         wiring.homeDockActive =
-            dockPageIds.getOrNull(pagerState.currentPage) == ROOT_WEEK_PAGE_ID
+            dockPageIds.getOrNull(pagerState.currentPage) == ROOT_WEEK
     }
     val backStack = remember { navBackStackOf(ShellRoute.Dock) }
 
@@ -853,7 +894,14 @@ private fun PagesShell(
     val pushSeq = remember { java.util.concurrent.atomic.AtomicLong(0L) }
 
     fun popPage() {
-        if (backStack.size > 1) backStack.removeLastOrNull()
+        if (backStack.size <= 1) {
+            ReportActionTrail.navigationPop(result = "unhandled")
+            return
+        }
+        val page = (backStack.lastOrNull() as? ShellRoute.Page)?.id
+            ?: (backStack.lastOrNull() as? ShellRoute.ZoomPage)?.id
+        backStack.removeLastOrNull()
+        ReportActionTrail.navigationPop(page)
     }
 
     /** 推一层页面：幂等 + 环状导航（同一页已在栈里时弹回那一层，而不是静默无反应）。 */
@@ -881,6 +929,7 @@ private fun PagesShell(
      * 与 [pushPage] 只差路由类型：那一档的入场是瞬时切换，页面自己负责把首页缩进预览卡。
      */
     fun pushZoomPage(id: String) {
+        ReportActionTrail.navigationPush(id)
         pushRoute(ShellRoute.ZoomPage(id, pushToken = pushSeq.incrementAndGet()))
     }
 
@@ -964,13 +1013,18 @@ private fun PagesShell(
     fun selectRoot(itemId: String) {
         // 推入转场期间栈底条目仍在屏幕上（被滑入的页盖住一部分），坞会露出一条可点的边。
         // 这时改主屏内容既看不到效果，还会把「没到过的视图」写进存档（2026-11-01 审计）。
-        if (backStack.size > 1) return
+        if (backStack.size > 1) {
+            ReportActionTrail.action("select_root", phase = "result", result = "blocked_by_route")
+            return
+        }
         // 弹层动作（课表重新配色 / 分享课表图片）：不是页面，当场执行；
         // 不参与 Pager 页列表与高亮（判据见 [HomeMenuNavModel.MENU_ACTION_IDS]）。
         if (HomeMenuNavModel.isMenuAction(itemId)) {
+            ReportActionTrail.action(itemId, phase = "result", result = "popup_or_action")
             pendingMenuAction = itemId
             return
         }
+        ReportActionTrail.action("select_root", pageId = rootPageIdFor(itemId) ?: "index", phase = "result", result = "observed")
         // 目录页（外观编辑器 / 统计 / 考试…）不是主屏内容：**推一层**，底栏随之让位。
         // 以前这里不分流，任何条目都替换栈底，于是把「外观编辑器」排进底栏后底栏一直压在
         // 它上面（`atRoot` 恒 true）：既不参与页面的入场动画，页面上也多一条不属于它的坞
@@ -1084,6 +1138,28 @@ private fun PagesShell(
     // 栈顶路由：是 Dock 则停在主屏；是 Page 则压着页面层。
     val topRoute = backStack.lastOrNull()
     val atRoot = topRoute is ShellRoute.Dock
+    val reportWindow = com.mutx163.qingyu.platform.LocalReportWindow.current
+    val visiblePage = when (topRoute) {
+        is ShellRoute.Page -> topRoute.id
+        is ShellRoute.ZoomPage -> topRoute.id
+        else -> when (val root = dockPageIds.getOrNull(pagerState.currentPage)) {
+            ROOT_WEEK -> when (wiring.homeViewMode) {
+                TimetableHomeViewMode.DAY -> "c3.day"
+                TimetableHomeViewMode.MONTH -> "c2.month"
+                else -> ROOT_WEEK_PAGE_ID
+            }
+            HomeDockNavModel.DEV_INDEX_ID -> "index"
+            else -> rootPageIdFor(root.orEmpty()) ?: "unknown_page"
+        }
+    }
+    LaunchedEffect(visiblePage) { reportWindow?.visible(visiblePage) }
+    if (com.mutx163.qingyu.platform.ReportMonitor.active) {
+        LaunchedEffect(pagerState) {
+            androidx.compose.runtime.snapshotFlow { pagerState.isScrollInProgress }.collect { moving ->
+                ReportActionTrail.pager(ReportActionTrail.visiblePage(), if (moving) "dock_start" else "dock_idle")
+            }
+        }
+    }
 
     // 底栏排列变化的对齐（不是点击切换的路径——那个由 [animateDockPagerTo] 在点击作用域
     // 内直接启动）：设置里改完底栏排列回主屏，页列表可能缩/移，把 Pager 对回当前条目
@@ -1545,9 +1621,6 @@ private val InstantSwap: NavTransition = object : NavTransition {
 
 /** 「首页缩放」档的驱动时长：只够把旧条目卸掉，不构成可见动画。 */
 private const val INSTANT_SWAP_DURATION_MS = 100
-
-/** miuix `NavDriverSpec.PROGRAMMATIC_DURATION_MILLIS` 的默认值（对方是 internal）。 */
-private const val OFFICIAL_PROGRAMMATIC_DURATION_MILLIS = 500
 
 /** 震动关掉时的空实现：所有 `performHapticFeedback` 都静默丢弃。 */
 private object NoopHapticFeedback : HapticFeedback {

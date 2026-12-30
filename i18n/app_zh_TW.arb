@@ -6137,7 +6137,14 @@
   "problemReportStartFailed": "無法開始錄製",
   "problemReportReadFailed": "無法產生報告",
   "problemReportPreview": "報告預覽",
-  "problemReportRecent": "使用最近一小時的應用程式日誌。",
+  "problemReportMark": "標記問題時刻",
+  "problemReportMarkHint": "錄製中，輕觸標記問題發生的時間",
+  "problemReportMarked": "已標記問題時刻",
+  "problemReportStopped": "錄製已停止，可在診斷頁查看",
+  "problemReportWriteFailed": "錄製寫入失敗，請檢查儲存空間",
+  "problemReportNone": "請先錄製重現步驟",
+  "problemReportSaveCancelled": "已取消儲存",
+  "problemReportShareUnknown": "未確認分享，可能已取消",
   "problemReportRecorded": "使用最近一次重現錄製。",
   "problemReportReviewHint": "日誌已遮蔽敏感資訊，分享前請檢查每個檔案。",
   "problemReportBackToPreview": "返回報告預覽",
@@ -6150,5 +6157,5 @@
   "problemReportIssueHint": "GitHub 只會收到報告摘要。請補充重現步驟和實際結果，視需要手動附上 ZIP，再送出。",
   "problemReportIssueOpenFailed": "無法開啟 GitHub 回報表單",
   "problemReportIssueSummary": "共 {count} 筆日誌，其中 {errors} 筆錯誤。",
-  "problemReportIssueLastPage": "錄製中最後造訪的頁面：{page}"
+  "problemReportIssueLastPage": "問題發生時附近的頁面：{page}"
 }

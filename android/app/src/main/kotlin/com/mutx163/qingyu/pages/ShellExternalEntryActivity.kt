@@ -10,6 +10,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import com.mutx163.qingyu.pages.shell.ShellExternalEntry
 import com.mutx163.qingyu.platform.AndroidImportDocumentReader
+import com.mutx163.qingyu.infra.ReportActionTrail
 
 /**
  * 外部入口跳板（R1 切壳补口，2026-11-02）：透明、一次性的轻量 Activity，
@@ -71,6 +72,7 @@ class ShellExternalEntryActivity : ComponentActivity() {
     }
 
     private fun handleExternalEntry(entry: Intent?) {
+        ReportActionTrail.action("external_entry", "external.entry", "start", "observed")
         val action = entry?.action
         val data = entry?.data
         val dataScheme = data?.scheme
@@ -132,10 +134,17 @@ class ShellExternalEntryActivity : ComponentActivity() {
             val payload = try {
                 readPayload(appContext, sharedType, uri)
             } catch (e: Exception) {
-                Log.w(TAG, "read external import failed: $uri", e)
+                ReportActionTrail.action("external_import", phase = "result", result = "failed", detail = e::class.java.simpleName)
+                Log.w(TAG, "read external import failed", e)
                 null
             }
             mainHandler.post {
+                val outcome = when (payload) {
+                    null -> "rejected"
+                    is ShellExternalEntry.ImportPayload.TooLarge -> "too_large"
+                    else -> "read"
+                }
+                ReportActionTrail.action("external_import", "external.entry", "result", outcome)
                 if (payload != null) {
                     ShellExternalEntryHub.post(ShellExternalEntry.importTargetPage(payload), payload)
                 }
@@ -173,7 +182,10 @@ class ShellExternalEntryActivity : ComponentActivity() {
                     fileName = reader.displayName(uri) ?: "import",
                     maxBytes = ShellExternalEntry.MAX_IMPORT_BYTES,
                 )
-            is AndroidImportDocumentReader.Result.ReadFailed -> null
+            is AndroidImportDocumentReader.Result.ReadFailed -> {
+                ReportActionTrail.action("external_import", "external.entry", "read", "failed")
+                null
+            }
             is AndroidImportDocumentReader.Result.Bytes -> {
                 val mimeType = sharedType?.takeIf { it.isNotBlank() }
                     ?: context.contentResolver.getType(uri)

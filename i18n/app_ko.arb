@@ -6137,7 +6137,14 @@
   "problemReportStartFailed": "기록을 시작할 수 없어요",
   "problemReportReadFailed": "보고서를 만들 수 없어요",
   "problemReportPreview": "보고서 미리보기",
-  "problemReportRecent": "최근 1시간의 앱 로그를 사용해요.",
+  "problemReportMark": "문제 시점 표시",
+  "problemReportMarkHint": "기록 중입니다. 눌러서 문제 발생 시점을 표시하세요.",
+  "problemReportMarked": "문제 시점을 표시했어요",
+  "problemReportStopped": "기록을 중지했어요. 진단 화면에서 확인하세요.",
+  "problemReportWriteFailed": "기록하지 못했어요. 저장 공간을 확인하세요.",
+  "problemReportNone": "먼저 재현 단계를 기록하세요.",
+  "problemReportSaveCancelled": "저장을 취소했어요",
+  "problemReportShareUnknown": "공유를 확인할 수 없어요. 취소되었을 수 있어요.",
   "problemReportRecorded": "가장 최근의 재현 기록을 사용해요.",
   "problemReportReviewHint": "로그의 민감 정보를 가렸어요. 공유하기 전에 각 파일을 확인하세요.",
   "problemReportBackToPreview": "보고서 미리보기로 돌아가기",
@@ -6150,5 +6157,5 @@
   "problemReportIssueHint": "GitHub에는 요약만 전달돼요. 재현 단계와 실제 결과를 적고 필요하면 ZIP을 첨부한 뒤 제출하세요.",
   "problemReportIssueOpenFailed": "GitHub 문제 신고 양식을 열 수 없어요",
   "problemReportIssueSummary": "로그 {count}개 중 오류 {errors}개.",
-  "problemReportIssueLastPage": "기록 중 마지막으로 방문한 페이지: {page}"
+  "problemReportIssueLastPage": "문제 발생 전후 화면: {page}"
 }

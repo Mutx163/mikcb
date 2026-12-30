@@ -19,7 +19,15 @@ object DiagnosticsStrings {
     val problemReportStartFailed = ArbText("problemReportStartFailed", "无法开始录制")
     val problemReportReadFailed = ArbText("problemReportReadFailed", "无法生成报告")
     val problemReportPreview = ArbText("problemReportPreview", "报告预览")
-    val problemReportRecent = ArbText("problemReportRecent", "使用最近一小时的应用日志。")
+    val problemReportMark = ArbText("problemReportMark", "标记问题时刻")
+    val problemReportMarkHint = ArbText("problemReportMarkHint", "录制中，点按标记问题发生的时间")
+    val problemReportMarked = ArbText("problemReportMarked", "已标记问题时刻")
+    val problemReportStop = ArbText("problemReportStop", "结束并报告")
+    val problemReportStopped = ArbText("problemReportStopped", "录制已停止，可在诊断页查看")
+    val problemReportWriteFailed = ArbText("problemReportWriteFailed", "录制写入失败，请检查存储空间")
+    val problemReportNone = ArbText("problemReportNone", "请先录制复现步骤")
+    val problemReportSaveCancelled = ArbText("problemReportSaveCancelled", "已取消保存")
+    val problemReportShareUnknown = ArbText("problemReportShareUnknown", "未确认分享，可能已取消")
     val problemReportRecorded = ArbText("problemReportRecorded", "使用最近一次复现录制。")
     val problemReportReviewHint = ArbText("problemReportReviewHint", "日志已脱敏，分享前请检查每个文件。")
     val problemReportBackToPreview = ArbText("problemReportBackToPreview", "返回报告预览")
@@ -32,7 +40,7 @@ object DiagnosticsStrings {
     val problemReportIssueHint = ArbText("problemReportIssueHint", "GitHub 只会收到报告摘要。请补充复现步骤和实际结果，按需手动附上 ZIP，再提交。")
     val problemReportIssueOpenFailed = ArbText("problemReportIssueOpenFailed", "无法打开 GitHub 报告表单")
     val problemReportIssueSummary = ArbText("problemReportIssueSummary", "共 {count} 条日志，其中 {errors} 条错误。")
-    val problemReportIssueLastPage = ArbText("problemReportIssueLastPage", "录制中最后访问的页面：{page}")
+    val problemReportIssueLastPage = ArbText("problemReportIssueLastPage", "问题附近的页面：{page}")
 
     // ── 日志查看器：顶栏动作与提示 ──
     val appLogsCopyAction = ArbText("appLogsCopyAction", "复制日志")
@@ -128,7 +136,15 @@ object DiagnosticsStrings {
             problemReportStartFailed,
             problemReportReadFailed,
             problemReportPreview,
-            problemReportRecent,
+            problemReportMark,
+            problemReportMarkHint,
+            problemReportMarked,
+            problemReportStop,
+            problemReportStopped,
+            problemReportWriteFailed,
+            problemReportNone,
+            problemReportSaveCancelled,
+            problemReportShareUnknown,
             problemReportRecorded,
             problemReportReviewHint,
             problemReportBackToPreview,

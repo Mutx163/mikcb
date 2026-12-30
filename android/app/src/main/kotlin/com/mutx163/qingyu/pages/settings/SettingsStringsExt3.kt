@@ -217,6 +217,7 @@ object SettingsStringsExt3 {
     val problemReportStartHint = ArbText("problemReportStartHint", "复现后回来结束录制")
     val problemReportStop = ArbText("problemReportStop", "结束并报告")
     val problemReportRecording = ArbText("problemReportRecording", "录制中，最长 30 分钟")
+    val problemReportMark = ArbText("problemReportMark", "标记问题时刻")
     val problemReportOpen = ArbText("problemReportOpen", "报告问题")
     val aboutAppLogsTitle = ArbText("aboutAppLogsTitle", "应用日志")
     val aboutAppLogsSubtitle = ArbText("aboutAppLogsSubtitle", "查看运行日志")

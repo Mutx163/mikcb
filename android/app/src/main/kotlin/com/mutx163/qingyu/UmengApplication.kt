@@ -13,6 +13,12 @@ import com.umeng.commonsdk.UMConfigure
 import java.util.concurrent.atomic.AtomicBoolean
 
 class UmengApplication : Application() {
+    private val privacyListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == null || key == com.mutx163.qingyu.app.FrozenValueCodec.physicalKey(PrivacyConsentPreferences.KEY_ACCEPTED_PRIVACY_POLICY)) {
+            refreshPrivacyConsentGate(this)
+        }
+    }
+
     override fun onCreate() {
         // A2（2026-11-03）：启动打点「进程进入」段。此刻探针尚未安装（安装发生在壳
         // Activity 的 onCreate），必须用 **PerfProbeCore 的显式时间戳重载**（其注释明说
@@ -42,6 +48,9 @@ class UmengApplication : Application() {
         ).hasAcceptedPrivacyPolicy()
         privacyConsentAccepted.set(privacyAccepted)
         AppLogStore.initialize(this)
+        getSharedPreferences(PrefsKeyValueStore.PREFS_NAME, MODE_PRIVATE)
+            .registerOnSharedPreferenceChangeListener(privacyListener)
+        com.mutx163.qingyu.platform.ReportMonitor.install(this)
         AppLogStore.configureGates(
             privacyAccepted = { privacyConsentAccepted.get() },
         )
@@ -89,15 +98,14 @@ class UmengApplication : Application() {
 
         /**
          * 同意隐私后立刻放行应用日志落盘（无需重启进程或等异步初始化）。
-         * 只允许按盘上真值单向翻成 true，不提供把同意态改成 false 的入口。
+         * 清空或撤回时也同步关门，不能在重新同意后续录。
          */
         fun refreshPrivacyConsentGate(context: Context) {
             val accepted = PrivacyConsentPreferences(
                 PrefsKeyValueStore(context.applicationContext),
             ).hasAcceptedPrivacyPolicy()
-            if (accepted) {
-                privacyConsentAccepted.set(true)
-            }
+            privacyConsentAccepted.set(accepted)
+            if (!accepted) AppLogStore.stopReportRecordingInBackground("privacy_revoked")
         }
 
         /**

@@ -30,7 +30,7 @@ class GitHubIssueDraftTest {
         assertEquals("bug_report.yml", fields["template"])
         assertEquals("1.2+beta", fields["version"])
         assertEquals("Phone & logs=other / Android SDK 36", fields["device"])
-        assertEquals(DiagnosticsStrings.problemReportIssueSummary.filled("count" to "1", "errors" to "1"), fields["logs"])
+        assertEquals(DiagnosticsStrings.problemReportIssueSummary.filled("count" to "2", "errors" to "1"), fields["logs"])
         assertTrue(fields.getValue("steps").contains("c1.week"))
         assertFalse(uri.toString().contains("log-must-stay-local"))
     }

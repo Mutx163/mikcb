@@ -36,7 +36,7 @@ internal fun ProblemReportSheet(
         contentScrolls = file != null,
     ) {
         if (file == null) {
-            val source = if (bundle.stopReason == null) s.problemReportRecent else s.problemReportRecorded
+            val source = s.problemReportRecorded
             Text(
                 text = source.text + "\n" + s.problemReportReviewHint.text,
                 style = MiuixTheme.textStyles.body2,

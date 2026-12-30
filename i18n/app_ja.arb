@@ -5990,7 +5990,14 @@
   "problemReportStartFailed": "記録を開始できませんでした",
   "problemReportReadFailed": "報告書を作成できませんでした",
   "problemReportPreview": "報告書のプレビュー",
-  "problemReportRecent": "過去1時間のアプリログを使用します。",
+  "problemReportMark": "問題の時刻を記録",
+  "problemReportMarkHint": "記録中です。タップして問題の発生時刻を記録します。",
+  "problemReportMarked": "問題の時刻を記録しました",
+  "problemReportStopped": "記録を停止しました。診断画面で確認できます。",
+  "problemReportWriteFailed": "書き込めません。空き容量を確認してください。",
+  "problemReportNone": "先に再現手順を記録してください。",
+  "problemReportSaveCancelled": "保存をキャンセルしました",
+  "problemReportShareUnknown": "共有を確認できません。キャンセルされた可能性があります。",
   "problemReportRecorded": "直近の再現記録を使用します。",
   "problemReportReviewHint": "ログの機密情報は伏せています。共有前に各ファイルを確認してください。",
   "problemReportBackToPreview": "プレビューに戻る",
@@ -6003,6 +6010,6 @@
   "problemReportIssueHint": "GitHub に渡すのは概要のみです。再現手順と実際の結果を追記し、必要に応じて ZIP を添付してから送信してください。",
   "problemReportIssueOpenFailed": "GitHub の報告フォームを開けませんでした",
   "problemReportIssueSummary": "ログ {count} 件、うちエラー {errors} 件。",
-  "problemReportIssueLastPage": "記録中に最後に開いたページ：{page}"
+  "problemReportIssueLastPage": "問題発生前後の画面：{page}"
 }
 

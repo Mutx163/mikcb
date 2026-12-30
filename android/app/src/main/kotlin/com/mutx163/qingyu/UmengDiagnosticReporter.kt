@@ -52,7 +52,10 @@ object UmengDiagnosticReporter {
         if (!hasPrivacyConsent(context)) {
             return
         }
-        if (!isLiveDiagnosticsEnabled(context) && !AppLogStore.isReportRecordingActive()) return
+        if (AppLogStore.isReportRecordingActive()) {
+            recordCategory(category, normalizeLevel(level, category, message, LEVEL_INFO), message)
+        }
+        if (!isLiveDiagnosticsEnabled(context)) return
         try {
             val payload = buildString {
                 appendLine(
@@ -92,7 +95,11 @@ object UmengDiagnosticReporter {
             return
         }
         val regular = isLiveDiagnosticsEnabled(context) && (bypassThrottle || !shouldThrottle(dedupeKey))
-        if (!regular && !AppLogStore.isReportRecordingActive()) return
+        if (AppLogStore.isReportRecordingActive()) {
+            val severity = if (throwable != null || !stackTrace.isNullOrBlank() || extras["error"] != null) LEVEL_ERROR else LEVEL_WARN
+            recordCategory(category, level ?: severity, message, extras)
+        }
+        if (!regular) return
 
         try {
             val payload = buildString {
@@ -386,12 +393,23 @@ object UmengDiagnosticReporter {
         }
     }
 
+    private fun recordCategory(category: String, level: String, message: String, extras: Map<String, Any?> = emptyMap()) {
+        val safeMessage = com.mutx163.qingyu.infra.ReportRedactor.redactLogEntry("message=$message").removePrefix("message=")
+        val extraLines = extras.entries.take(16).mapNotNull { (k, v) ->
+            val safeKey = k.takeIf { it.length in 1..60 && it.all { c -> c.isLetterOrDigit() || c == '_' } } ?: return@mapNotNull null
+            val safeValue = com.mutx163.qingyu.infra.ReportRedactor.redactLogEntry("$safeKey=${v.toString()}").substringAfter('=')
+            "\n$safeKey=$safeValue"
+        }.joinToString("")
+        val safeCategory = com.mutx163.qingyu.infra.reportToken(category)
+        val safeLevel = com.mutx163.qingyu.infra.reportToken(level)
+        AppLogStore.appendReportRecordingPayload(
+            "time=${System.currentTimeMillis()}\nsource=native\nlevel=$safeLevel\ncategory=$safeCategory\nmessage=$safeMessage$extraLines",
+        )
+    }
+
     private fun appendToLocalFile(context: Context, payload: String, regular: Boolean = true) {
         val file = diagnosticLogFile(context)
         val timestamp = System.currentTimeMillis()
-        if (AppLogStore.isReportRecordingActive()) {
-            AppLogStore.appendReportRecordingPayload("time=$timestamp\nsource=native\n$payload\n\n")
-        }
         if (!regular || !isLiveDiagnosticsEnabled(context)) return
         file.parentFile?.mkdirs()
         if (file.exists() && file.length() > MAX_LOG_BYTES) {

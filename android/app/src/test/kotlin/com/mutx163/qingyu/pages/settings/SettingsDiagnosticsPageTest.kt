@@ -48,6 +48,17 @@ class SettingsDiagnosticsPageTest {
     }
 
     @Test
+    fun `录制中时多一行标记问题时刻且关闭录制后消失`() {
+        assertEquals(
+            listOf("diagnostics.reportRecording", "diagnostics.markProblem", "diagnostics.problemReport", "diagnostics.appLogs", "diagnostics.recordDiagnostics"),
+            page(DiagnosticsPageData(reportRecordingActive = true)).group("diagnostics.group.main").childRowIds(),
+        )
+        val row = page(DiagnosticsPageData(reportRecordingActive = true)).row(SettingsDiagnosticsPage.ROW_MARK_PROBLEM)
+        assertEquals("标记问题时刻", row.title)
+        assertEquals(SettingsAction.RUN_NOW, row.action)
+    }
+
+    @Test
     fun `诊断构建多出内存状态与设置快照两行`() {
         // settings_diagnostics.dart:67-88
         assertEquals(

@@ -6335,7 +6335,14 @@
   "problemReportStartFailed": "无法开始录制",
   "problemReportReadFailed": "无法生成报告",
   "problemReportPreview": "报告预览",
-  "problemReportRecent": "使用最近一小时的应用日志。",
+  "problemReportMark": "标记问题时刻",
+  "problemReportMarkHint": "录制中，点按标记问题发生的时间",
+  "problemReportMarked": "已标记问题时刻",
+  "problemReportStopped": "录制已停止，可在诊断页查看",
+  "problemReportWriteFailed": "录制写入失败，请检查存储空间",
+  "problemReportNone": "请先录制复现步骤",
+  "problemReportSaveCancelled": "已取消保存",
+  "problemReportShareUnknown": "未确认分享，可能已取消",
   "problemReportRecorded": "使用最近一次复现录制。",
   "problemReportReviewHint": "日志已脱敏，分享前请检查每个文件。",
   "problemReportBackToPreview": "返回报告预览",
@@ -6348,5 +6355,5 @@
   "problemReportIssueHint": "GitHub 只会收到报告摘要。请补充复现步骤和实际结果，按需手动附上 ZIP，再提交。",
   "problemReportIssueOpenFailed": "无法打开 GitHub 报告表单",
   "problemReportIssueSummary": "共 {count} 条日志，其中 {errors} 条错误。",
-  "problemReportIssueLastPage": "录制中最后访问的页面：{page}"
+  "problemReportIssueLastPage": "问题附近的页面：{page}"
 }

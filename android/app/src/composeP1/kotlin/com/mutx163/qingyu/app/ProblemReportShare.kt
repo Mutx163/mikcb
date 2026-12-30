@@ -21,5 +21,7 @@ internal fun problemReportShareIntent(context: Context, bundle: ProblemReportBun
         clipData = ClipData.newRawUri(file.name, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    return Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    com.mutx163.qingyu.platform.IcsShareResultReceiver.begin()
+    val sender = com.mutx163.qingyu.platform.AndroidShareAdapter(context).createResultSender()
+    return Intent.createChooser(send, null, sender).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 }
