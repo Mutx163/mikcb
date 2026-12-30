@@ -197,6 +197,8 @@ fun TimetableHost(
      * 与 [previewMode] 分开：外观编辑预览为了版式没有开 previewMode，但仍然不该弹更新窗。
      */
     homeUpdatePromptEnabled: Boolean = true,
+    /** 「查看详情」打开应用内「版本更新」页（壳传 `onOpenPage`；未接壳时为空实现）。 */
+    onOpenUpdatePage: () -> Unit = {},
     /**
      * 预览里单独放开「点星期栏 → 日视图」（2026-11-10 用户指令，课程卡片设置页预览）。
      *
@@ -643,5 +645,6 @@ fun TimetableHost(
         state = homeUpdate,
         enabled = !previewMode && homeUpdatePromptEnabled,
         homeActive = homeActive,
+        onOpenPage = { onOpenUpdatePage() },
     )
 }

@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.about
 
 import com.mutx163.qingyu.testutil.assertSourceContains
+import com.mutx163.qingyu.testutil.readKotlinSourceNormalized
 import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import org.junit.Test
 
@@ -54,6 +55,22 @@ class HomeUpdatePromptWiringGuardTest {
             prompt,
             "promptEnabled = settings.promptEnabled",
             "HomeUpdatePrompt（必须读 appUpdatePromptEnabled）",
+        )
+    }
+
+    @Test
+    fun `查看详情进应用内版本更新页而不是浏览器`() {
+        val prompt = readKotlinSourceNormalized(promptPath)
+        assertSourceContains(
+            prompt,
+            "onOpenPage(\"a.update\")",
+            "HomeUpdatePrompt（查看详情调 onOpenPage 打开 a.update）",
+        )
+        val host = readKotlinSourceNoStrings(timetableHostPath)
+        assertSourceContains(
+            host,
+            "onOpenPage = { onOpenUpdatePage() }",
+            "TimetableHost（把查看详情出口接给 HomeUpdatePromptHost）",
         )
     }
 

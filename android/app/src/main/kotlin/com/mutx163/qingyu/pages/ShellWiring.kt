@@ -1160,6 +1160,8 @@ fun TimetableWithCourseActions(
         // 首页周课卡的天气行：壳里唯一一份设备级 provider（与日视图 / 预览同一份）。
         // 早先这条漏了，用户看到的差异就是「首页没有、外观预览有」（2026-11-07）。
         weatherProvider = weatherProvider,
+        // 首页更新弹窗「查看详情」：壳内推版本更新页（a.update），不跳浏览器。
+        onOpenUpdatePage = { onNavigate("a.update") },
         // 下拉层只包「玻璃带下方的周视图滚动体」（2026-11-07 审核 P0-2）：包整页时
         // 指示器会被正文盖住（偏移后画在内容下面）、不偏移又压在状态栏上。
         // 日 / 月 / 预览分支不经过这个 lambda，天然不装。

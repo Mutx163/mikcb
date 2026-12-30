@@ -56,7 +56,6 @@ import com.mutx163.qingyu.infra.AppUpdateDownloadChannel
 import com.mutx163.qingyu.infra.getEffectiveDownloadUrl
 import com.mutx163.qingyu.infra.getSystemDownloaderUrl
 import com.mutx163.qingyu.infra.recordingEnabledFromPrefs
-import com.mutx163.qingyu.infra.releaseListUrlFor
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.theme.QingyuIconColors
 import com.mutx163.qingyu.theme.QingyuTheme
@@ -96,6 +95,7 @@ fun HomeUpdatePromptHost(
     state: HomeUpdateState,
     enabled: Boolean = true,
     homeActive: Boolean = true,
+    onOpenPage: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val appSnackbar = LocalAppSnackbar.current
@@ -151,6 +151,7 @@ fun HomeUpdatePromptHost(
         settings = settings,
         downloadHandle = downloadHandle,
         onDismiss = { dismissedVersion = release.version },
+        onOpenPage = onOpenPage,
         onOpenUrl = { url -> openUpdateUrl(context, url) },
         onSystemDownloaderUnavailable = {
             appSnackbar.show(AboutUpdatePageStrings.systemDownloaderFailed)
@@ -166,6 +167,7 @@ private fun HomeUpdatePromptDialog(
     settings: AppUpdateSettings,
     downloadHandle: UpdateDownloadHandle,
     onDismiss: () -> Unit,
+    onOpenPage: (String) -> Unit,
     onOpenUrl: (String) -> Unit,
     onSystemDownloaderUnavailable: () -> Unit,
 ) {
@@ -418,8 +420,8 @@ private fun HomeUpdatePromptDialog(
                             UpdateActionButton(
                                 text = AboutUpdatePageStrings.viewDetailsAction,
                                 onClick = {
-                                    onOpenUrl(releaseListUrlFor(channel))
                                     onDismiss()
+                                    onOpenPage("a.update")
                                 },
                                 primary = false,
                             )
