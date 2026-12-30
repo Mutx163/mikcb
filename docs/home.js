@@ -208,6 +208,17 @@
 
   initHeroTitle();
 
+  const previewButtons = document.querySelectorAll(".hero-preview-switch button");
+  previewButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      previewButtons.forEach((option) => {
+        const selected = option === button;
+        option.setAttribute("aria-pressed", String(selected));
+        document.getElementById(option.getAttribute("aria-controls")).hidden = !selected;
+      });
+    });
+  });
+
   /* ---------- 页面加载后预取版本信息 ----------
      script.js 原逻辑只在打开下载弹窗时读取 latest.json；
      这里提前触发一次，让下载区「最新正式版更新」与版本数不用等弹窗。 */

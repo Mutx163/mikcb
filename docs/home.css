@@ -531,79 +531,132 @@ button {
   transform: translateY(-4px) rotate(-45deg);
 }
 
-/* ---------- Hero ---------- */
+/* ---------- 首页首屏 ---------- */
 
+.home-nav,
 .hero {
-  position: relative;
-  padding-top: clamp(56px, 9vw, 110px);
-}
-
-/* 单栏居中。栏宽压到 820px 是因为居中排版要靠「行宽」撑住观感——
-   1180 会让标题一行太长、副标题读起来散。原来右侧还有一块视觉时这里是两栏。 */
-.hero-inner {
-  width: min(calc(100% - 40px), 820px);
-  margin: 0 auto;
-  text-align: center;
-}
-
-.hero-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 22px;
-  padding: 6px 16px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--text-soft);
-  font-size: 0.85rem;
-  backdrop-filter: blur(8px);
-}
-
-.pulse-dot {
-  position: relative;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--success);
-}
-
-.pulse-dot::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  border: 1px solid var(--success);
-  animation: pulse-ring 2s ease-out infinite;
-}
-
-@keyframes pulse-ring {
-  from {
-    transform: scale(0.5);
-    opacity: 1;
-  }
-  to {
-    transform: scale(1.6);
-    opacity: 0;
-  }
-}
-
-.hero-title {
-  margin: 0 0 22px;
-  font-size: clamp(2.5rem, 6.4vw, 4.4rem);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.035em;
+  color-scheme: light;
+  --text: #171b22;
+  --text-soft: #596575;
+  --line: #405b7b20;
+  --line-strong: #405b7b36;
+  --card-strong: #dce8f9;
+  --hero-blue: #175ad0;
   color: var(--text);
 }
 
-/* 手机布局下 hero 标题固定占两行的高度。轮换尾句（「同步到云上」这类）长短不一，
-   窄屏上有时折成两行、有时一行，标题高度会跟着跳；这里用 line-height × 2 锁死两行，
-   短句也保留两行空间。桌面宽屏仍按内容自然高度，不加这一层。 */
-@media (max-width: 780px) {
-  .hero-title {
-    min-height: 2.2em;
-  }
+.home-nav {
+  border-bottom-color: var(--line);
+  background: #f2f6fbed;
+}
+
+.home-nav .nav-inner {
+  width: min(calc(100% - 40px), 1320px);
+  min-height: 70px;
+}
+
+.home-nav .nav-brand,
+.home-nav .nav-links a,
+.home-nav .nav-cta {
+  white-space: nowrap;
+}
+
+.home-nav .lang-switcher-menu {
+  background: #f7faff;
+  box-shadow: 0 12px 38px #29466e26;
+}
+
+.home-nav .lang-switcher-menu li:hover,
+.home-nav .lang-switcher-menu li.is-active {
+  background: var(--card-strong);
+}
+
+.home-nav .cta-primary,
+.hero .cta-primary {
+  background: var(--hero-blue);
+  box-shadow: none;
+}
+
+.home-nav .cta-primary:hover,
+.hero .cta-primary:hover {
+  background: #104caf;
+  box-shadow: none;
+}
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding-bottom: clamp(56px, 8vw, 112px);
+  background:
+    linear-gradient(180deg, transparent calc(100% - clamp(56px, 8vw, 112px)), var(--bg)),
+    radial-gradient(ellipse at 79% 25%, #d6e5fc 0%, transparent 53%),
+    radial-gradient(ellipse at 96% 61%, #dceee9 0%, transparent 49%),
+    radial-gradient(ellipse at 8% 1%, #e4ecfb 0%, transparent 52%),
+    #f7f8fa;
+}
+
+.hero-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 54px);
+  width: min(calc(100% - 52px), 1224px);
+  margin-inline: auto;
+  padding-block: 38px 46px;
+}
+
+.hero-copy {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.hero-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  color: var(--text-soft);
+  font-size: 0.875rem;
+  font-weight: 670;
+}
+
+.hero-kicker::before {
+  content: "";
+  flex: 0 0 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3482ff;
+}
+
+.hero-title {
+  margin: 0;
+  font-size: clamp(2.25rem, 4.75vw, 4.8125rem);
+  font-size: min(clamp(2.25rem, 4.75vw, 4.8125rem), var(--hero-title-fit, 14.5cqi));
+  font-weight: 850;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+}
+
+.hero-title > span {
+  display: block;
+}
+
+.hero-title > span:last-child {
+  min-height: 1.15em;
+  color: var(--hero-blue);
+}
+
+html[lang="en"] .hero-title {
+  --hero-title-fit: 11cqi;
+}
+
+html[lang="ja"] .hero-title {
+  --hero-title-fit: 10.1cqi;
+}
+
+html[lang="ko"] .hero-title {
+  --hero-title-fit: 12cqi;
 }
 
 /* ---------- Hero 标题尾句轮换 ----------
@@ -624,13 +677,6 @@ button {
    时序（改这里要同步 home.js 的 HERO_TAIL_* 常量）：
    进场 0.72s + 每字错开 30ms；退场 0.62s + 每字错开 26ms。 */
 
-/* 标题两段之间在 HTML 里不留空白（中文里「把课表， 从教务搬进来」多一个空格很难看）。
-   但拉丁语言需要那个词间空格，所以只给英文补一个 margin。
-   注意别改成在 HTML 里换行留空白——那样中日韩都会多出一个空格。 */
-html[lang="en"] .hero-title [data-i18n="hero.titleGrad"] {
-  margin-left: 0.24em;
-}
-
 .hero-title .ht-slot {
   display: inline-grid;
   vertical-align: baseline;
@@ -642,11 +688,6 @@ html[lang="en"] .hero-title [data-i18n="hero.titleGrad"] {
      配合下面「按语言量过宽度」的规则，保证任何一句都放得下。 */
   white-space: nowrap;
 }
-
-/* 曾经有一条 html[lang="ja"] .hero-title 的降级（把日文标题压到 3.2rem），
-   因为当时文案栏只有 582px、那句日文约 747px 放不下。改成单栏居中后栏宽 820px，
-   747px 自然放得下，所以整条撤掉了——别再凭印象加回来。
-   要验：探针会报「nowrap 溢出」，日文那一列必须是 0。 */
 
 .hero-title .ht-chunk {
   display: inline-block;
@@ -700,79 +741,181 @@ html[lang="en"] .hero-title [data-i18n="hero.titleGrad"] {
 }
 
 .hero-subtitle {
-  margin: 0 auto 34px;
-  max-width: 620px;
-  /* 居中排版下断行不匀特别显眼：第三行只剩「里。」两个字，像个孤字。
-     balance 会把几行摊匀；不支持的老浏览器就是普通断行，不影响可读。 */
+  max-width: 22em;
+  margin: 18px 0 22px;
   text-wrap: balance;
   color: var(--text-soft);
-  font-size: clamp(1.02rem, 1.7vw, 1.16rem);
+  font-size: clamp(1rem, 1.5vw, 1.3125rem);
   line-height: 1.8;
 }
 
 .hero-cta {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 14px;
-  margin-bottom: 44px;
+  gap: 10px;
 }
 
-.hero-stats {
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-  justify-content: center;
-  gap: clamp(20px, 3.4vw, 44px);
-  margin: 0;
-  padding: 22px 0 0;
-  /* 四格各自是 auto 宽的 grid 单元，标签宽窄不一（「GitHub Stars」比「价格」宽得多）。
-     不居中的话，数字会贴着各自单元的左边沿，四个数字错开成锯齿。
-     text-align 是继承属性，写在容器上即可让标签和数字都在本格内居中，
-     数字正对自己的标签——dt / dd 上不要再写 text-align 把它盖掉。 */
-  text-align: center;
-  /* 两条线：亮线 + 紧挨着的黑线，理由同 .marquee */
-  border-top: 1px solid var(--line);
-  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.6);
-}
-
-.hero-stat dt {
-  margin-bottom: 6px;
-  color: var(--text-faint);
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-}
-
-.hero-stat dd {
-  margin: 0;
-  font-size: clamp(1.2rem, 2.2vw, 1.5rem);
+.hero-cta .cta-btn {
+  min-height: 46px;
+  padding: 12px 19px;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
-.hero-stat-sub {
-  margin-left: 4px;
-  color: var(--text-faint);
-  font-size: 0.75rem;
-  font-weight: 500;
+.hero-cta .cta-ghost {
+  border-color: transparent;
+  background: #fff;
 }
 
-/* ---------- 「求 star」 ---------- */
-
-/* 首屏那个星数：数字可点，但和右边三格**长得一模一样**——不加工���边框、
-   不加 ★ 图标、不挂后缀文案，就一个居中的数字。四个标签宽窄不一，
-   任何额外装饰都会把这一格的视觉重量带偏。
-   可点性只靠悬停下划线（外加光标与 aria-label）。
-   「求 star」的字样放在导航栏星数与开源卡片那个金色链接上，不塞进这一排。 */
-.hero-star-link {
-  color: inherit;
-  text-decoration: none;
-  transition: color 0.2s;
+.hero-cta .cta-ghost:hover {
+  background: #e7efff;
 }
 
-.hero-star-link:hover {
-  color: #f0b429;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.hero-compatibility {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 0;
+  color: var(--text-soft);
+  font-size: 0.8125rem;
+}
+
+.hero-compatibility span + span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-compatibility span + span::before {
+  content: "";
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #7f8c9b;
+}
+
+.hero-preview {
+  display: grid;
+  justify-items: center;
+  justify-self: center;
+  gap: 12px;
+  width: min(100%, 520px);
+  min-width: 0;
+  padding: clamp(14px, 1.7vw, 24px);
+  border-radius: 36px;
+  background: linear-gradient(145deg, #ffffffb8, #f1f7ff8c 64%, #f3f8f9a6);
+  box-shadow: inset 0 0 0 1px #ffffffc4, 0 12px 48px #45648115;
+}
+
+.hero-preview-switch {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #ffffff80;
+}
+
+.hero-preview-switch button {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.hero-preview-switch button:hover {
+  color: var(--hero-blue);
+}
+
+.hero-preview-switch button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--hero-blue);
+  box-shadow: 0 1px 4px #1629491f;
+}
+
+.hero-preview-image {
+  width: 100%;
+  aspect-ratio: 1280 / 1760;
+  overflow: hidden;
+  border-radius: clamp(17px, 1.7vw, 29px);
+  background: #f5f7f8;
+  box-shadow: 0 18px 50px #29466e26, 0 2px 6px #29466e12, 0 0 0 1px #ffffffb5;
+}
+
+.hero-preview-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (min-width: 1024px) {
+  .hero::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: right -135px top -155px / 840px auto no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 840 680' fill='none'%3E%3Cg stroke='%237091c3' stroke-opacity='.24'%3E%3Cpath d='M43 0C32 188 198 323 412 309S774 405 778 680'/%3E%3Cpath d='M70 0C60 169 213 298 415 285S800 382 806 680'/%3E%3Cpath d='M97 0C89 152 228 273 420 261S828 358 834 680'/%3E%3Cpath d='M124 0C118 136 243 248 425 237S855 335 862 680'/%3E%3C/g%3E%3C/svg%3E");
+    mask-image: linear-gradient(#000 48%, transparent 80%);
+    pointer-events: none;
+  }
+
+  .hero-inner {
+    width: min(calc(100% - 96px), 1224px, max(1060px, calc(100svh + 324px)));
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: clamp(36px, 5.2vw, 76px);
+    padding-block: clamp(27px, 4.4svh, 44px) clamp(38px, 6svh, 64px);
+  }
+
+  .hero-preview {
+    width: min(42vw, clamp(392px, calc(72.7svh - 115px), 520px));
+    padding: 20px;
+  }
+}
+
+@media (max-width: 780px) {
+  .home-nav .nav-inner {
+    min-height: 60px;
+  }
+
+  .home-nav .nav-links {
+    background: #f7faff;
+    box-shadow: 0 12px 38px #29466e26;
+  }
+
+  .hero-inner {
+    width: min(calc(100% - 32px), 560px);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 25px;
+    padding-block: 35px 48px;
+  }
+
+  .hero-title {
+    font-size: clamp(2.375rem, 10.4vw, 3.625rem);
+    font-size: min(clamp(2.375rem, 10.4vw, 3.625rem), var(--hero-title-fit, 14.5cqi));
+  }
+
+  .hero-subtitle {
+    margin-block: 13px 18px;
+  }
+
+  .hero-preview {
+    width: min(calc(100% - clamp(8px, 4vw, 24px)), 440px);
+    border-radius: 25px;
+    padding-inline: clamp(14px, 4.6vw, 24px);
+  }
+
+  .hero-preview-image {
+    border-radius: 20px;
+  }
+}
+
+@media (max-width: 359px) {
+  .hero-cta .cta-btn {
+    padding-inline: 13px;
+  }
 }
 
 /* 导航栏：GitHub 图标右边挂星数，跟 trigger.dev 一个路子。
@@ -800,47 +943,6 @@ html[lang="en"] .hero-title [data-i18n="hero.titleGrad"] {
 
 .nav-github-count[hidden] {
   display: none;
-}
-
-/* ---------- 跑马灯 ---------- */
-
-.marquee {
-  margin-top: clamp(56px, 8vw, 96px);
-  padding: 18px 0;
-  /* 分隔线画两条：上面一条半透明亮线，紧挨着再压一条黑线（亮线 + 暗线的凹槽做法）。
-     单条 1px 线在近黑底上太平，两条叠出一点凹槽感。
-     这里只能用 inset 阴影：.marquee 有 mask-image，外阴影会被 mask 裁掉。 */
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  box-shadow:
-    inset 0 1px 0 rgba(0, 0, 0, 0.6),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.6);
-  overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-}
-
-.marquee-track {
-  display: flex;
-  gap: 44px;
-  width: max-content;
-  animation: marquee-scroll 36s linear infinite;
-}
-
-.marquee-track span {
-  color: var(--text-faint);
-  font-size: 0.92rem;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-}
-
-@keyframes marquee-scroll {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
 }
 
 /* ---------- Bento 功能网格 ---------- */
@@ -1567,7 +1669,7 @@ html[lang="en"] .hero-title [data-i18n="hero.titleGrad"] {
 
 .site-footer {
   margin-top: clamp(48px, 7vw, 88px);
-  /* 两条线：亮线 + 紧挨着的黑线，理由同 .marquee */
+  /* 两条线：亮线 + 紧挨着的黑线 */
   border-top: 1px solid var(--line);
   box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.6);
   background: rgba(5, 7, 13, 0.6);
@@ -1922,24 +2024,10 @@ html[lang="en"] .hero-title [data-i18n="hero.titleGrad"] {
     top: 0;
   }
 
-  .hero-cta {
-    margin-bottom: 32px;
-  }
 
-  .hero-stats {
-    grid-template-columns: repeat(2, auto);
-    gap: 18px 40px;
-  }
 
-  .marquee {
-    margin-top: 40px;
-  }
 
   .cta-ghost {
-    backdrop-filter: none;
-  }
-
-  .hero-kicker {
     backdrop-filter: none;
   }
 
@@ -2489,8 +2577,6 @@ html[lang="en"] .hero-title [data-i18n="hero.titleGrad"] {
     scroll-behavior: auto;
   }
 
-  .marquee-track,
-  .pulse-dot::after,
   .island-dot {
     animation: none !important;
   }

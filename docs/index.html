@@ -141,7 +141,7 @@
       <div class="sky-grid"></div>
     </div>
 
-    <header class="global-nav">
+    <header class="global-nav home-nav">
       <div class="nav-inner">
         <a class="nav-brand" href="#top" aria-label="轻屿课表首页" data-i18n-attr="aria-label:brand.homeAria">
           <span class="nav-brand-mark">
@@ -150,7 +150,7 @@
           <span class="nav-brand-text" data-i18n="brand.name">轻屿课表</span>
         </a>
         <nav id="nav-menu" class="nav-links" aria-label="站点导航" data-i18n-attr="aria-label:nav.siteAria">
-          <a href="#shots" data-i18n="nav.showcase">界面</a>
+          <a href="#preview" data-i18n="hero.previewLink">看课表</a>
           <a href="#features" data-i18n="nav.features">功能</a>
           <a href="#schools" data-i18n="nav.schools">适配学校</a>
           <a href="#changelog" data-i18n="nav.updates">更新</a>
@@ -158,9 +158,6 @@
           <a href="#download" data-i18n="nav.download">下载</a>
         </nav>
         <div class="nav-actions">
-          <!-- 导航这个 GitHub 按钮是「去仓库」，跟 Hono / Supabase 等一致；
-               仓库页页头就有 Star 按钮。星数只是社会证明，挂在旁边不改变目的地。
-               明确求 star 的入口是首屏那格和开源卡片，它们才指向 /stargazers。 -->
           <a
             class="nav-github"
             href="https://github.com/Mutx163/mikcb"
@@ -203,77 +200,49 @@
       <!-- ===================== HERO ===================== -->
       <section class="hero" id="overview">
         <div class="hero-inner">
-          <div class="hero-copy reveal">
-            <div class="hero-kicker">
-              <span class="pulse-dot" aria-hidden="true"></span>
-              <span data-i18n="hero.eyebrow">大学生课表 App · 免费开源 · 无广告</span>
-            </div>
-            <!-- 整句一行：前缀 + 会轮换的尾句。原先两段之间有个 <br />，
-                 拆成两行；现在并成一行（尾句的槽位是 inline-grid，
-                 宽度取最宽那一句，所以换句不会让这行的宽度来回抖）。 -->
+          <div class="hero-copy">
+            <p class="hero-kicker" data-i18n="hero.eyebrow">免费开源的大学生课表</p>
             <h1 class="hero-title">
-              <span data-i18n="hero.titleLine">把课表，</span><span data-i18n="hero.titleGrad">装进超级岛</span>
+              <span data-i18n="hero.titleLine">把课表，</span>
+              <span data-i18n="hero.titleGrad">装进超级岛</span>
             </h1>
             <p class="hero-subtitle" data-i18n="hero.subtitle">
               从教务导入课表，下节几点上、在哪间教室，抬眼就知道。
             </p>
             <div class="hero-cta">
               <button
-                class="cta-btn cta-primary cta-lg release-open-button"
+                class="cta-btn cta-primary release-open-button"
                 type="button"
                 aria-haspopup="dialog"
                 aria-controls="release-modal"
               >
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 3v12" /><path d="m6 11 6 6 6-6" /><path d="M5 21h14" />
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v13m-5-5 5 5 5-5M5 21h14" />
                 </svg>
-                <span data-i18n="hero.download">下载最新版本</span>
+                <span data-i18n="hero.download">下载 Android 版</span>
               </button>
-              <a class="cta-btn cta-ghost cta-lg" href="https://docs.163366.xyz/docs/" data-i18n="hero.docs">使用文档</a>
+              <a class="cta-btn cta-ghost" href="#schools">
+                <span data-i18n="hero.findSchool">查找学校</span>
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 12h15m-6-6 6 6-6 6" />
+                </svg>
+              </a>
             </div>
-            <dl class="hero-stats">
-              <div class="hero-stat hero-stat-star">
-                <dt data-i18n="hero.statStars">GitHub Stars</dt>
-                <dd>
-                  <!-- 不要给这个 <a> 加 aria-label：aria-label 会完全替换可访问名称，
-                       星数「50」就再也不会被读出来（WCAG 2.5.3 也要求可访问名称
-                       以可见文字开头）。改成在链接里放一段仅读屏可见的「求个 star」，
-                       可访问名称就成了「50 求个 star」，数字与动作都读得到。
-                       另外：写星数的 span 不能带 data-i18n —— i18n.js 的
-                       applyElement() 和 script.js 的 renderTrustSignals() 都用
-                       textContent 赋值，会互相清空子节点。 -->
-                  <a
-                    class="hero-star-link"
-                    href="https://github.com/Mutx163/mikcb/stargazers"
-                    target="_blank"
-                    rel="noreferrer"
-                    ><span id="trust-stars">62</span> <span
-                      class="visually-hidden"
-                      data-i18n="hero.statStarsAsk"
-                      >求个 star</span
-                    ></a
-                  >
-                </dd>
-              </div>
-              <div class="hero-stat">
-                <dt data-i18n="hero.statReleases">公开版本</dt>
-                <dd id="trust-releases">110</dd>
-              </div>
-              <div class="hero-stat">
-                <dt data-i18n="hero.statSchools">已适配高校</dt>
-                <dd><span id="hero-school-count">200+</span></dd>
-              </div>
-              <div class="hero-stat">
-                <dt data-i18n="hero.statPrice">价格</dt>
-                <dd>￥0<span class="hero-stat-sub" data-i18n="hero.statFree">· 无广告</span></dd>
-              </div>
-            </dl>
+            <p class="hero-compatibility">
+              <span data-i18n="download.reqValue">Android 13+</span>
+              <span data-i18n="hero.noAds">无广告</span>
+              <span data-i18n="hero.noSignup">无需注册</span>
+            </p>
           </div>
-
-        <div class="marquee" aria-hidden="true">
-          <div class="marquee-track">
-            <span data-i18n="marquee.island">HyperOS 超级岛</span><span data-i18n="marquee.couple">情侣课表</span><span data-i18n="marquee.import">教务一键导入</span><span data-i18n="marquee.webdav">WebDAV 云同步</span><span data-i18n="marquee.bill">课程统计</span><span data-i18n="marquee.widget">桌面小组件</span><span data-i18n="marquee.remind">分阶段提醒</span><span data-i18n="marquee.lan">局域网编辑</span><span data-i18n="marquee.template">时间模板</span><span data-i18n="marquee.ics">.ics 导入</span><span data-i18n="marquee.ai">识图导入</span><span data-i18n="marquee.multi">多课表</span><span data-i18n="marquee.free">免费开源</span>
-            <span data-i18n="marquee.island">HyperOS 超级岛</span><span data-i18n="marquee.couple">情侣课表</span><span data-i18n="marquee.import">教务一键导入</span><span data-i18n="marquee.webdav">WebDAV 云同步</span><span data-i18n="marquee.bill">课程统计</span><span data-i18n="marquee.widget">桌面小组件</span><span data-i18n="marquee.remind">分阶段提醒</span><span data-i18n="marquee.lan">局域网编辑</span><span data-i18n="marquee.template">时间模板</span><span data-i18n="marquee.ics">.ics 导入</span><span data-i18n="marquee.ai">识图导入</span><span data-i18n="marquee.multi">多课表</span><span data-i18n="marquee.free">免费开源</span>
+          <div class="hero-preview" id="preview">
+            <div class="hero-preview-switch" role="group" aria-label="切换课表预览" data-i18n-attr="aria-label:hero.previewLabel">
+              <button type="button" aria-controls="preview-week" aria-pressed="true" data-i18n="hero.previewWeek">周课表</button>
+              <button type="button" aria-controls="preview-day" aria-pressed="false" data-i18n="hero.previewDay">日课表</button>
+            </div>
+            <div class="hero-preview-image">
+              <img id="preview-week" src="./screenshots/hero-week.webp" width="1280" height="1760" alt="轻屿课表首页，第 8 周的周课表" data-i18n-attr="alt:hero.previewWeekAlt" fetchpriority="high" />
+              <img id="preview-day" src="./screenshots/hero-day.webp" width="1280" height="1760" alt="轻屿课表首页，10 月 26 日的日课表" data-i18n-attr="alt:hero.previewDayAlt" hidden />
+            </div>
           </div>
         </div>
       </section>
