@@ -18,11 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuCard
-import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuSectionGap
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.pages.statistics.CourseStatisticsLogic
+import com.mutx163.qingyu.pages.statistics.StatisticsBars
+import com.mutx163.qingyu.pages.statistics.StatisticsNatureCard
 import com.mutx163.qingyu.pages.statistics.StatisticsMetricView
 import com.mutx163.qingyu.pages.statistics.StatisticsMetricsRow
 import com.mutx163.qingyu.pages.statistics.StatisticsStrings
@@ -39,7 +40,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
-import top.yukonga.miuix.kmp.icon.symbol.Months
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -71,57 +71,46 @@ fun WeekStatsView(
             QingyuCard(
                 modifier = Modifier.weight(1f),
                 insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                colors = CardDefaults.defaultColors(color = Color.Transparent),
                 onClick = onWeekSelectorClick,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ChartIconBadge(MiuixIcons.Symbol.Months.toImageVector(), primary, dark)
-                    Text(WeekStatsModel.weekSelectorLabel(stats.weekNumber), modifier = Modifier.weight(1f))
+                    Text(WeekStatsModel.weekSelectorLabel(stats.weekNumber), style = MiuixTheme.textStyles.title4)
                     Icon(MiuixIcons.Symbol.ExpandMore1.toImageVector(), contentDescription = null, tint = secondary)
                 }
             }
             if (isCurrent) {
-                Text(WeekStatsModel.currentWeekHint, style = MiuixTheme.textStyles.footnote1, color = primary)
+                Text(WeekStatsModel.currentWeekHint, style = MiuixTheme.textStyles.footnote1, color = secondary, modifier = Modifier.padding(end = 10.dp))
             }
             if (!isCurrent && onBackToCurrentWeek != null) {
                 TextButton(text = TimetableStrings.backToCurrentWeekAction.text, onClick = onBackToCurrentWeek)
             }
         }
 
-        QingyuCard(
-            modifier = Modifier.fillMaxWidth(),
-            cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
-            insideMargin = QingyuCardDefaults.ContentInsideMargin,
-            colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
-        ) {
-            StatisticsWeekSummary(view = summary, dark = dark, dateRange = dateRange)
-            val chart = DailyChartModel.weekSpec(stats.dailyStats)
-            if (chart != null) {
-                Spacer(Modifier.height(18.dp))
-                Text(ChartsStrings.statisticsDailyDistribution.text, style = MiuixTheme.textStyles.footnote1, color = secondary)
-                Spacer(Modifier.height(8.dp))
-                DailyChartBody(chart, dark, DailyChartModel.WEEK_CHART_HEIGHT_DP, DailyChartModel.WEEK_LEFT_RESERVE_DP, showValues = true)
-            }
-            Spacer(Modifier.height(14.dp))
+        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
+            StatisticsWeekSummary(view = summary, dark = dark, weekly = true, dateRange = dateRange)
+            DailyChartModel.weekSpec(stats.dailyStats)?.let { StatisticsBars(it, dark, weekly = true) }
+            Spacer(Modifier.height(22.dp))
             StatisticsMetricsRow(
                 metrics = listOf(
                     StatisticsMetricView(
                         value = stats.busiestDay?.let(StatisticsStrings::weekdayFull) ?: "—",
                         label = StatisticsStrings.storyBusiestDayTitle.text,
                     ),
-                    StatisticsMetricView(stats.totalCourses.toString(), ChartsStrings.statisticsCourseCount.text),
-                    StatisticsMetricView(stats.dailyStats.count { it.sectionCount == 0 }.toString(), StatisticsStrings.statisticsWeekFreeDays.text),
+                    StatisticsMetricView(
+                        StatisticsStrings.statisticsCourseTotal.filled("count", stats.totalCourses),
+                        StatisticsStrings.statisticsWeeklyCourses.text,
+                    ),
+                    StatisticsMetricView(
+                        StatisticsStrings.statisticsDays.filled("count", stats.dailyStats.count { it.sectionCount == 0 }),
+                        StatisticsStrings.statisticsWeekFreeDays.text,
+                    ),
                 ),
                 dark = dark,
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            QingyuSectionTitle(
-                text = ChartsStrings.statisticsNatureRatio.text,
-                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            )
-            NatureRatioCard(stats = stats.natureStats, dark = dark)
-        }
+        StatisticsNatureCard(CourseStatisticsLogic.buildNature(stats.natureStats), dark)
 
         if (timeUtilization != null && !timeUtilization.isEmpty) {
             TimeUtilizationCard(stats = timeUtilization, dark = dark, weekSections = stats.totalSections)

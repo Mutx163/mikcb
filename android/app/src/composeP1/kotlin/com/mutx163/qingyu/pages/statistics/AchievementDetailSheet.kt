@@ -47,7 +47,7 @@ fun AchievementDetailSheet(
 
     QingyuSheet(
         show = achievement != null,
-        title = StatisticsStrings.statisticsAchievementsTitle.text,
+        title = StatisticsStrings.statisticsMedals.text,
         onDismissRequest = onDismiss,
     ) {
         val view = current ?: return@QingyuSheet
@@ -55,7 +55,7 @@ fun AchievementDetailSheet(
         val secondary = Color(QingyuTheme.secondaryText(dark))
         val index = achievements.indexOfFirst { it.id == view.id }
         Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -65,18 +65,24 @@ fun AchievementDetailSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (achievements.size > 1 && index >= 0) {
                     IconButton(onClick = { onSelect(achievements[(index + achievements.lastIndex) % achievements.size]) }) {
-                        Icon(MiuixIcons.Symbol.ChevronBackward.toImageVector(), StatisticsStrings.statisticsMedalPrevious.text)
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
+                            contentDescription = StatisticsStrings.statisticsMedalPrevious.text,
+                        )
                     }
                 }
                 Text(
                     text = view.name,
-                    style = MiuixTheme.textStyles.title3.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                    style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                 )
                 if (achievements.size > 1 && index >= 0) {
                     IconButton(onClick = { onSelect(achievements[(index + 1) % achievements.size]) }) {
-                        Icon(MiuixIcons.Symbol.ChevronForward.toImageVector(), StatisticsStrings.statisticsMedalNext.text)
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                            contentDescription = StatisticsStrings.statisticsMedalNext.text,
+                        )
                     }
                 }
             }

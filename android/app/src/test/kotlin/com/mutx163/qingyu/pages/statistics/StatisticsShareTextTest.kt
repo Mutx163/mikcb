@@ -56,6 +56,11 @@ class StatisticsShareTextTest {
             isBeforeStart = false,
             factLabel = null,
             remainingLabel = null,
+            weeksElapsed = 3,
+            totalWeeks = 20,
+            sectionsDone = 12,
+            remainingSections = 68,
+            asOf = null,
         ),
         comparison = WeeklyComparisonView(
             title = "周对比",

@@ -3,6 +3,7 @@ package com.mutx163.qingyu.pages.statistics
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.WeekCalculator
 import com.mutx163.qingyu.pages.statistics.charts.BarChartSpec
+import com.mutx163.qingyu.pages.statistics.charts.ChartsStrings
 import com.mutx163.qingyu.pages.statistics.charts.DailyChartModel
 import com.mutx163.qingyu.statistics.Achievement
 import com.mutx163.qingyu.statistics.CourseNatureStats
@@ -69,6 +70,11 @@ data class SemesterProgressView(
     /** 右侧次要事实：有日期时是「今天 M月d日」，估算口径是「按周估算」；开学前整块不渲染。 */
     val factLabel: String?,
     val remainingLabel: String?,
+    val weeksElapsed: Int,
+    val totalWeeks: Int,
+    val sectionsDone: Int,
+    val remainingSections: Int,
+    val asOf: String?,
 )
 
 /** 较上周差值的语义（渲染层据此取红/绿/次级色）。 */
@@ -111,6 +117,8 @@ data class StoryView(
     val type: StoryType,
     val title: String,
     val content: String,
+    val value: String,
+    val caption: String = "",
 )
 
 /** 必修 / 选修图例一行。 */
@@ -326,6 +334,13 @@ object CourseStatisticsLogic {
             isBeforeStart = isBeforeStart,
             factLabel = factLabel,
             remainingLabel = remainingLabel,
+            weeksElapsed = progress.weeksElapsed,
+            totalWeeks = progress.totalWeeks,
+            sectionsDone = progress.sectionsDone,
+            remainingSections = progress.remainingSections,
+            asOf = progress.currentDate?.takeIf { hasDates && !isBeforeStart }?.let {
+                StatisticsStrings.statisticsAsOf.filled("date", StatisticsDateLabels.monthDay(it.atStartOfDay()))
+            } ?: factLabel,
         )
     }
 
@@ -416,6 +431,8 @@ object CourseStatisticsLogic {
                     "day" to day,
                     "avg" to avg,
                 ),
+                value = StatisticsStrings.statisticsDayAverage.filled("count", avg.removeSuffix(".0")),
+                caption = day,
             )
             StoryType.LIGHTEST_DAY -> StoryView(
                 story.type,
@@ -425,6 +442,8 @@ object CourseStatisticsLogic {
                     "day" to day,
                     "avg" to avg,
                 ),
+                value = StatisticsStrings.statisticsDayAverage.filled("count", avg.removeSuffix(".0")),
+                caption = day,
             )
             StoryType.FAVORITE_ROOM -> StoryView(
                 story.type,
@@ -434,6 +453,8 @@ object CourseStatisticsLogic {
                     "room" to (story.room ?: ""),
                     "count" to (story.visitCount ?: 0).toString(),
                 ),
+                value = ChartsStrings.statisticsVenueVisits.filled("count", (story.visitCount ?: 0).toString()),
+                caption = story.room.orEmpty(),
             )
             StoryType.BUILDING_COUNT -> StoryView(
                 story.type,
@@ -442,6 +463,7 @@ object CourseStatisticsLogic {
                     "week" to week,
                     "count" to (story.buildingCount ?: 0).toString(),
                 ),
+                value = StatisticsStrings.statisticsBuildingTotal.filled("count", story.buildingCount ?: 0),
             )
             StoryType.TIME_RANGE -> StoryView(
                 story.type,
@@ -450,6 +472,7 @@ object CourseStatisticsLogic {
                     "earliest" to (story.earliestTime ?: ""),
                     "latest" to (story.latestTime ?: ""),
                 ),
+                value = "${story.earliestTime.orEmpty()} – ${story.latestTime.orEmpty()}",
             )
         }
     }

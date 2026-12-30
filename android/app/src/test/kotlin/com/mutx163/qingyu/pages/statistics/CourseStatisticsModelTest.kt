@@ -220,6 +220,12 @@ class CourseStatisticsModelTest {
     @Test
     fun `进度卡按日期口径渲染周数百分比与剩余`() {
         val view = CourseStatisticsLogic.buildProgress(progress())
+        assertEquals(8, view.weeksElapsed)
+        assertEquals(16, view.totalWeeks)
+        assertEquals("截至 10月27日", view.asOf)
+        val partial = CourseStatisticsLogic.buildProgress(progress(done = 41, total = 192, remaining = 151))
+        assertEquals(41, partial.sectionsDone)
+        assertEquals(151, partial.remainingSections)
         assertEquals("学期进度", view.title)
         assertEquals("8/16", view.weekLabel)                                   // '{weeks}/{total}'
         assertEquals("学期 2026年9月1日 - 2027年1月10日", view.rangeLabel)      // yMMMd 区间
@@ -425,6 +431,8 @@ class CourseStatisticsModelTest {
         val busiest = CourseStatisticsLogic.buildStory(
             DataStory(StoryType.BUSIEST_DAY, dayOfWeek = 5, weekNumber = 8, averageSections = 6.0),
         )
+        assertEquals("周五", busiest.caption)
+        assertEquals("平均 6 节", busiest.value)
         assertEquals("最忙的一天", busiest.title)
         assertEquals("截至第 8 周，这学期你最忙的一天是 **周五**，平均 **6.0** 节课", busiest.content)
 

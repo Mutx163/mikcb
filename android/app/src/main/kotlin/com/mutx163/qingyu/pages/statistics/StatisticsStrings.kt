@@ -40,6 +40,18 @@ object StatisticsStrings {
     val statisticsSemesterLabelDayStreak = ArbText("statisticsSemesterLabelDayStreak", "天连续")
 
     val statisticsAchievementsTitle = ArbText("statisticsAchievementsTitle", "成就徽章")
+    val statisticsProgressHours = ArbText("statisticsProgressHours", "课时进度")
+    val statisticsTaken = ArbText("statisticsTaken", "已上")
+    val statisticsLeft = ArbText("statisticsLeft", "剩余")
+    val statisticsCourses = ArbText("statisticsCourses", "课程")
+    val statisticsCourseTotal = ArbText("statisticsCourseTotal", "{count} 门")
+    val statisticsStreak = ArbText("statisticsStreak", "最长连续上课")
+    val statisticsDays = ArbText("statisticsDays", "{count} 天")
+    val statisticsPeakDay = ArbText("statisticsPeakDay", "{day}最忙")
+    val statisticsDayAverage = ArbText("statisticsDayAverage", "平均 {count} 节")
+    val statisticsBuildingTotal = ArbText("statisticsBuildingTotal", "共 {count} 栋")
+    val statisticsMedals = ArbText("statisticsMedals", "成就勋章")
+    val statisticsAsOf = ArbText("statisticsAsOf", "截至 {date}")
     val statisticsDailyAverageTitle = ArbText("statisticsDailyAverageTitle", "每日平均课时")
     val statisticsWeekFreeDays = ArbText("statisticsWeekFreeDays", "无课天数")
     val statisticsWeekScheduledToDate = ArbText("statisticsWeekScheduledToDate", "排课至本周末")
@@ -311,6 +323,18 @@ object StatisticsStrings {
         statisticsSemesterLabelWeeks,
         statisticsSemesterLabelDayStreak,
         statisticsAchievementsTitle,
+        statisticsProgressHours,
+        statisticsTaken,
+        statisticsLeft,
+        statisticsCourses,
+        statisticsCourseTotal,
+        statisticsStreak,
+        statisticsDays,
+        statisticsPeakDay,
+        statisticsDayAverage,
+        statisticsBuildingTotal,
+        statisticsMedals,
+        statisticsAsOf,
         statisticsDailyAverageTitle,
         statisticsWeekFreeDays,
         statisticsWeekScheduledToDate,
