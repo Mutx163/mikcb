@@ -37,4 +37,14 @@ class AchievementMedalViewerGuardTest {
             "if (motion) animateMedal(290) { pose = start.returnTo(pickup, it) } mounted.value = false onDismiss()",
         )
     }
+
+    @Test
+    fun `查看器为已获取和未获取勋章展示获取规则与进度`() {
+        val viewer = readKotlinSourceNoStrings("$sourceDir/AchievementMedalViewer.kt")
+        assertSourceContains(viewer, "achievement.name", "查看器")
+        assertSourceContains(viewer, "achievement.statusLabel", "查看器")
+        assertSourceContains(viewer, "achievement.description", "查看器")
+        assertSourceContains(viewer, "achievement.detail", "查看器")
+        assertSourceContains(viewer, "LinearProgressIndicator(", "查看器")
+    }
 }

@@ -7,14 +7,19 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,12 +39,20 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import com.mutx163.qingyu.components.QingyuWeightDelta
+import com.mutx163.qingyu.components.shiftWeight
+import com.mutx163.qingyu.pages.statistics.charts.AchievementModel
+import com.mutx163.qingyu.pages.statistics.charts.achievementAccentColor
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
@@ -49,6 +62,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Play
 import top.yukonga.miuix.kmp.icon.symbol.Replace
 import top.yukonga.miuix.kmp.icon.symbol.RotateLeft
 import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
 import kotlin.math.round
 
@@ -179,31 +193,102 @@ internal fun AchievementMedalViewer(
                     Modifier.align(Alignment.CenterEnd).padding(end = 9.dp), navigation = true,
                 ) { onSelect(achievements[(index + 1) % achievements.size]) }
             }
+            val topInset = with(scale) { WindowInsets.statusBars.getTop(this).toDp() }
             val bottom = with(scale) { WindowInsets.navigationBars.getBottom(this).toDp() }
-            val controlsY = diameter / 2 + (maxHeight * 0.08f).coerceIn(40.dp, 76.dp) + 24.dp
-            Row(
-                Modifier.align(Alignment.Center).offset(y = minOf(controlsY, maxHeight / 2 - bottom - 28.dp)),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            val accent = achievementAccentColor(AchievementModel.accentOf(achievement.id))
+            val upperHeight = (maxHeight / 2 - diameter / 2 - topInset - 28.dp).coerceAtLeast(0.dp)
+            Box(
+                Modifier.align(Alignment.TopCenter).padding(top = topInset + 12.dp, start = 28.dp, end = 28.dp)
+                    .height(upperHeight),
+                contentAlignment = Alignment.BottomCenter,
             ) {
-                if (motion) {
-                    MedalControl(
-                        if (spinning) MiuixIcons.Symbol.Pause.toImageVector() else MiuixIcons.Symbol.Play.toImageVector(),
-                        if (spinning) StatisticsStrings.statisticsMedalPause.text else StatisticsStrings.statisticsMedalPlay.text,
-                    ) {
-                        target = null
-                        spinning = !spinning
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = achievement.name,
+                        style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                    )
+                    if (achievement.statusLabel.isNotEmpty()) {
+                        Text(
+                            text = achievement.statusLabel,
+                            style = MiuixTheme.textStyles.footnote1.shiftWeight(QingyuWeightDelta.MEDIUM),
+                            color = if (achievement.isUnlocked) accent else Color.White.copy(alpha = 0.68f),
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
-                MedalControl(MiuixIcons.Symbol.Replace.toImageVector(), StatisticsStrings.statisticsMedalFlip.text) {
-                    spinning = false
-                    val halfTurn = MedalTurn / 2
-                    target = (round(pose.yaw / halfTurn) + 1) * halfTurn
+            }
+            Column(
+                Modifier.align(Alignment.BottomCenter)
+                    .padding(start = 28.dp, end = 28.dp, bottom = bottom + 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                Column(
+                    Modifier.widthIn(max = 320.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = achievement.description,
+                        style = MiuixTheme.textStyles.body1,
+                        color = Color.White.copy(alpha = 0.92f),
+                        textAlign = TextAlign.Center,
+                    )
+                    if (achievement.detail.isNotEmpty()) {
+                        Text(
+                            text = achievement.detail,
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = Color.White.copy(alpha = 0.72f),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    if (achievement.hasProgress && !achievement.isUnlocked) {
+                        val progressText = achievement.progressLabel
+                        if (progressText != null) {
+                            Text(
+                                text = progressText,
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = Color.White.copy(alpha = 0.72f),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { achievement.progressRatio },
+                            modifier = Modifier.fillMaxWidth(0.72f).padding(top = 2.dp),
+                            colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                                foregroundColor = accent,
+                                backgroundColor = Color.White.copy(alpha = 0.18f),
+                            ),
+                            height = 5.dp,
+                        )
+                    }
                 }
-                MedalControl(MiuixIcons.Symbol.RotateLeft.toImageVector(), StatisticsStrings.statisticsMedalReset.text) {
-                    spinning = false
-                    target = round(pose.yaw / MedalTurn) * MedalTurn
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (motion) {
+                        MedalControl(
+                            if (spinning) MiuixIcons.Symbol.Pause.toImageVector() else MiuixIcons.Symbol.Play.toImageVector(),
+                            if (spinning) StatisticsStrings.statisticsMedalPause.text else StatisticsStrings.statisticsMedalPlay.text,
+                        ) {
+                            target = null
+                            spinning = !spinning
+                        }
+                    }
+                    MedalControl(MiuixIcons.Symbol.Replace.toImageVector(), StatisticsStrings.statisticsMedalFlip.text) {
+                        spinning = false
+                        val halfTurn = MedalTurn / 2
+                        target = (round(pose.yaw / halfTurn) + 1) * halfTurn
+                    }
+                    MedalControl(MiuixIcons.Symbol.RotateLeft.toImageVector(), StatisticsStrings.statisticsMedalReset.text) {
+                        spinning = false
+                        target = round(pose.yaw / MedalTurn) * MedalTurn
+                    }
+                    MedalControl(MiuixIcons.Symbol.Ok.toImageVector(), achievement.confirmLabel, onClick = close)
                 }
-                MedalControl(MiuixIcons.Symbol.Ok.toImageVector(), achievement.confirmLabel, onClick = close)
             }
         }
     }
