@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +56,7 @@ fun DayViewScrollContent(
     dayOfWeek: Int? = null,
     taskBandData: DayTaskBandData? = null,
     progressMap: Map<String, DayAgendaProgress> = emptyMap(),
+    currentMinuteOfDayProvider: (() -> Double)? = null,
     courseTaskPresenceMap: Map<String, Boolean> = emptyMap(),
     onCloseToWeekView: () -> Unit,
     // 能力型回调：null = 壳还没接线 ⇒ 对应入口**不渲染**（不画点了没反应的按钮）。
@@ -286,10 +288,27 @@ fun DayViewScrollContent(
                         // 备注 / 记作业都要带**这一页的周次**（Dart 两处调用都以当前查看周为上下文），
                         // 不是仓储当前周：翻到第 5 周再点，写进去的必须是第 5 周。
                         val viewedWeek = summaryState.week
+                        val progress by remember(
+                            entry.id,
+                            entry.startTime,
+                            entry.endTime,
+                            progressMap,
+                            currentMinuteOfDayProvider,
+                        ) {
+                            derivedStateOf {
+                                progressMap[entry.id] ?: currentMinuteOfDayProvider?.let { readMinute ->
+                                    DayAgendaLogic.resolveProgress(
+                                        startTime = entry.startTime,
+                                        endTime = entry.endTime,
+                                        currentMinutes = readMinute(),
+                                    )
+                                }
+                            }
+                        }
                         DayViewCourseCard(
                             entry = entry,
                             week = viewedWeek,
-                            progress = progressMap[entry.id],
+                            progress = progress,
                             onTap = onOpenCourse?.let { open -> { open(entry.course.id) } },
                             onOpenNotes = onOpenCourseNotes?.let { open -> { open(entry.course.id, viewedWeek) } },
                             onOpenTask = onOpenCourseTask?.let { open -> { open(entry.course.id, viewedWeek) } },
@@ -307,9 +326,26 @@ fun DayViewScrollContent(
                     }
 
                     is DayAgendaEntry.ScheduleEntry -> {
+                        val progress by remember(
+                            entry.id,
+                            entry.startTime,
+                            entry.endTime,
+                            progressMap,
+                            currentMinuteOfDayProvider,
+                        ) {
+                            derivedStateOf {
+                                progressMap[entry.id] ?: currentMinuteOfDayProvider?.let { readMinute ->
+                                    DayAgendaLogic.resolveProgress(
+                                        startTime = entry.startTime,
+                                        endTime = entry.endTime,
+                                        currentMinutes = readMinute(),
+                                    )
+                                }
+                            }
+                        }
                         DayViewScheduleCard(
                             entry = entry,
-                            progress = progressMap[entry.id],
+                            progress = progress,
                             onTap = onOpenSchedule?.let { open ->
                                 { open(entry.scheduleItem.id, entry.occurrenceDate) }
                             },

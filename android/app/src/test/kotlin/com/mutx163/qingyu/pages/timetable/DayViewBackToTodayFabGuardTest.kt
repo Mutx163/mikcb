@@ -82,9 +82,13 @@ class DayViewBackToTodayFabGuardTest {
                 source.contains("visible = "),
             )
             assertTrue(
-                "$name 没有把「真实内容录制层」传给浮钮（backdrop 走 contentBackdrop）——" +
-                    "B1 口径：浮钮要采它背后的真实内容，而不是只录壁纸的 pageBackdrop。",
-                source.contains("BackToTodayFab(") && source.contains("contentBackdrop"),
+                "$name 没有把「壁纸 + 内容区」合成源传给浮钮（bandGlassSource）——" +
+                    "浮钮应复用合成源，避免重复录制整屏 contentBackdrop。",
+                source.contains("BackToTodayFab(") && source.contains("bandGlassSource"),
+            )
+            assertFalse(
+                "$name 仍保留重复的外层 contentBackdrop——浮钮应直接复用 bandContentBackdrop + 壁纸合成源。",
+                source.contains("layerBackdrop(contentBackdrop)"),
             )
             assertTrue(
                 "$name 没有把材质快照传给浮钮（material = ...）——浮钮会永远画实底。",
@@ -95,12 +99,25 @@ class DayViewBackToTodayFabGuardTest {
                 source.contains("hasBackdrop = hasBackdrop"),
             )
             assertTrue(
-                "$name 没有在浮动玻璃档挂真实内容录制层（layerBackdrop(contentBackdrop)）——" +
-                    "B1 口径：浮钮采 contentBackdrop（壁纸+内容），不再只录 pageBackdrop。",
+                "$name 没有把浮钮门控接到内容采样层（layerBackdrop(bandContentBackdrop)）。",
                 source.contains("floatingGlassActive") &&
-                    source.contains("layerBackdrop(contentBackdrop)"),
+                    source.contains("layerBackdrop(bandContentBackdrop)"),
             )
         }
+        assertTrue(
+            "DayViewPage 的 bandBlurActive 必须排除嵌入模式（contentTopInset == null），" +
+                "否则首页嵌入日视图每一帧都在白录一层没人采的 bandContentBackdrop。",
+            dayPageSource.contains("val bandBlurActive = contentTopInset == null &&"),
+        )
+        assertTrue(
+            "DayViewPage 嵌入模式下必须用 embeddedFabGlassSource（宿主壁纸 + 日列表内容层），" +
+                "不再为浮钮补画整屏壁纸。",
+            dayPageSource.contains("embeddedFabGlassSource"),
+        )
+        assertFalse(
+            "DayViewPage 嵌入模式下不应再补画整屏 drawBackdrop(embeddedWallpaper)。",
+            dayPageSource.contains("backdrop = embeddedWallpaper"),
+        )
     }
 
     @Test

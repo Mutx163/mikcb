@@ -675,21 +675,14 @@ fun TimetableWeekPage(
     // 课卡的**共享预糊层**：整屏只糊这一趟，卡片各自从这张图里取自己那一块
     // （Dart `PreblurredWallpaperCache` 的 Compose 等价物）。
     val cardGlassBackdrop = rememberLayerBackdrop()
-    // ── 「回本周」浮钮的**真实内容**录制层（B1，2026-11-04）──
-    // 浮钮原采 pageBackdrop（只录壁纸），即便下面压着课卡也只看得到壁纸。这一层录
-    // [壁纸 + 预糊层 + 内容 Column]（不含浮钮自己），浮钮摘成录制层外的兄弟再采它。
-    val contentBackdrop = rememberLayerBackdrop()
-    // ── 顶栏玻璃的**独立内容采样层**（2026-11-16 P0 后补）──
-    // 这一层只录「带子以下的内容区域」（网格 / 日页 / 月页，随滚动更新），带子不在里面。
-    // **不能**让带子采 contentBackdrop——那一层把带子自己也录了进去，等于 shader 读
-    // 自己正在写的图层（13:57 真机 SIGSEGV）。
-    // ⚠️ 但它也**不含壁纸**：壁纸画在另一个兄弟盒子里（layerBackdrop 只录自己这层）。
-    // 带子静止时这一截录到的是透明留白，单采它 = 糊空气（2026-11-16 晚定位的根因）。
-    // 所以带子的采样源是下面合成的 bandGlassSource = 壁纸层 + 这一层。
+    // ── 顶栏玻璃与浮钮共用的内容采样层 ──
+    // 这一层只录「带子以下的内容区域」（网格 / 日页 / 月页，随滚动更新），带子与浮钮都不在里面。
+    // **不能**让带子采含带子自己的整屏层——等于 shader 读自己正在写的图层（真机 SIGSEGV）。
+    // ⚠️ 但它也**不含壁纸**：壁纸画在另一个兄弟盒子里（layerBackdrop 只录自己这层），
+    // 所以带子与「回本周」浮钮共用合成源 bandGlassSource = 壁纸层 + 这一层。
     val bandContentBackdrop = rememberLayerBackdrop()
-    // 带子的合成采样源：先画壁纸（pageBackdrop，全屏不透明），再画内容
-    //（bandContentBackdrop，带子以下）。与底栏同语义：采「壁纸 + 真实内容」。
-    // 两层都不含带子自己 ⇒ 不会复现「读自己正在写的图层」的原生崩溃。
+    // 带子与浮钮共用的合成采样源：先画壁纸（pageBackdrop，全屏不透明），再画内容
+    //（bandContentBackdrop，带子以下）。不再额外包裹一层整屏 contentBackdrop 重复录制。
     val bandGlassSource = rememberCombinedBackdrop(pageBackdrop, bandContentBackdrop)
     val materialSpec = material
     // 玻璃带是否处于「液态档 + 真有壁纸 + 设备支持」，判据与渲染层同一份
@@ -797,15 +790,14 @@ fun TimetableWeekPage(
         (materialSpec?.dock == SurfaceMaterialState.LIQUID_GLASS ||
             materialSpec?.dock == SurfaceMaterialState.FROST)
 
-    // pageBackdrop 只给顶栏带 / 课卡玻璃采样（只录壁纸）；「回本周」浮钮改用独立的
-    // contentBackdrop（录真实内容），故这里不含 floatingGlassActive（否则浮钮一开就多录一层）。
-    // 但嵌入日页的「回今日」浮钮要按**窗口坐标**采这一层壁纸（避免日页面板内本地补画下偏），
+    // pageBackdrop 只给顶栏带 / 课卡玻璃 / 浮钮合成底采样（只录壁纸）。
+    // 嵌入日页的「回今日」浮钮要按**窗口坐标**采这一层壁纸，
     // 所以「日视图可见 + 有壁纸 + 支持 shader + 浮钮玻璃档」时也要录这层壁纸交给嵌入日页。
     val dayFabGlassActive = dayVisible && hasBackdrop && isRuntimeShaderSupported() &&
         (materialSpec?.dock == SurfaceMaterialState.LIQUID_GLASS ||
             materialSpec?.dock == SurfaceMaterialState.FROST)
     val monthFrost = monthMounted && backdrop != null && monthFrostEnabled(hasBackdrop, materialSpec)
-    val pageBackdropActive = bandBlurActive || cardGlassActive || dayFabGlassActive || monthFrost
+    val pageBackdropActive = bandBlurActive || cardGlassActive || floatingGlassActive || dayFabGlassActive || monthFrost
 
     // ── 限宽内容列（R17 收尾）──────────────────────────────────────────────
     // 中宽档与宽屏档都收宽（判据在 core/QingyuAdaptiveRules：内容区宽 ≥600dp 即限宽，
@@ -825,19 +817,6 @@ fun TimetableWeekPage(
     ) { innerPadding ->
         Box(
             modifier = Modifier.fillMaxSize(),
-        ) {
-        // ── 真实内容录制层（B1）：录 [壁纸 + 预糊层 + 内容 Column]，浮钮放在本层之外 ──
-        // 只有「回本周」浮钮真要采玻璃时才挂录像（录制 = 整屏离屏重画一帧，门控同 dock）。
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (floatingGlassActive) {
-                        Modifier.layerBackdrop(contentBackdrop)
-                    } else {
-                        Modifier
-                    },
-                ),
         ) {
         // 壁纸层在最底（Dart 的层次：壁纸 → 内容）。没有壁纸时这一行什么也不画。
         // 顶栏玻璃带与课卡玻璃都要采样它，所以包一层（只有真要玻璃时才挂 `layerBackdrop`）。
@@ -1084,9 +1063,9 @@ fun TimetableWeekPage(
                             Modifier
                         },
                     )
-                    // 顶栏玻璃的唯一采样源：这一层只含带子以下的内容，不含带子。
+                    // 顶栏玻璃与「回本周」浮钮共用的内容采样源：只含带子以下的内容，不含带子与浮钮。
                     .then(
-                        if (bandBlurActive && !previewMode) {
+                        if ((bandBlurActive || floatingGlassActive) && !previewMode) {
                             Modifier.layerBackdrop(bandContentBackdrop)
                         } else {
                             Modifier
@@ -1404,9 +1383,8 @@ fun TimetableWeekPage(
                 }
             }
         }
-        }  // 关闭真实内容录制层（B1）
 
-        // ── 「回本周」浮钮（搬出录制层，采它背后的真实内容）──
+        // ── 「回本周」浮钮（复用合成源 bandGlassSource = 壁纸 + 内容区）──
         // 与日视图「回今日」共用同一颗 [BackToTodayFab]；backdrop 从 pageBackdrop（只录壁纸）
         // 改为 contentBackdrop（壁纸 + 课卡 + 文字）。可见性 / 点击行为不变。
         //
@@ -1432,8 +1410,8 @@ fun TimetableWeekPage(
             contentDescription = TimetableStrings.backToCurrentWeekAction.text,
             visible = !previewMode && showBackToCurrentWeek && !dayVisible,
             backdrop = when {
-                // 真首页：浮钮采「壁纸 + 课卡 + 文字」的录制层。
-                floatingGlassActive -> contentBackdrop
+                // 真首页：浮钮复用合成源（壁纸 + 带子以下内容），避免再录一遍整屏与隐形预糊层。
+                floatingGlassActive -> bandGlassSource
                 else -> pageBackdrop
             },
             material = materialSpec,

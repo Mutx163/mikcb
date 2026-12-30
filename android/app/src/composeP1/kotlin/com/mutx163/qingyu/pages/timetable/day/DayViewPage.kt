@@ -50,6 +50,7 @@ import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.app.HomeTitleStyle
 import com.mutx163.qingyu.components.BackToTodayFab
 import com.mutx163.qingyu.components.FAB_SHADOW_REACH_DP
+import com.mutx163.qingyu.components.glass.CombinedBackdrop
 import com.mutx163.qingyu.components.glass.rememberCombinedBackdrop
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseTask
@@ -533,18 +534,20 @@ fun DayViewPage(
         }
 
     // ── 1 Hz 局部进度心跳驱动 ──
-    // 维护当前时间的日内分钟数（精确到浮点小数，如 09:30:15 -> 570.25）
-    // 仅驱动进行中卡片的重组，静止卡片与其它页面不受影响
-    var currentMinuteOfDay by remember {
+    // 以 State 对象向下传递，避免在 DayViewPage / HorizontalPager 每页作用域读取后整页重组。
+    val currentMinuteOfDay = remember {
         val now = LocalDateTime.now()
         mutableDoubleStateOf(now.hour * 60.0 + now.minute + now.second / 60.0)
+    }
+    val currentMinuteProvider = remember(currentMinuteOfDay) {
+        { currentMinuteOfDay.doubleValue }
     }
 
     LaunchedEffect(Unit) {
         while (isActive) {
             delay(1000L)
             val now = LocalDateTime.now()
-            currentMinuteOfDay = now.hour * 60.0 + now.minute + now.second / 60.0
+            currentMinuteOfDay.doubleValue = now.hour * 60.0 + now.minute + now.second / 60.0
             viewToday = TimetableDateLogic.rollTodayDate(todayDate, seedRealToday, now.toLocalDate())
         }
     }
@@ -604,20 +607,13 @@ fun DayViewPage(
     )
     val pageBackdrop = rememberLayerBackdrop()
     val cardGlassBackdrop = rememberLayerBackdrop()
-    // ── 「回今日」浮钮的**真实内容**录制层（B1，2026-11-04）──
-    // 浮钮原采 pageBackdrop / embeddedGlass（只录壁纸 / 预糊壁纸），压着日卡也只看得到壁纸。
-    // 这一层录 [壁纸(非嵌入时) + 预糊层 + 内容 Column]（不含浮钮自己），浮钮摘成录制层外的
-    // 兄弟再采它。嵌入日程时本页不画壁纸，录到的是日卡本身，浮钮即透出它压着的卡片内容。
-    val contentBackdrop = rememberLayerBackdrop()
-    // ── 顶栏玻璃的独立内容采样层（2026-11-16，与周页同方案）──
-    // 只录「带子以下的内容」（日列表），带子不在里面；壁纸在另一个兄弟层，
-    // 所以带子的采样源是「壁纸 + 这一层」的合成（bandGlassSource），不是单层。
+    // 顶栏带与浮钮共用的内容采样层（只录带子以下的日列表，不再额外包整屏 contentBackdrop）。
     val bandContentBackdrop = rememberLayerBackdrop()
     val bandGlassSource = rememberCombinedBackdrop(pageBackdrop, bandContentBackdrop)
-    // 玻璃带是否「液态档 + 真有壁纸 + 设备支持」：判据与渲染层同一份
-    //（`TimetableChromeBandGlass` 里那段 `when`）。这里留一份只为给下面的
-    // `pageBackdropActive`（要不要挂录像层）用，不参与画玻璃。
-    val bandBlurActive = material?.band == SurfaceMaterialState.LIQUID_GLASS &&
+    // 只有本页自己画顶栏玻璃带（contentTopInset == null）时，才为顶栏启用带子玻璃与内容录制。
+    // 嵌入首页展开层时顶栏归 TimetableWeekPage 绘制，避免每一帧白录一层没人采的废图层。
+    val bandBlurActive = contentTopInset == null &&
+        material?.band == SurfaceMaterialState.LIQUID_GLASS &&
         hasBackdrop && isRuntimeShaderSupported()
     // 星期条背后是不是壁纸：没画带子（老行为 / OFF）或液态玻璃 ⇒ 是；实体档 ⇒ 否。
     val bandOverWallpaper = material == null ||
@@ -693,10 +689,13 @@ fun DayViewPage(
     // 免得壁纸跟着横滑/渐显一起动；落定后补的壁纸像素与页面级静态壁纸一致，视觉不变。
     val contentRecordActive = floatingGlassActive &&
         (!embeddedInHomePanel || embeddedTransitionSettled)
+    // 嵌入页浮钮合成源：宿主壁纸（窗口坐标、sharp）+ 本页日列表内容层，省去补画整屏壁纸与 contentBackdrop。
+    val embeddedFabGlassSource = remember(embeddedWallpaper, bandContentBackdrop) {
+        embeddedWallpaper?.let { CombinedBackdrop(it, bandContentBackdrop) }
+    }
 
-    // pageBackdrop 只给顶栏带 / 议程卡玻璃采样（只录壁纸）；「回今日」浮钮改用独立
-    // contentBackdrop（录真实内容），故这里不含 floatingGlassActive（否则双重整屏录制）。
-    val pageBackdropActive = bandBlurActive || cardGlassActive
+    // pageBackdrop 只给独立页的顶栏带 / 议程卡 / 浮钮合成底采样（只录壁纸）。
+    val pageBackdropActive = bandBlurActive || cardGlassActive || (contentRecordActive && !embeddedInHomePanel)
     val cardGlassSource: Backdrop? = when {
         !cardGlassActive -> null
         // 首页展开层：吃宿主页面级预糊层（壁纸在页面级静态底画，本页不画）。
@@ -720,34 +719,6 @@ fun DayViewPage(
             contentBottomInset ?: 0.dp,
         ) + if (showsBackToToday) HomeFloatingMetrics.BACK_TO_TODAY_SCROLL_EXTRA_DP.dp else 0.dp
         Box(modifier = Modifier.fillMaxSize()) {
-        // ── 真实内容录制层（B1）：录 [壁纸 + 预糊层 + 内容 Column]，浮钮在本层之外 ──
-        // 只有「回今日」浮钮真要采玻璃时才挂录像（录制 = 整屏离屏重画一帧，门控同 dock）。
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (contentRecordActive) {
-                        Modifier.layerBackdrop(contentBackdrop)
-                    } else {
-                        Modifier
-                    },
-                ),
-        ) {
-        // 嵌入日程时本页不画壁纸（壁纸由页面级静态底画）。为了让浮钮「无内容、纯壁纸」时
-        // 也采到壁纸模糊而不是黑，落定后把**页面级壁纸层按窗口坐标采样**画进录制层——
-        // pageBackdrop 是窗口坐标的壁纸录像层，采样天然与页面级静态底逐像素对齐，不受日页
-        // 面板下移 / 横滑影响（不能用 composable 本地补画，那会随面板偏移往下偏）。
-        if (embeddedInHomePanel && contentRecordActive && embeddedWallpaper != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawBackdrop(
-                        backdrop = embeddedWallpaper,
-                        shape = { RectangleShape },
-                        effects = {},
-                    ),
-            )
-        }
         // 壁纸层在最底（Dart 的层次：壁纸 → 内容）。没有壁纸时这一行什么也不画。
         // 顶栏玻璃带与议程卡都要采样它，所以包一层（只有真要玻璃时才挂 `layerBackdrop`）。
         if (backdrop != null && !embeddedInHomePanel) {
@@ -913,10 +884,10 @@ fun DayViewPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    // 顶栏玻璃的内容采样源：这一层只含带子以下的日列表，不含带子。
-                    // 只在带子真画玻璃时录（录制 = 离屏重画一帧，门控与周页同口径）。
+                    // 顶栏玻璃与浮钮共用的内容采样源：只含带子以下的日列表，不含带子与浮钮。
+                    // 只在独立页顶栏真画玻璃或「今」浮钮需要玻璃采样时才录。
                     .then(
-                        if (bandBlurActive) {
+                        if (bandBlurActive || contentRecordActive) {
                             Modifier.layerBackdrop(bandContentBackdrop)
                         } else {
                             Modifier
@@ -935,31 +906,6 @@ fun DayViewPage(
                             dataProvider(target.week, target.dayOfWeek)
                         }
 
-                        // 仅在当前查看的日子是今天时，计算进行中的进度快照
-                        val progressMap = remember(
-                            pageData.agendaEntries,
-                            currentMinuteOfDay,
-                            target.week,
-                            target.dayOfWeek,
-                        ) {
-                            if (!pageData.summaryState.isToday) {
-                                emptyMap()
-                            } else {
-                                val map = mutableMapOf<String, DayAgendaProgress>()
-                                for (entry in pageData.agendaEntries) {
-                                    val progress = DayAgendaLogic.resolveProgress(
-                                        startTime = entry.startTime,
-                                        endTime = entry.endTime,
-                                        currentMinutes = currentMinuteOfDay,
-                                    )
-                                    if (progress != null) {
-                                        map[entry.id] = progress
-                                    }
-                                }
-                                map
-                            }
-                        }
-
                         DayViewScrollContent(
                             summaryState = pageData.summaryState,
                             summaryModifier = summaryModifier,
@@ -968,7 +914,11 @@ fun DayViewPage(
                             agendaEntries = pageData.agendaEntries,
                             dayOfWeek = target.dayOfWeek,
                             taskBandData = pageData.taskBandData,
-                            progressMap = progressMap,
+                            currentMinuteOfDayProvider = if (pageData.summaryState.isToday) {
+                                currentMinuteProvider
+                            } else {
+                                null
+                            },
                             courseTaskPresenceMap = pageData.courseTaskPresenceMap,
                             onCloseToWeekView = onCloseToWeekView,
                             onOpenCourse = onOpenCourse,
@@ -1015,12 +965,8 @@ fun DayViewPage(
 
             }
         }
-        }  // 关闭真实内容录制层（B1）
 
-        // ── 「回今日」浮钮（搬出录制层，采它背后的真实内容）──
-        // 与周视图「回本周」同一颗 [BackToTodayFab]；backdrop 改为真实内容录制层
-        // contentBackdrop（不再只采壁纸 / 预糊壁纸）。嵌入日程时本页不画壁纸，录到的是
-        // 日卡本身，浮钮即透出它压着的真实卡片内容。
+        // ── 「回今日」浮钮（复用壁纸 + 内容区合成源，不再额外包 contentBackdrop）──
         BackToTodayFab(
             onClick = {
                 scope.launch {
@@ -1041,7 +987,8 @@ fun DayViewPage(
             visible = showsBackToToday &&
                 (!embeddedInHomePanel || embeddedTransitionSettled),
             backdrop = when {
-                contentRecordActive -> contentBackdrop
+                contentRecordActive && embeddedInHomePanel -> embeddedFabGlassSource ?: embeddedGlass
+                contentRecordActive -> bandGlassSource
                 embeddedInHomePanel -> embeddedGlass
                 else -> pageBackdrop
             },
