@@ -181,17 +181,19 @@ class WarehouseImportLogBuffer(
         if (WarehouseImportLog.buffer !== this) return
         if (!com.mutx163.qingyu.infra.AppLogStore.isReportRecordingActive()) return
         val level = if (entry.category == WarehouseLogCategory.FAILURE || entry.category == WarehouseLogCategory.INTERNAL) "warn" else "info"
-        val fieldsText = entry.fields.entries
-            .filter { (k, _) -> k.all { ch -> ch.isLetterOrDigit() || ch == '_' } }
-            .joinToString("") { (k, v) ->
-                val hostPreserved = urlToHost(v)
-                val safe = com.mutx163.qingyu.infra.ReportRedactor.redactMessageBody(hostPreserved)
-                    .replace("\r", " ").replace("\n", " ").take(500)
-                " $k=$safe"
-            }
         val safeRunId = runId.take(64).map { ch -> if (ch.isLetterOrDigit() || ch == '-' || ch == '_') ch else '_' }.joinToString("")
-        val text = "time=${entry.tsMs}\nlevel=$level\ncategory=warehouse_import\nmessage=run=$safeRunId kind=${entry.category.name}$fieldsText"
-        com.mutx163.qingyu.infra.AppLogStore.appendReportRecordingPayload(text, allowWhenPaused = true)
+        val sb = StringBuilder()
+        sb.append("time=").append(entry.tsMs).append('\n')
+            .append("level=").append(level).append('\n')
+            .append("category=warehouse_import\n")
+            .append("message=run=").append(safeRunId).append(" kind=").append(entry.category.name).append('\n')
+        for ((k, v) in entry.fields) {
+            if (!k.all { ch -> ch.isLetterOrDigit() || ch == '_' } || k in setOf("time", "level", "category")) continue
+            val hostPreserved = urlToHost(v)
+            val safe = hostPreserved.replace("\r", " ").replace("\n", " ").take(500)
+            sb.append("warehouse_").append(k).append('=').append(safe).append('\n')
+        }
+        com.mutx163.qingyu.infra.AppLogStore.appendReportRecordingPayload(sb.toString().trimEnd('\n'), allowWhenPaused = true)
     }
 
     private fun urlToHost(value: String): String =

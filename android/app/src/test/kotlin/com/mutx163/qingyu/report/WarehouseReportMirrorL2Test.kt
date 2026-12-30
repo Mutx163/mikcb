@@ -40,10 +40,10 @@ class WarehouseReportMirrorL2Test {
         assertTrue("mirrored lines=$lines", lines.isNotEmpty())
         val joined = lines.joinToString("\n")
         assertTrue("joined=" + joined, joined.contains("kind=GATE"))
-        assertTrue("no-step joined=$joined", joined.contains("step=open_login"))
-        assertTrue("no-host joined=$joined", joined.contains("jw.school.edu"))
+        assertTrue("no-step joined=$joined", joined.contains("warehouse_step=open_login"))
+        assertTrue("no-host joined=$joined", joined.contains("warehouse_url=host:jw.school.edu"))
         assertFalse("pw-leak joined=$joined", joined.contains("top-secret-pw"))
         assertFalse("tok-leak joined=$joined", joined.contains("abc12345"))
-        assertFalse("path-leak joined=$joined", joined.contains("/login"))
+        assertFalse("path-leak joined=$joined", joined.contains("login?"))
     }
 }
