@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -30,9 +32,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
@@ -40,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.CourseActionStrings
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuSheet
+import com.mutx163.qingyu.components.QingyuWeightDelta
+import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.core.ClassAlarmEvent
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.pages.timetable.day.parseHexColorOrFallback
@@ -47,6 +53,7 @@ import com.mutx163.qingyu.theme.QingyuTheme
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -71,7 +78,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * ## 这一层只画三件事
  *
- * 1. **头部块**（`:704-757`）：48dp 课程色图标块 + 课名 + 必修/选修 + 冲突红字 + 情侣角标
+ * 1. **头部块**（`:704-757`）：课程色图标块 + 课名 + 必修/选修 + 冲突红字 + 情侣角标
  *    + 「第 N 周 · 简介（否则周次描述）」；
  * 2. **8 类详情行**（`:759-870`）：时间 / 教师 / 地点 / 天气 / 备注 / 作业 / 说明
  *    （单节课提醒按 audit §五 本轮不产生）；
@@ -192,11 +199,10 @@ fun CourseActionSheet(
                 primaryText = primaryText,
                 secondaryText = secondaryText,
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             section.rows.forEachIndexed { index, row ->
                 if (index > 0) {
-                    // Dart 行间距一律 8，只有最后那条说明行前是 12（`:856-870` 上方 `SizedBox(height: 12)`）。
-                    Spacer(modifier = Modifier.height(if (row.kind == CourseActionRowKind.NOTICE) 12.dp else 8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                 }
                 val onRowTap: (() -> Unit)? = when (row.tap) {
                     CourseActionRowTap.OPEN_NOTE -> ({ stage = CourseSheetStage.NOTE })
@@ -229,7 +235,7 @@ fun CourseActionSheet(
                 )
             }
             if (section.showActions) {
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 CourseActionButtons(
                     section = section,
                     destructive = destructive,
@@ -354,11 +360,10 @@ private enum class CourseSheetStage { NONE, DELETE_SCOPE, DELETE_CONFIRM, SUSPEN
 /** Dart `MediaQuery.sizeOf(context).height * 0.8`（`:168-171`）。 */
 private const val SHEET_MAX_HEIGHT_FRACTION = 0.8f
 
-
-/** 头部块的课程色图标尺寸与圆角（Dart `:711-720`：48 / 圆角 14 / 图标 24）。 */
-private val HEADER_BADGE_SIZE = 48.dp
-private val HEADER_BADGE_RADIUS = 14.dp
-private val HEADER_BADGE_ICON_SIZE = 24.dp
+/** 头部课程图标块。 */
+private val HEADER_BADGE_SIZE = 44.dp
+private val HEADER_BADGE_RADIUS = 13.dp
+private val HEADER_BADGE_ICON_SIZE = 23.dp
 
 /** 详情行（Dart `_CourseDetailTile` `:990-1029`：内边距 12/10、图标 18、图标-文字间距 10）。 */
 private val ROW_INSIDE_PADDING = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
@@ -410,64 +415,72 @@ private fun SheetHeaderBlock(
         fallback = Color(QingyuTheme.primary(dark = dark)),
     )
     val destructive = Color(QingyuTheme.destructive())
-    Row(
+    val surface = MiuixTheme.colorScheme.surfaceContainer
+    val accent = lerp(courseColor, primaryText, 0.30f)
+    QingyuCard(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top,
+        cornerRadius = 18.dp,
+        insideMargin = PaddingValues(12.dp),
+        colors = CardDefaults.defaultColors(color = lerp(surface, courseColor, if (dark) 0.16f else 0.10f)),
     ) {
-        Box(
-            modifier = Modifier
-                .size(HEADER_BADGE_SIZE)
-                .clip(RoundedCornerShape(HEADER_BADGE_RADIUS))
-                .background(courseColor.copy(alpha = HEADER_BADGE_ALPHA)),
-            contentAlignment = Alignment.Center,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
-                imageVector = courseActionIcon(header.icon),
-                contentDescription = null,
-                modifier = Modifier.size(HEADER_BADGE_ICON_SIZE),
-                tint = courseColor,
-            )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
+            Box(
+                modifier = Modifier
+                    .size(HEADER_BADGE_SIZE)
+                    .clip(RoundedCornerShape(HEADER_BADGE_RADIUS))
+                    .background(surface),
+                contentAlignment = Alignment.Center,
             ) {
+                Icon(
+                    imageVector = courseActionIcon(header.icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(HEADER_BADGE_ICON_SIZE),
+                    tint = accent,
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = header.courseName,
+                        style = MiuixTheme.textStyles.title3.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                        color = primaryText,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    header.natureText?.let {
+                        Text(
+                            text = it,
+                            style = MiuixTheme.textStyles.footnote2.shiftWeight(QingyuWeightDelta.MEDIUM),
+                            color = secondaryText,
+                        )
+                    }
+                    header.conflictText?.let {
+                        Text(text = it, style = MiuixTheme.textStyles.footnote2, color = destructive)
+                    }
+                    header.coupleText?.let {
+                        Text(text = it, style = MiuixTheme.textStyles.footnote2, color = accent)
+                    }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = header.courseName,
-                    // Dart `typo.sm` = 14sp（`hyperos_proxies.dart` 的 ForuiCompatTypeface.sm）；
-                    // miuix 对位是 body2（14sp）。用 footnote1(13) 会小 1sp——二审修正。
-                    style = MiuixTheme.textStyles.body2,
-                    color = primaryText,
+                    text = header.detailLine,
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = secondaryText,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                header.natureText?.let {
-                    Text(text = it, style = MiuixTheme.textStyles.footnote2, color = secondaryText)
-                }
-                header.conflictText?.let {
-                    Text(text = it, style = MiuixTheme.textStyles.footnote2, color = destructive)
-                }
-                header.coupleText?.let {
-                    Text(text = it, style = MiuixTheme.textStyles.footnote2, color = courseColor)
-                }
             }
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = header.detailLine,
-                style = MiuixTheme.textStyles.footnote2,
-                color = secondaryText,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
-
-/** 头部图标块底色的透明度（Dart `courseColor.withValues(alpha: 0.14)`）。 */
-private const val HEADER_BADGE_ALPHA = 0.14f
 
 /**
  * 一条详情行（Dart `_CourseDetailTile` `:963-1048`）。
@@ -483,44 +496,52 @@ private fun CourseDetailTile(
     secondaryText: Color,
     onTap: (() -> Unit)?,
 ) {
+    val isNotice = row.kind == CourseActionRowKind.NOTICE
+    val isTime = row.kind == CourseActionRowKind.TIME
+    val subtitleAtEnd = row.kind == CourseActionRowKind.TEACHER || row.kind == CourseActionRowKind.LOCATION
+    val endText = if (subtitleAtEnd) row.subtitle else row.trailingText
+    val timeColor = lerp(MiuixTheme.colorScheme.primary, primaryText, 0.40f)
+    val surface = MiuixTheme.colorScheme.surfaceContainer
     QingyuCard(
         modifier = Modifier.fillMaxWidth(),
-        insideMargin = ROW_INSIDE_PADDING,
+        cornerRadius = 13.dp,
+        colors = CardDefaults.defaultColors(color = if (isNotice) lerp(surface, timeColor, 0.08f) else surface),
         onClick = onTap,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = if (isNotice) 0.dp else 50.dp)
+                .padding(horizontal = 12.dp, vertical = if (isNotice) 8.dp else 6.dp),
+            verticalAlignment = if (isNotice) Alignment.Top else Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = courseActionIcon(row.icon),
                 contentDescription = null,
                 modifier = Modifier.size(ROW_ICON_SIZE),
-                tint = secondaryText,
+                tint = if (isTime) timeColor else secondaryText,
             )
             Spacer(modifier = Modifier.width(ROW_ICON_GAP))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = buildTitleText(row = row, primaryText = primaryText),
-                    // Dart `_CourseDetailTile` 主标题是 `typo.sm`（14sp）→ body2；
-                    // 说明行 `_CourseActionNoticeText` 单独走 `typo.xs2`（11sp）→ footnote2。
-                    style = if (row.kind == CourseActionRowKind.NOTICE) {
+                    style = if (isNotice) {
                         MiuixTheme.textStyles.footnote2
                     } else {
-                        MiuixTheme.textStyles.body2
+                        MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.MEDIUM)
                     },
                     // 说明行正文是 mutedForeground（次要墨），只有周次数字用前景色；
                     // 其余行只在模型标了 mutedTitle（天气占位）时才降级。
-                    color = if (row.mutedTitle || row.kind == CourseActionRowKind.NOTICE) {
+                    color = if (row.mutedTitle || isNotice) {
                         secondaryText
                     } else {
                         primaryText
                     },
                     // Dart 说明行不限行数（`Text.rich` 没传 maxLines），其余详情行 2 行。
-                    maxLines = if (row.kind == CourseActionRowKind.NOTICE) Int.MAX_VALUE else 2,
+                    maxLines = if (isNotice) Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                row.subtitle?.takeIf { it.isNotEmpty() }?.let {
+                row.subtitle?.takeIf { !subtitleAtEnd && it.isNotEmpty() }?.let {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = it,
@@ -531,9 +552,22 @@ private fun CourseDetailTile(
                     )
                 }
             }
-            row.trailingText?.let {
+            endText?.takeIf { it.isNotEmpty() }?.let {
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = it, style = MiuixTheme.textStyles.footnote2, color = secondaryText)
+                Text(
+                    text = it,
+                    modifier = Modifier.widthIn(max = if (isTime) 136.dp else 112.dp),
+                    style = if (isTime) {
+                        MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.SEMIBOLD)
+                            .copy(fontFeatureSettings = "tnum")
+                    } else {
+                        MiuixTheme.textStyles.footnote2
+                    },
+                    color = if (isTime) timeColor else secondaryText,
+                    textAlign = TextAlign.End,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             if (row.showsChevron) {
                 Spacer(modifier = Modifier.width(8.dp))
@@ -750,13 +784,7 @@ private fun entryColor(
  *
  * 只读课整块不渲染（由模型 `showActions` 决定，调用点已判）；调课在本周没课时置灰。
  *
- * ## 三处配色/尺寸必须按 Dart，不能用 miuix 默认值
- *
- * | 按钮 | Dart | miuix 默认（错的） | 这里 |
- * |---|---|---|---|
- * | 编辑 | `HyperosButton`，**primary 变体**（强调色实心） | `buttonColors()` = `secondaryVariant` 灰 | [ButtonDefaults.buttonColorsPrimary] |
- * | 删除 | `HyperosFrostedSheetButton(variant = destructive)`：**红字 + 淡红水洗底**（`fg=error`、`tint=error` 亮 α.10 / 暗 α.14，`hyperos_controls.dart:846-854`；tint 即面板填充色，`frosted_header_background.dart:172-174`） | `textButtonColors(color = 错误色)` = 整颗饱和红底 + 灰字（对比度坏） | `textButtonColors(color = 淡红水洗、textColor = 危险色)`（`color` 必须给，否则是中性的 `secondaryVariant` 底） |
- * | 三个次按钮 | 等宽 `Expanded` + 8dp 间距 | 同上 | 同 miuix 默认（58/40/16 与 Dart `HyperosMiuixButton` 逐值一致） |
+ * 编辑使用实色主按钮，三个次按钮等宽，删除保留淡红底。
  */
 @Composable
 private fun CourseActionButtons(
@@ -768,35 +796,50 @@ private fun CourseActionButtons(
     onSuspend: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val buttonText = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.SEMIBOLD)
+    val secondaryPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
     Column(modifier = Modifier.fillMaxWidth()) {
         Button(
             onClick = onEdit,
             modifier = Modifier.fillMaxWidth(),
-            // 主操作是**强调色实心**（Dart `HyperosButtonVariant.primary`）。
-            // 用默认 `buttonColors()` 会得到 grey secondary 底 —— 主按钮读起来像禁用。
+            cornerRadius = 13.dp,
+            minHeight = 48.dp,
+            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
             colors = ButtonDefaults.buttonColorsPrimary(),
         ) {
-            Text(text = CourseActionStrings.courseActionEditPrimary.text)
+            Text(text = CourseActionStrings.courseActionEditPrimary.text, style = buttonText)
         }
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(7.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             TextButton(
                 modifier = Modifier.weight(1f),
                 text = CourseActionStrings.courseActionRescheduleSecondary.text,
                 enabled = section.canReschedule,
+                cornerRadius = 12.dp,
+                minHeight = 44.dp,
+                insideMargin = secondaryPadding,
+                textStyle = buttonText,
                 onClick = onReschedule,
             )
             TextButton(
                 modifier = Modifier.weight(1f),
                 text = CourseActionStrings.suspendButtonLabel(section.isSuspendedThisWeek),
+                cornerRadius = 12.dp,
+                minHeight = 44.dp,
+                insideMargin = secondaryPadding,
+                textStyle = buttonText,
                 onClick = onSuspend,
             )
             TextButton(
                 modifier = Modifier.weight(1f),
                 text = CourseActionStrings.courseActionDeleteSecondary.text,
+                cornerRadius = 12.dp,
+                minHeight = 44.dp,
+                insideMargin = secondaryPadding,
+                textStyle = buttonText,
                 // 发布版 destructive 磨砂钮 = 红字 + **淡红水洗底**（`hyperos_controls.dart:846-854`：
                 // `fg = error`、`tint = error @ 亮 .10 / 暗 .14`；tint 就是面板填充色，
                 // 见 `frosted_header_background.dart:172-174`）。只染字会得到中性的 secondaryVariant
