@@ -25,6 +25,10 @@ class SettingsArbParityTest {
     private fun specs(): List<SettingsPageSpec> = listOf(
         SettingsGeneralPage.spec(
             SettingsPageState(
+                navigationBack = NavigationBackState(
+                    supportsPredictiveBack = true,
+                    animationMode = NavigationBackState.MODE_SCALE,
+                ),
                 autoRefresh = AutoRefreshState(
                     enabled = true,
                     mode = CourseAutoRefreshMode.DAILY_AT,

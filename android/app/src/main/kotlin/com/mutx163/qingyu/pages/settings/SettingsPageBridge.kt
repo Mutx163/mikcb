@@ -327,6 +327,8 @@ object SettingsPageBridge {
          * 见 [toAutoRefreshState]。
          */
         autoRefresh: AutoRefreshState? = null,
+        /** 通用页「返回与动效」整块的状态；`null` = 宿主未接入返回动画偏好时整块不渲染。 */
+        navigationBack: NavigationBackState? = null,
     ): SettingsPageState {
         val defaults = SettingsPageState()
         val themeHasModifications = SettingsActionDispatcher.hasThemeModifications(model)
@@ -337,6 +339,7 @@ object SettingsPageBridge {
             enableHaptics = model.enableHaptics,
             homePullQuickImportEnabled = model.homePullQuickImportEnabled,
             autoRefresh = autoRefresh,
+            navigationBack = navigationBack,
             // ---- 外观与主题 ----
             appThemeMode = pick(
                 AppThemeMode.entries,

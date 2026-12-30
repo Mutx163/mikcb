@@ -34,14 +34,52 @@ internal class ReportWindow(private val activity: Activity) {
     private var initialDay: Int? = null
     private var dayScrolling = false
     private var lastStall = 0L
+    private var navWindowUntilMs = 0L
+    private var suppressedStalls = 0
+    private var suppressedWorstMs = 0L
+    private val flushStallSummary = Runnable { flushSuppressedStalls() }
     private val frameListener = Window.OnFrameMetricsAvailableListener { _, metrics, dropped ->
-        val ms = metrics.getMetric(FrameMetrics.TOTAL_DURATION) / 1_000_000
+        val totalMs = (metrics.getMetric(FrameMetrics.TOTAL_DURATION) / 1_000_000L).coerceAtLeast(0L)
         val now = android.os.SystemClock.uptimeMillis()
-        if (ms >= 150 && now - lastStall >= 1000) {
-            lastStall = now
-            Trail.frameStall(if (ms >= 700) "over_700ms" else "over_150ms")
-            if (dropped > 0) Trail.dataGap("frame_metrics_dropped")
+        val inNavWindow = now <= navWindowUntilMs
+        val thresholdMs = if (inNavWindow) 50L else 150L
+        if (totalMs < thresholdMs) return@OnFrameMetricsAvailableListener
+        if (now - lastStall < 1000L) {
+            suppressedStalls++
+            if (totalMs > suppressedWorstMs) suppressedWorstMs = totalMs
+            return@OnFrameMetricsAvailableListener
         }
+        flushSuppressedStalls()
+        lastStall = now
+        val uiMs = ((metrics.getMetric(FrameMetrics.ANIMATION_DURATION).coerceAtLeast(0L) +
+            metrics.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION).coerceAtLeast(0L) +
+            metrics.getMetric(FrameMetrics.DRAW_DURATION).coerceAtLeast(0L)) / 1_000_000L)
+        val gpuMs = ((metrics.getMetric(FrameMetrics.SYNC_DURATION).coerceAtLeast(0L) +
+            metrics.getMetric(FrameMetrics.COMMAND_ISSUE_DURATION).coerceAtLeast(0L)) / 1_000_000L)
+        val swapMs = (metrics.getMetric(FrameMetrics.SWAP_BUFFERS_DURATION).coerceAtLeast(0L) / 1_000_000L)
+        val bucket = when {
+            totalMs >= 700L -> "over_700ms"
+            totalMs >= 150L -> "over_150ms"
+            else -> "nav_over_50ms"
+        }
+        val detail = "total_${totalMs}ms.ui_${uiMs}ms.gpu_${gpuMs}ms.swap_${swapMs}ms.nav_${if (inNavWindow) 1 else 0}"
+        Trail.frameStall(bucket, detail)
+        if (dropped > 0) Trail.dataGap("frame_metrics_dropped")
+        handler.postDelayed(flushStallSummary, 1000L)
+    }
+
+    private fun flushSuppressedStalls() {
+        handler.removeCallbacks(flushStallSummary)
+        if (suppressedStalls <= 0) return
+        val count = suppressedStalls
+        val worst = suppressedWorstMs
+        suppressedStalls = 0
+        suppressedWorstMs = 0L
+        Trail.action("frame_stall_summary", page, "window", "count_$count", "worst_${worst}ms")
+    }
+
+    fun markNavigationWindow() {
+        navWindowUntilMs = android.os.SystemClock.uptimeMillis() + 1_000L
     }
 
     @Composable fun ObserveFrames() {
@@ -49,6 +87,7 @@ internal class ReportWindow(private val activity: Activity) {
         DisposableEffect(this) {
             activity.window.addOnFrameMetricsAvailableListener(frameListener, handler)
             onDispose {
+                flushSuppressedStalls()
                 activity.window.removeOnFrameMetricsAvailableListener(frameListener)
                 operation = null
                 handler.removeCallbacksAndMessages(null)
@@ -57,16 +96,18 @@ internal class ReportWindow(private val activity: Activity) {
     }
 
     fun visible(value: String) {
-        page = Trail.safePageId(value)
+        val next = Trail.safePageId(value)
+        val changed = next != page
+        page = next
         AppLogStore.setReportSensitivePaused(page in SENSITIVE_PAUSE_PAGES)
-        if (activity.hasWindowFocus()) focus(true)
+        if (changed) {
+            markNavigationWindow()
+            Trail.pageVisible(page)
+        }
     }
 
     fun focus(focused: Boolean) {
-        if (focused) {
-            Trail.setVisiblePage(page)
-            Trail.pageVisible(page)
-        }
+        if (focused) Trail.setVisiblePage(page)
         Trail.action("window", page, "focus", if (focused) "gained" else "lost", "window_$id")
     }
 

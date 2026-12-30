@@ -29,8 +29,8 @@ internal object ReportActionTrail {
         record("page_visible", page = visiblePage)
     }
     fun pageBackgrounded(pageId: String) = record("page_backgrounded", page = pageId)
-    fun navigationPush(pageId: String, result: String = "observed") = record("navigation_push", page = pageId, result = result)
-    fun navigationPop(pageId: String? = null, result: String = "observed") = record("navigation_pop", page = pageId, result = result)
+    fun navigationPush(pageId: String, result: String = "observed", detail: String? = null) = record("navigation_push", page = pageId, result = result, detail = detail)
+    fun navigationPop(pageId: String? = null, result: String = "observed", detail: String? = null) = record("navigation_pop", page = pageId, result = result, detail = detail)
     fun touchStart(pageId: String, operation: Long) = record("touch_start", page = pageId, operation = operation)
     fun touchEnd(pageId: String, gesture: String, consumed: Boolean, operation: Long) = record(
         "touch_end", page = pageId, gesture = gesture, result = if (consumed) "window_handled" else "window_unhandled",
@@ -42,7 +42,7 @@ internal object ReportActionTrail {
     fun popup(pageId: String, phase: String, result: String = "observed") = record("popup_$phase", page = pageId, result = result)
     fun action(name: String, pageId: String? = null, phase: String, result: String, detail: String? = null, operation: Long? = null) = record("action_$phase", pageId, result, name, detail, operation)
     fun lifecycle(state: String) = record("lifecycle", result = state)
-    fun frameStall(bucket: String) = record("frame_stall", result = bucket)
+    fun frameStall(bucket: String, detail: String? = null) = record("frame_stall", result = bucket, detail = detail)
     fun exception(source: String, result: String = "failed") = record("uncaught_exception", result = result, detail = source)
     fun markProblem() = record("problem_marker", page = visiblePage, result = "observed")
     fun dataGap(reason: String) = record("data_gap", result = reason)

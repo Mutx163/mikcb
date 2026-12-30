@@ -26,6 +26,8 @@ data class SettingsPageState(
     val homePullQuickImportEnabled: Boolean = false, // :822
     /** null = 自动更新配置尚未加载完，整块不渲染（`course_auto_refresh_settings.dart:97-99`）。 */
     val autoRefresh: AutoRefreshState? = null,
+    /** null = 未接入返回动画偏好时整块不渲染（对齐 XMillet「返回与动效」分组）。 */
+    val navigationBack: NavigationBackState? = null,
 
     // ---------------------------------------------------------- 外观与配色页
     val appThemeMode: AppThemeMode = AppThemeMode.SYSTEM, // :796
@@ -72,6 +74,24 @@ data class SettingsPageState(
 
         /** `TimetableSettings.defaultCourseCardDetailColor`（:284）。 */
         const val DEFAULT_CARD_DETAIL_COLOR = "#FFFFFF"
+    }
+}
+
+/** 「返回与动效」分组输入（对齐 XMillet）。 */
+data class NavigationBackState(
+    val supportsPredictiveBack: Boolean = false,
+    val enablePredictiveBack: Boolean = true,
+    val enableSwipeBack: Boolean = true,
+    val animationMode: String = MODE_MIUIX,
+    val exitDirection: String = DIR_FOLLOW,
+) {
+    companion object {
+        const val MODE_MIUIX = "miuix"
+        const val MODE_NONE = "none"
+        const val MODE_SCALE = "scale"
+        const val DIR_FOLLOW = "follow"
+        const val DIR_RIGHT = "right"
+        const val DIR_LEFT = "left"
     }
 }
 

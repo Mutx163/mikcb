@@ -36,8 +36,10 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +54,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -60,6 +67,7 @@ import com.mutx163.qingyu.LiveUpdateScheduler
 import com.mutx163.qingyu.ExamReminderCoordinator
 import com.mutx163.qingyu.ScheduleReminderCoordinator
 import com.mutx163.qingyu.NotificationLaunchTarget
+import com.mutx163.qingyu.theme.QingyuTheme
 import com.mutx163.qingyu.core.ShellLaunchLanding
 import com.mutx163.qingyu.UmengApplication
 import com.mutx163.qingyu.app.AppFontMode
@@ -108,10 +116,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.navBackStackOf
+import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.nav.runtime.NavProgrammaticEasing
 import top.yukonga.miuix.kmp.nav.transition.NavMotion
 import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
@@ -738,9 +748,37 @@ private fun PagesShell(
     val systemHaptics = LocalHapticFeedback.current
     val shellHaptics: HapticFeedback =
         if (wiring.enableHaptics) systemHaptics else NoopHapticFeedback
-    val pageTransition = remember(wiring.pageTransitionSpeed) {
-        NavTransitions.MiuixDefault.scaledToUserSpeed(wiring.pageTransitionSpeed)
+    val pageTransition = remember(
+        wiring.backAnimationMode,
+        wiring.backExitDirection,
+        wiring.pageTransitionSpeed,
+    ) {
+        qingyuNavTransition(
+            mode = wiring.backAnimationMode,
+            exitDirection = wiring.backExitDirection,
+            speed = wiring.pageTransitionSpeed,
+        )
     }
+    val swipeDismiss = when {
+        !wiring.enableSwipeBack -> NavSwipeDirection.None
+        LocalLayoutDirection.current == LayoutDirection.Rtl -> NavSwipeDirection.RightToLeft
+        else -> NavSwipeDirection.LeftToRight
+    }
+    val cornerClipMode = if (wiring.backAnimationMode == BackAnimationMode.Scale) {
+        NavCornerClipMode.All
+    } else {
+        NavCornerClipMode.Leading
+    }
+    val navEffects = NavDisplayEffects(
+        cornerClipRadius = rememberNavSystemCornerRadius(),
+        cornerClipMode = cornerClipMode,
+        // 缩放档四个角都会露出导航宿主底层：铺上主题页底色，避免露出窗口黑底、落定后圆角消失时四角跳亮。
+        backdropColor = if (wiring.backAnimationMode == BackAnimationMode.Scale) {
+            Color(QingyuTheme.scaffoldBackground(dark = isSystemInDarkTheme()))
+        } else {
+            Color.Unspecified
+        },
+    )
 
     // 页面层用 miuix-nav 的返回栈（推页/返回的转场仍由它负责，不自研）。栈底是
     // [ShellRoute.Dock]（主屏，无参数）；打开一页 push 一层、返回 pop 一层。
@@ -894,16 +932,18 @@ private fun PagesShell(
      * 每次一个新 token ⇒ 新条目、新 composition；旧条目照常自己播完退场。
      */
     val pushSeq = remember { java.util.concurrent.atomic.AtomicLong(0L) }
+    val reportWindow = com.mutx163.qingyu.platform.LocalReportWindow.current
 
-    fun popPage() {
+    fun popPage(source: String = "unspecified") {
         if (backStack.size <= 1) {
-            ReportActionTrail.navigationPop(result = "unhandled")
+            ReportActionTrail.navigationPop(result = "unhandled", detail = source)
             return
         }
         val page = (backStack.lastOrNull() as? ShellRoute.Page)?.id
             ?: (backStack.lastOrNull() as? ShellRoute.ZoomPage)?.id
         backStack.removeLastOrNull()
-        ReportActionTrail.navigationPop(page)
+        reportWindow?.markNavigationWindow()
+        ReportActionTrail.navigationPop(page, detail = source)
     }
 
     /** 推一层页面：幂等 + 环状导航（同一页已在栈里时弹回那一层，而不是静默无反应）。 */
@@ -913,12 +953,33 @@ private fun PagesShell(
         //
         // 判重看的是「同一类 + 同一个 id」，**忽略 pushToken**（每次推页都不相同）；
         // 否则连点两次同一入口会压出两层一模一样的页面。
+        val targetId = when (route) {
+            is ShellRoute.Page -> route.id
+            is ShellRoute.ZoomPage -> route.id
+            else -> "0.dock"
+        }
         val existing = backStack.indexOfFirst { it.sameTargetAs(route) }
         if (existing >= 0) {
+            val dropped = backStack.size - (existing + 1)
             while (backStack.size > existing + 1) backStack.removeLastOrNull()
+            if (dropped > 0) {
+                reportWindow?.markNavigationWindow()
+                ReportActionTrail.navigationPop(targetId, result = "pop_to_existing", detail = "dropped_$dropped")
+            } else {
+                ReportActionTrail.action("navigation_push", pageId = targetId, phase = "result", result = "already_top")
+            }
+            return
+        }
+        if (!wiring.cardClickLock.tryAcquire(CardClickLock.NAVIGATION_WINDOW_MILLIS)) {
+            ReportActionTrail.action("navigation_push", pageId = targetId, phase = "result", result = "blocked_lock")
             return
         }
         backStack.add(route)
+        reportWindow?.markNavigationWindow()
+        ReportActionTrail.navigationPush(
+            targetId,
+            detail = if (route is ShellRoute.ZoomPage) "zoom" else "page",
+        )
     }
 
     fun pushPage(id: String) {
@@ -931,7 +992,6 @@ private fun PagesShell(
      * 与 [pushPage] 只差路由类型：那一档的入场是瞬时切换，页面自己负责把首页缩进预览卡。
      */
     fun pushZoomPage(id: String) {
-        ReportActionTrail.navigationPush(id)
         pushRoute(ShellRoute.ZoomPage(id, pushToken = pushSeq.incrementAndGet()))
     }
 
@@ -1140,7 +1200,6 @@ private fun PagesShell(
     // 栈顶路由：是 Dock 则停在主屏；是 Page 则压着页面层。
     val topRoute = backStack.lastOrNull()
     val atRoot = topRoute is ShellRoute.Dock
-    val reportWindow = com.mutx163.qingyu.platform.LocalReportWindow.current
     val visiblePage = when (topRoute) {
         is ShellRoute.Page -> topRoute.id
         is ShellRoute.ZoomPage -> topRoute.id
@@ -1195,11 +1254,26 @@ private fun PagesShell(
     // 裸调** `settingsModel.load()` 读盘的，不是可观察状态 —— 返回主屏时页面条目一直被
     // NavDisplay 保持组合、参数又没变（Compose 强跳过），不通知就**不会重组**，材质 / 壁纸
     // 会停在进设置页之前的旧值上，直到用户翻一下页才刷新（2026-11-02 用户实报）。
+    //
+    // 性能与闪烁约束（2026-12-30 实报修）：不能回到主屏第一帧就在主线程同步解析整份 JSON 并无条件
+    // 替换 settingsModel + 自增 settingsRevision —— 那样「只是看一眼设置就返回」也会让首页在转场期间
+    // 整棵重组重绘（实测 150ms+ 掉帧）。这里放到后台线程解析，且只有设置真的变化了才回推刷新。
     LaunchedEffect(atRoot) {
-        if (atRoot) {
-            onReloadSettings(wiring.settingsModel.load())
-            wiring.settingsRevision++
-        }
+        if (!atRoot) return@LaunchedEffect
+        val current = settingsModel
+        val startNs = System.nanoTime()
+        val fresh = withContext(Dispatchers.Default) { wiring.settingsModel.load() }
+        val elapsedMs = (System.nanoTime() - startNs) / 1_000_000L
+        val changed = fresh != current
+        ReportActionTrail.action(
+            "settings_reload",
+            phase = "root_return",
+            result = if (changed) "changed" else "unchanged",
+            detail = "ms_$elapsedMs",
+        )
+        if (!changed) return@LaunchedEffect
+        onReloadSettings(fresh)
+        wiring.settingsRevision++
     }
 
     // 系统返回：压着页面（ShellRoute.Page / ZoomPage）时由 NavDisplay.onBack 弹层；
@@ -1217,9 +1291,20 @@ private fun PagesShell(
     // 首页根**必须真的在 Pager 里**才拦返回：底栏既没排课表 / 月视图格、冷启动也没落在那里时
     // 根本没有可回的目标，交系统退 App —— 否则这会变成「按了没反应」的死键。
     val homeRootPageIndex = DockPagerMotion.indexOfPage(dockPageIds, homeRootId)
+    // 防止压栈那一帧 NavDisplay 处理器尚未在 SideEffect 启用时出现「无处理器」空窗而退出 Activity（对齐 XMillet）。
+    val pushGapBackState = rememberNavigationEventState(NavigationEventInfo.None)
+    NavigationBackHandler(
+        state = pushGapBackState,
+        isBackEnabled = backStack.size > 1,
+        onBackCancelled = {
+            ReportActionTrail.action("predictive_back", phase = "gesture", result = "cancelled")
+        },
+        onBackCompleted = { popPage("predictive_back") },
+    )
     BackHandler(enabled = atRoot && currentRootId != homeRootId && homeRootPageIndex != null) {
         // 只切栈底条目 + Pager 滑回首页根；不调 switchHomeViewMode，避免把日/月档写成 WEEK。
         // animateDockPagerTo 走 indexOfPage 命中才滑（与底栏切换同一套对齐逻辑，不猜）：
+        ReportActionTrail.action("back_to_home", phase = "input", result = "observed")
         // 月档页在 homeViewMode=MONTH 时必在 dockPageIds（底栏格或冷启动 ensure 补入）。
         currentRootId = homeRootId
         animateDockPagerTo(homeRootId)
@@ -1309,10 +1394,10 @@ private fun PagesShell(
                 ) {
                     NavDisplay(
                         backStack = backStack,
-                        onBack = { popPage() },
-                        // 官方预设 + 按用户倍率缩放过的时长（见 [scaledToUserSpeed]）。
+                        onBack = { popPage("nav_back") },
+                        // 对齐 XMillet：push 沿用官方默认（叠加用户倍率），pop/predictivePop 按档位切换。
                         transition = pageTransition,
-                        effects = NavDisplayEffects.Default,
+                        effects = navEffects,
                         modifier = Modifier.fillMaxSize(),
                     ) {
                 // 栈底：主屏 = **页面内容 + 玻璃坞**。坞由这一层自己画（2026-11-01 搬层），
@@ -1324,7 +1409,23 @@ private fun PagesShell(
                 // miuix-nav 的 Replace 无转场，根级切换只有这条官方形态）。手势翻页关闭：
                 // 课表 / 月视图页内有自己的横向手势（翻周 / 翻月），Pager 不与之抢。
                 // 页列表 `dockPageIds` 由底栏排列派生（day/week 归一成同一课表页）。
-                entry<ShellRoute.Dock> { _ ->
+                entry<ShellRoute.Dock>(swipeDismiss = NavSwipeDirection.None) { _ ->
+                    // 仅当 Dock 真正进入可见深度（d < 0.995f）时才挂载重型 HorizontalPager 与底栏；
+                    // 一旦挂载就保持到 miuix-nav 自己因 d > 1f 卸载本条目。
+                    // 原因（2026-12-30 真机报告实证）：miuix-nav 的可见判据是 `relativeDepth <= opaqueDepth`
+                    // （<= 1f），从 `Dock -> PageA -> PageB` 返回 `PageA` 时，完全被 PageA 盖住的 Dock 会
+                    // 从 d=2 回到 d=1 并被重新挂载，连带重建 c1.week / e.statistics 造成 220–247ms 主线程卡死、
+                    // 列表回弹跳变与短暂滑不动。
+                    val navScope = top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope.current
+                    val dockRevealing by remember(navScope) {
+                        derivedStateOf { navScope.relativeDepth < 0.995f }
+                    }
+                    var dockContentMounted by remember {
+                        mutableStateOf(navScope.relativeDepth < 0.995f)
+                    }
+                    if (!dockContentMounted && dockRevealing) {
+                        SideEffect { dockContentMounted = true }
+                    }
                     // 根页标记（2026-11-03）：本条目是页面栈的栈底主屏（从底栏进入的那些页），
                     // 注入 true 后骨架不再画返回箭头——根页没有上一级可回。消费方只有
                     // QingyuPageScaffold（一处判定、全站生效）；物理返回键行为不在这里，
@@ -1336,6 +1437,9 @@ private fun PagesShell(
                         com.mutx163.qingyu.components.LocalGlassDockScrollRelief provides
                             com.mutx163.qingyu.pages.shell.rememberHomeFloatingInsets(settingsModel).scrollRelief,
                     ) {
+                        if (!dockContentMounted && !dockRevealing) {
+                            Box(modifier = Modifier.fillMaxSize())
+                        } else {
                         Box(modifier = Modifier.fillMaxSize()) {
                             Box(
                                 modifier = Modifier
@@ -1359,8 +1463,18 @@ private fun PagesShell(
                                     // ① 冷启动首帧多组合 1 个相邻页（一次性，页在视口外不绘制）；
                                     // ② 常驻组合数 = 当前页 ± 1（内存多一份相邻页的组合树）。
                                     beyondViewportPageCount = 1,
+                                    // 按条目 id 做稳定 key：默认用下标做 key，底栏排列或当前页变化时相邻页会因下标错位被卸载重挂，
+                                    // 返回主屏时整棵课表视图（含月份标题、展开态、周翻页协程）就会重建闪一下。
+                                    key = { pageIndex -> dockPageIds[pageIndex] },
                                 ) { page ->
                                     val pageItemId = dockPageIds[page]
+                                    val dockPageRouteId = rootPageIdFor(pageItemId) ?: "index"
+                                    DisposableEffect(pageItemId) {
+                                        ReportActionTrail.action("dock_page", pageId = dockPageRouteId, phase = "lifecycle", result = "mounted")
+                                        onDispose {
+                                            ReportActionTrail.action("dock_page", pageId = dockPageRouteId, phase = "lifecycle", result = "disposed")
+                                        }
+                                    }
                                     if (pageItemId == HomeDockNavModel.DEV_INDEX_ID) {
                                         // 开发壳专属：页面索引（L4 逐页对照）。它不是一个业务页面，
                                         // 所以直接画在这里，不进 `ShellPageContent` 的分派表。
@@ -1405,16 +1519,28 @@ private fun PagesShell(
                                 modifier = Modifier.align(Alignment.BottomCenter),
                             )
                         }
+                        }
                     }
                 }
                 // 页面层：任意目录 id 的一层。返回 = 弹掉这层，回到它下面那一页/主屏。
                 // 它**盖住**栈底条目（含坞）—— 与 Dart 推入路由页同口径。
                 // 注入 false：推入的二级/更深页保留返回箭头（设置 → 关于 → 更新这类）。
-                entry<ShellRoute.Page> { route ->
+                entry<ShellRoute.Page>(swipeDismiss = swipeDismiss) { route ->
+                    DisposableEffect(route.id, route.pushToken) {
+                        onDispose {
+                            ReportActionTrail.action(
+                                "nav_entry_dispose",
+                                pageId = route.id,
+                                phase = "lifecycle",
+                                result = "disposed",
+                                detail = "token_${route.pushToken}",
+                            )
+                        }
+                    }
                     CompositionLocalProvider(LocalQingyuPageIsRootEntry provides false) {
                         ShellPageContent(
                             pageId = route.id,
-                            onBack = { popPage() },
+                            onBack = { popPage("page_back") },
                             // 导入成功后的「自动回首页」：弹到栈底（Dock），再归位到课表周视图。
                             // 只弹栈会落在用户进导入前停留的底栏格（统计/设置等），不是课表首页。
                             onBackToRoot = {
@@ -1431,12 +1557,23 @@ private fun PagesShell(
                 // 「首页缩放」档（目前只有外观编辑页）：官方 `NavTransitions.None` = 瞬时切换，
                 // 页面自己从整屏缩进预览卡（`AppearanceEditorScreen` 的入场）。
                 // 不写自研转场：这里只是**不插一脚**，几何全在页面内部。
-                entry<ShellRoute.ZoomPage>(transition = InstantSwap) { route ->
+                entry<ShellRoute.ZoomPage>(transition = InstantSwap, swipeDismiss = swipeDismiss) { route ->
+                    DisposableEffect(route.id, route.pushToken) {
+                        onDispose {
+                            ReportActionTrail.action(
+                                "nav_entry_dispose",
+                                pageId = route.id,
+                                phase = "lifecycle",
+                                result = "disposed",
+                                detail = "token_${route.pushToken}",
+                            )
+                        }
+                    }
                     // 推入型条目（外观编辑页从底栏点进也是推一层）：与 Page 同判，保留返回箭头。
                     CompositionLocalProvider(LocalQingyuPageIsRootEntry provides false) {
                         ShellPageContent(
                             pageId = route.id,
-                            onBack = { popPage() },
+                            onBack = { popPage("zoom_back") },
                             wiring = wiring,
                             onOpenPage = { target -> openPage(target) },
                             onSettingsChanged = onReloadSettings,
@@ -1526,49 +1663,7 @@ private fun NavKey.sameTargetAs(other: NavKey): Boolean = when {
     else -> this == other
 }
 
-/**
- * 给官方转场预设套一层**时长缩放**：几何一点不改，只把「程序化整步」那一档
- * 的时长换成按倍率缩放过的值。
- *
- * ## 为什么必须是「包一层」而不是自己写几何
- *
- * `MIUIX-FIRST` 规定页面转场只能用 miuix 官方能力（`NavTransitions.MiuixDefault`
- * + `NavDisplayEffects.Default`），自己写 `slideIn…` / `fadeIn…` 这类转场是禁区。
- * 而官方预设把时长写死在自己声明的 `NavMotion` 里（没有参数可传），所以这里用委托的方式：
- * `transformEntry / opaqueDepth / dismissDirection / scrimFraction` 全部原样转交
- * 官方对象，**只**替换 `motion.programmatic`。
- *
- * ## 倍率口径（与 Dart 逐条对齐）
- *
- * Dart `HyperosMotionPlatform.durationScaler` 把每个动画的基础毫秒数按倍率缩放，
- * 方向是「**速度越大、时长越短**」（`scaledDuration(base) = base / speed`）；
- * 上下限 `clamp(0.5, 2.5)` 与设置页滑杆的区间一致（`settings_general.dart:70-72`）。
- *
- * 基础时长取 500ms —— 这就是官方 `NavDriverSpec.PROGRAMMATIC_DURATION_MILLIS`
- * 的默认值（那个对象是 `internal`，引用不到，只能把数值抄在这里并守住语义）。
- */
-private fun NavTransition.scaledToUserSpeed(speed: Double): NavTransition {
-    val clamped = speed.coerceIn(MIN_PAGE_TRANSITION_SPEED, MAX_PAGE_TRANSITION_SPEED)
-    val baseDuration = OFFICIAL_PROGRAMMATIC_DURATION_MILLIS
-    // 速度 2.0 ⇒ 250ms；0.5 ⇒ 1000ms；1.0 ⇒ 500ms（原速）。
-    val durationMillis = (baseDuration / clamped).roundToInt().coerceAtLeast(1)
-    val scaledMotion = NavMotion(
-        programmatic = NavSettleSpec.Tween(durationMillis, NavProgrammaticEasing),
-    )
-    val delegate = this
-    return object : NavTransition {
-        override fun Modifier.transformEntry(scope: NavTransitionScope): Modifier =
-            with(delegate) { this@transformEntry.transformEntry(scope) }
-
-        override val opaqueDepth: Float get() = delegate.opaqueDepth
-
-        override val dismissDirection: NavSwipeDirection get() = delegate.dismissDirection
-
-        override val motion: NavMotion get() = scaledMotion
-
-        override fun scrimFraction(scope: NavTransitionScope): Float = delegate.scrimFraction(scope)
-    }
-}
+// scaledToUserSpeed 与返回动画档位已抽到 NavigationBackAnimation.kt（对齐 XMillet BackAnimation.kt）。
 
 // 栈底「替换」（底栏切页）已不复存在（2026-11-03）：主屏条目由壳的 currentRootId 状态
 // 持有、内容区走 HorizontalPager 滑动，栈底 ShellRoute.Dock 无参数、永不替换 ——
@@ -1586,22 +1681,11 @@ private const val KEY_NOTIFICATION_PERMISSION_ASKED = "asked"
  */
 private const val STATE_POSTED_LAUNCH_PAGE = "qingyu.postedLaunchPage"
 
-/** 转场速度滑杆的下限（`TimetableSettings.minPageTransitionSpeed`）。 */
-private const val MIN_PAGE_TRANSITION_SPEED = 0.5
-
-/** 转场速度滑杆的上限（`TimetableSettings.maxPageTransitionSpeed`）。 */
-private const val MAX_PAGE_TRANSITION_SPEED = 2.5
-
 /**
  * `NavTransitions.None` + **短驱动时长**（[INSTANT_SWAP_DURATION_MS]）。
  *
- * 「首页缩放」档几何上零位移（位置全在页面自己的入场里），但 miuix-nav 的驱动 float 仍要
- * 从 0 走到 1（推入）/ 1 走到 0（退出），默认 500ms。这段时间里**已经看不见的旧条目
- * 还在挡点击**（`NavEntryHost` 的 `opaqueInputModifier`）——用户 2026-11-01 报的
- * 「退出外观编辑页后再点底栏没反应」，一部分就是这个窗口。压到 100ms 后视觉上仍是
- * 瞬时切换，点击也马上回得来。
- *
- * 仍然是官方预设 + 只换时长（与 [scaledToUserSpeed] 同一手法），不是自研转场。
+ * 「首页缩放」档几何上零位移（位置全在页面自己的入场里），但驱动 float 仍要走完，
+ * 压到 100ms 后视觉上仍是瞬时切换，旧条目也不会长期挡点击。
  */
 private val InstantSwap: NavTransition = object : NavTransition {
     private val delegate = NavTransitions.None

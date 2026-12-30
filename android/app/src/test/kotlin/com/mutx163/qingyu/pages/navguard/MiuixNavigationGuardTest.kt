@@ -65,11 +65,15 @@ class MiuixNavigationGuardTest {
     }
 
     @Test
-    fun `导航宿主必须保留官方显示器及默认转场效果`() {
+    fun `导航宿主必须保留官方显示器默认转场及系统圆角效果`() {
         val activity = readKotlinSourceNoStrings("android/app/src/main/kotlin/com/mutx163/qingyu/pages/PagesShellActivity.kt")
+        val backAnimation = readKotlinSourceNoStrings("android/app/src/main/kotlin/com/mutx163/qingyu/pages/NavigationBackAnimation.kt")
         assertSourceContains(activity, "NavDisplay(", "PagesShellActivity.kt")
-        assertSourceContains(activity, "NavTransitions.MiuixDefault", "PagesShellActivity.kt")
-        assertSourceContains(activity, "NavDisplayEffects.Default", "PagesShellActivity.kt")
+        assertSourceContains(activity, "rememberNavSystemCornerRadius()", "PagesShellActivity.kt")
+        assertSourceContains(activity, "NavDisplayEffects(", "PagesShellActivity.kt")
+        assertSourceContains(activity, "NavCornerClipMode.All", "PagesShellActivity.kt")
+        assertSourceContains(activity, "NavCornerClipMode.Leading", "PagesShellActivity.kt")
+        assertSourceContains(backAnimation, "NavTransitions.MiuixDefault", "NavigationBackAnimation.kt")
     }
 
     @Test

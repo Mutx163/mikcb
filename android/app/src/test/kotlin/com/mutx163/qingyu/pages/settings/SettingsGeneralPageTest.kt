@@ -166,6 +166,50 @@ class SettingsGeneralPageTest {
         assertEquals(false, SettingsPageState().homePullQuickImportEnabled)
     }
 
+    @Test
+    fun `返回与动效分组按档位显隐退出方向`() {
+        assertFalse(
+            "未接入返回偏好时不渲染分组",
+            spec().topLevelIds().contains("general.back"),
+        )
+        val miuixPage = spec(
+            SettingsPageState(
+                navigationBack = NavigationBackState(
+                    supportsPredictiveBack = false,
+                    enableSwipeBack = true,
+                    animationMode = NavigationBackState.MODE_MIUIX,
+                ),
+            ),
+        )
+        assertEquals(
+            listOf(SettingsGeneralPage.ROW_BACK_SWIPE, SettingsGeneralPage.ROW_BACK_ANIMATION),
+            miuixPage.group("general.back").childRowIds(),
+        )
+        val scalePage = spec(
+            SettingsPageState(
+                navigationBack = NavigationBackState(
+                    supportsPredictiveBack = true,
+                    enablePredictiveBack = true,
+                    enableSwipeBack = false,
+                    animationMode = NavigationBackState.MODE_SCALE,
+                    exitDirection = NavigationBackState.DIR_LEFT,
+                ),
+            ),
+        )
+        assertEquals(
+            listOf(
+                SettingsGeneralPage.ROW_BACK_PREDICTIVE,
+                SettingsGeneralPage.ROW_BACK_SWIPE,
+                SettingsGeneralPage.ROW_BACK_ANIMATION,
+                SettingsGeneralPage.ROW_BACK_EXIT_DIRECTION,
+            ),
+            scalePage.group("general.back").childRowIds(),
+        )
+        assertEquals(true, scalePage.row(SettingsGeneralPage.ROW_BACK_PREDICTIVE).switchValue)
+        assertEquals(false, scalePage.row(SettingsGeneralPage.ROW_BACK_SWIPE).switchValue)
+        assertEquals(NavigationBackState.DIR_LEFT, scalePage.row(SettingsGeneralPage.ROW_BACK_EXIT_DIRECTION).selectedOptionId)
+    }
+
     // -------------------------------------------------------- 课表自动更新
 
     @Test

@@ -48,7 +48,7 @@
 
 ## 例外审批登记
 
-当前生效 **29 条**（`EX-01`…`EX-29`：A 类能力缺口 12 条、B 类官方扩展点/原语 13 条、C 类观感偏离 4 条）；另有已关闭 1 条（`EX-C01`）只留在下方历史表。
+当前生效 **30 条**（`EX-01`…`EX-30`：A 类能力缺口 13 条、B 类官方扩展点/原语 13 条、C 类观感偏离 4 条）；另有已关闭 1 条（`EX-C01`）只留在下方历史表。
 
 **分类与审批口径**：
 
@@ -57,7 +57,7 @@
 - **C 类 · 观感偏离**：miuix 有可替代组件，但为了与发布版 1:1 观感不采用官方默认形态；须用户拍板。
 - 「本会话登记」只记登记人，不算审批；「授权来源待补」表示原记录未附可核对的用户授权出处，下次复核前补齐。
 - 行号仅对应登记时版本，定位以符号名为准；替换计划中的「待补」须在下次复核前补齐。
-- 证据版本：`EX-01`…`EX-08` 登记时按 0.9.4 核验；`EX-09`…`EX-28` 已按 0.9.5-rc04 核验；每次升级 miuix 必须重跑复核并更新全表证据。
+- 证据版本：`EX-01`…`EX-08` 登记时按 0.9.4 核验；`EX-09`…`EX-29` 已按 0.9.5-rc04 核验；`EX-30` 按当前 0.9.5-rc06 核验；每次升级 miuix 必须重跑复核并更新全表证据。
 - 本表结构、编号与路径由 `python scripts/verify-miuix-exception-registry.py` 校验；升级 miuix 或改动本表后必须运行。
 
 | 编号 | 日期 | 类别 | 位置（符号；行号仅参考） | 自研内容 | 为什么 miuix 不行（出处） | 影响范围 | 登记人 | 审批人及依据 | 替换计划 / 复核触发 |
@@ -91,6 +91,7 @@
 | EX-27 | 2026-12-18 | C | `pages/timetable/TimetableTopBar.kt:216-256`（`HomeTopBarActionBall` / `HomeTopBarActionBallChrome`） | 首页右上角**菜单球**：自绘圆形玻璃钮（`QingyuGlassSurface` 液态玻璃）+ `Modifier.shadow`（2dp）+ `clickable`，内部放官方图标 | 官方 `IconButton` 会在球的圆形玻璃外再叠一层 squircle 圆底，真机成「双圈」（KDoc `:216-222`，2026-11-08 用户实报）；官方 `GlassIconButton` 的材质与按压反馈是官方玻璃，无法沿用本项目已批准的液态 lens / vibrancy 材质 | 仅首页顶栏右侧菜单球；不影响菜单弹出、顶栏其它动作与其它页面 | 本会话 | 用户 2026-12-18 指示「继续做」 | 官方玻璃钮支持自定义材质且不叠双圈时迁移 |
 | EX-28 | 2026-12-18 | B | `android/app/src/composeP1/kotlin/com/mutx163/qingyu/components/AppSnackbar.kt`（`AppSnackbarHost` 的 `content` 槽 → `AppToastCapsule`） | 轻提示**胶囊外观**：贴内容（`IntrinsicSize.Max`）、圆角 16、正文居中、动作是右侧纯文字，宽度上限屏宽 × 0.78 | 官方 0.9.5 `Snackbar` 只有**满宽横条 + 左对齐正文 + 填充式动作胶囊**，且没有宽度 / 对齐参数：`Snackbar.kt:422-435` 的 `Row(defaultMinSize(48.dp))` 里 `Text(weight(1f))` 会吃满可用宽度，签名也没有 `textAlign` / `maxWidth`。官方公开的 `SnackbarHost(content = ...)` 槽本来就是给「换外观」用的，队列 / `SnackbarDuration` 计时 / 滑走 / `AnimatedVisibility` 进场 / `liveRegion` 播报仍全在官方宿主里，只换内容 | 全站轻提示（112 处系统 Toast + 9 处自绘胶囊收口后的唯一出口）；不影响页面布局 | 未注明 | 用户 2026-12-18 明确要求「用官方组件，但是视觉能不能做到原来的样子」 | 官方 `Snackbar` 暴露宽度 / 对齐参数时迁回官方 `Snackbar` |
 | EX-29 | 2026-12-30 | A | `pages/statistics/StatisticsMedal.kt`、`AchievementMedalViewer.kt`、`MedalPose.kt` | 12 枚主题轮廓、金属浮雕、有厚度的侧边和背面浅刻。查看器支持弧线展开、原位收回、慢转、按住暂停、双轴拖动、切换、翻面与复位，触摸按可见轮廓和镂空判定 | 0.9.5-rc06 的 Badge 只标状态，PressFeedback 只做按压倾斜，无法组合出有厚度的双面异形、连续旋转及对应触摸判定 | 仅课程统计勋章墙和居中查看器。容器与按钮用 miuix `PopupLayout`、`IconButton`，返回用 AndroidX `BackHandler` | 本会话 | 用户 2026-12-30「每一个硬币上面的元素能不能加上我们的软件 logo？」及「轻屿课表 logo 展示的不是很好，你看看怎么样展示比较好，更有美观精致感，然后勋章可以不是圆的，你可以做各种形状，自由发挥，但是要精致，好看，美观」。最终确认「按去掉 Logo、背面浅刻名字这版落地」 | 官方提供立体勋章与旋转查看组件后替换 |
+| EX-30 | 2026-12-31 | A | `android/app/src/main/kotlin/com/mutx163/qingyu/pages/NavigationBackAnimation.kt`、`android/app/src/main/kotlin/com/mutx163/qingyu/pages/PagesShellActivity.kt`（`navEffects`） | 返回动画档位（Miuix 默认 / 无动画 / 缩放 + 退出方向）与手工构造的 `NavDisplayEffects`（圆角裁切模式、缩放档主题底色），对齐 XMillet 的返回动效 | 0.9.5-rc06 的 `NavTransitions.MiuixDefault` 与 `NavDisplayEffects.Default` 只提供固定预设，没有缩放退场、退出方向和无动画档位，也没有公开参数在默认对象上切换圆角裁切模式与底色；系统预测返回仍走 `miuix-nav` 的 `NavDisplay` | 仅 `PagesShellActivity` 页面栈转场和设置「返回与动效」分组 | 本会话 | 用户 2026-12-31 对本版待办清单第 4 项（自研返回动画是否随本次发布）指示「可以，全部都做一下」 | 官方提供可配置返回动画档位与 `NavDisplayEffects` 预设后迁移 |
 
 **已关闭例外（不计入生效条数）**：
 

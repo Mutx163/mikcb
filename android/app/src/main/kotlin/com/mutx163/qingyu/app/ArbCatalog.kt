@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3154 条）──
+    // ── en（3169 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2047,6 +2047,21 @@ object ArbCatalog {
         "moreTooltip" -> "More"
         "morningFirstSectionTimeLabel" -> "First Morning Class Time"
         "morningSectionCountLabel" -> "Morning Sections"
+        "navBackAnimDefault" -> "Miuix default"
+        "navBackAnimNone" -> "None"
+        "navBackAnimScale" -> "Scale"
+        "navBackAnimationSubtitle" -> "Subpage pop transition"
+        "navBackAnimationTitle" -> "Back animation"
+        "navBackDirFollow" -> "Follow gesture"
+        "navBackDirLeft" -> "Always left"
+        "navBackDirRight" -> "Always right"
+        "navBackExitDirectionSubtitle" -> "Slide direction when scaling"
+        "navBackExitDirectionTitle" -> "Exit direction"
+        "navBackPredictiveSubtitle" -> "Use system predictive back"
+        "navBackPredictiveTitle" -> "Predictive back"
+        "navBackSectionTitle" -> "Back and motion"
+        "navBackSwipeSubtitle" -> "Swipe edge to go back"
+        "navBackSwipeTitle" -> "Swipe back gesture"
         "newSchemeTooltip" -> "Create Scheme"
         "noAvailableSchools" -> "No schools available yet"
         "noChangesDetected" -> "No changes detected"
@@ -2129,6 +2144,9 @@ object ArbCatalog {
         "previewTitle" -> "Preview"
         "problemReportExitHint" -> "Includes ANR and system crashes"
         "problemReportExitHistory" -> "Last abnormal exit"
+        else -> null
+    }
+    private fun lookupen8(key: String): String? = when (key) {
         "problemReportExitNone" -> "No exportable system exit records were found."
         "problemReportExitSource" -> "Uses system exit records and app logs from around the crash."
         "problemReportExportFailed" -> "Could not export the report ZIP"
@@ -2144,9 +2162,6 @@ object ArbCatalog {
         "problemReportIssueExpected" -> "Expected normal behavior."
         "problemReportIssueGo" -> "Open GitHub form"
         "problemReportIssueHint" -> "Version, device and summary are pre-filled; attach the file on GitHub."
-        else -> null
-    }
-    private fun lookupen8(key: String): String? = when (key) {
         "problemReportIssueLastPage" -> "Page near the issue: {page}"
         "problemReportIssueOpenFailed" -> "Could not open the GitHub issue form"
         "problemReportIssueRecordedSteps" -> "Started recording, reproduced the issue, then stopped recording (full trail in attached report)."
@@ -2432,6 +2447,9 @@ object ArbCatalog {
         "scriptInjectionFailed" -> "Script injection failed"
         "scriptLoadedLength" -> "Script loaded successfully. Length: {count} chars."
         "scriptPathLabel" -> "Script path"
+        else -> null
+    }
+    private fun lookupen9(key: String): String? = when (key) {
         "scriptStatusTitle" -> "Script status"
         "searchSchoolHint" -> "Search schools or adapter names"
         "searchSchoolSuggestion" -> "Try the full school name, an adapter name (e.g. WakeUp), or the school code used in the repository."
@@ -2447,9 +2465,6 @@ object ArbCatalog {
         "selectEndTimeTitle" -> "Select End Time"
         "selectEvenWeeksAction" -> "Even Weeks"
         "selectImageAction" -> "Choose Image"
-        else -> null
-    }
-    private fun lookupen9(key: String): String? = when (key) {
         "selectImportModeMerge" -> "Merge changes"
         "selectImportModeMessage" -> "You can overwrite the current timetable, or import the backup as a new standalone timetable"
         "selectImportModeTitle" -> "Choose Import Mode"
@@ -2735,6 +2750,9 @@ object ArbCatalog {
         "statisticsDayAverage" -> "Avg. {count}"
         "statisticsDays" -> "{count} d"
         "statisticsExportAction" -> "Export"
+        else -> null
+    }
+    private fun lookupen10(key: String): String? = when (key) {
         "statisticsExportBrandTagline" -> "Course info, system experience"
         "statisticsExportModuleOverview" -> "Semester overview"
         "statisticsExportModulesSection" -> "Include modules"
@@ -2750,9 +2768,6 @@ object ArbCatalog {
         "statisticsMedalPause" -> "Pause rotation"
         "statisticsMedalPlay" -> "Auto-rotate"
         "statisticsMedalPrevious" -> "Previous medal"
-        else -> null
-    }
-    private fun lookupen10(key: String): String? = when (key) {
         "statisticsMedalReset" -> "Reset to front"
         "statisticsMedalUnlockedCount" -> "{done}/{total} unlocked"
         "statisticsMedals" -> "Medals"
@@ -3038,6 +3053,9 @@ object ArbCatalog {
         "unifiedCourseCardColorSubtitle" -> "Off: each keeps own color"
         "unifiedCourseCardColorTitle" -> "Unified card color"
         "unknownLocation" -> "Unknown location"
+        else -> null
+    }
+    private fun lookupen11(key: String): String? = when (key) {
         "unknownTeacher" -> "Unknown teacher"
         "unnamedScript" -> "Unnamed script"
         "unnamedTimetableProfile" -> "Unnamed timetable"
@@ -3053,9 +3071,6 @@ object ArbCatalog {
         "versionLabel" -> "Version {version}"
         "viewDetailsAction" -> "View details"
         "viewUsageAction" -> "View Usage"
-        else -> null
-    }
-    private fun lookupen11(key: String): String? = when (key) {
         "wallpaperGalleryShowingCached" -> "The network seems unstable — showing images from last time"
         "wallpaperHistoryRemoveBadgeTooltip" -> "Remove from Recently used"
         "wallpaperHistoryRemoveConfirmHint" -> "It will be removed from Recently used, and the image file will be deleted too"
@@ -3213,7 +3228,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3154 条）──
+    // ── ja（3169 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5237,6 +5252,21 @@ object ArbCatalog {
         "moreTooltip" -> "もっと見る"
         "morningFirstSectionTimeLabel" -> "午前1時限目の開始時間"
         "morningSectionCountLabel" -> "午前の時限数"
+        "navBackAnimDefault" -> "Miuix 標準"
+        "navBackAnimNone" -> "なし"
+        "navBackAnimScale" -> "縮小 (Scale)"
+        "navBackAnimationSubtitle" -> "子画面の戻り遷移"
+        "navBackAnimationTitle" -> "戻るアニメーション"
+        "navBackDirFollow" -> "ジェスチャーに追従"
+        "navBackDirLeft" -> "常に左"
+        "navBackDirRight" -> "常に右"
+        "navBackExitDirectionSubtitle" -> "縮小時のスライド方向"
+        "navBackExitDirectionTitle" -> "終了方向"
+        "navBackPredictiveSubtitle" -> "システムの予測戻るアニメを使用"
+        "navBackPredictiveTitle" -> "予測型戻るジェスチャー"
+        "navBackSectionTitle" -> "戻るとモーション"
+        "navBackSwipeSubtitle" -> "端をスワイプして前の画面へ"
+        "navBackSwipeTitle" -> "スワイプで戻る"
         "newSchemeTooltip" -> "新規テンプレート"
         "noAvailableSchools" -> "利用可能な学校がありません"
         "noChangesDetected" -> "変更が検出されませんでした"
@@ -5319,6 +5349,9 @@ object ArbCatalog {
         "previewTitle" -> "プレビュー"
         "problemReportExitHint" -> "ANR・システムクラッシュを含む"
         "problemReportExitHistory" -> "前回の異常終了"
+        else -> null
+    }
+    private fun lookupja8(key: String): String? = when (key) {
         "problemReportExitNone" -> "書き出せるシステム終了記録がありません。"
         "problemReportExitSource" -> "システム保存の異常終了記録と前後のアプリログを使用します。"
         "problemReportExportFailed" -> "レポート ZIP をエクスポートできませんでした"
@@ -5334,9 +5367,6 @@ object ArbCatalog {
         "problemReportIssueExpected" -> "正常に動作すること。"
         "problemReportIssueGo" -> "GitHub を開く"
         "problemReportIssueHint" -> "バージョンと端末情報と概要は自動入力されます。ファイルは Web ページで添付してください。"
-        else -> null
-    }
-    private fun lookupja8(key: String): String? = when (key) {
         "problemReportIssueLastPage" -> "問題発生前後の画面：{page}"
         "problemReportIssueOpenFailed" -> "GitHub の報告フォームを開けませんでした"
         "problemReportIssueRecordedSteps" -> "記録を開始して問題を再現し、記録を終了しました（詳細な操作履歴は添付レポート内）。"
@@ -5622,6 +5652,9 @@ object ArbCatalog {
         "scriptInjectionFailed" -> "スクリプト注入失敗"
         "scriptLoadedLength" -> "スクリプト読み取り成功。長さ{count}文字。"
         "scriptPathLabel" -> "スクリプトパス"
+        else -> null
+    }
+    private fun lookupja9(key: String): String? = when (key) {
         "scriptStatusTitle" -> "スクリプトステータス"
         "searchSchoolHint" -> "学校名またはアダプター名で検索"
         "searchSchoolSuggestion" -> "学校の正式名称、アダプター名（例：WakeUp）または学校コードをお試しください。"
@@ -5637,9 +5670,6 @@ object ArbCatalog {
         "selectEndTimeTitle" -> "終了時間を選択"
         "selectEvenWeeksAction" -> "偶数週"
         "selectImageAction" -> "画像を選択"
-        else -> null
-    }
-    private fun lookupja9(key: String): String? = when (key) {
         "selectImportModeMerge" -> "変更をマージ"
         "selectImportModeMessage" -> "現在の時間割を上書きするか、バックアップを新しい独立した時間割としてインポート可能"
         "selectImportModeTitle" -> "インポートモード選択"
@@ -5925,6 +5955,9 @@ object ArbCatalog {
         "statisticsDayAverage" -> "平均 {count} コマ"
         "statisticsDays" -> "{count} 日"
         "statisticsExportAction" -> "書き出す"
+        else -> null
+    }
+    private fun lookupja10(key: String): String? = when (key) {
         "statisticsExportBrandTagline" -> "授業情報をシステム体験に"
         "statisticsExportModuleOverview" -> "学期の概要"
         "statisticsExportModulesSection" -> "含める項目"
@@ -5940,9 +5973,6 @@ object ArbCatalog {
         "statisticsMedalPause" -> "回転を一時停止"
         "statisticsMedalPlay" -> "自動回転"
         "statisticsMedalPrevious" -> "前のメダル"
-        else -> null
-    }
-    private fun lookupja10(key: String): String? = when (key) {
         "statisticsMedalReset" -> "正面に戻す"
         "statisticsMedalUnlockedCount" -> "{done}/{total} 獲得"
         "statisticsMedals" -> "獲得メダル"
@@ -6228,6 +6258,9 @@ object ArbCatalog {
         "unifiedCourseCardColorSubtitle" -> "オフで各授業の色を使用"
         "unifiedCourseCardColorTitle" -> "授業カードの色を統一"
         "unknownLocation" -> "不明な場所"
+        else -> null
+    }
+    private fun lookupja11(key: String): String? = when (key) {
         "unknownTeacher" -> "不明な教師"
         "unnamedScript" -> "名前未設定スクリプト"
         "unnamedTimetableProfile" -> "名前のない時間割"
@@ -6243,9 +6276,6 @@ object ArbCatalog {
         "versionLabel" -> "バージョン{version}"
         "viewDetailsAction" -> "詳細を確認"
         "viewUsageAction" -> "使用状況を確認"
-        else -> null
-    }
-    private fun lookupja11(key: String): String? = when (key) {
         "wallpaperGalleryShowingCached" -> "通信が不安定です。前回の画像を表示しています"
         "wallpaperHistoryRemoveBadgeTooltip" -> "最近使った壁紙から削除"
         "wallpaperHistoryRemoveConfirmHint" -> "最近使った壁紙から削除され、画像ファイルも一緒に削除されます"
@@ -6403,7 +6433,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3154 条）──
+    // ── ko（3169 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -8427,6 +8457,21 @@ object ArbCatalog {
         "moreTooltip" -> "더 보기"
         "morningFirstSectionTimeLabel" -> "오전 1교시 시작 시간"
         "morningSectionCountLabel" -> "오전 교시 수"
+        "navBackAnimDefault" -> "Miuix 기본"
+        "navBackAnimNone" -> "없음"
+        "navBackAnimScale" -> "축소 (Scale)"
+        "navBackAnimationSubtitle" -> "하위 화면 전환 효과"
+        "navBackAnimationTitle" -> "뒤로 애니메이션"
+        "navBackDirFollow" -> "제스처 따르기"
+        "navBackDirLeft" -> "항상 왼쪽"
+        "navBackDirRight" -> "항상 오른쪽"
+        "navBackExitDirectionSubtitle" -> "축소 시 슬라이드 방향"
+        "navBackExitDirectionTitle" -> "종료 방향"
+        "navBackPredictiveSubtitle" -> "시스템 예측 뒤로가기 사용"
+        "navBackPredictiveTitle" -> "예측형 뒤로가기"
+        "navBackSectionTitle" -> "뒤로 및 모션"
+        "navBackSwipeSubtitle" -> "가장자리를 밀어 이전 화면으로"
+        "navBackSwipeTitle" -> "스와이프로 뒤로"
         "newSchemeTooltip" -> "새 템플릿"
         "noAvailableSchools" -> "사용 가능한 학교가 없습니다"
         "noChangesDetected" -> "변경 사항이 감지되지 않았습니다"
@@ -8509,6 +8554,9 @@ object ArbCatalog {
         "previewTitle" -> "미리보기"
         "problemReportExitHint" -> "ANR 및 시스템 충돌 포함"
         "problemReportExitHistory" -> "마지막 비정상 종료"
+        else -> null
+    }
+    private fun lookupko8(key: String): String? = when (key) {
         "problemReportExitNone" -> "가져올 시스템 종료 기록이 없어요."
         "problemReportExitSource" -> "시스템에 저장된 비정상 종료 기록과 그 전후의 앱 로그를 사용합니다."
         "problemReportExportFailed" -> "보고서 ZIP을 내보낼 수 없어요"
@@ -8524,9 +8572,6 @@ object ArbCatalog {
         "problemReportIssueExpected" -> "정상적으로 동작해야 해요."
         "problemReportIssueGo" -> "GitHub 열기"
         "problemReportIssueHint" -> "버전, 기기, 요약은 자동 입력돼요. 파일은 GitHub 페이지에 첨부해 주세요."
-        else -> null
-    }
-    private fun lookupko8(key: String): String? = when (key) {
         "problemReportIssueLastPage" -> "문제 발생 전후 화면: {page}"
         "problemReportIssueOpenFailed" -> "GitHub 문제 신고 양식을 열 수 없어요"
         "problemReportIssueRecordedSteps" -> "녹화를 시작해 문제를 재현한 뒤 종료했어요(자세한 동선은 첨부 보고서 참고)."
@@ -8812,6 +8857,9 @@ object ArbCatalog {
         "scriptInjectionFailed" -> "스크립트 주입 실패"
         "scriptLoadedLength" -> "스크립트 읽기 성공. 길이 {count}자."
         "scriptPathLabel" -> "스크립트 경로"
+        else -> null
+    }
+    private fun lookupko9(key: String): String? = when (key) {
         "scriptStatusTitle" -> "스크립트 상태"
         "searchSchoolHint" -> "학교 또는 어댑터 이름 검색"
         "searchSchoolSuggestion" -> "학교 정식명칭, 어댑터 이름(예: WakeUp) 또는 저장소의 학교 코드를 시도해 보세요."
@@ -8827,9 +8875,6 @@ object ArbCatalog {
         "selectEndTimeTitle" -> "종료 시간 선택"
         "selectEvenWeeksAction" -> "짝수 주"
         "selectImageAction" -> "이미지 선택"
-        else -> null
-    }
-    private fun lookupko9(key: String): String? = when (key) {
         "selectImportModeMerge" -> "변경 사항 병합"
         "selectImportModeMessage" -> "현재 시간표를 덮어쓰거나, 백업을 독립된 새 시간표로 가져올 수 있습니다"
         "selectImportModeTitle" -> "가져오기 모드 선택"
@@ -9115,6 +9160,9 @@ object ArbCatalog {
         "statisticsDayAverage" -> "평균 {count}교시"
         "statisticsDays" -> "{count}일"
         "statisticsExportAction" -> "내보내기"
+        else -> null
+    }
+    private fun lookupko10(key: String): String? = when (key) {
         "statisticsExportBrandTagline" -> "수업 정보를 시스템 경험으로"
         "statisticsExportModuleOverview" -> "학기 개요"
         "statisticsExportModulesSection" -> "포함할 모듈"
@@ -9130,9 +9178,6 @@ object ArbCatalog {
         "statisticsMedalPause" -> "회전 일시 정지"
         "statisticsMedalPlay" -> "자동 회전"
         "statisticsMedalPrevious" -> "이전 메달"
-        else -> null
-    }
-    private fun lookupko10(key: String): String? = when (key) {
         "statisticsMedalReset" -> "앞면으로 돌아가기"
         "statisticsMedalUnlockedCount" -> "{done}/{total}개 획득"
         "statisticsMedals" -> "성취 메달"
@@ -9418,6 +9463,9 @@ object ArbCatalog {
         "unifiedCourseCardColorSubtitle" -> "끄면 수업별 개별 색상 유지"
         "unifiedCourseCardColorTitle" -> "수업 카드 색상 통일"
         "unknownLocation" -> "알 수 없는 장소"
+        else -> null
+    }
+    private fun lookupko11(key: String): String? = when (key) {
         "unknownTeacher" -> "알 수 없는 교사"
         "unnamedScript" -> "이름 없는 스크립트"
         "unnamedTimetableProfile" -> "이름 없는 시간표"
@@ -9433,9 +9481,6 @@ object ArbCatalog {
         "versionLabel" -> "버전 {version}"
         "viewDetailsAction" -> "상세 보기"
         "viewUsageAction" -> "사용 현황 확인"
-        else -> null
-    }
-    private fun lookupko11(key: String): String? = when (key) {
         "wallpaperGalleryShowingCached" -> "네트워크가 원활하지 않습니다. 이전에 불러온 이미지를 표시합니다"
         "wallpaperHistoryRemoveBadgeTooltip" -> "최근 사용에서 삭제"
         "wallpaperHistoryRemoveConfirmHint" -> "최근 사용에서 삭제되며 이미지 파일도 함께 삭제됩니다"
@@ -9593,7 +9638,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3154 条）──
+    // ── zh（3169 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -11617,6 +11662,21 @@ object ArbCatalog {
         "moreTooltip" -> "更多"
         "morningFirstSectionTimeLabel" -> "早上第一节时间"
         "morningSectionCountLabel" -> "上午几节"
+        "navBackAnimDefault" -> "Miuix 默认"
+        "navBackAnimNone" -> "无动画"
+        "navBackAnimScale" -> "缩放 (Scale)"
+        "navBackAnimationSubtitle" -> "子页切换动效"
+        "navBackAnimationTitle" -> "返回动画"
+        "navBackDirFollow" -> "跟随手势"
+        "navBackDirLeft" -> "始终向左"
+        "navBackDirRight" -> "始终向右"
+        "navBackExitDirectionSubtitle" -> "缩放退出的滑动方向"
+        "navBackExitDirectionTitle" -> "退出方向"
+        "navBackPredictiveSubtitle" -> "使用系统预测返回动画"
+        "navBackPredictiveTitle" -> "预测性返回手势"
+        "navBackSectionTitle" -> "返回与动效"
+        "navBackSwipeSubtitle" -> "边缘横滑返回上一级"
+        "navBackSwipeTitle" -> "横移返回手势"
         "newSchemeTooltip" -> "新建模板"
         "noAvailableSchools" -> "暂无可用学校"
         "noChangesDetected" -> "未检测到变更"
@@ -11699,6 +11759,9 @@ object ArbCatalog {
         "previewTitle" -> "预览"
         "problemReportExitHint" -> "含 ANR 与系统崩溃记录"
         "problemReportExitHistory" -> "上次异常退出"
+        else -> null
+    }
+    private fun lookupzh8(key: String): String? = when (key) {
         "problemReportExitNone" -> "没有检测到可导出的系统异常退出记录。"
         "problemReportExitSource" -> "使用系统保存的异常退出记录及发生前后的应用日志。"
         "problemReportExportFailed" -> "无法导出报告 ZIP"
@@ -11714,9 +11777,6 @@ object ArbCatalog {
         "problemReportIssueExpected" -> "按预期正常使用功能。"
         "problemReportIssueGo" -> "去 GitHub 填写"
         "problemReportIssueHint" -> "版本、设备与摘要会自动填好，文件需在网页手动上传。"
-        else -> null
-    }
-    private fun lookupzh8(key: String): String? = when (key) {
         "problemReportIssueLastPage" -> "问题附近的页面：{page}"
         "problemReportIssueOpenFailed" -> "无法打开 GitHub 报告表单"
         "problemReportIssueRecordedSteps" -> "开启录制后复现问题并结束录制（完整操作轨迹在报告文件中）。"
@@ -12002,6 +12062,9 @@ object ArbCatalog {
         "scriptInjectionFailed" -> "脚本注入失败"
         "scriptLoadedLength" -> "脚本已成功读取，长度 {count} 字符"
         "scriptPathLabel" -> "脚本路径"
+        else -> null
+    }
+    private fun lookupzh9(key: String): String? = when (key) {
         "scriptStatusTitle" -> "脚本状态"
         "searchSchoolHint" -> "搜索学校或适配器名称"
         "searchSchoolSuggestion" -> "可输入学校全称、适配器名称如 WakeUp 或学校代码"
@@ -12017,9 +12080,6 @@ object ArbCatalog {
         "selectEndTimeTitle" -> "选择结束时间"
         "selectEvenWeeksAction" -> "双周"
         "selectImageAction" -> "选择图片"
-        else -> null
-    }
-    private fun lookupzh9(key: String): String? = when (key) {
         "selectImportModeMerge" -> "合并更改"
         "selectImportModeMessage" -> "你可以覆盖当前课表，或者把备份导入成一个新的独立课表"
         "selectImportModeTitle" -> "选择导入方式"
@@ -12305,6 +12365,9 @@ object ArbCatalog {
         "statisticsDayAverage" -> "平均 {count} 节"
         "statisticsDays" -> "{count} 天"
         "statisticsExportAction" -> "开始导出"
+        else -> null
+    }
+    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsExportBrandTagline" -> "把课程信息做成系统体验"
         "statisticsExportModuleOverview" -> "学期总览"
         "statisticsExportModulesSection" -> "包含模块"
@@ -12320,9 +12383,6 @@ object ArbCatalog {
         "statisticsMedalPause" -> "暂停旋转"
         "statisticsMedalPlay" -> "自动旋转"
         "statisticsMedalPrevious" -> "上一枚"
-        else -> null
-    }
-    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsMedalReset" -> "回到正面"
         "statisticsMedalUnlockedCount" -> "已解锁 {done}/{total}"
         "statisticsMedals" -> "成就勋章"
@@ -12608,6 +12668,9 @@ object ArbCatalog {
         "unifiedCourseCardColorSubtitle" -> "关闭后继续使用每门课程自己的颜色"
         "unifiedCourseCardColorTitle" -> "统一课程卡片颜色"
         "unknownLocation" -> "未知地点"
+        else -> null
+    }
+    private fun lookupzh11(key: String): String? = when (key) {
         "unknownTeacher" -> "未知教师"
         "unnamedScript" -> "未命名脚本"
         "unnamedTimetableProfile" -> "未命名课表"
@@ -12623,9 +12686,6 @@ object ArbCatalog {
         "versionLabel" -> "版本 {version}"
         "viewDetailsAction" -> "查看详情"
         "viewUsageAction" -> "查看使用情况"
-        else -> null
-    }
-    private fun lookupzh11(key: String): String? = when (key) {
         "wallpaperGalleryShowingCached" -> "网络不太顺畅，显示的是上次的图"
         "wallpaperHistoryRemoveBadgeTooltip" -> "从最近使用中移除"
         "wallpaperHistoryRemoveConfirmHint" -> "将从最近使用中移除，图片文件也会一起删除"
@@ -12783,7 +12843,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3154 条）──
+    // ── zh_HK（3169 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -14807,6 +14867,21 @@ object ArbCatalog {
         "moreTooltip" -> "更多"
         "morningFirstSectionTimeLabel" -> "早上第一節時間"
         "morningSectionCountLabel" -> "上午幾節"
+        "navBackAnimDefault" -> "Miuix 預設"
+        "navBackAnimNone" -> "無動畫"
+        "navBackAnimScale" -> "縮放 (Scale)"
+        "navBackAnimationSubtitle" -> "子頁切換動效"
+        "navBackAnimationTitle" -> "返回動畫"
+        "navBackDirFollow" -> "跟隨手勢"
+        "navBackDirLeft" -> "始終向左"
+        "navBackDirRight" -> "始終向右"
+        "navBackExitDirectionSubtitle" -> "縮放退出的滑動方向"
+        "navBackExitDirectionTitle" -> "退出方向"
+        "navBackPredictiveSubtitle" -> "使用系統預測返回動畫"
+        "navBackPredictiveTitle" -> "預測性返回手勢"
+        "navBackSectionTitle" -> "返回與動效"
+        "navBackSwipeSubtitle" -> "邊緣橫滑返回上一級"
+        "navBackSwipeTitle" -> "橫移返回手勢"
         "newSchemeTooltip" -> "新建範本"
         "noAvailableSchools" -> "暫無可用學校"
         "noChangesDetected" -> "未檢測到變更"
@@ -14889,6 +14964,9 @@ object ArbCatalog {
         "previewTitle" -> "預覽"
         "problemReportExitHint" -> "含 ANR 與系統當機記錄"
         "problemReportExitHistory" -> "上次異常退出"
+        else -> null
+    }
+    private fun lookupzhHK8(key: String): String? = when (key) {
         "problemReportExitNone" -> "沒有檢測到可匯出的系統異常退出記錄。"
         "problemReportExitSource" -> "使用系統儲存的異常退出記錄及發生前後的應用日誌。"
         "problemReportExportFailed" -> "無法匯出報告 ZIP"
@@ -14904,9 +14982,6 @@ object ArbCatalog {
         "problemReportIssueExpected" -> "按預期正常使用功能。"
         "problemReportIssueGo" -> "前往 GitHub 填寫"
         "problemReportIssueHint" -> "版本、裝置與摘要會自動填好，檔案需在網頁手動上傳。"
-        else -> null
-    }
-    private fun lookupzhHK8(key: String): String? = when (key) {
         "problemReportIssueLastPage" -> "問題發生時附近的頁面：{page}"
         "problemReportIssueOpenFailed" -> "無法開啟 GitHub 回報表格"
         "problemReportIssueRecordedSteps" -> "開啟錄製後重現問題並結束錄製（完整操作軌跡在報告檔案中）。"
@@ -15192,6 +15267,9 @@ object ArbCatalog {
         "scriptInjectionFailed" -> "腳本注入失敗"
         "scriptLoadedLength" -> "腳本已成功讀取，長度 {count} 字符"
         "scriptPathLabel" -> "腳本路徑"
+        else -> null
+    }
+    private fun lookupzhHK9(key: String): String? = when (key) {
         "scriptStatusTitle" -> "腳本狀態"
         "searchSchoolHint" -> "搜尋學校或適配器名稱"
         "searchSchoolSuggestion" -> "可輸入學校全稱、適配器名稱如 WakeUp 或學校代碼"
@@ -15207,9 +15285,6 @@ object ArbCatalog {
         "selectEndTimeTitle" -> "選擇結束時間"
         "selectEvenWeeksAction" -> "雙週"
         "selectImageAction" -> "選擇圖片"
-        else -> null
-    }
-    private fun lookupzhHK9(key: String): String? = when (key) {
         "selectImportModeMerge" -> "合併變更"
         "selectImportModeMessage" -> "你可以覆蓋目前課表，或者把備份匯入成一個新的獨立課表"
         "selectImportModeTitle" -> "選擇匯入方式"
@@ -15495,6 +15570,9 @@ object ArbCatalog {
         "statisticsDayAverage" -> "平均 {count} 節"
         "statisticsDays" -> "{count} 天"
         "statisticsExportAction" -> "開始匯出"
+        else -> null
+    }
+    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsExportBrandTagline" -> "把課程資訊做成系統體驗"
         "statisticsExportModuleOverview" -> "學期總覽"
         "statisticsExportModulesSection" -> "包含模組"
@@ -15510,9 +15588,6 @@ object ArbCatalog {
         "statisticsMedalPause" -> "暫停旋轉"
         "statisticsMedalPlay" -> "自動旋轉"
         "statisticsMedalPrevious" -> "上一枚"
-        else -> null
-    }
-    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsMedalReset" -> "回到正面"
         "statisticsMedalUnlockedCount" -> "已解鎖 {done}/{total}"
         "statisticsMedals" -> "成就勳章"
@@ -15798,6 +15873,9 @@ object ArbCatalog {
         "unifiedCourseCardColorSubtitle" -> "關閉後繼續使用每門課程自己的顏色"
         "unifiedCourseCardColorTitle" -> "統一課程卡片顏色"
         "unknownLocation" -> "未知地點"
+        else -> null
+    }
+    private fun lookupzhHK11(key: String): String? = when (key) {
         "unknownTeacher" -> "未知教師"
         "unnamedScript" -> "未命名腳本"
         "unnamedTimetableProfile" -> "未命名課表"
@@ -15813,9 +15891,6 @@ object ArbCatalog {
         "versionLabel" -> "版本 {version}"
         "viewDetailsAction" -> "查看詳情"
         "viewUsageAction" -> "查看使用情況"
-        else -> null
-    }
-    private fun lookupzhHK11(key: String): String? = when (key) {
         "wallpaperGalleryShowingCached" -> "網絡不太順暢，顯示的是上次的圖"
         "wallpaperHistoryRemoveBadgeTooltip" -> "從最近使用中移除"
         "wallpaperHistoryRemoveConfirmHint" -> "會由最近使用中移除，圖片檔案亦會一併刪除"
@@ -15973,7 +16048,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3154 条）──
+    // ── zh_TW（3169 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -17997,6 +18072,21 @@ object ArbCatalog {
         "moreTooltip" -> "更多"
         "morningFirstSectionTimeLabel" -> "早上第一節時間"
         "morningSectionCountLabel" -> "上午幾節"
+        "navBackAnimDefault" -> "Miuix 預設"
+        "navBackAnimNone" -> "無動畫"
+        "navBackAnimScale" -> "縮放 (Scale)"
+        "navBackAnimationSubtitle" -> "子頁切換動效"
+        "navBackAnimationTitle" -> "返回動畫"
+        "navBackDirFollow" -> "跟隨手勢"
+        "navBackDirLeft" -> "始終向左"
+        "navBackDirRight" -> "始終向右"
+        "navBackExitDirectionSubtitle" -> "縮放退出的滑動方向"
+        "navBackExitDirectionTitle" -> "退出方向"
+        "navBackPredictiveSubtitle" -> "使用系統預測返回動畫"
+        "navBackPredictiveTitle" -> "預測性返回手勢"
+        "navBackSectionTitle" -> "返回與動效"
+        "navBackSwipeSubtitle" -> "邊緣橫滑返回上一級"
+        "navBackSwipeTitle" -> "橫移返回手勢"
         "newSchemeTooltip" -> "新建範本"
         "noAvailableSchools" -> "暫無可用學校"
         "noChangesDetected" -> "未檢測到變更"
@@ -18079,6 +18169,9 @@ object ArbCatalog {
         "previewTitle" -> "預覽"
         "problemReportExitHint" -> "含 ANR 與系統當機記錄"
         "problemReportExitHistory" -> "上次異常退出"
+        else -> null
+    }
+    private fun lookupzhTW8(key: String): String? = when (key) {
         "problemReportExitNone" -> "沒有檢測到可匯出的系統異常退出記錄。"
         "problemReportExitSource" -> "使用系統儲存的異常退出記錄及發生前後的應用日誌。"
         "problemReportExportFailed" -> "無法匯出報告 ZIP"
@@ -18094,9 +18187,6 @@ object ArbCatalog {
         "problemReportIssueExpected" -> "按預期正常使用功能。"
         "problemReportIssueGo" -> "前往 GitHub 填寫"
         "problemReportIssueHint" -> "版本、裝置與摘要會自動填好，檔案需在網頁手動上傳。"
-        else -> null
-    }
-    private fun lookupzhTW8(key: String): String? = when (key) {
         "problemReportIssueLastPage" -> "問題發生時附近的頁面：{page}"
         "problemReportIssueOpenFailed" -> "無法開啟 GitHub 回報表單"
         "problemReportIssueRecordedSteps" -> "開啟錄製後重現問題並結束錄製（完整操作軌跡在報告檔案中）。"
@@ -18382,6 +18472,9 @@ object ArbCatalog {
         "scriptInjectionFailed" -> "腳本注入失敗"
         "scriptLoadedLength" -> "腳本已成功讀取，長度 {count} 字符"
         "scriptPathLabel" -> "腳本路徑"
+        else -> null
+    }
+    private fun lookupzhTW9(key: String): String? = when (key) {
         "scriptStatusTitle" -> "腳本狀態"
         "searchSchoolHint" -> "搜尋學校或適配器名稱"
         "searchSchoolSuggestion" -> "可輸入學校全稱、適配器名稱如 WakeUp 或學校代碼"
@@ -18397,9 +18490,6 @@ object ArbCatalog {
         "selectEndTimeTitle" -> "選擇結束時間"
         "selectEvenWeeksAction" -> "雙週"
         "selectImageAction" -> "選擇圖片"
-        else -> null
-    }
-    private fun lookupzhTW9(key: String): String? = when (key) {
         "selectImportModeMerge" -> "合併變更"
         "selectImportModeMessage" -> "你可以覆蓋目前課表，或者把備份匯入成一個新的獨立課表"
         "selectImportModeTitle" -> "選擇匯入方式"
@@ -18685,6 +18775,9 @@ object ArbCatalog {
         "statisticsDayAverage" -> "平均 {count} 節"
         "statisticsDays" -> "{count} 天"
         "statisticsExportAction" -> "開始匯出"
+        else -> null
+    }
+    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsExportBrandTagline" -> "把課程資訊做成系統體驗"
         "statisticsExportModuleOverview" -> "學期總覽"
         "statisticsExportModulesSection" -> "包含模組"
@@ -18700,9 +18793,6 @@ object ArbCatalog {
         "statisticsMedalPause" -> "暫停旋轉"
         "statisticsMedalPlay" -> "自動旋轉"
         "statisticsMedalPrevious" -> "上一枚"
-        else -> null
-    }
-    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsMedalReset" -> "回到正面"
         "statisticsMedalUnlockedCount" -> "已解鎖 {done}/{total}"
         "statisticsMedals" -> "成就勳章"
@@ -18988,6 +19078,9 @@ object ArbCatalog {
         "unifiedCourseCardColorSubtitle" -> "關閉後繼續使用每門課程自己的顏色"
         "unifiedCourseCardColorTitle" -> "統一課程卡片顏色"
         "unknownLocation" -> "未知地點"
+        else -> null
+    }
+    private fun lookupzhTW11(key: String): String? = when (key) {
         "unknownTeacher" -> "未知教師"
         "unnamedScript" -> "未命名腳本"
         "unnamedTimetableProfile" -> "未命名課表"
@@ -19003,9 +19096,6 @@ object ArbCatalog {
         "versionLabel" -> "版本 {version}"
         "viewDetailsAction" -> "查看詳情"
         "viewUsageAction" -> "查看使用情況"
-        else -> null
-    }
-    private fun lookupzhTW11(key: String): String? = when (key) {
         "wallpaperGalleryShowingCached" -> "網路不太順暢，顯示的是上次的圖"
         "wallpaperHistoryRemoveBadgeTooltip" -> "從最近使用中移除"
         "wallpaperHistoryRemoveConfirmHint" -> "將從最近使用中移除，圖片檔案也會一併刪除"

@@ -29,6 +29,11 @@ class UmengApplication : Application() {
         // 正式包探针不安装：这一条只是往进程内缓冲放一对 (标签, 时戳)，无 I/O 无计算。
         PerfProbeCore.markStartup("mainEnter", SystemClock.elapsedRealtimeNanos() / 1000L)
         super.onCreate()
+        // 返回通道必须在本进程任何窗口创建前决定（对齐 XMillet；默认开启，Android 13 强制关闭）。
+        com.mutx163.qingyu.pages.PredictiveBackController.applyPredictiveBackEnabled(
+            this,
+            com.mutx163.qingyu.pages.NavigationBackPrefs(this).enablePredictiveBack,
+        )
 
         // 金标联盟公平运行内存：进程级动态注册，不依赖 Flutter 引擎是否存活。
         FairMemoryAdapter.initialize(this)

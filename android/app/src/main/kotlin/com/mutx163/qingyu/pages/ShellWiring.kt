@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -340,6 +341,68 @@ class ShellWiring(context: Context) {
      * 换成空实现 —— 这样 miuix 组件自带的触感（滚轮、滚到尽头）也跟着这个开关走。
      */
     var enableHaptics: Boolean by mutableStateOf(initialSettings.enableHaptics)
+
+    /** 导航返回动画与手势偏好（独立 prefs，对齐 XMillet）。 */
+    private val navBackPrefs = NavigationBackPrefs(context)
+
+    var enablePredictiveBack: Boolean by mutableStateOf(navBackPrefs.enablePredictiveBack)
+        private set
+
+    var enableSwipeBack: Boolean by mutableStateOf(navBackPrefs.enableSwipeBack)
+        private set
+
+    var backAnimationMode: BackAnimationMode by mutableStateOf(navBackPrefs.backAnimationMode)
+        private set
+
+    var backExitDirection: BackExitDirection by mutableStateOf(navBackPrefs.backExitDirection)
+        private set
+
+    /** 导航跳转防连点锁（对齐 XMillet `CardClickLock`）。 */
+    val cardClickLock = CardClickLock()
+
+    fun updateEnablePredictiveBack(enabled: Boolean) {
+        if (enablePredictiveBack == enabled) return
+        enablePredictiveBack = enabled
+        navBackPrefs.enablePredictiveBack = enabled
+        com.mutx163.qingyu.infra.ReportActionTrail.action(
+            "nav_back_pref",
+            phase = "change",
+            result = "predictive_$enabled",
+        )
+    }
+
+    fun updateEnableSwipeBack(enabled: Boolean) {
+        if (enableSwipeBack == enabled) return
+        enableSwipeBack = enabled
+        navBackPrefs.enableSwipeBack = enabled
+        com.mutx163.qingyu.infra.ReportActionTrail.action(
+            "nav_back_pref",
+            phase = "change",
+            result = "swipe_$enabled",
+        )
+    }
+
+    fun updateBackAnimationMode(mode: BackAnimationMode) {
+        if (backAnimationMode == mode) return
+        backAnimationMode = mode
+        navBackPrefs.backAnimationMode = mode
+        com.mutx163.qingyu.infra.ReportActionTrail.action(
+            "nav_back_pref",
+            phase = "change",
+            result = "mode_${mode.name.lowercase()}",
+        )
+    }
+
+    fun updateBackExitDirection(direction: BackExitDirection) {
+        if (backExitDirection == direction) return
+        backExitDirection = direction
+        navBackPrefs.backExitDirection = direction
+        com.mutx163.qingyu.infra.ReportActionTrail.action(
+            "nav_back_pref",
+            phase = "change",
+            result = "dir_${direction.name.lowercase()}",
+        )
+    }
 
     // ── 首页课表的「周 / 日」展开态（2026-11-02）────────────────────────────
     //
@@ -1080,7 +1143,8 @@ fun TimetableWithCourseActions(
     // 目标 DAY = 1f（已展开）、否则 0f（周）。点星期栏某天不重建宿主，走页面内动画。
     val dayProgressSeed = if (wiring.homeViewMode == TimetableHomeViewMode.DAY) 1f else 0f
     // 月视图顶部角格显示哪个月：由月页在翻月落定后回传（只月份，不带年份）。
-    var monthLabel by remember { mutableStateOf("") }
+    // 用 rememberSaveable 跨子树位置调整保留上一次标签，避免重组时先画空标题再跳回月份。
+    var monthLabel by rememberSaveable { mutableStateOf("") }
     // 月视图选中的日期：顶部星期栏要显示“选中那一天所在周”的 7 个日期。
     var monthSelectedDate by remember { mutableStateOf<java.time.LocalDateTime?>(null) }
 

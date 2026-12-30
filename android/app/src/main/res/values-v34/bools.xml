@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 14+ 开启系统预测性返回，由 NavDisplay 与 predictivePop 接管实时跟手动画。 -->
+    <bool name="enable_predictive_back">true</bool>
+</resources>

@@ -171,7 +171,7 @@ fun MonthViewPage(
     // 拖拽中每次指针事件**同步**写入（Compose 快照合并到每帧一次重组），
     // 不再为每个事件 `launch { snapTo() }`（那会排队/掉帧，是收起生硬的根因之一）；
     // 松手吸附用官方 `animate(...)` 一次性驱动。
-    var expandValue by remember {
+    var expandValue by rememberSaveable {
         mutableFloatStateOf(initialExpandProgress.coerceIn(0f, 2f))
     }
     // 进行中的吸附动画：新一次按下/松手先取消它，避免两条动画抢同一个值。

@@ -53,7 +53,9 @@ import com.mutx163.qingyu.pages.settings.GlassDockEditorScreen
 import com.mutx163.qingyu.pages.settings.GlassDockEditorState
 import com.mutx163.qingyu.pages.settings.HomeMenuEditorScreen
 import com.mutx163.qingyu.pages.settings.MiuixRowComponent
+import com.mutx163.qingyu.pages.settings.NavigationBackState
 import com.mutx163.qingyu.pages.settings.SettingsAction
+import com.mutx163.qingyu.pages.settings.SettingsGeneralPage
 import com.mutx163.qingyu.pages.settings.SettingsGlassDockEditorPage
 import com.mutx163.qingyu.pages.settings.SettingsHomeMenuEditorPage
 import com.mutx163.qingyu.pages.settings.SettingsHomeMenuEditorState
@@ -190,6 +192,10 @@ fun SettingsHost(
      * 再做 250ms 防抖落盘。这里只广播值，怎么缩放转场由壳决定。
      */
     onTransitionSpeedChanged: (Double) -> Unit = {},
+    /** 通用页「返回与动效」分组状态；null 时不渲染。 */
+    navigationBackState: NavigationBackState? = null,
+    /** 「返回与动效」分组行动作回调（rowId + target）。 */
+    onNavigationBackAction: ((rowId: String, target: String?) -> Unit)? = null,
     /** 应用内震动总开关的当场生效回调（壳据此决定还要不要发触感反馈）。 */
     onHapticsChanged: (Boolean) -> Unit = {},
     /**
@@ -258,7 +264,11 @@ fun SettingsHost(
         }
     }
 
-    val state = SettingsPageBridge.toSettingsPageState(model, autoState)
+    val state = SettingsPageBridge.toSettingsPageState(
+        model = model,
+        autoRefresh = autoState,
+        navigationBack = navigationBackState,
+    )
     val spec = SettingsPageBridge.specFor(pageId, state) ?: return
 
     // 预览槽入参收成一条：永远是**当前草稿**（滑杆拖动中也逐帧跟手），
@@ -707,6 +717,11 @@ fun SettingsHost(
     }
 
     fun onRowAction(action: SettingsAction, target: String?, rowId: String) {
+        // 「返回与动效」分组走独立 prefs，优先交给壳层回调处理。
+        if (onNavigationBackAction != null && rowId in NAVIGATION_BACK_ROWS) {
+            onNavigationBackAction(rowId, target)
+            return
+        }
         // 自动更新那五行走独立存储，先拦掉，别让它们落到分派器的 Ignored 里。
         if (autoRefreshStore != null && rowId in AUTO_REFRESH_ROWS) {
             when (action) {
@@ -890,6 +905,13 @@ fun SettingsHost(
         )
     }
 }
+
+private val NAVIGATION_BACK_ROWS = setOf(
+    SettingsGeneralPage.ROW_BACK_PREDICTIVE,
+    SettingsGeneralPage.ROW_BACK_SWIPE,
+    SettingsGeneralPage.ROW_BACK_ANIMATION,
+    SettingsGeneralPage.ROW_BACK_EXIT_DIRECTION,
+)
 
 /** 通用页「课表自动更新」那五行的 rowId（与 `SettingsGeneralPage.autoRefreshRows` 一致）。 */private val AUTO_REFRESH_ROWS = setOf(
     CourseAutoRefreshSettingsLogic.ROW_SWITCH,

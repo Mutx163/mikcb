@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 13 ROM 的兼容回调会与自建 OnBackInvoked 回调形成自循环 ANR，仅在 Android 14+ 开启。 -->
+    <bool name="enable_predictive_back">false</bool>
+</resources>

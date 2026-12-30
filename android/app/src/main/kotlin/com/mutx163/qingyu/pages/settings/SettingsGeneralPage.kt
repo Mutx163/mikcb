@@ -107,6 +107,20 @@ object SettingsGeneralPage {
             ),
         )
 
+        val navBack = state.navigationBack
+        if (navBack != null) {
+            nodes += SettingsGap("general.gap.back")
+            nodes += SettingsLabel(
+                id = "general.back.label",
+                textKey = SettingsStrings.navBackSectionTitle.key,
+                text = SettingsStrings.navBackSectionTitle.text,
+            )
+            nodes += SettingsGroup(
+                id = "general.back",
+                children = navigationBackRows(navBack),
+            )
+        }
+
         val auto = state.autoRefresh
         if (auto != null) {
             nodes += SettingsGap("general.gap.autoRefresh")
@@ -133,6 +147,66 @@ object SettingsGeneralPage {
             title = SettingsStrings.generalSettingsTitle.text,
             nodes = nodes,
         )
+    }
+
+    const val ROW_BACK_PREDICTIVE = "general.back.predictive"
+    const val ROW_BACK_SWIPE = "general.back.swipe"
+    const val ROW_BACK_ANIMATION = "general.back.animation"
+    const val ROW_BACK_EXIT_DIRECTION = "general.back.exitDirection"
+
+    /**
+     * 「返回与动效」分组的行（对齐 XMillet）：
+     * 横移返回开关 → 返回动画（Miuix 默认 / 无动画 / 缩放）→ 退出方向（仅缩放档显示）。
+     */
+    private fun navigationBackRows(navBack: NavigationBackState): List<SettingsNode> {
+        val rows = mutableListOf<SettingsNode>()
+        if (navBack.supportsPredictiveBack) {
+            rows += settingsRow(
+                id = ROW_BACK_PREDICTIVE,
+                component = MiuixRowComponent.SWITCH,
+                title = SettingsStrings.navBackPredictiveTitle,
+                subtitle = SettingsStrings.navBackPredictiveSubtitle,
+                switchValue = navBack.enablePredictiveBack,
+                action = SettingsAction.WRITE_SETTING,
+            )
+        }
+        rows += settingsRow(
+            id = ROW_BACK_SWIPE,
+            component = MiuixRowComponent.SWITCH,
+            title = SettingsStrings.navBackSwipeTitle,
+            subtitle = SettingsStrings.navBackSwipeSubtitle,
+            switchValue = navBack.enableSwipeBack,
+            action = SettingsAction.WRITE_SETTING,
+        )
+        rows += settingsRow(
+            id = ROW_BACK_ANIMATION,
+            component = MiuixRowComponent.DROPDOWN,
+            title = SettingsStrings.navBackAnimationTitle,
+            subtitle = SettingsStrings.navBackAnimationSubtitle,
+            options = listOf(
+                option(NavigationBackState.MODE_MIUIX, SettingsStrings.navBackAnimDefault),
+                option(NavigationBackState.MODE_NONE, SettingsStrings.navBackAnimNone),
+                option(NavigationBackState.MODE_SCALE, SettingsStrings.navBackAnimScale),
+            ),
+            selectedOptionId = navBack.animationMode,
+            action = SettingsAction.WRITE_SETTING,
+        )
+        if (navBack.animationMode == NavigationBackState.MODE_SCALE) {
+            rows += settingsRow(
+                id = ROW_BACK_EXIT_DIRECTION,
+                component = MiuixRowComponent.DROPDOWN,
+                title = SettingsStrings.navBackExitDirectionTitle,
+                subtitle = SettingsStrings.navBackExitDirectionSubtitle,
+                options = listOf(
+                    option(NavigationBackState.DIR_FOLLOW, SettingsStrings.navBackDirFollow),
+                    option(NavigationBackState.DIR_RIGHT, SettingsStrings.navBackDirRight),
+                    option(NavigationBackState.DIR_LEFT, SettingsStrings.navBackDirLeft),
+                ),
+                selectedOptionId = navBack.exitDirection,
+                action = SettingsAction.WRITE_SETTING,
+            )
+        }
+        return rows
     }
 
     /**

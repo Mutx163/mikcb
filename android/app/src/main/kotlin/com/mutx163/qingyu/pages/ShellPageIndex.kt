@@ -157,6 +157,7 @@ import com.mutx163.qingyu.pages.import.CourseRecolorHistoryStore
 import com.mutx163.qingyu.pages.settings.SettingsCourseCardPage
 import com.mutx163.qingyu.pages.settings.SettingsDiagnosticsPage
 import com.mutx163.qingyu.pages.settings.SettingsGeneralPage
+import com.mutx163.qingyu.pages.settings.NavigationBackState
 import com.mutx163.qingyu.pages.settings.SettingsHolidayPage
 import com.mutx163.qingyu.pages.settings.SettingsPageScreen
 import com.mutx163.qingyu.pages.settings.SettingsPageState
@@ -449,18 +450,61 @@ fun ShellPageContent(
         // ⇒ Flutter 原件里最长的那一块「课表自动更新」（分组标题 + 5 行 + 底部灰字）
         // **整块不在屏上**。现在把独立存储 `wiring.autoRefresh` 接进来，整块按真值渲染；
         // 转场速度与震动总开关也在这里接「当场生效」的回调（Dart 是同一个形态）。
-        "b.general" -> SettingsHost(
-            pageId = SettingsGeneralPage.ID,
-            store = wiring.settingsModel,
-            onBack = onBack,
-            onNavigate = { route -> shellPageIdForRoute(route)?.let(onOpenPage) },
-            autoRefreshStore = wiring.autoRefresh,
-            onTransitionSpeedChanged = { wiring.pageTransitionSpeed = it },
-            onHapticsChanged = { wiring.enableHaptics = it },
-            // 语言行在通用页：模型变更必须回推给壳，否则 `appLocaleTag` 只落盘，
-            // 壳的 `AppLocaleRuntime` 不知道，界面仍停在旧语言（2026-11-07 用户实报）。
-            onModelChanged = onSettingsChanged,
-        )
+        "b.general" -> {
+            val hostContext = androidx.compose.ui.platform.LocalContext.current
+            SettingsHost(
+                pageId = SettingsGeneralPage.ID,
+                store = wiring.settingsModel,
+                onBack = onBack,
+                onNavigate = { route -> shellPageIdForRoute(route)?.let(onOpenPage) },
+                autoRefreshStore = wiring.autoRefresh,
+                navigationBackState = NavigationBackState(
+                    supportsPredictiveBack = PredictiveBackController.supportsPredictiveBack,
+                    enablePredictiveBack = wiring.enablePredictiveBack,
+                    enableSwipeBack = wiring.enableSwipeBack,
+                    animationMode = when (wiring.backAnimationMode) {
+                        BackAnimationMode.Miuix -> NavigationBackState.MODE_MIUIX
+                        BackAnimationMode.None -> NavigationBackState.MODE_NONE
+                        BackAnimationMode.Scale -> NavigationBackState.MODE_SCALE
+                    },
+                    exitDirection = when (wiring.backExitDirection) {
+                        BackExitDirection.FollowGesture -> NavigationBackState.DIR_FOLLOW
+                        BackExitDirection.AlwaysRight -> NavigationBackState.DIR_RIGHT
+                        BackExitDirection.AlwaysLeft -> NavigationBackState.DIR_LEFT
+                    },
+                ),
+                onNavigationBackAction = { rowId, target ->
+                    when (rowId) {
+                        SettingsGeneralPage.ROW_BACK_PREDICTIVE -> {
+                            val enabled = !wiring.enablePredictiveBack
+                            wiring.updateEnablePredictiveBack(enabled)
+                            // 返回通道位值只在 ViewRootImpl 构造窗口时读取一次，切换后重建 Activity 生效（对齐 XMillet）。
+                            (hostContext.applicationContext as? android.app.Application)?.let { app ->
+                                PredictiveBackController.applyPredictiveBackEnabled(app, enabled)
+                                (hostContext as? android.app.Activity)?.recreate()
+                            }
+                        }
+                        SettingsGeneralPage.ROW_BACK_SWIPE ->
+                            wiring.updateEnableSwipeBack(!wiring.enableSwipeBack)
+                        SettingsGeneralPage.ROW_BACK_ANIMATION -> when (target) {
+                            NavigationBackState.MODE_NONE -> wiring.updateBackAnimationMode(BackAnimationMode.None)
+                            NavigationBackState.MODE_SCALE -> wiring.updateBackAnimationMode(BackAnimationMode.Scale)
+                            else -> wiring.updateBackAnimationMode(BackAnimationMode.Miuix)
+                        }
+                        SettingsGeneralPage.ROW_BACK_EXIT_DIRECTION -> when (target) {
+                            NavigationBackState.DIR_RIGHT -> wiring.updateBackExitDirection(BackExitDirection.AlwaysRight)
+                            NavigationBackState.DIR_LEFT -> wiring.updateBackExitDirection(BackExitDirection.AlwaysLeft)
+                            else -> wiring.updateBackExitDirection(BackExitDirection.FollowGesture)
+                        }
+                    }
+                },
+                onTransitionSpeedChanged = { wiring.pageTransitionSpeed = it },
+                onHapticsChanged = { wiring.enableHaptics = it },
+                // 语言行在通用页：模型变更必须回推给壳，否则 `appLocaleTag` 只落盘，
+                // 壳的 `AppLocaleRuntime` 不知道，界面仍停在旧语言（2026-11-07 用户实报）。
+                onModelChanged = onSettingsChanged,
+            )
+        }
         // 外观 / 主题管理：`onModelChanged` 接壳的 `onSettingsChanged`，改明暗、种子色、
         // 字重、字体、字号时**当场**换肤（不等回到主屏）。此前只写盘，用户看到的是
         // 「选项变了、界面纹丝不动」。
