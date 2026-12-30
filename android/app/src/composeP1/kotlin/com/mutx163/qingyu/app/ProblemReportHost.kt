@@ -24,6 +24,7 @@ import com.mutx163.qingyu.platform.IcsShareResultReceiver
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsStrings
 import com.mutx163.qingyu.pages.diagnostics.ProblemReportBundle
 import com.mutx163.qingyu.pages.diagnostics.ProblemReportSheet
+import com.mutx163.qingyu.pages.diagnostics.ReportSubmitUiState
 import com.mutx163.qingyu.pages.diagnostics.ReportEnvironment
 import com.mutx163.qingyu.pages.diagnostics.ReportRecording
 import com.mutx163.qingyu.pages.diagnostics.githubIssueDraftUrl
@@ -224,10 +225,16 @@ internal fun ProblemReportHost(
         }
     })
 
+    var submitState by remember(preview) { mutableStateOf(ReportSubmitUiState.Idle) }
+    var createdIssueUrl by remember(preview) { mutableStateOf<String?>(null) }
+
     val bundle = preview ?: return
     ProblemReportSheet(
         bundle = bundle,
         exporting = exporting || save == null,
+        submitState = submitState,
+        createdIssueUrl = createdIssueUrl,
+        onSubmitStateChange = { submitState = it },
         onDismiss = { preview = null },
         onShare = {
             exporting = true
@@ -249,6 +256,42 @@ internal fun ProblemReportHost(
             }
         },
         onSave = { save?.invoke(bundle) },
+        onOpenUrl = { url ->
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        },
+        onTokenPage = {
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(com.mutx163.qingyu.pages.diagnostics.GitHubIssueSubmitter.tokenSettingsUrl())))
+            }
+        },
+        onAutoSubmit = { inputToken ->
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    if (!inputToken.isNullOrBlank()) {
+                        val login = com.mutx163.qingyu.platform.GitHubIssueApi.verifyToken(inputToken)
+                        if (login == null) {
+                            return@withContext com.mutx163.qingyu.platform.GitHubIssueApi.SubmitResult.Failure(401, "unauthorized")
+                        }
+                        com.mutx163.qingyu.platform.GitHubTokenStore.save(context, inputToken, login)
+                    }
+                    com.mutx163.qingyu.platform.GitHubIssueApi.submitReport(context, bundle)
+                }
+                when (result) {
+                    is com.mutx163.qingyu.platform.GitHubIssueApi.SubmitResult.Success -> {
+                        createdIssueUrl = result.issueUrl
+                        submitState = ReportSubmitUiState.Done
+                        snackbar.show(DiagnosticsStrings.problemReportSubmitDone.text)
+                    }
+                    is com.mutx163.qingyu.platform.GitHubIssueApi.SubmitResult.Failure -> {
+                        if (result.reason == "unauthorized") {
+                            submitState = ReportSubmitUiState.FailedAuth
+                        } else {
+                            submitState = ReportSubmitUiState.FailedNetwork
+                        }
+                    }
+                }
+            }
+        },
         onOpenIssue = {
             try {
                 val url = githubIssueDraftUrl(bundle, FeedbackContact.issuesUrl)
