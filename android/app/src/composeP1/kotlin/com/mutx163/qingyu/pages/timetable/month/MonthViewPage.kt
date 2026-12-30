@@ -779,22 +779,21 @@ private fun MonthPanelContent(
     CompositionLocalProvider(LocalGlassDockScrollRelief provides 0.dp) {
         Box(modifier = modifier) {
             key(overview, selectedDate) {
-                if (overview) {
-                    MonthPanelOverview(
+                when (overview) {
+                    true -> MonthPanelOverview(
                         grid = grid,
                         selectedDate = selectedDate,
                         onDayTap = onDaySelect,
                         onReturn = onToggleOverview,
                     )
-                    return@key
+                    false -> MonthDayAgenda(
+                        date = selectedDate,
+                        rows = agendaRows,
+                        onRowTap = onOpenAgendaRow,
+                        onAddCourse = { onAddCourse(selectedDate) },
+                        onOverview = onToggleOverview,
+                    )
                 }
-                MonthDayAgenda(
-                    date = selectedDate,
-                    rows = agendaRows,
-                    onRowTap = onOpenAgendaRow,
-                    onAddCourse = { onAddCourse(selectedDate) },
-                    onOverview = onToggleOverview,
-                )
             }
         }
     }
