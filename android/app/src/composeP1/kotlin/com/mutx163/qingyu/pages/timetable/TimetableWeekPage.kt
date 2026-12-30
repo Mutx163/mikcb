@@ -36,12 +36,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import com.mutx163.qingyu.pages.timetable.month.LocalMonthNavigation
 import com.mutx163.qingyu.pages.timetable.month.LocalMonthWallpaper
 import com.mutx163.qingyu.pages.timetable.month.MonthNavigation
+import com.mutx163.qingyu.pages.timetable.month.MonthViewHeading
 import com.mutx163.qingyu.pages.timetable.month.monthFrostEnabled
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
-import com.mutx163.qingyu.pages.timetable.month.monthScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -863,7 +863,7 @@ fun TimetableWeekPage(
                 .fillMaxSize()
                 .then(
                     monthNavigation.value?.takeIf { toMode == TimetableHomeViewMode.MONTH }
-                        ?.let { Modifier.monthScroll(it.scroll) } ?: Modifier,
+                        ?.gestures ?: Modifier,
                 )
                 // 左右吃安全区；顶部**刻意不吃**——玻璃带要从 y = 0（状态栏背后）开始，
                 // 由带子内部用等高的 Spacer 把标题行顶到状态栏下面。
@@ -924,10 +924,20 @@ fun TimetableWeekPage(
                     if (!previewMode) {
                         // 状态栏区域留白：带子画到屏幕最顶，内容仍停在状态栏下面。
                         Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding()))
+                        TimetableTopBar(
+                            brand = homeTitleStyle == HomeTitleStyle.BRAND,
+                            inkPolarity = chromeInk,
+                            profileName = profileName,
+                            onTitleClick = onSwitchProfileClick,
+                            monthNavigation = monthNavigation.value.takeIf { toMode == TimetableHomeViewMode.MONTH },
+                            homeMenuStyle = homeMenuStyle,
+                            menuItems = homeMenuItems,
+                            onMenuSelect = onHomeMenuSelect,
+                            backdrop = bandGlassSource.takeIf { bandBlurActive },
+                        )
                     }
-                    // 月历自带星期行。两组等高顶栏和正文共用横向位移，切换中不改变正文起点。
-                    val headerHeight = WeekdayHeaderMetrics.HEIGHT_DP.dp + WeekdayHeaderMetrics.DIVIDER_DP.dp +
-                        (if (previewMode) 0.dp else TimetableTopBarMetrics.HEIGHT.dp)
+                    // 标题和菜单固定，只有下面的日期信息随正文横移。
+                    val headerHeight = WeekdayHeaderMetrics.HEIGHT_DP.dp + WeekdayHeaderMetrics.DIVIDER_DP.dp
                     val headers = if (monthVisible && inTransition) listOf(fromMode, toMode) else listOf(toMode)
                     Box(Modifier.fillMaxWidth().height(headerHeight).clipToBounds()) {
                         for (mode in headers) {
@@ -941,18 +951,8 @@ fun TimetableWeekPage(
                                     },
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
-                                    if (!previewMode) {
-                                        TimetableTopBar(
-                                            brand = homeTitleStyle == HomeTitleStyle.BRAND,
-                                            inkPolarity = chromeInk,
-                                            profileName = profileName,
-                                            onTitleClick = onSwitchProfileClick,
-                                            monthNavigation = navigation,
-                                            homeMenuStyle = homeMenuStyle,
-                                            menuItems = homeMenuItems,
-                                            onMenuSelect = onHomeMenuSelect,
-                                            backdrop = bandGlassSource.takeIf { bandBlurActive },
-                                        )
+                                    if (navigation != null && !previewMode) {
+                                        MonthViewHeading(navigation, chromeInk)
                                     }
                                     if (!monthly) {
                                         TimetableWeekdayHeader(

@@ -1,7 +1,10 @@
 package com.mutx163.qingyu.pages.timetable.month
 
 import top.yukonga.miuix.kmp.symbol.toImageVector
-import androidx.compose.foundation.clickable
+import com.mutx163.qingyu.pages.shell.HomeInkPolarity
+import com.mutx163.qingyu.pages.timetable.TimetableTopBarMetrics
+import com.mutx163.qingyu.pages.timetable.timetableInkDark
+import com.mutx163.qingyu.theme.QingyuTheme
 import androidx.compose.foundation.isSystemInDarkTheme
 import com.mutx163.qingyu.pages.timetable.HomeTopBarActionBall
 import com.mutx163.qingyu.pages.timetable.HomeTopBarBallSize
@@ -27,7 +30,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,8 +52,8 @@ class MonthNavigation internal constructor(
     val weekStart: LocalDateTime?,
     val showToday: Boolean,
     val weekIndex: Int?,
-    val counts: MonthOverviewCounts,
-    internal val scroll: MonthScrollConnection,
+    val busyDayCount: Int,
+    internal val gestures: Modifier,
     val shift: (Int) -> Unit,
     val today: () -> Unit,
 )
@@ -59,18 +61,14 @@ class MonthNavigation internal constructor(
 internal val LocalMonthNavigation = staticCompositionLocalOf<MutableState<MonthNavigation?>?> { null }
 
 @Composable
-internal fun MonthViewHeading(
-    navigation: MonthNavigation,
-    ink: Color,
-    subtitle: String,
-    onTitleClick: (() -> Unit)?,
-) {
+internal fun MonthViewHeading(navigation: MonthNavigation, chromeInk: HomeInkPolarity?) {
+    val ink = Color(QingyuTheme.primaryText(chromeInk.timetableInkDark(isSystemInDarkTheme())))
     val muted = ink.copy(alpha = MonthInk.SECONDARY.toFloat())
     val weekStart = navigation.weekStart
     Row(
         modifier = Modifier.fillMaxWidth()
             .height(WeekdayHeaderMetrics.HEIGHT_DP.dp + WeekdayHeaderMetrics.DIVIDER_DP.dp)
-            .then(onTitleClick?.let { Modifier.clickable(onClick = it) } ?: Modifier),
+            .padding(horizontal = TimetableTopBarMetrics.H_PADDING.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (weekStart == null) {
@@ -82,7 +80,7 @@ internal fun MonthViewHeading(
                 ink = ink,
                 muted = muted,
                 fraction = MonthPagerModel.pageFraction(page).toFloat(),
-                modifier = Modifier.width(120.dp),
+                modifier = Modifier.width(112.dp),
             )
         }
         if (weekStart != null) {
@@ -91,6 +89,8 @@ internal fun MonthViewHeading(
             val lastLabel = MonthText.dayLabel(end.monthValue, end.dayOfMonth)
             Text(
                 text = "$firstLabel – $lastLabel",
+                modifier = Modifier.weight(1f),
+                overflow = TextOverflow.Ellipsis,
                 style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
                 color = ink,
                 maxLines = 1,
@@ -105,21 +105,15 @@ internal fun MonthViewHeading(
                 maxLines = 1,
             )
         }
-        Text(
-            text = subtitle,
-            modifier = Modifier.weight(1f),
-            style = MiuixTheme.textStyles.footnote2,
-            textAlign = TextAlign.End,
-            color = muted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (onTitleClick != null) {
-            Icon(
-                imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
-                contentDescription = null,
-                tint = muted,
-                modifier = Modifier.size(14.dp).rotate(90f),
+        if (weekStart == null && navigation.busyDayCount > 0) {
+            Text(
+                text = MonthViewStrings.monthOverviewScheduledDays.filled("count", navigation.busyDayCount.toString()),
+                modifier = Modifier.weight(1f),
+                style = MiuixTheme.textStyles.footnote1,
+                textAlign = TextAlign.End,
+                color = muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -133,22 +127,7 @@ internal fun MonthViewToolbar(
     backdrop: Backdrop?,
     gridMenu: Boolean,
 ) {
-    val counts = navigation.counts
-    val summary = buildList {
-        add(MonthViewStrings.monthOverviewScheduledDays.filled("count", counts.scheduledDayCount.toString()))
-        if (counts.courseCount > 0) add(MonthText.courseCount(counts.courseCount))
-        if (counts.examCount > 0) add(MonthText.examCount(counts.examCount))
-        if (counts.scheduleCount > 0) add(MonthText.scheduleCount(counts.scheduleCount))
-    }
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = summary.joinToString(" · "),
-            modifier = Modifier.weight(1f),
-            style = MiuixTheme.textStyles.footnote1,
-            color = ink,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
         if (navigation.showToday) {
             MonthAction(backdrop, gridMenu, navigation.today) {
                 Text(

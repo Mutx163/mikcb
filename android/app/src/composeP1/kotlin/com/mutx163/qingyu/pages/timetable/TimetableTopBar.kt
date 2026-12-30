@@ -27,7 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import com.mutx163.qingyu.pages.timetable.month.MonthNavigation
-import com.mutx163.qingyu.pages.timetable.month.MonthViewHeading
 import com.mutx163.qingyu.pages.timetable.month.MonthViewToolbar
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -256,6 +255,12 @@ internal fun HomeTopBarActionBall(
     }
 }
 
+internal fun HomeInkPolarity?.timetableInkDark(dark: Boolean) = when (this) {
+    HomeInkPolarity.Light -> true
+    HomeInkPolarity.Dark -> false
+    null -> dark
+}
+
 /**
  * 课表三视图（周 / 日 / 月）共用的**顶栏标题行**。
  *
@@ -360,11 +365,7 @@ fun TimetableTopBar(
     // 压在壁纸上时，墨色跟**壁纸明暗**走（Dart `homePageChromeForegroundForLuminance`：
     // 深色壁纸用浅墨、浅色壁纸用深墨，阈值 0.45）。实现上直接复用主题的两套文字色
     // （深色档 = 近白、浅色档 = 近黑），渲染层不写颜色字面量（守 R5）。
-    val inkDark = when (inkPolarity) {
-        HomeInkPolarity.Light -> true
-        HomeInkPolarity.Dark -> false
-        null -> dark
-    }
+    val inkDark = inkPolarity.timetableInkDark(dark)
     val primaryText = Color(QingyuTheme.primaryText(inkDark))
     val secondaryText = Color(QingyuTheme.secondaryText(inkDark))
     val accent = Color(QingyuTheme.primary(dark = dark))
@@ -450,61 +451,41 @@ fun TimetableTopBar(
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = TimetableTopBarMetrics.H_PADDING.dp),
     ) {
-        if (monthNavigation != null) {
-            MonthViewHeading(
-                navigation = monthNavigation,
-                ink = primaryText,
-                subtitle = profileName?.takeIf { it.isNotBlank() } ?: title,
-                onTitleClick = onTitleClick,
-            )
-        }
         Row(
             modifier = Modifier.fillMaxWidth().height(TimetableTopBarMetrics.HEIGHT.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             navigationIcon?.invoke()
-            if (monthNavigation != null) {
-                MonthViewToolbar(
-                    navigation = monthNavigation,
-                    ink = primaryText,
-                    modifier = Modifier.weight(1f),
-                    backdrop = ballBackdrop,
-                    gridMenu = homeMenuStyle == HomeMenuStyle.GRID,
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .then(
+                        if (onTitleClick != null) {
+                            Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(onClick = onTitleClick)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .padding(vertical = 4.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.BOLD),
+                    color = primaryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.width(6.dp))
-            }
-            if (monthNavigation == null) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .then(
-                            if (onTitleClick != null) {
-                                Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable(onClick = onTitleClick)
-                            } else {
-                                Modifier
-                            },
-                        )
-                        .padding(vertical = 4.dp),
-                ) {
+                if (brand) {
                     Text(
-                        text = title,
-                        style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.BOLD),
-                        color = primaryText,
+                        text = profileName?.takeIf { it.isNotBlank() }
+                            ?: TimetableStrings.switchProfileHint.text,
+                        style = MiuixTheme.textStyles.footnote2.shiftWeight(QingyuWeightDelta.MEDIUM),
+                        color = secondaryText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (brand) {
-                        Text(
-                            text = profileName?.takeIf { it.isNotBlank() }
-                                ?: TimetableStrings.switchProfileHint.text,
-                            style = MiuixTheme.textStyles.footnote2.shiftWeight(QingyuWeightDelta.MEDIUM),
-                            color = secondaryText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
             }
 
@@ -532,6 +513,17 @@ fun TimetableTopBar(
                 // 发布版两颗球之间 8dp（`timetable_screen.dart:1060-1064`：只在与爱心
                 // 同时出现时插，单独一颗与原来一致）。
                 Spacer(modifier = Modifier.width(8.dp))
+            }
+
+            if (monthNavigation != null) {
+                MonthViewToolbar(
+                    navigation = monthNavigation,
+                    ink = primaryText,
+                    modifier = Modifier,
+                    backdrop = ballBackdrop,
+                    gridMenu = homeMenuStyle == HomeMenuStyle.GRID,
+                )
+                Spacer(Modifier.width(6.dp))
             }
 
             if (menuItems.isNotEmpty()) {

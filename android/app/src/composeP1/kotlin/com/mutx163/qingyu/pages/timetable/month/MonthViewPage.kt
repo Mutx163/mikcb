@@ -5,7 +5,10 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.TargetedFlingBehavior
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.BoxScope
@@ -23,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -66,6 +70,10 @@ import kotlin.math.abs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
+import top.yukonga.miuix.kmp.utils.pagerGestureOverride
+import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -335,21 +343,22 @@ fun MonthViewPage(
     fun shiftPage(delta: Int) {
         val base = if (pagerState.isScrollInProgress) pagerState.targetPage else pagerState.currentPage
         val target = (base + delta).coerceIn(0, pagerState.pageCount - 1)
-        scope.launch { pagerState.animateScrollToPage(target, animationSpec = MONTH_SLIDE_SPEC) }
+        scope.launch { pagerState.springAnimateToPage(target) }
     }
 
     val hostNavigation = LocalMonthNavigation.current
     val weekStart = selectedDate.minusDays(selectedDate.dayOfWeek.value - 1L).takeIf { weekly }
     val todayDate = today.toLocalDate()
-    val navigation = remember(pagerState, weekStart, todayDate, scroll, grid, selectedDate) {
+    val flingBehavior = PagerDefaults.flingBehavior(pagerState, snapAnimationSpec = PagerNavigationSpringSpec)
+    val navigation = remember(pagerState, flingBehavior, weekStart, todayDate, scroll, grid, selectedDate) {
         val day = grid.days.firstOrNull { it.date == selectedDate && it.weekInSemester }
         MonthNavigation(
             pager = pagerState,
             weekStart = weekStart,
             showToday = selectedDate.toLocalDate() != todayDate,
             weekIndex = day?.weekIndex?.toInt(),
-            counts = MonthPanelModel.overviewCounts(grid),
-            scroll = scroll,
+            busyDayCount = grid.busyDayCount,
+            gestures = Modifier.pagerGestureOverride(pagerState, flingBehavior).monthScroll(scroll),
             shift = ::shiftPage,
             today = { selectDay(todayDate.atStartOfDay()) },
         )
@@ -381,6 +390,7 @@ fun MonthViewPage(
             grid = grid,
             gridForPage = gridForPage,
             pagerState = pagerState,
+            flingBehavior = flingBehavior,
             agendaRows = agendaRows,
             today = today,
             selectedDate = selectedDate,
@@ -410,16 +420,17 @@ fun MonthViewPage(
     }
 
     val inlineToolbar: @Composable () -> Unit = {
-        val ink = MonthPanelSurface.ink()
-        MonthViewHeading(navigation, ink, subtitle = "", onTitleClick = null)
-        MonthViewToolbar(
-            navigation, ink, Modifier.fillMaxWidth(),
-            backdrop = bandGlassSource.takeIf { bandBlurActive && !embedded },
-            gridMenu = homeMenuStyle == HomeMenuStyle.GRID,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { MonthViewHeading(navigation, chromeInk) }
+            MonthViewToolbar(
+                navigation, MonthPanelSurface.ink(), Modifier,
+                backdrop = bandGlassSource.takeIf { bandBlurActive && !embedded },
+                gridMenu = homeMenuStyle == HomeMenuStyle.GRID,
+            )
+        }
     }
     if (embedded) {
-        val gestures = if (hostNavigation == null) Modifier.monthScroll(scroll) else Modifier
+        val gestures = if (hostNavigation == null) navigation.gestures else Modifier
         Column(modifier = modifier.fillMaxSize().then(gestures)) {
             if (hostNavigation == null) {
                 inlineToolbar()
@@ -450,7 +461,7 @@ fun MonthViewPage(
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .monthScroll(scroll)
+                .then(navigation.gestures)
                 // 左右吃安全区；顶部**刻意不吃** —— 玻璃带要从 y = 0（状态栏背后）开始，
                 // 由带子内部用等高的 Spacer 把标题行顶到状态栏下面（与周 / 日视图同口径）。
                 .padding(
@@ -497,6 +508,7 @@ fun MonthViewPage(
                                 null
                             },
                         )
+                        MonthViewHeading(navigation, chromeInk)
                     }
                 }
             }
@@ -528,7 +540,7 @@ private val MONTH_SLIDE_SPEC = tween<Float>(
 /** 翻月网格缓存页数（LRU；见 `gridCache` 处的说明）。 */
 private const val GRID_CACHE_PAGES = 5
 
-// 月份切换不需要额外节流：连续快速点箭头时 `PagerState.animateScrollToPage`
+// 月份切换不需要额外节流：连续快速点箭头时 `PagerState.springAnimateToPage`
 // 会从当前位置接续（新的目标覆盖旧的动画），不会叠成一串排队动画。
 // 但目标页必须从 `targetPage` 累加，不能读 `currentPage`（见 `shiftPage`）。
 
@@ -538,6 +550,7 @@ private fun MonthViewBody(
     grid: MonthGrid,
     gridForPage: (Int) -> MonthGrid,
     pagerState: PagerState,
+    flingBehavior: TargetedFlingBehavior,
     agendaRows: List<MonthAgendaRow>,
     today: LocalDateTime,
     selectedDate: LocalDateTime,
@@ -681,6 +694,10 @@ private fun MonthViewBody(
                     ) {
                         HorizontalPager(
                             state = pagerState,
+                            // 整页由 miuix 接管横滑，日历内部不再重复识别同一次拖动。
+                            userScrollEnabled = false,
+                            flingBehavior = flingBehavior,
+                            pageNestedScrollConnection = PagerGestureNestedScrollConnection,
                             beyondViewportPageCount = 1,
                             modifier = Modifier.fillMaxSize(),
                         ) { page ->
