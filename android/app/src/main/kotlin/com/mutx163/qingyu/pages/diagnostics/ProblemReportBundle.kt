@@ -5,6 +5,8 @@ import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.infra.DiagnosticsLogLevel
 import com.mutx163.qingyu.infra.InfraJson
 import com.mutx163.qingyu.infra.ReportRedactor
+import java.io.File
+import java.io.IOException
 import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -23,6 +25,20 @@ internal class ProblemReportBundle private constructor(
     val lastPage: String?,
     val files: List<ReportFile>,
 ) {
+    fun cacheZip(directory: File): File {
+        directory.mkdirs()
+        val expiry = System.currentTimeMillis() - 24 * 60 * 60 * 1_000L
+        directory.listFiles()?.filter { it.lastModified() < expiry }?.forEach { it.delete() }
+        val file = File.createTempFile("qingyu-report-", ".zip", directory)
+        try {
+            file.outputStream().use(::writeZip)
+            return file
+        } catch (failure: IOException) {
+            file.delete()
+            throw failure
+        }
+    }
+
     fun writeZip(output: OutputStream) {
         ZipOutputStream(output).use { zip ->
             for (file in files) {
@@ -34,6 +50,19 @@ internal class ProblemReportBundle private constructor(
     }
 
     companion object {
+        fun finishSave(directory: File, name: String, openDestination: () -> OutputStream?): Boolean {
+            val file = File(directory, name)
+            try {
+                file.inputStream().use { input ->
+                    val output = openDestination() ?: return false
+                    output.use { input.copyTo(it) }
+                }
+                return true
+            } finally {
+                file.delete()
+            }
+        }
+
         fun build(
             recording: ReportRecording,
             environment: ReportEnvironment,

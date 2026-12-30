@@ -7,11 +7,13 @@ import com.mutx163.qingyu.infra.ReportRedactor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.util.zip.ZipInputStream
 
 class ProblemReportBundleTest {
@@ -55,6 +57,35 @@ class ProblemReportBundleTest {
         } finally {
             AppLogStore.stopReportRecording()
         }
+    }
+
+    @Test fun restoredSaveUsesOnlyItsOwnCachedPreview() {
+        val bundle = ProblemReportBundle.build(
+            ReportRecording.recent("time=10\nmessage=first", 10, 20), ReportEnvironment("1", "Phone", 36),
+            TimetableSettingsModel(), TimetableSettings(),
+        )
+        val pending = bundle.cacheZip(directory.root)
+        val expected = pending.readBytes()
+        val shared = bundle.cacheZip(directory.root)
+        val destination = ByteArrayOutputStream()
+        assertTrue(ProblemReportBundle.finishSave(directory.root, pending.name) { destination })
+        assertTrue(expected.contentEquals(destination.toByteArray()))
+        assertFalse(pending.exists())
+        assertTrue(shared.isFile)
+        assertThrows(IOException::class.java) {
+            ProblemReportBundle.finishSave(directory.root, pending.name) { error("Missing source must not open destination") }
+        }
+    }
+
+    @Test fun cancelledAndFailedSavesDiscardTheArchive() {
+        val cancelled = directory.newFile()
+        assertFalse(ProblemReportBundle.finishSave(directory.root, cancelled.name) { null })
+        assertFalse(cancelled.exists())
+        val failed = directory.newFile()
+        assertThrows(IOException::class.java) {
+            ProblemReportBundle.finishSave(directory.root, failed.name) { throw IOException("Cannot write") }
+        }
+        assertFalse(failed.exists())
     }
 
     @Test fun zipMatchesThePreviewAndSeparatesAllowedActionsFromLogs() {

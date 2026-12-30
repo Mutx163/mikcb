@@ -9,12 +9,11 @@ import java.io.File
 
 internal const val PROBLEM_REPORT_MIME_TYPE = "application/zip"
 
+internal val Context.problemReportDirectory: File
+    get() = File(cacheDir, "$LOG_SHARE_DIR_NAME/problem-reports")
+
 internal fun problemReportShareIntent(context: Context, bundle: ProblemReportBundle): Intent {
-    val directory = File(context.cacheDir, "$LOG_SHARE_DIR_NAME/problem-reports").apply { mkdirs() }
-    val expiry = System.currentTimeMillis() - 24 * 60 * 60 * 1_000L
-    directory.listFiles()?.filter { it.lastModified() < expiry }?.forEach { it.delete() }
-    val file = File.createTempFile("qingyu-report-", ".zip", directory)
-    file.outputStream().use(bundle::writeZip)
+    val file = bundle.cacheZip(context.problemReportDirectory)
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     val send = Intent(Intent.ACTION_SEND).apply {
         type = PROBLEM_REPORT_MIME_TYPE
