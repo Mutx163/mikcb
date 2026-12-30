@@ -555,12 +555,12 @@ fun TimetableWeekPage(
         TimetableHomeViewMode.WEEK -> true
     }
 
-    // 统一驱动三档切换（键含 targetComposed 与 homePagerScrolling，避免漏重进）：
-    // ① 减动画 / 调用方要求直落定 / 外层 Pager 滑行中 → 原子落定，无双动画、无空帧；
+    // 统一驱动三档切换（不再因外层 Pager 尾段滑行而强行 snap 跳过，保持连续弹簧滑动）：
+    // ① 减动画 / 调用方要求直落定（跨页切回课表）→ 原子落定；
     // ② 目标重视图首次挂载未完成 → 本帧只挂树（起点层仍完整停在 x=0），等 MountSignal 再开播；
     // ③ 否则播弹簧横滑（底栏 / 涉及月视图）或 2141 顶部展开（点星期栏周↔日），播完卸载起点层。
-    LaunchedEffect(targetMode, targetComposed, homePagerScrolling) {
-        if (MonthSwitchMotion.shouldSnap(dayExpandReducedMotion, currentDaySwitchAnimate, homePagerScrolling)) {
+    LaunchedEffect(targetMode, targetComposed) {
+        if (MonthSwitchMotion.shouldSnap(dayExpandReducedMotion, currentDaySwitchAnimate)) {
             fromMode = targetMode
             toMode = targetMode
             transitionProgress.snapTo(1f)

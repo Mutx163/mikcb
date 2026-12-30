@@ -25,100 +25,45 @@ import org.junit.Test
 class MonthSwitchMotionTest {
 
     /**
-     * `shouldSnap` 的**全组合**（三个布尔 = 8 行）。
+     * `shouldSnap` 的**全组合**（两个布尔 = 4 行）：`reducedMotion || !animate`。
      *
-     * 顺序按 [MonthSwitchMotion.shouldSnap] 的形参来：`reducedMotion, animate, outerPagerScrolling`。
-     * 期望 = `reducedMotion || !animate || outerPagerScrolling`——三件「不该播」的事任一成立即落定。
+     * 已移除 `outerPagerScrolling` 跳过（2026-12-30）：外层弹簧尾段仍处于
+     * `isScrollInProgress == true` 时点击月视图，旧判据会把「日 → 月」硬砍成闪现。
      */
     @Test
     fun `shouldSnap 三输入全组合_任一为真即落定`() {
-        // (reducedMotion, animate, outerPagerScrolling) -> 期望是否落定
         val expected = mapOf(
-            // ── 唯一「播动画」的一行：没开减少动画、调用方允许播、外层也已停稳 ──
-            Triple(false, true, false) to false,
-            // ── 减少动画：无障碍降级，系统把动画时长缩放归零 ──
-            Triple(true, true, false) to true,
-            Triple(true, true, true) to true,
-            Triple(true, false, false) to true,
-            Triple(true, false, true) to true,
-            // ── 调用方要求不播：跨过周档的直达（`HomeViewSwitchMotion.directAcrossWeek`）──
-            Triple(false, false, false) to true,
-            Triple(false, false, true) to true,
-            // ── 外层底栏 Pager 仍在 spring 滑行：页内再播 tween 就是真叠加 ──
-            Triple(false, true, true) to true,
+            // ── 唯一「播动画」的一行：没开减少动画且调用方允许播 ──
+            (false to true) to false,
+            // ── 减少动画：无障碍降级 ──
+            (true to true) to true,
+            (true to false) to true,
+            // ── 调用方明确要求不播（例如跨页切回课表）──
+            (false to false) to true,
         )
 
-        // 表格必须覆盖全部 8 种组合，少一行等于漏测一个分支。
-        assertEquals(
-            "表里应覆盖 3 个布尔的全部 8 种组合（少一行就漏了一个分支）——现在是 ${expected.size} 行。",
-            8,
-            expected.size,
-        )
+        assertEquals(4, expected.size)
 
         expected.forEach { (input, want) ->
-            val (reducedMotion, animate, outerPagerScrolling) = input
-            val what = "shouldSnap(reducedMotion=$reducedMotion, animate=$animate, " +
-                "outerPagerScrolling=$outerPagerScrolling)"
-            val got = MonthSwitchMotion.shouldSnap(reducedMotion, animate, outerPagerScrolling)
-            assertEquals(
-                "「$what」期望 $want，实际 $got。" +
-                    if (want) {
-                        "若失败意味着：这三条「不该播」的判据里有一条没进 `||` 链——" +
-                            "要么减少动画降级失效、要么跨过周档的直达又被播成滑入（周网格会在中间露出来）、" +
-                            "要么外层 spring 与页内 tween 真叠加。"
-                    } else {
-                        "若失败意味着：本来该正常播 360ms tween 的那一支被误判成「直接落定」，" +
-                            "周 ↔ 月的横滑过渡会整个消失（变成瞬间换字，正是 2026-11-07 用户实报的问题）。"
-                    },
-                want,
-                got,
-            )
+            val (reducedMotion, animate) = input
+            val got = MonthSwitchMotion.shouldSnap(reducedMotion, animate)
+            assertEquals("shouldSnap(reducedMotion=$reducedMotion, animate=$animate)", want, got)
         }
     }
 
-    /**
-     * 另外两条单点断言（不靠上面的表）：全假必须**不落定**、任一为真必须**落定**。
-     *
-     * 与上面的全组合重复是**故意**的：表驱动写错（比如把 `to false` 抄成 `to true`）时，
-     * 这两条会单独红，直接指出「最核心的那一支翻了」，而不是让人对着 8 行表逐行数。
-     */
     @Test
     fun `shouldSnap 全假不落定_任一为真必落定`() {
         assertFalse(
-            "「减少动画关 + 允许播 + 外层已停稳」本应正常播动画，却判成落定。" +
-                "若失败意味着：周 ↔ 月的页内横滑过渡被抹平，用户只看到瞬间换字。",
-            MonthSwitchMotion.shouldSnap(
-                reducedMotion = false,
-                animate = true,
-                outerPagerScrolling = false,
-            ),
+            "「减少动画关 + 允许播」本应正常播动画，却判成落定。",
+            MonthSwitchMotion.shouldSnap(reducedMotion = false, animate = true),
         )
         assertTrue(
-            "开了「减少动画」却仍要播逐帧形变。若失败意味着：无障碍降级失效，" +
-                "用户关掉系统动画后仍被这套 360ms 形变拖着。",
-            MonthSwitchMotion.shouldSnap(
-                reducedMotion = true,
-                animate = true,
-                outerPagerScrolling = false,
-            ),
+            "开了「减少动画」却仍要播逐帧形变。",
+            MonthSwitchMotion.shouldSnap(reducedMotion = true, animate = true),
         )
         assertTrue(
-            "调用方明确要求不播（跨过周档的直达）却仍要播。" +
-                "若失败意味着：`4bd6b1fe4` 修掉的「月 ↔ 日在周网格上停一下」会复发。",
-            MonthSwitchMotion.shouldSnap(
-                reducedMotion = false,
-                animate = false,
-                outerPagerScrolling = false,
-            ),
-        )
-        assertTrue(
-            "外层底栏 Pager 还在 spring 滑行，页内却仍要播 360ms tween。" +
-                "若失败意味着：连点底栏时外层位移与页内形变同帧叠加，画面像被拽了两次（唯一真叠加窗口）。",
-            MonthSwitchMotion.shouldSnap(
-                reducedMotion = false,
-                animate = true,
-                outerPagerScrolling = true,
-            ),
+            "调用方明确要求不播却仍要播。",
+            MonthSwitchMotion.shouldSnap(reducedMotion = false, animate = false),
         )
     }
 

@@ -144,8 +144,8 @@ class DayViewOverlayPerfWiringGuardTest {
 
         val keys = owner.keys.split(",").map { it.trim() }.filter { it.isNotEmpty() }
         assertTrue(
-            "统一过渡 `LaunchedEffect` 键里必须含 `targetMode` / `targetComposed` / `homePagerScrolling`（实际键：${owner.keys}）。",
-            keys.contains("targetMode") && keys.contains("targetComposed") && keys.contains("homePagerScrolling"),
+            "统一过渡 `LaunchedEffect` 键里必须含 `targetMode` / `targetComposed`，且不再用 `homePagerScrolling` 跳过（实际键：${owner.keys}）。",
+            keys.contains("targetMode") && keys.contains("targetComposed") && !keys.contains("homePagerScrolling"),
         )
 
         val snapIdx = owner.block.indexOf("transitionProgress.snapTo(1f)")

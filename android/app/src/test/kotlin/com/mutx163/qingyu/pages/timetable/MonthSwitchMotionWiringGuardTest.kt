@@ -49,12 +49,16 @@ class MonthSwitchMotionWiringGuardTest {
             effect,
         )
         val keys = effect!!.keys
-        listOf("targetMode", "targetComposed", "homePagerScrolling").forEach { key ->
+        listOf("targetMode", "targetComposed").forEach { key ->
             assertTrue(
                 "统一过渡 effect 的键里缺 `$key`（实际键：$keys）。",
                 keys.contains(key),
             )
         }
+        assertFalse(
+            "统一过渡 effect 不得再用 `homePagerScrolling` 强行打断/跳过页内弹簧滑行（实际键：$keys）。",
+            keys.contains("homePagerScrolling"),
+        )
     }
 
     // ───────────────────────── b) 分支顺序（snap 在门之前） ─────────────────────────
@@ -165,8 +169,8 @@ class MonthSwitchMotionWiringGuardTest {
         // 与真源码同形的合成片段：三键 effect + snap 在前 + 等待门在后 + 真信号 + SideEffect 定义。
         val good = listOf(
             "fun f() {",
-            "    LaunchedEffect(targetMode, targetComposed, homePagerScrolling) {",
-            "        if (MonthSwitchMotion.shouldSnap(a, b, c)) {",
+            "    LaunchedEffect(targetMode, targetComposed) {",
+            "        if (MonthSwitchMotion.shouldSnap(a, b)) {",
             "            transitionProgress.snapTo(1f)",
             "        } else if (MonthSwitchMotion.needsMountWait(m, c, h)) {",
             "        } else if (transitionProgress.value < 1f) {",
@@ -190,18 +194,18 @@ class MonthSwitchMotionWiringGuardTest {
         )
         assertTrue("自测片段自身应通过（信号挂在挂载块里且定义走 SideEffect）。", signalOk(good))
 
-        // 探针 1：把 homePagerScrolling 从键里摘掉（M1 原样复发）。
-        val droppedKey = good.replace(", homePagerScrolling", "")
-        assertFalse("探针锚点失效：片段里没有 `, homePagerScrolling`，替换没发生。", droppedKey == good)
+        // 探针 1：把 targetComposed 从键里摘掉（丢首组合等待门）。
+        val droppedKey = good.replace(", targetComposed", "")
+        assertFalse("探针锚点失效：片段里没有 `, targetComposed`，替换没发生。", droppedKey == good)
         assertFalse(
-            "探针失效：把 `homePagerScrolling` 从键里摘掉后，键判据仍然通过 —— 这条断言咬不住 M1。",
+            "探针失效：把 `targetComposed` 从键里摘掉后，键判据仍然通过。",
             hasAllThreeKeys(droppedKey),
         )
 
         // 探针 2：把等待门挪到 snap 分支前面（顺序坏了）。
         val reordered = good.replace(
-            "        if (MonthSwitchMotion.shouldSnap(a, b, c)) {",
-            "        if (MonthSwitchMotion.needsMountWait(a, b, c)) { } else if (MonthSwitchMotion.shouldSnap(a, b, c)) {",
+            "        if (MonthSwitchMotion.shouldSnap(a, b)) {",
+            "        if (MonthSwitchMotion.needsMountWait(a, b, c)) { } else if (MonthSwitchMotion.shouldSnap(a, b)) {",
         )
         assertFalse("探针锚点失效：片段里没找到 shouldSnap 分支那行。", reordered == good)
         assertFalse(
@@ -219,8 +223,8 @@ class MonthSwitchMotionWiringGuardTest {
 
         // 探针 4：整行注释掉（真实事故形态）—— 先确认注释前找得到，再确认注释后找不到。
         val commented = good.replace(
-            "    LaunchedEffect(targetMode, targetComposed, homePagerScrolling) {",
-            "    // LaunchedEffect(targetMode, targetComposed, homePagerScrolling) {",
+            "    LaunchedEffect(targetMode, targetComposed) {",
+            "    // LaunchedEffect(targetMode, targetComposed) {",
         )
         assertFalse("探针锚点失效：片段里没找到那行 `LaunchedEffect(...)`。", commented == good)
         assertNotNull(
@@ -278,7 +282,7 @@ class MonthSwitchMotionWiringGuardTest {
         val keys = monthEffectOf(source)?.keys ?: return false
         return keys.contains("targetMode") &&
             keys.contains("targetComposed") &&
-            keys.contains("homePagerScrolling")
+            !keys.contains("homePagerScrolling")
     }
 
     /** 顺序判据的纯谓词（与主断言同一口径，探针直接调它）。 */
