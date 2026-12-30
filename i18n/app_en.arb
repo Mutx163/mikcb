@@ -6157,5 +6157,9 @@
   "problemReportIssueHint": "GitHub receives only a summary. Add the steps and actual result, attach the ZIP if needed, then submit.",
   "problemReportIssueOpenFailed": "Could not open the GitHub issue form",
   "problemReportIssueSummary": "Log entries: {count}. Errors: {errors}.",
-  "problemReportIssueLastPage": "Page near the issue: {page}"
+  "problemReportIssueLastPage": "Page near the issue: {page}",
+  "problemReportExitHistory": "Last abnormal exit",
+  "problemReportExitHint": "Includes ANR and system crashes",
+  "problemReportExitNone": "No exportable system exit records were found.",
+  "problemReportExitSource": "Uses system exit records and app logs from around the crash."
 }

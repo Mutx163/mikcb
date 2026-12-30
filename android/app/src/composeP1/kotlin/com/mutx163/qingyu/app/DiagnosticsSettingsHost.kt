@@ -130,12 +130,13 @@ fun DiagnosticsSettingsHost(
         toast(SettingsStringsExt3.performanceSnapshotEntryDone.text)
     }
 
-    ProblemReportHost(model, coreStore) { reportActive, reportReady, onReportAction ->
+    ProblemReportHost(model, coreStore) { reportActive, reportReady, hasExitHistory, onReportAction, onExitHistory ->
         val data = DiagnosticsPageData(
             showMemoryStats = isDiagnosticsBuild,
             recordingEnabled = model.liveEnableLocalDiagnostics,
             reportRecordingActive = reportActive,
             reportActionsReady = reportReady,
+            hasExitHistory = hasExitHistory,
         )
         SettingsPageScreen(
             spec = SettingsDiagnosticsPage.spec(SettingsPageState(), data),
@@ -156,6 +157,7 @@ fun DiagnosticsSettingsHost(
                             }
                         }
                         SettingsDiagnosticsPage.ROW_PROBLEM_REPORT -> onReportAction(false)
+                        SettingsDiagnosticsPage.ROW_EXIT_HISTORY -> onExitHistory()
                         else -> Unit
                     }
                     else -> Unit

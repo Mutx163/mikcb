@@ -36,7 +36,7 @@ internal fun ProblemReportSheet(
         contentScrolls = file != null,
     ) {
         if (file == null) {
-            val source = s.problemReportRecorded
+            val source = if (bundle.stopReason == "exit_history") s.problemReportExitSource else s.problemReportRecorded
             Text(
                 text = source.text + "\n" + s.problemReportReviewHint.text,
                 style = MiuixTheme.textStyles.body2,

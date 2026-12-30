@@ -48,6 +48,7 @@ object SettingsDiagnosticsPage {
     const val ROW_REPORT_RECORDING = "diagnostics.reportRecording"
     const val ROW_MARK_PROBLEM = "diagnostics.markProblem"
     const val ROW_PROBLEM_REPORT = "diagnostics.problemReport"
+    const val ROW_EXIT_HISTORY = "diagnostics.exitHistory"
 
     fun spec(
         state: SettingsPageState,
@@ -80,6 +81,16 @@ object SettingsDiagnosticsPage {
             enabled = data.reportActionsReady && !data.reportRecordingActive,
             action = SettingsAction.RUN_NOW,
         )
+        if (data.hasExitHistory) {
+            rows += settingsRow(
+                id = ROW_EXIT_HISTORY,
+                component = MiuixRowComponent.ARROW,
+                title = s.problemReportExitHistory,
+                subtitle = s.problemReportExitHint,
+                enabled = data.reportActionsReady && !data.reportRecordingActive,
+                action = SettingsAction.RUN_NOW,
+            )
+        }
 
         // :56-60 `HyperosListTile(title: aboutAppLogsTitle, details: aboutAppLogsSubtitle)`
         // 注意：说明在 details（行尾）槽位，不是 subtitle —— Dart 就是这么写的
@@ -146,4 +157,5 @@ data class DiagnosticsPageData(
     val recordingEnabled: Boolean = false,
     val reportRecordingActive: Boolean = false,
     val reportActionsReady: Boolean = true,
+    val hasExitHistory: Boolean = false,
 )

@@ -6157,5 +6157,9 @@
   "problemReportIssueHint": "GitHub에는 요약만 전달돼요. 재현 단계와 실제 결과를 적고 필요하면 ZIP을 첨부한 뒤 제출하세요.",
   "problemReportIssueOpenFailed": "GitHub 문제 신고 양식을 열 수 없어요",
   "problemReportIssueSummary": "로그 {count}개 중 오류 {errors}개.",
-  "problemReportIssueLastPage": "문제 발생 전후 화면: {page}"
+  "problemReportIssueLastPage": "문제 발생 전후 화면: {page}",
+  "problemReportExitHistory": "마지막 비정상 종료",
+  "problemReportExitHint": "ANR 및 시스템 충돌 포함",
+  "problemReportExitNone": "가져올 시스템 종료 기록이 없어요.",
+  "problemReportExitSource": "시스템에 저장된 비정상 종료 기록과 그 전후의 앱 로그를 사용합니다."
 }

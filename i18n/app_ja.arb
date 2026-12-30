@@ -6010,6 +6010,10 @@
   "problemReportIssueHint": "GitHub に渡すのは概要のみです。再現手順と実際の結果を追記し、必要に応じて ZIP を添付してから送信してください。",
   "problemReportIssueOpenFailed": "GitHub の報告フォームを開けませんでした",
   "problemReportIssueSummary": "ログ {count} 件、うちエラー {errors} 件。",
-  "problemReportIssueLastPage": "問題発生前後の画面：{page}"
+  "problemReportIssueLastPage": "問題発生前後の画面：{page}",
+  "problemReportExitHistory": "前回の異常終了",
+  "problemReportExitHint": "ANR・システムクラッシュを含む",
+  "problemReportExitNone": "書き出せるシステム終了記録がありません。",
+  "problemReportExitSource": "システム保存の異常終了記録と前後のアプリログを使用します。"
 }
 

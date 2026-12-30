@@ -6355,5 +6355,9 @@
   "problemReportIssueHint": "GitHub 只会收到报告摘要。请补充复现步骤和实际结果，按需手动附上 ZIP，再提交。",
   "problemReportIssueOpenFailed": "无法打开 GitHub 报告表单",
   "problemReportIssueSummary": "共 {count} 条日志，其中 {errors} 条错误。",
-  "problemReportIssueLastPage": "问题附近的页面：{page}"
+  "problemReportIssueLastPage": "问题附近的页面：{page}",
+  "problemReportExitHistory": "上次异常退出",
+  "problemReportExitHint": "含 ANR 与系统崩溃记录",
+  "problemReportExitNone": "没有检测到可导出的系统异常退出记录。",
+  "problemReportExitSource": "使用系统保存的异常退出记录及发生前后的应用日志。"
 }

@@ -23,6 +23,8 @@ object DiagnosticsStrings {
     val problemReportMarkHint = ArbText("problemReportMarkHint", "录制中，点按标记问题发生的时间")
     val problemReportMarked = ArbText("problemReportMarked", "已标记问题时刻")
     val problemReportStop = ArbText("problemReportStop", "结束并报告")
+    val problemReportExitSource = ArbText("problemReportExitSource", "使用系统保存的异常退出记录及发生前后的应用日志。")
+    val problemReportExitNone = ArbText("problemReportExitNone", "没有检测到可导出的系统异常退出记录。")
     val problemReportStopped = ArbText("problemReportStopped", "录制已停止，可在诊断页查看")
     val problemReportWriteFailed = ArbText("problemReportWriteFailed", "录制写入失败，请检查存储空间")
     val problemReportNone = ArbText("problemReportNone", "请先录制复现步骤")
@@ -140,6 +142,8 @@ object DiagnosticsStrings {
             problemReportMarkHint,
             problemReportMarked,
             problemReportStop,
+            problemReportExitSource,
+            problemReportExitNone,
             problemReportStopped,
             problemReportWriteFailed,
             problemReportNone,

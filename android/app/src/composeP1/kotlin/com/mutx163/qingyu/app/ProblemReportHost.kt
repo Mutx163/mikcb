@@ -105,7 +105,13 @@ internal fun rememberProblemReportSave(): ((ProblemReportBundle) -> Unit)? {
 internal fun ProblemReportHost(
     model: TimetableSettingsModel,
     coreStore: TimetableStore,
-    content: @Composable (recordingActive: Boolean, actionsReady: Boolean, onAction: (Boolean) -> Unit) -> Unit,
+    content: @Composable (
+        recordingActive: Boolean,
+        actionsReady: Boolean,
+        hasExitHistory: Boolean,
+        onAction: (Boolean) -> Unit,
+        onExitHistory: () -> Unit,
+    ) -> Unit,
 ) {
     val context = LocalContext.current
     val snackbar = LocalAppSnackbar.current
@@ -118,6 +124,13 @@ internal fun ProblemReportHost(
     var busy by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<ProblemReportBundle?>(null) }
     var exporting by remember { mutableStateOf(false) }
+    var hasExitHistory by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        hasExitHistory = withContext(Dispatchers.IO) {
+            com.mutx163.qingyu.platform.ExitHistoryReader.read(context).isNotEmpty()
+        }
+    }
 
     LaunchedEffect(busy) {
         if (busy) return@LaunchedEffect
@@ -127,7 +140,7 @@ internal fun ProblemReportHost(
         }
     }
 
-    content(active == true, active != null && !busy) { toggleRecording ->
+    content(active == true, active != null && !busy, hasExitHistory, { toggleRecording ->
         if (busy) return@content
         busy = true
         scope.launch {
@@ -175,7 +188,35 @@ internal fun ProblemReportHost(
                 busy = false
             }
         }
-    }
+    }, {
+        if (busy || active == true) return@content
+        busy = true
+        scope.launch {
+            try {
+                val report = withContext(Dispatchers.IO) {
+                    val records = com.mutx163.qingyu.platform.ExitHistoryReader.read(context)
+                    com.mutx163.qingyu.pages.diagnostics.ExitHistoryModel.buildRecording(
+                        records = records,
+                        appLogsText = AppLogStore.readMergedText(),
+                        nowMs = System.currentTimeMillis(),
+                    )?.let { recording ->
+                        ProblemReportBundle.build(
+                            recording,
+                            ReportEnvironment(BuildConfig.VERSION_NAME, Build.MODEL, Build.VERSION.SDK_INT),
+                            model,
+                            coreStore.loadSettings(),
+                        )
+                    }
+                }
+                hasExitHistory = report != null
+                if (report == null) snackbar.show(DiagnosticsStrings.problemReportExitNone.text) else preview = report
+            } catch (_: IOException) {
+                snackbar.show(DiagnosticsStrings.problemReportReadFailed.text)
+            } finally {
+                busy = false
+            }
+        }
+    })
 
     val bundle = preview ?: return
     ProblemReportSheet(

@@ -48,6 +48,15 @@ class SettingsDiagnosticsPageTest {
     }
 
     @Test
+    fun `有系统异常退出记录时显示入口且文案宽度合规`() {
+        val row = page(DiagnosticsPageData(hasExitHistory = true)).row(SettingsDiagnosticsPage.ROW_EXIT_HISTORY)
+        assertEquals("上次异常退出", row.title)
+        assertEquals("含 ANR 与系统崩溃记录", row.subtitle)
+        assertEquals(SettingsAction.RUN_NOW, row.action)
+        assertTrue(page(DiagnosticsPageData(hasExitHistory = false)).flatten().none { it.id == SettingsDiagnosticsPage.ROW_EXIT_HISTORY })
+    }
+
+    @Test
     fun `录制中时多一行标记问题时刻且关闭录制后消失`() {
         assertEquals(
             listOf("diagnostics.reportRecording", "diagnostics.markProblem", "diagnostics.problemReport", "diagnostics.appLogs", "diagnostics.recordDiagnostics"),
