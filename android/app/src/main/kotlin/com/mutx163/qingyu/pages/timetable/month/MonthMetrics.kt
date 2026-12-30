@@ -102,20 +102,14 @@ object MonthInk {
 /**
  * 月视图的栅格与间距。
  *
- * ## 版面语言（2026-10-23 定稿）
- *
- * 「壁纸 + 白卡 + 白卡」：日历卡与信息卡都直接浮在壁纸上、共用同一条外沿
- * [CARD_INSET]，与周/日视图的课程卡同一套语言。日历卡里的格子居中，
- * 所以格子填充边比外沿再让 [CELL_GAP]，让第一列日期数字的墨迹落在 [AXIS_INSET]。
- *
- * ⚠️ **卡是实底的**：卡片不透壁纸，所以卡片里的字一律按**主题**判，不按壁纸亮度。
+ * 月历和议程共享卡片外沿、内边距和圆角，网格按同一组尺寸计算列宽。
  */
 object MonthMetrics {
     /** **卡片外沿**：日历卡与信息卡距离屏幕左右的距离（同一条线）。 */
-    const val CARD_INSET = 8.0
+    const val CARD_INSET = 13.0
 
     /** 卡片**内部**的文字内边距。 */
-    const val CARD_PADDING = 14.0
+    const val CARD_PADDING = 12.0
 
     /** **唯一的左轴**：品牌名、日期数字、信息卡标题全部落在这条线上。 */
     const val AXIS_INSET = CARD_INSET + CARD_PADDING
@@ -151,7 +145,7 @@ object MonthMetrics {
     const val SECTION_TITLE_GAP = 8.0
 
     /** 信息卡与卡之间的缝（卡片之间露出的是壁纸，太窄会读成「一整块被切开」）。 */
-    const val ITEM_GAP = 10.0
+    const val ITEM_GAP = 12.0
 
     /** 同一张卡内、两行议程之间的间距（共享一张卡，靠间距分组）。 */
     const val ROW_GAP = 10.0
@@ -179,14 +173,7 @@ object MonthMetrics {
     /** 日期格内边距（横向）：标记行不贴到格子左右内沿。 */
     const val CELL_INNER_PADDING = 2.0
 
-    /** 信息卡圆角（与日视图议程卡同档）。 */
-    const val CARD_RADIUS = 20.0
-
-    /** 卡片投影强度（上下两种卡共用一档）。 */
-    const val CARD_SHADOW_ALPHA = 0.06
-
-    /** 日历卡圆角：比信息卡再大一级（外大内小，层级才分得开）。 */
-    const val CALENDAR_CARD_RADIUS = 24.0
+    const val CARD_RADIUS = 26.0
 
     /** 日期格圆角（**只给面板行水波纹用**；日期格本身已改成连续网格，不画圆角方块）。 */
     const val CELL_RADIUS = 10.0
@@ -206,15 +193,7 @@ object MonthMetrics {
     const val UPCOMING_ROW_HEIGHT = 44.0
 
     /** 日历卡底部收放按钮的点按和拖动区域高度。 */
-    const val CALENDAR_HANDLE_HEIGHT = 40.0
-
-    /**
-     * 日历卡**卡顶导航行**的高度（`‹ 2026年10月 › 今天`）。
-     *
-     * 取 40 = 周/日视图的星期栏高度。刻意保留这个数：改变它会让三个视图的
-     * 顶栏高度分家（用户 2026-10-20 报过「为什么和日视图周视图的顶栏不一样高」）。
-     */
-    const val CALENDAR_NAV_HEIGHT = 40.0
+    const val CALENDAR_HANDLE_HEIGHT = 32.0
 
     /**
      * 按可用宽度算日期格的行高：目标是正方形。
@@ -242,4 +221,12 @@ object MonthMetrics {
     /** [rows] 行「本月有安排的日子」连同行间距一共要多高（[upcomingRowCapacity] 的逆运算）。 */
     fun upcomingListHeight(rows: Int): Double =
         if (rows <= 0) 0.0 else rows * UPCOMING_ROW_HEIGHT + (rows - 1) * ROW_GAP
+}
+
+/** 页面预算、表头和日期格共用。空间不足时由面板按实际高度压缩。 */
+object MonthGridMetrics {
+    const val HEADER_HEIGHT = 36.0
+    const val WEEK_LABEL_WIDTH = 29.0
+    const val MIN_ROW_HEIGHT = 44.0
+    const val MAX_ROW_HEIGHT = MIN_ROW_HEIGHT
 }

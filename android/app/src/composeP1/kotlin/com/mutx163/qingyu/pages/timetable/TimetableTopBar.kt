@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import com.mutx163.qingyu.pages.timetable.month.MonthNavigation
+import com.mutx163.qingyu.pages.timetable.month.MonthViewToolbar
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -155,7 +157,7 @@ private val HomeTopBarBallSize: Dp = 44.dp
  * 那份 spec 是 `private`、不跨文件共享，所以这里按同值重建；先例是
  * `WallpaperPositionPickerPage` 的悬浮操作条。**改动时两处要一起改**（同一份观感）。
  */
-private val HomeTopBarBallGlassSpec: GlassSpec = GlassSpecResolver.resolve(
+internal val HomeTopBarBallGlassSpec: GlassSpec = GlassSpecResolver.resolve(
     GlassTuning(
         blurSigmaDp = 18f,
         tintAlpha = 0f,
@@ -341,6 +343,7 @@ fun TimetableTopBar(
      * 注意它与 [inkPolarity] 是两件事：墨色管字，玻璃只管底。
      */
     backdrop: Backdrop? = null,
+    monthNavigation: MonthNavigation? = null,
     /**
      * 顶栏左侧导航槽（返回键）。`null` = 不画。
      *
@@ -453,36 +456,48 @@ fun TimetableTopBar(
         if (navigationIcon != null) {
             navigationIcon()
         }
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .then(
-                    if (onTitleClick != null) {
-                        Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(onClick = onTitleClick)
-                    } else {
-                        Modifier
-                    },
-                )
-                .padding(vertical = 4.dp),
-        ) {
-            Text(
-                text = title,
-                style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.BOLD),
-                color = primaryText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        if (monthNavigation != null) {
+            MonthViewToolbar(
+                navigation = monthNavigation,
+                ink = primaryText,
+                modifier = Modifier.weight(1f),
+                subtitle = listOfNotNull(title, profileName?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                onTitleClick = onTitleClick,
             )
-            if (brand) {
+            Spacer(Modifier.width(8.dp))
+        }
+        if (monthNavigation == null) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .then(
+                        if (onTitleClick != null) {
+                            Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(onClick = onTitleClick)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .padding(vertical = 4.dp),
+            ) {
                 Text(
-                    text = profileName?.takeIf { it.isNotBlank() }
-                        ?: TimetableStrings.switchProfileHint.text,
-                    style = MiuixTheme.textStyles.footnote2.shiftWeight(QingyuWeightDelta.MEDIUM),
-                    color = secondaryText,
+                    text = title,
+                    style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.BOLD),
+                    color = primaryText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (brand) {
+                    Text(
+                        text = profileName?.takeIf { it.isNotBlank() }
+                            ?: TimetableStrings.switchProfileHint.text,
+                        style = MiuixTheme.textStyles.footnote2.shiftWeight(QingyuWeightDelta.MEDIUM),
+                        color = secondaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
 

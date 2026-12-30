@@ -1,9 +1,15 @@
 package com.mutx163.qingyu.pages.timetable.month
 
-import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.text.style.TextOverflow
+import com.mutx163.qingyu.components.QingyuCard
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -37,70 +44,98 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import com.mutx163.qingyu.pages.course.CourseFollowupStrings
 
-/** 展开时月份标题随页移动，收起时显示本周起止日。 */
-@Composable
-fun MonthViewToolbar(
-    year: Int,
-    month: Int,
-    weekStart: LocalDateTime?,
-    onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit,
-    onBackToCurrentMonth: () -> Unit,
-    modifier: Modifier = Modifier,
-    pageFraction: Float = 0f,
-) {
-    val ink = MiuixTheme.colorScheme.onSurfaceContainer
-    val muted = ink.copy(alpha = MonthInk.SECONDARY.toFloat())
+/** 顶栏与月历共享一份翻页状态，离开月页时解绑。 */
+class MonthNavigation internal constructor(
+    val pager: PagerState,
+    val weekStart: LocalDateTime?,
+    val shift: (Int) -> Unit,
+    val today: () -> Unit,
+)
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            // 与网格内容同一条左右边线（卡内 11dp = GRID_INNER_PADDING − CELL_GAP）：
-            // 左箭头从网格左沿起、标题从第一列日期起，右端的「今天」也停在网格右沿。
-            .padding(horizontal = (MonthMetrics.GRID_INNER_PADDING - MonthMetrics.CELL_GAP).dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (weekStart != null) {
-            val end = weekStart.plusDays(6)
-            val firstLabel = MonthText.dayLabel(weekStart.monthValue, weekStart.dayOfMonth)
-            val lastLabel = MonthText.dayLabel(end.monthValue, end.dayOfMonth)
-            Text(
-                text = "$firstLabel – $lastLabel",
-                style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-                color = ink,
-                modifier = Modifier.weight(1f),
-                maxLines = 2,
-            )
+internal val LocalMonthNavigation = staticCompositionLocalOf<MutableState<MonthNavigation?>?> { null }
+
+@Composable
+internal fun MonthViewToolbar(
+    navigation: MonthNavigation,
+    ink: Color,
+    modifier: Modifier,
+    subtitle: String? = null,
+    onTitleClick: (() -> Unit)? = null,
+) {
+    val muted = ink.copy(alpha = MonthInk.SECONDARY.toFloat())
+    val weekStart = navigation.weekStart
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier = Modifier.weight(1f)
+                .then(if (onTitleClick == null) Modifier else Modifier.clickable(onClick = onTitleClick)),
+        ) {
+            if (weekStart == null) {
+                val page = navigation.pager.currentPage.toDouble() + navigation.pager.currentPageOffsetFraction
+                val (year, month) = MonthPagerModel.monthOfPage(MonthPagerModel.pagerPage(page))
+                MonthNavTitle(
+                    year = year,
+                    month = month,
+                    ink = ink,
+                    muted = muted,
+                    fraction = MonthPagerModel.pageFraction(page).toFloat(),
+                    modifier = Modifier.fillMaxWidth().height(if (subtitle == null) 40.dp else 30.dp),
+                )
+            }
+            if (weekStart != null) {
+                val end = weekStart.plusDays(6)
+                val firstLabel = MonthText.dayLabel(weekStart.monthValue, weekStart.dayOfMonth)
+                val lastLabel = MonthText.dayLabel(end.monthValue, end.dayOfMonth)
+                Text(
+                    text = "$firstLabel – $lastLabel",
+                    style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                    color = ink,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (subtitle != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = subtitle,
+                        modifier = Modifier.weight(1f, fill = false),
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (onTitleClick != null) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                            contentDescription = null,
+                            tint = muted,
+                            modifier = Modifier.size(14.dp).rotate(90f),
+                        )
+                    }
+                }
+            }
         }
-        if (weekStart == null) {
-            MonthNavTitle(
-                year = year,
-                month = month,
-                ink = ink,
-                muted = muted,
-                fraction = pageFraction,
-                modifier = Modifier.weight(1f).height(MonthMetrics.CALENDAR_NAV_HEIGHT.dp),
-            )
+        QingyuCard(
+            cornerRadius = 20.dp,
+            colors = CardDefaults.defaultColors(color = ink.copy(alpha = MonthInk.FILL.toFloat())),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MonthTodayPill(MonthText.backToCurrentMonthShort.text, ink, navigation.today)
+                MonthNavArrow(
+                    forward = false,
+                    contentDescription = if (weekStart == null) MonthText.previousMonth.text
+                        else CourseFollowupStrings.reschedulePreviousWeekAction.text,
+                    tint = ink,
+                    onTap = { navigation.shift(-1) },
+                )
+                MonthNavArrow(
+                    forward = true,
+                    contentDescription = if (weekStart == null) MonthText.nextMonth.text
+                        else CourseFollowupStrings.rescheduleNextWeekAction.text,
+                    tint = ink,
+                    onTap = { navigation.shift(1) },
+                )
+            }
         }
-        MonthTodayPill(
-            label = MonthText.backToCurrentMonthShort.text,
-            ink = MiuixTheme.colorScheme.primary,
-            onTap = onBackToCurrentMonth,
-        )
-        MonthNavArrow(
-            forward = false,
-            contentDescription = if (weekStart == null) MonthText.previousMonth.text
-                else CourseFollowupStrings.reschedulePreviousWeekAction.text,
-            tint = muted,
-            onTap = onPreviousMonth,
-        )
-        MonthNavArrow(
-            forward = true,
-            contentDescription = if (weekStart == null) MonthText.nextMonth.text
-                else CourseFollowupStrings.rescheduleNextWeekAction.text,
-            tint = muted,
-            onTap = onNextMonth,
-        )
     }
 }
 
@@ -115,12 +150,6 @@ object MonthViewToolbarMetrics {
     const val TODAY_PILL_RADIUS = 13.0
 }
 
-/**
- * 卡内箭头：**无底**的可点图标（小米日历 / 系统日历在这一行都是裸箭头）。
- *
- * 卡本身已经是一块明确容器，再垫一圈圆底会在白卡顶部画出一排灰点。
- * 用 miuix `IconButton`（组件优先规范；以前是 `Box + clip + clickable` 自拼）。
- */
 @Composable
 private fun MonthNavArrow(
     forward: Boolean,
@@ -212,7 +241,7 @@ private fun MonthNavTitleLabel(
     }
 }
 
-/** 「今天」药丸：非本月时出现，点一下回到本月。 */
+/** 「今天」药丸：点一下回到今天。 */
 @Composable
 private fun MonthTodayPill(
     label: String,
@@ -223,7 +252,6 @@ private fun MonthTodayPill(
         modifier = Modifier
             .height(32.dp)
             .clip(RoundedCornerShape(MonthViewToolbarMetrics.TODAY_PILL_RADIUS.dp))
-            .background(ink.copy(alpha = MonthInk.FILL.toFloat()))
             .clickable(onClick = onTap)
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,

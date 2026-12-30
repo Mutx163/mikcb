@@ -87,7 +87,6 @@ fun MonthGrid(
                         style = MiuixTheme.textStyles.footnote2,
                         color = headerInk,
                         maxLines = 1,
-                        modifier = Modifier.padding(bottom = 6.dp),
                     )
                 }
             }
@@ -104,7 +103,6 @@ fun MonthGrid(
                         color = headerInk,
                         maxLines = 1,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(bottom = 6.dp),
                     )
                 }
             }
@@ -210,34 +208,6 @@ private fun MonthWeekRow(
             }
         }
     }
-}
-
-/** 网格的几何常量（与 [MonthMetrics] 同源，不另发明数值）。 */
-object MonthGridMetrics {
-
-    /**
-     * 星期表头行高度。
-     *
-     * 取 40 = 周/日视图星期栏高度（`WeekdayHeaderMetrics.HEIGHT_DP`），三视图顶栏不分家
-     * ——2026-10-20 卡顶导航行同款口径（用户报过「顶栏不一样高」），2026-12-04 用户又报
-     * 「月视图星期栏比其他小很多」：表头沿用旧版 Dart 的 24dp，独立月视图页因此矮一截。
-     *
-     * 页面算「可用高度 → 行高」时要扣掉它；收起态裁剪窗口的上沿也是它。
-     */
-    const val HEADER_HEIGHT = 40.0
-
-    const val WEEK_LABEL_WIDTH = 32.0
-
-    /** 行高可读下限：再矮日号与色带会挤在一起。 */
-    const val MIN_ROW_HEIGHT = 44.0
-
-    /** 行高舒适上限：屏幕很高时别把格子拉成大方块。 */
-    const val MAX_ROW_HEIGHT = 78.0
-
-    /** 按可用宽度算行高（正方形目标），并钳在可读区间内。 */
-    fun rowHeightFor(availableWidthDp: Double): Double =
-        MonthMetrics.gridRowHeight(availableWidthDp, WEEK_LABEL_WIDTH)
-            .coerceIn(MIN_ROW_HEIGHT, MAX_ROW_HEIGHT)
 }
 
 /** 日历卡的一行需要多少高度（表头 + N 行），页面算卡片高度时用。 */

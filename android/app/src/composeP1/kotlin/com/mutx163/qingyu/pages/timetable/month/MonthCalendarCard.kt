@@ -1,33 +1,17 @@
 package com.mutx163.qingyu.pages.timetable.month
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.mutx163.qingyu.components.QingyuCard
-import com.mutx163.qingyu.theme.QingyuTheme
 
-/** 月份导航、星期、日期和收放按钮共享卡面。 */
+/** 星期、日期和底部拉杆共享卡面。 */
 @Composable
 fun MonthCalendarCard(
     modifier: Modifier = Modifier,
-    /** 卡顶导航行（[MonthViewToolbar]）。null = 不画导航行，卡片高度自动少 [MonthCalendarChrome.NAV_HEIGHT]。 */
-    navigator: (@Composable () -> Unit)? = null,
-    /** 导航行与表格之间的上边距（页面传同一笔账算进高度预算）。 */
-    contentTopPadding: Dp = MonthMetrics.CARD_PADDING.dp,
     onDragStart: () -> Unit = {},
     onDragUpdate: (dy: Float) -> Unit = {},
     onDragEnd: (velocityDy: Float) -> Unit = {},
@@ -35,102 +19,19 @@ fun MonthCalendarCard(
     onToggleCalendar: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val dark = isSystemInDarkTheme()
-    val ink = Color(QingyuTheme.primaryText(dark))
-    val radius = MonthMetrics.CALENDAR_CARD_RADIUS.dp
-    val shape = RoundedCornerShape(radius)
-    val shadowColor = Color.Black.copy(alpha = MonthMetrics.CARD_SHADOW_ALPHA.toFloat())
-
-    QingyuCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = 8.dp,
-                shape = shape,
-                clip = false,
-                ambientColor = shadowColor,
-                spotColor = shadowColor,
-            ),
-        cornerRadius = radius,
-        insideMargin = PaddingValues(0.dp),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // ── 卡顶导航行：与下面的日历同属一张卡 ──
-            if (navigator != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(MonthCalendarChrome.NAV_HEIGHT.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    navigator()
-                }
-                // 导航与表格之间一条极淡的分隔：告诉眼睛「导航在上、表格在下」，
-                // 但不切出一块独立区域（用 6% 而不是分割线样式）。
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(MonthCalendarChrome.DIVIDER_HEIGHT.dp)
-                        .background(ink.copy(alpha = MonthInk.FILL.toFloat())),
-                )
-            }
-
-            // ── 表格内容 ──
-            // 卡内左右内边距 = gridInnerPadding − cellGap：表头/日期格不能贴到卡片
-            // 圆角边缘（Dart 第一版漏了这段，表头直接顶着圆角，读成「内容溢出的
-            // 图片被裁了一刀」）。
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = (MonthMetrics.GRID_INNER_PADDING - MonthMetrics.CELL_GAP).dp,
-                        end = (MonthMetrics.GRID_INNER_PADDING - MonthMetrics.CELL_GAP).dp,
-                        top = contentTopPadding,
-                    ),
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    content()
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(MonthCalendarChrome.HANDLE_AREA_HEIGHT.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                MonthGridHandle(
-                    barColor = ink.copy(alpha = MonthInk.SECONDARY.toFloat()),
-                    onDragStart = onDragStart,
-                    onDragUpdate = onDragUpdate,
-                    onDragEnd = onDragEnd,
-                    calendarExpanded = calendarExpanded,
-                    onToggleCalendar = onToggleCalendar,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
+    MonthSurface(modifier) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = MonthMetrics.GRID_INNER_PADDING.dp),
+            content = content,
+        )
+        MonthGridHandle(
+            barColor = MonthPanelSurface.muted(MonthPanelSurface.ink()),
+            onDragStart = onDragStart,
+            onDragUpdate = onDragUpdate,
+            onDragEnd = onDragEnd,
+            calendarExpanded = calendarExpanded,
+            onToggleCalendar = onToggleCalendar,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
-}
-
-/**
- * 日历卡**不属于表格**的高度账（导航 + 分隔线 + 卡底拉杆）。
- *
- * 两个地方必须引用同一个常量，否则必然溢出：
- * 1. 页面：`卡高 = 表格高 + CARD_CHROME`；
- * 2. 面板布局：`layout(handleHeightDp = CARD_CHROME)` 扣掉这块再算行高。
- */
-object MonthCalendarChrome {
-
-    /** 卡顶导航行高度（= 周/日视图星期栏，三个视图顶栏不分家）。 */
-    const val NAV_HEIGHT = MonthMetrics.CALENDAR_NAV_HEIGHT
-
-    /** 导航与表格之间的分隔线高度。 */
-    const val DIVIDER_HEIGHT = 1.0
-
-    /** 卡底收放按钮高度。 */
-    const val HANDLE_AREA_HEIGHT = MonthMetrics.CALENDAR_HANDLE_HEIGHT
-
-    /** 导航行、分隔线、收放按钮合计高度。 */
-    const val CARD_CHROME = NAV_HEIGHT + DIVIDER_HEIGHT + HANDLE_AREA_HEIGHT
 }

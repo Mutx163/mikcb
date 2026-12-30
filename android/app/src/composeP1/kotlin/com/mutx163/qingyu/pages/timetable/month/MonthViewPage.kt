@@ -8,10 +8,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.mutx163.qingyu.components.QingyuPageList
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
@@ -22,11 +20,12 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -283,7 +282,8 @@ fun MonthViewPage(
     val bandOverdrawBaseDp = SettingsMaterialModel.bandGlassOverdrawDp(
         material?.liquidRefractionBand ?: 0f,
     )
-    val pageBackdropActive = bandBlurActive
+    val monthFrost = !embedded && backdrop != null && monthFrostEnabled(hasBackdrop, material)
+    val pageBackdropActive = bandBlurActive || monthFrost
 
     // ── 拖拽接线：拉杆与面板共用同一份状态 ──
     val scope = key(pagerState) { rememberCoroutineScope() }
@@ -314,6 +314,19 @@ fun MonthViewPage(
         val base = if (pagerState.isScrollInProgress) pagerState.targetPage else pagerState.currentPage
         val target = (base + delta).coerceIn(0, pagerState.pageCount - 1)
         scope.launch { pagerState.animateScrollToPage(target, animationSpec = MONTH_SLIDE_SPEC) }
+    }
+
+    val hostNavigation = LocalMonthNavigation.current
+    val weekStart = selectedDate.minusDays(selectedDate.dayOfWeek.value - 1L).takeIf { weekly }
+    val todayDate = today.toLocalDate()
+    val navigation = remember(pagerState, weekStart, todayDate) {
+        MonthNavigation(pagerState, weekStart, ::shiftPage) { selectDay(todayDate.atStartOfDay()) }
+    }
+    if (embedded && hostNavigation != null) {
+        DisposableEffect(hostNavigation, navigation) {
+            hostNavigation.value = navigation
+            onDispose { hostNavigation.value = null }
+        }
     }
 
     fun back() {
@@ -351,9 +364,6 @@ fun MonthViewPage(
             } else {
                 Modifier
             },
-            onPreviousMonth = { shiftPage(-1) },
-            onNextMonth = { shiftPage(1) },
-            onBackToCurrentMonth = { selectDay(today.toLocalDate().atStartOfDay()) },
             onDayTap = ::selectDay,
             onOpenAgendaRow = onOpenAgendaRow,
             onAddCourse = onAddCourse,
@@ -394,7 +404,12 @@ fun MonthViewPage(
     }
 
     if (embedded) {
-        renderBody(0.dp)
+        Column(modifier = modifier.fillMaxSize()) {
+            if (hostNavigation == null) {
+                MonthViewToolbar(navigation, MonthPanelSurface.ink(), Modifier.fillMaxWidth())
+            }
+            renderBody(0.dp)
+        }
         return
     }
 
@@ -447,6 +462,7 @@ fun MonthViewPage(
                     // 顶栏「轻屿课表」+ 右上角「更多」菜单。
                     if (showTopBar) {
                         TimetableTopBar(
+                            monthNavigation = navigation,
                             brand = homeTitleStyle == HomeTitleStyle.BRAND,
                             inkPolarity = chromeInk,
                             profileName = profileName,
@@ -467,7 +483,12 @@ fun MonthViewPage(
                     }
                 }
             }
-            renderBody(innerPadding.calculateBottomPadding())
+            if (!showTopBar) {
+                MonthViewToolbar(navigation, MonthPanelSurface.ink(), Modifier.fillMaxWidth())
+            }
+            CompositionLocalProvider(LocalMonthWallpaper provides pageBackdrop.takeIf { monthFrost }) {
+                renderBody(innerPadding.calculateBottomPadding())
+            }
         }
         }
     }
@@ -477,29 +498,6 @@ fun MonthViewPage(
 private const val SNAP_MS_MIN = 70
 private const val SNAP_MS_PER_UNIT = 160
 private const val SNAP_MS_MAX = 220
-
-/** 卡顶导航行：只在这一层读页号，滑动时只重组标题。 */
-@Composable
-private fun MonthNavigatorForPage(
-    pageValue: () -> Double,
-    weekStart: LocalDateTime?,
-    onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit,
-    onBackToCurrentMonth: () -> Unit,
-) {
-    val page = pageValue()
-    val basePage = MonthPagerModel.pagerPage(page)
-    val (baseYear, baseMonth) = MonthPagerModel.monthOfPage(basePage)
-    MonthViewToolbar(
-        year = baseYear,
-        month = baseMonth,
-        weekStart = weekStart,
-        onPreviousMonth = onPreviousMonth,
-        onNextMonth = onNextMonth,
-        onBackToCurrentMonth = onBackToCurrentMonth,
-        pageFraction = MonthPagerModel.pageFraction(page).toFloat(),
-    )
-}
 
 /** 翻月动画时长（Dart `260.scaledMs`；本仓不做系统速度倍率，取同一基数）。 */
 private const val MONTH_SLIDE_MS = 260
@@ -533,9 +531,6 @@ private fun MonthViewBody(
     showWeekNumbers: Boolean,
     innerBottomPadding: Dp,
     bandRecordModifier: Modifier,
-    onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit,
-    onBackToCurrentMonth: () -> Unit,
     onDayTap: (LocalDateTime) -> Unit,
     onOpenAgendaRow: (MonthAgendaRow) -> Unit,
     onAddCourse: (LocalDateTime) -> Unit,
@@ -551,14 +546,20 @@ private fun MonthViewBody(
     // 非诊断包里 `bump` 第一行就返回，保留这个 SideEffect 只为让口径唯一。
     SideEffect { MonthScrollProbe.bump(MonthScrollProbe.C_BODY) }
 
+    val bottomInset = MonthPanelModel.panelBottomInsetDp(
+        dockReliefDp = LocalGlassDockScrollRelief.current.value.toDouble(),
+        systemBottomDp = maxOf(innerBottomPadding, WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()).value.toDouble(),
+        dockGapDp = HomeFloatingMetrics.DOCK_GAP_DP.toDouble(),
+    ).dp
     androidx.compose.foundation.layout.BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().then(bandRecordModifier),
+        modifier = Modifier.fillMaxSize().then(bandRecordModifier)
+            .padding(top = 6.dp, bottom = bottomInset),
     ) {
         val availableWidthDp = maxWidth.value.toDouble()
         val availableHeightDp = maxHeight.value.toDouble()
         val weekNumberColumnVisible = showWeekNumbers && grid.hasSemester
         val headerHeight = MonthGridMetrics.HEADER_HEIGHT
-        val cardChrome = MonthCalendarChrome.CARD_CHROME
+        val cardChrome = MonthMetrics.CALENDAR_HANDLE_HEIGHT
         val keptRow = remember(grid, selectedDate, today) {
             MonthPanelModel.rowToKeep(grid.days.map { it.date }, grid.year, grid.month, selectedDate, today)
         }
@@ -583,10 +584,8 @@ private fun MonthViewBody(
                 maxRowHeightDp = MonthGridMetrics.MAX_ROW_HEIGHT,
                 keptRow = rowToKeep,
                 weekNumberColumnVisible = weekNumberVisible,
-                // 卡内非表格开销（导航 + 分隔线 + 拉杆）：嵌入态没有导航/分隔线，只剩拉杆。
                 handleHeightDp = cardChrome,
-                // 网格外面那层上内边距也算进窗口高度。
-                topPaddingDp = MonthMetrics.CARD_PADDING,
+                topPaddingDp = 0.0,
                 rowCount = rowCount,
             )
 
@@ -605,7 +604,7 @@ private fun MonthViewBody(
             keptRow = keptRow,
             weekNumberColumnVisible = weekNumberVisible,
             handleHeightDp = cardChrome,
-            topPaddingDp = MonthMetrics.CARD_PADDING,
+            topPaddingDp = 0.0,
             rowCount = rows,
         )
 
@@ -658,18 +657,6 @@ private fun MonthViewBody(
                         MonthScrollProbe.bump(MonthScrollProbe.C_CARD_MEASURE)
                         (cardLayout.gridHeight + cardChrome).dp
                     },
-                    navigator = {
-                        // 标题跟手指连续滑动（Dart `month_view_toolbar.dart:235-266`
-                        // 读 `PageController.page` 的 floor + frac）。读页号的作用域只在
-                        // 这个子组件里：滑动时只重组标题行，卡片与网格不跟着重组。
-                        MonthNavigatorForPage(
-                            pageValue = pageValue,
-                            weekStart = if (weekly) selectedDate.minusDays(selectedDate.dayOfWeek.value - 1L) else null,
-                            onPreviousMonth = onPreviousMonth,
-                            onNextMonth = onNextMonth,
-                            onBackToCurrentMonth = onBackToCurrentMonth,
-                        )
-                    },
                     onDragStart = onDragStart,
                     // 行程按**跨页口径**：拖拽行程用两页中较大的行数；卡高用连续行数，
                     // 两者取不同的量是有意的——行程要“走满”，卡高要“不跳”。
@@ -683,11 +670,9 @@ private fun MonthViewBody(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            // 窗口高度 = 版面账里的 gridHeight 减掉上内边距（卡片自己加那段 padding）。
                             .heightDeferred {
                                 MonthScrollProbe.bump(MonthScrollProbe.C_GRID_WINDOW_MEASURE)
-                                (cardLayout.gridHeight - MonthMetrics.CARD_PADDING)
-                                    .coerceAtLeast(0.0).dp
+                                cardLayout.gridHeight.dp
                             }
                             .clipToBounds(),
                     ) {
@@ -736,8 +721,7 @@ private fun MonthViewBody(
                                     .fillMaxWidth()
                                     .heightDeferred {
                                         MonthScrollProbe.bump(MonthScrollProbe.C_GRID_WINDOW_MEASURE)
-                                        (pageLayout.gridHeight - MonthMetrics.CARD_PADDING)
-                                            .coerceAtLeast(0.0).dp
+                                        pageLayout.gridHeight.dp
                                     }
                                     .clipToBounds(),
                             ) {
@@ -767,11 +751,12 @@ private fun MonthViewBody(
                 selectedDate = selectedDate,
                 overview = overview,
                 onToggleOverview = onToggleOverview,
-                innerBottomPadding = innerBottomPadding,
                 onDaySelect = onDayTap,
                 onOpenAgendaRow = onOpenAgendaRow,
                 onAddCourse = onAddCourse,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f, fill = false).padding(
+                    horizontal = MonthMetrics.CARD_INSET.dp,
+                ).padding(top = MonthMetrics.ITEM_GAP.dp),
             )
         }
     }
@@ -784,48 +769,33 @@ private fun MonthPanelContent(
     selectedDate: LocalDateTime,
     overview: Boolean,
     onToggleOverview: () -> Unit,
-    innerBottomPadding: Dp,
     onDaySelect: (LocalDateTime) -> Unit,
     onOpenAgendaRow: (MonthAgendaRow) -> Unit,
     onAddCourse: (LocalDateTime) -> Unit,
     modifier: Modifier,
 ) {
     SideEffect { MonthScrollProbe.bump(MonthScrollProbe.C_PANEL_COMPOSE) }
-    val dockRelief = LocalGlassDockScrollRelief.current
-    val systemBottomDp = maxOf(
-        innerBottomPadding.value,
-        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().value,
-    )
-    val bottomInset = MonthPanelModel.panelBottomInsetDp(
-        dockReliefDp = dockRelief.value.toDouble(),
-        systemBottomDp = systemBottomDp.toDouble(),
-        dockGapDp = HomeFloatingMetrics.DOCK_GAP_DP.toDouble(),
-    ).dp
-    val listState = rememberLazyListState()
-    LaunchedEffect(overview, selectedDate) { listState.scrollToItem(0) }
-    QingyuPageList(
-        modifier = modifier,
-        innerPadding = PaddingValues(top = MonthMetrics.ITEM_GAP.dp, bottom = bottomInset),
-        state = listState,
-        horizontalPadding = MonthMetrics.CARD_INSET.dp,
-    ) {
-        item {
-            if (overview) {
-                MonthPanelOverview(
-                    grid = grid,
-                    selectedDate = selectedDate,
-                    onDayTap = onDaySelect,
-                    onReturn = onToggleOverview,
+    // 上层已为坞和系统栏留出空间，卡内列表无需再次追加滚动余量。
+    CompositionLocalProvider(LocalGlassDockScrollRelief provides 0.dp) {
+        Box(modifier = modifier) {
+            key(overview, selectedDate) {
+                if (overview) {
+                    MonthPanelOverview(
+                        grid = grid,
+                        selectedDate = selectedDate,
+                        onDayTap = onDaySelect,
+                        onReturn = onToggleOverview,
+                    )
+                    return@key
+                }
+                MonthDayAgenda(
+                    date = selectedDate,
+                    rows = agendaRows,
+                    onRowTap = onOpenAgendaRow,
+                    onAddCourse = { onAddCourse(selectedDate) },
+                    onOverview = onToggleOverview,
                 )
-                return@item
             }
-            MonthDayAgenda(
-                date = selectedDate,
-                rows = agendaRows,
-                onRowTap = onOpenAgendaRow,
-                onAddCourse = { onAddCourse(selectedDate) },
-                onOverview = onToggleOverview,
-            )
         }
     }
 }

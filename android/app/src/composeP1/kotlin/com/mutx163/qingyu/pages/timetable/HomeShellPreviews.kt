@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.mutx163.qingyu.app.HomeMenuStyle
 import com.mutx163.qingyu.app.HomeNavigationForm
 import com.mutx163.qingyu.app.TimetableSettingsModel
 import com.mutx163.qingyu.app.TimetableSnapshot
@@ -23,6 +24,7 @@ import com.mutx163.qingyu.core.ScheduleItem
 import com.mutx163.qingyu.core.ScheduleRecurrence
 import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.TimetableSettings
+import com.mutx163.qingyu.pages.settings.SettingsMaterialModel
 import com.mutx163.qingyu.pages.shell.HomeBackdropScope
 import com.mutx163.qingyu.pages.shell.HomeBackdropSnapshot
 import com.mutx163.qingyu.pages.shell.HomeDockNavModel
@@ -69,7 +71,7 @@ import java.time.LocalDateTime
 // 5. **动画与手势**：周↔日展开、周↔月横滑、坞的按压/折射、滚动惯性都不跑（Pager 是静态的）。
 // 6. **字体栅格化**：预览用宿主字体回退，中文观感接近但非真机同款字重/字距。
 // 7. **半透明与壁纸采样**：没有真实图层录制，顶栏/坞的半透明白只呈纯色混合，不是真机那张壁纸的
-//    模糊采样结果；月视图正文（`MonthViewHost(embedded = true)`）自己画的实色面也不透壁纸。
+//    模糊采样结果。月视图会向页面传入同一份壁纸快照，设备不支持时卡面使用实色。
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** 预览用学期：2026-09-07（周一）开学 ⇒ 2026-11-08 落在第 9 周。 */
@@ -214,6 +216,7 @@ private fun PreviewHomeShell(
     dockSettings: TimetableSettingsModel = previewShellDockSettings,
     dark: Boolean = false,
     textScale: Float = 1f,
+    overWallpaper: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     QingyuPageTheme(isDark = dark, textScale = textScale) {
@@ -225,7 +228,7 @@ private fun PreviewHomeShell(
                 isNavigable = { true },
                 onSelect = {},
                 onRoundButton = {},
-                overWallpaper = false,
+                overWallpaper = overWallpaper,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 12.dp),
@@ -291,7 +294,11 @@ private fun PreviewHomeShellDay() {
 @Composable
 private fun PreviewHomeShellMonth() {
     PreviewHomeShell(dockSelectedId = "monthView", dockSettings = previewMonthDockSettings) {
-        PreviewWeekPageWithMonth()
+        CompositionLocalProvider(
+            LocalGlassDockScrollRelief provides rememberHomeFloatingInsets(previewMonthDockSettings).scrollRelief,
+        ) {
+            PreviewWeekPageWithMonth()
+        }
     }
 }
 
@@ -365,19 +372,12 @@ private fun findRepoFile(relative: String): File? {
     return null
 }
 
-/** 壁纸版壳：壁纸铺底 + 页面 + 坞（坞 `backdrop = null` 走实体面，见文件头「看不到的」第 1 条）。 */
 @Composable
-private fun PreviewHomeShellWallpaper(
-    dockSelectedId: String?,
-    dockSettings: TimetableSettingsModel = previewShellWallpaperDockSettings,
-    showDock: Boolean = true,
-    dark: Boolean = false,
-    content: @Composable (hasWallpaper: Boolean) -> Unit,
-) {
+private fun rememberPreviewWallpaperSnapshot(): HomeBackdropSnapshot? {
     val wallpaperPath = rememberPreviewWallpaperPath()
     // 无壁纸 / 解码失败时的页底色（真机来自主题；预览这里取白，避免透明穿透到 Studio 背景）。
     val fallbackPageColor = androidx.compose.ui.graphics.Color.White.toArgb()
-    val snapshot = remember(wallpaperPath, fallbackPageColor) {
+    return remember(wallpaperPath, fallbackPageColor) {
         wallpaperPath?.let { path ->
             HomeBackdropSnapshot(
                 wallpaperPath = path,
@@ -392,6 +392,18 @@ private fun PreviewHomeShellWallpaper(
             )
         }
     }
+}
+
+/** 壁纸版壳：壁纸铺底 + 页面 + 坞（坞 `backdrop = null` 走实体面，见文件头「看不到的」第 1 条）。 */
+@Composable
+private fun PreviewHomeShellWallpaper(
+    dockSelectedId: String?,
+    dockSettings: TimetableSettingsModel = previewShellWallpaperDockSettings,
+    showDock: Boolean = true,
+    dark: Boolean = false,
+    content: @Composable (hasWallpaper: Boolean) -> Unit,
+) {
+    val snapshot = rememberPreviewWallpaperSnapshot()
     val hasWallpaper = snapshot != null
     QingyuPageTheme(isDark = dark) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -441,7 +453,9 @@ private fun PreviewWeekPageWithWallpaper(hasWallpaper: Boolean) {
 
 /** 月视图那一档（壁纸版）：仍是「周页 + 内嵌月正文」这条真链。 */
 @Composable
-private fun PreviewWeekPageWithMonth(wallpaper: Boolean = false) {
+private fun PreviewWeekPageWithMonth(wallpaper: HomeBackdropSnapshot? = null) {
+    val now = previewShellNow.withDayOfMonth(5)
+    val hasWallpaper = wallpaper != null
     TimetableWeekPage(
         courses = previewShellCourses,
         settings = previewShellSettings,
@@ -450,17 +464,21 @@ private fun PreviewWeekPageWithMonth(wallpaper: Boolean = false) {
         initialWeek = 9,
         exams = previewShellExams,
         scheduleItems = previewShellSchedule,
-        now = previewShellNow,
-        todayDate = previewShellNow.toLocalDate(),
+        now = now,
+        todayDate = now.toLocalDate(),
         monthMode = true,
         homeMenuItems = TimetableMenuDefaults.entries(),
         monthLabel = MonthText.monthLabel(11),
-        monthSelectedDate = LocalDateTime.of(2026, 11, 5, 0, 0),
-        hasBackdrop = wallpaper,
+        monthSelectedDate = now.toLocalDate().atStartOfDay(),
+        profileName = "2026–2027 · I",
+        homeMenuStyle = HomeMenuStyle.GRID,
+        backdrop = if (wallpaper != null) { { HomeWallpaperBackdrop(snapshot = wallpaper) } } else null,
+        material = SettingsMaterialModel.renderSpecOf(previewMonthDockSettings, isDark = false, hasBackdrop = hasWallpaper),
+        hasBackdrop = hasWallpaper,
         monthContent = {
             MonthViewHost(
                 snapshot = previewShellSnapshot,
-                now = previewShellNow,
+                now = now,
                 exams = previewShellExams,
                 scheduleItems = previewShellSchedule,
                 embedded = true,
@@ -521,11 +539,16 @@ private fun PreviewHomeShellDayWallpaper() {
 )
 @Composable
 private fun PreviewHomeShellMonthWallpaper() {
-    PreviewHomeShellWallpaper(dockSelectedId = "monthView", dockSettings = previewMonthDockSettings) { hasWallpaper ->
+    val wallpaper = rememberPreviewWallpaperSnapshot()
+    PreviewHomeShell(
+        dockSelectedId = "monthView",
+        dockSettings = previewMonthDockSettings,
+        overWallpaper = wallpaper != null,
+    ) {
         CompositionLocalProvider(
             LocalGlassDockScrollRelief provides rememberHomeFloatingInsets(previewMonthDockSettings).scrollRelief,
         ) {
-            PreviewWeekPageWithMonth(wallpaper = hasWallpaper)
+            PreviewWeekPageWithMonth(wallpaper = wallpaper)
         }
     }
 }

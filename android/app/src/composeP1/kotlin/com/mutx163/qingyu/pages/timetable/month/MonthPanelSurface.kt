@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,56 +25,47 @@ import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
-import top.yukonga.miuix.kmp.basic.CardColors
+import com.mutx163.qingyu.components.QingyuPageList
+import com.mutx163.qingyu.components.glass.qingyuGlassPanel
+import com.mutx163.qingyu.pages.settings.HomeMaterialRenderSpec
+import com.mutx163.qingyu.pages.settings.SurfaceMaterialState
+import com.mutx163.qingyu.pages.timetable.HomeTopBarBallGlassSpec
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/**
- * 月视图**信息区卡片的材质**：填充色、墨色、圆角 —— 唯一来源。
- *
- * 移植自 `lib/widgets/timetable/month_view/month_panel_surface.dart`（2026-10-27
- * 的 66 行那版）。Dart 那份的头注释记着两轮返工（先是「面板里的灰卡」、再是
- * 「玻璃卡」），结论只有一句：
- *
- * > 卡片是**实底**的，与上半那张日历卡同一档；卡与卡之间露出背景，靠圆角与
- * > 缝区分，不靠灰白差。
- *
- * ⚠️ **2026-11-07 修正**：旧实现取 `colorScheme.surface`（亮色 = 页底 #F2F2F2）
- * 当卡面，而日历卡走 `QingyuCard` 默认的 `surfaceContainer`（#FFFFFF）。结果
- * 「同一档」在代码里并不成立，无壁纸时信息卡还会和页底同色、卡界直接消失。
- * 现在两者统一到 `surfaceContainer`，卡面差异只由投影表达（日历卡高一档）。
- *
- * ## 与 Dart 版的三处对应关系
- *
- * | Dart | 这里 |
- * |---|---|
- * | `monthInfoCardFill(context)` = `colorScheme.surface` | [MonthPanelSurface.fill] |
- * | `monthInfoCardInk(...)`（按卡面亮度算墨） | [MonthPanelSurface.ink] |
- * | `DayViewAgendaSurface(forceSolid: true, radius: ...)` | [MonthPanelCard] 里的 `QingyuCard` |
- *
- * **没有逐字移植墨色计算**：Dart 那套 `cardSurfaceInk` 是为「玻璃卡可能透壁纸、
- * 于是按卡面实际亮度判黑白」服务的。Compose 侧这张卡是**主题实底**（主题已经
- * 处理了深浅），墨色直接用主题 `onSurface` 就恒正确 —— 照抄那套计算反而会
- * 引入一个「按壁纸亮度判色」的旁路，而 Compose 页面根本没有屏级壁纸亮度读数。
- *
- * ## 为什么信息卡没有投影
- *
- * [MonthMetrics.CARD_SHADOW_ALPHA] 是 Dart `CourseSurface` 的投影强度。Miuix 的
- * 卡片语言里**没有投影**（`BasicCard` = squircle 实底 + 无 elevation），照搬
- * 一条 Flutter 投影会在 miuix 页面上显得脏。
- *
- * 日历卡是**唯一的例外**：它压在满屏壁纸上，没有投影时白卡边界只能靠色差读，
- * 所以 `MonthCalendarCard` 自己补了一层 6% 黑投影。这是**有意的两级**：
- * 日历卡高一层（白 + 投影），信息卡平铺（白 + 无投影）；圆角 24 / 20 再补一级。
- * 不要把它读成「两张卡完全同档」——同档的是**卡面颜色**，不是层级。
- */
+internal val LocalMonthWallpaper = staticCompositionLocalOf<Backdrop?> { null }
+
+internal fun monthFrostEnabled(hasBackdrop: Boolean, material: HomeMaterialRenderSpec?): Boolean =
+    hasBackdrop && (material?.dock == SurfaceMaterialState.FROST ||
+        material?.dock == SurfaceMaterialState.LIQUID_GLASS) && isRuntimeShaderSupported()
+
+/** 两张卡只采样壁纸，避免把文字录进自己的背景。 */
+@Composable
+internal fun MonthSurface(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val wallpaper = LocalMonthWallpaper.current
+    val radius = MonthMetrics.CARD_RADIUS.dp
+    val surface = MonthPanelSurface.fill()
+    val frost = if (wallpaper == null) Modifier else Modifier.qingyuGlassPanel(
+        backdrop = wallpaper,
+        spec = HomeTopBarBallGlassSpec,
+        shape = RoundedCornerShape(radius),
+    )
+    QingyuCard(
+        modifier = modifier.fillMaxWidth().then(frost),
+        cornerRadius = radius,
+        colors = CardDefaults.defaultColors(
+            color = if (wallpaper == null) surface else surface.copy(alpha = 0.78f),
+            contentColor = MonthPanelSurface.ink(),
+        ),
+        content = content,
+    )
+}
+
 object MonthPanelSurface {
-
-    /** 信息卡圆角（= [MonthMetrics.CARD_RADIUS]，20dp，与日视图议程卡同档）。 */
-    val Radius = MonthMetrics.CARD_RADIUS.dp
-
     /** 卡面填充（主题 `surfaceContainer`：亮色 #FFFFFF / 暗色 #2D2D2D，与日历卡同源）。 */
     @Composable
     fun fill(): Color = MiuixTheme.colorScheme.surfaceContainer
@@ -80,13 +73,6 @@ object MonthPanelSurface {
     /** 卡内主墨色（卡标题、议程行标题、概览大数字）。 */
     @Composable
     fun ink(): Color = MiuixTheme.colorScheme.onSurfaceContainer
-
-    /** [QingyuCard] 的配色：实底 + 主题墨，与上面两个函数同源。 */
-    @Composable
-    fun cardColors(): CardColors = CardDefaults.defaultColors(
-        color = fill(),
-        contentColor = ink(),
-    )
 
     /**
      * 墨色降一档（Dart `ink.withValues(alpha: MonthInk.x)`）。
@@ -106,26 +92,15 @@ fun MonthPanelCard(
     modifier: Modifier = Modifier,
     actionLabel: String,
     onAction: () -> Unit,
-    /** 标题与内容之间的间距。概览卡 10（Dart `_InfoCard.titleGap`）、议程卡 12。 */
-    titleGap: Dp = MonthPanelChrome.CARD_TITLE_GAP.dp,
-    content: @Composable ColumnScope.() -> Unit,
+    listMaxHeight: Dp = Dp.Unspecified,
+    content: LazyListScope.() -> Unit,
 ) {
     val ink = MonthPanelSurface.ink()
-    QingyuCard(
-        modifier = modifier,
-        cornerRadius = MonthPanelSurface.Radius,
-        insideMargin = PaddingValues(0.dp),
-        colors = MonthPanelSurface.cardColors(),
-    ) {
+    MonthSurface(modifier) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = MonthMetrics.CARD_PADDING.dp,
-                    end = MonthMetrics.CARD_PADDING.dp,
-                    top = MonthPanelChrome.CARD_PADDING_VERTICAL.dp,
-                    bottom = MonthPanelChrome.CARD_PADDING_VERTICAL.dp,
-                ),
+            modifier = Modifier.fillMaxWidth()
+                .padding(horizontal = MonthMetrics.CARD_PADDING.dp)
+                .padding(top = 4.dp, bottom = 8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -139,8 +114,13 @@ fun MonthPanelCard(
                 Spacer(Modifier.width(6.dp))
                 TextButton(text = actionLabel, onClick = onAction)
             }
-            Spacer(Modifier.height(titleGap))
-            content()
+            QingyuPageList(
+                innerPadding = PaddingValues(0.dp),
+                modifier = Modifier.heightIn(max = listMaxHeight),
+                scrollOnlyOnOverflow = true,
+                showScrollBar = false,
+                content = content,
+            )
         }
     }
 }

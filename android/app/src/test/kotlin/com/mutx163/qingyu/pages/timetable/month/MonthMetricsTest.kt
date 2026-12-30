@@ -185,11 +185,11 @@ class MonthMetricsTest {
 
     @Test
     fun `日期格行高按宽度决定 目标是正方形`() {
-        // 393dp 屏、周次列 40：可用 393 − 2×22 − 40 = 309 → 格宽 44.14…
+        // 393dp 屏、周次列 40：可用 393 − 2×25 − 40 = 303
         val width = 393.0
         val usable = width - 2 * MonthMetrics.GRID_HORIZONTAL_PADDING - 40.0
         assertEquals(usable / 7.0, MonthMetrics.gridRowHeight(width, 40.0), 1e-9)
-        assertEquals(309.0 / 7.0, MonthMetrics.gridRowHeight(width, 40.0), 1e-9)
+        assertEquals(303.0 / 7.0, MonthMetrics.gridRowHeight(width, 40.0), 1e-9)
     }
 
     @Test
@@ -206,23 +206,30 @@ class MonthMetricsTest {
     // ------------------------------------------------------------------
 
     @Test
-    fun `卡顶导航行 40 与周_日视图顶栏同高`() {
-        // 用户 2026-10-20 报过「为什么和日视图周视图的顶栏不一样高」。
-        assertEquals(40.0, MonthMetrics.CALENDAR_NAV_HEIGHT, 0.0)
-    }
-
-    @Test
-    fun `日历卡圆角比信息卡大一级 外大内小`() {
-        assertTrue(MonthMetrics.CALENDAR_CARD_RADIUS > MonthMetrics.CARD_RADIUS)
-        // 日期格圆角必须明显小于卡片圆角：20 会把 ~44dp 的格子削成圆形（旧实现「一排药丸」）。
+    fun 两张卡共用外沿与圆角() {
+        assertEquals(13.0, MonthMetrics.CARD_INSET, 0.0)
+        assertEquals(12.0, MonthMetrics.ITEM_GAP, 0.0)
+        assertEquals(26.0, MonthMetrics.CARD_RADIUS, 0.0)
         assertTrue(MonthMetrics.CELL_RADIUS < MonthMetrics.CARD_RADIUS)
         assertTrue(MonthMetrics.CELL_RADIUS < 20.0)
     }
 
     @Test
-    fun 拉杆与导航各自保留完整按钮高度() {
-        assertEquals(40.0, MonthMetrics.CALENDAR_NAV_HEIGHT, 0.0)
-        assertEquals(40.0, MonthMetrics.CALENDAR_HANDLE_HEIGHT, 0.0)
+    fun 六行月历不再为顶栏导航重复留高() {
+        val layout = MonthPanelModel.layout(
+            progress = 1.0,
+            availableHeightDp = 544.0,
+            availableWidthDp = 393.0,
+            headerHeightDp = MonthGridMetrics.HEADER_HEIGHT,
+            weekLabelWidthDp = MonthGridMetrics.WEEK_LABEL_WIDTH,
+            minRowHeightDp = MonthGridMetrics.MIN_ROW_HEIGHT,
+            maxRowHeightDp = MonthGridMetrics.MAX_ROW_HEIGHT,
+            keptRow = 0,
+            handleHeightDp = MonthMetrics.CALENDAR_HANDLE_HEIGHT,
+        )
+        assertEquals(44.0, layout.rowHeight, 0.0)
+        assertEquals(332.0, layout.gridHeight + MonthMetrics.CALENDAR_HANDLE_HEIGHT, 0.0)
+        assertEquals(200.0, layout.panelHeight - MonthMetrics.ITEM_GAP, 0.0)
     }
 
     @Test

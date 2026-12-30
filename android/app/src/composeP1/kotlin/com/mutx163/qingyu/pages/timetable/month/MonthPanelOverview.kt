@@ -165,17 +165,21 @@ fun MonthPanelOverview(
         onAction = onReturn,
     ) {
         if (counts.isEmpty) {
-            MonthEmptyMonthBody(MonthPanelModel.emptyMonthReason(grid))
+            item { MonthEmptyMonthBody(MonthPanelModel.emptyMonthReason(grid)) }
             return@MonthPanelCard
         }
-        OverviewStatsBody(counts)
-        Spacer(Modifier.height(MonthMetrics.SECTION_GAP.dp))
-        Text(
-            text = MonthViewStrings.monthOverviewDaysTitle.text,
-            style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-            color = ink,
-        )
-        for (entry in grid.busyDays) {
+        item {
+            OverviewStatsBody(counts)
+            Spacer(Modifier.height(MonthMetrics.SECTION_GAP.dp))
+            Text(
+                text = MonthViewStrings.monthOverviewDaysTitle.text,
+                style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                color = ink,
+            )
+        }
+        val days = grid.busyDays
+        items(days.size) { index ->
+            val entry = days[index]
             Spacer(Modifier.height(MonthMetrics.ROW_GAP.dp))
             UpcomingDayRow(entry = entry, ink = ink, onTap = { onDayTap(entry.date) })
         }

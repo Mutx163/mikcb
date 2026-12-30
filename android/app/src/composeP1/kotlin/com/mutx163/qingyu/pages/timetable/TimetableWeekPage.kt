@@ -31,6 +31,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import com.mutx163.qingyu.pages.timetable.month.LocalMonthNavigation
+import com.mutx163.qingyu.pages.timetable.month.LocalMonthWallpaper
+import com.mutx163.qingyu.pages.timetable.month.MonthNavigation
+import com.mutx163.qingyu.pages.timetable.month.monthFrostEnabled
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -505,6 +509,7 @@ fun TimetableWeekPage(
     // ── 月视图页内态的横向滑入 / 滑出（与日视图共用时长与缓动）──
     // 三视图归一成 c1.week 后，Dock Pager 不再为月视图翻页；如果不补这一层，
     // 底栏从周/日切到月会“瞬间换字”（2026-11-07 用户实报）。
+    val monthNavigation = remember { mutableStateOf<MonthNavigation?>(null) }
     val currentMonthMode by rememberUpdatedState(monthMode)
     var monthMounted by remember { mutableStateOf(monthMode) }
     val monthExpand = remember { Animatable(if (monthMode) 1f else 0f) }
@@ -814,7 +819,8 @@ fun TimetableWeekPage(
     val dayFabGlassActive = dayVisible && hasBackdrop && isRuntimeShaderSupported() &&
         (materialSpec?.dock == SurfaceMaterialState.LIQUID_GLASS ||
             materialSpec?.dock == SurfaceMaterialState.FROST)
-    val pageBackdropActive = bandBlurActive || cardGlassActive || dayFabGlassActive
+    val monthFrost = monthMounted && backdrop != null && monthFrostEnabled(hasBackdrop, materialSpec)
+    val pageBackdropActive = bandBlurActive || cardGlassActive || dayFabGlassActive || monthFrost
 
     // ── 限宽内容列（R17 收尾）──────────────────────────────────────────────
     // 中宽档与宽屏档都收宽（判据在 core/QingyuAdaptiveRules：内容区宽 ≥600dp 即限宽，
@@ -956,6 +962,7 @@ fun TimetableWeekPage(
                             inkPolarity = chromeInk,
                             profileName = profileName,
                             onTitleClick = onSwitchProfileClick,
+                            monthNavigation = monthNavigation.value.takeIf { monthMode },
                             homeMenuStyle = homeMenuStyle,
                             menuItems = homeMenuItems,
                             onMenuSelect = onHomeMenuSelect,
@@ -1399,19 +1406,9 @@ fun TimetableWeekPage(
                             }
                             .then(monthHitGate),
                     ) {
-                        // ── 顶部接缝：与日视图第一张卡上沿同一条线（2026-11-11 用户真机反馈）──
-                        // 月页内（`MonthViewPage` 嵌入态）把日历卡直接铺在带子下沿，接缝是 0dp；
-                        // 日视图首卡离星期栏 [DAY_VIEW_TOP_SEAM_DP]（14dp）。两者的差只在这 14dp，
-                        // 所以在这里补：**月页可用高度也跟着少 14dp**，版面账（卡高 / 面板高）
-                        // 自己会重算，底部不会溢出、面板不会被顶出去。
-                        //
-                        // 为什么挂在宿主层而不是月页里：`month/MonthViewPage.kt` 当前有他人在途，
-                        // 不叠改；归属裁定后若月页内也加了顶缝，两处会叠（=28dp），由调度统一裁决。
-                        // 常量与日视图共用一份，不许在别处再写 14。
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(top = DAY_VIEW_TOP_SEAM_DP.dp),
+                        CompositionLocalProvider(
+                            LocalMonthNavigation provides monthNavigation,
+                            LocalMonthWallpaper provides pageBackdrop.takeIf { monthFrost },
                         ) {
                             // 首组合打点：组合落地后置真 ⇒ 外面那个计时 effect 因键变化重进一次
                             // 才开播（「先挂树 → 等首组合 → 再播」两步门的第二步）。
