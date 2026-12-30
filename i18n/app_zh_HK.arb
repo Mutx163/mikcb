@@ -6161,5 +6161,11 @@
   "problemReportExitHistory": "上次異常退出",
   "problemReportExitHint": "含 ANR 與系統當機記錄",
   "problemReportExitNone": "沒有檢測到可匯出的系統異常退出記錄。",
-  "problemReportExitSource": "使用系統儲存的異常退出記錄及發生前後的應用日誌。"
+  "problemReportExitSource": "使用系統儲存的異常退出記錄及發生前後的應用日誌。",
+  "problemReportShotButton": "截圖",
+  "problemReportShotCount": "已截圖 {count} 張",
+  "problemReportShotBlocked": "敏感頁面不支援截圖",
+  "problemReportShotSaved": "截圖已加入報告",
+  "problemReportShotFailed": "截圖失敗，請重試",
+  "problemReportShotOverlayTitle": "正在錄製"
 }

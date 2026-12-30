@@ -6161,5 +6161,11 @@
   "problemReportExitHistory": "마지막 비정상 종료",
   "problemReportExitHint": "ANR 및 시스템 충돌 포함",
   "problemReportExitNone": "가져올 시스템 종료 기록이 없어요.",
-  "problemReportExitSource": "시스템에 저장된 비정상 종료 기록과 그 전후의 앱 로그를 사용합니다."
+  "problemReportExitSource": "시스템에 저장된 비정상 종료 기록과 그 전후의 앱 로그를 사용합니다.",
+  "problemReportShotButton": "스크린샷",
+  "problemReportShotCount": "스크린샷 {count}장 저장됨",
+  "problemReportShotBlocked": "이 화면에서는 촬영할 수 없어요",
+  "problemReportShotSaved": "보고서에 스크린샷을 추가했어요",
+  "problemReportShotFailed": "촬영에 실패했어요. 다시 시도해 주세요.",
+  "problemReportShotOverlayTitle": "녹화 중"
 }

@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3121 条）──
+    // ── en（3127 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2155,6 +2155,12 @@ object ArbCatalog {
         "problemReportSaved" -> "Report ZIP saved"
         "problemReportShareUnknown" -> "Sharing unconfirmed. It may have been cancelled."
         "problemReportShareZip" -> "Share report ZIP"
+        "problemReportShotBlocked" -> "Screenshots are off on this page"
+        "problemReportShotButton" -> "Screenshot"
+        "problemReportShotCount" -> "{count} screenshots added"
+        "problemReportShotFailed" -> "Screenshot failed. Try again."
+        "problemReportShotOverlayTitle" -> "Recording"
+        "problemReportShotSaved" -> "Screenshot added to report"
         "problemReportStart" -> "Record reproduction steps"
         "problemReportStartFailed" -> "Could not start recording"
         "problemReportStartHint" -> "Return here after reproducing the issue"
@@ -2441,15 +2447,15 @@ object ArbCatalog {
         "semesterStartUnset" -> "Semester start date not set"
         "semesterStartUnsetBullet" -> "Semester start date: not set"
         "semesterWeekCountAction" -> "{count} weeks"
+        else -> null
+    }
+    private fun lookupen9(key: String): String? = when (key) {
         "sendFailedWithError" -> "Failed to send: {error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks cannot be empty."
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek must be between 1 and 7."
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection cannot be less than startSection"
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name cannot be empty."
         "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature must be required or elective."
-        else -> null
-    }
-    private fun lookupen9(key: String): String? = when (key) {
         "serviceMsgAiCourseNotObject" -> "courses[{index}] is not a valid object."
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection must be at least 1."
         "serviceMsgAiCoursesMustBeArray" -> "courses must be an array."
@@ -2744,15 +2750,15 @@ object ArbCatalog {
         "statisticsSemesterProgressEstimated" -> "Estimated by week"
         "statisticsSemesterProgressNotStarted" -> "Semester hasn't started yet"
         "statisticsSemesterProgressRange" -> "Semester {start} - {end}"
+        else -> null
+    }
+    private fun lookupen10(key: String): String? = when (key) {
         "statisticsSemesterProgressRemaining" -> "{count} sections left"
         "statisticsSemesterProgressTitle" -> "Semester Progress"
         "statisticsSessionCourseLabel" -> "Course"
         "statisticsSessionCoverageHomework" -> "With homework"
         "statisticsSessionCoverageNote" -> "With notes"
         "statisticsSessionCoverageReminder" -> "With reminder"
-        else -> null
-    }
-    private fun lookupen10(key: String): String? = when (key) {
         "statisticsSessionCoverageTitle" -> "Coverage"
         "statisticsSessionEmpty" -> "This course has no sessions"
         "statisticsSessionListTitle" -> "Session list"
@@ -3047,15 +3053,15 @@ object ArbCatalog {
         "warehouseLoadIssueInvalidFormat" -> "The adapter repository returned data we cannot read, please report it to the maintainers"
         "warehouseLoadIssueNetworkUnreachable" -> "Network unavailable, check your network or proxy and try again"
         "warehouseLoadIssueShowingCached" -> "The network seems unstable, this is the list from the previous load"
+        else -> null
+    }
+    private fun lookupen11(key: String): String? = when (key) {
         "warehouseLoadIssueTimeout" -> "The adapter repository is responding too slowly, try another network or try again later"
         "warehouseMatchedAdaptersLabel" -> "Matching adapters: {names}"
         "warehouseMissingSchoolSubtitle" -> "Open an issue on the feedback page with your school name, academic system URL and a timetable screenshot, so we can add support faster"
         "warehouseMissingSchoolTitle" -> "School not listed?"
         "warehouseRootLoadFailedTitle" -> "Unable to read the adapter repository right now"
         "warehouseSchoolTapHint" -> "Tap to choose an adapter and import"
-        else -> null
-    }
-    private fun lookupen11(key: String): String? = when (key) {
         "warehouseScriptLoadFailed" -> "Unable to read the adapter script"
         "warehouseScriptLoadFailedWithSources" -> "Unable to read the adapter script. Tried {sources}"
         "warehouseSessionAlreadyActive" -> "Your school account is still signed in, so you can import right away"
@@ -3180,7 +3186,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3121 条）──
+    // ── ja（3127 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5312,6 +5318,12 @@ object ArbCatalog {
         "problemReportSaved" -> "レポート ZIP を保存しました"
         "problemReportShareUnknown" -> "共有を確認できません。キャンセルされた可能性があります。"
         "problemReportShareZip" -> "レポート ZIP を共有"
+        "problemReportShotBlocked" -> "この画面では撮影できません"
+        "problemReportShotButton" -> "スクリーンショット"
+        "problemReportShotCount" -> "スクリーンショット {count} 枚"
+        "problemReportShotFailed" -> "撮影に失敗しました。再試行してください。"
+        "problemReportShotOverlayTitle" -> "記録中"
+        "problemReportShotSaved" -> "スクリーンショットを追加しました"
         "problemReportStart" -> "再現手順を記録"
         "problemReportStartFailed" -> "記録を開始できませんでした"
         "problemReportStartHint" -> "再現後にここで記録を終了"
@@ -5598,15 +5610,15 @@ object ArbCatalog {
         "semesterStartUnset" -> "学期開始日未設定"
         "semesterStartUnsetBullet" -> "学期開始日：未設定"
         "semesterWeekCountAction" -> "{count}週"
+        else -> null
+    }
+    private fun lookupja9(key: String): String? = when (key) {
         "sendFailedWithError" -> "送信失敗：{error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks を空にできません。"
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek は 1～7 で指定してください。"
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection は startSection 未満にできません"
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name を空にできません。"
         "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature は required または elective を指定してください。"
-        else -> null
-    }
-    private fun lookupja9(key: String): String? = when (key) {
         "serviceMsgAiCourseNotObject" -> "courses[{index}] は有効なオブジェクトではありません。"
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection は 1 以上にしてください。"
         "serviceMsgAiCoursesMustBeArray" -> "courses は配列で指定してください。"
@@ -5901,15 +5913,15 @@ object ArbCatalog {
         "statisticsSemesterProgressEstimated" -> "週単位の概算"
         "statisticsSemesterProgressNotStarted" -> "学期はまだ始まっていません"
         "statisticsSemesterProgressRange" -> "学期 {start} - {end}"
+        else -> null
+    }
+    private fun lookupja10(key: String): String? = when (key) {
         "statisticsSemesterProgressRemaining" -> "残り {count} コマ"
         "statisticsSemesterProgressTitle" -> "学期の進捗"
         "statisticsSessionCourseLabel" -> "授業"
         "statisticsSessionCoverageHomework" -> "宿題あり"
         "statisticsSessionCoverageNote" -> "メモあり"
         "statisticsSessionCoverageReminder" -> "リマインド設定"
-        else -> null
-    }
-    private fun lookupja10(key: String): String? = when (key) {
         "statisticsSessionCoverageTitle" -> "記録の網羅率"
         "statisticsSessionEmpty" -> "この授業にコマがありません"
         "statisticsSessionListTitle" -> "コマ一覧"
@@ -6204,15 +6216,15 @@ object ArbCatalog {
         "warehouseLoadIssueInvalidFormat" -> "取得した内容を認識できません。適応倉庫のメンテナーに報告してください"
         "warehouseLoadIssueNetworkUnreachable" -> "ネットワークに接続できません。ネットワークかプロキシを確認して再試行してください"
         "warehouseLoadIssueShowingCached" -> "通信が不安定です。以下は前回読み込んだ一覧です"
+        else -> null
+    }
+    private fun lookupja11(key: String): String? = when (key) {
         "warehouseLoadIssueTimeout" -> "適応倉庫の応答が遅すぎます。別のネットワークか、しばらくしてから再試行してください"
         "warehouseMatchedAdaptersLabel" -> "一致するアダプター：{names}"
         "warehouseMissingSchoolSubtitle" -> "学校名・教務システムの URL・時間割のスクリーンショットを添えて、フィードバックページから Issue を登録してください"
         "warehouseMissingSchoolTitle" -> "学校がない？"
         "warehouseRootLoadFailedTitle" -> "適応倉庫を一時的に読み込めません"
         "warehouseSchoolTapHint" -> "タップしてアダプタを選びインポート"
-        else -> null
-    }
-    private fun lookupja11(key: String): String? = when (key) {
         "warehouseScriptLoadFailed" -> "アダプターのスクリプトを読み込めません"
         "warehouseScriptLoadFailedWithSources" -> "アダプターのスクリプトを読み込めません：{sources} を試しました"
         "warehouseSessionAlreadyActive" -> "教務システムにはまだログインしています。そのままインポートできます"
@@ -6337,7 +6349,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3121 条）──
+    // ── ko（3127 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -8469,6 +8481,12 @@ object ArbCatalog {
         "problemReportSaved" -> "보고서 ZIP을 저장했어요"
         "problemReportShareUnknown" -> "공유를 확인할 수 없어요. 취소되었을 수 있어요."
         "problemReportShareZip" -> "보고서 ZIP 공유"
+        "problemReportShotBlocked" -> "이 화면에서는 촬영할 수 없어요"
+        "problemReportShotButton" -> "스크린샷"
+        "problemReportShotCount" -> "스크린샷 {count}장 저장됨"
+        "problemReportShotFailed" -> "촬영에 실패했어요. 다시 시도해 주세요."
+        "problemReportShotOverlayTitle" -> "녹화 중"
+        "problemReportShotSaved" -> "보고서에 스크린샷을 추가했어요"
         "problemReportStart" -> "재현 단계 기록"
         "problemReportStartFailed" -> "기록을 시작할 수 없어요"
         "problemReportStartHint" -> "문제를 재현한 뒤 여기에서 기록 종료"
@@ -8755,15 +8773,15 @@ object ArbCatalog {
         "semesterStartUnset" -> "학기 시작일 미설정"
         "semesterStartUnsetBullet" -> "학기 시작일: 미설정"
         "semesterWeekCountAction" -> "{count}주"
+        else -> null
+    }
+    private fun lookupko9(key: String): String? = when (key) {
         "sendFailedWithError" -> "전송 실패: {error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks는 비어 있을 수 없습니다."
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek는 1부터 7까지여야 합니다."
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection은 startSection보다 작을 수 없습니다"
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name은 비어 있을 수 없습니다."
         "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature는 required 또는 elective여야 합니다."
-        else -> null
-    }
-    private fun lookupko9(key: String): String? = when (key) {
         "serviceMsgAiCourseNotObject" -> "courses[{index}]가 올바른 객체가 아닙니다."
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection은 1 이상이어야 합니다."
         "serviceMsgAiCoursesMustBeArray" -> "courses는 배열이어야 합니다."
@@ -9058,15 +9076,15 @@ object ArbCatalog {
         "statisticsSemesterProgressEstimated" -> "주 단위 추정"
         "statisticsSemesterProgressNotStarted" -> "학기가 아직 시작하지 않았어요"
         "statisticsSemesterProgressRange" -> "학기 {start} - {end}"
+        else -> null
+    }
+    private fun lookupko10(key: String): String? = when (key) {
         "statisticsSemesterProgressRemaining" -> "남은 {count}교시"
         "statisticsSemesterProgressTitle" -> "학기 진행도"
         "statisticsSessionCourseLabel" -> "과목"
         "statisticsSessionCoverageHomework" -> "과제 있음"
         "statisticsSessionCoverageNote" -> "메모 있음"
         "statisticsSessionCoverageReminder" -> "알림 설정"
-        else -> null
-    }
-    private fun lookupko10(key: String): String? = when (key) {
         "statisticsSessionCoverageTitle" -> "기록 커버리지"
         "statisticsSessionEmpty" -> "이 과목에는 수업이 없습니다"
         "statisticsSessionListTitle" -> "회차 목록"
@@ -9361,15 +9379,15 @@ object ArbCatalog {
         "warehouseLoadIssueInvalidFormat" -> "받아온 내용을 인식할 수 없습니다. 적응 저장소 관리자에게 알려 주세요"
         "warehouseLoadIssueNetworkUnreachable" -> "네트워크를 사용할 수 없습니다. 네트워크나 프록시를 확인한 뒤 다시 시도하세요"
         "warehouseLoadIssueShowingCached" -> "네트워크가 원활하지 않습니다. 아래는 마지막으로 불러온 목록입니다"
+        else -> null
+    }
+    private fun lookupko11(key: String): String? = when (key) {
         "warehouseLoadIssueTimeout" -> "적응 저장소 응답이 너무 느립니다. 다른 네트워크에서 다시 시도하거나 잠시 후 다시 시도하세요"
         "warehouseMatchedAdaptersLabel" -> "일치하는 어댑터: {names}"
         "warehouseMissingSchoolSubtitle" -> "학교 이름, 교무 시스템 주소, 시간표 스크린샷을 첨부해 피드백 페이지에서 Issue를 등록해 주세요"
         "warehouseMissingSchoolTitle" -> "학교가 없나요?"
         "warehouseRootLoadFailedTitle" -> "적응 저장소를 일시적으로 읽을 수 없습니다"
         "warehouseSchoolTapHint" -> "탭하여 어댑터를 선택하고 가져오기"
-        else -> null
-    }
-    private fun lookupko11(key: String): String? = when (key) {
         "warehouseScriptLoadFailed" -> "어댑터 스크립트를 읽을 수 없습니다"
         "warehouseScriptLoadFailedWithSources" -> "어댑터 스크립트를 읽을 수 없습니다: {sources} 시도함"
         "warehouseSessionAlreadyActive" -> "교무 시스템에 아직 로그인되어 있습니다. 바로 가져올 수 있습니다"
@@ -9494,7 +9512,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3121 条）──
+    // ── zh（3127 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -11626,6 +11644,12 @@ object ArbCatalog {
         "problemReportSaved" -> "已保存报告 ZIP"
         "problemReportShareUnknown" -> "未确认分享，可能已取消"
         "problemReportShareZip" -> "分享报告 ZIP"
+        "problemReportShotBlocked" -> "敏感页面不支持截图"
+        "problemReportShotButton" -> "截图"
+        "problemReportShotCount" -> "已截图 {count} 张"
+        "problemReportShotFailed" -> "截图失败，请重试"
+        "problemReportShotOverlayTitle" -> "正在录制"
+        "problemReportShotSaved" -> "截图已加入报告"
         "problemReportStart" -> "录制复现步骤"
         "problemReportStartFailed" -> "无法开始录制"
         "problemReportStartHint" -> "复现后回来结束录制"
@@ -11912,15 +11936,15 @@ object ArbCatalog {
         "semesterStartUnset" -> "未设置开学日期"
         "semesterStartUnsetBullet" -> "开学日期：未设置"
         "semesterWeekCountAction" -> "{count} 周"
+        else -> null
+    }
+    private fun lookupzh9(key: String): String? = when (key) {
         "sendFailedWithError" -> "发送失败：{error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks 不能为空"
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek 必须是 1～7"
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection 不能小于 startSection"
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name 不能为空"
         "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature 只能是 required 或 elective"
-        else -> null
-    }
-    private fun lookupzh9(key: String): String? = when (key) {
         "serviceMsgAiCourseNotObject" -> "courses[{index}] 不是合法对象"
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection 必须大于等于 1"
         "serviceMsgAiCoursesMustBeArray" -> "courses 必须是数组"
@@ -12215,15 +12239,15 @@ object ArbCatalog {
         "statisticsSemesterProgressEstimated" -> "按周估算"
         "statisticsSemesterProgressNotStarted" -> "还未开学，尚未上课"
         "statisticsSemesterProgressRange" -> "学期 {start} - {end}"
+        else -> null
+    }
+    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsSemesterProgressRemaining" -> "剩余 {count} 节"
         "statisticsSemesterProgressTitle" -> "学期进度"
         "statisticsSessionCourseLabel" -> "课程"
         "statisticsSessionCoverageHomework" -> "有作业"
         "statisticsSessionCoverageNote" -> "有备注"
         "statisticsSessionCoverageReminder" -> "设过提醒"
-        else -> null
-    }
-    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsSessionCoverageTitle" -> "记录覆盖"
         "statisticsSessionEmpty" -> "这门课没有排课"
         "statisticsSessionListTitle" -> "课次列表"
@@ -12518,15 +12542,15 @@ object ArbCatalog {
         "warehouseLoadIssueInvalidFormat" -> "适配仓返回的内容无法识别，请反馈给适配仓维护者"
         "warehouseLoadIssueNetworkUnreachable" -> "网络不可用，请检查网络或代理后重试"
         "warehouseLoadIssueShowingCached" -> "网络不太顺畅，下面显示的是上次加载的列表"
+        else -> null
+    }
+    private fun lookupzh11(key: String): String? = when (key) {
         "warehouseLoadIssueTimeout" -> "适配仓响应太慢，请换个网络或稍后再试"
         "warehouseMatchedAdaptersLabel" -> "匹配适配器：{names}"
         "warehouseMissingSchoolSubtitle" -> "请到反馈页提交 Issue，附上学校名称、教务系统网址与课表页截图，便于补充适配"
         "warehouseMissingSchoolTitle" -> "没找到你的学校？"
         "warehouseRootLoadFailedTitle" -> "暂时无法读取适配仓"
         "warehouseSchoolTapHint" -> "点击进入，选择适配器导入"
-        else -> null
-    }
-    private fun lookupzh11(key: String): String? = when (key) {
         "warehouseScriptLoadFailed" -> "无法读取适配器脚本"
         "warehouseScriptLoadFailedWithSources" -> "无法读取适配器脚本：已尝试 {sources}"
         "warehouseSessionAlreadyActive" -> "教务仍处于登录状态，可直接导入"
@@ -12651,7 +12675,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3121 条）──
+    // ── zh_HK（3127 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -14783,6 +14807,12 @@ object ArbCatalog {
         "problemReportSaved" -> "已儲存報告 ZIP"
         "problemReportShareUnknown" -> "未確認分享，可能已取消"
         "problemReportShareZip" -> "分享報告 ZIP"
+        "problemReportShotBlocked" -> "敏感頁面不支援截圖"
+        "problemReportShotButton" -> "截圖"
+        "problemReportShotCount" -> "已截圖 {count} 張"
+        "problemReportShotFailed" -> "截圖失敗，請重試"
+        "problemReportShotOverlayTitle" -> "正在錄製"
+        "problemReportShotSaved" -> "截圖已加入報告"
         "problemReportStart" -> "錄製重現步驟"
         "problemReportStartFailed" -> "無法開始錄製"
         "problemReportStartHint" -> "重現後返回結束錄製"
@@ -15069,15 +15099,15 @@ object ArbCatalog {
         "semesterStartUnset" -> "未設定開學日期"
         "semesterStartUnsetBullet" -> "開學日期：未設定"
         "semesterWeekCountAction" -> "{count} 週"
+        else -> null
+    }
+    private fun lookupzhHK9(key: String): String? = when (key) {
         "sendFailedWithError" -> "發送失敗：{error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks cannot be empty."
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek must be between 1 and 7."
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection cannot be less than startSection."
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name cannot be empty."
         "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature must be required or elective."
-        else -> null
-    }
-    private fun lookupzhHK9(key: String): String? = when (key) {
         "serviceMsgAiCourseNotObject" -> "courses[{index}] is not a valid object."
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection must be at least 1."
         "serviceMsgAiCoursesMustBeArray" -> "courses must be an array."
@@ -15372,15 +15402,15 @@ object ArbCatalog {
         "statisticsSemesterProgressEstimated" -> "按週估算"
         "statisticsSemesterProgressNotStarted" -> "還未開學，尚未上課"
         "statisticsSemesterProgressRange" -> "學期 {start} - {end}"
+        else -> null
+    }
+    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsSemesterProgressRemaining" -> "剩餘 {count} 節"
         "statisticsSemesterProgressTitle" -> "學期進度"
         "statisticsSessionCourseLabel" -> "課程"
         "statisticsSessionCoverageHomework" -> "有作業"
         "statisticsSessionCoverageNote" -> "有備註"
         "statisticsSessionCoverageReminder" -> "設過提醒"
-        else -> null
-    }
-    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsSessionCoverageTitle" -> "記錄覆蓋"
         "statisticsSessionEmpty" -> "這門課沒有排課"
         "statisticsSessionListTitle" -> "課次列表"
@@ -15675,15 +15705,15 @@ object ArbCatalog {
         "warehouseLoadIssueInvalidFormat" -> "適配倉回傳的內容無法辨識，請回報給適配倉維護者"
         "warehouseLoadIssueNetworkUnreachable" -> "網絡不可用，請檢查網絡或代理後重試"
         "warehouseLoadIssueShowingCached" -> "網絡不太順暢，下面顯示的是上次載入的列表"
+        else -> null
+    }
+    private fun lookupzhHK11(key: String): String? = when (key) {
         "warehouseLoadIssueTimeout" -> "適配倉回應太慢，請換個網絡或稍後再試"
         "warehouseMatchedAdaptersLabel" -> "匹配適配器：{names}"
         "warehouseMissingSchoolSubtitle" -> "請到意見回饋頁提交 Issue，附上學校名稱、教務系統網址與課表頁截圖，便於補充適配"
         "warehouseMissingSchoolTitle" -> "找不到你的學校？"
         "warehouseRootLoadFailedTitle" -> "暫時無法讀取適配倉"
         "warehouseSchoolTapHint" -> "點擊進入，選擇適配器匯入"
-        else -> null
-    }
-    private fun lookupzhHK11(key: String): String? = when (key) {
         "warehouseScriptLoadFailed" -> "無法讀取適配器腳本"
         "warehouseScriptLoadFailedWithSources" -> "無法讀取適配器腳本：已嘗試 {sources}"
         "warehouseSessionAlreadyActive" -> "教務仍處於登入狀態，可直接匯入"
@@ -15808,7 +15838,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3121 条）──
+    // ── zh_TW（3127 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -17940,6 +17970,12 @@ object ArbCatalog {
         "problemReportSaved" -> "已儲存報告 ZIP"
         "problemReportShareUnknown" -> "未確認分享，可能已取消"
         "problemReportShareZip" -> "分享報告 ZIP"
+        "problemReportShotBlocked" -> "敏感頁面不支援截圖"
+        "problemReportShotButton" -> "截圖"
+        "problemReportShotCount" -> "已截圖 {count} 張"
+        "problemReportShotFailed" -> "截圖失敗，請重試"
+        "problemReportShotOverlayTitle" -> "正在錄製"
+        "problemReportShotSaved" -> "截圖已加入報告"
         "problemReportStart" -> "錄製重現步驟"
         "problemReportStartFailed" -> "無法開始錄製"
         "problemReportStartHint" -> "重現後回來結束錄製"
@@ -18226,15 +18262,15 @@ object ArbCatalog {
         "semesterStartUnset" -> "未設定開學日期"
         "semesterStartUnsetBullet" -> "開學日期：未設定"
         "semesterWeekCountAction" -> "{count} 週"
+        else -> null
+    }
+    private fun lookupzhTW9(key: String): String? = when (key) {
         "sendFailedWithError" -> "發送失敗：{error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks cannot be empty."
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek must be between 1 and 7."
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection cannot be less than startSection."
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name cannot be empty."
         "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature must be required or elective."
-        else -> null
-    }
-    private fun lookupzhTW9(key: String): String? = when (key) {
         "serviceMsgAiCourseNotObject" -> "courses[{index}] is not a valid object."
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection must be at least 1."
         "serviceMsgAiCoursesMustBeArray" -> "courses must be an array."
@@ -18529,15 +18565,15 @@ object ArbCatalog {
         "statisticsSemesterProgressEstimated" -> "按週估算"
         "statisticsSemesterProgressNotStarted" -> "還未開學，尚未上課"
         "statisticsSemesterProgressRange" -> "學期 {start} - {end}"
+        else -> null
+    }
+    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsSemesterProgressRemaining" -> "剩餘 {count} 節"
         "statisticsSemesterProgressTitle" -> "學期進度"
         "statisticsSessionCourseLabel" -> "課程"
         "statisticsSessionCoverageHomework" -> "有作業"
         "statisticsSessionCoverageNote" -> "有備註"
         "statisticsSessionCoverageReminder" -> "設過提醒"
-        else -> null
-    }
-    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsSessionCoverageTitle" -> "記錄覆蓋"
         "statisticsSessionEmpty" -> "這門課沒有排課"
         "statisticsSessionListTitle" -> "課次列表"
@@ -18832,15 +18868,15 @@ object ArbCatalog {
         "warehouseLoadIssueInvalidFormat" -> "適配倉回傳的內容無法辨識，請回報給適配倉維護者"
         "warehouseLoadIssueNetworkUnreachable" -> "網路不可用，請檢查網路或代理後重試"
         "warehouseLoadIssueShowingCached" -> "網路不太順暢，下面顯示的是上次載入的列表"
+        else -> null
+    }
+    private fun lookupzhTW11(key: String): String? = when (key) {
         "warehouseLoadIssueTimeout" -> "適配倉回應太慢，請換個網路或稍後再試"
         "warehouseMatchedAdaptersLabel" -> "符合適配器：{names}"
         "warehouseMissingSchoolSubtitle" -> "請到意見回饋頁提交 Issue，附上學校名稱、教務系統網址與課表頁截圖，便於補充適配"
         "warehouseMissingSchoolTitle" -> "找不到你的學校？"
         "warehouseRootLoadFailedTitle" -> "暫時無法讀取適配倉"
         "warehouseSchoolTapHint" -> "點擊進入，選擇適配器匯入"
-        else -> null
-    }
-    private fun lookupzhTW11(key: String): String? = when (key) {
         "warehouseScriptLoadFailed" -> "無法讀取適配器腳本"
         "warehouseScriptLoadFailedWithSources" -> "無法讀取適配器腳本：已嘗試 {sources}"
         "warehouseSessionAlreadyActive" -> "教務仍處於登入狀態，可直接匯入"

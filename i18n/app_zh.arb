@@ -6359,5 +6359,11 @@
   "problemReportExitHistory": "上次异常退出",
   "problemReportExitHint": "含 ANR 与系统崩溃记录",
   "problemReportExitNone": "没有检测到可导出的系统异常退出记录。",
-  "problemReportExitSource": "使用系统保存的异常退出记录及发生前后的应用日志。"
+  "problemReportExitSource": "使用系统保存的异常退出记录及发生前后的应用日志。",
+  "problemReportShotButton": "截图",
+  "problemReportShotCount": "已截图 {count} 张",
+  "problemReportShotBlocked": "敏感页面不支持截图",
+  "problemReportShotSaved": "截图已加入报告",
+  "problemReportShotFailed": "截图失败，请重试",
+  "problemReportShotOverlayTitle": "正在录制"
 }

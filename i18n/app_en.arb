@@ -6161,5 +6161,11 @@
   "problemReportExitHistory": "Last abnormal exit",
   "problemReportExitHint": "Includes ANR and system crashes",
   "problemReportExitNone": "No exportable system exit records were found.",
-  "problemReportExitSource": "Uses system exit records and app logs from around the crash."
+  "problemReportExitSource": "Uses system exit records and app logs from around the crash.",
+  "problemReportShotButton": "Screenshot",
+  "problemReportShotCount": "{count} screenshots added",
+  "problemReportShotBlocked": "Screenshots are off on this page",
+  "problemReportShotSaved": "Screenshot added to report",
+  "problemReportShotFailed": "Screenshot failed. Try again.",
+  "problemReportShotOverlayTitle": "Recording"
 }

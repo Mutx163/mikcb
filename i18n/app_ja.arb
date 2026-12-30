@@ -6014,6 +6014,12 @@
   "problemReportExitHistory": "前回の異常終了",
   "problemReportExitHint": "ANR・システムクラッシュを含む",
   "problemReportExitNone": "書き出せるシステム終了記録がありません。",
-  "problemReportExitSource": "システム保存の異常終了記録と前後のアプリログを使用します。"
+  "problemReportExitSource": "システム保存の異常終了記録と前後のアプリログを使用します。",
+  "problemReportShotButton": "スクリーンショット",
+  "problemReportShotCount": "スクリーンショット {count} 枚",
+  "problemReportShotBlocked": "この画面では撮影できません",
+  "problemReportShotSaved": "スクリーンショットを追加しました",
+  "problemReportShotFailed": "撮影に失敗しました。再試行してください。",
+  "problemReportShotOverlayTitle": "記録中"
 }
 
