@@ -351,13 +351,19 @@ private fun selectHighlights(
         if (resolved.size >= maxHighlights) {
             break
         }
+        // 声明里的简写（如「补齐加载动画」）用来对回正文条目；展示优先用条目自己的 headline
+        // 与分类，避免简写落进 OTHER 变成无标签的灰条目。
         val matched = matchDeclared(entries, wanted)
-        val item = ReleaseChangeEntry(
-            kind = matched?.kind ?: ReleaseChangeKind.OTHER,
-            text = matched?.text ?: wanted,
-            headline = wanted,
-            label = matched?.label ?: "",
-        )
+        val item = if (matched != null) {
+            matched
+        } else {
+            ReleaseChangeEntry(
+                kind = ReleaseChangeKind.OTHER,
+                text = wanted,
+                headline = wanted,
+                label = "",
+            )
+        }
         if (seen.add(item.headline)) {
             resolved.add(item)
         }

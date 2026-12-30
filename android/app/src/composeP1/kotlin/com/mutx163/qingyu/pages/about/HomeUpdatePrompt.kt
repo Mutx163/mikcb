@@ -3,7 +3,9 @@ package com.mutx163.qingyu.pages.about
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,6 +13,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,14 +27,23 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.components.LocalAppSnackbar
+import com.mutx163.qingyu.components.QingyuBrandGlow
+import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuLoadingProgressBar
+import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import com.mutx163.qingyu.components.shiftWeight
@@ -42,15 +55,22 @@ import com.mutx163.qingyu.infra.getSystemDownloaderUrl
 import com.mutx163.qingyu.infra.recordingEnabledFromPrefs
 import com.mutx163.qingyu.infra.releaseListUrlFor
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
+import com.mutx163.qingyu.theme.QingyuTheme
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.squircle.squircleSurface
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
@@ -168,20 +188,21 @@ private fun HomeUpdatePromptDialog(
     }
     val inAppBusy = downloadHandle.mode == UpdateDownloadMode.IN_APP
     val systemBusy = downloadHandle.mode == UpdateDownloadMode.SYSTEM
+    val downloadActive = download != null || inAppBusy
     val progress = download?.let { resolveDownloadProgress(it.downloadedBytes, it.totalBytes) }
     val fraction = progress?.fraction
-    val progressLabel = when {
+    val downloadTitle = when {
         download?.cancelling == true -> AboutUpdatePageStrings.downloadCancelling
-        systemBusy && downloadHandle.queued -> AboutUpdatePageStrings.systemDownloaderQueued
-        fraction != null ->
-            AboutUpdatePageStrings.downloadingPercent(
-                String.format(Locale.US, "%.1f", fraction * 100),
-            )
+        fraction != null -> AboutUpdatePageStrings.downloadingPercent(
+            String.format(Locale.US, "%.1f", fraction * 100),
+        )
 
         download != null -> AboutUpdatePageStrings.downloadingBytes(formatBytes(download.downloadedBytes))
-        systemBusy -> AboutUpdatePageStrings.systemDownloaderQueued
-        else -> null
+        else -> AboutUpdatePageStrings.systemDownloaderQueued
     }
+    val downloadSizeSummary = download?.let {
+        formatDownloadSizeSummary(it.downloadedBytes, it.totalBytes)
+    }.orEmpty()
     val onDownload = {
         when (primaryAction) {
             AboutUpdatePrimaryAction.OPEN_RELEASE_PAGE -> {
@@ -215,187 +236,500 @@ private fun HomeUpdatePromptDialog(
     GlassDialog(
         backdrop = LocalQingyuPageBackdrop.current,
         show = show,
-        insideMargin = DpSize(16.dp, 16.dp),
-        title = AboutUpdatePageStrings.updateAvailableHeadline,
-        onDismissRequest = onDismiss,
+        // S1D 横 16 口径；竖向 20dp 比官方 24 略紧，给图标块与摘要卡留出上方空间。
+        insideMargin = DpSize(16.dp, 20.dp),
+        outsideMargin = DpSize(20.dp, 12.dp),
+        largeScreen = true,
+        title = null,
+        // 应用内下载中不能只点外部关掉（写盘不能中断），保持窗内取消入口；
+        // 系统下载器已交给系统后台，允许随手关窗（提示文案已说明去系统通知看进度）。
+        onDismissRequest = if (inAppBusy) ({}) else onDismiss,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            if (!releaseTitleRepeatsVersion(release.title, release.version)) {
-                Text(
-                    text = release.title,
-                    style = MiuixTheme.textStyles.title4,
-                    color = colors.onSurface,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                )
-                Spacer(Modifier.height(6.dp))
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = currentVersion,
-                    style = MiuixTheme.textStyles.body2,
-                    color = colors.onSurfaceSecondary,
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = "→",
-                    style = MiuixTheme.textStyles.body2,
-                    color = colors.onSurfaceVariantSummary,
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = release.version,
-                    style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-                    color = colors.primary,
-                )
-            }
-            Spacer(Modifier.height(14.dp))
-            val notesMaxHeight = (LocalConfiguration.current.screenHeightDp.dp * 0.45f)
+            HomeUpdateHero(
+                currentVersion = currentVersion,
+                release = release,
+                downloading = inAppBusy,
+                onDismiss = onDismiss,
+            )
+            Spacer(Modifier.height(16.dp))
+
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = notesMaxHeight)
+                    .heightIn(max = (LocalConfiguration.current.screenHeightDp.dp * 0.34f))
                     .scrollEndHaptic(),
-                contentPadding = PaddingValues(bottom = 4.dp),
+                contentPadding = PaddingValues(bottom = 2.dp),
             ) {
-                if (digest.isEmpty) {
-                    item {
-                        Text(
-                            text = AboutUpdatePageStrings.updateAvailableHint,
-                            style = MiuixTheme.textStyles.body2,
-                            color = colors.onSurfaceSecondary,
+                when {
+                    downloadActive && download != null -> item("progress") {
+                        DownloadProgressCard(
+                            title = downloadTitle,
+                            sizeSummary = downloadSizeSummary,
+                            fraction = fraction,
                         )
                     }
-                } else {
-                    items(highlights) { highlight ->
-                        ReleaseNotesHighlightRow(highlight, useLabelChip = true)
+
+                    systemBusy -> item("system_queued") {
+                        InfoPanel(text = AboutUpdatePageStrings.systemDownloaderQueued)
                     }
-                    if (digest.entries.isNotEmpty()) {
-                        item {
-                            ReleaseNotesExpandToggle(
-                                expanded = expanded,
-                                revealsHiddenEntries = digest.total > highlights.size,
-                                total = digest.total,
-                                onToggle = { expanded = !expanded },
+
+                    digest.isEmpty -> item("hint") {
+                        InfoPanel(text = AboutUpdatePageStrings.updateAvailableHint)
+                    }
+
+                    else -> {
+                        item("highlights_title") {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = AboutUpdatePageStrings.highlightsTitle,
+                                style = MiuixTheme.textStyles.footnote1.shiftWeight(QingyuWeightDelta.MEDIUM),
+                                color = colors.onSurfaceVariantSummary,
+                                modifier = Modifier.padding(start = 4.dp),
                             )
+                            Spacer(Modifier.height(8.dp))
                         }
-                        if (expanded) {
-                            item { ReleaseNotesGroupedEntries(digest) }
+                        item("highlights_card") {
+                            HighlightsCard(highlights = highlights)
+                        }
+                        if (digest.total > highlights.size) {
+                            item("expand_toggle") {
+                                PromptExpandToggle(
+                                    expanded = expanded,
+                                    total = digest.total,
+                                    onToggle = { expanded = !expanded },
+                                )
+                            }
+                            if (expanded) {
+                                item("all_entries") {
+                                    AllEntriesPanel(digest = digest)
+                                }
+                            }
                         }
                     }
                 }
             }
-            if (download != null) {
-                Spacer(Modifier.height(14.dp))
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = progressLabel.orEmpty(),
-                        style = MiuixTheme.textStyles.body2,
-                        color = colors.onSurfaceSecondary,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    QingyuLoadingProgressBar(
-                        progress = fraction?.toFloat(),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+
+            if (outcome == UpdateDownloadOutcome.FAILED || outcome == UpdateDownloadOutcome.CANCELLED) {
+                Spacer(Modifier.height(10.dp))
+                val failed = outcome == UpdateDownloadOutcome.FAILED
+                Text(
+                    text = downloadHandle.failureMessage
+                        ?: AboutUpdatePageStrings.downloadCancelled,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = if (failed) colors.error else colors.onSurfaceSecondary,
+                )
             }
-            Spacer(Modifier.height(18.dp))
+            if (outcome == UpdateDownloadOutcome.COMPLETE) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = AboutUpdatePageStrings.installReady,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = colors.primary,
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
             when {
                 inAppBusy -> {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        TextButton(
-                            text = if (download?.cancelling == true) {
-                                AboutUpdatePageStrings.downloadCancelling
-                            } else {
-                                AboutUpdatePageStrings.cancelDownloadAction
-                            },
-                            onClick = { downloadHandle.cancel() },
-                            enabled = download?.cancelling != true,
-                        )
-                    }
+                    UpdateActionButton(
+                        text = if (download?.cancelling == true) {
+                            AboutUpdatePageStrings.downloadCancelling
+                        } else {
+                            AboutUpdatePageStrings.cancelDownloadAction
+                        },
+                        onClick = { downloadHandle.cancel() },
+                        primary = false,
+                        enabled = download?.cancelling != true,
+                    )
                 }
 
                 systemBusy -> {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        TextButton(
-                            text = AboutUpdatePageStrings.dismissDialogAction,
-                            onClick = onDismiss,
-                        )
-                    }
+                    UpdateActionButton(
+                        text = AboutUpdatePageStrings.laterAction,
+                        onClick = onDismiss,
+                        primary = false,
+                    )
                 }
 
                 outcome == UpdateDownloadOutcome.COMPLETE -> {
-                    Text(
-                        text = AboutUpdatePageStrings.installReady,
-                        style = MiuixTheme.textStyles.body2,
-                        color = colors.primary,
-                        textAlign = TextAlign.Center,
+                    UpdateActionButton(
+                        text = AboutUpdatePageStrings.gotItAction,
+                        onClick = onDismiss,
+                        primary = true,
                     )
                 }
 
                 outcome == UpdateDownloadOutcome.FAILED || outcome == UpdateDownloadOutcome.CANCELLED -> {
-                    Text(
-                        text = downloadHandle.failureMessage
-                            ?: AboutUpdatePageStrings.downloadCancelled,
-                        style = MiuixTheme.textStyles.body2,
-                        color = if (outcome == UpdateDownloadOutcome.FAILED) colors.error else colors.onSurfaceSecondary,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(14.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        TextButton(
-                            text = AboutUpdatePageStrings.dismissDialogAction,
-                            onClick = onDismiss,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Button(
-                            onClick = onDownload,
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.buttonColorsPrimary(),
-                        ) {
-                            Text(AboutUpdatePageStrings.continueDownloadAction)
+                        Box(modifier = Modifier.weight(1f)) {
+                            UpdateActionButton(
+                                text = AboutUpdatePageStrings.laterAction,
+                                onClick = onDismiss,
+                                primary = false,
+                            )
+                        }
+                        Box(modifier = Modifier.weight(1f)) {
+                            UpdateActionButton(
+                                text = AboutUpdatePageStrings.continueDownloadAction,
+                                onClick = onDownload,
+                                primary = true,
+                            )
                         }
                     }
                 }
 
                 else -> {
+                    UpdateActionButton(
+                        text = primaryLabel,
+                        onClick = onDownload,
+                        primary = true,
+                        icon = if (primaryAction == AboutUpdatePrimaryAction.DOWNLOAD_IN_APP) {
+                            MiuixIcons.Symbol.Download.toImageVector()
+                        } else {
+                            null
+                        },
+                    )
+                    Spacer(Modifier.height(10.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        TextButton(
-                            text = AboutUpdatePageStrings.viewReleaseAction,
-                            onClick = {
-                                onOpenUrl(releaseListUrlFor(channel))
-                                onDismiss()
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                        Button(
-                            onClick = onDownload,
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.buttonColorsPrimary(),
-                        ) {
-                            Text(primaryLabel)
+                        Box(modifier = Modifier.weight(1f)) {
+                            UpdateActionButton(
+                                text = AboutUpdatePageStrings.laterAction,
+                                onClick = onDismiss,
+                                primary = false,
+                            )
+                        }
+                        Box(modifier = Modifier.weight(1f)) {
+                            UpdateActionButton(
+                                text = AboutUpdatePageStrings.viewDetailsAction,
+                                onClick = {
+                                    onOpenUrl(releaseListUrlFor(channel))
+                                    onDismiss()
+                                },
+                                primary = false,
+                            )
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/** 头部：品牌柔光 + 轻屿图标 + 版本号主标题 + 「旧 → 新」版本胶囊 + 右上角关闭。 */
+@Composable
+private fun HomeUpdateHero(
+    currentVersion: String,
+    release: AppReleaseInfo,
+    downloading: Boolean,
+    onDismiss: () -> Unit,
+) {
+    val colors = MiuixTheme.colorScheme
+    Box(modifier = Modifier.fillMaxWidth()) {
+        QingyuBrandGlow(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .size(width = 240.dp, height = 132.dp),
+            visible = true,
+            fullPage = false,
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            AboutAppIconBadge(size = 56.dp)
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "v${release.version}",
+                style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!releaseTitleRepeatsVersion(release.title, release.version)) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = release.title,
+                    style = MiuixTheme.textStyles.body2,
+                    color = colors.onSurfaceSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier
+                    .squircleSurface(color = colors.secondaryVariant, cornerRadius = 12.dp)
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "v$currentVersion",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = colors.onSurfaceSecondary,
+                )
+                Text(
+                    text = "  →  ",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = colors.onSurfaceVariantSummary,
+                )
+                Text(
+                    text = "v${release.version}",
+                    style = MiuixTheme.textStyles.footnote1.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                    color = colors.primary,
+                )
+            }
+        }
+        if (!downloading) {
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.TopEnd),
+                minWidth = 36.dp,
+                minHeight = 36.dp,
+                backgroundColor = colors.onBackground.copy(alpha = 0.06f),
+            ) {
+                Icon(
+                    imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
+                    contentDescription = AboutUpdatePageStrings.closeAction,
+                    tint = colors.onSurfaceSecondary,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadProgressCard(title: String, sizeSummary: String, fraction: Double?) {
+    val colors = MiuixTheme.colorScheme
+    QingyuCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+    ) {
+        Text(
+            text = title,
+            style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.MEDIUM),
+            color = colors.onSurface,
+        )
+        if (fraction != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = sizeSummary,
+                style = MiuixTheme.textStyles.footnote1,
+                color = colors.onSurfaceSecondary,
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        QingyuLoadingProgressBar(
+            progress = fraction?.toFloat(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun InfoPanel(text: String) {
+    QingyuCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
+        insideMargin = PaddingValues(16.dp),
+    ) {
+        Text(
+            text = text,
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceSecondary,
+        )
+    }
+}
+
+@Composable
+private fun HighlightsCard(highlights: List<ReleaseChangeEntry>) {
+    QingyuCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
+        insideMargin = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+    ) {
+        highlights.forEachIndexed { index, highlight ->
+            PromptHighlightRow(highlight)
+            if (index < highlights.lastIndex) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 48.dp)
+                        .height(0.5.dp)
+                        .background(MiuixTheme.colorScheme.dividerLine),
+                )
+            }
+        }
+    }
+}
+
+/** 弹窗内的重点行：分类标签固定在 38dp 栏，标题最多两行；分类色与全站摘要件同口径。 */
+@Composable
+private fun PromptHighlightRow(entry: ReleaseChangeEntry) {
+    val colors = MiuixTheme.colorScheme
+    val isDark = colors.background.luminance() < 0.5f
+    val accent = when (entry.kind) {
+        ReleaseChangeKind.ADDED -> colors.primary
+        ReleaseChangeKind.IMPROVED -> Color(QingyuTheme.success(dark = isDark))
+        ReleaseChangeKind.FIXED -> colors.primary
+        ReleaseChangeKind.REMOVED -> colors.error
+        ReleaseChangeKind.OTHER -> colors.onSurfaceSecondary
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Box(modifier = Modifier.width(38.dp)) {
+            if (entry.label.isNotEmpty()) {
+                Text(
+                    text = entry.label,
+                    style = MiuixTheme.textStyles.footnote2.shiftWeight(QingyuWeightDelta.MEDIUM),
+                    color = accent,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .squircleSurface(
+                            color = accent.copy(alpha = if (isDark) 0.2f else 0.12f),
+                            cornerRadius = 6.dp,
+                        )
+                        .padding(horizontal = 6.dp, vertical = 3.dp),
+                )
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = entry.headline,
+            style = MiuixTheme.textStyles.body2,
+            color = colors.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** 「查看全部 N 项 / 收起」：36dp 官方 TextButton 行，左对齐到卡内边距，文案走既有 ARB 键。 */
+@Composable
+private fun PromptExpandToggle(expanded: Boolean, total: Int, onToggle: () -> Unit) {
+    val primary = MiuixTheme.colorScheme.primary
+    Button(
+        onClick = onToggle,
+        modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
+        minHeight = 36.dp,
+        cornerRadius = 12.dp,
+        insideMargin = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+        colors = ButtonDefaults.buttonColors(
+            color = primary.copy(alpha = 0.08f),
+            contentColor = primary,
+        ),
+    ) {
+        Text(
+            text = if (expanded) {
+                AboutUpdatePageStrings.collapseAction
+            } else {
+                AboutUpdatePageStrings.viewAllAction(total)
+            },
+            style = MiuixTheme.textStyles.footnote1.shiftWeight(QingyuWeightDelta.MEDIUM),
+        )
+        Spacer(Modifier.width(3.dp))
+        Icon(
+            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+            contentDescription = null,
+            tint = primary,
+            modifier = Modifier
+                .size(13.dp)
+                .rotate(if (expanded) -90f else 90f),
+        )
+    }
+}
+
+/** 展开态：按分类分组的完整条目卡（复用 ReleaseDigestViews 的共享分组行，不另写一套）。 */
+@Composable
+private fun AllEntriesPanel(digest: ReleaseNotesDigest) {
+    val colors = MiuixTheme.colorScheme
+    QingyuCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
+        insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        var isFirstGroup = true
+        for (kind in releaseNotesGroupOrder) {
+            val group = digest.entries.filter { it.kind == kind }
+            if (group.isEmpty()) continue
+            if (!isFirstGroup) Spacer(Modifier.height(12.dp))
+            isFirstGroup = false
+            val label = group.firstOrNull { it.label.isNotEmpty() }?.label
+            if (label != null) {
+                Text(
+                    text = "$label · ${group.size}",
+                    style = MiuixTheme.textStyles.footnote1.shiftWeight(QingyuWeightDelta.MEDIUM),
+                    color = colors.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+                )
+            }
+            for (entry in group) {
+                Text(
+                    text = entry.text,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = colors.onSurfaceSecondary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 4.dp, bottom = 6.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateActionButton(
+    text: String,
+    onClick: () -> Unit,
+    primary: Boolean,
+    enabled: Boolean = true,
+    icon: ImageVector? = null,
+) {
+    val modifier = Modifier.fillMaxWidth()
+    if (primary) {
+        Button(
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+            minHeight = 46.dp,
+            cornerRadius = 16.dp,
+            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+            colors = ButtonDefaults.buttonColorsPrimary(),
+        ) {
+            if (icon != null) {
+                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(
+                text = text,
+                style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.MEDIUM),
+            )
+        }
+    } else {
+        Button(
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+            minHeight = 44.dp,
+            cornerRadius = 16.dp,
+            insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            colors = ButtonDefaults.buttonColors(),
+        ) {
+            Text(
+                text = text,
+                style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.MEDIUM),
+            )
         }
     }
 }
@@ -408,5 +742,33 @@ private fun openUpdateUrl(context: Context, url: String) {
             Intent(Intent.ACTION_VIEW, Uri.parse(trimmed))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
+    }
+}
+
+@Preview(name = "Home update prompt", showBackground = true, widthDp = 400, heightDp = 860)
+@Composable
+private fun PreviewHomeUpdatePrompt() {
+    QingyuPageTheme(isDark = false) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 820.dp)
+                .background(MiuixTheme.colorScheme.background)
+                .padding(top = 24.dp),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            HomeUpdateHero(
+                currentVersion = "3.1.1",
+                release = AppReleaseInfo(
+                    version = "3.1.2",
+                    title = "v3.1.2",
+                    body = "",
+                    releaseUrl = "",
+                    downloadUrl = null,
+                ),
+                downloading = false,
+                onDismiss = {},
+            )
+        }
     }
 }

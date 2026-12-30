@@ -68,6 +68,27 @@ object AboutUpdatePageStrings {
     /** laterAction */
     val laterAction: String get() = AppLocaleRuntime.text("laterAction", "稍后再说")
 
+    /** aboutUpdateHighlightsTitle（与更新日志页共用键） */
+    val highlightsTitle: String get() = AppLocaleRuntime.text("aboutUpdateHighlightsTitle", "更新重点")
+
+    /** aboutUpdateViewAllAction */
+    val viewAllActionTemplate: String get() =
+        AppLocaleRuntime.text("aboutUpdateViewAllAction", "查看全部 {count} 项")
+
+    fun viewAllAction(count: Int): String = viewAllActionTemplate.replace("{count}", count.toString())
+
+    /** aboutUpdateCollapseAction */
+    val collapseAction: String get() = AppLocaleRuntime.text("aboutUpdateCollapseAction", "收起")
+
+    /** viewDetailsAction */
+    val viewDetailsAction: String get() = AppLocaleRuntime.text("viewDetailsAction", "查看详情")
+
+    /** gotItAction */
+    val gotItAction: String get() = AppLocaleRuntime.text("gotItAction", "知道了")
+
+    /** closeAction */
+    val closeAction: String get() = AppLocaleRuntime.text("closeAction", "关闭")
+
     /** aboutUpdatedAt = `更新于 {time}` */
     val updatedAtTemplate: String get() = AppLocaleRuntime.text("aboutUpdatedAt", "更新于 {time}")
     fun updatedAt(time: String): String = updatedAtTemplate.replace("{time}", time)

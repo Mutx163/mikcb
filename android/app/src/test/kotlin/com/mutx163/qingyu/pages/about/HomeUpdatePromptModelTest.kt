@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.about
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,5 +46,12 @@ class HomeUpdatePromptModelTest {
         assertTrue(releaseTitleRepeatsVersion("V3.1", "3.1"))
         assertTrue(releaseTitleRepeatsVersion("", "3.1"))
         assertFalse(releaseTitleRepeatsVersion("周视图支持调课", "3.1"))
+    }
+
+    @Test
+    fun `download size summary pairs downloaded and total bytes or falls back`() {
+        assertEquals("12.4 MB / 32.0 MB", formatDownloadSizeSummary(12L * 1024 * 1024 + 420 * 1024, 32L * 1024 * 1024))
+        assertEquals("512.0 KB", formatDownloadSizeSummary(512 * 1024L, null))
+        assertEquals("512.0 KB", formatDownloadSizeSummary(512 * 1024L, 0L))
     }
 }

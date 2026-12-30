@@ -33,3 +33,11 @@ fun releaseTitleRepeatsVersion(title: String, version: String): Boolean {
     if (trimmed.isEmpty()) return true
     return normalize(trimmed) == normalize(version)
 }
+
+/** 下载进度的体积副文案：`12.4 MB / 32.0 MB`；总大小未知时只报已下载体积。 */
+fun formatDownloadSizeSummary(downloadedBytes: Long, totalBytes: Long?): String =
+    if (totalBytes != null && totalBytes > 0L) {
+        "${formatBytes(downloadedBytes)} / ${formatBytes(totalBytes)}"
+    } else {
+        formatBytes(downloadedBytes)
+    }

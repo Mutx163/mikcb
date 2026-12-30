@@ -232,10 +232,10 @@ class ReleaseNotesDigestTest {
         assertTrue(digest.highlightsDeclared)
         assertEquals(2, digest.highlights.size)
         assertEquals(
-            listOf("弹窗顶部渐变模糊带", "课程颜色"),
+            listOf("弹窗顶部渐变模糊带", "课程颜色开关"),
             digest.highlights.map { it.headline },
         )
-        // 声明的是简写，认回条目后要带上那条条目自己的分类与完整正文。
+        // 声明的是简写，认回条目后要带上那条条目自己的分类、标题与完整正文。
         assertEquals(ReleaseChangeKind.ADDED, digest.highlights[1].kind)
         assertEquals("课程颜色开关：三档可选。", digest.highlights[1].text)
         assertEquals("新增", digest.highlights[1].label)
@@ -275,6 +275,7 @@ class ReleaseNotesDigestTest {
     fun `声明的简写与正文不互为子串时按相似度兜底`() {
         // 作者声明写的是给人看的简写，正文那条字面上不包含它 —— 没有这一层兜底，
         // 声明的重点会整条认不回来（unresolvedHighlights 非空）。
+        // 认回正文条目后，展示标题取条目自己的 headline，免得标题落回 OTHER 空标签。
         val digest = buildReleaseNotesDigest(
             """
             > 本次重点：十档玻璃滑杆
@@ -284,7 +285,7 @@ class ReleaseNotesDigestTest {
         )
         assertTrue(digest.highlightsDeclared)
         assertEquals(1, digest.highlights.size)
-        assertEquals("十档玻璃滑杆", digest.highlights.single().headline)
+        assertEquals("液态玻璃的档位改成一根 10 格节点滑杆", digest.highlights.single().headline)
         assertEquals(ReleaseChangeKind.IMPROVED, digest.highlights.single().kind)
         assertEquals("液态玻璃的档位改成一根 10 格节点滑杆", digest.highlights.single().text)
         assertEquals(0, digest.unresolvedHighlights.size)
@@ -380,7 +381,7 @@ class ReleaseNotesDigestTest {
 
         assertTrue(digest.highlightsDeclared)
         assertEquals(
-            listOf("更新日志改成「本次重点 + 分类分组」", "软件更新页重做", "转场更顺"),
+            listOf("更新日志有了「本次重点」与分类分组", "软件更新页重做", "转场更顺"),
             digest.highlights.map { it.headline },
         )
         assertEquals(listOf("新增" to 2, "优化" to 8, "修复" to 11), releaseChangeCounts(digest))
