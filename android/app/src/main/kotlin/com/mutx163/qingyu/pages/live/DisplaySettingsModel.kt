@@ -122,7 +122,7 @@ enum class LivePreviewStage { BEFORE_CLASS, DURING_CLASS, BEFORE_END }
  * 预览时真实课堂所处的时刻（由 [LiveCurrentCourseSource] 解析）。
  *
  * 渲染层据此决定展示哪些阶段：上课中 → 上课中 + 下课提醒；课间 → 即将上课；
- * 无课 → 不画岛卡，交给页面画诚实空态。
+ * 无课 → 没有真实课程可预览。
  */
 enum class LivePreviewMoment { IN_CLASS, BETWEEN_CLASSES, NO_COURSE }
 
@@ -240,7 +240,7 @@ data class LiveIslandPreviewInfo(
     /**
      * 这一份数据对应真实课堂的哪个时刻。
      *
-     * null = 纯设计/测试构造（沿用 [forDuringEnd] 的固定阶段，不参与空态判断）。
+     * null = 内置示例（按编辑页的类型选择预览阶段）。
      */
     val moment: LivePreviewMoment? = null,
     /**
@@ -562,6 +562,21 @@ object LiveDisplayLogic {
 
     private fun minutesFloor(totalSeconds: Int): Int = (totalSeconds / 60).coerceAtLeast(1)
 
+    fun settingsPreviewInfo(course: LiveIslandPreviewInfo?, state: LiveDisplayState): LiveIslandPreviewInfo =
+        (course ?: LiveIslandPreviewInfo(
+            courseName = DisplaySettingsStrings.sampleCourse.text,
+            courseShortName = DisplaySettingsStrings.sampleCourseShort.text,
+            location = DisplaySettingsStrings.sampleLocation.text,
+            teacher = DisplaySettingsStrings.sampleTeacher.text,
+            startTime = "08:00",
+            endTime = "08:45",
+            note = DisplaySettingsStrings.sampleNote.text,
+            nextCourseName = DisplaySettingsStrings.sampleNextClass.text,
+        )).copy(
+            promoteDuringClass = state.promoteDuringClass,
+            endSecondsCountdownThresholdSeconds = state.endSecondsCountdownThreshold,
+        )
+
     // ── 预览窗口 ───────────────────────────────────────────────────
 
     /**
@@ -596,7 +611,7 @@ object LiveDisplayLogic {
      * 预览实际使用的窗口，优先级：
      * 1. 速览会话锚点（`anchored`）——倒计时跟真机同步，压过课程钟点；
      * 2. 真实课程起止毫秒——设置页静态预览也按用户课表走，不再编演示时长；
-     * 3. 老演示节奏——仅在设计稿/纯测试构造（既无锚点也无真实钟点）时才有意义。
+     * 3. 内置示例节奏——没有真实课程起止时间时使用。
      */
     fun previewWindowFor(
         info: LiveIslandPreviewInfo,
@@ -1010,8 +1025,8 @@ object LiveDisplayLogic {
      *
      * - 上课中 → 上课中 + 下课提醒（两页都如实显示岛此刻的状态）；
      * - 课间 → 即将上课（下一节，课前页与课中/下课页都先看到它）；
-     * - 无课 → 空列表（页面不画岛卡，改画诚实空态）；
-     * - `moment == null` → 老口径（设计稿 / 纯测试构造）。
+     * - 无课 → 没有真实课程的预览阶段；
+     * - `moment == null` → 内置示例按编辑页选择阶段。
      */
     fun stagesFor(
         forDuringEnd: Boolean,

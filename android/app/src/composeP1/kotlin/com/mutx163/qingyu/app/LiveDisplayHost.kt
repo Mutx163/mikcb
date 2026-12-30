@@ -275,12 +275,6 @@ fun LiveDisplayHost(
         onBack = onBack,
         forDuringEnd = forDuringEnd,
         previewInfo = previewInfo,
-        // 学期未设置时，空态除了「暂无课程」再给一句可操作的原因；其余空态只留主句。
-        previewEmptyHint = if (previewInfo == null && currentCourse.semesterStartMissing) {
-            DisplaySettingsStrings.islandPreviewSemesterUnsetHint.text
-        } else {
-            null
-        },
         // 选图是异步的：这里先登记目标并拉起系统选图，返回 null 让页面别自己改状态，
         // 真正的状态更新在选图回调里做（页面那份同步口径做不到异步选图）。
         onPickImage = { target ->

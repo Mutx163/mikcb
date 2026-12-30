@@ -107,17 +107,13 @@ fun LiveIslandPreviewCard(
     }
     val info = previewInfo.copy(anchorMillis = anchor)
     // 阶段由真实课堂时刻决定：上课中 → 课中 + 下课提醒；课间 → 即将上课；
-    // 无课 → 空（页面不画岛卡，改画诚实空态）。moment 为 null 时沿用页面旧口径。
+    // 内置示例没有真实课堂时刻，预览阶段由页面类型决定。
     val stages = LiveDisplayLogic.stagesFor(forDuringEnd, previewInfo.moment)
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (followBeforeClass) {
             FollowBadge(dark = dark)
         }
-        // 无课（`LivePreviewMoment.NO_COURSE`）时 `stages` 为空：**不画假岛卡**，
-        // 给一行诚实提示（C38 / T2 行内档：只统一字号与灰阶，位置不动）。
-        // 生产路径上页面级空态（`IslandPreviewEmptyCard`）会先兜住；这里是组件契约的补口，
-        // 避免别的调用方拿到一个纯空白块。
         if (stages.isEmpty()) {
             QingyuEmptyHint(text = DisplaySettingsStrings.islandPreviewEmpty.text)
         }
@@ -160,14 +156,13 @@ fun LiveIslandExpandedPreviewCard(
     }
     val info = previewInfo.copy(anchorMillis = anchor)
     // 阶段由真实课堂时刻决定：上课中 → 课中 + 下课提醒；课间 → 即将上课；
-    // 无课 → 空（页面不画岛卡，改画诚实空态）。moment 为 null 时沿用页面旧口径。
+    // 内置示例没有真实课堂时刻，预览阶段由页面类型决定。
     val stages = LiveDisplayLogic.stagesFor(forDuringEnd, previewInfo.moment)
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (followBeforeClass) {
             FollowBadge(dark = dark)
         }
-        // 与摘要态同一条：无课时不画假展开卡，给一行诚实提示（C38）。
         if (stages.isEmpty()) {
             QingyuEmptyHint(text = DisplaySettingsStrings.islandPreviewEmpty.text)
         }

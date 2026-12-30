@@ -83,9 +83,6 @@ object DisplaySettingsStrings {
      * 语义与「当前没有课程」一致。
      */
     val islandPreviewEmpty = ArbText("dayViewEmptyTitle", "暂无课程")
-    /** 学期未配置时的副句，同样复用 ARB 原句。 */
-    val islandPreviewSemesterUnsetHint =
-        ArbText("pleaseSetSemesterStartDate", "请先在课表设置里填写开学日期")
     val islandPreviewFollowBadge = ArbText("liveIslandPreviewFollowBadge", "跟随课前提醒设置")
     val stagePreviewBeforeClassAction = ArbText("liveStagePreviewBeforeClassAction", "试弹上课前岛")
     val stagePreviewDuringClassAction = ArbText("liveStagePreviewDuringClassAction", "试弹课中岛")
@@ -249,7 +246,6 @@ object DisplaySettingsStrings {
         islandPreviewTitle,
         islandExpandedPreviewTitle,
         islandPreviewEmpty,
-        islandPreviewSemesterUnsetHint,
         islandPreviewFollowBadge,
         stagePreviewBeforeClassAction,
         stagePreviewDuringClassAction,

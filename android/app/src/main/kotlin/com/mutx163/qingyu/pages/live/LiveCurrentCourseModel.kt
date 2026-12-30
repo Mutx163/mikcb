@@ -148,7 +148,7 @@ object LiveCurrentCourseSource {
 }
 
 /**
- * 把解析结果折成预览卡数据；没有课时返回 null，由页面渲染诚实空态。
+ * 把真实课程折成预览卡数据；没有课时返回 null。
  *
  * [Course.liveNote] 与岛下发同源（`note` 优先、回落 `description`），
  * 让预览的备注行与真机一致。

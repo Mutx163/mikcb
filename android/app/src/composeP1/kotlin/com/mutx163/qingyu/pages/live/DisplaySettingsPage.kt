@@ -9,7 +9,6 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -109,13 +108,8 @@ fun DisplaySettingsPage(
     onStateChange: (LiveDisplayState) -> Unit,
     onBack: () -> Unit,
     forDuringEnd: Boolean = false,
-    /**
-     * 真实当前（或下一节）课程。**默认 null = 诚实空态**：
-     * 不再用演示数据兜底，没有真实课程就不画岛卡。
-     */
+    /** 当前或下一节真实课程，缺省时预览内置示例。 */
     previewInfo: LiveIslandPreviewInfo? = null,
-    /** 空态副句（例如「请先在课表设置里填写开学日期」）；null = 只画主句。 */
-    previewEmptyHint: String? = null,
     onPickImage: (LiveImagePickTarget) -> String? = { null },
     onOpenDoNotDisturbAccess: () -> Unit = {},
     onStagePreviewStart: () -> Unit = {},
@@ -132,10 +126,7 @@ fun DisplaySettingsPage(
     } else {
         DisplaySettingsStrings.displayEntryTitleBeforeClass.text
     }
-    val effectiveInfo = previewInfo?.copy(
-        promoteDuringClass = state.promoteDuringClass,
-        endSecondsCountdownThresholdSeconds = state.endSecondsCountdownThreshold,
-    )
+    val effectiveInfo = LiveDisplayLogic.settingsPreviewInfo(previewInfo, state)
 
     // ── 速览 FAB 的玻璃采样源（2026-11-08 用户口径：这颗钮要“和首页导航栏一样的材质”）──
     //
@@ -171,27 +162,16 @@ fun DisplaySettingsPage(
                 // 发布版 `live_settings_subpages.dart:1136-1137` 在列表最前放
                 // `HyperosSectionLabel(liveIslandPreviewTitle)` + `LiveIslandPreviewCard`；
                 // 卡片直接用当前草稿渲染（课程名/简称/地点/倒计时…拨一下就跟变）。
-                // 这里复用同一颗真实岛组件，不截图、不烤位图；没有真实课程时画诚实空态。
                 // 「展开态预览」仍是页尾一块（发布版 :1092-1093 也在展开详情之后），不放这里。
                 item(key = "island-preview-label") { QingyuSectionTitle(DisplaySettingsStrings.islandPreviewTitle.text) }
-                if (effectiveInfo == null) {
-                    item(key = "island-preview-empty") {
-                        IslandPreviewEmptyCard(
-                            hint = previewEmptyHint,
-                            dark = dark,
-                            modifier = Modifier.padding(horizontal = QingyuPageCardMargin),
-                        )
-                    }
-                } else {
-                    item(key = "island-preview-card") {
-                        LiveIslandPreviewCard(
-                            state = state,
-                            previewInfo = effectiveInfo,
-                            modifier = Modifier.padding(horizontal = QingyuPageCardMargin),
-                            forDuringEnd = forDuringEnd,
-                            followBeforeClass = followBeforeClass,
-                        )
-                    }
+                item(key = "island-preview-card") {
+                    LiveIslandPreviewCard(
+                        state = state,
+                        previewInfo = effectiveInfo,
+                        modifier = Modifier.padding(horizontal = QingyuPageCardMargin),
+                        forDuringEnd = forDuringEnd,
+                        followBeforeClass = followBeforeClass,
+                    )
                 }
 
                 // ── 课中/下课页顶部：配置方式（跟随上课前设置）──
@@ -557,19 +537,17 @@ fun DisplaySettingsPage(
                 }
 
                 // ── 7. 展开态预览（发布版 :1092-1093 也排在展开详情 / 恢复默认之后）──
-                if (effectiveInfo != null) {
-                    item(key = "island-expanded-preview-label") {
-                        QingyuSectionTitle(DisplaySettingsStrings.islandExpandedPreviewTitle.text)
-                    }
-                    item(key = "island-expanded-preview-card") {
-                        LiveIslandExpandedPreviewCard(
-                            state = state,
-                            previewInfo = effectiveInfo,
-                            modifier = Modifier.padding(horizontal = QingyuPageCardMargin),
-                            forDuringEnd = forDuringEnd,
-                            followBeforeClass = followBeforeClass,
-                        )
-                    }
+                item(key = "island-expanded-preview-label") {
+                    QingyuSectionTitle(DisplaySettingsStrings.islandExpandedPreviewTitle.text)
+                }
+                item(key = "island-expanded-preview-card") {
+                    LiveIslandExpandedPreviewCard(
+                        state = state,
+                        previewInfo = effectiveInfo,
+                        modifier = Modifier.padding(horizontal = QingyuPageCardMargin),
+                        forDuringEnd = forDuringEnd,
+                        followBeforeClass = followBeforeClass,
+                    )
                 }
             }
 
@@ -605,7 +583,6 @@ fun DisplaySettingsPage(
     onBack: () -> Unit,
     initialState: LiveDisplayState = LiveDisplayState(),
     previewInfo: LiveIslandPreviewInfo? = null,
-    previewEmptyHint: String? = null,
     onPickImage: (LiveImagePickTarget) -> String? = { null },
     onOpenDoNotDisturbAccess: () -> Unit = {},
     onStagePreviewStart: () -> Unit = {},
@@ -620,7 +597,6 @@ fun DisplaySettingsPage(
         onBack = onBack,
         forDuringEnd = forDuringEnd,
         previewInfo = previewInfo,
-        previewEmptyHint = previewEmptyHint,
         onPickImage = onPickImage,
         onOpenDoNotDisturbAccess = onOpenDoNotDisturbAccess,
         onStagePreviewStart = {
@@ -966,39 +942,6 @@ private fun DetailRow(
 /** 展开详情单行高度 = 拖动位移换算目标位的步长（与列表行最小高一致）。 */
 private val DetailRowHeight: Dp = QingyuShapes.LIST_ROW_MIN_HEIGHT.dp
 
-/** 预览空态：没有真实当前/下一节课时**如实说没有**，不画假课程。 */
-@Composable
-private fun IslandPreviewEmptyCard(
-    hint: String?,
-    dark: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    QingyuCard(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = QingyuShapes.ROW_PADDING_HORIZONTAL.dp,
-                    vertical = QingyuShapes.ROW_PADDING_VERTICAL.dp,
-                ),
-        ) {
-            Text(
-                text = DisplaySettingsStrings.islandPreviewEmpty.text,
-                style = MiuixTheme.textStyles.body2,
-                color = Color(QingyuTheme.primaryText(dark)),
-            )
-            if (!hint.isNullOrBlank()) {
-                Text(
-                    text = hint,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = Color(QingyuTheme.secondaryText(dark)),
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-        }
-    }
-}
-
 /**
  * 速览悬浮按钮（对照 Flutter `_LiveStagePreviewFab` 的胶囊玻璃钮）。
  *
@@ -1130,7 +1073,7 @@ private fun formatOneDecimal(value: Double): String {
 //     LocalConfiguration 的 uiMode 一起改写，预览才和真机同口径；
 //   · 大字号 —— 行内文案的折行点，只在字被放大后才暴露；
 //   · 跟随 / 独立 —— duringEndFollowBeforeClass 决定整页是否半透明、上课前快捷操作出不出现；
-//   · 无课程 —— 没有真实课程时必须画诚实空态，不许拿演示课冒充。
+//   · 无课程 —— 没有真实课程时预览内置示例。
 //
 // 固定写法：主题一律 QingyuPageTheme(isDark = …)、字号走 textScale 参数
 //（@Preview(fontScale = …) 绕过了应用的 appTextScale 口径）；宽度按 400dp（本仓折行实测口径）。
@@ -1154,7 +1097,6 @@ private data class PreviewDisplaySettingsState(
     val forDuringEnd: Boolean,
     val duringEndFollowBeforeClass: Boolean,
     val previewInfo: LiveIslandPreviewInfo?,
-    val previewEmptyHint: String?,
 )
 
 private val previewDisplaySettingsStates: List<PreviewDisplaySettingsState> = listOf(
@@ -1163,28 +1105,24 @@ private val previewDisplaySettingsStates: List<PreviewDisplaySettingsState> = li
         forDuringEnd = false,
         duringEndFollowBeforeClass = true,
         previewInfo = previewIslandInfo(),
-        previewEmptyHint = null,
     ),
     PreviewDisplaySettingsState(
         name = "课中下课·跟随",
         forDuringEnd = true,
         duringEndFollowBeforeClass = true,
         previewInfo = previewIslandInfo(),
-        previewEmptyHint = null,
     ),
     PreviewDisplaySettingsState(
         name = "课中下课·独立",
         forDuringEnd = true,
         duringEndFollowBeforeClass = false,
         previewInfo = previewIslandInfo(),
-        previewEmptyHint = null,
     ),
     PreviewDisplaySettingsState(
         name = "无课程",
         forDuringEnd = false,
         duringEndFollowBeforeClass = true,
         previewInfo = null,
-        previewEmptyHint = "请先在课表设置里填写开学日期",
     ),
 )
 
@@ -1207,7 +1145,6 @@ private fun PreviewDisplaySettingsPage(
             onBack = {},
             forDuringEnd = state.forDuringEnd,
             previewInfo = state.previewInfo,
-            previewEmptyHint = state.previewEmptyHint,
         )
     }
 }

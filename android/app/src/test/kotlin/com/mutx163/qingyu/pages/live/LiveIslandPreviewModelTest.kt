@@ -332,6 +332,37 @@ class LiveIslandPreviewModelTest {
     }
 
     @Test
+    fun `编辑页没有真实课程时用示例预览各阶段`() {
+        val state = LiveDisplayState(promoteDuringClass = true, endSecondsCountdownThreshold = 45)
+        val preview = LiveDisplayLogic.settingsPreviewInfo(course = null, state = state)
+
+        assertEquals(DisplaySettingsStrings.sampleCourse.text, preview.courseName)
+        assertEquals(listOf(LivePreviewStage.BEFORE_CLASS), LiveDisplayLogic.stagesFor(false, preview.moment))
+        assertEquals(
+            listOf(LivePreviewStage.DURING_CLASS, LivePreviewStage.BEFORE_END),
+            LiveDisplayLogic.stagesFor(true, preview.moment),
+        )
+        assertTrue(preview.promoteDuringClass)
+        assertEquals(45, preview.endSecondsCountdownThresholdSeconds)
+    }
+
+    @Test
+    fun `编辑页优先预览真实课程`() {
+        val course = info().copy(
+            courseName = "自选课程",
+            moment = LivePreviewMoment.BETWEEN_CLASSES,
+            startMillis = 2_000_000L,
+            endMillis = 4_700_000L,
+        )
+        val state = LiveDisplayState(promoteDuringClass = true, endSecondsCountdownThreshold = 45)
+
+        assertEquals(
+            course.copy(promoteDuringClass = true, endSecondsCountdownThresholdSeconds = 45),
+            LiveDisplayLogic.settingsPreviewInfo(course, state),
+        )
+    }
+
+    @Test
     fun `真实课堂时刻决定预览阶段`() {
         assertEquals(
             listOf(LivePreviewStage.DURING_CLASS, LivePreviewStage.BEFORE_END),
@@ -344,7 +375,7 @@ class LiveIslandPreviewModelTest {
         assertTrue(
             LiveDisplayLogic.stagesFor(forDuringEnd = true, moment = LivePreviewMoment.NO_COURSE).isEmpty(),
         )
-        // 没有真实时刻（设计稿 / 纯测试构造）沿用页面旧口径。
+        // 内置示例按编辑页类型选择阶段。
         assertEquals(
             LiveDisplayLogic.stagesFor(forDuringEnd = true),
             LiveDisplayLogic.stagesFor(forDuringEnd = true, moment = null),
