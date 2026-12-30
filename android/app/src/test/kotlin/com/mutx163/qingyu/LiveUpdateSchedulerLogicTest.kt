@@ -695,6 +695,23 @@ class LiveUpdateSchedulerLogicTest {
     }
 
     @Test
+    fun testRefreshDoesNotReplayMissedActionButKeepsRealTriggerAndBackToBackClasses() {
+        val start = 30 * 60_000L
+        val testStart = start - 8 * 60_000L
+        val now = start - 5 * 60_000L
+        for (action in listOf(BeforeClassQuickActionRestore.ACTION_SILENT, BeforeClassQuickActionRestore.ACTION_DO_NOT_DISTURB)) {
+            fun due(lead: Int, blockedUntil: Long? = null) = liveSchedulerQuickActionIsDue(
+                lead, action, start, blockedUntil, now, testStartedAtMillis = testStart,
+            )
+            assertFalse(due(10))
+            assertTrue(due(5))
+            assertFalse(due(4))
+            assertTrue(due(10, blockedUntil = now))
+            assertFalse(due(10, blockedUntil = now + 1))
+        }
+    }
+
+    @Test
     fun quickActionIsDueOnlyInsideLeadWindow() {
         val startAtMillis = 1_000_000_000L
         // 课前 15 分钟窗口：提前 20 分钟未到点

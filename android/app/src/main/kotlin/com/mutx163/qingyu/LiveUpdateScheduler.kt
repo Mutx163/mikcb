@@ -1,6 +1,7 @@
 package com.mutx163.qingyu
 
 import com.mutx163.qingyu.app.LiveUpdateStageLogic
+import com.mutx163.qingyu.widgetdata.LiveTestingFixtureData
 import com.mutx163.qingyu.infra.AppLogStore
 import android.app.AlarmManager
 import android.app.Notification
@@ -523,6 +524,7 @@ private data class ScheduledSelection(
     val nextCourse: NativeCourse?,
     val stage: String,
     val triggerAtMillis: Long,
+    val blockedUntilMillis: Long?,
     val startAtMillis: Long,
     val endAtMillis: Long,
     val progressBreakOffsetsMillis: LongArray,
@@ -620,6 +622,7 @@ internal fun liveSchedulerQuickActionIsDue(
     startAtMillis: Long,
     blockedUntilMillis: Long?,
     nowMillis: Long,
+    testStartedAtMillis: Long = Long.MIN_VALUE,
 ): Boolean {
     if (nowMillis >= startAtMillis) {
         return false
@@ -630,7 +633,7 @@ internal fun liveSchedulerQuickActionIsDue(
         startAtMillis = startAtMillis,
         blockedUntilMillis = blockedUntilMillis,
         nowMillis = Long.MIN_VALUE,
-    )?.let { nowMillis >= it } ?: false
+    )?.let { it in testStartedAtMillis..nowMillis } ?: false
 }
 
 private data class LiveUpdatePayload(
@@ -884,6 +887,30 @@ object LiveUpdateScheduler {
 
     const val ACTION_TRIGGER = "com.mutx163.qingyu.ACTION_TRIGGER_LIVE_UPDATE"
 
+    // 自检只替换用于显示的快照，正式闹钟始终从磁盘上的真实课程读取动作。
+    private data class SelfCheck(val snapshot: NativeScheduleSnapshot, val untilMillis: Long)
+
+    @Volatile
+    private var selfCheck: SelfCheck? = null
+
+    // 自检切换阶段和退出时都可能重排，不能借此补做测试开始前已错过的动作。
+    @Volatile
+    private var testStartedAtMillis = Long.MIN_VALUE
+
+    private fun activeSelfCheck(now: Long): SelfCheck? = selfCheck?.takeIf { now < it.untilMillis }
+
+    val selfCheckActive: Boolean get() = activeSelfCheck(System.currentTimeMillis()) != null
+
+    fun startSelfCheck(context: Context, snapshotJson: String, untilMillis: Long) {
+        suspendScheduleTriggers(context, 0)
+        testStartedAtMillis = System.currentTimeMillis()
+        selfCheck = SelfCheck(parseSnapshot(JSONObject(snapshotJson)), untilMillis)
+        reschedule(context, allowImmediateStart = true, stopStaleSessions = true)
+    }
+
+    fun hasScheduleSnapshot(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).contains(KEY_SNAPSHOT_JSON)
+
     fun syncSnapshot(context: Context, snapshotJson: String) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
@@ -959,17 +986,25 @@ object LiveUpdateScheduler {
             category = "live_update_alarm_triggered",
             message = DiagnosticLogMessages.LIVE_UPDATE_ALARM_TRIGGERED,
         )
+        val now = System.currentTimeMillis()
+        if (suspendedUntilMillis(context) > now || activeSelfCheck(now) != null) {
+            BeforeClassQuickActionRestore.restoreIfClassEnded(context, now)
+            loadSnapshot(context)?.let { processAutoQuickActions(context, it, now, applyDue = true) }
+        }
         reschedule(context, allowImmediateStart = true, stopStaleSessions = true)
     }
 
     /** Pause scheduler-driven session management until [untilMillis] (used by live-update tests). */
     fun suspendScheduleTriggers(context: Context, untilMillis: Long) {
+        selfCheck = null
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putLong(KEY_SUSPEND_UNTIL_MILLIS, untilMillis)
             .apply()
         cancelScheduledAlarm(context)
-        if (untilMillis > System.currentTimeMillis()) {
+        val now = System.currentTimeMillis()
+        if (untilMillis > now) {
+            testStartedAtMillis = now
             scheduleAlarm(context, untilMillis)
         }
     }
@@ -981,7 +1016,7 @@ object LiveUpdateScheduler {
 
     /** Whether the persisted schedule snapshot still has a course to show right now. */
     fun hasActiveLiveSelection(context: Context, nowMillis: Long = System.currentTimeMillis()): Boolean {
-        val snapshot = loadSnapshot(context) ?: return false
+        val snapshot = activeSelfCheck(nowMillis)?.snapshot ?: loadSnapshot(context) ?: return false
         return hasActiveLiveSelection(snapshot, context, nowMillis)
     }
 
@@ -996,6 +1031,7 @@ object LiveUpdateScheduler {
     }
 
     fun handleTimeReschedule(context: Context) {
+        testStartedAtMillis = Long.MIN_VALUE
         reschedule(context, allowImmediateStart = true, stopStaleSessions = true)
     }
 
@@ -1128,7 +1164,8 @@ object LiveUpdateScheduler {
             if (recording) AppLogStore.recordScheduleDecision("suspended until=$suspendUntil")
             return LiveUpdateRescheduleOutcome.SUSPENDED
         }
-        val snapshot = loadSnapshot(context) ?: run {
+        val test = activeSelfCheck(System.currentTimeMillis())
+        val snapshot = test?.snapshot ?: loadSnapshot(context) ?: run {
             if (recording) AppLogStore.recordScheduleDecision("no_snapshot")
             if (stopStaleSessions) {
                 stopRunningLiveUpdate(context)
@@ -1137,7 +1174,7 @@ object LiveUpdateScheduler {
             return LiveUpdateRescheduleOutcome.IDLE
         }
         val trace = if (recording) ScheduleTrace(snapshot) else null
-        if (stopStaleSessions && snapshot.semesterStartMillis == null) {
+        if (test == null && stopStaleSessions && snapshot.semesterStartMillis == null) {
             trace?.finish("semester_start_missing")
             stopRunningLiveUpdate(context)
             UmengDiagnosticReporter.record(
@@ -1205,6 +1242,7 @@ object LiveUpdateScheduler {
                 )
                 if (started) {
                     prefs.edit().putInt(KEY_FGS_RETRY_COUNT, 0).apply()
+                    if (test != null) scheduleAlarm(context, test.untilMillis)
                     return LiveUpdateRescheduleOutcome.STARTED
                 }
                 // FGS start can be blocked in the background（A 类：ContextImpl 拒绝，
@@ -1257,10 +1295,11 @@ object LiveUpdateScheduler {
         // Restore overdue quick actions first so a new apply for the next
         // course extends rather than swallows the pending restore window.
         BeforeClassQuickActionRestore.restoreIfClassEnded(context)
-        applyDueAutoQuickAction(context, snapshot, now)
+        if (test == null) processAutoQuickActions(context, snapshot, now, applyDue = true)
 
         val nextSelection = findNextSelection(context, snapshot, now, trace)
         if (nextSelection == null) {
+            if (test != null) scheduleAlarm(context, test.untilMillis)
             trace?.finish("no_future_trigger")
             return LiveUpdateRescheduleOutcome.IDLE
         }
@@ -1342,27 +1381,19 @@ object LiveUpdateScheduler {
         }
     }
 
-    /**
-     * Apply the auto quick action for a course whose lead window already
-     * started ([startAt - lead, startAt)) but whose stage trigger has not
-     * fired yet — e.g. the exact alarm woke us at the quick-action time, or
-     * the app was opened mid-window. Dedup lives in
-     * [BeforeClassQuickActionRestore.applyAutoQuickAction].
-     */
-    private fun applyDueAutoQuickAction(
+    /** 试弹排闹钟时只查下一次正式动作，实际执行由到点的正式闹钟负责。 */
+    private fun processAutoQuickActions(
         context: Context,
         snapshot: NativeScheduleSnapshot,
         nowMillis: Long,
-    ) {
+        applyDue: Boolean,
+    ): Long? {
         val settings = snapshot.settings
-        val leadMillis = settings.liveBeforeClassQuickActionAutoMinutes * 60_000L
-        if (leadMillis <= 0L ||
-            settings.liveBeforeClassQuickAction == "none" ||
-            snapshot.semesterStartMillis == null
-        ) {
-            return
-        }
+        if (settings.liveBeforeClassQuickActionAutoMinutes <= 0 ||
+            settings.liveBeforeClassQuickAction == "none" || snapshot.semesterStartMillis == null
+        ) return null
         val nowCalendar = Calendar.getInstance().apply { timeInMillis = nowMillis }
+        if (isLegacyHolidayFlagActive(snapshot, nowCalendar) || isDateHoliday(snapshot, nowCalendar)) return null
         val targetWeek = calculateCalendarWeekForDate(snapshot, nowCalendar)
         val todayCourses = snapshot.courses
             .filter {
@@ -1371,9 +1402,7 @@ object LiveUpdateScheduler {
             }
             // 同 :1924-1928：节次相同再按钟点，别让导入数组顺序决定"下一节"。
             .sortedWith(compareBy({ it.startSection }, { it.startTime }))
-        if (todayCourses.isEmpty()) {
-            return
-        }
+        var earliest: Long? = null
         for ((index, course) in todayCourses.withIndex()) {
             val startAtMillis =
                 buildCorrectedCourseDateTimeMillis(nowCalendar, course.startTime, settings)
@@ -1387,12 +1416,21 @@ object LiveUpdateScheduler {
                     ?: continue
             val blockedUntilMillis =
                 resolveBeforeClassBlockedUntil(todayCourses, index, nowCalendar, settings)
+            if (!applyDue) {
+                val trigger = liveSchedulerQuickActionTriggerAt(
+                    settings.liveBeforeClassQuickActionAutoMinutes, settings.liveBeforeClassQuickAction,
+                    startAtMillis, blockedUntilMillis, nowMillis,
+                ) ?: continue
+                earliest = minOf(earliest ?: trigger, trigger)
+                continue
+            }
             val isDue = liveSchedulerQuickActionIsDue(
                 autoMinutes = settings.liveBeforeClassQuickActionAutoMinutes,
                 action = settings.liveBeforeClassQuickAction,
                 startAtMillis = startAtMillis,
                 blockedUntilMillis = blockedUntilMillis,
                 nowMillis = nowMillis,
+                testStartedAtMillis = testStartedAtMillis,
             )
             if (!isDue) {
                 continue
@@ -1403,8 +1441,9 @@ object LiveUpdateScheduler {
                 triggerKeyMillis = startAtMillis,
                 restoreAtMillis = endAtMillis,
             )
-            return
+            return null
         }
+        return earliest
     }
 
     private fun loadSnapshot(context: Context): NativeScheduleSnapshot? {
@@ -1425,7 +1464,9 @@ object LiveUpdateScheduler {
             return null
         }
         return try {
-            parseSnapshot(JSONObject(snapshotJson))
+            // 旧版曾把自检预设课写到正式快照，升级后不能把它们当成真课。
+            val snapshot = parseSnapshot(JSONObject(snapshotJson))
+            snapshot.copy(courses = snapshot.courses.filterNot { LiveTestingFixtureData.isPresetCourseId(it.id) })
         } catch (e: Exception) {
             Log.w(TAG, DiagnosticLogMessages.LOG_PARSE_SNAPSHOT_FAILED, e)
             UmengDiagnosticReporter.report(
@@ -1892,7 +1933,7 @@ object LiveUpdateScheduler {
         context: Context,
         nowMillis: Long,
     ): Boolean {
-        if (snapshot.semesterStartMillis == null) {
+        if (snapshot.semesterStartMillis == null && activeSelfCheck(nowMillis) == null) {
             return false
         }
         val nowCalendar = Calendar.getInstance().apply { timeInMillis = nowMillis }
@@ -1996,6 +2037,7 @@ object LiveUpdateScheduler {
                 nextCourse = todayCourses.getOrNull(index + 1),
                 stage = stage,
                 triggerAtMillis = startAtMillis,
+                blockedUntilMillis = blockedUntilMillis,
                 startAtMillis = startAtMillis,
                 endAtMillis = endAtMillis,
                 progressBreakOffsetsMillis =
@@ -2108,6 +2150,7 @@ object LiveUpdateScheduler {
                     nextCourse = sameDayCourses.getOrNull(currentIndex + 1),
                     stage = nextTrigger.stage,
                     triggerAtMillis = nextTrigger.triggerAtMillis,
+                    blockedUntilMillis = blockedUntilMillis,
                     startAtMillis = startAtMillis,
                     endAtMillis = endAtMillis,
                     progressBreakOffsetsMillis =
@@ -2287,6 +2330,14 @@ object LiveUpdateScheduler {
             snapshot.settings.liveDuringEndExpandedDetailFields
         }
 
+        // 正式通知接管后，服务也按同一触发点决定自动动作。手动按钮照常保留。
+        val actionAt = liveSchedulerQuickActionTriggerAt(
+            autoMinutes = snapshot.settings.liveBeforeClassQuickActionAutoMinutes,
+            action = snapshot.settings.liveBeforeClassQuickAction,
+            startAtMillis = selection.startAtMillis,
+            blockedUntilMillis = selection.blockedUntilMillis,
+            nowMillis = Long.MIN_VALUE,
+        )
         return LiveUpdatePayload(
             currentCourse = selection.currentCourse,
             nextCourse = selection.nextCourse,
@@ -2333,8 +2384,8 @@ object LiveUpdateScheduler {
             miuiIslandExpandedIconPath = miuiIslandExpandedIconPath,
             expandedDetailFields = expandedDetailFields,
             beforeClassQuickAction = snapshot.settings.liveBeforeClassQuickAction,
-            beforeClassQuickActionAutoLeadMillis =
-                snapshot.settings.liveBeforeClassQuickActionAutoMinutes * 60_000L,
+            beforeClassQuickActionAutoLeadMillis = actionAt?.takeIf { it >= testStartedAtMillis }
+                ?.let { selection.startAtMillis - it } ?: 0L,
             progressBreakOffsetsMillis = selection.progressBreakOffsetsMillis,
             progressMilestoneLabels = selection.progressMilestoneLabels,
             progressMilestoneTimeTexts = selection.progressMilestoneTimeTexts,
@@ -2583,7 +2634,17 @@ object LiveUpdateScheduler {
     private fun parseClockMinutes(value: String): Int? =
         LiveClock.minutesOfDay(value)
 
-    private fun scheduleAlarm(context: Context, triggerAtMillis: Long) {
+    private fun scheduleAlarm(context: Context, requestedAtMillis: Long) {
+        val now = System.currentTimeMillis()
+        val testEnd = activeSelfCheck(now)?.untilMillis ?: suspendedUntilMillis(context)
+        val triggerAtMillis = testEnd.takeIf { it > now }?.let { until ->
+            val nextAction = loadSnapshot(context)?.let { processAutoQuickActions(context, it, now, applyDue = false) }
+            val restoreAt = BeforeClassQuickActionRestore.pendingRestoreAtMillis(context)
+            minOf(
+                requestedAtMillis, until, nextAction ?: Long.MAX_VALUE,
+                restoreAt.takeIf { it > now } ?: Long.MAX_VALUE,
+            )
+        } ?: requestedAtMillis
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val pendingIntent = buildTriggerPendingIntent(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarmManager.canScheduleExactAlarms()) {

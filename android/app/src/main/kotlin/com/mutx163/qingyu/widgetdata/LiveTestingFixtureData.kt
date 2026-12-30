@@ -31,7 +31,9 @@ object LiveTestingFixtureData {
 
     fun isFixtureCourse(course: Course): Boolean = course.id.startsWith(COURSE_ID_PREFIX)
 
-    fun isPresetCourse(course: Course): Boolean = course.id.startsWith("${COURSE_ID_PREFIX}preset_")
+    fun isPresetCourse(course: Course): Boolean = isPresetCourseId(course.id)
+
+    fun isPresetCourseId(id: String): Boolean = id.startsWith("${COURSE_ID_PREFIX}preset_")
 
     /** 1-based section number → stable fixture id (`live_test_01` …)。 */
     fun fixtureIdForSection(sectionNumber: Int): String {

@@ -212,8 +212,8 @@ fun LiveSelfCheckHost(
             },
         )
     }
-    /** 自检会话（预设课覆盖层）是否挂着；按钮文案据此在「开始/取消」间翻转。 */
-    var sessionActive by remember { mutableStateOf(testTrigger.presetSessionActive) }
+    /** 自检会话是否进行中；按钮文案据此在「开始/取消」间翻转。 */
+    var sessionActive by remember { mutableStateOf(testTrigger.selfCheckActive) }
     /** 选课测试进行中的课程名；null = 没在测。 */
     var courseTestLabel by remember { mutableStateOf(testTrigger.courseTestLabel) }
     /** 选课弹层 / 阶段弹层的状态。 */
@@ -236,13 +236,13 @@ fun LiveSelfCheckHost(
                                 SettingsStringsExt3.liveTestingNoCourseAvailable.text
                         },
                     )
-                    sessionActive = testTrigger.presetSessionActive
+                    sessionActive = testTrigger.selfCheckActive
                 }
             }
 
             override fun cancelSession() {
                 scope.launch {
-                    testTrigger.cancelProductionSession()
+                    testTrigger.cancelStagePreview()
                     sessionActive = false
                     showToast(appSnackbar, SettingsStringsExt3.liveTestingSessionCanceled.text)
                 }
@@ -291,7 +291,7 @@ fun LiveSelfCheckHost(
     // 会话 / 选课测试到点后由原生收岛；每秒同步一次按钮态（Dart 侧同样靠刷新恢复）。
     LaunchedEffect(testTrigger) {
         while (true) {
-            sessionActive = testTrigger.presetSessionActive
+            sessionActive = testTrigger.selfCheckActive
             courseTestLabel = testTrigger.courseTestLabel
             delay(POLL_INTERVAL_MILLIS)
         }

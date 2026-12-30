@@ -41,7 +41,7 @@ import java.time.ZoneId
  * |---|---|
  * | `suspendScheduleTriggers(until)`（通道） | [LiveUpdateScheduler.suspendScheduleTriggers]（同进程直调） |
  * | `startLiveUpdate`（通道 → MainActivity 组 Intent 起服务） | [dispatchPayloadAwaitingNotification]（直接组 Intent，等「通知已交给系统」回执再返回） |
- * | `stopLiveUpdate` | [LiveUpdateScheduler.stopRunningLiveUpdate] + 重排正式调度 |
+ * | `stopLiveUpdate` | 重排正式调度并清除过期通知 |
  * | `refreshLiveActivityNow(forceSnapshotSync)` | [productionRefresh]（壳自建整份快照 + reschedule） |
  * | `moveTaskToBack`（通道） | [moveTaskToBack]（宿主 Activity 直调） |
  *
@@ -142,8 +142,7 @@ class LiveTestTrigger(
         sessionLengthMillis: Long?,
         source: String,
     ): Outcome {
-        if (LiveCourseTestSessions.current() != null) return Outcome.InFlight
-
+        if (LiveCourseTestSessions.current() != null || LiveUpdateScheduler.selfCheckActive) return Outcome.InFlight
         if (!islandEnabled) return Outcome.IslandDisabled
         val window = buildCourseTestWindow(System.currentTimeMillis(), stage, sessionLengthMillis)
         val session = LiveCourseTestSession(
@@ -162,10 +161,11 @@ class LiveTestTrigger(
         // 双路暂停的 Kotlin 侧只剩原生一路（没有 Dart 30s tick）：会话终点前
         // 正式闹钟不得收岛或用真实课覆盖。失败路径必须回滚，否则正式调度被吊死。
         LiveUpdateScheduler.suspendScheduleTriggers(context, session.sessionEndMillis)
+        if (!LiveUpdateScheduler.hasScheduleSnapshot(context)) productionRefresh()
         val payload = buildSessionPayload(session, display)
         val dispatched = dispatchPayloadAwaitingNotification(payload)
         if (!dispatched) {
-            LiveUpdateScheduler.suspendScheduleTriggers(context, 0)
+            cancelStagePreview()
             return Outcome.DispatchFailed(
                 detail = lastDispatchDetail ?: "notification ack timeout",
             )
@@ -174,17 +174,11 @@ class LiveTestTrigger(
         return Outcome.Started(session)
     }
 
-    /**
-     * 停止试弹：解除暂停并按正式路径重刷（真实课在窗则立即接管）。
-     *
-     * 顺序敏感：先清会话与暂停，再停服务，最后重排——`reschedule` 见到未过期的
-     * 暂停会直接退避（`SUSPENDED`），永远收不了尾。
-     */
-    suspend fun cancelStagePreview() {
+    /** 取消时清除测试，已有正式提醒原地接管，无课则由调度器停服。 */
+    fun cancelStagePreview() {
         LiveCourseTestSessions.clear()
         LiveUpdateScheduler.suspendScheduleTriggers(context, 0)
-        LiveUpdateScheduler.stopRunningLiveUpdate(context)
-        productionRefresh()
+        LiveUpdateScheduler.reschedule(context, allowImmediateStart = true, stopStaleSessions = true)
     }
 
     /** 当前选课测试的课程名；null = 没在测（会话到点自动清槽）。 */
@@ -192,10 +186,10 @@ class LiveTestTrigger(
 
     /** 自检「开始测试」的结局。 */
     enum class ProductionOutcome {
-        /** 真实课表选出了课，走正式路径。 */
+        /** 用真实课程的时间和显示规则自检。 */
         STARTED,
 
-        /** 真实课表无课可测，已把自检预设课注进原生快照（不写课表）。 */
+        /** 无课可测，使用临时预设课。 */
         STARTED_WITH_PRESET,
 
         /** 连预设课都生成不了（临近午夜，课表不支持跨日；Dart StateError 同义）。 */
@@ -203,86 +197,41 @@ class LiveTestTrigger(
         ISLAND_DISABLED,
     }
 
-    /**
-     * 进程级：自检「开始测试」当前是否挂着预设课覆盖层。
-     *
-     * 覆盖层只存在于原生快照里，仓储与磁盘上的真实课表始终不变；取消 / 正式刷新
-     * 之后置 false。放在 companion 而不是实例上：自检页退出再进会新建一个
-     * [LiveTestTrigger]，实例字段会让按钮忘了会话还在跑（Dart 上收全局的同一动机）。
-     */
-    val presetSessionActive: Boolean
-        get() {
-            if (presetSessionActiveFlag && System.currentTimeMillis() >= presetSessionEndMillis) {
-                // 预设会话的最后一门课已经上完：覆盖层由原生收岛，标志跟着失效
-                // （Dart 的预设覆盖层同样到点自动摘除，按钮无需操作就回到「开始」）。
-                presetSessionActiveFlag = false
-                presetSessionEndMillis = 0L
-            }
-            return presetSessionActiveFlag
-        }
+    val selfCheckActive: Boolean get() = LiveUpdateScheduler.selfCheckActive
 
-    /**
-     * 自检页「开始测试」：正式路径优先，真实课表选不出课时注入自检预设课
-     * （Dart `triggerLiveUpdateProductionRefresh` + `_triggerWithPresetFixtureCourses`）。
-     *
-     * 预设课**不写课表**：它们只并进这一次下发给原生的快照 JSON，原生 reschedule
-     * 后按正式选课规则挑中第一门，岛的「下一节」位由第二门填充。
-     */
+    /** 复用正式阶段规则，自检快照只驻留到当前课程或最后一门预设课结束。 */
     fun startProductionSession(now: LocalDateTime = LocalDateTime.now()): ProductionOutcome {
         if (!islandEnabled) return ProductionOutcome.ISLAND_DISABLED
-        // 正式路径接管会重选真实课：进行中的选课测试随之失效，暂停也必须先解除
-        //（Dart `triggerLiveUpdateProductionRefresh` 同样先 clearSuspend + suspend(0)，
-        // 否则 `reschedule` 见到未过期暂停会直接退避，岛永远起不来）。
-        LiveCourseTestSessions.clear()
-        LiveUpdateScheduler.suspendScheduleTriggers(context, 0)
         val snapshot = repository.snapshot
-        if (LiveCurrentCourseSource.resolve(snapshot, now).course != null) {
-            presetSessionActiveFlag = false
-            presetSessionEndMillis = 0L
-            productionRefresh()
-            return ProductionOutcome.STARTED
-        }
-        val presets = try {
+        val current = LiveCurrentCourseSource.resolve(snapshot, now)
+        val settings = settingsJson()
+        val correction = LiveDisplayCodec.readReminderTiming(settings).liveTimeCorrectionSeconds
+        val nowMillis = WidgetDataClock.toEpochMillis(now)
+        val realEnd = current.endMillis?.takeIf { it + correction * 1_000L > nowMillis }
+        val courses = realEnd?.let { snapshot.courses } ?: try {
             LiveTestingFixtureData.buildPresetCourses(
                 now = now,
                 targetWeek = calendarWeekOrFallback(snapshot),
                 semesterWeekCount = snapshot.settings.semesterWeekCount,
             )
-        } catch (_: RuntimeException) {
+        } catch (_: IllegalStateException) {
             return ProductionOutcome.NO_COURSE
         }
-        val snapshotJson = LiveNativeSnapshotBuilder.buildJson(
-            courses = snapshot.courses + presets,
-            settingsJson = settingsJson(),
+        val endMillis = realEnd ?: WidgetDataClock.toEpochMillis(
+            checkNotNull(WidgetDataClock.courseDateTimeOn(now, courses.last().endTime)),
+        )
+        val testJson = LiveNativeSnapshotBuilder.buildJson(
+            courses = courses,
+            settingsJson = settings,
             currentWeek = snapshot.currentWeek,
             semesterStartMillis = semesterStartMillis(snapshot),
+            forSelfCheck = true,
         )
-        LiveUpdateScheduler.syncSnapshot(context, snapshotJson)
-        LiveUpdateScheduler.reschedule(context, allowImmediateStart = true)
-        presetSessionActiveFlag = true
-        // 预设课两门：lead + 一门时长 + gap + 第二门时长（与 buildPresetCourses 默认值同源）。
-        val totalMinutes = LiveTestingFixtureData.DEFAULT_PRESET_LEAD_MINUTES +
-            LiveTestingFixtureData.DEFAULT_PRESET_DURATION_MINUTES * 2 +
-            LiveTestingFixtureData.DEFAULT_PRESET_GAP_MINUTES
-        presetSessionEndMillis = now.plusMinutes(totalMinutes)
-            .atZone(ZoneId.systemDefault())
-            .toInstant()
-            .toEpochMilli()
-        return ProductionOutcome.STARTED_WITH_PRESET
-    }
-
-    /**
-     * 自检页「取消测试」：摘掉预设覆盖层并回到正式调度。
-     *
-     * 顺序与 [cancelStagePreview] 同一条：先解暂停，再停服务，最后重排；
-     * 反过来的话 `reschedule` 见到未过期暂停会直接退避，岛永远收不掉。
-     */
-    fun cancelProductionSession() {
-        presetSessionActiveFlag = false
-        presetSessionEndMillis = 0L
-        LiveUpdateScheduler.suspendScheduleTriggers(context, 0)
-        LiveUpdateScheduler.stopRunningLiveUpdate(context)
-        productionRefresh()
+        LiveCourseTestSessions.clear()
+        LiveUpdateScheduler.startSelfCheck(context, testJson, endMillis + correction * 1_000L)
+        if (!LiveUpdateScheduler.hasScheduleSnapshot(context)) productionRefresh()
+        if (realEnd == null) return ProductionOutcome.STARTED_WITH_PRESET
+        return ProductionOutcome.STARTED
     }
 
     /**
@@ -306,7 +255,7 @@ class LiveTestTrigger(
      * 正式路径刷新：把仓储现况整份同步给原生（课程 + 设置 + 周次 + 开学日），
      * 然后重排调度——有课在窗立即起岛，否则按下一节课排闹钟。
      *
-     * 诊断页「触发某节」（写完测试课后）与试弹取消后的正式接管都走这里，
+     * 诊断页「触发某节」与首次建立正式调度快照都走这里，
      * 对应 Dart `triggerLiveUpdateProductionRefresh` 的核心两步。
      */
     fun productionRefresh() {
@@ -318,7 +267,6 @@ class LiveTestTrigger(
             semesterStartMillis = semesterStartMillis(snapshot),
         )
         LiveUpdateScheduler.syncSnapshot(context, snapshotJson)
-        LiveUpdateScheduler.reschedule(context, allowImmediateStart = true)
     }
 
     /** 等效按 Home：岛只在桌面/状态栏可见，试弹成功后自动退后台省用户手动按。 */
@@ -455,14 +403,6 @@ class LiveTestTrigger(
     }
 
     private companion object {
-        /** 进程级：自检预设课覆盖层是否挂着（退出页面再进也要记得）。 */
-        @Volatile
-        var presetSessionActiveFlag: Boolean = false
-
-        /** 预设会话的终点（毫秒）；到点后覆盖层由原生收岛，标志惰性失效。 */
-        @Volatile
-        var presetSessionEndMillis: Long = 0L
-
         /** 与 MainActivity 的通知回执上限同值（对方 private，引用不到）。 */
         const val NOTIFICATION_ACK_TIMEOUT_MILLIS = 1_000L
 

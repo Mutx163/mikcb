@@ -355,11 +355,14 @@ internal object BeforeClassQuickActionRestore {
         return restoreIfClassEnded(context)
     }
 
+    internal fun pendingRestoreAtMillis(context: Context): Long =
+        prefs(context).getLong(KEY_RESTORE_AT_MILLIS, 0L)
+
     fun restoreIfClassEnded(context: Context, nowMillis: Long = System.currentTimeMillis()): Boolean {
         if (!isPending(context)) {
             return false
         }
-        val restoreAtMillis = prefs(context).getLong(KEY_RESTORE_AT_MILLIS, 0L)
+        val restoreAtMillis = pendingRestoreAtMillis(context)
         if (!beforeClassQuickActionShouldRestoreAfterClassEnd(nowMillis, restoreAtMillis)) {
             return false
         }

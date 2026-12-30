@@ -311,7 +311,9 @@ fun LiveReminderTimingHost(onBack: () -> Unit) {
     val latestState by rememberUpdatedState(state)
 
     fun saveTiming() {
-        if (!latestState.livePromoteDuringClass && LiveCourseTestSessions.current() != null) {
+        if (!latestState.livePromoteDuringClass &&
+            (LiveCourseTestSessions.current() != null || LiveUpdateScheduler.selfCheckActive)
+        ) {
             LiveCourseTestSessions.clear()
             LiveUpdateScheduler.suspendScheduleTriggers(context, 0)
             LiveUpdateScheduler.stopRunningLiveUpdate(context)

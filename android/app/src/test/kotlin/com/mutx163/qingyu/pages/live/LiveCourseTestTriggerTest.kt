@@ -162,10 +162,11 @@ class LiveCourseTestTriggerTest {
                 base.copy(miuiIslandLabelFontColor = "#FF0000"),
             ),
         )
-        assertTrue(
-            same != computeTestSessionSettingsSignature(
+        assertEquals(
+            same,
+            computeTestSessionSettingsSignature(
                 LiveCourseTestStage.BEFORE_CLASS,
-                base.copy(beforeClassQuickAction = LiveBeforeClassQuickAction.DO_NOT_DISTURB),
+                base.copy(beforeClassQuickAction = LiveBeforeClassQuickAction.DO_NOT_DISTURB, beforeClassQuickActionAutoMinutes = 10),
             ),
         )
         // 阶段本身也在指纹里
@@ -185,7 +186,10 @@ class LiveCourseTestTriggerTest {
             startMillis = 180 * second,
             endMillis = 360 * second,
             beforeClassLeadMillis = 180 * second,
-            display = LiveDisplayState(),
+            display = LiveDisplayState(
+                beforeClassQuickAction = LiveBeforeClassQuickAction.SILENT,
+                beforeClassQuickActionAutoMinutes = 10,
+            ),
             progressBreakOffsetsMillis = listOf(1L),
             progressMilestoneLabels = listOf("节点"),
             progressMilestoneTimeTexts = listOf("10:30"),
@@ -201,7 +205,7 @@ class LiveCourseTestTriggerTest {
         assertEquals(true, payload["promoteDuringClass"])
         assertEquals(false, payload["showNotificationDuringClass"])
         assertEquals(false, payload["enableBeforeEnd"])
-        // 课前档带用户的快捷动作选择（默认 NONE → "none"）
+        assertEquals(0, payload["beforeClassQuickActionAutoMinutes"])
         assertEquals("none", payload["beforeClassQuickAction"])
 
         val current = payload["currentCourse"] as Map<*, *>
@@ -228,7 +232,7 @@ class LiveCourseTestTriggerTest {
     }
 
     @Test
-    fun payloadDuringClassCarriesUserQuickActionOnlyInBeforeStage() {
+    fun payloadDuringClassExcludesQuickActions() {
         val display = LiveDisplayState(
             beforeClassQuickAction = LiveBeforeClassQuickAction.DO_NOT_DISTURB,
             beforeClassQuickActionAutoMinutes = 10,
@@ -251,9 +255,8 @@ class LiveCourseTestTriggerTest {
         assertEquals(true, during["enableDuringClass"])
         assertEquals(false, during["enableBeforeClass"])
         assertEquals(true, during["promoteDuringClass"])
-        // 课中档不带快捷动作（Dart 同口径：only isBeforeClass 才传用户选择）
         assertEquals("none", during["beforeClassQuickAction"])
-        assertEquals(10, during["beforeClassQuickActionAutoMinutes"])
+        assertEquals(0, during["beforeClassQuickActionAutoMinutes"])
 
         val next = during["nextCourse"] as Map<*, *>
         assertEquals("大学英语", next["name"])
@@ -359,6 +362,28 @@ class LiveCourseTestTriggerTest {
         val settings = root["settings"] as Map<*, *>
         assertEquals(true, settings["liveEnableBeforeClass"])
         assertEquals(1, (settings["liveExpandedDetailSchemaVersion"] as Number).toInt())
+    }
+
+    @Test
+    fun selfCheckDisablesActionsForRealAndPresetCoursesWithoutChangingProduction() {
+        for (mode in LiveBeforeClassQuickAction.entries.filterNot { it == LiveBeforeClassQuickAction.NONE }) {
+            val action = mode.wireValue()
+            val settings = mapOf("liveBeforeClassQuickAction" to action, "liveBeforeClassQuickActionAutoMinutes" to 10)
+            for (id in listOf("c1", "live_test_preset_a", "live_test_preset_b")) {
+                fun snapshotSettings(test: Boolean): Map<*, *> {
+                    val json = LiveNativeSnapshotBuilder.buildJson(
+                        listOf(course(id = id)), settings, 1, 1_700_000_000_000L, forSelfCheck = test,
+                    )
+                    return (MiniJson.tryParse(json) as Map<*, *>)["settings"] as Map<*, *>
+                }
+                val preview = snapshotSettings(true)
+                assertEquals("none", preview["liveBeforeClassQuickAction"])
+                assertEquals(0L, preview["liveBeforeClassQuickActionAutoMinutes"])
+                val production = snapshotSettings(false)
+                assertEquals(action, production["liveBeforeClassQuickAction"])
+                assertEquals(10L, production["liveBeforeClassQuickActionAutoMinutes"])
+            }
+        }
     }
 
     @Test

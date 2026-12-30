@@ -216,8 +216,6 @@ fun computeTestSessionSettingsSignature(
     display.miuiIslandExpandedIconMode.wireValue(),
     display.miuiIslandExpandedIconPath,
     display.expandedDetailFields?.joinToString(",") { it.wireValue },
-    if (stage == LiveCourseTestStage.BEFORE_CLASS) display.beforeClassQuickAction.wireValue() else "",
-    display.beforeClassQuickActionAutoMinutes,
     display.endSecondsCountdownThreshold,
 ).joinToString(":")
 
@@ -263,9 +261,8 @@ fun buildCourseTestPayload(
     payload["endReminderLeadMillis"] = 0L
     payload["liveClassReminderStartMinutes"] = 0
     payload["endSecondsCountdownThreshold"] = display.endSecondsCountdownThreshold
-    payload["beforeClassQuickAction"] =
-        if (isBeforeClass) display.beforeClassQuickAction.wireValue() else "none"
-    payload["beforeClassQuickActionAutoMinutes"] = display.beforeClassQuickActionAutoMinutes
+    payload["beforeClassQuickAction"] = "none"
+    payload["beforeClassQuickActionAutoMinutes"] = 0
     // 展示开关按阶段强制放开（见 @param display）。
     payload["promoteDuringClass"] = display.promoteDuringClass
     payload["showNotificationDuringClass"] = !isBeforeClass
@@ -465,6 +462,7 @@ object LiveNativeSnapshotBuilder {
         currentWeek: Int,
         semesterStartMillis: Long?,
         endReminderLeadMillis: Long = 600_000L,
+        forSelfCheck: Boolean = false,
     ): String {
         val root = LinkedHashMap<String, Any?>()
         root["currentWeek"] = currentWeek
@@ -477,6 +475,10 @@ object LiveNativeSnapshotBuilder {
         root["enableHolidayMarking"] = true
         root["courses"] = courses.map { courseJson(it) }
         val settings = LinkedHashMap<String, Any?>(settingsJson)
+        if (forSelfCheck) {
+            settings[LiveDisplayCodec.KEY_BEFORE_CLASS_QUICK_ACTION] = "none"
+            settings[LiveDisplayCodec.KEY_BEFORE_CLASS_QUICK_ACTION_AUTO_MINUTES] = 0
+        }
         settings[KEY_EXPANDED_DETAIL_SCHEMA_VERSION] = EXPANDED_DETAIL_SCHEMA_VERSION
         root["settings"] = settings
         return MiniJson.encode(root)
