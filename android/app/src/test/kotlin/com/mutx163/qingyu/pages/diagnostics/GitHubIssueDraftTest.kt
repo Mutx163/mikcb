@@ -26,12 +26,14 @@ class GitHubIssueDraftTest {
         val fields = uri.rawQuery.split('&').associate { item ->
             item.substringBefore('=') to URLDecoder.decode(item.substringAfter('='), "UTF-8")
         }
-        assertEquals(setOf("template", "version", "device", "logs", "steps"), fields.keys)
+        assertEquals(setOf("template", "title", "version", "device", "logs", "steps", "actual", "expected"), fields.keys)
         assertEquals("bug_report.yml", fields["template"])
         assertEquals("1.2+beta", fields["version"])
         assertEquals("Phone & logs=other / Android SDK 36", fields["device"])
-        assertEquals(DiagnosticsStrings.problemReportIssueSummary.filled("count" to "2", "errors" to "1"), fields["logs"])
+        assertTrue(fields.getValue("logs").contains(DiagnosticsStrings.problemReportIssueSummary.filled("count" to "2", "errors" to "1")))
         assertTrue(fields.getValue("steps").contains("c1.week"))
+        assertTrue(fields.getValue("actual").isNotBlank())
+        assertTrue(fields.getValue("expected").isNotBlank())
         assertFalse(uri.toString().contains("log-must-stay-local"))
     }
 
@@ -44,6 +46,11 @@ class GitHubIssueDraftTest {
         val url = githubIssueDraftUrl(bundle, issuesUrl)
         assertTrue(url.startsWith("$issuesUrl/new?template=bug_report.yml"))
         assertTrue(url.length < 2_000)
-        assertFalse(url.contains("&steps="))
+        assertTrue(fieldsValue(url, "steps").isNotBlank())
+    }
+
+    private fun fieldsValue(url: String, key: String): String {
+        val raw = url.substringAfter('?')
+        return raw.split('&').first { it.substringBefore('=') == key }.substringAfter('=')
     }
 }

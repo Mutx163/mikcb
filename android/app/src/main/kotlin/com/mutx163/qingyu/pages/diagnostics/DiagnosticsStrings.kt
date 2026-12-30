@@ -29,23 +29,31 @@ object DiagnosticsStrings {
     val problemReportShotSaved = ArbText("problemReportShotSaved", "截图已加入报告")
     val problemReportShotFailed = ArbText("problemReportShotFailed", "截图失败，请重试")
     val problemReportShotOverlayTitle = ArbText("problemReportShotOverlayTitle", "正在录制")
-    val problemReportExitSource = ArbText("problemReportExitSource", "使用系统保存的异常退出记录及发生前后的应用日志。")
+    val problemReportExitSource = ArbText("problemReportExitSource", "系统异常退出记录已读取并脱敏。")
+    val problemReportIssueShots = ArbText("problemReportIssueShots", "，截图 {shots} 张")
+    val problemReportIssueDuration = ArbText("problemReportIssueDuration", "录制 {seconds} 秒")
+    val problemReportIssueExitSteps = ArbText("problemReportIssueExitSteps", "应用异常退出后，在诊断页导出了系统保存的异常退出记录。")
+    val problemReportIssueRecordedSteps = ArbText("problemReportIssueRecordedSteps", "开启录制后复现问题并结束录制（完整操作轨迹在报告文件中）。")
+    val problemReportIssueActualFallback = ArbText("problemReportIssueActualFallback", "功能表现异常，详见随附报告文件。")
+    val problemReportIssueExpected = ArbText("problemReportIssueExpected", "按预期正常使用功能。")
+    val problemReportSummaryLine = ArbText("problemReportSummaryLine", "时长 {seconds} 秒，截图 {shots} 张，异常 {errors} 条")
+    val problemReportIssueDialogTitle = ArbText("problemReportIssueDialogTitle", "提交到 GitHub")
+    val problemReportIssueDialogBody = ArbText("problemReportIssueDialogBody", "GitHub 网页不能自动接收本地文件。跳转后版本、设备和摘要已填好，你需要补充一两句复现步骤，并在网页里手动上传报告文件（点「分享报告」可先把文件发到电脑）。")
+    val problemReportIssueGo = ArbText("problemReportIssueGo", "去 GitHub 填写")
+    val problemReportIssueCancel = ArbText("problemReportIssueCancel", "取消")
     val problemReportExitNone = ArbText("problemReportExitNone", "没有检测到可导出的系统异常退出记录。")
     val problemReportStopped = ArbText("problemReportStopped", "录制已停止，可在诊断页查看")
     val problemReportWriteFailed = ArbText("problemReportWriteFailed", "录制写入失败，请检查存储空间")
     val problemReportNone = ArbText("problemReportNone", "请先录制复现步骤")
     val problemReportSaveCancelled = ArbText("problemReportSaveCancelled", "已取消保存")
     val problemReportShareUnknown = ArbText("problemReportShareUnknown", "未确认分享，可能已取消")
-    val problemReportRecorded = ArbText("problemReportRecorded", "使用最近一次复现录制。")
-    val problemReportReviewHint = ArbText("problemReportReviewHint", "日志已脱敏，分享前请检查每个文件。")
-    val problemReportBackToPreview = ArbText("problemReportBackToPreview", "返回报告预览")
-    val problemReportEmptyFile = ArbText("problemReportEmptyFile", "此文件没有内容")
-    val problemReportShareZip = ArbText("problemReportShareZip", "分享报告 ZIP")
-    val problemReportSaveZip = ArbText("problemReportSaveZip", "保存报告 ZIP")
-    val problemReportSaved = ArbText("problemReportSaved", "已保存报告 ZIP")
+    val problemReportRecorded = ArbText("problemReportRecordSource", "录制已完成，报告已脱敏。")
+    val problemReportShareZip = ArbText("problemReportShareZip", "分享报告")
+    val problemReportSaveZip = ArbText("problemReportSaveZip", "保存到设备")
+    val problemReportSaved = ArbText("problemReportSaved", "已保存到设备")
     val problemReportExportFailed = ArbText("problemReportExportFailed", "无法导出报告 ZIP")
-    val problemReportOpenIssue = ArbText("problemReportOpenIssue", "打开 GitHub 报告表单")
-    val problemReportIssueHint = ArbText("problemReportIssueHint", "GitHub 只会收到报告摘要。请补充复现步骤和实际结果，按需手动附上 ZIP，再提交。")
+    val problemReportOpenIssue = ArbText("problemReportOpenIssue", "提交到 GitHub")
+    val problemReportIssueHint = ArbText("problemReportIssueHint", "版本、设备与摘要会自动填好，文件需在网页手动上传。")
     val problemReportIssueOpenFailed = ArbText("problemReportIssueOpenFailed", "无法打开 GitHub 报告表单")
     val problemReportIssueSummary = ArbText("problemReportIssueSummary", "共 {count} 条日志，其中 {errors} 条错误。")
     val problemReportIssueLastPage = ArbText("problemReportIssueLastPage", "问题附近的页面：{page}")
@@ -154,6 +162,17 @@ object DiagnosticsStrings {
             problemReportShotSaved,
             problemReportShotFailed,
             problemReportShotOverlayTitle,
+            problemReportIssueShots,
+            problemReportIssueDuration,
+            problemReportIssueExitSteps,
+            problemReportIssueRecordedSteps,
+            problemReportIssueActualFallback,
+            problemReportIssueExpected,
+            problemReportSummaryLine,
+            problemReportIssueDialogTitle,
+            problemReportIssueDialogBody,
+            problemReportIssueGo,
+            problemReportIssueCancel,
             problemReportExitSource,
             problemReportExitNone,
             problemReportStopped,
@@ -162,9 +181,6 @@ object DiagnosticsStrings {
             problemReportSaveCancelled,
             problemReportShareUnknown,
             problemReportRecorded,
-            problemReportReviewHint,
-            problemReportBackToPreview,
-            problemReportEmptyFile,
             problemReportShareZip,
             problemReportSaveZip,
             problemReportSaved,
