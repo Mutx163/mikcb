@@ -61,7 +61,7 @@ internal data class MedalPose(
     fun contains(touchX: Float, touchY: Float, profile: MedalProfile): Boolean {
         val u = (touchX - x) / radius
         val v = (touchY - y) / radius
-        if (u * u + v * v >= 1.48f) return false
+        if (u * u + v * v >= 1.52f) return false
         val sinYaw = sin(yaw)
         val cosYaw = cos(yaw)
         val sinPitch = sin(pitch)
@@ -69,12 +69,16 @@ internal data class MedalPose(
         val px = u * cosYaw + v * sinPitch * sinYaw
         val py = v * cosPitch
         val pz = u * sinYaw - v * sinPitch * cosYaw
-        val rx = -0.12f * px - cosPitch * sinYaw
-        val ry = -0.12f * py + sinPitch
-        val rz = -0.12f * pz + cosPitch * cosYaw
-        val depth = 0.070f
-        var low = -1.45f
-        var high = 1.45f
+        val rawRx = -0.16f * px - cosPitch * sinYaw
+        val rawRy = -0.16f * py + sinPitch
+        val rawRz = -0.16f * pz + cosPitch * cosYaw
+        val norm = kotlin.math.sqrt(rawRx * rawRx + rawRy * rawRy + rawRz * rawRz)
+        val rx = rawRx / norm
+        val ry = rawRy / norm
+        val rz = rawRz / norm
+        val depth = 0.088f
+        var low = -1.52f
+        var high = 1.52f
         if (abs(rz) > 0.00001f) {
             val side = if (rz < 0f) -1f else 1f
             low = maxOf(low, (-side * depth - pz) / rz)

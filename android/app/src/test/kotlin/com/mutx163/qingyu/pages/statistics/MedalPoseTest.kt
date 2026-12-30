@@ -34,7 +34,7 @@ class MedalPoseTest {
         val profile = loadProfile("balanced")
         val edge = front.copy(yaw = MedalTurn / 4)
         assertTrue(edge.contains(144f, 210f, profile))
-        assertFalse(edge.contains(150f, 210f, profile))
+        assertFalse(edge.contains(152f, 210f, profile))
     }
 
     @Test
