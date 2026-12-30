@@ -228,6 +228,27 @@ internal fun AchievementMedalViewer(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (motion) {
+                        MedalControl(
+                            if (spinning) MiuixIcons.Symbol.Pause.toImageVector() else MiuixIcons.Symbol.Play.toImageVector(),
+                            if (spinning) StatisticsStrings.statisticsMedalPause.text else StatisticsStrings.statisticsMedalPlay.text,
+                        ) {
+                            target = null
+                            spinning = !spinning
+                        }
+                    }
+                    MedalControl(MiuixIcons.Symbol.Replace.toImageVector(), StatisticsStrings.statisticsMedalFlip.text) {
+                        spinning = false
+                        val halfTurn = MedalTurn / 2
+                        target = (round(pose.yaw / halfTurn) + 1) * halfTurn
+                    }
+                    MedalControl(MiuixIcons.Symbol.RotateLeft.toImageVector(), StatisticsStrings.statisticsMedalReset.text) {
+                        spinning = false
+                        target = round(pose.yaw / MedalTurn) * MedalTurn
+                    }
+                    MedalControl(MiuixIcons.Symbol.Ok.toImageVector(), achievement.confirmLabel, onClick = close)
+                }
                 Column(
                     Modifier.widthIn(max = 320.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -267,27 +288,6 @@ internal fun AchievementMedalViewer(
                             height = 5.dp,
                         )
                     }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (motion) {
-                        MedalControl(
-                            if (spinning) MiuixIcons.Symbol.Pause.toImageVector() else MiuixIcons.Symbol.Play.toImageVector(),
-                            if (spinning) StatisticsStrings.statisticsMedalPause.text else StatisticsStrings.statisticsMedalPlay.text,
-                        ) {
-                            target = null
-                            spinning = !spinning
-                        }
-                    }
-                    MedalControl(MiuixIcons.Symbol.Replace.toImageVector(), StatisticsStrings.statisticsMedalFlip.text) {
-                        spinning = false
-                        val halfTurn = MedalTurn / 2
-                        target = (round(pose.yaw / halfTurn) + 1) * halfTurn
-                    }
-                    MedalControl(MiuixIcons.Symbol.RotateLeft.toImageVector(), StatisticsStrings.statisticsMedalReset.text) {
-                        spinning = false
-                        target = round(pose.yaw / MedalTurn) * MedalTurn
-                    }
-                    MedalControl(MiuixIcons.Symbol.Ok.toImageVector(), achievement.confirmLabel, onClick = close)
                 }
             }
         }
