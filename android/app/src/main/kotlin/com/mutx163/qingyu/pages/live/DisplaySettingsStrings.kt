@@ -79,8 +79,8 @@ object DisplaySettingsStrings {
     val islandPreviewTitle = ArbText("liveIslandPreviewTitle", "超级岛预览")
     val islandExpandedPreviewTitle = ArbText("liveIslandExpandedPreviewTitle", "展开态预览")
     /**
-     * 预览诚实空态。复用日视图已有的 `dayViewEmptyTitle`，**不新增 ARB 键**；
-     * 语义与「当前没有课程」一致。
+     * 无课程时的兜底提示（仅供直接传入 `NO_COURSE` 的预览卡片使用）。
+     * 复用日视图已有的 `dayViewEmptyTitle`，**不新增 ARB 键**。
      */
     val islandPreviewEmpty = ArbText("dayViewEmptyTitle", "暂无课程")
     val islandPreviewFollowBadge = ArbText("liveIslandPreviewFollowBadge", "跟随课前提醒设置")
@@ -111,7 +111,7 @@ object DisplaySettingsStrings {
     val untilClassStart = ArbText("liveIslandPreviewUntilClassStart", "距上课 {time}")
     val untilClassEnd = ArbText("liveIslandPreviewUntilClassEnd", "距下课 {time}")
 
-    // ── 预览样例数据（仅设计稿 / 测试构造；生产预览改读真实课程）──
+    // ── 预览样例数据（空课表时编辑页兜底预览）──
     val sampleCourse = ArbText("liveIslandPreviewSampleCourse", "高等数学")
     val sampleCourseShort = ArbText("liveIslandPreviewSampleCourseShort", "高数")
     val sampleLocation = ArbText("liveIslandPreviewSampleLocation", "三教-401")

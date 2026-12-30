@@ -205,7 +205,8 @@ data class LiveDisplayState(
  * 预览卡片要展示的课程信息 + 展示参数（不依赖 Flutter `Course`）。
  *
  * 时间与课程**全部从调用方传入**——预览组件内部不写死钟点、不写死假课程。
- * 默认演示数据由页面用 ARB 样例文案（`liveIslandPreviewSampleCourse` 等）构造。
+ * 默认演示数据由 [LiveDisplayLogic.settingsPreviewInfo] 用 ARB 样例文案
+ * （`liveIslandPreviewSampleCourse` 等）构造。
  */
 data class LiveIslandPreviewInfo(
     /** 课程全名。 */

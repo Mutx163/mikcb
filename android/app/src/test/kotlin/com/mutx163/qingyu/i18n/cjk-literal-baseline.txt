@@ -66,7 +66,7 @@ com/mutx163/qingyu/pages/import/warehouse/WarehouseSchoolAdaptersPage.kt:11
 # `DisplaySettingsPage.kt` 24→26 —— 点对点整页预览批落的「7 整页 1400」预览名
 # + 预览状态标注 `"课前页"`；收波时仍无主（原写入方未认领）。
 # 理由：@Preview 名 / 预览状态标注是 IDE 标签，非屏上文案（不上屏、不进 l10n）。
-com/mutx163/qingyu/pages/live/DisplaySettingsPage.kt:11
+com/mutx163/qingyu/pages/live/DisplaySettingsPage.kt:10
 com/mutx163/qingyu/pages/schedule/ScheduleListPage.kt:11
 com/mutx163/qingyu/pages/time_scheme/LocationTimeGroupEditorPage.kt:11
 com/mutx163/qingyu/pages/diagnostics/PerfReportPage.kt:10

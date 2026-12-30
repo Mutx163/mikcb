@@ -32,7 +32,6 @@ import com.mutx163.qingyu.pages.live.LiveImagePickTarget
 import com.mutx163.qingyu.pages.live.LiveReminderTimingPage
 import com.mutx163.qingyu.pages.live.MiuiIslandExpandedIconMode
 import com.mutx163.qingyu.pages.live.ReminderTimingState
-import com.mutx163.qingyu.pages.live.toIslandPreviewInfo
 import com.mutx163.qingyu.pages.live.withMiuiIslandExpandedIconMode
 import com.mutx163.qingyu.pages.live.withMiuiIslandExpandedIconPath
 import com.mutx163.qingyu.pages.live.withMiuiIslandLabelLogoPath
@@ -108,10 +107,9 @@ fun LiveDisplayHost(
             previewNow = LocalDateTime.now()
         }
     }
-    val currentCourse = remember(timetableSnapshot, previewNow) {
-        LiveCurrentCourseSource.resolve(timetableSnapshot, previewNow)
+    val previewInfo = remember(timetableSnapshot, previewNow) {
+        LiveCurrentCourseSource.resolveSettingsPreviewInfo(timetableSnapshot, previewNow)
     }
-    val previewInfo = remember(currentCourse) { currentCourse.toIslandPreviewInfo() }
     /** 防抖写盘计数器：每次用户改动 +1，`LaunchedEffect` 随之重启待写任务。 */
     var version by remember { mutableStateOf(0) }
     /** 正在等选图结果的目标（选图是异步的，回调里才知道用户选没选）。 */

@@ -126,6 +126,58 @@ object LiveCurrentCourseSource {
         )
     }
 
+    /**
+     * 编辑页预览数据源：与「试弹」共用选课优先级（[resolveLivePreviewTestCourse]）。
+     *
+     * - 当前正在上或今天下一节：保留真实 `moment` 与当日毫秒窗口，倒计时按真实起止走；
+     * - 今天无课 / 学期未设 / 开学前 / 课全过期，但课表非空：取未来最近一门（或有简称/首门）
+     *   真实课程，按作息模板解析钟面，不伪造当日倒计时窗口（`moment = null`）；
+     * - 课表完全为空：返回 null，交给编辑页回退六语 ARB 内置示例（不混入自检预设课）。
+     */
+    fun resolveSettingsPreviewInfo(
+        snapshot: TimetableSnapshot,
+        now: LocalDateTime,
+    ): LiveIslandPreviewInfo? {
+        val current = resolve(snapshot, now)
+        current.toIslandPreviewInfo()?.let { return it }
+        if (snapshot.courses.isEmpty()) return null
+
+        val semesterStart = semesterStartOf(snapshot)
+        val calendarWeek = semesterStart?.let {
+            WeekCalculator.calendarWeekForDate(now, it, snapshot.currentWeek)
+        } ?: snapshot.currentWeek
+        val course = resolveLivePreviewTestCourse(
+            courses = snapshot.courses,
+            calendarWeek = calendarWeek,
+            semesterWeekCount = snapshot.settings.semesterWeekCount,
+            now = now,
+            currentSelection = current.course,
+        )
+        val host = SnapshotLiveHost(snapshot = snapshot, semesterStart = semesterStart, now = now)
+        val startTime = TimetableLiveActivityData.resolveRealTime(host, course, isStart = true)
+        val endTime = TimetableLiveActivityData.resolveRealTime(host, course, isStart = false)
+        if (startTime.isBlank() || endTime.isBlank()) return null
+
+        val targetWeek = if (course.isActiveInWeek(calendarWeek)) {
+            calendarWeek
+        } else {
+            (calendarWeek..maxOf(calendarWeek, course.endWeek))
+                .firstOrNull { course.isActiveInWeek(it) }
+                ?: course.startWeek
+        }
+        val nextCourseName = resolveNextCourseForTest(snapshot.courses, course, targetWeek)?.name
+        return LiveIslandPreviewInfo(
+            courseName = course.name,
+            courseShortName = course.shortName,
+            location = course.location,
+            teacher = course.teacher,
+            startTime = startTime,
+            endTime = endTime,
+            note = course.liveNote,
+            nextCourseName = nextCourseName,
+        )
+    }
+
     /** 开学日双键口径：天序优先（仓储写盘时归一过的日历日），其次设置里的毫秒。 */
     private fun semesterStartOf(snapshot: TimetableSnapshot): LocalDateTime? =
         snapshot.semesterStartEpochDay?.let { LocalDate.ofEpochDay(it).atStartOfDay() }
@@ -181,7 +233,7 @@ fun LiveCurrentCourseSnapshot.toIslandPreviewInfo(): LiveIslandPreviewInfo? {
  */
 private class SnapshotLiveHost(
     private val snapshot: TimetableSnapshot,
-    private val semesterStart: LocalDateTime,
+    private val semesterStart: LocalDateTime?,
     private val now: LocalDateTime,
 ) : LiveHostFace {
 
@@ -195,7 +247,8 @@ private class SnapshotLiveHost(
     override val courses: List<Course> = snapshot.courses
 
     override fun calculateCalendarWeekForDate(now: LocalDateTime): Int =
-        WeekCalculator.calendarWeekForDate(now, semesterStart, snapshot.currentWeek)
+        semesterStart?.let { WeekCalculator.calendarWeekForDate(now, it, snapshot.currentWeek) }
+            ?: snapshot.currentWeek
 
     /** 快照里没有节假日；预览不因此伪造放假。 */
     override fun isHoliday(date: LocalDateTime): Boolean = false

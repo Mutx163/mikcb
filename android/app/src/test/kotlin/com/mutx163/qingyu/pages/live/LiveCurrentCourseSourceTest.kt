@@ -242,6 +242,96 @@ class LiveCurrentCourseSourceTest {
         assertEquals("09:00", result.endTime)
     }
 
+    @Test
+    fun `编辑页今天无课时取未来最近一门真实课程并按模板解析钟点`() {
+        val tomorrow = course(id = "c1", name = "线性代数", dayOfWeek = 2, startSection = 1, endSection = 1)
+        val tomorrowNext = course(
+            id = "c2",
+            name = "大学物理",
+            dayOfWeek = 2,
+            startSection = 2,
+            endSection = 2,
+            startTime = "10:00",
+            endTime = "11:40",
+        )
+
+        val preview = LiveCurrentCourseSource.resolveSettingsPreviewInfo(
+            snapshot = snapshot(listOf(tomorrowNext, tomorrow)),
+            now = mondayMorning.withHour(20),
+        )
+
+        assertEquals("线性代数", preview?.courseName)
+        assertEquals("08:10", preview?.startTime)
+        assertEquals("09:50", preview?.endTime)
+        assertEquals("大学物理", preview?.nextCourseName)
+        assertNull(preview?.moment)
+        assertNull(preview?.startMillis)
+        assertNull(preview?.endMillis)
+    }
+
+    @Test
+    fun `编辑页学期未设置但有课时仍优先预览真实课程`() {
+        val math = course(id = "c1", name = "高等数学", shortName = "高数")
+
+        val preview = LiveCurrentCourseSource.resolveSettingsPreviewInfo(
+            snapshot = snapshot(listOf(math), semesterStartDate = null),
+            now = mondayMorning.withHour(20),
+        )
+
+        assertEquals("高等数学", preview?.courseName)
+        assertEquals("08:10", preview?.startTime)
+        assertNull(preview?.moment)
+        assertNull(preview?.startMillis)
+    }
+
+    @Test
+    fun `编辑页课表全部过期时优先取有简称的真实课程`() {
+        val pastPlain = course(id = "c1", name = "旧课程无简称", shortName = null, dayOfWeek = 1)
+        val pastShort = course(id = "c2", name = "旧课程有简称", shortName = "简称", dayOfWeek = 1)
+
+        val preview = LiveCurrentCourseSource.resolveSettingsPreviewInfo(
+            snapshot = snapshot(listOf(pastPlain, pastShort)),
+            now = semesterStart.plusWeeks(25),
+        )
+
+        assertEquals("旧课程有简称", preview?.courseName)
+        assertNull(preview?.moment)
+    }
+
+    @Test
+    fun `编辑页开学前也能取到未来最近真实课程及同日下节课`() {
+        val first = course(id = "c1", name = "离散数学", dayOfWeek = 1, startSection = 1, endSection = 1)
+        val second = course(
+            id = "c2",
+            name = "数据结构",
+            dayOfWeek = 1,
+            startSection = 2,
+            endSection = 2,
+            startTime = "10:00",
+            endTime = "11:40",
+        )
+
+        val preview = LiveCurrentCourseSource.resolveSettingsPreviewInfo(
+            snapshot = snapshot(listOf(first, second)),
+            now = semesterStart.minusDays(3),
+        )
+
+        assertEquals("离散数学", preview?.courseName)
+        assertEquals("数据结构", preview?.nextCourseName)
+        assertNull(preview?.moment)
+        assertNull(preview?.startMillis)
+    }
+
+    @Test
+    fun `编辑页课表完全为空时返回 null 交给内置示例兜底`() {
+        val preview = LiveCurrentCourseSource.resolveSettingsPreviewInfo(
+            snapshot = snapshot(emptyList()),
+            now = mondayMorning.withHour(10),
+        )
+
+        assertNull(preview)
+    }
+
     private fun millisAt(hour: Int, minute: Int): Long =
         LocalDate.of(2026, 9, 14)
             .atStartOfDay()
