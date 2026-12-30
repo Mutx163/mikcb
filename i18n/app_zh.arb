@@ -6372,8 +6372,23 @@
   "problemReportSummaryLine": "时长 {seconds} 秒，截图 {shots} 张，异常 {errors} 条",
   "problemReportRecordSource": "录制已完成，报告已脱敏。",
   "problemReportIssueDialogTitle": "提交到 GitHub",
-  "problemReportIssueDialogBody": "GitHub 网页不能自动接收本地文件。跳转后版本、设备和摘要已填好，你需要补充一两句复现步骤，并在网页里手动上传报告文件（点「分享报告」可先把文件发到电脑）。",
+  "problemReportIssueDialogBody": "绑定一次你的 GitHub 账号后，日志报告会自动上传并直接创建 Issue，无需手动填表。",
   "problemReportIssueGo": "去 GitHub 填写",
-  "problemReportIssueCancel": "取消"
+  "problemReportIssueCancel": "取消",
+  "problemReportGitHubBind": "绑定 GitHub 账号并自动提交",
+  "problemReportGitHubUnbound": "网页填写（不自动上传）",
+  "problemReportTokenDialogTitle": "绑定 GitHub 账号",
+  "problemReportTokenHint": "粘贴你的 GitHub Token（只需公开仓库和 Gist 权限）",
+  "problemReportTokenCreate": "去 GitHub 生成 Token",
+  "problemReportTokenSave": "保存并提交",
+  "problemReportTokenCancel": "取消",
+  "problemReportTokenInvalid": "Token 无效或已过期，请重新生成",
+  "problemReportTokenPrivacyNote": "Token 只保存在本机，用于以你的名义上传报告和创建 Issue。",
+  "problemReportSubmitting": "正在上传报告并创建 Issue…",
+  "problemReportSubmitDone": "Issue 已创建",
+  "problemReportOpenCreated": "打开 Issue 页面",
+  "problemReportSubmitFailedAuth": "GitHub 授权已失效，请重新绑定 Token",
+  "problemReportSubmitFailedNet": "上传失败，请检查网络后重试",
+  "problemReportIssueAutoSummaryTitle": "报告详情",
+  "problemReportIssueScreenshotsLocalNote": "截图附件未包含在自动上传中；如需提供请在下方补充或手动上传报告 ZIP。"
 }
-

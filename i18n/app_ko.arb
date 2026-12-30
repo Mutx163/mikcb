@@ -6174,8 +6174,23 @@
   "problemReportSummaryLine": "{seconds}초 녹화 · 스크린샷 {shots}장 · 오류 {errors}건",
   "problemReportRecordSource": "녹화 완료. 개인정보는 제거했어요.",
   "problemReportIssueDialogTitle": "GitHub에 제출",
-  "problemReportIssueDialogBody": "GitHub 웹페이지는 로컬 파일을 자동으로 받을 수 없어요. 버전, 기기 정보, 요약은 자동으로 채워져요. 재현 단계를 한두 줄 적고 ZIP 파일을 웹페이지에 직접 첨부해 주세요(먼저 「보고서 공유」로 PC로 볼 수 있어요).",
+  "problemReportIssueDialogBody": "GitHub 계정을 한 번만 연결하면 로그를 자동으로 업로드하고 Issue를 바로 생성해요.",
   "problemReportIssueGo": "GitHub 열기",
-  "problemReportIssueCancel": "취소"
+  "problemReportIssueCancel": "취소",
+  "problemReportGitHubBind": "GitHub 연결 후 자동 제출",
+  "problemReportGitHubUnbound": "웹에서 직접 작성 (자동 업로드 안 함)",
+  "problemReportTokenDialogTitle": "GitHub 계정 연결",
+  "problemReportTokenHint": "GitHub 토큰 붙여넣기 (public_repo, gist 권한만 필요)",
+  "problemReportTokenCreate": "GitHub에서 토큰 발급",
+  "problemReportTokenSave": "저장하고 제출",
+  "problemReportTokenCancel": "취소",
+  "problemReportTokenInvalid": "토큰이 유효하지 않거나 만료됐어요. 다시 발급해 주세요.",
+  "problemReportTokenPrivacyNote": "토큰은 기기에만 저장되며, 본인 명의로 보고서를 볼 때만 사용돼요.",
+  "problemReportSubmitting": "보고서 업로드 및 Issue 생성 중…",
+  "problemReportSubmitDone": "Issue를 생성했어요",
+  "problemReportOpenCreated": "Issue 페이지 열기",
+  "problemReportSubmitFailedAuth": "GitHub 인증이 만료됐어요. 토큰을 다시 연결해 주세요.",
+  "problemReportSubmitFailedNet": "업로드에 실패했어요. 네트워크를 확인하고 다시 시도해 주세요.",
+  "problemReportIssueAutoSummaryTitle": "보고서 상세",
+  "problemReportIssueScreenshotsLocalNote": "스크린샷은 자동으로 업로드되지 않아요. 필요하면 보고서 ZIP을 직접 첨부해 주세요."
 }
-

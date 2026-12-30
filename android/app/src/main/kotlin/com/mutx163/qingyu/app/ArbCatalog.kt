@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3136 条）──
+    // ── en（3152 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2130,9 +2130,12 @@ object ArbCatalog {
         "problemReportExitNone" -> "No exportable system exit records were found."
         "problemReportExitSource" -> "Uses system exit records and app logs from around the crash."
         "problemReportExportFailed" -> "Could not export the report ZIP"
+        "problemReportGitHubBind" -> "Link GitHub & auto-submit"
+        "problemReportGitHubUnbound" -> "Fill in on web (no auto-upload)"
         "problemReportIssueActualFallback" -> "Feature behaved abnormally; see the attached report file."
+        "problemReportIssueAutoSummaryTitle" -> "Report details"
         "problemReportIssueCancel" -> "Cancel"
-        "problemReportIssueDialogBody" -> "GitHub web cannot receive local files automatically. Version, device and summary will be pre-filled. Add a short description and attach the report ZIP on the page (use Share report first to send it to your computer)."
+        "problemReportIssueDialogBody" -> "Link your GitHub account once to upload your logs and file an issue automatically."
         "problemReportIssueDialogTitle" -> "Submit to GitHub"
         "problemReportIssueDuration" -> "recorded {seconds}s"
         "problemReportIssueExitSteps" -> "The app exited abnormally; system exit records were exported from Diagnostics."
@@ -2141,17 +2144,19 @@ object ArbCatalog {
         "problemReportIssueHint" -> "Version, device and summary are pre-filled; attach the file on GitHub."
         "problemReportIssueLastPage" -> "Page near the issue: {page}"
         "problemReportIssueOpenFailed" -> "Could not open the GitHub issue form"
-        "problemReportIssueRecordedSteps" -> "Started recording, reproduced the issue, then stopped recording (full trail in attached report)."
-        "problemReportIssueShots" -> ", {shots} screenshots"
-        "problemReportIssueSummary" -> "Log entries: {count}. Errors: {errors}."
         else -> null
     }
     private fun lookupen8(key: String): String? = when (key) {
+        "problemReportIssueRecordedSteps" -> "Started recording, reproduced the issue, then stopped recording (full trail in attached report)."
+        "problemReportIssueScreenshotsLocalNote" -> "Screenshots are not uploaded automatically. Mention or attach the report ZIP manually if needed."
+        "problemReportIssueShots" -> ", {shots} screenshots"
+        "problemReportIssueSummary" -> "Log entries: {count}. Errors: {errors}."
         "problemReportMark" -> "Mark issue time"
         "problemReportMarkHint" -> "Recording. Tap to mark when the issue occurred."
         "problemReportMarked" -> "Issue time marked"
         "problemReportNone" -> "Record the steps first."
         "problemReportOpen" -> "Report a problem"
+        "problemReportOpenCreated" -> "Open issue page"
         "problemReportOpenIssue" -> "Submit to GitHub"
         "problemReportPreview" -> "Report preview"
         "problemReportReadFailed" -> "Could not create the report"
@@ -2175,7 +2180,18 @@ object ArbCatalog {
         "problemReportStarted" -> "Recording started. Reproduce the issue, then return here to stop."
         "problemReportStop" -> "Stop and report"
         "problemReportStopped" -> "Recording stopped. See Diagnostics."
+        "problemReportSubmitDone" -> "Issue created"
+        "problemReportSubmitFailedAuth" -> "GitHub authorization expired. Re-link your token."
+        "problemReportSubmitFailedNet" -> "Upload failed. Check network and try again."
+        "problemReportSubmitting" -> "Uploading report and creating issue…"
         "problemReportSummaryLine" -> "{seconds}s recorded · {shots} screenshots · {errors} errors"
+        "problemReportTokenCancel" -> "Cancel"
+        "problemReportTokenCreate" -> "Generate token on GitHub"
+        "problemReportTokenDialogTitle" -> "Link GitHub account"
+        "problemReportTokenHint" -> "Paste your GitHub token (only public repo and gist scopes)"
+        "problemReportTokenInvalid" -> "Invalid or expired token. Generate a new one."
+        "problemReportTokenPrivacyNote" -> "Your token stays on this device and is only used to file reports as you."
+        "problemReportTokenSave" -> "Save and submit"
         "problemReportWriteFailed" -> "Recording failed. Check free storage."
         "profileCountLabel" -> "Profiles"
         "profileCountValue" -> "{count}"
@@ -2431,6 +2447,9 @@ object ArbCatalog {
         "selectImageAction" -> "Choose Image"
         "selectImportModeMerge" -> "Merge changes"
         "selectImportModeMessage" -> "You can overwrite the current timetable, or import the backup as a new standalone timetable"
+        else -> null
+    }
+    private fun lookupen9(key: String): String? = when (key) {
         "selectImportModeTitle" -> "Choose Import Mode"
         "selectLocationTitle" -> "Select location"
         "selectOddWeeksAction" -> "Odd Weeks"
@@ -2447,9 +2466,6 @@ object ArbCatalog {
         "semesterHomeAtWeek" -> "Home is on week {week}"
         "semesterHomeToWeek" -> "Go to week {week}"
         "semesterNotStarted" -> "Not started"
-        else -> null
-    }
-    private fun lookupen9(key: String): String? = when (key) {
         "semesterOverviewCurrentWeek" -> "Week {current} / {total}"
         "semesterSetup" -> "Set up"
         "semesterStartBullet" -> "Semester start date: {date}"
@@ -2734,6 +2750,9 @@ object ArbCatalog {
         "statisticsMedalPrevious" -> "Previous medal"
         "statisticsMedalReset" -> "Reset to front"
         "statisticsMedalUnlockedCount" -> "{done}/{total} unlocked"
+        else -> null
+    }
+    private fun lookupen10(key: String): String? = when (key) {
         "statisticsMedals" -> "Medals"
         "statisticsMoreTitle" -> "Deep Dive"
         "statisticsNatureLegendDetail" -> "{count} courses · {sections} sections"
@@ -2750,9 +2769,6 @@ object ArbCatalog {
         "statisticsSectionCount" -> "Sections"
         "statisticsSectionUnit" -> " sections"
         "statisticsSectionsUnit" -> "sections"
-        else -> null
-    }
-    private fun lookupen10(key: String): String? = when (key) {
         "statisticsSemesterLabelCourses" -> "courses"
         "statisticsSemesterLabelDayStreak" -> "day streak"
         "statisticsSemesterLabelSections" -> "sections"
@@ -3037,6 +3053,9 @@ object ArbCatalog {
         "viewUsageAction" -> "View Usage"
         "wallpaperGalleryShowingCached" -> "The network seems unstable — showing images from last time"
         "wallpaperHistoryRemoveBadgeTooltip" -> "Remove from Recently used"
+        else -> null
+    }
+    private fun lookupen11(key: String): String? = when (key) {
         "wallpaperHistoryRemoveConfirmHint" -> "It will be removed from Recently used, and the image file will be deleted too"
         "wallpaperHistoryRemoveInUseToast" -> "This wallpaper is in use. Switch to another one before removing it"
         "wallpaperHistoryRemoveUndo" -> "Undo"
@@ -3053,9 +3072,6 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "Custom debug"
         "warehouseFeedbackMissingSchoolTitle" -> "Missing school? Go to feedback"
         "warehouseImportExecutionLogEmpty" -> "No import execution records yet. Open the academic-system page, run the import script, then check again. This records only the most recent import run on this device; system-level errors still require device logs."
-        else -> null
-    }
-    private fun lookupen11(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "Import execution log"
         "warehouseImportExecutionLogShareAction" -> "Share"
         "warehouseImportExecutionLogShareSubject" -> "Qingyu Timetable - Import execution log"
@@ -3195,7 +3211,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3136 条）──
+    // ── ja（3152 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5302,9 +5318,12 @@ object ArbCatalog {
         "problemReportExitNone" -> "書き出せるシステム終了記録がありません。"
         "problemReportExitSource" -> "システム保存の異常終了記録と前後のアプリログを使用します。"
         "problemReportExportFailed" -> "レポート ZIP をエクスポートできませんでした"
+        "problemReportGitHubBind" -> "GitHub を連携して自動送信"
+        "problemReportGitHubUnbound" -> "Web フォームで記入（自動アップロードしない）"
         "problemReportIssueActualFallback" -> "機能が期待どおり動作しません。添付レポートをご確認ください。"
+        "problemReportIssueAutoSummaryTitle" -> "レポート詳細"
         "problemReportIssueCancel" -> "キャンセル"
-        "problemReportIssueDialogBody" -> "GitHub の Web フォームにはファイルを自動で送れません。バージョンと端末情報と概要は入力済みです。再現手順を一言追記し、ページで ZIP を手動で添付してください（先に「レポートを共有」で PC に送ると便利です）。"
+        "problemReportIssueDialogBody" -> "GitHub アカウントを一度連携すれば、ログを自動でアップロードして Issue を直接作成できます。"
         "problemReportIssueDialogTitle" -> "GitHub に報告"
         "problemReportIssueDuration" -> "記録 {seconds}秒"
         "problemReportIssueExitSteps" -> "アプリが異常終了したため、診断ページからシステムの異常終了記録を書き出しました。"
@@ -5313,17 +5332,19 @@ object ArbCatalog {
         "problemReportIssueHint" -> "バージョンと端末情報と概要は自動入力されます。ファイルは Web ページで添付してください。"
         "problemReportIssueLastPage" -> "問題発生前後の画面：{page}"
         "problemReportIssueOpenFailed" -> "GitHub の報告フォームを開けませんでした"
-        "problemReportIssueRecordedSteps" -> "記録を開始して問題を再現し、記録を終了しました（詳細な操作履歴は添付レポート内）。"
-        "problemReportIssueShots" -> "、画像 {shots} 枚"
-        "problemReportIssueSummary" -> "ログ {count} 件、うちエラー {errors} 件。"
         else -> null
     }
     private fun lookupja8(key: String): String? = when (key) {
+        "problemReportIssueRecordedSteps" -> "記録を開始して問題を再現し、記録を終了しました（詳細な操作履歴は添付レポート内）。"
+        "problemReportIssueScreenshotsLocalNote" -> "スクリーンショットは自動アップロードに含まれません。必要な場合は手動でレポート ZIP を添付してください。"
+        "problemReportIssueShots" -> "、画像 {shots} 枚"
+        "problemReportIssueSummary" -> "ログ {count} 件、うちエラー {errors} 件。"
         "problemReportMark" -> "問題の時刻を記録"
         "problemReportMarkHint" -> "記録中です。タップして問題の発生時刻を記録します。"
         "problemReportMarked" -> "問題の時刻を記録しました"
         "problemReportNone" -> "先に再現手順を記録してください。"
         "problemReportOpen" -> "問題を報告"
+        "problemReportOpenCreated" -> "Issue ページを開く"
         "problemReportOpenIssue" -> "GitHub に報告"
         "problemReportPreview" -> "報告書のプレビュー"
         "problemReportReadFailed" -> "報告書を作成できませんでした"
@@ -5347,7 +5368,18 @@ object ArbCatalog {
         "problemReportStarted" -> "記録を開始しました。問題を再現したら、ここに戻って記録を終了してください。"
         "problemReportStop" -> "記録を終了して報告"
         "problemReportStopped" -> "記録を停止しました。診断画面で確認できます。"
+        "problemReportSubmitDone" -> "Issue を作成しました"
+        "problemReportSubmitFailedAuth" -> "GitHub の認証が失効しました。再連携してください。"
+        "problemReportSubmitFailedNet" -> "アップロードに失敗しました。通信環境を確認して再試行してください。"
+        "problemReportSubmitting" -> "レポートをアップロードして Issue を作成中…"
         "problemReportSummaryLine" -> "{seconds}秒の記録 · 画像 {shots}枚 · エラー {errors}件"
+        "problemReportTokenCancel" -> "キャンセル"
+        "problemReportTokenCreate" -> "GitHub でトークンを発行"
+        "problemReportTokenDialogTitle" -> "GitHub アカウント連携"
+        "problemReportTokenHint" -> "GitHub トークンを貼り付け（public_repo と gist 権限のみ）"
+        "problemReportTokenInvalid" -> "トークンが無効か期限切れです。再発行してください。"
+        "problemReportTokenPrivacyNote" -> "トークンは端末内にのみ保存され、あなた名義でレポートを送るためにのみ使われます。"
+        "problemReportTokenSave" -> "保存して送信"
         "problemReportWriteFailed" -> "書き込めません。空き容量を確認してください。"
         "profileCountLabel" -> "時間割"
         "profileCountValue" -> "{count}個"
@@ -5603,6 +5635,9 @@ object ArbCatalog {
         "selectImageAction" -> "画像を選択"
         "selectImportModeMerge" -> "変更をマージ"
         "selectImportModeMessage" -> "現在の時間割を上書きするか、バックアップを新しい独立した時間割としてインポート可能"
+        else -> null
+    }
+    private fun lookupja9(key: String): String? = when (key) {
         "selectImportModeTitle" -> "インポートモード選択"
         "selectLocationTitle" -> "教室を選択"
         "selectOddWeeksAction" -> "奇数週"
@@ -5619,9 +5654,6 @@ object ArbCatalog {
         "semesterHomeAtWeek" -> "ホームは第{week}週"
         "semesterHomeToWeek" -> "第{week}週に戻す"
         "semesterNotStarted" -> "学期開始前"
-        else -> null
-    }
-    private fun lookupja9(key: String): String? = when (key) {
         "semesterOverviewCurrentWeek" -> "第{current}週 / 全{total}週"
         "semesterSetup" -> "設定する"
         "semesterStartBullet" -> "学期開始日：{date}"
@@ -5906,6 +5938,9 @@ object ArbCatalog {
         "statisticsMedalPrevious" -> "前のメダル"
         "statisticsMedalReset" -> "正面に戻す"
         "statisticsMedalUnlockedCount" -> "{done}/{total} 獲得"
+        else -> null
+    }
+    private fun lookupja10(key: String): String? = when (key) {
         "statisticsMedals" -> "獲得メダル"
         "statisticsMoreTitle" -> "詳細分析"
         "statisticsNatureLegendDetail" -> "{count} 科目 · {sections} コマ"
@@ -5922,9 +5957,6 @@ object ArbCatalog {
         "statisticsSectionCount" -> "今週の授業時間"
         "statisticsSectionUnit" -> "コマ"
         "statisticsSectionsUnit" -> "コマ"
-        else -> null
-    }
-    private fun lookupja10(key: String): String? = when (key) {
         "statisticsSemesterLabelCourses" -> "科目"
         "statisticsSemesterLabelDayStreak" -> "日連続"
         "statisticsSemesterLabelSections" -> "コマ"
@@ -6209,6 +6241,9 @@ object ArbCatalog {
         "viewUsageAction" -> "使用状況を確認"
         "wallpaperGalleryShowingCached" -> "通信が不安定です。前回の画像を表示しています"
         "wallpaperHistoryRemoveBadgeTooltip" -> "最近使った壁紙から削除"
+        else -> null
+    }
+    private fun lookupja11(key: String): String? = when (key) {
         "wallpaperHistoryRemoveConfirmHint" -> "最近使った壁紙から削除され、画像ファイルも一緒に削除されます"
         "wallpaperHistoryRemoveInUseToast" -> "この壁紙は使用中です。別の壁紙に切り替えてから削除してください"
         "wallpaperHistoryRemoveUndo" -> "元に戻す"
@@ -6225,9 +6260,6 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "カスタムデバッグ"
         "warehouseFeedbackMissingSchoolTitle" -> "学校がない？フィードバックへ"
         "warehouseImportExecutionLogEmpty" -> "インポート実行記録はまだありません。教務ページを開き、インポートスクリプトを実行してから再度確認してください。ここには、この端末で最後に行ったインポート処理のみが記録されます。システム側のエラーは、引き続き端末のログで確認してください。"
-        else -> null
-    }
-    private fun lookupja11(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "時間割インポート実行ログ"
         "warehouseImportExecutionLogShareAction" -> "共有"
         "warehouseImportExecutionLogShareSubject" -> "軽屿時間割 - 時間割インポート実行ログ"
@@ -6367,7 +6399,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3136 条）──
+    // ── ko（3152 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -8474,9 +8506,12 @@ object ArbCatalog {
         "problemReportExitNone" -> "가져올 시스템 종료 기록이 없어요."
         "problemReportExitSource" -> "시스템에 저장된 비정상 종료 기록과 그 전후의 앱 로그를 사용합니다."
         "problemReportExportFailed" -> "보고서 ZIP을 내보낼 수 없어요"
+        "problemReportGitHubBind" -> "GitHub 연결 후 자동 제출"
+        "problemReportGitHubUnbound" -> "웹에서 직접 작성 (자동 업로드 안 함)"
         "problemReportIssueActualFallback" -> "기능이 비정상적으로 동작했어요. 첨부 보고서를 확인해 주세요."
+        "problemReportIssueAutoSummaryTitle" -> "보고서 상세"
         "problemReportIssueCancel" -> "취소"
-        "problemReportIssueDialogBody" -> "GitHub 웹페이지는 로컬 파일을 자동으로 받을 수 없어요. 버전, 기기 정보, 요약은 자동으로 채워져요. 재현 단계를 한두 줄 적고 ZIP 파일을 웹페이지에 직접 첨부해 주세요(먼저 「보고서 공유」로 PC로 볼 수 있어요)."
+        "problemReportIssueDialogBody" -> "GitHub 계정을 한 번만 연결하면 로그를 자동으로 업로드하고 Issue를 바로 생성해요."
         "problemReportIssueDialogTitle" -> "GitHub에 제출"
         "problemReportIssueDuration" -> "녹화 {seconds}초"
         "problemReportIssueExitSteps" -> "앱이 비정상 종료되어 진단 페이지에서 시스템 종료 기록을 남겼어요."
@@ -8485,17 +8520,19 @@ object ArbCatalog {
         "problemReportIssueHint" -> "버전, 기기, 요약은 자동 입력돼요. 파일은 GitHub 페이지에 첨부해 주세요."
         "problemReportIssueLastPage" -> "문제 발생 전후 화면: {page}"
         "problemReportIssueOpenFailed" -> "GitHub 문제 신고 양식을 열 수 없어요"
-        "problemReportIssueRecordedSteps" -> "녹화를 시작해 문제를 재현한 뒤 종료했어요(자세한 동선은 첨부 보고서 참고)."
-        "problemReportIssueShots" -> ", 스크린샷 {shots}장"
-        "problemReportIssueSummary" -> "로그 {count}개 중 오류 {errors}개."
         else -> null
     }
     private fun lookupko8(key: String): String? = when (key) {
+        "problemReportIssueRecordedSteps" -> "녹화를 시작해 문제를 재현한 뒤 종료했어요(자세한 동선은 첨부 보고서 참고)."
+        "problemReportIssueScreenshotsLocalNote" -> "스크린샷은 자동으로 업로드되지 않아요. 필요하면 보고서 ZIP을 직접 첨부해 주세요."
+        "problemReportIssueShots" -> ", 스크린샷 {shots}장"
+        "problemReportIssueSummary" -> "로그 {count}개 중 오류 {errors}개."
         "problemReportMark" -> "문제 시점 표시"
         "problemReportMarkHint" -> "기록 중입니다. 눌러서 문제 발생 시점을 표시하세요."
         "problemReportMarked" -> "문제 시점을 표시했어요"
         "problemReportNone" -> "먼저 재현 단계를 기록하세요."
         "problemReportOpen" -> "문제 보고"
+        "problemReportOpenCreated" -> "Issue 페이지 열기"
         "problemReportOpenIssue" -> "GitHub에 제출"
         "problemReportPreview" -> "보고서 미리보기"
         "problemReportReadFailed" -> "보고서를 만들 수 없어요"
@@ -8519,7 +8556,18 @@ object ArbCatalog {
         "problemReportStarted" -> "기록을 시작했어요. 문제를 재현한 뒤 여기로 돌아와 기록을 종료하세요."
         "problemReportStop" -> "기록 종료 및 보고"
         "problemReportStopped" -> "기록을 중지했어요. 진단 화면에서 확인하세요."
+        "problemReportSubmitDone" -> "Issue를 생성했어요"
+        "problemReportSubmitFailedAuth" -> "GitHub 인증이 만료됐어요. 토큰을 다시 연결해 주세요."
+        "problemReportSubmitFailedNet" -> "업로드에 실패했어요. 네트워크를 확인하고 다시 시도해 주세요."
+        "problemReportSubmitting" -> "보고서 업로드 및 Issue 생성 중…"
         "problemReportSummaryLine" -> "{seconds}초 녹화 · 스크린샷 {shots}장 · 오류 {errors}건"
+        "problemReportTokenCancel" -> "취소"
+        "problemReportTokenCreate" -> "GitHub에서 토큰 발급"
+        "problemReportTokenDialogTitle" -> "GitHub 계정 연결"
+        "problemReportTokenHint" -> "GitHub 토큰 붙여넣기 (public_repo, gist 권한만 필요)"
+        "problemReportTokenInvalid" -> "토큰이 유효하지 않거나 만료됐어요. 다시 발급해 주세요."
+        "problemReportTokenPrivacyNote" -> "토큰은 기기에만 저장되며, 본인 명의로 보고서를 볼 때만 사용돼요."
+        "problemReportTokenSave" -> "저장하고 제출"
         "problemReportWriteFailed" -> "기록하지 못했어요. 저장 공간을 확인하세요."
         "profileCountLabel" -> "시간표"
         "profileCountValue" -> "{count}개"
@@ -8775,6 +8823,9 @@ object ArbCatalog {
         "selectImageAction" -> "이미지 선택"
         "selectImportModeMerge" -> "변경 사항 병합"
         "selectImportModeMessage" -> "현재 시간표를 덮어쓰거나, 백업을 독립된 새 시간표로 가져올 수 있습니다"
+        else -> null
+    }
+    private fun lookupko9(key: String): String? = when (key) {
         "selectImportModeTitle" -> "가져오기 모드 선택"
         "selectLocationTitle" -> "강의실 선택"
         "selectOddWeeksAction" -> "홀수 주"
@@ -8791,9 +8842,6 @@ object ArbCatalog {
         "semesterHomeAtWeek" -> "홈은 {week}주차"
         "semesterHomeToWeek" -> "{week}주차로 이동"
         "semesterNotStarted" -> "개강 전"
-        else -> null
-    }
-    private fun lookupko9(key: String): String? = when (key) {
         "semesterOverviewCurrentWeek" -> "제{current}주 / 총 {total}주"
         "semesterSetup" -> "설정"
         "semesterStartBullet" -> "학기 시작일: {date}"
@@ -9078,6 +9126,9 @@ object ArbCatalog {
         "statisticsMedalPrevious" -> "이전 메달"
         "statisticsMedalReset" -> "앞면으로 돌아가기"
         "statisticsMedalUnlockedCount" -> "{done}/{total}개 획득"
+        else -> null
+    }
+    private fun lookupko10(key: String): String? = when (key) {
         "statisticsMedals" -> "성취 메달"
         "statisticsMoreTitle" -> "심층 분석"
         "statisticsNatureLegendDetail" -> "{count} 과목 · {sections} 교시"
@@ -9094,9 +9145,6 @@ object ArbCatalog {
         "statisticsSectionCount" -> "이번 주 수업 시간"
         "statisticsSectionUnit" -> "교시"
         "statisticsSectionsUnit" -> "교시"
-        else -> null
-    }
-    private fun lookupko10(key: String): String? = when (key) {
         "statisticsSemesterLabelCourses" -> "과목"
         "statisticsSemesterLabelDayStreak" -> "일 연속"
         "statisticsSemesterLabelSections" -> "교시"
@@ -9381,6 +9429,9 @@ object ArbCatalog {
         "viewUsageAction" -> "사용 현황 확인"
         "wallpaperGalleryShowingCached" -> "네트워크가 원활하지 않습니다. 이전에 불러온 이미지를 표시합니다"
         "wallpaperHistoryRemoveBadgeTooltip" -> "최근 사용에서 삭제"
+        else -> null
+    }
+    private fun lookupko11(key: String): String? = when (key) {
         "wallpaperHistoryRemoveConfirmHint" -> "최근 사용에서 삭제되며 이미지 파일도 함께 삭제됩니다"
         "wallpaperHistoryRemoveInUseToast" -> "현재 사용 중인 배경화면입니다. 다른 배경으로 바꾼 뒤 삭제하세요"
         "wallpaperHistoryRemoveUndo" -> "실행 취소"
@@ -9397,9 +9448,6 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "사용자 정의 디버그"
         "warehouseFeedbackMissingSchoolTitle" -> "학교가 없으신가요? 피드백으로"
         "warehouseImportExecutionLogEmpty" -> "가져오기 실행 기록이 아직 없습니다. 교무 웹페이지를 열고 가져오기 스크립트를 실행한 뒤 다시 확인하세요. 여기에는 이 기기에서 마지막으로 실행한 가져오기 과정만 기록됩니다. 시스템 수준 오류는 계속 기기 로그에서 확인해야 합니다."
-        else -> null
-    }
-    private fun lookupko11(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "시간표 가져오기 실행 로그"
         "warehouseImportExecutionLogShareAction" -> "공유"
         "warehouseImportExecutionLogShareSubject" -> "칭위 시간표 - 시간표 가져오기 실행 로그"
@@ -9539,7 +9587,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3136 条）──
+    // ── zh（3152 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -11646,9 +11694,12 @@ object ArbCatalog {
         "problemReportExitNone" -> "没有检测到可导出的系统异常退出记录。"
         "problemReportExitSource" -> "使用系统保存的异常退出记录及发生前后的应用日志。"
         "problemReportExportFailed" -> "无法导出报告 ZIP"
+        "problemReportGitHubBind" -> "绑定 GitHub 账号并自动提交"
+        "problemReportGitHubUnbound" -> "网页填写（不自动上传）"
         "problemReportIssueActualFallback" -> "功能表现异常，详见随附报告文件。"
+        "problemReportIssueAutoSummaryTitle" -> "报告详情"
         "problemReportIssueCancel" -> "取消"
-        "problemReportIssueDialogBody" -> "GitHub 网页不能自动接收本地文件。跳转后版本、设备和摘要已填好，你需要补充一两句复现步骤，并在网页里手动上传报告文件（点「分享报告」可先把文件发到电脑）。"
+        "problemReportIssueDialogBody" -> "绑定一次你的 GitHub 账号后，日志报告会自动上传并直接创建 Issue，无需手动填表。"
         "problemReportIssueDialogTitle" -> "提交到 GitHub"
         "problemReportIssueDuration" -> "录制 {seconds} 秒"
         "problemReportIssueExitSteps" -> "应用异常退出后，在诊断页导出了系统保存的异常退出记录。"
@@ -11657,17 +11708,19 @@ object ArbCatalog {
         "problemReportIssueHint" -> "版本、设备与摘要会自动填好，文件需在网页手动上传。"
         "problemReportIssueLastPage" -> "问题附近的页面：{page}"
         "problemReportIssueOpenFailed" -> "无法打开 GitHub 报告表单"
-        "problemReportIssueRecordedSteps" -> "开启录制后复现问题并结束录制（完整操作轨迹在报告文件中）。"
-        "problemReportIssueShots" -> "，截图 {shots} 张"
-        "problemReportIssueSummary" -> "共 {count} 条日志，其中 {errors} 条错误。"
         else -> null
     }
     private fun lookupzh8(key: String): String? = when (key) {
+        "problemReportIssueRecordedSteps" -> "开启录制后复现问题并结束录制（完整操作轨迹在报告文件中）。"
+        "problemReportIssueScreenshotsLocalNote" -> "截图附件未包含在自动上传中；如需提供请在下方补充或手动上传报告 ZIP。"
+        "problemReportIssueShots" -> "，截图 {shots} 张"
+        "problemReportIssueSummary" -> "共 {count} 条日志，其中 {errors} 条错误。"
         "problemReportMark" -> "标记问题时刻"
         "problemReportMarkHint" -> "录制中，点按标记问题发生的时间"
         "problemReportMarked" -> "已标记问题时刻"
         "problemReportNone" -> "请先录制复现步骤"
         "problemReportOpen" -> "报告问题"
+        "problemReportOpenCreated" -> "打开 Issue 页面"
         "problemReportOpenIssue" -> "提交到 GitHub"
         "problemReportPreview" -> "报告预览"
         "problemReportReadFailed" -> "无法生成报告"
@@ -11691,7 +11744,18 @@ object ArbCatalog {
         "problemReportStarted" -> "已开始录制。复现问题后，回到这里结束录制。"
         "problemReportStop" -> "结束并报告"
         "problemReportStopped" -> "录制已停止，可在诊断页查看"
+        "problemReportSubmitDone" -> "Issue 已创建"
+        "problemReportSubmitFailedAuth" -> "GitHub 授权已失效，请重新绑定 Token"
+        "problemReportSubmitFailedNet" -> "上传失败，请检查网络后重试"
+        "problemReportSubmitting" -> "正在上传报告并创建 Issue…"
         "problemReportSummaryLine" -> "时长 {seconds} 秒，截图 {shots} 张，异常 {errors} 条"
+        "problemReportTokenCancel" -> "取消"
+        "problemReportTokenCreate" -> "去 GitHub 生成 Token"
+        "problemReportTokenDialogTitle" -> "绑定 GitHub 账号"
+        "problemReportTokenHint" -> "粘贴你的 GitHub Token（只需公开仓库和 Gist 权限）"
+        "problemReportTokenInvalid" -> "Token 无效或已过期，请重新生成"
+        "problemReportTokenPrivacyNote" -> "Token 只保存在本机，用于以你的名义上传报告和创建 Issue。"
+        "problemReportTokenSave" -> "保存并提交"
         "problemReportWriteFailed" -> "录制写入失败，请检查存储空间"
         "profileCountLabel" -> "课表"
         "profileCountValue" -> "{count} 个"
@@ -11947,6 +12011,9 @@ object ArbCatalog {
         "selectImageAction" -> "选择图片"
         "selectImportModeMerge" -> "合并更改"
         "selectImportModeMessage" -> "你可以覆盖当前课表，或者把备份导入成一个新的独立课表"
+        else -> null
+    }
+    private fun lookupzh9(key: String): String? = when (key) {
         "selectImportModeTitle" -> "选择导入方式"
         "selectLocationTitle" -> "选择教室"
         "selectOddWeeksAction" -> "单周"
@@ -11963,9 +12030,6 @@ object ArbCatalog {
         "semesterHomeAtWeek" -> "首页已在第 {week} 周"
         "semesterHomeToWeek" -> "首页回到第 {week} 周"
         "semesterNotStarted" -> "尚未开学"
-        else -> null
-    }
-    private fun lookupzh9(key: String): String? = when (key) {
         "semesterOverviewCurrentWeek" -> "第 {current} 周，共 {total} 周"
         "semesterSetup" -> "去设置"
         "semesterStartBullet" -> "开学日期：{date}"
@@ -12250,6 +12314,9 @@ object ArbCatalog {
         "statisticsMedalPrevious" -> "上一枚"
         "statisticsMedalReset" -> "回到正面"
         "statisticsMedalUnlockedCount" -> "已解锁 {done}/{total}"
+        else -> null
+    }
+    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsMedals" -> "成就勋章"
         "statisticsMoreTitle" -> "深度分析"
         "statisticsNatureLegendDetail" -> "{count} 门 · {sections} 节"
@@ -12266,9 +12333,6 @@ object ArbCatalog {
         "statisticsSectionCount" -> "本周课时"
         "statisticsSectionUnit" -> "节"
         "statisticsSectionsUnit" -> "节"
-        else -> null
-    }
-    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsSemesterLabelCourses" -> "门课程"
         "statisticsSemesterLabelDayStreak" -> "天连续"
         "statisticsSemesterLabelSections" -> "节课"
@@ -12553,6 +12617,9 @@ object ArbCatalog {
         "viewUsageAction" -> "查看使用情况"
         "wallpaperGalleryShowingCached" -> "网络不太顺畅，显示的是上次的图"
         "wallpaperHistoryRemoveBadgeTooltip" -> "从最近使用中移除"
+        else -> null
+    }
+    private fun lookupzh11(key: String): String? = when (key) {
         "wallpaperHistoryRemoveConfirmHint" -> "将从最近使用中移除，图片文件也会一起删除"
         "wallpaperHistoryRemoveInUseToast" -> "正在使用这张壁纸，请先换成别的再删除"
         "wallpaperHistoryRemoveUndo" -> "撤销"
@@ -12569,9 +12636,6 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "自定义调试"
         "warehouseFeedbackMissingSchoolTitle" -> "缺少学校？去反馈"
         "warehouseImportExecutionLogEmpty" -> "暂无导入执行记录。请先打开教务网页并执行导入脚本，再回来查看。这里只记录本机最近一次导入过程；系统级错误仍需设备日志。"
-        else -> null
-    }
-    private fun lookupzh11(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "课表导入执行日志"
         "warehouseImportExecutionLogShareAction" -> "分享"
         "warehouseImportExecutionLogShareSubject" -> "轻屿课表 - 课表导入执行日志"
@@ -12711,7 +12775,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3136 条）──
+    // ── zh_HK（3152 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -14818,9 +14882,12 @@ object ArbCatalog {
         "problemReportExitNone" -> "沒有檢測到可匯出的系統異常退出記錄。"
         "problemReportExitSource" -> "使用系統儲存的異常退出記錄及發生前後的應用日誌。"
         "problemReportExportFailed" -> "無法匯出報告 ZIP"
+        "problemReportGitHubBind" -> "綁定 GitHub 帳號並自動提交"
+        "problemReportGitHubUnbound" -> "網頁填寫（不自動上傳）"
         "problemReportIssueActualFallback" -> "功能表現異常，詳見隨附報告檔案。"
+        "problemReportIssueAutoSummaryTitle" -> "報告詳情"
         "problemReportIssueCancel" -> "取消"
-        "problemReportIssueDialogBody" -> "GitHub 網頁不能自動接收本機檔案。跳轉後版本、裝置與摘要已填好，你需要補充一兩句重現步驟，並在網頁裡手動上傳報告檔案（點「分享報告」可先把檔案發到電腦）。"
+        "problemReportIssueDialogBody" -> "綁定一次你的 GitHub 帳號後，日誌報告會自動上傳並直接建立 Issue，無需手動填寫。"
         "problemReportIssueDialogTitle" -> "提交到 GitHub"
         "problemReportIssueDuration" -> "錄製 {seconds} 秒"
         "problemReportIssueExitSteps" -> "應用異常退出後，在診斷頁匯出了系統儲存的異常退出記錄。"
@@ -14829,17 +14896,19 @@ object ArbCatalog {
         "problemReportIssueHint" -> "版本、裝置與摘要會自動填好，檔案需在網頁手動上傳。"
         "problemReportIssueLastPage" -> "問題發生時附近的頁面：{page}"
         "problemReportIssueOpenFailed" -> "無法開啟 GitHub 回報表格"
-        "problemReportIssueRecordedSteps" -> "開啟錄製後重現問題並結束錄製（完整操作軌跡在報告檔案中）。"
-        "problemReportIssueShots" -> "，截圖 {shots} 張"
-        "problemReportIssueSummary" -> "共 {count} 條日誌，其中 {errors} 條錯誤。"
         else -> null
     }
     private fun lookupzhHK8(key: String): String? = when (key) {
+        "problemReportIssueRecordedSteps" -> "開啟錄製後重現問題並結束錄製（完整操作軌跡在報告檔案中）。"
+        "problemReportIssueScreenshotsLocalNote" -> "截圖附件未包含在自動上傳中；如需提供請在下方補充或手動上傳報告 ZIP。"
+        "problemReportIssueShots" -> "，截圖 {shots} 張"
+        "problemReportIssueSummary" -> "共 {count} 條日誌，其中 {errors} 條錯誤。"
         "problemReportMark" -> "標記問題時刻"
         "problemReportMarkHint" -> "錄製中，點按標記問題發生的時間"
         "problemReportMarked" -> "已標記問題時刻"
         "problemReportNone" -> "請先錄製重現步驟"
         "problemReportOpen" -> "報告問題"
+        "problemReportOpenCreated" -> "開啟 Issue 頁面"
         "problemReportOpenIssue" -> "提交到 GitHub"
         "problemReportPreview" -> "報告預覽"
         "problemReportReadFailed" -> "無法產生報告"
@@ -14863,7 +14932,18 @@ object ArbCatalog {
         "problemReportStarted" -> "已開始錄製。重現問題後，返回此處結束錄製。"
         "problemReportStop" -> "結束並報告"
         "problemReportStopped" -> "錄製已停止，可在診斷頁查看"
+        "problemReportSubmitDone" -> "Issue 已建立"
+        "problemReportSubmitFailedAuth" -> "GitHub 授權已失效，請重新綁定 Token"
+        "problemReportSubmitFailedNet" -> "上傳失敗，請檢查網絡後重試"
+        "problemReportSubmitting" -> "正在上傳報告並建立 Issue…"
         "problemReportSummaryLine" -> "時長 {seconds} 秒，截圖 {shots} 張，異常 {errors} 條"
+        "problemReportTokenCancel" -> "取消"
+        "problemReportTokenCreate" -> "前往 GitHub 生成 Token"
+        "problemReportTokenDialogTitle" -> "綁定 GitHub 帳號"
+        "problemReportTokenHint" -> "貼上你的 GitHub Token（只需公開倉庫與 Gist 權限）"
+        "problemReportTokenInvalid" -> "Token 無效或已過期，請重新生成"
+        "problemReportTokenPrivacyNote" -> "Token 只儲存在本機，用於以你的名義上傳報告和建立 Issue。"
+        "problemReportTokenSave" -> "儲存並提交"
         "problemReportWriteFailed" -> "錄製寫入失敗，請檢查儲存空間"
         "profileCountLabel" -> "課表"
         "profileCountValue" -> "{count} 個"
@@ -15119,6 +15199,9 @@ object ArbCatalog {
         "selectImageAction" -> "選擇圖片"
         "selectImportModeMerge" -> "合併變更"
         "selectImportModeMessage" -> "你可以覆蓋目前課表，或者把備份匯入成一個新的獨立課表"
+        else -> null
+    }
+    private fun lookupzhHK9(key: String): String? = when (key) {
         "selectImportModeTitle" -> "選擇匯入方式"
         "selectLocationTitle" -> "選擇地點"
         "selectOddWeeksAction" -> "單週"
@@ -15135,9 +15218,6 @@ object ArbCatalog {
         "semesterHomeAtWeek" -> "首頁已在第 {week} 週"
         "semesterHomeToWeek" -> "首頁回到第 {week} 週"
         "semesterNotStarted" -> "尚未開學"
-        else -> null
-    }
-    private fun lookupzhHK9(key: String): String? = when (key) {
         "semesterOverviewCurrentWeek" -> "第 {current} 週，共 {total} 週"
         "semesterSetup" -> "去設定"
         "semesterStartBullet" -> "開學日期：{date}"
@@ -15422,6 +15502,9 @@ object ArbCatalog {
         "statisticsMedalPrevious" -> "上一枚"
         "statisticsMedalReset" -> "回到正面"
         "statisticsMedalUnlockedCount" -> "已解鎖 {done}/{total}"
+        else -> null
+    }
+    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsMedals" -> "成就勳章"
         "statisticsMoreTitle" -> "深度分析"
         "statisticsNatureLegendDetail" -> "{count} 門 · {sections} 節"
@@ -15438,9 +15521,6 @@ object ArbCatalog {
         "statisticsSectionCount" -> "本週課時"
         "statisticsSectionUnit" -> "節"
         "statisticsSectionsUnit" -> "節"
-        else -> null
-    }
-    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsSemesterLabelCourses" -> "門課程"
         "statisticsSemesterLabelDayStreak" -> "天連續"
         "statisticsSemesterLabelSections" -> "節課"
@@ -15725,6 +15805,9 @@ object ArbCatalog {
         "viewUsageAction" -> "查看使用情況"
         "wallpaperGalleryShowingCached" -> "網絡不太順暢，顯示的是上次的圖"
         "wallpaperHistoryRemoveBadgeTooltip" -> "從最近使用中移除"
+        else -> null
+    }
+    private fun lookupzhHK11(key: String): String? = when (key) {
         "wallpaperHistoryRemoveConfirmHint" -> "會由最近使用中移除，圖片檔案亦會一併刪除"
         "wallpaperHistoryRemoveInUseToast" -> "正在使用這張桌布，請先換成別的再刪除"
         "wallpaperHistoryRemoveUndo" -> "復原"
@@ -15741,9 +15824,6 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "自訂偵錯"
         "warehouseFeedbackMissingSchoolTitle" -> "缺少學校？去反饋"
         "warehouseImportExecutionLogEmpty" -> "暫無匯入執行記錄。請先開啟教務網頁並執行匯入腳本，再回來查看。這裡只記錄本機最近一次匯入過程；系統層級錯誤仍需裝置日誌。"
-        else -> null
-    }
-    private fun lookupzhHK11(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "課表匯入執行日誌"
         "warehouseImportExecutionLogShareAction" -> "分享"
         "warehouseImportExecutionLogShareSubject" -> "輕嶼課表 - 課表匯入執行日誌"
@@ -15883,7 +15963,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3136 条）──
+    // ── zh_TW（3152 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -17990,9 +18070,12 @@ object ArbCatalog {
         "problemReportExitNone" -> "沒有檢測到可匯出的系統異常退出記錄。"
         "problemReportExitSource" -> "使用系統儲存的異常退出記錄及發生前後的應用日誌。"
         "problemReportExportFailed" -> "無法匯出報告 ZIP"
+        "problemReportGitHubBind" -> "綁定 GitHub 帳號並自動提交"
+        "problemReportGitHubUnbound" -> "網頁填寫（不自動上傳）"
         "problemReportIssueActualFallback" -> "功能表現異常，詳見隨附報告檔案。"
+        "problemReportIssueAutoSummaryTitle" -> "報告詳情"
         "problemReportIssueCancel" -> "取消"
-        "problemReportIssueDialogBody" -> "GitHub 網頁不能自動接收本機檔案。跳轉後版本、裝置與摘要已填好，你需要補充一兩句重現步驟，並在網頁裡手動上傳報告檔案（點「分享報告」可先把檔案發到電腦）。"
+        "problemReportIssueDialogBody" -> "綁定一次你的 GitHub 帳號後，日誌報告會自動上傳並直接建立 Issue，無需手動填寫。"
         "problemReportIssueDialogTitle" -> "提交到 GitHub"
         "problemReportIssueDuration" -> "錄製 {seconds} 秒"
         "problemReportIssueExitSteps" -> "應用異常退出後，在診斷頁匯出了系統儲存的異常退出記錄。"
@@ -18001,17 +18084,19 @@ object ArbCatalog {
         "problemReportIssueHint" -> "版本、裝置與摘要會自動填好，檔案需在網頁手動上傳。"
         "problemReportIssueLastPage" -> "問題發生時附近的頁面：{page}"
         "problemReportIssueOpenFailed" -> "無法開啟 GitHub 回報表單"
-        "problemReportIssueRecordedSteps" -> "開啟錄製後重現問題並結束錄製（完整操作軌跡在報告檔案中）。"
-        "problemReportIssueShots" -> "，截圖 {shots} 張"
-        "problemReportIssueSummary" -> "共 {count} 筆日誌，其中 {errors} 筆錯誤。"
         else -> null
     }
     private fun lookupzhTW8(key: String): String? = when (key) {
+        "problemReportIssueRecordedSteps" -> "開啟錄製後重現問題並結束錄製（完整操作軌跡在報告檔案中）。"
+        "problemReportIssueScreenshotsLocalNote" -> "截圖附件未包含在自動上傳中；如需提供請在下方補充或手動上傳報告 ZIP。"
+        "problemReportIssueShots" -> "，截圖 {shots} 張"
+        "problemReportIssueSummary" -> "共 {count} 筆日誌，其中 {errors} 筆錯誤。"
         "problemReportMark" -> "標記問題時刻"
         "problemReportMarkHint" -> "錄製中，輕觸標記問題發生的時間"
         "problemReportMarked" -> "已標記問題時刻"
         "problemReportNone" -> "請先錄製重現步驟"
         "problemReportOpen" -> "回報問題"
+        "problemReportOpenCreated" -> "開啟 Issue 頁面"
         "problemReportOpenIssue" -> "提交到 GitHub"
         "problemReportPreview" -> "報告預覽"
         "problemReportReadFailed" -> "無法產生報告"
@@ -18035,7 +18120,18 @@ object ArbCatalog {
         "problemReportStarted" -> "已開始錄製。重現問題後，回到這裡結束錄製。"
         "problemReportStop" -> "結束並回報"
         "problemReportStopped" -> "錄製已停止，可在診斷頁查看"
+        "problemReportSubmitDone" -> "Issue 已建立"
+        "problemReportSubmitFailedAuth" -> "GitHub 授權已失效，請重新綁定 Token"
+        "problemReportSubmitFailedNet" -> "上傳失敗，請檢查網路後重試"
+        "problemReportSubmitting" -> "正在上傳報告並建立 Issue…"
         "problemReportSummaryLine" -> "時長 {seconds} 秒，截圖 {shots} 張，異常 {errors} 條"
+        "problemReportTokenCancel" -> "取消"
+        "problemReportTokenCreate" -> "前往 GitHub 產生 Token"
+        "problemReportTokenDialogTitle" -> "綁定 GitHub 帳號"
+        "problemReportTokenHint" -> "貼上你的 GitHub Token（只需公開倉庫與 Gist 權限）"
+        "problemReportTokenInvalid" -> "Token 無效或已過期，請重新產生"
+        "problemReportTokenPrivacyNote" -> "Token 只儲存在本機，用於以你的名義上傳報告和建立 Issue。"
+        "problemReportTokenSave" -> "儲存並提交"
         "problemReportWriteFailed" -> "錄製寫入失敗，請檢查儲存空間"
         "profileCountLabel" -> "課表"
         "profileCountValue" -> "{count} 個"
@@ -18291,6 +18387,9 @@ object ArbCatalog {
         "selectImageAction" -> "選擇圖片"
         "selectImportModeMerge" -> "合併變更"
         "selectImportModeMessage" -> "你可以覆蓋目前課表，或者把備份匯入成一個新的獨立課表"
+        else -> null
+    }
+    private fun lookupzhTW9(key: String): String? = when (key) {
         "selectImportModeTitle" -> "選擇匯入方式"
         "selectLocationTitle" -> "選擇地點"
         "selectOddWeeksAction" -> "單週"
@@ -18307,9 +18406,6 @@ object ArbCatalog {
         "semesterHomeAtWeek" -> "首頁已在第 {week} 週"
         "semesterHomeToWeek" -> "首頁回到第 {week} 週"
         "semesterNotStarted" -> "尚未開學"
-        else -> null
-    }
-    private fun lookupzhTW9(key: String): String? = when (key) {
         "semesterOverviewCurrentWeek" -> "第 {current} 週，共 {total} 週"
         "semesterSetup" -> "去設定"
         "semesterStartBullet" -> "開學日期：{date}"
@@ -18594,6 +18690,9 @@ object ArbCatalog {
         "statisticsMedalPrevious" -> "上一枚"
         "statisticsMedalReset" -> "回到正面"
         "statisticsMedalUnlockedCount" -> "已解鎖 {done}/{total}"
+        else -> null
+    }
+    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsMedals" -> "成就勳章"
         "statisticsMoreTitle" -> "深度分析"
         "statisticsNatureLegendDetail" -> "{count} 門 · {sections} 節"
@@ -18610,9 +18709,6 @@ object ArbCatalog {
         "statisticsSectionCount" -> "本週課時"
         "statisticsSectionUnit" -> "節"
         "statisticsSectionsUnit" -> "節"
-        else -> null
-    }
-    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsSemesterLabelCourses" -> "門課程"
         "statisticsSemesterLabelDayStreak" -> "天連續"
         "statisticsSemesterLabelSections" -> "節課"
@@ -18897,6 +18993,9 @@ object ArbCatalog {
         "viewUsageAction" -> "查看使用情況"
         "wallpaperGalleryShowingCached" -> "網路不太順暢，顯示的是上次的圖"
         "wallpaperHistoryRemoveBadgeTooltip" -> "從最近使用中移除"
+        else -> null
+    }
+    private fun lookupzhTW11(key: String): String? = when (key) {
         "wallpaperHistoryRemoveConfirmHint" -> "將從最近使用中移除，圖片檔案也會一併刪除"
         "wallpaperHistoryRemoveInUseToast" -> "正在使用這張桌布，請先換成別的再刪除"
         "wallpaperHistoryRemoveUndo" -> "復原"
@@ -18913,9 +19012,6 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "自訂偵錯"
         "warehouseFeedbackMissingSchoolTitle" -> "缺少學校？去反饋"
         "warehouseImportExecutionLogEmpty" -> "暫無匯入執行記錄。請先開啟教務網頁並執行匯入腳本，再回來查看。這裡只記錄本機最近一次匯入過程；系統層級錯誤仍需裝置日誌。"
-        else -> null
-    }
-    private fun lookupzhTW11(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "課表匯入執行日誌"
         "warehouseImportExecutionLogShareAction" -> "分享"
         "warehouseImportExecutionLogShareSubject" -> "輕嶼課表 - 課表匯入執行日誌"

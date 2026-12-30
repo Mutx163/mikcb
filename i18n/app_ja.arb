@@ -6027,8 +6027,23 @@
   "problemReportSummaryLine": "{seconds}秒の記録 · 画像 {shots}枚 · エラー {errors}件",
   "problemReportRecordSource": "記録が完了しました。個人情報は除去済みです。",
   "problemReportIssueDialogTitle": "GitHub に報告",
-  "problemReportIssueDialogBody": "GitHub の Web フォームにはファイルを自動で送れません。バージョンと端末情報と概要は入力済みです。再現手順を一言追記し、ページで ZIP を手動で添付してください（先に「レポートを共有」で PC に送ると便利です）。",
+  "problemReportIssueDialogBody": "GitHub アカウントを一度連携すれば、ログを自動でアップロードして Issue を直接作成できます。",
   "problemReportIssueGo": "GitHub を開く",
-  "problemReportIssueCancel": "キャンセル"
+  "problemReportIssueCancel": "キャンセル",
+  "problemReportGitHubBind": "GitHub を連携して自動送信",
+  "problemReportGitHubUnbound": "Web フォームで記入（自動アップロードしない）",
+  "problemReportTokenDialogTitle": "GitHub アカウント連携",
+  "problemReportTokenHint": "GitHub トークンを貼り付け（public_repo と gist 権限のみ）",
+  "problemReportTokenCreate": "GitHub でトークンを発行",
+  "problemReportTokenSave": "保存して送信",
+  "problemReportTokenCancel": "キャンセル",
+  "problemReportTokenInvalid": "トークンが無効か期限切れです。再発行してください。",
+  "problemReportTokenPrivacyNote": "トークンは端末内にのみ保存され、あなた名義でレポートを送るためにのみ使われます。",
+  "problemReportSubmitting": "レポートをアップロードして Issue を作成中…",
+  "problemReportSubmitDone": "Issue を作成しました",
+  "problemReportOpenCreated": "Issue ページを開く",
+  "problemReportSubmitFailedAuth": "GitHub の認証が失効しました。再連携してください。",
+  "problemReportSubmitFailedNet": "アップロードに失敗しました。通信環境を確認して再試行してください。",
+  "problemReportIssueAutoSummaryTitle": "レポート詳細",
+  "problemReportIssueScreenshotsLocalNote": "スクリーンショットは自動アップロードに含まれません。必要な場合は手動でレポート ZIP を添付してください。"
 }
-

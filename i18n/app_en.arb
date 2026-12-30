@@ -6174,8 +6174,23 @@
   "problemReportSummaryLine": "{seconds}s recorded · {shots} screenshots · {errors} errors",
   "problemReportRecordSource": "Recording ready. Sensitive data is removed.",
   "problemReportIssueDialogTitle": "Submit to GitHub",
-  "problemReportIssueDialogBody": "GitHub web cannot receive local files automatically. Version, device and summary will be pre-filled. Add a short description and attach the report ZIP on the page (use Share report first to send it to your computer).",
+  "problemReportIssueDialogBody": "Link your GitHub account once to upload your logs and file an issue automatically.",
   "problemReportIssueGo": "Open GitHub form",
-  "problemReportIssueCancel": "Cancel"
+  "problemReportIssueCancel": "Cancel",
+  "problemReportGitHubBind": "Link GitHub & auto-submit",
+  "problemReportGitHubUnbound": "Fill in on web (no auto-upload)",
+  "problemReportTokenDialogTitle": "Link GitHub account",
+  "problemReportTokenHint": "Paste your GitHub token (only public repo and gist scopes)",
+  "problemReportTokenCreate": "Generate token on GitHub",
+  "problemReportTokenSave": "Save and submit",
+  "problemReportTokenCancel": "Cancel",
+  "problemReportTokenInvalid": "Invalid or expired token. Generate a new one.",
+  "problemReportTokenPrivacyNote": "Your token stays on this device and is only used to file reports as you.",
+  "problemReportSubmitting": "Uploading report and creating issue…",
+  "problemReportSubmitDone": "Issue created",
+  "problemReportOpenCreated": "Open issue page",
+  "problemReportSubmitFailedAuth": "GitHub authorization expired. Re-link your token.",
+  "problemReportSubmitFailedNet": "Upload failed. Check network and try again.",
+  "problemReportIssueAutoSummaryTitle": "Report details",
+  "problemReportIssueScreenshotsLocalNote": "Screenshots are not uploaded automatically. Mention or attach the report ZIP manually if needed."
 }
-
