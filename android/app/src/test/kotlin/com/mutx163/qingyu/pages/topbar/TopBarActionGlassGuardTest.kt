@@ -1,62 +1,11 @@
 package com.mutx163.qingyu.pages.topbar
 
 import com.mutx163.qingyu.testutil.stripKotlinComments
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/**
- * 顶栏「右上动作键」玻璃圆底守卫（2026-11-05，2026-11-05 加固）。
- *
- * ## 为什么要有这条守卫
- *
- * 左上返回键早在 `QingyuPageScaffold.kt` 里收成了共享件 `QingyuGlassIconButton`
- * （44dp 圆底 + 细边 + 小外浮影 + 磨砂玻璃），右上动作键却各页自绘裸 `IconButton`。
- * 用户实报「右上角的按钮也要套上和返回键一样的玻璃效果和阴影」——两个槽同属一套 chrome，
- * 却只统一了一个。本轮把顶栏 `actions` 槽逐页换成共享件；这条守卫钉住「不许再漂回去」。
- *
- * ## 判据（每条都配过咬合探针，见 `docs` 记录）
- *
- * 1. **不许裸写（两个槽都算）**：顶栏 `actions` 与 `navigationIcon` 槽里出现裸 `IconButton(`
- *    的文件，必须且在 `pending` / `pendingNavigation` 里；
- * 2. **已迁移批次逐颗对齐**：文件级「颗数 + 图标语义 + 无障碍文案」三样一起钉
- *    —— 只钉颗数会漏掉「把 `Ok` 改成 `Delete`」「把 `contentDescription` 改成 `null`」
- *    这类假绿；
- * 3. **pending 颗数精确**：多一颗、少一颗都红（不是只判「有没有」）；
- * 4. **import 必须真在**：用了共享件却没 import 的写法不放过；
- * 5. **门控不许被拆**：共享件必须按 `LocalQingyuBackButtonGlass` 门控（内容压到顶栏带下才出圆底），
- *    右上动作键与左上返回键同一个信号——用户口径就是「和返回键一样」；
- * 6. **返回键槽也要收口**：`navigationIcon` 里应写 `QingyuBackIconButton(onBack = …)`，
- *    不许再手写 `IconButton { Icon(ChevronBackward) }`——2026-11-05 复核指出的漂移洞
- *    （只扫 `actions` 时，7 页手拼顶栏的返回键脱离开关却没人拦）；
- * 7. **门控只许骨架注入**：`LocalQingyuBackButtonGlass` 只能由 `QingyuPageScaffold` provide，
- *    页面不得自己 `provides true`——手拼顶栏的页现在「左上右上都是裸图标」是一致的，
- *    谁为了「让圆底出来」手动注入，会突然长出恒显圆底（形态从裸图标变成白圆点），
- *    那是新的观感变化，不是这次的目的。
- *
- * ## 只扫「顶栏的动作槽」，不是全文件的 `actions`
- *
- * 判据不是「文件里出现过 `actions = {`」——那样会把任何带 `actions` 参数的组件
- * （卡片、弹层、自定义控件）一起扫进来，日后必然误报。这里先定位**顶栏调用**
- * （`QingyuPageScaffold` / `TopAppBar` / `SmallTopAppBar`），再只在它的**顶层具名参数**
- * 里找 `actions = { … }`（嵌套在 lambda 里的同名参数不算）。
- *
- * ## 白名单（不算违规）
- *
- * 1. `pages/showcase/`：官方 demo 展示页，展示的是 miuix 原始控件，不进本规则；
- * 2. **文字按钮**（`TextButton`，如作息方案编辑 / 地点作息编组的「保存」）：套 44dp 圆底会把
- *    中文压成图标，形态错误，保持文字；
- * 3. **非图标控件的自绘 chrome**（如外观编辑页顶部两颗 84×40 胶囊 `CapsuleButton`）。
- *
- * 这三类都不需要额外放行表——规则只按「顶栏动作槽里的 `IconButton(`」判，其余写法自动通过。
- *
- * ## 过期必红
- *
- * `pending` 是**待办清单，不是豁免记录**：文件迁完之后必须删掉对应行；颗数变了也要同步。
- * 不许只进不出。
- */
+/** 顶栏动作与返回键共用玻璃圆底。仅核对顶栏槽，跳过官方展示页、文字按钮和卡片内的同名参数。 */
 class TopBarActionGlassGuardTest {
 
     /**
@@ -181,234 +130,63 @@ class TopBarActionGlassGuardTest {
         "pages/transfer/LanEditPage.kt" to 1,
     )
 
-    // ── 判据 ────────────────────────────────────────────────────────────
-
     @Test
-    fun `顶栏 actions 里不许裸写 IconButton`() {
-        val offenders = scan()
-            .filter { it.value.bareInActions > 0 && it.key !in pending }
-            .map { "${it.key}（${it.value.bareInActions} 颗裸 IconButton）" }
-        assertTrue(
-            "顶栏 `actions` 槽里出现了裸 IconButton，必须换成共享玻璃圆底 " +
-                "`QingyuGlassIconButton(onClick=, contentDescription=, icon=, tint=)`：\n" +
-                offenders.joinToString("\n").ifEmpty { "(无)" },
-            offenders.isEmpty(),
-        )
-    }
-
-    @Test
-    fun `已迁移批次逐颗钉图标与无障碍文案`() {
-        val scanned = scan()
-        val problems = mutableListOf<String>()
-        expectedActions.forEach { (owner, expected) ->
-            val found = scanned[owner]
-            if (found == null) {
-                problems += "$owner：文件里已经没有顶栏 `actions = {` 槽（改名/删页？确认后更新清单）"
-                return@forEach
-            }
-            if (found.bareInActions > 0) {
-                problems += "$owner：仍混着 ${found.bareInActions} 颗裸 IconButton"
-            }
-            // 比对用「格式化后的标签」：内容槽键按 (内容槽) 记，不跟图标名纠缠；
-            // 这样单行写法 / 多行写法 / 参数顺序都不会影响判定（只钉语义）。
-            val expectedLabels = expected.map { it.toString() }
-            val actualLabels = found.actions.map { it.toString() }
-            if (actualLabels != expectedLabels) {
-                problems += "$owner：动作键对不上\n" +
-                    "  期望：" + expectedLabels.joinToString("；") + "\n" +
-                    "  实际：" + actualLabels.joinToString("；")
-            }
-        }
-        assertTrue(problems.joinToString("\n"), problems.isEmpty())
-    }
-
-    @Test
-    fun `已迁移文件必须真的 import 共享件`() {
-        val missing = expectedActions.keys.filter { owner ->
-            !File(composeRoot(), owner).readText()
-                .contains("import com.mutx163.qingyu.components.QingyuGlassIconButton")
-        }
-        assertTrue(
-            "这些文件用了 QingyuGlassIconButton 却没 import（或 import 被删）：\n" +
-                missing.joinToString("\n"),
-            missing.isEmpty(),
-        )
-    }
-
-    @Test
-    fun `共享件按门控出圆底 静止不画`() {
-        val code = codeOf(File(composeRoot(), "components/QingyuPageScaffold.kt").readText())
-        assertTrue(
-            "顶栏图标按钮必须按 `LocalQingyuBackButtonGlass` 门控：静止停在页顶时不画圆底。" +
-                "用户口径是「右上和返回键一样」，而发布版返回键只在内容压到顶栏带下时才出圆底。",
-            code.contains("val surfaceAlpha = if (LocalQingyuBackButtonGlass.current) 1f else 0f") &&
-                code.contains("surfaceAlpha = surfaceAlpha"),
-        )
-        assertFalse(
-            "门控被改成恒真（`LocalQingyuBackButtonGlass.current || true`）等于回到「静止也挂圆底」：" +
-                "会与返回键分叉，也会在静止时采到不透明顶栏底、显出一圈脏雾。",
-            Regex("""LocalQingyuBackButtonGlass\.current\s*\|\|\s*true""").containsMatchIn(code),
-        )
-        // 两个「补进来的能力」也要钉住：删掉就是静默丢功能（禁用态 / 加载转圈）。
-        // ⚠️ 必须限定在**本函数的签名**里判：整文件搜 `enabled: Boolean = true` 会被
-        // `rememberQingyuBlurBackdrop(..., enabled: Boolean = true)` 撞上，删了参数也照样绿（假绿）。
-        val signature = functionSignature(code, "fun QingyuGlassIconButton(")
-        assertTrue(
-            "找不到 `fun QingyuGlassIconButton(` 的签名——断言无法验证，按失败处理。",
-            signature.isNotEmpty(),
-        )
-        assertTrue(
-            "共享件必须保留禁用态参数 `enabled: Boolean = true`：动作键有「没有数据时不可导出」" +
-                "这类情形，删掉这个参数会让禁用态静默失效。实际签名：$signature",
-            signature.contains("enabled: Boolean = true"),
-        )
-        assertTrue(
-            "共享件必须保留内容槽 `content: (@Composable () -> Unit)? = null`：加载中 / 导出中" +
-                "换成转圈要用它，删掉就只能回退成自绘 IconButton。实际签名：$signature",
-            signature.contains("content: (@Composable () -> Unit)? = null"),
-        )
-    }
-
-    @Test
-    fun `共享件透传 modifier 并委托官方玻璃钮`() {
-        val code = codeOf(File(composeRoot(), "components/QingyuPageScaffold.kt").readText())
-        val fnStart = code.indexOf("fun QingyuGlassIconButton(")
-        assertTrue("找不到 `fun QingyuGlassIconButton(`——守卫无法验证，按失败处理。", fnStart >= 0)
-        val fnOpen = code.indexOf('(', fnStart)
-        val fnClose = matchingClose(code, fnOpen, '(', ')')
-        val fnBodyStart = code.indexOf('{', fnClose)
-        val fnBodyClose = matchingClose(code, fnBodyStart, '{', '}')
-        assertTrue("QingyuGlassIconButton 函数体括号不配对。", fnBodyClose > fnBodyStart)
-        val fnBody = code.substring(fnBodyStart, fnBodyClose + 1)
-        assertTrue("共享件必须委托官方 GlassIconButton。", fnBody.contains("GlassIconButton("))
-        assertTrue(
-            "共享件必须把调用方的 modifier 透传给官方按钮：`modifier = modifier.semantics`。",
-            Regex("""modifier\s*=\s*modifier\.semantics""").containsMatchIn(fnBody),
-        )
-        assertTrue("共享件必须保留无障碍文案（contentDescription = label）。", fnBody.contains("contentDescription = label"))
-        assertTrue("共享件必须把门控结果喂给官方 surfaceAlpha。", fnBody.contains("surfaceAlpha = surfaceAlpha"))
-    }
-
-    /** 取某个函数声明的参数列表原文（从函数名到配对 `)`），把断言限定在这个函数自身。 */    private fun functionSignature(code: String, head: String): String {
-        val start = code.indexOf(head)
-        if (start < 0) return ""
-        val open = code.indexOf('(', start)
-        if (open < 0) return ""
-        val close = matchingClose(code, open, '(', ')')
-        return if (close < 0) "" else code.substring(start, close + 1)
-    }
-
-    @Test
-    fun `顶栏 navigationIcon 里不许裸写 IconButton`() {
-        val offenders = scan()
-            .filter { it.value.bareInNavigation > 0 && it.key !in pendingNavigation }
-            .map { "${it.key}（${it.value.bareInNavigation} 颗裸 IconButton）" }
-        assertTrue(
-            "顶栏 `navigationIcon` 槽里出现了裸 IconButton：返回键必须走共享件 " +
-                "`QingyuBackIconButton(onBack = …)`（圆底门控与右上动作键同一个信号）。" +
-                "手写 `IconButton { Icon(MiuixIcons.ChevronBackward) }` 会脱开那个开关：" +
-                "骨架迁好之后左边永远没有圆底、右边却跟着内容压带长出来，两边分叉。\n" +
-                offenders.joinToString("\n").ifEmpty { "(无)" },
-            offenders.isEmpty(),
-        )
-    }
-
-    @Test
-    fun `navigationIcon 待迁移颗数必须精确`() {
-        val scanned = scan()
-        val problems = mutableListOf<String>()
-        pendingNavigation.forEach { (owner, allowed) ->
-            val found = scanned[owner]
-            when {
-                found == null || found.bareInNavigation == 0 ->
-                    problems += "$owner：navigationIcon 里已经没有裸 IconButton（迁完或文件改名/删页）" +
-                        "——请删掉 pendingNavigation 对应行，别只进不出"
-                found.bareInNavigation > allowed ->
-                    problems += "$owner：navigationIcon 的裸 IconButton 从 $allowed 颗变成 " +
-                        "${found.bareInNavigation} 颗（又加了一颗没走共享件的返回键）"
-                found.bareInNavigation < allowed ->
-                    problems += "$owner：navigationIcon 的裸 IconButton 从 $allowed 颗减到 " +
-                        "${found.bareInNavigation} 颗——换了几颗就把数字改小，全换完删行"
-            }
-        }
-        assertTrue(problems.joinToString("\n"), problems.isEmpty())
-    }
-
-    @Test
-    fun `门控只许骨架注入 页面不得自己 provide`() {
-        val allowed = "components/QingyuPageScaffold.kt"
-        val offenders = mutableListOf<String>()
-        composeRoot().walkTopDown()
-            // 官方 demo 展示页不进本规则。
-            .onEnter { !it.name.equals("showcase", ignoreCase = true) }
-            .filter { it.isFile && it.extension == "kt" }
-            .forEach { file ->
-                val owner = file.relativeTo(composeRoot()).invariantSeparatorsPath
-                if (owner == allowed) return@forEach
-                if (GATE_PROVIDES.containsMatchIn(codeOf(file.readText()))) {
-                    offenders += owner
-                }
-            }
-        assertTrue(
-            "顶栏门控 `LocalQingyuBackButtonGlass` 只能由 `QingyuPageScaffold` 注入（它按栏型算" +
-                "「内容是否压到顶栏带下」）。页面自己 `provides true` 会让手拼顶栏的页突然长出恒显圆底，" +
-                "形态从裸图标变成白圆点——那是观感变化，不是本任务的目的。违规模块：\n" +
-                offenders.joinToString("\n").ifEmpty { "(无)" },
-            offenders.isEmpty(),
-        )
-    }
-
-    @Test
-    fun `pending 的裸键颗数必须精确`() {
-        val scanned = scan()
-        val problems = mutableListOf<String>()
-        pending.forEach { (owner, allowed) ->
-            val found = scanned[owner]
-            when {
-                found == null || found.bareInActions == 0 ->
-                    problems += "$owner：已经没有任何裸 IconButton（迁完或文件改名/删页）" +
-                        "——请删掉 pending 对应行，别只进不出"
-                found.bareInActions > allowed ->
-                    problems += "$owner：裸 IconButton 从 $allowed 颗变成 ${found.bareInActions} 颗" +
-                        "（又加了一颗未玻璃化的动作键）"
-                found.bareInActions < allowed ->
-                    problems += "$owner：裸 IconButton 从 $allowed 颗减到 ${found.bareInActions} 颗" +
-                        "——迁了几颗就把 pending 的数字改小，全迁完删行"
-            }
-        }
-        assertTrue(problems.joinToString("\n"), problems.isEmpty())
-    }
-
-    // ── 扫描器 ──────────────────────────────────────────────────────────
-
-    /** 一个文件顶栏两个槽的扫描结果。 */
-    data class Scanned(
-        val bareInActions: Int,
-        val actions: List<ExpectedAction>,
-        val bareInNavigation: Int,
-    )
-
-    private fun scan(): Map<String, Scanned> {
+    fun `顶栏按钮数量与无障碍文案符合清单且只有骨架注入圆底开关`() {
         val root = composeRoot()
-        val result = mutableMapOf<String, Scanned>()
+        val problems = mutableListOf<String>()
+        val missing = (pending.keys + pendingNavigation.keys + expectedActions.keys).toMutableSet()
         root.walkTopDown()
-            // 官方 demo 展示页：展示 miuix 原始控件，不进本规则。
             .onEnter { !it.name.equals("showcase", ignoreCase = true) }
             .filter { it.isFile && it.extension == "kt" }
             .forEach { file ->
+                val owner = file.relativeTo(root).invariantSeparatorsPath
+                missing.remove(owner)
                 val code = codeOf(file.readText())
-                val actionBlocks = topBarSlotBlocks(code, Slot.ACTIONS)
-                val navigationBlocks = topBarSlotBlocks(code, Slot.NAVIGATION)
-                if (actionBlocks.isEmpty() && navigationBlocks.isEmpty()) return@forEach
-                val bareActions = actionBlocks.sumOf { BARE_ICON_BUTTON.findAll(it).count() }
-                val bareNavigation = navigationBlocks.sumOf { BARE_ICON_BUTTON.findAll(it).count() }
-                val actions = actionBlocks.flatMap { glassActions(it) }
-                if (bareActions > 0 || bareNavigation > 0 || actions.isNotEmpty()) {
-                    val owner = file.relativeTo(root).invariantSeparatorsPath
-                    result[owner] = Scanned(bareActions, actions, bareNavigation)
+                if (owner != SCAFFOLD && GATE_PROVIDES.containsMatchIn(code)) {
+                    problems += "$owner：只有 QingyuPageScaffold 可以注入 LocalQingyuBackButtonGlass"
+                }
+                for (slot in Slot.entries) {
+                    val blocks = topBarSlotBlocks(code, slot)
+                    val bare = blocks.sumOf { BARE_ICON_BUTTON.findAll(it).count() }
+                    val allowed = when (slot) {
+                        Slot.ACTIONS -> pending[owner]
+                        Slot.NAVIGATION -> pendingNavigation[owner]
+                    } ?: 0
+                    if (bare != allowed) {
+                        problems += "$owner：$slot 裸 IconButton 预期 $allowed 颗，实际 $bare 颗。新增请用共享件，迁完请更新清单。"
+                    }
+                    if (slot != Slot.ACTIONS) continue
+                    val expected = expectedActions[owner] ?: continue
+                    val actual = blocks.flatMap { glassActions(it) }
+                    if (actual != expected || bare > 0) {
+                        problems += "$owner：动作键预期 $expected，实际 $actual，另有 $bare 颗裸 IconButton"
+                    }
                 }
             }
-        return result
+        missing.forEach { problems += "$it：清单中的文件不存在" }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test
+    fun `共享玻璃按钮保留圆底开关和调用方行为`() {
+        val code = codeOf(File(composeRoot(), SCAFFOLD).readText())
+        val declaration = Regex("""fun\s+QingyuGlassIconButton\s*\(""").find(code)
+            ?: error("找不到共享按钮 QingyuGlassIconButton")
+        val paramsEnd = matchingClose(code, declaration.range.last, '(', ')')
+        val start = code.indexOf('{', paramsEnd)
+        val end = matchingClose(code, start, '{', '}')
+        assertTrue("共享按钮函数体缺失", start >= 0 && end > start)
+        val body = code.substring(start, end + 1)
+        fun uses(pattern: String) = Regex(pattern).containsMatchIn(body)
+        assertTrue("必须委托官方 GlassIconButton", uses("""\bGlassIconButton\s*\("""))
+        assertTrue("透传 modifier", uses("""modifier\s*=\s*modifier\.semantics\b"""))
+        assertTrue("保留读屏文案", uses("""val\s+(\w+)\s*=\s*contentDescription\b[\s\S]*?this\.contentDescription\s*=\s*\1\b"""))
+        assertTrue("禁用时不能触发点击", uses("""if\s*\(\s*enabled\s*\)\s*onClick\s*\("""))
+        assertTrue("保留加载内容槽", uses("""val\s+(\w+)\s*=\s*content\b[\s\S]*?\b\1\s*\(\s*\)"""))
+        assertTrue(
+            "仅在内容压到顶栏下方时显示圆底",
+            uses("""val\s+(\w+)\s*=\s*if\s*\(\s*LocalQingyuBackButtonGlass\.current\s*\)\s*1f\s+else\s+0f\b[\s\S]*?surfaceAlpha\s*=\s*\1\b"""),
+        )
     }
 
     /** 顶栏里本守卫要看的两个槽。 */
@@ -597,11 +375,7 @@ class TopBarActionGlassGuardTest {
     }
 
     private companion object {
-        val BLOCK_COMMENT = Regex("""/\*[\s\S]*?\*/""")
-        val LINE_COMMENT = Regex("""//[^\n]*""")
-
-        /** 门控判据原文（共享件里的唯一一处「内容压到顶栏带下」开关）。 */
-        const val GATE_IF = "if (!LocalQingyuBackButtonGlass.current)"
+        const val SCAFFOLD = "components/QingyuPageScaffold.kt"
 
         /**
          * 有人自行注入顶栏门控的写法：`CompositionLocalProvider(LocalQingyuBackButtonGlass provides …)`。

@@ -1053,16 +1053,13 @@ class ComposePageStyleGuardTest {
         assertEquals("改造前的例外清单共 87 个锚（旧值不许漂）", 87, total)
     }
 
-    // ───────────────────────── 1. 待修违规必须是 0 ─────────────────────────
-
     @Test
-    fun `待修样式违规必须为 0`() {
-        // 这是守卫的核心：新页面/新代码绕开共享套件就会被拦下。
-        // 存量债已经清完；真正需要保留的写法走例外清单，不算「待修」。
-        //
-        // 2026-11-11 起「走例外清单」是**逐行**的；2026-11-12 起再收一次：锚是**多重集**，
-        // 同一个锚登记 N 次只免检 N 处命中；跨行命中算不出锚 ⇒ 一律待修（不可登记）。
-        val pending = judge(scanAll(), exceptionEntries()).pending
+    fun `样式违规与例外登记逐行匹配`() {
+        val result = judge(scanAll(), exceptionEntries())
+        val pending = result.pending
+        val stale = result.stale
+        if (pending.size == EXPECTED_PENDING_VIOLATIONS && stale.isEmpty()) return
+
         val detail = pending.joinToString("\n") { p ->
             val anchorLine = if (p.hash == null) {
                 "\n        跨行命中 ${p.crossLine} 处（零行级锚）：不可登记，必须改回单行或改代码"
@@ -1074,51 +1071,20 @@ class ComposePageStyleGuardTest {
             }
             "  ${p.rel}  ${p.rule}  ${p.detail}$anchorLine"
         }
-        assertEquals(
-            "待修样式违规必须为 $EXPECTED_PENDING_VIOLATIONS 处，实际 ${pending.size} 处。\n" +
-                "改代码走共享页面套件；确有正当理由要保留的，必须人工编辑 " +
-                "tool/compose_style_exceptions/<域>.txt 并写明原因（脚本 -Write 不会帮你加）。\n" +
-                detail +
-                "\n\n例外只覆盖登记过锚的那几处：同一个锚登记 N 次只免检 N 处命中，" +
-                "同文件同规则新增违规仍然是待修，不许靠扩例外放行。\n" +
-                "规则见 docs/reference/compose-page-style-rules.md：\n" +
-                "  R1 页面骨架 → QingyuPageScaffold\n" +
-                "  R2 滚动容器 → QingyuPageList（内含滚动三件套与滚动条）\n" +
-                "  R3 卡片 → QingyuCard（内含按压反馈与语义圆角）\n" +
-                "  R4 字号 → MiuixTheme.textStyles\n" +
-                "  R5 颜色 → MiuixTheme.colorScheme / Color(QingyuTheme.*)\n" +
-                "  R6 分组标题 → QingyuSectionTitle\n" +
-                "  R7 字重 → MiuixTheme.textStyles.*.shiftWeight(QingyuWeightDelta.*)",
-            EXPECTED_PENDING_VIOLATIONS,
-            pending.size,
-        )
-    }
-
-    // ───────────────────────── 2. 例外不许过期 ─────────────────────────
-
-    @Test
-    fun `例外清单里已经修好的行必须删掉`() {
-        // 棘轮的另一半。没有这条，例外清单会退化成「永久豁免清单」——
-        // 修好不删，下次扫描就不知道这行还有没有用，也让后来者以为它还在用。
-        //
-        // 2026-11-11 起按**锚**判过期；2026-11-12 起按**次数**判：
-        // 登记次数 > 命中次数的那部分就算过期（**任一登记锚失效即过期**，不等全部失效）。
-        // 整条键都匹配不上时按「整条例外失效」报。
-        val stale = judge(scanAll(), exceptionEntries()).stale
-        assertTrue(
-            "以下例外对应的违规行已经不存在了（改过内容、挪走了，或者修好了），请从例外清单里删掉：\n" +
-                stale.joinToString("\n") { s ->
-                    if (s.hit == 0) {
-                        "  ${s.source}  ${s.key}  整条例外失效：该文件该规则已无违规（锚 ${s.hash}）  ${s.reason}"
-                    } else {
-                        "  ${s.source}  ${s.key}  锚 ${s.hash} 登记 ${s.registered} 次、命中 ${s.hit} 处：" +
-                            "多登 ${s.registered - s.hit} 次（那一行改过内容 / 挪到别的文件 / 或已修好）"
-                    }
-                } +
-                "\n\n删法：pwsh -File scripts/compose-style-lint.ps1 -Domain <域> -Write" +
-                "（只删过期行与过期锚，不会新增）",
-            stale.isEmpty(),
-        )
+        val expired = stale.joinToString("\n") { s ->
+            "  ${s.source}  ${s.key}  锚 ${s.hash} 登记 ${s.registered} 次，命中 ${s.hit} 处。${s.reason}"
+        }
+        throw AssertionError(buildString {
+            if (pending.size != EXPECTED_PENDING_VIOLATIONS) {
+                appendLine("待修样式违规应为 $EXPECTED_PENDING_VIOLATIONS 处，实际发现 ${pending.size} 处。")
+                appendLine("请使用共享组件，规则见 docs/reference/compose-page-style-rules.md。确需例外请手动登记原因。")
+                appendLine(detail)
+            }
+            if (stale.isNotEmpty()) {
+                appendLine("以下例外已过期，用 pwsh -File scripts/compose-style-lint.ps1 -Domain <域> -Write 清理。")
+                appendLine(expired)
+            }
+        })
     }
 
     // ───────────────────────── 3. 清单本身不许被绕过 ─────────────────────────
