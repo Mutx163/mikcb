@@ -1729,7 +1729,6 @@
   "aboutUpdateViewAllAction": "查看全部 {count} 項",
   "aboutUpdateViewFullAction": "查看完整說明",
   "aboutUpdateCollapseAction": "收起",
-  "aboutUpdateNoUpdateHint": "目前版本已經可正常使用；如果你要體驗測試版，可以在後面的高級選項裡打開測試版檢測",
   "aboutUpdatedAt": "更新於 {time}",
   "@aboutUpdatedAt": {
     "placeholders": {

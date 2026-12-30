@@ -1949,7 +1949,6 @@
   "aboutUpdateViewAllAction": "See all {count} items",
   "aboutUpdateViewFullAction": "View full details",
   "aboutUpdateCollapseAction": "Show less",
-  "aboutUpdateNoUpdateHint": "The current version is already usable. If you want to try prereleases, enable prerelease checks in Advanced Options below",
   "aboutUpdatedAt": "Updated {time}",
   "@aboutUpdatedAt": {
     "placeholders": {

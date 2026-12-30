@@ -1736,7 +1736,6 @@
   "aboutUpdateViewAllAction": "전체 {count}개 보기",
   "aboutUpdateViewFullAction": "자세히 보기",
   "aboutUpdateCollapseAction": "접기",
-  "aboutUpdateNoUpdateHint": "현재 버전은 정상 사용 가능합니다. 시험판을 체험하려면 뒤의 고급 옵션에서 시험판 검출을 켜세요",
   "aboutUpdatedAt": "{time} 업데이트",
   "@aboutUpdatedAt": {
     "placeholders": {

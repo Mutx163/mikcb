@@ -1736,7 +1736,6 @@
   "aboutUpdateViewAllAction": "全 {count} 件を表示",
   "aboutUpdateViewFullAction": "詳細を表示",
   "aboutUpdateCollapseAction": "折りたたむ",
-  "aboutUpdateNoUpdateHint": "現在のバージョンは正常に使用可能、テスト版を体験する場合は、後方の高度なオプションでテスト版検出をオンに",
   "aboutUpdatedAt": "{time} 更新",
   "@aboutUpdatedAt": {
     "placeholders": {
