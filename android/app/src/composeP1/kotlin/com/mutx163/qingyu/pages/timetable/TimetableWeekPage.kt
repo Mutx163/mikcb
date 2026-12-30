@@ -1105,6 +1105,12 @@ fun TimetableWeekPage(
                     )
                 } else {
                     if (weekVisible) {
+                    val scrollingMaterial = remember(material, cardGlassActive) {
+                        material?.takeIf {
+                            cardGlassActive && it.courseCardDispersion > 0f &&
+                                it.courseCardRefraction > 0f && it.courseCardRefractionBand > 0f
+                        }?.copy(courseCardDispersion = 0f)
+                    }
                     val weekPager: @Composable () -> Unit = {
                     HorizontalPager(
                     state = pagerState,
@@ -1127,11 +1133,11 @@ fun TimetableWeekPage(
                             },
                         ),
                 ) { page ->
+                    // 按周次取控制器：pager 销毁页内容后，翻回来仍停在原来那一节。
+                    val scrollState = weekScrollStates.getOrPut(page + 1) { ScrollState(0) }
                     WeekPageContent(
                         pageWeek = page + 1,
-                        // 按周次取控制器：pager 销毁页内容后，翻回来仍停在原来那一节
-                        // （发布版 `_weekGridScrollKey` / `PageStorageKey` 同口径）。
-                        scrollState = weekScrollStates.getOrPut(page + 1) { ScrollState(0) },
+                        scrollState = scrollState,
                         semesterStart = semesterStart,
                         reminderKeys = reminderKeys,
                         visibleDays = visibleDays,
@@ -1173,7 +1179,9 @@ fun TimetableWeekPage(
                         onAgendaClick = onAgendaClick,
                         onLongPressEmptySlot = onLongPressEmptySlot,
                         onLongPressEmptySlotSpan = onLongPressEmptySlotSpan,
-                        material = material,
+                        material = scrollingMaterial?.takeIf {
+                            pagerState.isScrollInProgress || scrollState.isScrollInProgress
+                        } ?: material,
                         cardGlassBackdrop = cardGlassSource,
                         // 时间列压在壁纸的正文带上：同一档亮度决定字色。
                         wallpaperLuminance = wallpaperBands?.body,
