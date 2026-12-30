@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3127 条）──
+    // ── en（3136 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2125,36 +2125,44 @@ object ArbCatalog {
         "preferShortNameTitle" -> "Prefer short name"
         "previewAction" -> "Preview"
         "previewTitle" -> "Preview"
-        "problemReportBackToPreview" -> "Back to report preview"
-        "problemReportEmptyFile" -> "This file is empty"
         "problemReportExitHint" -> "Includes ANR and system crashes"
         "problemReportExitHistory" -> "Last abnormal exit"
         "problemReportExitNone" -> "No exportable system exit records were found."
         "problemReportExitSource" -> "Uses system exit records and app logs from around the crash."
         "problemReportExportFailed" -> "Could not export the report ZIP"
-        "problemReportIssueHint" -> "GitHub receives only a summary. Add the steps and actual result, attach the ZIP if needed, then submit."
+        "problemReportIssueActualFallback" -> "Feature behaved abnormally; see the attached report file."
+        "problemReportIssueCancel" -> "Cancel"
+        "problemReportIssueDialogBody" -> "GitHub web cannot receive local files automatically. Version, device and summary will be pre-filled. Add a short description and attach the report ZIP on the page (use Share report first to send it to your computer)."
+        "problemReportIssueDialogTitle" -> "Submit to GitHub"
+        "problemReportIssueDuration" -> "recorded {seconds}s"
+        "problemReportIssueExitSteps" -> "The app exited abnormally; system exit records were exported from Diagnostics."
+        "problemReportIssueExpected" -> "Expected normal behavior."
+        "problemReportIssueGo" -> "Open GitHub form"
+        "problemReportIssueHint" -> "Version, device and summary are pre-filled; attach the file on GitHub."
         "problemReportIssueLastPage" -> "Page near the issue: {page}"
         "problemReportIssueOpenFailed" -> "Could not open the GitHub issue form"
+        "problemReportIssueRecordedSteps" -> "Started recording, reproduced the issue, then stopped recording (full trail in attached report)."
+        "problemReportIssueShots" -> ", {shots} screenshots"
         "problemReportIssueSummary" -> "Log entries: {count}. Errors: {errors}."
+        else -> null
+    }
+    private fun lookupen8(key: String): String? = when (key) {
         "problemReportMark" -> "Mark issue time"
         "problemReportMarkHint" -> "Recording. Tap to mark when the issue occurred."
         "problemReportMarked" -> "Issue time marked"
         "problemReportNone" -> "Record the steps first."
         "problemReportOpen" -> "Report a problem"
-        "problemReportOpenIssue" -> "Open GitHub issue form"
+        "problemReportOpenIssue" -> "Submit to GitHub"
         "problemReportPreview" -> "Report preview"
         "problemReportReadFailed" -> "Could not create the report"
-        else -> null
-    }
-    private fun lookupen8(key: String): String? = when (key) {
+        "problemReportRecordSource" -> "Recording ready. Sensitive data is removed."
         "problemReportRecorded" -> "Uses the latest recording."
         "problemReportRecording" -> "Recording for up to 30 minutes"
-        "problemReportReviewHint" -> "Sensitive log data is masked. Review each file before sharing."
         "problemReportSaveCancelled" -> "Save cancelled"
-        "problemReportSaveZip" -> "Save report ZIP"
-        "problemReportSaved" -> "Report ZIP saved"
+        "problemReportSaveZip" -> "Save to device"
+        "problemReportSaved" -> "Saved to device"
         "problemReportShareUnknown" -> "Sharing unconfirmed. It may have been cancelled."
-        "problemReportShareZip" -> "Share report ZIP"
+        "problemReportShareZip" -> "Share report"
         "problemReportShotBlocked" -> "Screenshots are off on this page"
         "problemReportShotButton" -> "Screenshot"
         "problemReportShotCount" -> "{count} screenshots added"
@@ -2167,6 +2175,7 @@ object ArbCatalog {
         "problemReportStarted" -> "Recording started. Reproduce the issue, then return here to stop."
         "problemReportStop" -> "Stop and report"
         "problemReportStopped" -> "Recording stopped. See Diagnostics."
+        "problemReportSummaryLine" -> "{seconds}s recorded · {shots} screenshots · {errors} errors"
         "problemReportWriteFailed" -> "Recording failed. Check free storage."
         "profileCountLabel" -> "Profiles"
         "profileCountValue" -> "{count}"
@@ -2438,6 +2447,9 @@ object ArbCatalog {
         "semesterHomeAtWeek" -> "Home is on week {week}"
         "semesterHomeToWeek" -> "Go to week {week}"
         "semesterNotStarted" -> "Not started"
+        else -> null
+    }
+    private fun lookupen9(key: String): String? = when (key) {
         "semesterOverviewCurrentWeek" -> "Week {current} / {total}"
         "semesterSetup" -> "Set up"
         "semesterStartBullet" -> "Semester start date: {date}"
@@ -2447,9 +2459,6 @@ object ArbCatalog {
         "semesterStartUnset" -> "Semester start date not set"
         "semesterStartUnsetBullet" -> "Semester start date: not set"
         "semesterWeekCountAction" -> "{count} weeks"
-        else -> null
-    }
-    private fun lookupen9(key: String): String? = when (key) {
         "sendFailedWithError" -> "Failed to send: {error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks cannot be empty."
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek must be between 1 and 7."
@@ -2741,6 +2750,9 @@ object ArbCatalog {
         "statisticsSectionCount" -> "Sections"
         "statisticsSectionUnit" -> " sections"
         "statisticsSectionsUnit" -> "sections"
+        else -> null
+    }
+    private fun lookupen10(key: String): String? = when (key) {
         "statisticsSemesterLabelCourses" -> "courses"
         "statisticsSemesterLabelDayStreak" -> "day streak"
         "statisticsSemesterLabelSections" -> "sections"
@@ -2750,9 +2762,6 @@ object ArbCatalog {
         "statisticsSemesterProgressEstimated" -> "Estimated by week"
         "statisticsSemesterProgressNotStarted" -> "Semester hasn't started yet"
         "statisticsSemesterProgressRange" -> "Semester {start} - {end}"
-        else -> null
-    }
-    private fun lookupen10(key: String): String? = when (key) {
         "statisticsSemesterProgressRemaining" -> "{count} sections left"
         "statisticsSemesterProgressTitle" -> "Semester Progress"
         "statisticsSessionCourseLabel" -> "Course"
@@ -3044,6 +3053,9 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "Custom debug"
         "warehouseFeedbackMissingSchoolTitle" -> "Missing school? Go to feedback"
         "warehouseImportExecutionLogEmpty" -> "No import execution records yet. Open the academic-system page, run the import script, then check again. This records only the most recent import run on this device; system-level errors still require device logs."
+        else -> null
+    }
+    private fun lookupen11(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "Import execution log"
         "warehouseImportExecutionLogShareAction" -> "Share"
         "warehouseImportExecutionLogShareSubject" -> "Qingyu Timetable - Import execution log"
@@ -3053,9 +3065,6 @@ object ArbCatalog {
         "warehouseLoadIssueInvalidFormat" -> "The adapter repository returned data we cannot read, please report it to the maintainers"
         "warehouseLoadIssueNetworkUnreachable" -> "Network unavailable, check your network or proxy and try again"
         "warehouseLoadIssueShowingCached" -> "The network seems unstable, this is the list from the previous load"
-        else -> null
-    }
-    private fun lookupen11(key: String): String? = when (key) {
         "warehouseLoadIssueTimeout" -> "The adapter repository is responding too slowly, try another network or try again later"
         "warehouseMatchedAdaptersLabel" -> "Matching adapters: {names}"
         "warehouseMissingSchoolSubtitle" -> "Open an issue on the feedback page with your school name, academic system URL and a timetable screenshot, so we can add support faster"
@@ -3186,7 +3195,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3127 条）──
+    // ── ja（3136 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5288,36 +5297,44 @@ object ArbCatalog {
         "preferShortNameTitle" -> "略称を優先表示"
         "previewAction" -> "プレビュー"
         "previewTitle" -> "プレビュー"
-        "problemReportBackToPreview" -> "プレビューに戻る"
-        "problemReportEmptyFile" -> "このファイルは空です"
         "problemReportExitHint" -> "ANR・システムクラッシュを含む"
         "problemReportExitHistory" -> "前回の異常終了"
         "problemReportExitNone" -> "書き出せるシステム終了記録がありません。"
         "problemReportExitSource" -> "システム保存の異常終了記録と前後のアプリログを使用します。"
         "problemReportExportFailed" -> "レポート ZIP をエクスポートできませんでした"
-        "problemReportIssueHint" -> "GitHub に渡すのは概要のみです。再現手順と実際の結果を追記し、必要に応じて ZIP を添付してから送信してください。"
+        "problemReportIssueActualFallback" -> "機能が期待どおり動作しません。添付レポートをご確認ください。"
+        "problemReportIssueCancel" -> "キャンセル"
+        "problemReportIssueDialogBody" -> "GitHub の Web フォームにはファイルを自動で送れません。バージョンと端末情報と概要は入力済みです。再現手順を一言追記し、ページで ZIP を手動で添付してください（先に「レポートを共有」で PC に送ると便利です）。"
+        "problemReportIssueDialogTitle" -> "GitHub に報告"
+        "problemReportIssueDuration" -> "記録 {seconds}秒"
+        "problemReportIssueExitSteps" -> "アプリが異常終了したため、診断ページからシステムの異常終了記録を書き出しました。"
+        "problemReportIssueExpected" -> "正常に動作すること。"
+        "problemReportIssueGo" -> "GitHub を開く"
+        "problemReportIssueHint" -> "バージョンと端末情報と概要は自動入力されます。ファイルは Web ページで添付してください。"
         "problemReportIssueLastPage" -> "問題発生前後の画面：{page}"
         "problemReportIssueOpenFailed" -> "GitHub の報告フォームを開けませんでした"
+        "problemReportIssueRecordedSteps" -> "記録を開始して問題を再現し、記録を終了しました（詳細な操作履歴は添付レポート内）。"
+        "problemReportIssueShots" -> "、画像 {shots} 枚"
         "problemReportIssueSummary" -> "ログ {count} 件、うちエラー {errors} 件。"
+        else -> null
+    }
+    private fun lookupja8(key: String): String? = when (key) {
         "problemReportMark" -> "問題の時刻を記録"
         "problemReportMarkHint" -> "記録中です。タップして問題の発生時刻を記録します。"
         "problemReportMarked" -> "問題の時刻を記録しました"
         "problemReportNone" -> "先に再現手順を記録してください。"
         "problemReportOpen" -> "問題を報告"
-        "problemReportOpenIssue" -> "GitHub の報告フォームを開く"
+        "problemReportOpenIssue" -> "GitHub に報告"
         "problemReportPreview" -> "報告書のプレビュー"
         "problemReportReadFailed" -> "報告書を作成できませんでした"
-        else -> null
-    }
-    private fun lookupja8(key: String): String? = when (key) {
+        "problemReportRecordSource" -> "記録が完了しました。個人情報は除去済みです。"
         "problemReportRecorded" -> "直近の再現記録を使用します。"
         "problemReportRecording" -> "記録中（最長30分）"
-        "problemReportReviewHint" -> "ログの機密情報は伏せています。共有前に各ファイルを確認してください。"
         "problemReportSaveCancelled" -> "保存をキャンセルしました"
-        "problemReportSaveZip" -> "レポート ZIP を保存"
-        "problemReportSaved" -> "レポート ZIP を保存しました"
+        "problemReportSaveZip" -> "端末に保存"
+        "problemReportSaved" -> "端末に保存しました"
         "problemReportShareUnknown" -> "共有を確認できません。キャンセルされた可能性があります。"
-        "problemReportShareZip" -> "レポート ZIP を共有"
+        "problemReportShareZip" -> "レポートを共有"
         "problemReportShotBlocked" -> "この画面では撮影できません"
         "problemReportShotButton" -> "スクリーンショット"
         "problemReportShotCount" -> "スクリーンショット {count} 枚"
@@ -5330,6 +5347,7 @@ object ArbCatalog {
         "problemReportStarted" -> "記録を開始しました。問題を再現したら、ここに戻って記録を終了してください。"
         "problemReportStop" -> "記録を終了して報告"
         "problemReportStopped" -> "記録を停止しました。診断画面で確認できます。"
+        "problemReportSummaryLine" -> "{seconds}秒の記録 · 画像 {shots}枚 · エラー {errors}件"
         "problemReportWriteFailed" -> "書き込めません。空き容量を確認してください。"
         "profileCountLabel" -> "時間割"
         "profileCountValue" -> "{count}個"
@@ -5601,6 +5619,9 @@ object ArbCatalog {
         "semesterHomeAtWeek" -> "ホームは第{week}週"
         "semesterHomeToWeek" -> "第{week}週に戻す"
         "semesterNotStarted" -> "学期開始前"
+        else -> null
+    }
+    private fun lookupja9(key: String): String? = when (key) {
         "semesterOverviewCurrentWeek" -> "第{current}週 / 全{total}週"
         "semesterSetup" -> "設定する"
         "semesterStartBullet" -> "学期開始日：{date}"
@@ -5610,9 +5631,6 @@ object ArbCatalog {
         "semesterStartUnset" -> "学期開始日未設定"
         "semesterStartUnsetBullet" -> "学期開始日：未設定"
         "semesterWeekCountAction" -> "{count}週"
-        else -> null
-    }
-    private fun lookupja9(key: String): String? = when (key) {
         "sendFailedWithError" -> "送信失敗：{error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks を空にできません。"
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek は 1～7 で指定してください。"
@@ -5904,6 +5922,9 @@ object ArbCatalog {
         "statisticsSectionCount" -> "今週の授業時間"
         "statisticsSectionUnit" -> "コマ"
         "statisticsSectionsUnit" -> "コマ"
+        else -> null
+    }
+    private fun lookupja10(key: String): String? = when (key) {
         "statisticsSemesterLabelCourses" -> "科目"
         "statisticsSemesterLabelDayStreak" -> "日連続"
         "statisticsSemesterLabelSections" -> "コマ"
@@ -5913,9 +5934,6 @@ object ArbCatalog {
         "statisticsSemesterProgressEstimated" -> "週単位の概算"
         "statisticsSemesterProgressNotStarted" -> "学期はまだ始まっていません"
         "statisticsSemesterProgressRange" -> "学期 {start} - {end}"
-        else -> null
-    }
-    private fun lookupja10(key: String): String? = when (key) {
         "statisticsSemesterProgressRemaining" -> "残り {count} コマ"
         "statisticsSemesterProgressTitle" -> "学期の進捗"
         "statisticsSessionCourseLabel" -> "授業"
@@ -6207,6 +6225,9 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "カスタムデバッグ"
         "warehouseFeedbackMissingSchoolTitle" -> "学校がない？フィードバックへ"
         "warehouseImportExecutionLogEmpty" -> "インポート実行記録はまだありません。教務ページを開き、インポートスクリプトを実行してから再度確認してください。ここには、この端末で最後に行ったインポート処理のみが記録されます。システム側のエラーは、引き続き端末のログで確認してください。"
+        else -> null
+    }
+    private fun lookupja11(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "時間割インポート実行ログ"
         "warehouseImportExecutionLogShareAction" -> "共有"
         "warehouseImportExecutionLogShareSubject" -> "軽屿時間割 - 時間割インポート実行ログ"
@@ -6216,9 +6237,6 @@ object ArbCatalog {
         "warehouseLoadIssueInvalidFormat" -> "取得した内容を認識できません。適応倉庫のメンテナーに報告してください"
         "warehouseLoadIssueNetworkUnreachable" -> "ネットワークに接続できません。ネットワークかプロキシを確認して再試行してください"
         "warehouseLoadIssueShowingCached" -> "通信が不安定です。以下は前回読み込んだ一覧です"
-        else -> null
-    }
-    private fun lookupja11(key: String): String? = when (key) {
         "warehouseLoadIssueTimeout" -> "適応倉庫の応答が遅すぎます。別のネットワークか、しばらくしてから再試行してください"
         "warehouseMatchedAdaptersLabel" -> "一致するアダプター：{names}"
         "warehouseMissingSchoolSubtitle" -> "学校名・教務システムの URL・時間割のスクリーンショットを添えて、フィードバックページから Issue を登録してください"
@@ -6349,7 +6367,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3127 条）──
+    // ── ko（3136 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -8451,36 +8469,44 @@ object ArbCatalog {
         "preferShortNameTitle" -> "약칭 우선 표시"
         "previewAction" -> "미리보기"
         "previewTitle" -> "미리보기"
-        "problemReportBackToPreview" -> "보고서 미리보기로 돌아가기"
-        "problemReportEmptyFile" -> "이 파일은 비어 있어요"
         "problemReportExitHint" -> "ANR 및 시스템 충돌 포함"
         "problemReportExitHistory" -> "마지막 비정상 종료"
         "problemReportExitNone" -> "가져올 시스템 종료 기록이 없어요."
         "problemReportExitSource" -> "시스템에 저장된 비정상 종료 기록과 그 전후의 앱 로그를 사용합니다."
         "problemReportExportFailed" -> "보고서 ZIP을 내보낼 수 없어요"
-        "problemReportIssueHint" -> "GitHub에는 요약만 전달돼요. 재현 단계와 실제 결과를 적고 필요하면 ZIP을 첨부한 뒤 제출하세요."
+        "problemReportIssueActualFallback" -> "기능이 비정상적으로 동작했어요. 첨부 보고서를 확인해 주세요."
+        "problemReportIssueCancel" -> "취소"
+        "problemReportIssueDialogBody" -> "GitHub 웹페이지는 로컬 파일을 자동으로 받을 수 없어요. 버전, 기기 정보, 요약은 자동으로 채워져요. 재현 단계를 한두 줄 적고 ZIP 파일을 웹페이지에 직접 첨부해 주세요(먼저 「보고서 공유」로 PC로 볼 수 있어요)."
+        "problemReportIssueDialogTitle" -> "GitHub에 제출"
+        "problemReportIssueDuration" -> "녹화 {seconds}초"
+        "problemReportIssueExitSteps" -> "앱이 비정상 종료되어 진단 페이지에서 시스템 종료 기록을 남겼어요."
+        "problemReportIssueExpected" -> "정상적으로 동작해야 해요."
+        "problemReportIssueGo" -> "GitHub 열기"
+        "problemReportIssueHint" -> "버전, 기기, 요약은 자동 입력돼요. 파일은 GitHub 페이지에 첨부해 주세요."
         "problemReportIssueLastPage" -> "문제 발생 전후 화면: {page}"
         "problemReportIssueOpenFailed" -> "GitHub 문제 신고 양식을 열 수 없어요"
+        "problemReportIssueRecordedSteps" -> "녹화를 시작해 문제를 재현한 뒤 종료했어요(자세한 동선은 첨부 보고서 참고)."
+        "problemReportIssueShots" -> ", 스크린샷 {shots}장"
         "problemReportIssueSummary" -> "로그 {count}개 중 오류 {errors}개."
+        else -> null
+    }
+    private fun lookupko8(key: String): String? = when (key) {
         "problemReportMark" -> "문제 시점 표시"
         "problemReportMarkHint" -> "기록 중입니다. 눌러서 문제 발생 시점을 표시하세요."
         "problemReportMarked" -> "문제 시점을 표시했어요"
         "problemReportNone" -> "먼저 재현 단계를 기록하세요."
         "problemReportOpen" -> "문제 보고"
-        "problemReportOpenIssue" -> "GitHub 문제 신고 양식 열기"
+        "problemReportOpenIssue" -> "GitHub에 제출"
         "problemReportPreview" -> "보고서 미리보기"
         "problemReportReadFailed" -> "보고서를 만들 수 없어요"
-        else -> null
-    }
-    private fun lookupko8(key: String): String? = when (key) {
+        "problemReportRecordSource" -> "녹화 완료. 개인정보는 제거했어요."
         "problemReportRecorded" -> "가장 최근의 재현 기록을 사용해요."
         "problemReportRecording" -> "기록 중, 최대 30분"
-        "problemReportReviewHint" -> "로그의 민감 정보를 가렸어요. 공유하기 전에 각 파일을 확인하세요."
         "problemReportSaveCancelled" -> "저장을 취소했어요"
-        "problemReportSaveZip" -> "보고서 ZIP 저장"
-        "problemReportSaved" -> "보고서 ZIP을 저장했어요"
+        "problemReportSaveZip" -> "기기에 저장"
+        "problemReportSaved" -> "기기에 저장했어요"
         "problemReportShareUnknown" -> "공유를 확인할 수 없어요. 취소되었을 수 있어요."
-        "problemReportShareZip" -> "보고서 ZIP 공유"
+        "problemReportShareZip" -> "보고서 공유"
         "problemReportShotBlocked" -> "이 화면에서는 촬영할 수 없어요"
         "problemReportShotButton" -> "스크린샷"
         "problemReportShotCount" -> "스크린샷 {count}장 저장됨"
@@ -8493,6 +8519,7 @@ object ArbCatalog {
         "problemReportStarted" -> "기록을 시작했어요. 문제를 재현한 뒤 여기로 돌아와 기록을 종료하세요."
         "problemReportStop" -> "기록 종료 및 보고"
         "problemReportStopped" -> "기록을 중지했어요. 진단 화면에서 확인하세요."
+        "problemReportSummaryLine" -> "{seconds}초 녹화 · 스크린샷 {shots}장 · 오류 {errors}건"
         "problemReportWriteFailed" -> "기록하지 못했어요. 저장 공간을 확인하세요."
         "profileCountLabel" -> "시간표"
         "profileCountValue" -> "{count}개"
@@ -8764,6 +8791,9 @@ object ArbCatalog {
         "semesterHomeAtWeek" -> "홈은 {week}주차"
         "semesterHomeToWeek" -> "{week}주차로 이동"
         "semesterNotStarted" -> "개강 전"
+        else -> null
+    }
+    private fun lookupko9(key: String): String? = when (key) {
         "semesterOverviewCurrentWeek" -> "제{current}주 / 총 {total}주"
         "semesterSetup" -> "설정"
         "semesterStartBullet" -> "학기 시작일: {date}"
@@ -8773,9 +8803,6 @@ object ArbCatalog {
         "semesterStartUnset" -> "학기 시작일 미설정"
         "semesterStartUnsetBullet" -> "학기 시작일: 미설정"
         "semesterWeekCountAction" -> "{count}주"
-        else -> null
-    }
-    private fun lookupko9(key: String): String? = when (key) {
         "sendFailedWithError" -> "전송 실패: {error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks는 비어 있을 수 없습니다."
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek는 1부터 7까지여야 합니다."
@@ -9067,6 +9094,9 @@ object ArbCatalog {
         "statisticsSectionCount" -> "이번 주 수업 시간"
         "statisticsSectionUnit" -> "교시"
         "statisticsSectionsUnit" -> "교시"
+        else -> null
+    }
+    private fun lookupko10(key: String): String? = when (key) {
         "statisticsSemesterLabelCourses" -> "과목"
         "statisticsSemesterLabelDayStreak" -> "일 연속"
         "statisticsSemesterLabelSections" -> "교시"
@@ -9076,9 +9106,6 @@ object ArbCatalog {
         "statisticsSemesterProgressEstimated" -> "주 단위 추정"
         "statisticsSemesterProgressNotStarted" -> "학기가 아직 시작하지 않았어요"
         "statisticsSemesterProgressRange" -> "학기 {start} - {end}"
-        else -> null
-    }
-    private fun lookupko10(key: String): String? = when (key) {
         "statisticsSemesterProgressRemaining" -> "남은 {count}교시"
         "statisticsSemesterProgressTitle" -> "학기 진행도"
         "statisticsSessionCourseLabel" -> "과목"
@@ -9370,6 +9397,9 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "사용자 정의 디버그"
         "warehouseFeedbackMissingSchoolTitle" -> "학교가 없으신가요? 피드백으로"
         "warehouseImportExecutionLogEmpty" -> "가져오기 실행 기록이 아직 없습니다. 교무 웹페이지를 열고 가져오기 스크립트를 실행한 뒤 다시 확인하세요. 여기에는 이 기기에서 마지막으로 실행한 가져오기 과정만 기록됩니다. 시스템 수준 오류는 계속 기기 로그에서 확인해야 합니다."
+        else -> null
+    }
+    private fun lookupko11(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "시간표 가져오기 실행 로그"
         "warehouseImportExecutionLogShareAction" -> "공유"
         "warehouseImportExecutionLogShareSubject" -> "칭위 시간표 - 시간표 가져오기 실행 로그"
@@ -9379,9 +9409,6 @@ object ArbCatalog {
         "warehouseLoadIssueInvalidFormat" -> "받아온 내용을 인식할 수 없습니다. 적응 저장소 관리자에게 알려 주세요"
         "warehouseLoadIssueNetworkUnreachable" -> "네트워크를 사용할 수 없습니다. 네트워크나 프록시를 확인한 뒤 다시 시도하세요"
         "warehouseLoadIssueShowingCached" -> "네트워크가 원활하지 않습니다. 아래는 마지막으로 불러온 목록입니다"
-        else -> null
-    }
-    private fun lookupko11(key: String): String? = when (key) {
         "warehouseLoadIssueTimeout" -> "적응 저장소 응답이 너무 느립니다. 다른 네트워크에서 다시 시도하거나 잠시 후 다시 시도하세요"
         "warehouseMatchedAdaptersLabel" -> "일치하는 어댑터: {names}"
         "warehouseMissingSchoolSubtitle" -> "학교 이름, 교무 시스템 주소, 시간표 스크린샷을 첨부해 피드백 페이지에서 Issue를 등록해 주세요"
@@ -9512,7 +9539,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3127 条）──
+    // ── zh（3136 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -11614,36 +11641,44 @@ object ArbCatalog {
         "preferShortNameTitle" -> "优先显示课程简称"
         "previewAction" -> "预览"
         "previewTitle" -> "预览"
-        "problemReportBackToPreview" -> "返回报告预览"
-        "problemReportEmptyFile" -> "此文件没有内容"
         "problemReportExitHint" -> "含 ANR 与系统崩溃记录"
         "problemReportExitHistory" -> "上次异常退出"
         "problemReportExitNone" -> "没有检测到可导出的系统异常退出记录。"
         "problemReportExitSource" -> "使用系统保存的异常退出记录及发生前后的应用日志。"
         "problemReportExportFailed" -> "无法导出报告 ZIP"
-        "problemReportIssueHint" -> "GitHub 只会收到报告摘要。请补充复现步骤和实际结果，按需手动附上 ZIP，再提交。"
+        "problemReportIssueActualFallback" -> "功能表现异常，详见随附报告文件。"
+        "problemReportIssueCancel" -> "取消"
+        "problemReportIssueDialogBody" -> "GitHub 网页不能自动接收本地文件。跳转后版本、设备和摘要已填好，你需要补充一两句复现步骤，并在网页里手动上传报告文件（点「分享报告」可先把文件发到电脑）。"
+        "problemReportIssueDialogTitle" -> "提交到 GitHub"
+        "problemReportIssueDuration" -> "录制 {seconds} 秒"
+        "problemReportIssueExitSteps" -> "应用异常退出后，在诊断页导出了系统保存的异常退出记录。"
+        "problemReportIssueExpected" -> "按预期正常使用功能。"
+        "problemReportIssueGo" -> "去 GitHub 填写"
+        "problemReportIssueHint" -> "版本、设备与摘要会自动填好，文件需在网页手动上传。"
         "problemReportIssueLastPage" -> "问题附近的页面：{page}"
         "problemReportIssueOpenFailed" -> "无法打开 GitHub 报告表单"
+        "problemReportIssueRecordedSteps" -> "开启录制后复现问题并结束录制（完整操作轨迹在报告文件中）。"
+        "problemReportIssueShots" -> "，截图 {shots} 张"
         "problemReportIssueSummary" -> "共 {count} 条日志，其中 {errors} 条错误。"
+        else -> null
+    }
+    private fun lookupzh8(key: String): String? = when (key) {
         "problemReportMark" -> "标记问题时刻"
         "problemReportMarkHint" -> "录制中，点按标记问题发生的时间"
         "problemReportMarked" -> "已标记问题时刻"
         "problemReportNone" -> "请先录制复现步骤"
         "problemReportOpen" -> "报告问题"
-        "problemReportOpenIssue" -> "打开 GitHub 报告表单"
+        "problemReportOpenIssue" -> "提交到 GitHub"
         "problemReportPreview" -> "报告预览"
         "problemReportReadFailed" -> "无法生成报告"
-        else -> null
-    }
-    private fun lookupzh8(key: String): String? = when (key) {
+        "problemReportRecordSource" -> "录制已完成，报告已脱敏。"
         "problemReportRecorded" -> "使用最近一次复现录制。"
         "problemReportRecording" -> "录制中，最长 30 分钟"
-        "problemReportReviewHint" -> "日志已脱敏，分享前请检查每个文件。"
         "problemReportSaveCancelled" -> "已取消保存"
-        "problemReportSaveZip" -> "保存报告 ZIP"
-        "problemReportSaved" -> "已保存报告 ZIP"
+        "problemReportSaveZip" -> "保存到设备"
+        "problemReportSaved" -> "已保存到设备"
         "problemReportShareUnknown" -> "未确认分享，可能已取消"
-        "problemReportShareZip" -> "分享报告 ZIP"
+        "problemReportShareZip" -> "分享报告"
         "problemReportShotBlocked" -> "敏感页面不支持截图"
         "problemReportShotButton" -> "截图"
         "problemReportShotCount" -> "已截图 {count} 张"
@@ -11656,6 +11691,7 @@ object ArbCatalog {
         "problemReportStarted" -> "已开始录制。复现问题后，回到这里结束录制。"
         "problemReportStop" -> "结束并报告"
         "problemReportStopped" -> "录制已停止，可在诊断页查看"
+        "problemReportSummaryLine" -> "时长 {seconds} 秒，截图 {shots} 张，异常 {errors} 条"
         "problemReportWriteFailed" -> "录制写入失败，请检查存储空间"
         "profileCountLabel" -> "课表"
         "profileCountValue" -> "{count} 个"
@@ -11927,6 +11963,9 @@ object ArbCatalog {
         "semesterHomeAtWeek" -> "首页已在第 {week} 周"
         "semesterHomeToWeek" -> "首页回到第 {week} 周"
         "semesterNotStarted" -> "尚未开学"
+        else -> null
+    }
+    private fun lookupzh9(key: String): String? = when (key) {
         "semesterOverviewCurrentWeek" -> "第 {current} 周，共 {total} 周"
         "semesterSetup" -> "去设置"
         "semesterStartBullet" -> "开学日期：{date}"
@@ -11936,9 +11975,6 @@ object ArbCatalog {
         "semesterStartUnset" -> "未设置开学日期"
         "semesterStartUnsetBullet" -> "开学日期：未设置"
         "semesterWeekCountAction" -> "{count} 周"
-        else -> null
-    }
-    private fun lookupzh9(key: String): String? = when (key) {
         "sendFailedWithError" -> "发送失败：{error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks 不能为空"
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek 必须是 1～7"
@@ -12230,6 +12266,9 @@ object ArbCatalog {
         "statisticsSectionCount" -> "本周课时"
         "statisticsSectionUnit" -> "节"
         "statisticsSectionsUnit" -> "节"
+        else -> null
+    }
+    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsSemesterLabelCourses" -> "门课程"
         "statisticsSemesterLabelDayStreak" -> "天连续"
         "statisticsSemesterLabelSections" -> "节课"
@@ -12239,9 +12278,6 @@ object ArbCatalog {
         "statisticsSemesterProgressEstimated" -> "按周估算"
         "statisticsSemesterProgressNotStarted" -> "还未开学，尚未上课"
         "statisticsSemesterProgressRange" -> "学期 {start} - {end}"
-        else -> null
-    }
-    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsSemesterProgressRemaining" -> "剩余 {count} 节"
         "statisticsSemesterProgressTitle" -> "学期进度"
         "statisticsSessionCourseLabel" -> "课程"
@@ -12533,6 +12569,9 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "自定义调试"
         "warehouseFeedbackMissingSchoolTitle" -> "缺少学校？去反馈"
         "warehouseImportExecutionLogEmpty" -> "暂无导入执行记录。请先打开教务网页并执行导入脚本，再回来查看。这里只记录本机最近一次导入过程；系统级错误仍需设备日志。"
+        else -> null
+    }
+    private fun lookupzh11(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "课表导入执行日志"
         "warehouseImportExecutionLogShareAction" -> "分享"
         "warehouseImportExecutionLogShareSubject" -> "轻屿课表 - 课表导入执行日志"
@@ -12542,9 +12581,6 @@ object ArbCatalog {
         "warehouseLoadIssueInvalidFormat" -> "适配仓返回的内容无法识别，请反馈给适配仓维护者"
         "warehouseLoadIssueNetworkUnreachable" -> "网络不可用，请检查网络或代理后重试"
         "warehouseLoadIssueShowingCached" -> "网络不太顺畅，下面显示的是上次加载的列表"
-        else -> null
-    }
-    private fun lookupzh11(key: String): String? = when (key) {
         "warehouseLoadIssueTimeout" -> "适配仓响应太慢，请换个网络或稍后再试"
         "warehouseMatchedAdaptersLabel" -> "匹配适配器：{names}"
         "warehouseMissingSchoolSubtitle" -> "请到反馈页提交 Issue，附上学校名称、教务系统网址与课表页截图，便于补充适配"
@@ -12675,7 +12711,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3127 条）──
+    // ── zh_HK（3136 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -14777,36 +14813,44 @@ object ArbCatalog {
         "preferShortNameTitle" -> "優先顯示課程簡稱"
         "previewAction" -> "預覽"
         "previewTitle" -> "預覽"
-        "problemReportBackToPreview" -> "返回報告預覽"
-        "problemReportEmptyFile" -> "此檔案沒有內容"
         "problemReportExitHint" -> "含 ANR 與系統當機記錄"
         "problemReportExitHistory" -> "上次異常退出"
         "problemReportExitNone" -> "沒有檢測到可匯出的系統異常退出記錄。"
         "problemReportExitSource" -> "使用系統儲存的異常退出記錄及發生前後的應用日誌。"
         "problemReportExportFailed" -> "無法匯出報告 ZIP"
-        "problemReportIssueHint" -> "GitHub 只會收到報告摘要。請補充重現步驟及實際結果，按需要手動附上 ZIP，再提交。"
+        "problemReportIssueActualFallback" -> "功能表現異常，詳見隨附報告檔案。"
+        "problemReportIssueCancel" -> "取消"
+        "problemReportIssueDialogBody" -> "GitHub 網頁不能自動接收本機檔案。跳轉後版本、裝置與摘要已填好，你需要補充一兩句重現步驟，並在網頁裡手動上傳報告檔案（點「分享報告」可先把檔案發到電腦）。"
+        "problemReportIssueDialogTitle" -> "提交到 GitHub"
+        "problemReportIssueDuration" -> "錄製 {seconds} 秒"
+        "problemReportIssueExitSteps" -> "應用異常退出後，在診斷頁匯出了系統儲存的異常退出記錄。"
+        "problemReportIssueExpected" -> "按預期正常使用功能。"
+        "problemReportIssueGo" -> "前往 GitHub 填寫"
+        "problemReportIssueHint" -> "版本、裝置與摘要會自動填好，檔案需在網頁手動上傳。"
         "problemReportIssueLastPage" -> "問題發生時附近的頁面：{page}"
         "problemReportIssueOpenFailed" -> "無法開啟 GitHub 回報表格"
+        "problemReportIssueRecordedSteps" -> "開啟錄製後重現問題並結束錄製（完整操作軌跡在報告檔案中）。"
+        "problemReportIssueShots" -> "，截圖 {shots} 張"
         "problemReportIssueSummary" -> "共 {count} 條日誌，其中 {errors} 條錯誤。"
+        else -> null
+    }
+    private fun lookupzhHK8(key: String): String? = when (key) {
         "problemReportMark" -> "標記問題時刻"
         "problemReportMarkHint" -> "錄製中，點按標記問題發生的時間"
         "problemReportMarked" -> "已標記問題時刻"
         "problemReportNone" -> "請先錄製重現步驟"
         "problemReportOpen" -> "報告問題"
-        "problemReportOpenIssue" -> "開啟 GitHub 回報表格"
+        "problemReportOpenIssue" -> "提交到 GitHub"
         "problemReportPreview" -> "報告預覽"
         "problemReportReadFailed" -> "無法產生報告"
-        else -> null
-    }
-    private fun lookupzhHK8(key: String): String? = when (key) {
+        "problemReportRecordSource" -> "錄製已完成，報告已脫敏。"
         "problemReportRecorded" -> "使用最近一次重現錄製。"
         "problemReportRecording" -> "錄製中，最長 30 分鐘"
-        "problemReportReviewHint" -> "日誌已遮蔽敏感資料，分享前請檢查每個檔案。"
         "problemReportSaveCancelled" -> "已取消儲存"
-        "problemReportSaveZip" -> "儲存報告 ZIP"
-        "problemReportSaved" -> "已儲存報告 ZIP"
+        "problemReportSaveZip" -> "儲存到裝置"
+        "problemReportSaved" -> "已儲存到裝置"
         "problemReportShareUnknown" -> "未確認分享，可能已取消"
-        "problemReportShareZip" -> "分享報告 ZIP"
+        "problemReportShareZip" -> "分享報告"
         "problemReportShotBlocked" -> "敏感頁面不支援截圖"
         "problemReportShotButton" -> "截圖"
         "problemReportShotCount" -> "已截圖 {count} 張"
@@ -14819,6 +14863,7 @@ object ArbCatalog {
         "problemReportStarted" -> "已開始錄製。重現問題後，返回此處結束錄製。"
         "problemReportStop" -> "結束並報告"
         "problemReportStopped" -> "錄製已停止，可在診斷頁查看"
+        "problemReportSummaryLine" -> "時長 {seconds} 秒，截圖 {shots} 張，異常 {errors} 條"
         "problemReportWriteFailed" -> "錄製寫入失敗，請檢查儲存空間"
         "profileCountLabel" -> "課表"
         "profileCountValue" -> "{count} 個"
@@ -15090,6 +15135,9 @@ object ArbCatalog {
         "semesterHomeAtWeek" -> "首頁已在第 {week} 週"
         "semesterHomeToWeek" -> "首頁回到第 {week} 週"
         "semesterNotStarted" -> "尚未開學"
+        else -> null
+    }
+    private fun lookupzhHK9(key: String): String? = when (key) {
         "semesterOverviewCurrentWeek" -> "第 {current} 週，共 {total} 週"
         "semesterSetup" -> "去設定"
         "semesterStartBullet" -> "開學日期：{date}"
@@ -15099,9 +15147,6 @@ object ArbCatalog {
         "semesterStartUnset" -> "未設定開學日期"
         "semesterStartUnsetBullet" -> "開學日期：未設定"
         "semesterWeekCountAction" -> "{count} 週"
-        else -> null
-    }
-    private fun lookupzhHK9(key: String): String? = when (key) {
         "sendFailedWithError" -> "發送失敗：{error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks cannot be empty."
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek must be between 1 and 7."
@@ -15393,6 +15438,9 @@ object ArbCatalog {
         "statisticsSectionCount" -> "本週課時"
         "statisticsSectionUnit" -> "節"
         "statisticsSectionsUnit" -> "節"
+        else -> null
+    }
+    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsSemesterLabelCourses" -> "門課程"
         "statisticsSemesterLabelDayStreak" -> "天連續"
         "statisticsSemesterLabelSections" -> "節課"
@@ -15402,9 +15450,6 @@ object ArbCatalog {
         "statisticsSemesterProgressEstimated" -> "按週估算"
         "statisticsSemesterProgressNotStarted" -> "還未開學，尚未上課"
         "statisticsSemesterProgressRange" -> "學期 {start} - {end}"
-        else -> null
-    }
-    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsSemesterProgressRemaining" -> "剩餘 {count} 節"
         "statisticsSemesterProgressTitle" -> "學期進度"
         "statisticsSessionCourseLabel" -> "課程"
@@ -15696,6 +15741,9 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "自訂偵錯"
         "warehouseFeedbackMissingSchoolTitle" -> "缺少學校？去反饋"
         "warehouseImportExecutionLogEmpty" -> "暫無匯入執行記錄。請先開啟教務網頁並執行匯入腳本，再回來查看。這裡只記錄本機最近一次匯入過程；系統層級錯誤仍需裝置日誌。"
+        else -> null
+    }
+    private fun lookupzhHK11(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "課表匯入執行日誌"
         "warehouseImportExecutionLogShareAction" -> "分享"
         "warehouseImportExecutionLogShareSubject" -> "輕嶼課表 - 課表匯入執行日誌"
@@ -15705,9 +15753,6 @@ object ArbCatalog {
         "warehouseLoadIssueInvalidFormat" -> "適配倉回傳的內容無法辨識，請回報給適配倉維護者"
         "warehouseLoadIssueNetworkUnreachable" -> "網絡不可用，請檢查網絡或代理後重試"
         "warehouseLoadIssueShowingCached" -> "網絡不太順暢，下面顯示的是上次載入的列表"
-        else -> null
-    }
-    private fun lookupzhHK11(key: String): String? = when (key) {
         "warehouseLoadIssueTimeout" -> "適配倉回應太慢，請換個網絡或稍後再試"
         "warehouseMatchedAdaptersLabel" -> "匹配適配器：{names}"
         "warehouseMissingSchoolSubtitle" -> "請到意見回饋頁提交 Issue，附上學校名稱、教務系統網址與課表頁截圖，便於補充適配"
@@ -15838,7 +15883,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3127 条）──
+    // ── zh_TW（3136 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -17940,36 +17985,44 @@ object ArbCatalog {
         "preferShortNameTitle" -> "優先顯示課程簡稱"
         "previewAction" -> "預覽"
         "previewTitle" -> "預覽"
-        "problemReportBackToPreview" -> "返回報告預覽"
-        "problemReportEmptyFile" -> "此檔案沒有內容"
         "problemReportExitHint" -> "含 ANR 與系統當機記錄"
         "problemReportExitHistory" -> "上次異常退出"
         "problemReportExitNone" -> "沒有檢測到可匯出的系統異常退出記錄。"
         "problemReportExitSource" -> "使用系統儲存的異常退出記錄及發生前後的應用日誌。"
         "problemReportExportFailed" -> "無法匯出報告 ZIP"
-        "problemReportIssueHint" -> "GitHub 只會收到報告摘要。請補充重現步驟和實際結果，視需要手動附上 ZIP，再送出。"
+        "problemReportIssueActualFallback" -> "功能表現異常，詳見隨附報告檔案。"
+        "problemReportIssueCancel" -> "取消"
+        "problemReportIssueDialogBody" -> "GitHub 網頁不能自動接收本機檔案。跳轉後版本、裝置與摘要已填好，你需要補充一兩句重現步驟，並在網頁裡手動上傳報告檔案（點「分享報告」可先把檔案發到電腦）。"
+        "problemReportIssueDialogTitle" -> "提交到 GitHub"
+        "problemReportIssueDuration" -> "錄製 {seconds} 秒"
+        "problemReportIssueExitSteps" -> "應用異常退出後，在診斷頁匯出了系統儲存的異常退出記錄。"
+        "problemReportIssueExpected" -> "按預期正常使用功能。"
+        "problemReportIssueGo" -> "前往 GitHub 填寫"
+        "problemReportIssueHint" -> "版本、裝置與摘要會自動填好，檔案需在網頁手動上傳。"
         "problemReportIssueLastPage" -> "問題發生時附近的頁面：{page}"
         "problemReportIssueOpenFailed" -> "無法開啟 GitHub 回報表單"
+        "problemReportIssueRecordedSteps" -> "開啟錄製後重現問題並結束錄製（完整操作軌跡在報告檔案中）。"
+        "problemReportIssueShots" -> "，截圖 {shots} 張"
         "problemReportIssueSummary" -> "共 {count} 筆日誌，其中 {errors} 筆錯誤。"
+        else -> null
+    }
+    private fun lookupzhTW8(key: String): String? = when (key) {
         "problemReportMark" -> "標記問題時刻"
         "problemReportMarkHint" -> "錄製中，輕觸標記問題發生的時間"
         "problemReportMarked" -> "已標記問題時刻"
         "problemReportNone" -> "請先錄製重現步驟"
         "problemReportOpen" -> "回報問題"
-        "problemReportOpenIssue" -> "開啟 GitHub 回報表單"
+        "problemReportOpenIssue" -> "提交到 GitHub"
         "problemReportPreview" -> "報告預覽"
         "problemReportReadFailed" -> "無法產生報告"
-        else -> null
-    }
-    private fun lookupzhTW8(key: String): String? = when (key) {
+        "problemReportRecordSource" -> "錄製已完成，報告已去識別化。"
         "problemReportRecorded" -> "使用最近一次重現錄製。"
         "problemReportRecording" -> "錄製中，最長 30 分鐘"
-        "problemReportReviewHint" -> "日誌已遮蔽敏感資訊，分享前請檢查每個檔案。"
         "problemReportSaveCancelled" -> "已取消儲存"
-        "problemReportSaveZip" -> "儲存報告 ZIP"
-        "problemReportSaved" -> "已儲存報告 ZIP"
+        "problemReportSaveZip" -> "儲存到裝置"
+        "problemReportSaved" -> "已儲存到裝置"
         "problemReportShareUnknown" -> "未確認分享，可能已取消"
-        "problemReportShareZip" -> "分享報告 ZIP"
+        "problemReportShareZip" -> "分享報告"
         "problemReportShotBlocked" -> "敏感頁面不支援截圖"
         "problemReportShotButton" -> "截圖"
         "problemReportShotCount" -> "已截圖 {count} 張"
@@ -17982,6 +18035,7 @@ object ArbCatalog {
         "problemReportStarted" -> "已開始錄製。重現問題後，回到這裡結束錄製。"
         "problemReportStop" -> "結束並回報"
         "problemReportStopped" -> "錄製已停止，可在診斷頁查看"
+        "problemReportSummaryLine" -> "時長 {seconds} 秒，截圖 {shots} 張，異常 {errors} 條"
         "problemReportWriteFailed" -> "錄製寫入失敗，請檢查儲存空間"
         "profileCountLabel" -> "課表"
         "profileCountValue" -> "{count} 個"
@@ -18253,6 +18307,9 @@ object ArbCatalog {
         "semesterHomeAtWeek" -> "首頁已在第 {week} 週"
         "semesterHomeToWeek" -> "首頁回到第 {week} 週"
         "semesterNotStarted" -> "尚未開學"
+        else -> null
+    }
+    private fun lookupzhTW9(key: String): String? = when (key) {
         "semesterOverviewCurrentWeek" -> "第 {current} 週，共 {total} 週"
         "semesterSetup" -> "去設定"
         "semesterStartBullet" -> "開學日期：{date}"
@@ -18262,9 +18319,6 @@ object ArbCatalog {
         "semesterStartUnset" -> "未設定開學日期"
         "semesterStartUnsetBullet" -> "開學日期：未設定"
         "semesterWeekCountAction" -> "{count} 週"
-        else -> null
-    }
-    private fun lookupzhTW9(key: String): String? = when (key) {
         "sendFailedWithError" -> "發送失敗：{error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks cannot be empty."
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek must be between 1 and 7."
@@ -18556,6 +18610,9 @@ object ArbCatalog {
         "statisticsSectionCount" -> "本週課時"
         "statisticsSectionUnit" -> "節"
         "statisticsSectionsUnit" -> "節"
+        else -> null
+    }
+    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsSemesterLabelCourses" -> "門課程"
         "statisticsSemesterLabelDayStreak" -> "天連續"
         "statisticsSemesterLabelSections" -> "節課"
@@ -18565,9 +18622,6 @@ object ArbCatalog {
         "statisticsSemesterProgressEstimated" -> "按週估算"
         "statisticsSemesterProgressNotStarted" -> "還未開學，尚未上課"
         "statisticsSemesterProgressRange" -> "學期 {start} - {end}"
-        else -> null
-    }
-    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsSemesterProgressRemaining" -> "剩餘 {count} 節"
         "statisticsSemesterProgressTitle" -> "學期進度"
         "statisticsSessionCourseLabel" -> "課程"
@@ -18859,6 +18913,9 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "自訂偵錯"
         "warehouseFeedbackMissingSchoolTitle" -> "缺少學校？去反饋"
         "warehouseImportExecutionLogEmpty" -> "暫無匯入執行記錄。請先開啟教務網頁並執行匯入腳本，再回來查看。這裡只記錄本機最近一次匯入過程；系統層級錯誤仍需裝置日誌。"
+        else -> null
+    }
+    private fun lookupzhTW11(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "課表匯入執行日誌"
         "warehouseImportExecutionLogShareAction" -> "分享"
         "warehouseImportExecutionLogShareSubject" -> "輕嶼課表 - 課表匯入執行日誌"
@@ -18868,9 +18925,6 @@ object ArbCatalog {
         "warehouseLoadIssueInvalidFormat" -> "適配倉回傳的內容無法辨識，請回報給適配倉維護者"
         "warehouseLoadIssueNetworkUnreachable" -> "網路不可用，請檢查網路或代理後重試"
         "warehouseLoadIssueShowingCached" -> "網路不太順暢，下面顯示的是上次載入的列表"
-        else -> null
-    }
-    private fun lookupzhTW11(key: String): String? = when (key) {
         "warehouseLoadIssueTimeout" -> "適配倉回應太慢，請換個網路或稍後再試"
         "warehouseMatchedAdaptersLabel" -> "符合適配器：{names}"
         "warehouseMissingSchoolSubtitle" -> "請到意見回饋頁提交 Issue，附上學校名稱、教務系統網址與課表頁截圖，便於補充適配"
