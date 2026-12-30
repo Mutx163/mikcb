@@ -128,6 +128,11 @@ def main() -> int:
         return 1
 
     payload = build_payload(entries)
+    if output_path.is_file():
+        previous = json.loads(output_path.read_text(encoding="utf-8"))
+        if previous.get("updatedAt") and previous == {**payload, "updatedAt": previous["updatedAt"]}:
+            print(f"{output_path} unchanged")
+            return 0
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(f"{json.dumps(payload, ensure_ascii=False, indent=2)}\n", encoding="utf-8")
     print(

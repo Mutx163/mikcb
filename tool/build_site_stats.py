@@ -53,6 +53,11 @@ def main() -> int:
             "releaseCount": release_count,
             "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
+        if OUT.is_file():
+            previous = json.loads(OUT.read_text(encoding="utf-8"))
+            if previous.get("updatedAt") and previous == {**payload, "updatedAt": previous["updatedAt"]}:
+                print("site-stats: unchanged")
+                return 0
         OUT.write_text(
             json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )

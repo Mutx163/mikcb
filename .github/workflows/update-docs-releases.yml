@@ -363,16 +363,17 @@ jobs:
             `${JSON.stringify(payload, null, 2)}\n`
           );
 
+          const feedPath = "docs/releases/feed.json";
           const feed = {
-            generatedAt: new Date().toISOString(),
             releaseCount: published.length,
             releases: published.slice(0, 8).map(simplifyFeedRelease).filter(Boolean),
           };
-
-          fs.writeFileSync(
-            "docs/releases/feed.json",
-            `${JSON.stringify(feed, null, 2)}\n`
-          );
+          const previous = fs.existsSync(feedPath) ? JSON.parse(fs.readFileSync(feedPath, "utf8")) : {};
+          const { generatedAt, ...previousFeed } = previous;
+          if (!generatedAt || JSON.stringify(previousFeed) !== JSON.stringify(feed)) {
+            const updated = { generatedAt: new Date().toISOString(), ...feed };
+            fs.writeFileSync(feedPath, JSON.stringify(updated, null, 2) + "\n");
+          }
           EOF
 
       - name: Build crawlable docs pages and sitemap
