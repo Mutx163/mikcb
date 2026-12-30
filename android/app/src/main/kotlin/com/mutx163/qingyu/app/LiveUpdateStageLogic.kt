@@ -116,6 +116,9 @@ internal object LiveUpdateStageLogic {
         }
     }
 
+    fun shouldPromote(stage: String?, islandEnabled: Boolean): Boolean =
+        islandEnabled && stage != null && stage != DURING_CLASS_STATUS_BAR
+
     /** 下课提醒窗口之前的课中阶段能否展示（状态栏通知或上岛二者其一）。 */
     fun canDisplayDuring(
         enableDuringClass: Boolean,

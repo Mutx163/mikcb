@@ -74,14 +74,18 @@ class ReminderTimingStringsParityTest {
     }
 
     @Test
-    fun `切入时机摘要四口径都对应 ARB`() {
+    fun `切入时机摘要对应 ARB`() {
         assertEquals(
             arbMap["liveClassReminderLeadSummaryImmediate"],
             ReminderTimingStrings.leadSummaryText(ReminderLeadSummary.IMMEDIATE),
         )
         assertEquals(
-            arbMap["liveClassReminderLeadSummaryKeepNormal"],
+            arbMap["duringClassStatusNotificationPersistent"],
             ReminderTimingStrings.leadSummaryText(ReminderLeadSummary.KEEP_NORMAL),
+        )
+        assertEquals(
+            arbMap["liveClassReminderLeadSummaryKeepNormal"],
+            ReminderTimingStrings.leadSummaryText(ReminderLeadSummary.END_NORMAL),
         )
         assertEquals(
             arbMap["liveClassReminderLeadSummaryIsland"],

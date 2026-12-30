@@ -78,7 +78,7 @@
     <string name="debug_foreground_not_started">フォアグラウンド通知が開始されていません</string>
     <string name="debug_stage_not_displayable">現在は表示可能な段階ではありません</string>
     <string name="debug_status_bar_only">ステータスバーのみの段階で、アイランドには表示されません</string>
-    <string name="debug_during_class_normal_notification">授業中は通常通知のため、アイランドには表示されません</string>
+    <string name="debug_island_disabled">アイランド表示がオフです</string>
     <string name="debug_promote_not_requested">現在の段階では昇格表示が要求されていません</string>
     <string name="debug_os_not_supported">このOSバージョンは昇格通知のアイランド表示に対応していません</string>
     <string name="debug_notification_permission_off">通知権限が有効になっていません</string>

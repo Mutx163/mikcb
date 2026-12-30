@@ -119,7 +119,6 @@ class LiveDisplayStoreTest {
             beforeClassQuickActionAutoMinutes = 15,
             duringEndFollowBeforeClass = false,
             endSecondsCountdownThreshold = 30,
-            promoteDuringClass = false,
         )
 
         store(raw).saveDisplay(target, forDuringEnd = false)
@@ -127,6 +126,17 @@ class LiveDisplayStoreTest {
         val reloaded = store(raw).loadDisplay(forDuringEnd = false)
 
         assertEquals(target, reloaded)
+    }
+
+    @Test
+    fun `编辑两个阶段的旧草稿都不会重开超级岛`() {
+        val store = store(disk())
+        val draft = store.loadDisplay(forDuringEnd = false)
+        store.saveReminderTiming(ReminderTimingState(livePromoteDuringClass = false))
+        for (during in listOf(false, true)) {
+            store.saveDisplay(draft, forDuringEnd = during)
+            assertFalse(store.loadDisplay(during).promoteDuringClass)
+        }
     }
 
     @Test

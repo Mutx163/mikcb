@@ -2303,12 +2303,7 @@ object LiveUpdateScheduler {
             enableBeforeClass = snapshot.settings.liveEnableBeforeClass,
             enableDuringClass = snapshot.settings.liveEnableDuringClass,
             enableBeforeEnd = snapshot.settings.liveEnableBeforeEnd,
-            promoteDuringClass =
-                if (selection.stage == "duringClassStatusBar") {
-                    false
-                } else {
-                    snapshot.settings.livePromoteDuringClass
-                },
+            promoteDuringClass = snapshot.settings.livePromoteDuringClass,
             showNotificationDuringClass =
                 if (selection.stage == "duringClassStatusBar") {
                     true

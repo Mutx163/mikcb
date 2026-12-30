@@ -267,7 +267,7 @@ fun buildCourseTestPayload(
         if (isBeforeClass) display.beforeClassQuickAction.wireValue() else "none"
     payload["beforeClassQuickActionAutoMinutes"] = display.beforeClassQuickActionAutoMinutes
     // 展示开关按阶段强制放开（见 @param display）。
-    payload["promoteDuringClass"] = !isBeforeClass
+    payload["promoteDuringClass"] = display.promoteDuringClass
     payload["showNotificationDuringClass"] = !isBeforeClass
     payload["enableBeforeClass"] = isBeforeClass
     payload["enableDuringClass"] = !isBeforeClass

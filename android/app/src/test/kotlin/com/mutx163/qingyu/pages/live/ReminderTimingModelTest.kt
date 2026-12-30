@@ -109,29 +109,19 @@ class ReminderTimingModelTest {
         )
     }
 
-    // ── 3. 切入时机摘要四口径 ──
-
     @Test
-    fun `切入时机为零一律是立即切换`() {
-        // 即便别的开关怎么摆，startMinutes==0 都走 IMMEDIATE 那一条。
-        val state = ReminderTimingState(
-            liveClassReminderStartMinutes = 0,
-            liveEnableDuringClass = true,
-            liveShowDuringClassNotification = false,
-            livePromoteDuringClass = false,
-        )
-        assertEquals(ReminderLeadSummary.IMMEDIATE, ReminderTimingLogic.resolveLeadSummary(state))
+    fun `总开关关闭后课中状态栏决定是全程普通通知还是仅下课前通知`() {
+        for (minutes in listOf(0, 10)) {
+            val state = ReminderTimingState(liveClassReminderStartMinutes = minutes, livePromoteDuringClass = false)
+            assertEquals(ReminderLeadSummary.KEEP_NORMAL, ReminderTimingLogic.resolveLeadSummary(state))
+            val hidden = state.copy(liveShowDuringClassNotification = false)
+            assertEquals(ReminderLeadSummary.END_NORMAL, ReminderTimingLogic.resolveLeadSummary(hidden))
+        }
     }
 
     @Test
-    fun `课中普通通知且未开超级岛 → 下课前切重点提醒`() {
-        val state = ReminderTimingState(
-            liveClassReminderStartMinutes = 10,
-            liveEnableDuringClass = true,
-            liveShowDuringClassNotification = true,
-            livePromoteDuringClass = false,
-        )
-        assertEquals(ReminderLeadSummary.KEEP_NORMAL, ReminderTimingLogic.resolveLeadSummary(state))
+    fun `开启超级岛且一上课就切换`() {
+        assertEquals(ReminderLeadSummary.IMMEDIATE, ReminderTimingLogic.resolveLeadSummary(ReminderTimingState()))
     }
 
     @Test
@@ -157,9 +147,7 @@ class ReminderTimingModelTest {
     }
 
     @Test
-    fun `摘要用的是 liveEnableDuringClass 单字段而不是 OR`() {
-        // beforeEnd=true 会让 OR 为 true，但 Dart 摘要取的是 liveEnableDuringClass（false），
-        // 所以这里必须是 FOCUSED——钉住「照抄原版、不顺手改成 OR」。
+    fun `只开下课提醒且关岛时仅下课前发普通通知`() {
         val state = ReminderTimingState(
             liveClassReminderStartMinutes = 10,
             liveEnableDuringClass = false,
@@ -167,7 +155,7 @@ class ReminderTimingModelTest {
             liveShowDuringClassNotification = true,
             livePromoteDuringClass = false,
         )
-        assertEquals(ReminderLeadSummary.FOCUSED, ReminderTimingLogic.resolveLeadSummary(state))
+        assertEquals(ReminderLeadSummary.END_NORMAL, ReminderTimingLogic.resolveLeadSummary(state))
     }
 
     // ── 4. 课中状态栏通知副标题 ──

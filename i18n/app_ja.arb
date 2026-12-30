@@ -1398,7 +1398,7 @@
     }
   },
   "liveClassReminderLeadSummaryImmediate": "終了前に毎秒カウントダウン",
-  "liveClassReminderLeadSummaryKeepNormal": "通常通知、切替時点で重点へ",
+  "liveClassReminderLeadSummaryKeepNormal": "授業終了前のみ通常通知",
   "liveClassReminderLeadSummaryIsland": "通常通知、切替時点で島へ",
   "liveClassReminderLeadSummaryFocused": "切替時点から重点通知",
   "homeTitleSectionTitle": "ホームタイトル",

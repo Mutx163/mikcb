@@ -230,6 +230,8 @@ fun LiveSelfCheckHost(
                             LiveTestTrigger.ProductionOutcome.STARTED,
                             LiveTestTrigger.ProductionOutcome.STARTED_WITH_PRESET,
                             -> SettingsStringsExt3.liveTestingSessionRunning.text
+                            LiveTestTrigger.ProductionOutcome.ISLAND_DISABLED ->
+                                context.getString(R.string.debug_island_disabled)
                             LiveTestTrigger.ProductionOutcome.NO_COURSE ->
                                 SettingsStringsExt3.liveTestingNoCourseAvailable.text
                         },
@@ -263,6 +265,8 @@ fun LiveSelfCheckHost(
                             is LiveTestTrigger.Outcome.Started,
                             LiveTestTrigger.Outcome.InFlight,
                             -> SettingsStringsExt3.liveTestingSessionRunning.text
+                            LiveTestTrigger.Outcome.IslandDisabled ->
+                                context.getString(R.string.debug_island_disabled)
                             is LiveTestTrigger.Outcome.DispatchFailed ->
                                 SettingsStrings.aboutUnavailable.text
                         },

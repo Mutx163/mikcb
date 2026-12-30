@@ -78,7 +78,7 @@
     <string name="debug_foreground_not_started">前景即時通知尚未啟動</string>
     <string name="debug_stage_not_displayable">目前不在可展示階段</string>
     <string name="debug_status_bar_only">目前處於僅狀態列提醒階段，不會上島</string>
-    <string name="debug_during_class_normal_notification">課中階段已設定為一般通知，不會上島</string>
+    <string name="debug_island_disabled">「顯示超級島」已關閉</string>
     <string name="debug_promote_not_requested">目前階段未請求提升顯示</string>
     <string name="debug_os_not_supported">目前系統版本不支援提升通知上島</string>
     <string name="debug_notification_permission_off">通知權限未開啟</string>

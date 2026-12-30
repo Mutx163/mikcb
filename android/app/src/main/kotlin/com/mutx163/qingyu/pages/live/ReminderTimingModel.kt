@@ -42,18 +42,17 @@ data class ReminderTimingState(
 // `LiveDuringClassTimeDisplayMode` 统一定义在 DisplaySettingsModel.kt（同包共用，避免重复声明）。
 
 /**
- * 「重点提醒切入时机」右侧当前效果摘要的四种口径。
- *
- * 对应 Dart `_buildLiveClassReminderLeadSummary`（`live_settings_subpages.dart:50-67`）：
- * 只描述「怎么切」，不重复具体分钟/秒数——那两个值就在本页「时间阈值」组里。
- * 渲染层据此查 [ReminderTimingStrings.leadSummaryText]。
+ * 「重点提醒切入时机」右侧当前效果摘要。
  */
 enum class ReminderLeadSummary {
     /** 一上课就切重点提醒（`liveClassReminderStartMinutes == 0`）。 */
     IMMEDIATE,
 
-    /** 课中普通通知，下课前切重点提醒。 */
+    /** 全程普通通知。 */
     KEEP_NORMAL,
+
+    /** 只在下课前发普通通知。 */
+    END_NORMAL,
 
     /** 课中普通通知，下课前切超级岛。 */
     ISLAND,
@@ -147,33 +146,15 @@ object ReminderTimingLogic {
     fun shouldShowLeadSelect(state: ReminderTimingState): Boolean =
         isDuringClassReminderEnabled(state)
 
-    /**
-     * 切入时机摘要口径，逐字照抄 Dart `_buildLiveClassReminderLeadSummary`（`:50-67`）。
-     *
-     * 注意第 2/3 条判据用的是 **`liveEnableDuringClass`** 单字段，而不是上面的 OR 判据
-     * ——原版就是这么写的，这里保持一致，不做「顺手修正」。
-     *
-     * 期望值（手推）：
-     * - `startMinutes == 0`，其余任意 -> IMMEDIATE
-     * - `startMinutes != 0, duringClass=true, show=true,  promote=false` -> KEEP_NORMAL
-     * - `startMinutes != 0, duringClass=true, show=true,  promote=true ` -> ISLAND
-     * - `startMinutes != 0, duringClass=true, show=false, promote=任意 ` -> FOCUSED
-     * - `startMinutes != 0, duringClass=false`（即便 beforeEnd=true）-> FOCUSED
-     */
     fun resolveLeadSummary(state: ReminderTimingState): ReminderLeadSummary {
-        if (state.liveClassReminderStartMinutes == 0) {
-            return ReminderLeadSummary.IMMEDIATE
+        val statusBar = state.liveEnableDuringClass && state.liveShowDuringClassNotification
+        return when {
+            !state.livePromoteDuringClass && statusBar -> ReminderLeadSummary.KEEP_NORMAL
+            !state.livePromoteDuringClass -> ReminderLeadSummary.END_NORMAL
+            state.liveClassReminderStartMinutes == 0 -> ReminderLeadSummary.IMMEDIATE
+            statusBar -> ReminderLeadSummary.ISLAND
+            else -> ReminderLeadSummary.FOCUSED
         }
-        if (state.liveEnableDuringClass &&
-            state.liveShowDuringClassNotification &&
-            !state.livePromoteDuringClass
-        ) {
-            return ReminderLeadSummary.KEEP_NORMAL
-        }
-        if (state.liveEnableDuringClass && state.liveShowDuringClassNotification) {
-            return ReminderLeadSummary.ISLAND
-        }
-        return ReminderLeadSummary.FOCUSED
     }
 
     /**

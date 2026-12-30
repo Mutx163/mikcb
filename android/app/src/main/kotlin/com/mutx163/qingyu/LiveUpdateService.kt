@@ -1442,11 +1442,7 @@ class LiveUpdateService : Service() {
      */
     private fun resolveStageChrome(now: Long): StageChrome {
         val stage = resolveStage(now)
-        val shouldPromote = when {
-            stage == "duringClassStatusBar" -> false
-            stage == "duringClass" -> promoteDuringClass
-            else -> true
-        }
+        val shouldPromote = LiveUpdateStageLogic.shouldPromote(stage, promoteDuringClass)
         return StageChrome(
             now = now,
             stage = stage,
@@ -2841,9 +2837,8 @@ class LiveUpdateService : Service() {
         val notIslandReason = when {
             !hasStartedForeground -> getString(R.string.debug_foreground_not_started)
             stage == null -> getString(R.string.debug_stage_not_displayable)
+            !promoteDuringClass -> getString(R.string.debug_island_disabled)
             isDuringClassStatusBar -> getString(R.string.debug_status_bar_only)
-            !shouldPromote && isDuringClass && !promoteDuringClass ->
-                getString(R.string.debug_during_class_normal_notification)
             !shouldPromote -> getString(R.string.debug_promote_not_requested)
             !notificationsAllowed -> getString(R.string.debug_notification_permission_off)
             !liveChannelEnabled -> getString(R.string.debug_notification_channel_disabled)

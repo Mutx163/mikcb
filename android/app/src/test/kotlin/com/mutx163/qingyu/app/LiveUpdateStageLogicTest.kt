@@ -17,6 +17,16 @@ import org.junit.Test
  */
 class LiveUpdateStageLogicTest {
 
+    @Test
+    fun `总开关覆盖课前课中和临下课且状态栏阶段永不上岛`() {
+        for (stage in listOf("beforeClass", "duringClass", "beforeEnd")) {
+            assertEquals(false, LiveUpdateStageLogic.shouldPromote(stage, false))
+            assertEquals(true, LiveUpdateStageLogic.shouldPromote(stage, true))
+        }
+        assertEquals(false, LiveUpdateStageLogic.shouldPromote("duringClassStatusBar", true))
+        assertEquals(false, LiveUpdateStageLogic.shouldPromote(null, true))
+    }
+
     private val minute = 60_000L
     /** 某节课 08:00–09:40。 */
     private val startAt = 8 * 60 * minute

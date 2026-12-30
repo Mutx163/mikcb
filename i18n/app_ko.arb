@@ -1398,7 +1398,7 @@
     }
   },
   "liveClassReminderLeadSummaryImmediate": "종료 전 매초 카운트다운",
-  "liveClassReminderLeadSummaryKeepNormal": "일반 알림, 전환 시점에 중요로",
+  "liveClassReminderLeadSummaryKeepNormal": "수업 종료 직전에만 일반 알림",
   "liveClassReminderLeadSummaryIsland": "일반 알림, 전환 시점에 아일랜드로",
   "liveClassReminderLeadSummaryFocused": "전환 시점부터 중요 알림",
   "homeTitleSectionTitle": "홈 제목",

@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.ExternalImportReader
+import com.mutx163.qingyu.LiveUpdateScheduler
 import com.mutx163.qingyu.R
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.pages.import.ImportSharedModel
@@ -164,6 +165,8 @@ fun LiveDisplayHost(
                     // 岛只在桌面/状态栏可见：成功后自动退后台（等效按 Home）。
                     trigger.moveTaskToBack()
                 }
+                LiveTestTrigger.Outcome.IslandDisabled ->
+                    showToast(context.getString(R.string.debug_island_disabled))
                 LiveTestTrigger.Outcome.InFlight ->
                     showToast(DisplaySettingsStrings.testingInFlight.text)
                 is LiveTestTrigger.Outcome.DispatchFailed ->
@@ -307,14 +310,22 @@ fun LiveReminderTimingHost(onBack: () -> Unit) {
     var version by remember { mutableStateOf(0) }
     val latestState by rememberUpdatedState(state)
 
+    fun saveTiming() {
+        if (!latestState.livePromoteDuringClass && LiveCourseTestSessions.current() != null) {
+            LiveCourseTestSessions.clear()
+            LiveUpdateScheduler.suspendScheduleTriggers(context, 0)
+            LiveUpdateScheduler.stopRunningLiveUpdate(context)
+        }
+        store.saveReminderTiming(latestState)
+    }
+
     LaunchedEffect(version) {
         if (version == 0) return@LaunchedEffect
         delay(SAVE_DEBOUNCE_MILLIS)
-        store.saveReminderTiming(latestState)
+        saveTiming()
     }
-    // 没改过就不写（理由同显示设置宿主）。
     DisposableEffect(store) {
-        onDispose { if (version > 0) store.saveReminderTiming(latestState) }
+        onDispose { if (version > 0) saveTiming() }
     }
 
     LiveReminderTimingPage(

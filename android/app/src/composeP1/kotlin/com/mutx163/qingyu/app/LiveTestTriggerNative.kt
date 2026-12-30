@@ -12,6 +12,7 @@ import com.mutx163.qingyu.pages.live.LiveCourseTestSession
 import com.mutx163.qingyu.pages.live.LiveCourseTestSessions
 import com.mutx163.qingyu.pages.live.LiveCourseTestStage
 import com.mutx163.qingyu.pages.live.LiveCurrentCourseSource
+import com.mutx163.qingyu.pages.live.LiveDisplayCodec
 import com.mutx163.qingyu.pages.live.LiveDisplayState
 import com.mutx163.qingyu.pages.live.LiveNativeSnapshotBuilder
 import com.mutx163.qingyu.pages.live.buildCourseTestPayload
@@ -66,6 +67,9 @@ class LiveTestTrigger(
     private val localizeMilestone: (String) -> String,
 ) {
 
+    private val islandEnabled: Boolean
+        get() = LiveDisplayCodec.readReminderTiming(settingsJson()).livePromoteDuringClass
+
     /** 试弹结果（宿主据其挑 toast 文案与按钮态）。 */
     sealed interface Outcome {
         /** 起岛成功；会话已登记，终点后原生自动收岛。 */
@@ -73,6 +77,7 @@ class LiveTestTrigger(
 
         /** 已有会话在跑（单槽互斥），拒绝重复触发。 */
         data object InFlight : Outcome
+        data object IslandDisabled : Outcome
 
         /** 服务没起来 / 通知未在超时内交出（暂停已回滚，不留死会话）。 */
         data class DispatchFailed(val detail: String) : Outcome
@@ -139,6 +144,7 @@ class LiveTestTrigger(
     ): Outcome {
         if (LiveCourseTestSessions.current() != null) return Outcome.InFlight
 
+        if (!islandEnabled) return Outcome.IslandDisabled
         val window = buildCourseTestWindow(System.currentTimeMillis(), stage, sessionLengthMillis)
         val session = LiveCourseTestSession(
             stage = stage,
@@ -194,6 +200,7 @@ class LiveTestTrigger(
 
         /** 连预设课都生成不了（临近午夜，课表不支持跨日；Dart StateError 同义）。 */
         NO_COURSE,
+        ISLAND_DISABLED,
     }
 
     /**
@@ -222,6 +229,7 @@ class LiveTestTrigger(
      * 后按正式选课规则挑中第一门，岛的「下一节」位由第二门填充。
      */
     fun startProductionSession(now: LocalDateTime = LocalDateTime.now()): ProductionOutcome {
+        if (!islandEnabled) return ProductionOutcome.ISLAND_DISABLED
         // 正式路径接管会重选真实课：进行中的选课测试随之失效，暂停也必须先解除
         //（Dart `triggerLiveUpdateProductionRefresh` 同样先 clearSuspend + suspend(0)，
         // 否则 `reschedule` 见到未过期暂停会直接退避，岛永远起不来）。
@@ -371,7 +379,7 @@ class LiveTestTrigger(
             startMillis = startMillis,
             endMillis = endMillis,
             beforeClassLeadMillis = beforeClassLeadMillis,
-            display = display,
+            display = display.copy(promoteDuringClass = islandEnabled),
             progressBreakOffsetsMillis = milestones.map { it.offsetMillis },
             progressMilestoneLabels = milestones.map { localizeMilestone(it.labelKey) },
             progressMilestoneTimeTexts = milestones.map { it.timeText },

@@ -33,7 +33,7 @@ object ReminderTimingStrings {
     )
     val liveClassReminderLeadSummaryKeepNormal = ArbText(
         "liveClassReminderLeadSummaryKeepNormal",
-        "先普通通知，到点再切",
+        "仅下课前发普通通知",
     )
     val liveClassReminderLeadSummaryIsland = ArbText(
         "liveClassReminderLeadSummaryIsland",
@@ -134,10 +134,11 @@ object ReminderTimingStrings {
             liveClassReminderLeadOptionMinutes.filled("minutes", minutes.toString())
         }
 
-    /** 切入时机摘要四种口径 -> 屏上文案（未知态按 FOCUSED 兜底，不崩）。 */
+    /** 切入时机摘要。 */
     fun leadSummaryText(summary: ReminderLeadSummary): String = when (summary) {
         ReminderLeadSummary.IMMEDIATE -> liveClassReminderLeadSummaryImmediate.text
-        ReminderLeadSummary.KEEP_NORMAL -> liveClassReminderLeadSummaryKeepNormal.text
+        ReminderLeadSummary.KEEP_NORMAL -> duringClassStatusNotificationPersistent.text
+        ReminderLeadSummary.END_NORMAL -> liveClassReminderLeadSummaryKeepNormal.text
         ReminderLeadSummary.ISLAND -> liveClassReminderLeadSummaryIsland.text
         ReminderLeadSummary.FOCUSED -> liveClassReminderLeadSummaryFocused.text
     }

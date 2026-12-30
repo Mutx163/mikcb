@@ -55,7 +55,8 @@ class LiveDisplayStore(private val store: TimetableStore) {
         } else {
             LiveDisplayCodec.beforeClassPatch(state)
         }
-        store.saveSettingsPatch(patch)
+        // 总开关只由提醒时段页写入，避免编辑页退出时用旧草稿把它打开。
+        store.saveSettingsPatch(patch - LiveDisplayCodec.KEY_PROMOTE_DURING_CLASS)
         syncNativeSnapshot()
     }
 

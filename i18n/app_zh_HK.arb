@@ -1397,7 +1397,7 @@
     }
   },
   "liveClassReminderLeadSummaryImmediate": "下課前逐秒倒數",
-  "liveClassReminderLeadSummaryKeepNormal": "先普通通知，到時再切",
+  "liveClassReminderLeadSummaryKeepNormal": "僅下課前發普通通知",
   "liveClassReminderLeadSummaryIsland": "先普通通知，到時切超級島",
   "liveClassReminderLeadSummaryFocused": "到時才開始重點提醒",
   "homeTitleSectionTitle": "首頁標題",

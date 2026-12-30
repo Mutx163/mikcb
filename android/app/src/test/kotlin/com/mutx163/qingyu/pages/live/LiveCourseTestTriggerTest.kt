@@ -195,10 +195,10 @@ class LiveCourseTestTriggerTest {
         assertEquals(false, payload["validateAgainstSchedule"])
         assertEquals(180_000L, payload["beforeClassLeadMillis"])
         assertEquals(0L, payload["endReminderLeadMillis"])
-        // 课前档：课前开、课中关、提升关
+        // 课前档只启用课前阶段，仍可上岛
         assertEquals(true, payload["enableBeforeClass"])
         assertEquals(false, payload["enableDuringClass"])
-        assertEquals(false, payload["promoteDuringClass"])
+        assertEquals(true, payload["promoteDuringClass"])
         assertEquals(false, payload["showNotificationDuringClass"])
         assertEquals(false, payload["enableBeforeEnd"])
         // 课前档带用户的快捷动作选择（默认 NONE → "none"）

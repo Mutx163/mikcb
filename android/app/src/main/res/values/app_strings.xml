@@ -86,7 +86,7 @@
     <string name="debug_foreground_not_started">前台实时通知尚未启动</string>
     <string name="debug_stage_not_displayable">当前不在可展示阶段</string>
     <string name="debug_status_bar_only">当前处于仅状态栏提醒阶段，不会上岛</string>
-    <string name="debug_during_class_normal_notification">课中阶段已配置为普通通知，不会上岛</string>
+    <string name="debug_island_disabled">「展示超级岛」已关闭</string>
     <string name="debug_promote_not_requested">当前阶段未请求提升显示</string>
     <string name="debug_os_not_supported">当前系统版本不支持提升通知上岛</string>
     <string name="debug_notification_permission_off">通知权限未开启</string>

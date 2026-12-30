@@ -1547,7 +1547,7 @@
     }
   },
   "liveClassReminderLeadSummaryImmediate": "下课前逐秒倒数",
-  "liveClassReminderLeadSummaryKeepNormal": "先普通通知，到点再切",
+  "liveClassReminderLeadSummaryKeepNormal": "仅下课前发普通通知",
   "liveClassReminderLeadSummaryIsland": "先普通通知，到点切超级岛",
   "liveClassReminderLeadSummaryFocused": "到点才开始重点提醒",
   "homeTitleSectionTitle": "首页标题",

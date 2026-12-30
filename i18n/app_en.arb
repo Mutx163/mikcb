@@ -1501,7 +1501,7 @@
     }
   },
   "liveClassReminderLeadSummaryImmediate": "Counts down every second before the end",
-  "liveClassReminderLeadSummaryKeepNormal": "Normal notice first, switches on time",
+  "liveClassReminderLeadSummaryKeepNormal": "Standard notification only near the end of class",
   "liveClassReminderLeadSummaryIsland": "Normal notice first, then Island on time",
   "liveClassReminderLeadSummaryFocused": "Highlight starts at the set time",
   "homeTitleSectionTitle": "Home title",
