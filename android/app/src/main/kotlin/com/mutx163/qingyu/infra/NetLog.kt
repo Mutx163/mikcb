@@ -95,11 +95,34 @@ object NetLog {
                 ?.takeIf { it.isNotBlank() }
                 ?.let { add("detail=$it") }
         }
+        val recorded = recordForReport(method, status, elapsedMs, bytes, failure, errorClass)
         return AppLogStore.append(
             level = if (failure == null) LEVEL_INFO else LEVEL_WARN,
             category = CATEGORY,
             message = fields.joinToString(separator = " "),
-        )
+        ) || recorded
+    }
+
+    private val reportMethods = setOf("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "PROPFIND", "MKCOL", "MOVE", "COPY")
+    private val reportFailures = setOf(FAILURE_NETWORK, FAILURE_TIMEOUT, FAILURE_HTTP_STATUS, FAILURE_NOT_JSON,
+        FAILURE_PARSE, FAILURE_EMPTY, FAILURE_CANCELLED, FAILURE_TOO_LARGE)
+    private val exceptionName = Regex("[A-Za-z]{1,70}(?:Exception|Error)")
+
+    private fun recordForReport(method: String, status: Int?, elapsedMs: Long, bytes: Long?, failure: String?, errorClass: String?): Boolean {
+        if (!AppLogStore.isReportRecordingActive()) return false
+        val fields = buildList {
+            add("method=${method.takeIf { it in reportMethods } ?: "unknown"}")
+            add("status=${status?.takeIf { it in 100..599 } ?: "none"}")
+            add("elapsedMs=${elapsedMs.coerceAtLeast(0)}")
+            add("bytes=${bytes?.takeIf { it >= 0 } ?: "none"}")
+            add("failure=${failure?.let { it.takeIf(reportFailures::contains) ?: "unknown" } ?: "none"}")
+            errorClass?.substringAfterLast('.')?.takeIf(exceptionName::matches)?.let { add("errorClass=$it") }
+            add("path=***")
+        }
+        return AppLogStore.appendReportRecordingPayload(buildAppLogEntryPayload(
+            level = if (failure == null) LEVEL_INFO else LEVEL_WARN,
+            category = CATEGORY, message = fields.joinToString(" "), nowMillis = System.currentTimeMillis(),
+        ))
     }
 
     /**

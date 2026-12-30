@@ -4,9 +4,11 @@ import com.mutx163.qingyu.app.TimetableSettingsModel
 import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.infra.AppLogStore
 import com.mutx163.qingyu.infra.ReportRedactor
+import com.mutx163.qingyu.infra.NetLog
+import com.mutx163.qingyu.infra.ReportActionTrail
+import com.mutx163.qingyu.infra.ReportCapture
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -27,7 +29,7 @@ class ProblemReportBundleTest {
         assertEquals("timeout", recording.stopReason)
         assertEquals(listOf(10L, 20L), recording.entries.map { it.timeMillis })
         assertTrue(recording.entries.first().rawBlock.contains("first\n\n  continuation"))
-        assertNull(ReportRecording.completed("recordingStartedAt=10\ntime=10\nmessage=unfinished\n"))
+        assertEquals("interrupted", ReportRecording.completed("recordingStartedAt=10\ntime=10\nmessage=unfinished\n")?.stopReason)
     }
 
     @Test fun recentLogsAreBoundedAndUntimedPreambleIsExcluded() {
@@ -46,17 +48,76 @@ class ProblemReportBundleTest {
             "courseName=Private Course Name\nmessage=https://user:pass@example.org/p?q=hidden\n" +
             "path=/storage/emulated/0/Private Folder\ncontact=somebody@example.edu"
         try {
-            assertTrue(AppLogStore.appendReportRecordingPayload(raw))
-            val safe = ReportRedactor.redact(raw)
-            assertTrue(file.readText().contains(safe))
-            assertEquals(safe, ReportRedactor.redact(safe))
+            assertTrue(AppLogStore.appendReportRecordingPayload("time=10\nmessage=test\n$raw"))
+            AppLogStore.stopReportRecording()
+            val persistedEntry = ReportRecording.completed(file.readText())!!.entries.single()
+            val safe = ReportRedactor.redactLogEntry(raw)
+            assertTrue(persistedEntry.rawBlock.contains(safe))
+            assertEquals(safe, ReportRedactor.redactLogEntry(safe))
             listOf("private-auth", "private-cookie", "also-private", "private token", "token-continuation",
                 "Private Course", "example.org", "Private Folder", "somebody@example.edu").forEach {
-                assertFalse(safe.contains(it))
+                assertFalse("leaked " + it + " in " + safe, safe.contains(it))
             }
         } finally {
             AppLogStore.stopReportRecording()
         }
+    }
+
+    @Test fun recordingToZipRetainsOutcomesWithoutPathsAndHighlightsMarker() {
+        AppLogStore.initialize(directory.root)
+        AppLogStore.configureGates({ true }, { false })
+        val file = AppLogStore.startReportRecording(System.currentTimeMillis() + 5000)!!
+        ReportActionTrail.setVisiblePage("c3.day")
+        repeat(215) { ReportActionTrail.touchStart("c3.day", it.toLong()) }
+        ReportActionTrail.during(301) {
+            ReportActionTrail.action("persist_day", phase = "result", result = "failed", detail = "IOException")
+        }
+        NetLog.record("https://private-host/path/private-file?token=private-key", status = 503,
+            elapsedMs = 347, bytes = 91, failure = "timeout", errorClass = "SocketTimeoutException",
+            detail = "password=secret fake=private-field")
+        ReportActionTrail.markProblem()
+        ReportActionTrail.pageVisible("b.diagnostics")
+        ReportActionTrail.dataGap("missing_callback")
+        AppLogStore.stopReportRecording()
+        val recording = ReportRecording.completed(file.readText())!!
+        assertEquals("manual", recording.stopReason)
+        assertTrue(recording.toMillis >= recording.fromMillis)
+        val actions = ReportActionTrail.collect(recording.entries)
+        assertEquals(219, actions.size)
+        assertEquals(301L, actions[215].operation)
+        assertEquals("main", actions[215].thread)
+        assertEquals("IOException", actions[215].detail)
+        val bundle = ProblemReportBundle.build(recording, ReportEnvironment("1", "Phone", 36),
+            TimetableSettingsModel(), TimetableSettings())
+        assertEquals("c3.day", bundle.lastPage)
+        val zipFile = bundle.cacheZip(directory.root)
+        val files = java.util.zip.ZipFile(zipFile).use { zip ->
+            zip.entries().asSequence().associate { it.name to zip.getInputStream(it).bufferedReader().readText() }
+        }
+        assertTrue(files.getValue("recording.log").contains("status=503 elapsedMs=347 bytes=91 failure=timeout errorClass=SocketTimeoutException path=***"))
+        assertTrue(files.getValue("actions.json").contains("IOException"))
+        assertTrue(files.getValue("timeline.txt").substringBefore("--- Timeline").contains("problem_marker"))
+        assertTrue(files.getValue("report.json").contains("partial"))
+        assertTrue(files.values.none { "private-" in it || "secret" in it })
+        assertEquals("password=***", ReportRedactor.redact("password=secret fake=private-field"))
+        assertEquals("*** *** *** ***", ReportRedactor.redact("tel:123 mailto:x@y.org intent://private market://private"))
+    }
+
+    @Test fun crashFlushAndTornTailAreDistinguishable() {
+        AppLogStore.initialize(directory.root)
+        val file = AppLogStore.startReportRecording()!!
+        AppLogStore.appendReportRecordingPayload("time=12\nmessage=raw\ntime=42\n")
+        ReportActionTrail.exception("IllegalStateException")
+        ReportCapture.flushCrash()
+        val text = file.readText()
+        val crash = ReportRecording.completed(text)!!
+        assertEquals(2, crash.entries.size)
+        assertEquals("crash", crash.stopReason)
+        val torn = ReportRecording.completed(text.substringBeforeLast("entry=") + "entry=AAAA")!!
+        assertEquals(1, torn.entries.size)
+        assertEquals(1, torn.corruptCount)
+        assertFalse(torn.complete)
+        assertEquals("privacy_revoked", ReportRecording.completed("recordingStartedAt=1\nrecordingStopped=privacy_revoked\nrecordingStoppedAt=1")?.stopReason)
     }
 
     @Test fun restoredSaveUsesOnlyItsOwnCachedPreview() {
@@ -96,7 +157,7 @@ class ProblemReportBundleTest {
         )
         val bundle = ProblemReportBundle.build(recording, ReportEnvironment("1.2", "Phone", 36),
             TimetableSettingsModel(), TimetableSettings())
-        assertEquals(1, bundle.entryCount)
+        assertEquals(3, bundle.entryCount)
         assertEquals(1, bundle.errorCount)
         assertEquals("c1.week", bundle.lastPage)
         val output = ByteArrayOutputStream()
@@ -105,8 +166,63 @@ class ProblemReportBundleTest {
             generateSequence { zip.nextEntry }.map { it.name to zip.readBytes().decodeToString() }.toList()
         }
         assertEquals(bundle.files.map { it.name to it.text }, extracted)
-        assertEquals(listOf("report.json", "settings.json", "recording.log", "actions.json"), extracted.map { it.first })
+        assertEquals(listOf("report.json", "timeline.txt", "settings.json", "recording.log", "actions.json"), extracted.map { it.first })
         assertTrue(extracted.none { "private-" in it.second })
         assertFalse(extracted.first { it.first == "recording.log" }.second.contains("report_action"))
+    }
+
+    @Test fun pageWhitelistCoversCatalogAndShellIds() {
+        assertEquals("c1.week", ReportActionTrail.safePageId("c1.week"))
+        assertEquals("c3.day", ReportActionTrail.safePageId("c3.day"))
+        assertEquals("b.settingsHome", ReportActionTrail.safePageId("b.settingsHome"))
+        assertEquals("d1.overview", ReportActionTrail.safePageId("d1.overview"))
+        assertEquals("unknown_page", ReportActionTrail.safePageId("private-page"))
+
+        ReportActionTrail.pageVisible("b.settingsHome")
+        assertEquals("b.settingsHome", ReportActionTrail.visiblePage())
+        ReportActionTrail.setVisiblePage("unknown_page")
+    }
+
+    @Test fun windowHandledTouchesAloneDoNotMarkReportIncomplete() {
+        AppLogStore.initialize(directory.root)
+        AppLogStore.configureGates({ true }, { false })
+        val file = AppLogStore.startReportRecording(System.currentTimeMillis() + 60_000)!!
+        ReportActionTrail.setVisiblePage("c1.week")
+        ReportActionTrail.pageVisible("c1.week")
+        repeat(20) {
+            val op = ReportActionTrail.nextOperation()
+            ReportActionTrail.touchStart("c1.week", op)
+            ReportActionTrail.touchEnd("c1.week", "right", true, op)
+        }
+        ReportActionTrail.pageVisible("b.settingsHome")
+        AppLogStore.stopReportRecording()
+        val recording = ReportRecording.completed(file.readText())!!
+        val bundle = ProblemReportBundle.build(recording, ReportEnvironment("1", "Phone", 36),
+            TimetableSettingsModel(), TimetableSettings())
+        assertEquals("b.settingsHome", bundle.lastPage)
+        val reportJson = bundle.files.first { it.name == "report.json" }.text
+        assertTrue(reportJson.contains("\"windowDispatchOnly\":20"))
+        assertTrue(reportJson.contains("\"dataObservation\":\"observed\""))
+    }
+
+    @Test fun markerPageBeatsLaterDiagnosticsAndLogsKeepReason() {
+        AppLogStore.initialize(directory.root)
+        AppLogStore.configureGates({ true }, { false })
+        val file = AppLogStore.startReportRecording(System.currentTimeMillis() + 60_000)!!
+        ReportActionTrail.pageVisible("c3.day")
+        ReportActionTrail.markProblem()
+        ReportActionTrail.pageVisible("b.diagnostics")
+        AppLogStore.append("warn", "day_swipe", "ignored_day=Mon token=super-secret courseName=Math 101")
+        AppLogStore.appendRawPayload("time=${System.currentTimeMillis()}\nlevel=error\ncategory=native_crash\nmessage=boom\nstackTrace=\n  at com.example.Foo.bar(Foo.kt:1)\n\n")
+        AppLogStore.stopReportRecording()
+        val recording = ReportRecording.completed(file.readText())!!
+        val bundle = ProblemReportBundle.build(recording, ReportEnvironment("1", "Phone", 36),
+            TimetableSettingsModel(), TimetableSettings())
+        assertEquals("c3.day", bundle.lastPage)
+        val recordingText = bundle.files.first { it.name == "recording.log" }.text
+        assertTrue(recordingText.contains("ignored_day=Mon"))
+        assertTrue(recordingText.contains("Foo.kt:1"))
+        assertFalse(recordingText.contains("super-secret"))
+        assertFalse(recordingText.contains("Math 101"))
     }
 }

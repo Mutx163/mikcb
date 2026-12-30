@@ -194,46 +194,51 @@ class AppLogStoreTest {
         assertTrue(AppLogStore.append("info", "reminder_plan", "plan evaluated", force = false))
         assertTrue(AppLogStore.appendReportRecordingPayload("time=200\nlevel=info\ncategory=notification_posted\n\n"))
         assertFalse(logFile().exists())
-        assertTrue(recording!!.readText().contains("category=reminder_plan"))
-        assertTrue(recording.readText().contains("category=notification_posted"))
-
+        AppLogStore.stopReportRecording()
+        val entries = ReportRecording.completed(recording!!.readText())!!.entries
+        assertTrue(entries.any { it.category == "reminder_plan" && it.message == "plan evaluated" })
+        assertTrue(entries.any { it.category == "notification_posted" })
+        assertNotNull(AppLogStore.startReportRecording(System.currentTimeMillis() + 1))
         privacyAccepted = false
         assertFalse(AppLogStore.appendReportRecordingPayload("must_not_be_saved"))
-        assertFalse(recording.readText().contains("must_not_be_saved"))
         assertFalse(AppLogStore.isReportRecordingActive())
         assertNull(AppLogStore.startReportRecording())
+        assertNull(AppLogStore.stopReportRecording())
+        assertNull(AppLogStore.latestReportRecording())
     }
 
     @Test
-    fun recordingSurvivesRestartWithoutResettingDeadline() {
+    fun restartKeepsEvidenceWithoutResumingOrSelectingEmptyFiles() {
         val start = System.currentTimeMillis()
         val file = AppLogStore.startReportRecording(start)!!
-        assertTrue(AppLogStore.appendReportRecordingPayload("first event\n"))
-        AppLogStore.initialize(tempDir)
-        assertTrue(AppLogStore.isReportRecordingActive())
-        assertEquals(file, AppLogStore.startReportRecording(start + 500))
-        val deadline = start + AppLogStore.REPORT_RECORDING_MAX_MILLIS
-        assertTrue(AppLogStore.isReportRecordingActive(deadline - 1))
-        assertFalse(AppLogStore.isReportRecordingActive(deadline))
-        assertFalse(AppLogStore.appendReportRecordingPayload("late event"))
-        assertTrue(file.readText().contains("first event"))
-        assertTrue(file.readText().endsWith("recordingStopped=timeout\nrecordingStoppedAt=$deadline\n"))
+        assertTrue(AppLogStore.appendReportRecordingPayload("time=10\nmessage=first event\n"))
+        File(file.parentFile, "report-recording-${start + 1}.log").createNewFile()
         AppLogStore.initialize(tempDir)
         assertFalse(AppLogStore.isReportRecordingActive())
+        assertFalse(AppLogStore.appendReportRecordingPayload("late event"))
         assertEquals(file, AppLogStore.latestReportRecording())
+        val recovered = ReportRecording.completed(file.readText())!!
+        assertEquals("interrupted", recovered.stopReason)
+        assertEquals("first event", recovered.entries.last().message)
         assertNull(AppLogStore.latestReportRecording(start + 86_400_000L))
         assertFalse(file.exists())
     }
 
     @Test
-    fun sizeLimitPreservesWholeEventsAndLeavesRegularLogAlone() {
+    fun sizeLimitKeepsRecentWholeEventsAndLeavesRegularLogAlone() {
         val file = AppLogStore.startReportRecording()!!
         assertNull(AppLogStore.latestReportRecording())
         assertTrue(AppLogStore.appendRawPayload("crash\n"))
-        assertFalse(AppLogStore.appendReportRecordingPayload("课".repeat(350_000)))
-        assertEquals(file, AppLogStore.latestReportRecording())
+        assertFalse(AppLogStore.appendReportRecordingPayload("x".repeat(350_000)))
+        repeat(180) { assertTrue(AppLogStore.appendReportRecordingPayload("time=$it\nmessage=" + "x".repeat(5000))) }
+        assertTrue(AppLogStore.isReportRecordingActive())
+        assertEquals(file, AppLogStore.stopReportRecording())
+        val recording = ReportRecording.completed(file.readText())!!
+        assertTrue(recording.truncatedCount > 0)
+        assertEquals(1L, recording.droppedCount)
+        assertEquals(179L, recording.entries.last().timeMillis)
+        assertEquals(0, recording.corruptCount)
         assertTrue(file.length() <= AppLogStore.REPORT_RECORDING_MAX_BYTES)
-        assertTrue(file.readText().contains("crash\n\nrecordingStopped=size_limit"))
         assertEquals("crash\n", logFile().readText())
     }
 
@@ -243,10 +248,12 @@ class AppLogStoreTest {
         val file = AppLogStore.startReportRecording(start)!!
         listOf("A", "A", "B", "A").forEach(AppLogStore::recordScheduleDecision)
         assertEquals(file, AppLogStore.stopReportRecording())
-        assertEquals(listOf("message=A", "message=B", "message=A"), file.readLines().filter { it.startsWith("message=") })
+        assertEquals(listOf("A", "B", "A"), ReportRecording.completed(file.readText())!!.entries
+            .filter { it.category == "live_update_decision" }.map { it.message })
         val next = AppLogStore.startReportRecording()!!
         AppLogStore.recordScheduleDecision("A")
-        assertTrue(next.readText().contains("message=A"))
+        AppLogStore.stopReportRecording()
+        assertEquals("A", ReportRecording.completed(next.readText())!!.entries.last().message)
         assertFalse(logFile().exists())
         assertFalse(nativeFile().exists())
     }

@@ -1,0 +1,225 @@
+package com.mutx163.qingyu.infra
+
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.Base64
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
+
+private val tokenPattern = Regex("[A-Za-z0-9_.+-]+")
+internal fun reportToken(value: String): String =
+    value.takeIf { it.length <= 80 && tokenPattern.matches(it) } ?: "unknown"
+
+internal object ReportCapture {
+    private const val MAX_PENDING = 512
+    private const val MAX_EVENT_CHARS = 8192
+    private const val RETENTION_MILLIS = 86_400_000L
+    private val name = Regex("report-recording-([0-9]+)[.]log")
+    private val io = Any()
+    private val worker = Executors.newSingleThreadScheduledExecutor { task ->
+        Thread(task, "report-writer").apply { isDaemon = true }
+    }
+
+    private class Session(val file: File, val start: Long, val nano: Long = System.nanoTime()) {
+        val pending = ArrayDeque<String>()
+        var sequence = 0L
+        var dropped = 0L
+        var truncated = 0L
+        var lastDecision: String? = null
+        var writer: ScheduledFuture<*>? = null
+        var checkpointDropped = 0L
+        @Volatile var stopRequested = false
+    }
+
+    @Volatile private var current: Session? = null
+    @Volatile var onStateChange: ((String) -> Unit)? = null
+    private var directory: File? = null
+    private var mainThread: Thread? = null
+    private var appVersion: String? = null
+
+    fun initialize(dir: File, version: String?, applicationThread: Thread) = synchronized(io) {
+        current?.let { finish(it, "interrupted") }
+        directory = dir
+        mainThread = applicationThread
+        appVersion = version
+        recent(System.currentTimeMillis()).forEach { (_, file) ->
+            if (file.length() == 0L) file.delete()
+        }
+        dir.listFiles()?.filter { it.name.endsWith(".tmp") && name.matches(it.name.removeSuffix(".tmp")) }
+            ?.forEach { it.delete() }
+    }
+
+    fun start(now: Long): File? = synchronized(io) {
+        if (!AppLogStore.hasRecordingConsent()) return null
+        current?.let { session -> return session.file.takeUnless { session.stopRequested } }
+        val dir = directory ?: return null
+        val file = File(dir, "report-recording-$now.log")
+        try {
+            if (!file.createNewFile()) return null
+            file.writeText("recordingStartedAt=$now\nrecordingFormat=2\n")
+        } catch (_: IOException) {
+            file.delete()
+            return null
+        }
+        recent(now).filterNot { it.second == file }.sortedByDescending { it.first }.drop(1)
+            .forEach { it.second.delete() }
+        val session = Session(file, now)
+        current = session
+        onStateChange?.invoke("started")
+        appVersion?.let { enqueue("time=$now\ncategory=report_environment\nlevel=info\nversion=${reportToken(it)}") }
+        session.writer = worker.scheduleWithFixedDelay({ writeBatch(session) }, 250, 250, TimeUnit.MILLISECONDS)
+        file
+    }
+
+    fun isActive(): Boolean = current?.stopRequested == false && AppLogStore.hasRecordingConsent()
+
+    fun enqueue(payload: String): Boolean {
+        val session = current ?: return false
+        if (!AppLogStore.hasRecordingConsent()) return false
+        synchronized(session) {
+            if (current !== session || session.stopRequested) return false
+            val sequence = ++session.sequence
+            if (payload.length > MAX_EVENT_CHARS || session.pending.size >= MAX_PENDING) {
+                session.dropped++
+                return false
+            }
+            val thread = if (Thread.currentThread() === mainThread) "main" else "background"
+            val elapsed = (System.nanoTime() - session.nano) / 1_000_000L
+            session.pending.addLast("seq=$sequence\nelapsedMillis=$elapsed\nthread=$thread\n$payload")
+        }
+        return true
+    }
+
+    fun scheduleDecision(decision: String) {
+        val session = current ?: return
+        synchronized(session) {
+            if (session.lastDecision == decision) return
+            if (enqueue("time=${System.currentTimeMillis()}\nlevel=info\ncategory=live_update_decision\nmessage=${decision.take(1024).takeIf(tokenPattern::matches) ?: "unknown"}")) {
+                session.lastDecision = decision
+            }
+        }
+    }
+
+    fun latest(now: Long): File? = synchronized(io) {
+        if (!AppLogStore.hasRecordingConsent()) return null
+        recent(now).filter { it.second != current?.file && it.second.length() > 0 }.maxByOrNull { it.first }?.second
+    }
+
+    fun stop(reason: String): File? = synchronized(io) {
+        val session = current ?: return null
+        if (!AppLogStore.hasRecordingConsent()) {
+            finish(session, "privacy_revoked")
+            return null
+        }
+        finish(session, reason)
+        session.file
+    }
+
+    fun stopInBackground(reason: String) {
+        val session = current ?: return
+        synchronized(session) {
+            if (current !== session || session.stopRequested) return
+            session.stopRequested = true
+        }
+        worker.execute { synchronized(io) { if (current === session) finish(session, reason) } }
+    }
+
+    fun flushCrash() {
+        val session = current ?: return
+        runCatching {
+            worker.submit { synchronized(io) { if (current === session) finish(session, "crash") } }
+                .get(250, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    private fun recent(now: Long): List<Pair<Long, File>> = directory?.listFiles().orEmpty().mapNotNull { file ->
+        val start = name.matchEntire(file.name)?.groupValues?.get(1)?.toLongOrNull() ?: return@mapNotNull null
+        if (file == current?.file || now - start < RETENTION_MILLIS) return@mapNotNull start to file
+        file.delete()
+        null
+    }
+
+    private fun writeBatch(session: Session) {
+        synchronized(io) {
+            if (current !== session || session.stopRequested) return
+            if (!AppLogStore.hasRecordingConsent()) {
+                finish(session, "privacy_revoked")
+                return
+            }
+            if (System.nanoTime() - session.nano >= AppLogStore.REPORT_RECORDING_MAX_MILLIS * 1_000_000L) {
+                finish(session, "timeout")
+                return
+            }
+            val batch = drain(session)
+            try {
+                persist(session, batch)
+            } catch (_: IOException) {
+                synchronized(session) { session.dropped += batch.size }
+                finish(session, "write_failed")
+            }
+        }
+    }
+
+    private fun drain(session: Session): List<String> = synchronized(session) {
+        session.pending.toList().also { session.pending.clear() }
+    }
+
+    private fun persist(session: Session, batch: List<String>) {
+        val dropped = synchronized(session) { session.dropped }
+        if (batch.isEmpty() && dropped == session.checkpointDropped) return
+        val encoded = batch.map { "entry=" + Base64.getEncoder().encodeToString(ReportRedactor.redactLogEntry(it).toByteArray()) + "." }
+        val checkpoint = "recordingDropped=$dropped\n"
+        val budget = AppLogStore.REPORT_RECORDING_MAX_BYTES - 256
+        if (session.file.length() + encoded.sumOf { it.length + 1 } + checkpoint.length <= budget) {
+            session.file.appendText(encoded.joinToString("") { "$it\n" } + checkpoint)
+            session.checkpointDropped = dropped
+            return
+        }
+        val old = session.file.readLines()
+        val entries = old.drop(2).filter { it.startsWith("entry=") } + encoded
+        var bytes = old.take(2).sumOf { it.length + 1 }
+        val retained = entries.asReversed().takeWhile {
+            bytes += it.length + 1
+            bytes <= budget / 2
+        }.asReversed()
+        val temp = File(session.file.parentFile, session.file.name + ".tmp")
+        try {
+            val truncated = session.truncated + entries.size - retained.size
+            temp.writeText((old.take(2) + retained).joinToString("\n", postfix = "\n") +
+                checkpoint + "recordingTruncated=$truncated\n")
+            Files.move(temp.toPath(), session.file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            session.checkpointDropped = dropped
+            session.truncated = truncated
+        } finally {
+            temp.delete()
+        }
+    }
+
+    private fun finish(session: Session, reason: String) {
+        synchronized(session) { current = null }
+        session.writer?.cancel(false)
+        val batch = drain(session)
+        var stopReason = reason
+        if (reason == "privacy_revoked" || reason == "write_failed") {
+            session.dropped += batch.size
+        } else {
+            try {
+                persist(session, batch)
+            } catch (_: IOException) {
+                stopReason = "write_failed"
+                session.dropped += batch.size
+            }
+        }
+        val stoppedAt = maxOf(session.start, System.currentTimeMillis())
+        try {
+            session.file.appendText("\nrecordingDropped=${session.dropped}\nrecordingTruncated=${session.truncated}\n" +
+                "recordingStopped=$stopReason\nrecordingStoppedAt=$stoppedAt\n")
+        } catch (_: IOException) {
+            stopReason = "write_failed"
+        }
+        onStateChange?.invoke(stopReason)
+    }
+}

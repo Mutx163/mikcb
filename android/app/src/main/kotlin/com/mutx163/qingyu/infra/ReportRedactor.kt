@@ -11,15 +11,50 @@ object ReportRedactor {
     private val field = Regex(
         """(?im)(?<![\p{L}\p{N}_-])(["']?(?:$privateKeys)["']?[^\S\r\n]*[:=])[^\r\n]*(?:\r?\n[ \t]+[^\r\n]*)*""",
     )
-    private val address = Regex("""(?i)\b(?:https?://|content://|file:/+)[^\s"'<>]+""")
+    private val address = Regex("""(?i)\b(?:https?://|content://|file:/+|intent://|tel:|mailto:|market://)[^\s"'<>]+""")
     private val email = Regex("""(?i)[\w.+%-]+@[\w.-]+\.[a-z]{2,}""")
     private val filePath = Regex("""(?i)(?:\b[A-Z]:[\\/]|/(?:data|storage|sdcard|mnt|home|users)/)[^\r\n"'<>]*""")
     private val bearer = Regex("""(?i)\bBearer[ \t]+[\w.~+/=-]+""")
+    private val logKvKey = Regex("""^[A-Za-z_][A-Za-z0-9_]*$""")
 
     fun redact(text: String): String {
         val withoutFields = field.replace(text) { it.groupValues[1] + "***" }
         val withoutAddresses = address.replace(withoutFields, "***")
         val withoutPaths = filePath.replace(email.replace(withoutAddresses, "***"), "***")
         return bearer.replace(withoutPaths, "Bearer ***")
+    }
+
+    /**
+     * 结构化日志条目脱敏：逐 key=value 字段判隐私键（如 `detail=skipped` 不会误杀，
+     * 只有 `courseName=` / `token=` / `path=` 才整段置 `***`），正文里的 URL / 路径 / 邮箱再走 [redact]。
+     */
+    fun redactLogEntry(text: String): String {
+        val out = StringBuilder()
+        var redactContinuation = false
+        for (line in text.lines()) {
+            val separator = line.indexOf('=')
+            val prefix = line.substringBefore('=')
+            val isField = separator > 0 && !line.startsWith(' ') && logKvKey.matches(prefix)
+            if (isField) {
+                redactContinuation = prefix.filter { it.isLetterOrDigit() }.lowercase() in redactedLogKeys
+                val value = line.substring(separator + 1)
+                out.append(prefix).append('=').append(if (redactContinuation) "***" else redact(value)).append('\n')
+            } else {
+                val indented = line.startsWith("  ")
+                val content = if (indented) line.removePrefix("  ") else line
+                out.append(if (indented) "  " else "")
+                    .append(if (redactContinuation) "***" else redact(content))
+                    .append('\n')
+            }
+        }
+        return out.toString().trimEnd('\n')
+    }
+
+    private val redactedLogKeys: Set<String> = buildSet {
+        addAll(personalLogFieldKeys.map { key -> key.filter { it.isLetterOrDigit() }.lowercase() })
+        addAll(listOf("user", "username", "userid", "account", "accountid", "studentid", "email", "phone", "mobile",
+            "password", "passwd", "pwd", "passphrase", "authorization", "proxyauthorization", "cookie", "setcookie",
+            "token", "accesstoken", "refreshtoken", "idtoken", "apikey", "secret", "clientsecret", "jsessionid", "sessionid",
+            "path", "filepath", "address"))
     }
 }

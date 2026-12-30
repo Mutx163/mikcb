@@ -118,6 +118,10 @@ class LocalCrashHandler(
 
     override fun uncaughtException(thread: Thread, throwable: Throwable) {
         try {
+            if (AppLogStore.isReportRecordingActive()) {
+                ReportActionTrail.exception(throwable.javaClass.simpleName)
+                ReportCapture.flushCrash()
+            }
             recorder.record(
                 threadName = thread.name,
                 errorType = throwable::class.java.name,

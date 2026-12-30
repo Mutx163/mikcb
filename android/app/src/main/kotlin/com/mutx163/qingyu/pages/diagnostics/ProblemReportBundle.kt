@@ -5,6 +5,7 @@ import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.infra.DiagnosticsLogLevel
 import com.mutx163.qingyu.infra.InfraJson
 import com.mutx163.qingyu.infra.ReportRedactor
+import com.mutx163.qingyu.infra.ReportActionTrail
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -75,8 +76,52 @@ internal class ProblemReportBundle private constructor(
             )
             val actions = ReportActionTrail.collect(recording.entries)
             val logs = recording.entries.filterNot(ReportActionTrail::isAction)
-            val errors = logs.count { it.level == DiagnosticsLogLevel.ERROR }
-            val lastPage = actions.lastOrNull { it.page != "b.diagnostics" }?.page
+            val finished = actions.filter { it.event == "touch_end" || it.event == "touch_cancel" }
+                .mapNotNullTo(mutableSetOf()) { it.operation }
+            val unfinished = actions.filter { it.event == "touch_start" && it.operation !in finished }
+            val touchEnds = actions.count { it.event == "touch_end" }
+            val controlUnknownEnds = actions.count { it.event == "touch_end" && it.detail == "control_unknown" }
+            val safeLogs = logs.map { entry ->
+                ReportRedactor.redactLogEntry(entry.rawBlock)
+            }
+            val errors = recording.entries.count { it.level == DiagnosticsLogLevel.ERROR }
+            val marker = actions.lastOrNull { it.event == "problem_marker" }
+            val knownPages = actions.map { it.page }.filterNot { it == "unknown_page" }
+            val lastPage = marker?.page?.takeIf { it != "unknown_page" } ?: knownPages.lastOrNull()
+            val timeline = mutableListOf<String>()
+            val focus = sortedSetOf<Int>()
+            var actionIndex = 0
+            var logIndex = 0
+            recording.entries.forEachIndexed { index, entry ->
+                val fields = entry.fields
+                val prefix = "#${fields["seq"] ?: index + 1} +${fields["elapsedMillis"] ?: "?"}ms"
+                val summary = when {
+                    ReportActionTrail.isAction(entry) -> {
+                        val action = actions[actionIndex++]
+                        if (action.event in setOf("problem_marker", "data_gap", "frame_stall") || action.result == "failed") {
+                            focus.addAll(maxOf(0, index - 6)..minOf(recording.entries.lastIndex, index + 4))
+                        }
+                        listOfNotNull(action.page, action.operation?.let { "op=$it" }, action.event,
+                            action.gesture.takeUnless { it == "unknown" }, action.result, action.detail).joinToString(" ")
+                    }
+                    else -> safeLogs[logIndex++].replace('\n', ' ')
+                }
+                if (entry.level == DiagnosticsLogLevel.ERROR) focus.addAll(maxOf(0, index - 6)..minOf(recording.entries.lastIndex, index + 4))
+                timeline.add("$prefix $summary")
+            }
+            val partial = actions.isEmpty() || recording.droppedCount > 0 || recording.truncatedCount > 0 ||
+                !recording.complete || recording.corruptCount > 0 ||
+                unfinished.isNotEmpty() || controlUnknownEnds < touchEnds || recording.stopReason != "manual"
+            val overview = buildString {
+                appendLine("stop=${recording.stopReason} dropped=${recording.droppedCount} truncated=${recording.truncatedCount} corrupt=${recording.corruptCount}")
+                appendLine("Window dispatch does not prove a control responded. Missing results are unknown.")
+                if (focus.isNotEmpty()) {
+                    appendLine("--- Markers, errors and gaps ---")
+                    focus.forEach { appendLine(timeline[it]) }
+                }
+                appendLine("--- Timeline ---")
+                timeline.forEach { appendLine(it) }
+            }
             val files = listOf(
                 ReportFile("report.json", InfraJson.encode(linkedMapOf(
                     "version" to safeEnvironment.version,
@@ -86,25 +131,48 @@ internal class ProblemReportBundle private constructor(
                     "toMillis" to recording.toMillis,
                     "stopReason" to recording.stopReason,
                     "logEntries" to logs.size,
+                    "totalEntries" to recording.entries.size,
                     "errorEntries" to errors,
                     "lastPage" to lastPage,
+                    "timelineEntries" to timeline.size,
+                    "actionEntries" to actions.size,
+                    "markerSeq" to marker?.sequence,
+                    "unfinishedTouches" to unfinished.size,
+                    "windowDispatchOnly" to controlUnknownEnds,
+                    "corruptEntries" to recording.corruptCount,
+                    "dataObservation" to if (partial) "partial" else "observed",
+                    "recordingDropped" to recording.droppedCount,
+                    "recordingTruncated" to recording.truncatedCount,
                 ))),
+                ReportFile("timeline.txt", ReportRedactor.redact(overview)),
                 ReportFile("settings.json", InfraJson.encode(linkedMapOf(
                     "semesterWeekCount" to core.semesterWeekCount,
                     "hasSemesterStartDate" to (core.semesterStartDate != null),
                     "sectionCount" to core.sections.size,
                     "classReminderCount" to core.classReminders.size,
                     "hideWeekends" to model.timetableHideWeekends,
-                    "localDiagnosticsEnabled" to model.liveEnableLocalDiagnostics,
+                    "homeViewMode" to model.timetableHomeViewMode.name,
+                    "liveLocalLogEnabled" to model.liveEnableLocalDiagnostics,
                 ))),
-                ReportFile("recording.log", logs.joinToString("\n\n") { ReportRedactor.redact(it.rawBlock) }),
+                ReportFile("recording.log", safeLogs.joinToString("\n\n")),
                 ReportFile("actions.json", InfraJson.encode(actions.map {
-                    linkedMapOf("timeMillis" to it.timeMillis, "event" to "page_opened", "page" to it.page)
+                    linkedMapOf(
+                        "timeMillis" to it.timeMillis,
+                        "event" to it.event,
+                        "page" to it.page,
+                        "result" to it.result,
+                        "gesture" to it.gesture,
+                        "detail" to it.detail,
+                        "seq" to it.sequence,
+                        "elapsedMillis" to it.elapsedMillis,
+                        "thread" to it.thread,
+                        "operation" to it.operation,
+                    )
                 })),
             )
             return ProblemReportBundle(
                 safeEnvironment, recording.fromMillis, recording.toMillis, recording.stopReason,
-                logs.size, errors, lastPage, files,
+                recording.entries.size, errors, lastPage, files,
             )
         }
     }
