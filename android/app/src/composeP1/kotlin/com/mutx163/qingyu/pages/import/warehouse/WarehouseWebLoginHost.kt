@@ -96,8 +96,7 @@ import java.util.UUID
  * 2. **`savePresetTimeSlots` 没有界面，但它不是「用户输入」型交互**：脚本的语义就是
  *    「存这套全局作息」，直接落盘并套用（解析 → 校验 → 仓储 createTimeScheme/updateTimeScheme
  *    + applyTimeScheme）；写链路失败回 `false` 并提示，不静默、也不画一个什么都不存的确认框。
- * 3. **登录态探针/自动填充未接**（`WarehouseWebLoginPage` 的 remembered-account 相关回调仍是默认空实现），
- *    与 i2-webview 认领文件里列的缺件一致。
+ * 3. CQCST 会话探针仅影响前台提示，录制和回放沿用原流程。
  * 4. **宏录制已接（P1）**：手动开关 / 首次导入自动录制 / 成功后询问保存，存储与
  *    Dart 同键共读；**回放（快捷导入）仍未移植**，保存的宏本期只落盘不回放（P2）。
  * 5. 真机未验：仓库能不能拉到脚本、教务站能不能登录并通过脚本抓课，只有用户真机可见。
@@ -562,6 +561,36 @@ fun WarehouseWebLoginHost(
             null,
             -> false
         }
+    }
+
+    // 只有 CQCST 声明了课表探针，其他学校不为缺失的文件等待网络。
+    val probeOrigin = remember(adapter.importUrl) { warehouseSessionOrigin(adapter.importUrl) }
+    val probeEnabled = school.resourceFolder == "CQCST" && probeOrigin != null &&
+        warehouseSessionOrigin(target.loginUrl) == probeOrigin &&
+        macroState != WarehouseMacroActionState.RECORDING && !isMacroReplaying() &&
+        !state.autoRecordMacro && state.playbackMacro == null
+    var finishedProbeUrl by remember(school.id, adapter.id, target.loginUrl) { mutableStateOf<String?>(null) }
+    var probe by remember(school.id, adapter.id, target.loginUrl, probeEnabled) {
+        mutableStateOf(WarehouseSessionProbe(loading = probeEnabled))
+    }
+
+    fun advanceProbe(next: WarehouseSessionProbe) {
+        val url = finishedProbeUrl?.takeIf { it == controller.liveUrl() }
+        probe = next.startIfReady(url, SystemClock.elapsedRealtime())
+    }
+
+    LaunchedEffect(school.id, adapter.id, target.loginUrl, probeEnabled) {
+        if (!probeEnabled) return@LaunchedEffect
+        val config = withContext(Dispatchers.IO) { service.loadSessionProbeConfig(school, adapter.importUrl) }
+        advanceProbe(probe.copy(loading = false, config = config))
+    }
+
+    LaunchedEffect(probe.requestId) {
+        val id = probe.requestId ?: return@LaunchedEffect
+        val config = probe.config ?: return@LaunchedEffect
+        controller.injectJavaScript(warehouseSessionProbeScript(config.url, id))
+        delay(SESSION_PROBE_TIMEOUT_MS)
+        probe = probe.timeout(id)
     }
 
     /** 求值 JS 并归一化结果（suspend 桥：`evaluateJavascript` 是回调；结果已解引号转义）。 */
@@ -1216,6 +1245,8 @@ fun WarehouseWebLoginHost(
 
     /** `loginAttempt`：用户真的点了登录 / 提交表单——从现在起才问「要不要记住密码」。 */
     fun handleLoginAttempt() {
+        finishedProbeUrl = null
+        probe = probe.invalidate()
         if (session.hasLoginAttempt) return
         savePromptDocumentKey = warehouseDocumentKey(controller.liveUrl() ?: session.currentUrl)
         session = session.copy(hasLoginAttempt = true)
@@ -2201,6 +2232,8 @@ fun WarehouseWebLoginHost(
             // 登录态观察（记住账号 / 密码）：账号口令只进内存做判定，不落盘、不进日志。
             "loginState" -> handleLoginState(raw)
 
+            "sessionProbe" -> probe = probe.receive(raw, controller.liveUrl() ?: session.currentUrl)
+
             // 用户点了登录 / 提交表单：从这里起才允许问「要不要记住密码」。
             "loginAttempt" -> handleLoginAttempt()
 
@@ -2236,7 +2269,10 @@ fun WarehouseWebLoginHost(
             // 对齐发布版（Dart `title: const SizedBox.shrink()`）：校名一律被截成两三个字，
             // 顶栏不再显示；网页页头本身就有学校名，返回上一级也能看到。
             title = "",
-            sessionState = session.copy(
+            sessionState = session.withSessionProbe(
+                probe,
+                eligible = probeEnabled && warehouseSessionOrigin(session.currentUrl) == probeOrigin,
+            ).copy(
                 macroState = macroState,
                 recordedStepsCount = recordedStepsCount,
             ),
@@ -2254,6 +2290,8 @@ fun WarehouseWebLoginHost(
                 session = session.withProgressStage(progress)
             },
             onWebPageStarted = { url ->
+                finishedProbeUrl = null
+                probe = probe.navigating(url)
                 // 新导航会重建 JS 上下文：上一轮的脚本窗口随之结束。
                 // 挂着的对话框先按「取消」回话（旧 JS 上下文若还活着能收到，收不到也无害）。
                 cancelPendingDialog("page navigation")
@@ -2313,6 +2351,8 @@ fun WarehouseWebLoginHost(
                 // 登录态观察脚本（**记住账号/密码的数据源**）：每页加载完注入一次，
                 // 脚本自带 `__qingyuLoginWatcherInstalled` 哨兵，重复注入是 no-op。
                 // 不注入就没有候选账号 ⇒ 保存提示永远不会问（这正是「记住密码」以前整条失效的原因）。
+                finishedProbeUrl = url.takeIf { session.stage != WarehouseWebLoginStage.ERROR }
+                if (probeEnabled) advanceProbe(probe)
                 controller.injectJavaScript(WarehouseLoginWatcherJs.INSTALL_SCRIPT)
                 // 页面换站后立刻重算自动填充权限：跨站必须收回（钓鱼页防护）。
                 session = session.copy(
@@ -2320,6 +2360,8 @@ fun WarehouseWebLoginHost(
                 )
             },
             onWebError = { error ->
+                finishedProbeUrl = null
+                probe = probe.invalidate()
                 // 加载失败也算导航结束：别让「导航中」的标志永远挂着把闸门锁死。
                 pageNavigating = false
                 val message = WarehouseWebLoginWebState.errorText(error) { key ->

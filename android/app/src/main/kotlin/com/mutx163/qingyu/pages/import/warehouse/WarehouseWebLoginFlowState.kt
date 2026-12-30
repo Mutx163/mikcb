@@ -88,10 +88,16 @@ data class WarehouseWebLoginSessionState(
      * 「记住密码」只在用户**真的试过登录**之后问，否则一边敲一边弹「记住密码」很烦。
      */
     val hasLoginAttempt: Boolean = false,
+    val sessionProbePending: Boolean = false,
 ) {
+    internal fun withSessionProbe(probe: WarehouseSessionProbe, eligible: Boolean) = copy(
+        sessionActive = eligible && probe.verdict == WarehouseSessionProbeVerdict.ACTIVE,
+        sessionProbePending = eligible && probe.pending,
+    )
+
     /** 是否应该触发自动填入提示 */
     val shouldPromptAutofill: Boolean
-        get() = autofillHostAllowed && shouldPromptRememberedLoginAutofill(
+        get() = !sessionProbePending && autofillHostAllowed && shouldPromptRememberedLoginAutofill(
             hasPasswordField = hasPasswordField,
             rememberedLogin = rememberedAccount,
             candidate = candidateAccount,

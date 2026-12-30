@@ -303,6 +303,16 @@ class WarehouseRepositoryService(
         return body.takeIf { it.isNotBlank() }
     }
 
+    internal fun loadSessionProbeConfig(
+        school: WarehouseSchoolEntry,
+        entryUrl: String,
+    ): WarehouseSessionProbeConfig? {
+        val folder = school.resourceFolder
+        if (folder.isBlank() || folder.contains("..") || folder.contains('/') || folder.contains('\\')) return null
+        val text = fetchQingyuOnlyProbeText("qingyu_only/$folder/session_probe.json") ?: return null
+        return parseWarehouseSessionProbeConfig(text, entryUrl)
+    }
+
     /** 候选链（公开给单测与日志用；真实拉取走 [load]）。 */
     fun candidateUrlsFor(relativePath: String): List<String> =
         WarehouseRepositoryUrls.candidateUrls(effectiveSource, relativePath, effectiveMirrorUrlPrefix)
