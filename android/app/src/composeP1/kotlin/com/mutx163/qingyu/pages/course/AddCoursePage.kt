@@ -378,79 +378,42 @@ fun AddCoursePage(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin),
                     insideMargin = QingyuCardDefaults.ContentInsideMargin,
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextField(
-                                value = sharedName,
-                                onValueChange = {
-                                    sharedName = it
-                                    nameError = null
-                                    markDirty()
-                                },
-                                label = AddCourseStrings.courseNameLabel.text,
-                                useLabelAsPlaceholder = true,
-                                singleLine = true,
-                                modifier = Modifier.weight(1f),
-                            )
-                            // 发布版 `showReuseAction = course == null` 只判 course；这里**有意收窄**成
-                            // 「只有新建态才出现」：组编辑时课程组已存在，沿用模板回填会盖掉整组共享信息。
-                            // 按钮宽 108dp（Dart `_reuseCourseActionWidth = 108.0`）。
-                            if (!isEditing) {
-                                Spacer(modifier = Modifier.width(8.dp))
-                                TextButton(
-                                    text = AddCourseStrings.reuseExistingCourseLabel.text,
-                                    onClick = {
-                                        if (templateGroups.isEmpty()) {
-                                            appSnackbar.show(AddCourseStrings.noTemplateCoursesHint.text)
-                                        } else {
-                                            templatePickerOpen = true
-                                        }
-                                    },
-                                    modifier = Modifier.width(108.dp),
-                                    minWidth = 0.dp,
-                                    minHeight = 0.dp,
-                                    insideMargin = PaddingValues(horizontal = 10.dp, vertical = 11.dp),
-                                    textStyle = MiuixTheme.textStyles.footnote1,
-                                )
-                            }
-                        }
-                        Text(
-                            text = nameError ?: AddCourseStrings.courseNameHelper.text,
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = Color(if (nameError != null) QingyuTheme.error(dark) else QingyuTheme.secondaryText(dark)),
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CourseNameField(
+                            value = sharedName,
+                            onValueChange = {
+                                sharedName = it
+                                nameError = null
+                                markDirty()
+                            },
+                            label = AddCourseStrings.courseNameLabel.text,
+                            helper = AddCourseStrings.courseNameHelper.text,
+                            error = nameError,
+                            actionLabel = AddCourseStrings.reuseExistingCourseLabel.text,
+                            showAction = !isEditing,
+                            onAction = {
+                                if (templateGroups.isEmpty()) {
+                                    appSnackbar.show(AddCourseStrings.noTemplateCoursesHint.text)
+                                    return@CourseNameField
+                                }
+                                templatePickerOpen = true
+                            },
                         )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextField(
-                                value = sharedShortName,
-                                onValueChange = {
-                                    sharedShortName = it
-                                    markDirty()
-                                },
-                                label = AddCourseStrings.courseShortNameOptional.text,
-                                useLabelAsPlaceholder = true,
-                                singleLine = true,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            TextButton(
-                                text = AddCourseStrings.courseShortNameAutoFillAction.text,
-                                onClick = {
-                                    val auto = AddCourseFormLogic.autofillShortName(sharedName)
-                                    if (auto.isNotEmpty()) {
-                                        sharedShortName = auto
-                                        markDirty()
-                                    }
-                                },
-                                minWidth = 0.dp,
-                                minHeight = 0.dp,
-                                insideMargin = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
-                                textStyle = MiuixTheme.textStyles.body2,
-                            )
-                        }
-                        Text(
-                            text = AddCourseStrings.courseShortNameHelper.text,
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = Color(QingyuTheme.secondaryText(dark)),
+                        CourseNameField(
+                            value = sharedShortName,
+                            onValueChange = {
+                                sharedShortName = it
+                                markDirty()
+                            },
+                            label = AddCourseStrings.courseShortNameOptional.text,
+                            helper = AddCourseStrings.courseShortNameHelper.text,
+                            actionLabel = AddCourseStrings.courseShortNameAutoFillAction.text,
+                            onAction = {
+                                val auto = AddCourseFormLogic.autofillShortName(sharedName)
+                                if (auto.isEmpty()) return@CourseNameField
+                                sharedShortName = auto
+                                markDirty()
+                            },
                         )
                         TextField(
                             value = sharedTeacher,
@@ -1033,6 +996,47 @@ private fun RowScope.SectionWheel(
             label = { AddCourseStrings.sectionLabel.filled("section", sections[it]) },
             textStyle = MiuixTheme.textStyles.title3.shiftWeight(QingyuWeightDelta.SEMIBOLD),
             modifier = Modifier.fillMaxWidth().height(220.dp),
+        )
+    }
+}
+
+@Composable
+private fun CourseNameField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    helper: String,
+    actionLabel: String,
+    onAction: () -> Unit,
+    showAction: Boolean = true,
+    error: String? = null,
+) {
+    val action: @Composable () -> Unit = {
+        TextButton(
+            text = actionLabel,
+            onClick = onAction,
+            colors = ButtonDefaults.textButtonColors(
+                color = Color.Transparent,
+                textColor = MiuixTheme.colorScheme.primary,
+            ),
+            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+            textStyle = MiuixTheme.textStyles.footnote1,
+        )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = label,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            trailingIcon = action.takeIf { showAction },
+        )
+        Text(
+            text = error ?: helper,
+            modifier = Modifier.padding(horizontal = 16.dp),
+            style = MiuixTheme.textStyles.footnote1,
+            color = if (error == null) MiuixTheme.colorScheme.onSurfaceVariantSummary else MiuixTheme.colorScheme.error,
         )
     }
 }
