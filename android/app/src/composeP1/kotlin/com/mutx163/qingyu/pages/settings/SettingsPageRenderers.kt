@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -862,7 +861,10 @@ private fun SummaryCardRow(
                 if (progress != null) {
                     Spacer(Modifier.height(6.dp))
                     val teal = Color(QingyuIconColors.TEAL)
-                    Row(Modifier.width(164.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(
+                        modifier = Modifier.widthIn(max = 164.dp).fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
                         for (week in 1..progress.total) {
                             val color = when {
                                 week < progress.week -> teal.copy(alpha = 0.42f)
@@ -878,29 +880,13 @@ private fun SummaryCardRow(
                     }
                 }
             }
-            QingyuCard(
-                modifier = Modifier.widthIn(max = 104.dp),
-                cornerRadius = 16.dp,
-                insideMargin = PaddingValues(horizontal = if (compact) 7.dp else 10.dp, vertical = 6.dp),
-                colors = CardDefaults.defaultColors(color = colors.surfaceContainer),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val settings = SettingsStringsExt2.settingsSemesterScreenTitle
-                    val label = if (row.titleKey == settings.key) SettingsStringsExt2.semesterSetup else settings
-                    Text(
-                        text = label.text,
-                        style = styles.footnote1,
-                        color = colors.onBackground,
-                    )
-                    if (!compact) {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
-                            contentDescription = null,
-                            tint = colors.onSurfaceVariantSummary,
-                            modifier = Modifier.size(13.dp),
-                        )
-                    }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val settings = SettingsStringsExt2.settingsSemesterScreenTitle
+                val label = if (row.titleKey == settings.key) SettingsStringsExt2.semesterSetup else settings
+                Row(modifier = Modifier.padding(end = 8.dp)) {
+                    TrailingText(label.text)
                 }
+                ArrowEndAction(enabled = row.enabled)
             }
         }
     }
@@ -1244,7 +1230,7 @@ private fun SegmentedRow(
 private fun RowScope.TrailingText(text: String?) {    if (text.isNullOrEmpty()) return
     Text(
         text = text,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
         style = MiuixTheme.textStyles.body2,
     )
 }
