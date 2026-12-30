@@ -45,28 +45,13 @@ class MonthSwitchMotionWiringGuardTest {
     fun `月过渡 effect 的键必须含 monthMode 与 monthContentComposed 与 homePagerScrolling`() {
         val effect = monthEffectOf(page)
         assertNotNull(
-            "剥注释后找不到「键里带 `monthMode`」的 `LaunchedEffect` —— 月视图过渡的计时 effect 不见了" +
-                "（或被整行注释掉）。若失败就意味着：月视图页内态不再有滑入 / 滑出过渡，" +
-                "或者守卫自己失效（注释掉的接线不算接线，这条必须红）。",
+            "剥注释后找不到「键里带 `targetMode`」的统一过渡 `LaunchedEffect`。",
             effect,
         )
         val keys = effect!!.keys
-        listOf("monthMode", "monthContentComposed", "homePagerScrolling").forEach { key ->
+        listOf("targetMode", "targetComposed", "homePagerScrolling").forEach { key ->
             assertTrue(
-                "月过渡 effect 的键里缺 `$key`（实际键：$keys）。" +
-                    when (key) {
-                        "homePagerScrolling" ->
-                            "若失败就意味着 M1 复发：`MonthSwitchMotion.shouldSnap(...)` 读了它、键里却没有 ⇒" +
-                                "外层 Pager 从静止开始滑（false → true）时该 effect 不重进，" +
-                                "「接线后在叠加那一帧生效」又变回没验证的假设。"
-
-                        "monthContentComposed" ->
-                            "若失败就意味着打开方向的两步门失效：首组合和动画第一帧又挤同一帧，" +
-                                "月内容起步空 / 顿 1~2 帧（月层是换档下一帧才首次组合）。"
-
-                        else ->
-                            "若失败就意味着 effect 不随月视图切换重启，滑入 / 滑出整个不播。"
-                    },
+                "统一过渡 effect 的键里缺 `$key`（实际键：$keys）。",
                 keys.contains(key),
             )
         }
@@ -78,49 +63,17 @@ class MonthSwitchMotionWiringGuardTest {
     fun `月过渡 effect 内 snap 分支必须在等首组合门之前 且都早于 animateTo`() {
         val block = requireMonthEffectBlock()
         val snapBranch = block.indexOf(SNAPSHOT_DECISION)
-        val snapCall = block.indexOf("monthExpand.snapTo(")
+        val snapCall = block.indexOf("transitionProgress.snapTo(1f)")
         val gate = block.indexOf(MOUNT_WAIT_DECISION)
-        val animate = block.indexOf("monthExpand.animateTo(")
+        val animate = block.indexOf("transitionProgress.animateTo(")
 
-        assertTrue(
-            "月过渡 effect 里找不到 `$SNAPSHOT_DECISION` —— 当帧落定的判据被删了？" +
-                "若失败就意味着：减少动画 / 跨过周档的直达 / 外层 Pager 在滑 这三种情形又开始播逐帧形变。",
-            snapBranch >= 0,
-        )
-        assertTrue(
-            "月过渡 effect 里找不到 `monthExpand.snapTo(` —— 判据还在但没人落定。",
-            snapCall >= 0,
-        )
-        assertTrue(
-            "月过渡 effect 里找不到 `$MOUNT_WAIT_DECISION` —— 「先挂树等首组合」的门被删了？" +
-                "若失败就意味着：月层首组合 / 首测量又和 tween 第一帧挤在同一帧。",
-            gate >= 0,
-        )
-        assertTrue(
-            "月过渡 effect 里找不到 `monthExpand.animateTo(` —— 正常播动画的那一支被删了。" +
-                "若失败就意味着：周 ↔ 月的页内横滑过渡整个消失（变瞬间换字，2026-11-07 用户实报过）。",
-            animate >= 0,
-        )
-        assertTrue(
-            "`$SNAPSHOT_DECISION` 不在 `monthExpand.snapTo(` 之前 —— 判据与落定调用被拆开了。",
-            snapBranch < snapCall,
-        )
-        assertTrue(
-            "`monthExpand.snapTo(` 出现在 `$MOUNT_WAIT_DECISION` 之后（snap 分支落到了等待门后面）。" +
-                "若失败就意味着：底栏切月要先空转一帧「等首组合」才落定，被拖慢 1 帧 —— 正是本轮要避免的。",
-            snapCall < gate,
-        )
-        assertTrue(
-            "`$SNAPSHOT_DECISION` / `monthExpand.snapTo(` 与 `$MOUNT_WAIT_DECISION` 的相对位置被打乱" +
-                "（应为 shouldSnap → snapTo → needsMountWait）。若失败就意味着两类判据混在一起，" +
-                "将来改其中一支会静默改掉另一支的行为。",
-            snapBranch < gate,
-        )
-        assertTrue(
-            "`monthExpand.animateTo(` 出现在 `$MOUNT_WAIT_DECISION` 之前（开播跑到等待门前面了）。" +
-                "若失败就意味着：清假 / 重进时会在首组合完成前就开播，起步空 1~2 帧回来。",
-            gate < animate,
-        )
+        assertTrue("月过渡 effect 里找不到 `$SNAPSHOT_DECISION`。", snapBranch >= 0)
+        assertTrue("月过渡 effect 里找不到 `transitionProgress.snapTo(1f)`。", snapCall >= 0)
+        assertTrue("月过渡 effect 里找不到 `$MOUNT_WAIT_DECISION`。", gate >= 0)
+        assertTrue("月过渡 effect 里找不到 `transitionProgress.animateTo(`。", animate >= 0)
+        assertTrue("shouldSnap 必须在 snapTo 之前。", snapBranch < snapCall)
+        assertTrue("snapTo 必须在 needsMountWait 之前。", snapCall < gate)
+        assertTrue("needsMountWait 必须在 animateTo 之前。", gate < animate)
     }
 
     // ───────────────────────── c) 首组合信号 ─────────────────────────
@@ -212,12 +165,12 @@ class MonthSwitchMotionWiringGuardTest {
         // 与真源码同形的合成片段：三键 effect + snap 在前 + 等待门在后 + 真信号 + SideEffect 定义。
         val good = listOf(
             "fun f() {",
-            "    LaunchedEffect(monthMode, monthContentComposed, homePagerScrolling) {",
+            "    LaunchedEffect(targetMode, targetComposed, homePagerScrolling) {",
             "        if (MonthSwitchMotion.shouldSnap(a, b, c)) {",
-            "            monthExpand.snapTo(1f)",
+            "            transitionProgress.snapTo(1f)",
             "        } else if (MonthSwitchMotion.needsMountWait(m, c, h)) {",
-            "        } else if (monthExpand.value != 1f) {",
-            "            monthExpand.animateTo(1f)",
+            "        } else if (transitionProgress.value < 1f) {",
+            "            transitionProgress.animateTo(1f)",
             "        }",
             "    }",
             "    if (monthMounted && monthContent != null) {",
@@ -266,8 +219,8 @@ class MonthSwitchMotionWiringGuardTest {
 
         // 探针 4：整行注释掉（真实事故形态）—— 先确认注释前找得到，再确认注释后找不到。
         val commented = good.replace(
-            "    LaunchedEffect(monthMode, monthContentComposed, homePagerScrolling) {",
-            "    // LaunchedEffect(monthMode, monthContentComposed, homePagerScrolling) {",
+            "    LaunchedEffect(targetMode, targetComposed, homePagerScrolling) {",
+            "    // LaunchedEffect(targetMode, targetComposed, homePagerScrolling) {",
         )
         assertFalse("探针锚点失效：片段里没找到那行 `LaunchedEffect(...)`。", commented == good)
         assertNotNull(
@@ -308,15 +261,14 @@ class MonthSwitchMotionWiringGuardTest {
         }
     }
 
-    /** 键里带 `monthMode` 的那个 effect（月视图过渡计时）。找不到返回 null。 */
+    /** 键里带 `targetMode` 的那个统一过渡 effect。找不到返回 null。 */
     private fun monthEffectOf(source: String): Effect? =
-        effectsOf(source).firstOrNull { it.keys.contains("monthMode") }
+        effectsOf(source).firstOrNull { it.keys.contains("targetMode") }
 
     private fun requireMonthEffectBlock(): String {
         val effect = monthEffectOf(page)
         assertNotNull(
-            "剥注释后找不到「键里带 `monthMode`」的 `LaunchedEffect` —— 月视图过渡的计时 effect 不见了" +
-                "（或被整行注释掉）。守卫无法验证，按失败处理。",
+            "剥注释后找不到「键里带 `targetMode`」的 `LaunchedEffect` —— 统一过渡的计时 effect 不见了。",
             effect,
         )
         return effect!!.block
@@ -324,17 +276,17 @@ class MonthSwitchMotionWiringGuardTest {
 
     private fun hasAllThreeKeys(source: String): Boolean {
         val keys = monthEffectOf(source)?.keys ?: return false
-        return keys.contains("monthMode") &&
-            keys.contains("monthContentComposed") &&
+        return keys.contains("targetMode") &&
+            keys.contains("targetComposed") &&
             keys.contains("homePagerScrolling")
     }
 
     /** 顺序判据的纯谓词（与主断言同一口径，探针直接调它）。 */
     private fun orderOk(block: String): Boolean {
         val snapBranch = block.indexOf(SNAPSHOT_DECISION)
-        val snapCall = block.indexOf("monthExpand.snapTo(")
+        val snapCall = block.indexOf("transitionProgress.snapTo(1f)")
         val gate = block.indexOf(MOUNT_WAIT_DECISION)
-        val animate = block.indexOf("monthExpand.animateTo(")
+        val animate = block.indexOf("transitionProgress.animateTo(")
         return snapBranch >= 0 && snapCall > snapBranch && gate > snapCall && animate > gate
     }
 

@@ -135,6 +135,11 @@ fun TimetableHost(
      */
     daySwitchHorizontal: Boolean = false,
     /**
+     * 页内横向切换方向（`+1` = 目标在右，从右滑入；`-1` = 目标在左，从左滑入）。
+     * 由壳按用户底栏实际排列计算，与外层 `HorizontalPager` 方向一致。
+     */
+    daySwitchDirection: Int = 1,
+    /**
      * 外层底栏 Pager 是否**仍在 spring 滑行**（逐字转发给 [TimetableWeekPage] 的同名参数）。
      *
      * 壳侧已接 `pagerState.isScrollInProgress`（`PagesShellActivity` → `ShellWiring.homePagerScrolling`
@@ -570,6 +575,7 @@ fun TimetableHost(
         dayProgressSeed = dayProgressSeed,
         daySwitchAnimate = daySwitchAnimate,
         daySwitchHorizontal = daySwitchHorizontal,
+        daySwitchDirection = daySwitchDirection,
         // 月视图过渡的叠加门（2026-11-12）：壳侧接 `pagerState.isScrollInProgress`；
         // 不接线时默认 false = 只按 daySwitchAnimate 判断，行为与今天一致。
         homePagerScrolling = homePagerScrolling,

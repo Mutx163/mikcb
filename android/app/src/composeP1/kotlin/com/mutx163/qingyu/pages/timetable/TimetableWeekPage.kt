@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -69,6 +71,7 @@ import androidx.compose.ui.zIndex
 import androidx.core.view.WindowCompat
 import com.mutx163.qingyu.app.HomeMenuStyle
 import com.mutx163.qingyu.app.HomeTitleStyle
+import com.mutx163.qingyu.app.TimetableHomeViewMode
 import com.mutx163.qingyu.components.BackToTodayFab
 import com.mutx163.qingyu.components.FAB_SHADOW_REACH_DP
 import com.mutx163.qingyu.components.glass.rememberCombinedBackdrop
@@ -79,6 +82,7 @@ import com.mutx163.qingyu.pages.settings.HomeMaterialRenderSpec
 import com.mutx163.qingyu.pages.settings.SettingsMaterialModel
 import com.mutx163.qingyu.pages.settings.SurfaceMaterialState
 import com.mutx163.qingyu.pages.shell.HomeBackgroundModel
+import com.mutx163.qingyu.pages.shell.HomeViewSwitchMotion
 import com.mutx163.qingyu.pages.timetable.day.DAY_VIEW_TOP_SEAM_DP
 import com.mutx163.qingyu.pages.timetable.day.DayViewSharedFreeSource
 import com.mutx163.qingyu.pages.timetable.day.DayViewStrings
@@ -97,6 +101,7 @@ import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.theme.QingyuTheme
 import com.mutx163.qingyu.widgetdata.CoupleOverlay
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.blur.Backdrop
@@ -106,6 +111,7 @@ import top.yukonga.miuix.kmp.blur.colorControls
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import java.time.LocalDate
@@ -269,6 +275,11 @@ fun TimetableWeekPage(
      * 两者共用同一个 [dayExpand] 进度；与 [daySwitchAnimate] 正交。
      */
     daySwitchHorizontal: Boolean = false,
+    /**
+     * 本次页内横向切换方向（`+1` = 目标在右，从右滑入；`-1` = 目标在左，从左滑入）。
+     * 由壳按用户底栏实际排列计算，与外层 `HorizontalPager` 方向一致。
+     */
+    daySwitchDirection: Int = 1,
     /**
      * 外层底栏 Pager 是否**仍在 spring 滑行**（壳侧已接；默认 `false` 只对预览 / 单测生效）。
      *
@@ -450,22 +461,39 @@ fun TimetableWeekPage(
         mutableMapOf<Int, ScrollState>()
     }
 
-    // ── 周 ↔ 日展开态（对齐 2026-11-04 用户口径：全宽 / 从上往下展开 / 壁纸页面级静态底）──
+    // ── 三档（周 / 日 / 月）统一单状态机（2026-12-30 收敛）──
     //
-    // 日视图是一整块面板：**全宽、从顶部往下长高露出**（heightFactor 裁剪窗口长大，非缩放、
-    // 非逐卡飞行、非按当天列的水平锚点/宽度收缩）；同时淡入 + 圆角收平，周网格按原始进度淡出。
-    // **不做垂直位移**：面板内容与壁纸都钉在顶部，避免带动壁纸上下动（见下方日视图展开层）。
-    // 时长 360ms、面板进度曲线 easeInOutCubicEmphasized（三点贝塞尔，见 HomeViewExpandMotion）。
-    val dayExpand = remember { Animatable(dayProgressSeed.coerceIn(0f, 1f)) }
+    // 此前用 `dayExpand` 与 `monthExpand` 两套独立进度，再靠 `!monthVisible` 互斥挂载：
+    // ① 月↔日会露出中间淡出的周网格，只能打补丁强制 0ms 直切；
+    // ② 月→日当帧月层未撤、日层被挡住无法挂载，出现「先闪掉月、再首次组合日」的错帧闪动；
+    // ③ 页内 360ms 缓动与外层 HorizontalPager 弹簧手感割裂。
+    //
+    // 现在收敛成一对 `(fromMode, toMode)` + 单个 `transitionProgress`（0 = 起点，1 = 终点）：
+    // · 任意两档（含月↔日）只挂载起点与终点两层，绝不路过周视图；
+    // · 底栏横滑统一复用 miuix 官方 `PagerNavigationSpringSpec` 的刚度/阻尼（阈值归一化到 0.001f），
+    //   与外层 `springAnimateToPage` 手感一致；方向跟随底栏实际排列；
+    // · 点星期栏某天 / 日视图关闭仍保留 2141 的顶部 `heightFactor` 展开动画。
+    val targetMode = when {
+        monthMode -> TimetableHomeViewMode.MONTH
+        dayMode -> TimetableHomeViewMode.DAY
+        else -> TimetableHomeViewMode.WEEK
+    }
+    var fromMode by remember { mutableStateOf(targetMode) }
+    var toMode by remember { mutableStateOf(targetMode) }
+    var activeHorizontal by remember { mutableStateOf(daySwitchHorizontal) }
+    var activeDirection by remember { mutableIntStateOf(if (daySwitchDirection >= 0) 1 else -1) }
+    val transitionProgress = remember { Animatable(1f) }
     val dayExpandEasing = remember { homeViewEaseInOutCubicEmphasized }
     val dayExpandDuration = homeViewExpandDurationMillis(transitionSpeed)
-    // ── 「减少动画」降级（2026-11-03 补齐，对齐 Flutter DayViewExpandMotion.expand/collapse）──
-    // 系统把「动画时长缩放」归零时，展开/收起都**不播逐帧形变**：直接 snap 到目标值。
-    // 判据是纯函数（[homeViewExpandReducedMotion]，JVM 单测在 HomeViewExpandMotionTest），
-    // 这里只是 Android 取值的薄适配。系统设置进程内不广播，remember 一次即可
-    // （Flutter 的 MediaQuery 同样只在配置变化时刷新，行为一致）。
-    // `LocalContext.current` 是 composable 调用，必须在 remember 外取（calculation
-    // 标了 @DisallowComposableCalls），context 作 key 只是为了调用结构正确。
+    // 与外层 HorizontalPager.springAnimateToPage 同源的弹簧规格；
+    // 归一化 0..1 空间下把 px 阈值（0.5f）换算成 0.001f，避免 0.5 直接截断。
+    val horizontalSpringSpec = remember {
+        spring(
+            stiffness = PagerNavigationSpringSpec.stiffness,
+            dampingRatio = PagerNavigationSpringSpec.dampingRatio,
+            visibilityThreshold = 0.001f,
+        )
+    }
     val resolverContext = LocalContext.current
     val dayExpandReducedMotion = remember(resolverContext) {
         homeViewExpandReducedMotion(
@@ -476,185 +504,142 @@ fun TimetableWeekPage(
             ),
         )
     }
-    // ── 展开层的可见性：由 `dayMode` + 动画进度**同步派生**（2026-11-03 修）──
-    //
-    // 旧写法用 `closing` 状态、在 LaunchedEffect(dayMode) 里置位。收起时 dayMode 先变假，
-    // 组合期读到的 `closing` 还是 false ⇒ dayVisible 当帧为假 ⇒ 日视图整棵被销毁；
-    // 下一帧 effect 才把 closing 置真、再把整棵重建。结果是收起方向每次多付一次首组合，
-    // 日视图内部的 pager / 列表滚动位置也一起丢（用户报「切周视图也会卡」）。
-    //
-    // 现在用 derivedStateOf：布尔值只在「进度跨过 0」时翻一次，动画期间不会逐帧重组
-    //（直接读 `dayExpand.value` 才会）。收起动画因此在原树上播完，播完那一帧才交接。
-    val currentDayMode by rememberUpdatedState(dayMode)
-    // 本次切换是否播上下翻：底栏/导航栏/跨页来源 = false（snapTo），点星期栏某天 = true（animateTo）。
-    // 用 rememberUpdatedState 读，保证 LaunchedEffect(dayMode) 只按 dayMode 触发时也能拿到最新来源。
     val currentDaySwitchAnimate by rememberUpdatedState(daySwitchAnimate)
-    val dayVisible by remember {
-        derivedStateOf { currentDayMode || dayExpand.value > 0f }
+    val currentDaySwitchHorizontal by rememberUpdatedState(daySwitchHorizontal)
+    val currentDaySwitchDirection by rememberUpdatedState(daySwitchDirection)
+
+    val inTransition by remember { derivedStateOf { fromMode != toMode } }
+    val weekVisible by remember {
+        derivedStateOf {
+            fromMode == TimetableHomeViewMode.WEEK || toMode == TimetableHomeViewMode.WEEK
+        }
     }
-    // 日视图实时选中桥：DayViewPage 分页器把「当前页」写进来，星期栏读它 → 选中高亮即时跟手、
-    // 蓝条平滑滑动（只驱动显示，不落盘）。
-    // 关键：桥在**组合期**用 `remember(dayVisible)` 播种 —— 进入日视图那一帧就以「宿主当前选中」
-    // 建桥，避免先记住旧值导致首帧错位/蓝条从左边滑一下（不用组合后才跑的 LaunchedEffect 播种）。
+    val dayVisible by remember {
+        derivedStateOf {
+            fromMode == TimetableHomeViewMode.DAY || toMode == TimetableHomeViewMode.DAY
+        }
+    }
+    val monthVisible by remember {
+        derivedStateOf {
+            fromMode == TimetableHomeViewMode.MONTH || toMode == TimetableHomeViewMode.MONTH
+        }
+    }
+    val dayMounted = dayVisible
+    val monthMounted = monthVisible
+    // 展开/收起过渡是否已落定在日视图：只在进出稳态日视图时翻一次，不逐帧重组。
+    val dayExpandSettled by remember {
+        derivedStateOf {
+            fromMode == TimetableHomeViewMode.DAY &&
+                toMode == TimetableHomeViewMode.DAY &&
+                transitionProgress.value >= 0.999f
+        }
+    }
+    // 星期栏切换实时选中桥：进入日视图那一帧就以宿主当前选中建桥。
     val daySelectionBridge = remember(dayVisible) {
         DaySelectionBridge().also { it.update(selectedWeek, selectedDayOfWeek) }
     }
-    // 展开/收起过渡是否**已落定**（dayExpand 到终值）：布尔只在跨过 0.999 时翻一次，
-    // 动画期间不逐帧重组。日视图拿它门控「回今日」浮钮——过渡期间不显示、不随转场位移，
-    // 落定后再按共用件自带的 fadeIn+scaleIn 淡入（与周视图「回本周」同一份出场动效）。
-    val dayExpandSettled by remember {
-        derivedStateOf { currentDayMode && dayExpand.value >= 0.999f }
+    val monthNavigation = remember { mutableStateOf<MonthNavigation?>(null) }
+
+    // 目标重视图是否已完成至少一次组合：由各自子树里的 MountSignal 在 SideEffect 中置真，
+    // 卸载时由独立 LaunchedEffect 清回假，避免首组合与动画首帧挤在同一帧。
+    var dayContentComposed by remember { mutableStateOf(false) }
+    var monthContentComposed by remember { mutableStateOf(false) }
+    val targetComposed = when (targetMode) {
+        TimetableHomeViewMode.DAY -> dayContentComposed
+        TimetableHomeViewMode.MONTH -> monthContentComposed
+        TimetableHomeViewMode.WEEK -> true
+    }
+    val targetHasContent = when (targetMode) {
+        TimetableHomeViewMode.DAY -> dayContent != null
+        TimetableHomeViewMode.MONTH -> monthContent != null
+        TimetableHomeViewMode.WEEK -> true
     }
 
-    // ── 月视图页内态的横向滑入 / 滑出（与日视图共用时长与缓动）──
-    // 三视图归一成 c1.week 后，Dock Pager 不再为月视图翻页；如果不补这一层，
-    // 底栏从周/日切到月会“瞬间换字”（2026-11-07 用户实报）。
-    val monthNavigation = remember { mutableStateOf<MonthNavigation?>(null) }
-    val currentMonthMode by rememberUpdatedState(monthMode)
-    var monthMounted by remember { mutableStateOf(monthMode) }
-    val monthExpand = remember { Animatable(if (monthMode) 1f else 0f) }
-    val monthVisible by remember {
-        derivedStateOf { currentMonthMode || monthExpand.value > 0f }
-    }
-    // 月层子树是否**已完成至少一次组合**：由月层里的 [MonthContentMountSignal] 在组合落地后
-    // 置真，月层卸载时清回假 —— 下一次打开要重新等这一下。
-    var monthContentComposed by remember { mutableStateOf(false) }
-    // ⚠️ 键里必须带 `monthContentComposed`：打开方向要靠它分两步走（先挂树 → 等首组合 → 再开播）。
-    // 键只写 `monthMode` 就等于「首组合和动画第一帧挤同一帧」——正是本轮要修的那 1~2 帧空。
-    // ⚠️ 键里还必须带 `homePagerScrolling`（2026-11-12 修 M1）：它是 `shouldSnap` 的第三个判据，
-    // 判据读了、键里却没有 ⇒ 外层 Pager 从静止开始滑（false → true）时本 effect 不重进，
-    // 「接线后在叠加那一帧生效」就只是没验证过的假设。键带上它之后**不会重播、也不会抖**，
-    // 因果可以按下面两个分支逐条复核（不是结论式描述）：
-    //   · 键变化重进时，若 `monthExpand.value` 已等于 `target`（例如此前刚 `snapTo` 过、或本来
-    //     就是 1/0），会落到 `else if (monthExpand.value != target)` 的**假**分支 ⇒ 整段不调
-    //     `animateTo`，只有 value 与目标不等时才会走到下面的 `animateTo`；
-    //   · 若外层在 `animateTo` 播到一半时开始滑：键变 ⇒ 本 effect 的协程被取消（正在跑的
-    //     `animateTo` 一起取消），重进后 `MonthSwitchMotion.shouldSnap(...)` 为真 ⇒
-    //     `monthExpand.snapTo(target)` 把值直接拉到终点；外层滑行结束时键再变回 false、
-    //     effect 再重进一次，此时 `value == target` ⇒ 又落到上面那个假分支，不会二次开播。
-    // 仍未验证（别把这两条因果当成「实机已验」）：键变化要等一次重组才生效，而壳侧是在父级
-    // `SideEffect` 里写 `isScrollInProgress` 的 —— effect 重进之前可能已经播了 1~2 帧 tween。
-    LaunchedEffect(monthMode, monthContentComposed, homePagerScrolling) {
-        // ① 先挂树：下面几支都依赖月层已经在这棵树上（要等的信号也只能来自已挂上的树）。
-        if (monthMode) monthMounted = true
-        val target = if (monthMode) 1f else 0f
-        if (MonthSwitchMotion.shouldSnap(dayExpandReducedMotion, daySwitchAnimate, homePagerScrolling)) {
-            // ② 直接落定，不播逐帧形变。三条来源：
-            //    a. 系统「减少动画」降级（与日视图同口径）；
-            //    b. 调用方要求不播 —— 跨过周档的「日 ↔ 月」直达（`HomeViewSwitchMotion.directAcrossWeek`），
-            //       播了会把淡出中的周网格露在中间；
-            //    c. **外层底栏 Pager 仍在 spring 滑行** —— 页内再播 360ms tween 就是真叠加。
-            // ⚠️ 这一支必须留在下面的 gate **之前**：底栏切月要当帧落定，不能被「先挂树」拖一帧。
-            // 判据是纯函数 [MonthSwitchMotion.shouldSnap]（JVM 单测在 `MonthSwitchMotionTest`）。
-            monthExpand.snapTo(target)
-        } else if (
-            MonthSwitchMotion.needsMountWait(monthMode, monthContentComposed, monthContent != null)
+    // 统一驱动三档切换（键含 targetComposed 与 homePagerScrolling，避免漏重进）：
+    // ① 减动画 / 调用方要求直落定 / 外层 Pager 滑行中 → 原子落定，无双动画、无空帧；
+    // ② 目标重视图首次挂载未完成 → 本帧只挂树（起点层仍完整停在 x=0），等 MountSignal 再开播；
+    // ③ 否则播弹簧横滑（底栏 / 涉及月视图）或 2141 顶部展开（点星期栏周↔日），播完卸载起点层。
+    LaunchedEffect(targetMode, targetComposed, homePagerScrolling) {
+        if (MonthSwitchMotion.shouldSnap(dayExpandReducedMotion, currentDaySwitchAnimate, homePagerScrolling)) {
+            fromMode = targetMode
+            toMode = targetMode
+            transitionProgress.snapTo(1f)
+            return@LaunchedEffect
+        }
+        if (targetMode != toMode) {
+            if (targetMode == fromMode && fromMode != toMode) {
+                // 过渡中途点回原档：原地反向续播，避免跳回终点。
+                val previousFrom = fromMode
+                fromMode = toMode
+                toMode = previousFrom
+                activeDirection = -activeDirection
+                transitionProgress.snapTo((1f - transitionProgress.value).coerceIn(0f, 1f))
+            } else {
+                val nextFrom = toMode
+                fromMode = nextFrom
+                toMode = targetMode
+                activeHorizontal = HomeViewSwitchMotion.useHorizontalSlide(
+                    from = nextFrom,
+                    to = targetMode,
+                    requestedHorizontal = currentDaySwitchHorizontal,
+                )
+                activeDirection = if (currentDaySwitchDirection >= 0) 1 else -1
+                transitionProgress.snapTo(0f)
+            }
+        }
+        if (fromMode == toMode) {
+            if (transitionProgress.value != 1f) transitionProgress.snapTo(1f)
+            return@LaunchedEffect
+        }
+        if (
+            MonthSwitchMotion.needsMountWait(
+                monthMode = targetMode != TimetableHomeViewMode.WEEK,
+                contentComposed = targetComposed,
+                hasContent = targetHasContent,
+            )
         ) {
-            // ③ 打开方向 · 第一步：本帧只挂树，不启动横向滑入。
-            // 月层是「换档下一帧才首次组合」（`monthMounted` 先置真、月层才挂树），若这里直接
-            // `animateTo`，首组合 / 首测量就和 tween 第一帧挤在同一帧里 ⇒ 起步空 / 顿 1~2 帧。
-            // 本帧面板刚组好，什么都不做；月层里的 [MonthContentMountSignal] 会在本帧组合落地后
-            // 把 `monthContentComposed` 置真，键里带着它 ⇒ 本 effect 重进一次才走到下面的
-            // `animateTo`，动画因此从**已经画好的树**上起步。
-            // 等待期间 `monthExpand` 仍是 0（月层整体偏出一个屏宽），屏幕上没有可察觉的变化。
-            // 兜底：`monthContent == null` 时不进这一支（见 [MonthSwitchMotion.needsMountWait]）——
-            // 没有内容可挂就永远等不到信号，`monthVisible` 会一直是真、命中层一直吃事件，页面就点不动了。
-        } else if (monthExpand.value != target) {
-            // ④ 已经在终点就不白跑一趟协程：清假会让本 effect 因第二个键再进一次，
-            // 那次 value 已等于目标（0→0），这里直接跳过，不重播一遍 animateTo。
-            monthExpand.animateTo(
-                targetValue = target,
-                animationSpec = tween(
-                    durationMillis = dayExpandDuration,
-                    easing = dayExpandEasing,
-                ),
+            return@LaunchedEffect
+        }
+        if (transitionProgress.value < 1f) {
+            transitionProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = if (activeHorizontal) {
+                    horizontalSpringSpec
+                } else {
+                    tween(durationMillis = dayExpandDuration, easing = LinearEasing)
+                },
             )
         }
-        // ⑤ 收起**动画播完**后才把月层卸载（只在落定 value==0 且已非月模式时卸），
-        // 不在收起动画中途卸，避免重组打断收起动画。
-        // 「已组合过」的清假**不这里做**：`monthContentComposed` 是本 effect 的键，在体内写它
-        // 会把自己取消重启；见下面独立的 `LaunchedEffect(monthMounted)`。
-        if (!monthMode && monthExpand.value <= 0f) monthMounted = false
+        fromMode = toMode
     }
 
-    // 月层被卸载（`monthMounted` 真 → 假）后把「已组合过」清回假：下次打开必须重新挂树、
-    // 重新等一次首组合信号，否则会拿着上一次的旧值直接开播，又变回首组合与首帧抢同一帧。
-    // 单独立一个 effect：`monthContentComposed` 是上面那个计时 effect 的键，在那边体内写它
-    // 会把正在跑的 animateTo 取消掉。这里只在「树真的卸了」之后清。
+    // 树卸载后清回「未组合」，下次打开重新走首组合等待门（独立 effect 避免自我取消）。
+    LaunchedEffect(dayMounted) {
+        if (!dayMounted) dayContentComposed = false
+    }
     LaunchedEffect(monthMounted) {
         if (!monthMounted) monthContentComposed = false
     }
 
-    // 展开层是否**本次开合期间挂在树上**：打开时置真，收起动画播完就置假 ——
-    // 即**不跨开合保活**。周浏览时没有日视图的布局 / effect 成本（R07，`417db2569` 的口径），
-    // 代价是每次打开都要重新组合一次日视图整棵树，所以打开方向必须「先挂树、再播下推」
-    // （见下方 `LaunchedEffect(dayMode, dayContentComposed)` 的第一步）。
-    // 只有「从没打开过」或「已收起」才完全不组合（不占内存、不跑日视图的任何 effect）。
-    //
-    // ⚠️ 历史（2026-11-05 复核）：`ffb858ffd` 原本是「收起后保活、不再卸载整棵树」，
-    // `417db2569` 为了让周视图左右滑不卡改成了收起即卸载，但那段「保活」注释和
-    // `DayViewOverlayPerfWiringGuardTest` 的「保活」断言都没跟着改 —— 守卫因此咬不住真正
-    // 被改掉的行为，永远是绿的。现在注释按实话写，守卫要咬的是「先挂载后启动」的时序。
-    var dayLayerReady by remember { mutableStateOf(dayMode) }
-    // 日视图子树是否**已完成至少一次组合**：由面板里的 [DayContentMountSignal] 在组合落地后
-    // 置真，收起卸载时清回假 —— 下一次打开要重新等这一下。
-    var dayContentComposed by remember { mutableStateOf(false) }
-    LaunchedEffect(dayMode) {
-        if (dayMode) dayLayerReady = true
-    }
-    // 展开层**是否留在树上**：可见时留；已挂载、但收起动画还在播的也留（动画得在原树上播完）。
-    // 注意与 `dayVisible` 的分工：dayMounted 决定「组合/测量」，dayVisible 决定
-    // 「绘制与命中」——隐藏时不画、不接事件（见下方展开层的 inert 门控）。
-    val dayMounted = dayVisible || dayLayerReady
-
-    // ⚠️ 键里必须带 `dayContentComposed`：打开方向要靠它分两步走。
-    // 键只写 `dayMode` 就等于「首组合和动画第一帧挤同一帧」，正是本次要修的那一帧顿。
-    LaunchedEffect(dayMode, dayContentComposed) {
-        val expandTarget = if (dayMode) 1f else 0f
-        if (dayExpandReducedMotion || !currentDaySwitchAnimate) {
-            // 两条都直接落定、不播逐帧形变：
-            // ① 系统「减少动画」降级（Dart `controller.value = 1/0` 同口径）；
-            // ② **底栏 / 导航栏 / 跨页来源的切换**（`daySwitchAnimate = false`）——用户口径
-            //   「底栏/导航栏就是左右滑」，绝不能再播从上往下的展开/收起；横向由外层 Pager
-            //   负责，这里瞬时落定。
-            // snap 后 value 恰为 1.0/0.0，下方落定判据当帧即成立，不存在中间帧。
-            // ⚠️ 这一支必须留在下面的 gate **之前**：底栏切日要当帧落定，不能被「先挂树」拖一帧。
-            dayExpand.snapTo(expandTarget)
-        } else if (dayMode && !dayContentComposed && dayContent != null) {
-            // ── 打开方向 · 第一步：先只挂树，不启动下推（2026-11-05 方案 1）──
-            // 收起即卸载（见上面 `dayLayerReady` 的口径）⇒ 每次打开的那一刻，整棵日视图
-            // （pager + 卡片 + 数据装配）都还一次没组合过。若这里直接 `animateTo`，
-            // 首组合 / 首测量就和动画第一帧挤在同一帧里，表现为「从上往下」一开头顿一下。
-            // 本帧面板刚组好，什么都不做；面板里的 [DayContentMountSignal] 会在本帧组合落地后
-            // 把 `dayContentComposed` 置真，键里带着它 ⇒ 本 effect 重进一次才走到下面的
-            // `animateTo`。中间这一帧用于测量 / 放置 / 绘制，动画因此从**已经画好的树**上起步。
-            // 等待期间 `dayExpand` 仍是 0（面板高 4%、alpha 0），屏幕上什么都看不见。
-            // 兜底：`dayContent == null` 时不进这一支（见上面的 gate 条件）——没有内容可挂就
-            // 照旧直接播，否则 `dayVisible` 会一直是真、命中层一直吃事件，页面就点不动了。
-        } else if (dayExpand.value != expandTarget) {
-            // 已经在终点就不白跑一趟协程：收尾清假会让本 effect 因第二个键再进一次，
-            // 那次 value 已等于目标（0→0），这里直接跳过，不重播一遍 animateTo。
-            dayExpand.animateTo(
-                targetValue = expandTarget,
-                animationSpec = tween(durationMillis = dayExpandDuration, easing = dayExpandEasing),
-            )
-        }
-        // 收起**动画播完**后把展开层卸载：日视图关闭后隐藏的 DayViewPage 不再常驻组合树，
-        // 周浏览时省掉它的布局/effect 成本（R07 减负）。只在落定（value==0）且已非日模式时卸，
-        // 不在收起动画中途卸，避免重组打断收起动画。
-        // 「已组合过」的清假**不这里做**，见下面独立的 `LaunchedEffect(dayMounted)`：
-        // 它是本 effect 的键，在本 effect 体内写它会把自己取消重启。
-        if (!dayMode && dayExpand.value <= 0f) {
-            dayLayerReady = false
-        }
+    // 上下翻（周↔日）时的线性原始进度：0 = 周，1 = 日。
+    fun dayTopDownRawProgress(): Float = when {
+        fromMode == TimetableHomeViewMode.WEEK && toMode == TimetableHomeViewMode.DAY ->
+            transitionProgress.value
+        fromMode == TimetableHomeViewMode.DAY && toMode == TimetableHomeViewMode.WEEK ->
+            1f - transitionProgress.value
+        toMode == TimetableHomeViewMode.DAY -> 1f
+        else -> 0f
     }
 
-    // 展开层被卸载（dayMounted 真 → 假）后把「已组合过」清回假：下次打开必须重新挂树、
-    // 重新等一次首组合信号，否则会拿着上一次的旧值直接开播，又变回首组合与首帧抢同一帧。
-    // 单独立一个 effect：`dayContentComposed` 是上面那个计时 effect 的键，在那边体内写它
-    // 会把正在跑的 animateTo 取消掉。这里只在「树真的卸了」之后清。
-    LaunchedEffect(dayMounted) {
-        if (!dayMounted) dayContentComposed = false
+    // 某层在横滑模式下的绘制期位移（px）：起点向左/右退出，终点从对侧滑入。
+    fun horizontalTranslationX(layerMode: TimetableHomeViewMode, widthPx: Float): Float {
+        if (!inTransition) return 0f
+        val progress = transitionProgress.value
+        return when (layerMode) {
+            toMode -> activeDirection * (1f - progress) * widthPx
+            fromMode -> -activeDirection * progress * widthPx
+            else -> 0f
+        }
     }
 
     // 收起落定后把周 pager 对到「日视图刚才看的那一周」：否则收起会跳回进日视图前的旧周。
@@ -962,7 +947,9 @@ fun TimetableWeekPage(
                             inkPolarity = chromeInk,
                             profileName = profileName,
                             onTitleClick = onSwitchProfileClick,
-                            monthNavigation = monthNavigation.value.takeIf { monthMode },
+                            monthNavigation = monthNavigation.value.takeIf {
+                                toMode == TimetableHomeViewMode.MONTH
+                            },
                             homeMenuStyle = homeMenuStyle,
                             menuItems = homeMenuItems,
                             onMenuSelect = onHomeMenuSelect,
@@ -977,7 +964,41 @@ fun TimetableWeekPage(
                     }
 
                     // 月历卡内已有七列星期表头，周、日视图仍共用本栏。
-                    if (!monthMode) TimetableWeekdayHeader(
+                    // 涉及月视图切换时在测量/绘制期随同一过渡进度同步展开/收起，避免顶栏高度当帧跳变。
+                    val showWeekdayHeader = fromMode != TimetableHomeViewMode.MONTH ||
+                        toMode != TimetableHomeViewMode.MONTH
+                    if (showWeekdayHeader) {
+                        val headerTransitionModifier = if (
+                            fromMode == TimetableHomeViewMode.MONTH ||
+                            toMode == TimetableHomeViewMode.MONTH
+                        ) {
+                            Modifier
+                                .layout { measurable, constraints ->
+                                    val fraction = (
+                                        if (toMode == TimetableHomeViewMode.MONTH) {
+                                            1f - transitionProgress.value
+                                        } else {
+                                            transitionProgress.value
+                                        }
+                                        ).coerceIn(0f, 1f)
+                                    val placeable = measurable.measure(constraints)
+                                    val h = (placeable.height * fraction).roundToInt().coerceAtLeast(0)
+                                    layout(placeable.width, h) { placeable.place(0, 0) }
+                                }
+                                .graphicsLayer {
+                                    val fraction = if (toMode == TimetableHomeViewMode.MONTH) {
+                                        1f - transitionProgress.value
+                                    } else {
+                                        transitionProgress.value
+                                    }
+                                    alpha = fraction.coerceIn(0f, 1f)
+                                    clip = true
+                                }
+                        } else {
+                            Modifier
+                        }
+                        Box(modifier = headerTransitionModifier) {
+                        TimetableWeekdayHeader(
                         week = if (dayVisible) selectedWeek else displayedPage + 1,
                         currentWeek = currentWeek,
                         todayDate = todayDate,
@@ -1024,6 +1045,8 @@ fun TimetableWeekPage(
                             Modifier
                         },
                     )
+                        }
+                    }
                 }
             }
 
@@ -1121,33 +1144,25 @@ fun TimetableWeekPage(
                         bottomClearanceDp = 0.dp,
                     )
                 } else {
+                    if (weekVisible) {
                     val weekPager: @Composable () -> Unit = {
                     HorizontalPager(
                     state = pagerState,
                     modifier = Modifier
                         .fillMaxSize()
-                        // 2141：周网格按原始进度淡出（alpha = 1 - value，不缓动）。
-                        // 只挂 pager 自己：外层还要画日面板与「回今日」浮钮。
-                        // ⚠️ 性能（R07）：仅在日视图可见/过渡（dayVisible）时才挂这层离屏 alpha；
-                        // 普通周浏览（dayExpand 稳定 0、dayVisible=false）不挂任何 alpha 层，
-                        // 否则整块 pager 每帧走离屏合成 → 周视图左右滑卡顿。
+                        // 普通周浏览（!inTransition）不挂任何离屏 alpha/translationX 层（R07）；
+                        // 横滑时只做绘制期 translationX；周↔日上下翻时按原始进度淡出（2141 口径）。
                         .then(
                             when {
-                                monthVisible && monthContent != null -> Modifier.graphicsLayer {
-                                    val progress = dayExpandEasing.transform(monthExpand.value)
-                                    translationX = -progress * size.width.toFloat()
-                                    alpha = (1f - progress).coerceIn(0f, 1f)
+                                !inTransition -> Modifier
+                                activeHorizontal -> Modifier.graphicsLayer {
+                                    translationX = horizontalTranslationX(
+                                        TimetableHomeViewMode.WEEK,
+                                        size.width.toFloat(),
+                                    )
                                 }
-                                !dayVisible -> Modifier
-                                // 横滑（底栏「周/日」两格互点）：周内容随进度向**右**滑出（p: 0→1）。
-                                // 只做绘制期 translationX，不挂 alpha、不加手势。
-                                daySwitchHorizontal -> Modifier.graphicsLayer {
-                                    translationX =
-                                        dayExpandEasing.transform(dayExpand.value) * size.width.toFloat()
-                                }
-                                // 上下翻（点星期栏某天）：周网格按原始进度淡出（2141 口径，不缓动）。
                                 else -> Modifier.graphicsLayer {
-                                    alpha = (1f - dayExpand.value).coerceIn(0f, 1f)
+                                    alpha = (1f - dayTopDownRawProgress()).coerceIn(0f, 1f)
                                 }
                             },
                         ),
@@ -1233,17 +1248,13 @@ fun TimetableWeekPage(
                         }
                     }
                     if (weekScrollWrapper != null) weekScrollWrapper(weekGrid) else weekGrid()
+                    }
                 }
 
-                // ── 日视图展开层（2026-11-04 用户口径：全宽 + 从上往下展开 + 壁纸页面级静态不动）──
-                // 只做「高度从顶部往下长大露出」：全宽面板、Alignment.TopCenter、heightFactor 裁剪窗口。
-                // 不做按当天列的水平锚点 / 宽度收缩，也**不做垂直位移**——内容与壁纸都钉在顶部，
-                // 避免带动壁纸上下动；壁纸由页面级最底层那层静态画（见上方 `backdrop`）。
-                if (!monthVisible && dayMounted && dayContent != null) {
-                    // 日视图展开时**真拦截**命中：不只是「宣称」——pointerInput 必须 consume 掉事件，
-                    // 否则下层周网格（长按空白格加课）仍能收到。周 pager 的横滑只移绘制
-                    // （graphicsLayer translationX 不改命中区），所以拦截必须在这一层做。
-                    val hitGate = if (dayVisible) {
+                // ── 日视图层（不再被 !monthVisible 互斥阻断，月↔日过渡期两层同时挂载）──
+                if (dayMounted && dayContent != null) {
+                    val isDayOutgoing = inTransition && fromMode == TimetableHomeViewMode.DAY
+                    val hitGate = if (isDayOutgoing || (dayVisible && !inTransition)) {
                         Modifier.pointerInput(Unit) {
                             awaitPointerEventScope {
                                 while (true) {
@@ -1255,31 +1266,26 @@ fun TimetableWeekPage(
                     } else {
                         Modifier
                     }
-                    if (daySwitchHorizontal) {
-                        // 横滑（底栏「周/日」两格互点）：日内容从**左**滑入、周内容向右滑出。
-                        // 与上下翻共用同一个 dayExpand 进度；只做绘制期 translationX、不加手势。
+                    if (activeHorizontal || fromMode == TimetableHomeViewMode.MONTH || toMode == TimetableHomeViewMode.MONTH) {
+                        // 横滑：任意两档（周↔日、月↔日）按底栏方向互滑，周视图绝不出现在月↔日之间。
                         Box(
                             modifier = Modifier
                                 .matchParentSize()
-                                // 日页也接到带子底下（2026-11-08）：横滑展开时面板是全高，
-                                // 多量一截带高并向上移，列表才能滑进玻璃带。
-                                // 只在带子真的画玻璃时下穿：实体档没有第二遍采样，下穿只会
-                                // 把内容藏到不透明色条底下（与周网格 `bandUnderlapActive` 同口径）。
                                 .bandUnderlap {
                                     if (dayVisible && bandUnderlapActive) bandHeightPxState.intValue else 0
                                 }
                                 .clipToBounds()
                                 .graphicsLayer {
-                                    translationX =
-                                        -(1f - dayExpandEasing.transform(dayExpand.value)) * size.width.toFloat()
+                                    translationX = horizontalTranslationX(
+                                        TimetableHomeViewMode.DAY,
+                                        size.width.toFloat(),
+                                    )
                                 }
                                 .then(hitGate),
                         ) {
                             CompositionLocalProvider(
                                 LocalDayViewSharedFree provides sharedFreeSource,
                                 LocalEmbeddedDayGlassBackdrop provides cardGlassSource,
-                                // 壁纸亮度带：嵌入的日页自己不画壁纸，量不到亮度（2026-11-09）——
-                                // 把本页已经量好的那一份交给它，空态 / 卡片才能按壁纸翻黑白。
                                 LocalEmbeddedDayInkBands provides wallpaperBands,
                                 LocalEmbeddedDayTransitionSettled provides dayExpandSettled,
                                 LocalEmbeddedDayWallpaperBackdrop provides pageBackdrop,
@@ -1291,36 +1297,22 @@ fun TimetableWeekPage(
                                 },
                             ) {
                                 DayContentHost {
-                                    // 首组合打点（两支都要有）：组合落地后置真 ⇒ 外面那个 effect
-                                    // 重进一次才开播。写重复值不进快照（结构化相等），不会多一轮重组。
                                     DayContentMountSignal { dayContentComposed = true }
                                     dayContent(0.dp, Modifier)
                                 }
                             }
                         }
                     } else {
-                        // 上下翻（点星期栏某天 / 页内关闭）：原 heightFactor 顶部往下展开，几何不动。
-                        //
-                        // ⚠️ 读值时机（2026-11-05）：高度 / 圆角 / 面板 alpha 原先都在**组合期**
-                        // 从 `dayExpand.value` 换算，于是 360ms 转场里本页组合体逐帧重组、
-                        // 连带日视图整棵子树每帧重新测量。现在按「谁用谁读、读在该读的阶段」分开：
-                        //  · 高度 → 测量期（[expandPanelGeometry] 的 layout 块）；
-                        //  · 圆角 → 绘制期（同一个 graphicsLayer 的 shape / clip）；
-                        //  · 面板 alpha → 绘制期（[panelAlpha] 是 derivedStateOf 委托，
-                        //    只在下面那个 `graphicsLayer{}` 块里取值，组合期不订阅）。
-                        // 数值 / 曲线 / 时长一律没变，逐帧观感与改前一致。
+                        // 上下翻（点星期栏某天 / 页内关闭）：保留 2141 顶部 heightFactor 展开几何。
                         val panelAlpha by remember {
                             derivedStateOf {
-                                val progress = dayExpandEasing.transform(dayExpand.value)
+                                val progress = dayExpandEasing.transform(dayTopDownRawProgress())
                                 homeViewEaseOutCubic(progress)
                             }
                         }
                         BoxWithConstraints(
                             modifier = Modifier
                                 .matchParentSize()
-                                // 日页也接到带子底下（2026-11-08）：多量一截带高、向上平移。
-                                // 上报尺寸不变，展开窗口的几何账仍按原内容区算。
-                                // 与周网格同口径：只有带子真画玻璃时才下穿。
                                 .bandUnderlap {
                                     if (dayVisible && bandUnderlapActive) bandHeightPxState.intValue else 0
                                 }
@@ -1334,10 +1326,10 @@ fun TimetableWeekPage(
                                     .align(Alignment.TopCenter)
                                     .width(maxW)
                                     .expandPanelGeometry(
-                                        easedProgress = { dayExpandEasing.transform(dayExpand.value) },
+                                        easedProgress = {
+                                            dayExpandEasing.transform(dayTopDownRawProgress())
+                                        },
                                         maxHeight = maxH,
-                                        // 面板向上多出来的那一截（带高）：高度账里把它固定加上，
-                                        // 下沿仍按原进度长；band 那截被玻璃盖住。
                                         underlap = if (bandUnderlapActive) {
                                             with(density) { bandHeightPxState.intValue.toDp() }
                                         } else {
@@ -1350,13 +1342,9 @@ fun TimetableWeekPage(
                                         .requiredSize(maxW, maxH)
                                         .graphicsLayer { alpha = panelAlpha },
                                 ) {
-                                    // contentTopInset = 0：面板铺满内容区，页面自己只加正文顶缝 14dp。
-                                    // 壁纸由本页最底层静态画；把**页面级预糊层**经 CompositionLocal 交给
-                                    // 嵌入的日视图做卡片玻璃采样——它自己不再画壁纸，壁纸因此不随展开层移动。
                                     CompositionLocalProvider(
                                         LocalDayViewSharedFree provides sharedFreeSource,
                                         LocalEmbeddedDayGlassBackdrop provides cardGlassSource,
-                                        // 同横滑支：日页不画壁纸 ⇒ 用本页量好的亮度带。
                                         LocalEmbeddedDayInkBands provides wallpaperBands,
                                         LocalEmbeddedDayTransitionSettled provides dayExpandSettled,
                                         LocalEmbeddedDayWallpaperBackdrop provides pageBackdrop,
@@ -1368,8 +1356,6 @@ fun TimetableWeekPage(
                                         },
                                     ) {
                                         DayContentHost {
-                                            // 首组合打点（两支都要有）：组合落地后置真 ⇒
-                                            // 外面那个 effect 重进一次才开播。
                                             DayContentMountSignal { dayContentComposed = true }
                                             dayContent(0.dp, Modifier)
                                         }
@@ -1380,11 +1366,10 @@ fun TimetableWeekPage(
                     }
                 }
 
-                // ── 月视图页内态：横向滑入 / 滑出层 ──
-                // 与日视图同一套时长/缓动；周/日内容在下面由 pager 的 graphicsLayer
-                // 向左让位。壁纸在本页最底层不动，所以只换正文，不带动照片。
+                // ── 月视图层（与日/周共用同一单状态机与弹簧横滑，壁纸保持静态不动）──
                 if (monthMounted && monthContent != null) {
-                    val monthHitGate = if (monthVisible) {
+                    val isMonthOutgoing = inTransition && fromMode == TimetableHomeViewMode.MONTH
+                    val monthHitGate = if (isMonthOutgoing) {
                         Modifier.pointerInput(Unit) {
                             awaitPointerEventScope {
                                 while (true) {
@@ -1401,8 +1386,10 @@ fun TimetableWeekPage(
                             .matchParentSize()
                             .clipToBounds()
                             .graphicsLayer {
-                                val progress = dayExpandEasing.transform(monthExpand.value)
-                                translationX = (1f - progress) * size.width.toFloat()
+                                translationX = horizontalTranslationX(
+                                    TimetableHomeViewMode.MONTH,
+                                    size.width.toFloat(),
+                                )
                             }
                             .then(monthHitGate),
                     ) {
@@ -1410,8 +1397,6 @@ fun TimetableWeekPage(
                             LocalMonthNavigation provides monthNavigation,
                             LocalMonthWallpaper provides pageBackdrop.takeIf { monthFrost },
                         ) {
-                            // 首组合打点：组合落地后置真 ⇒ 外面那个计时 effect 因键变化重进一次
-                            // 才开播（「先挂树 → 等首组合 → 再播」两步门的第二步）。
                             MonthContentMountSignal { monthContentComposed = true }
                             monthContent()
                         }

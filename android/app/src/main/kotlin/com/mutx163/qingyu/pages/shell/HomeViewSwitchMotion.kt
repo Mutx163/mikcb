@@ -3,45 +3,67 @@ package com.mutx163.qingyu.pages.shell
 import com.mutx163.qingyu.app.TimetableHomeViewMode
 
 /**
- * 首页三档（周 / 日 / 月）之间的**过渡几何判据**：哪一对可以播滑入、哪一对必须直达。
+ * 首页三档（周 / 日 / 月）页内切换的**方向与几何判据**。
  *
- * ## 三档在屏幕上是并排的
+ * ## 历史与现状（2026-12-30 收敛）
  *
- * 日 / 月都是 `c1.week` 的页内态，各自读自己的进度做 `translateX`，于是三档在几何上被摆成
- * 一条横线：`日 | 周 | 月`。周内容的位置由「谁在过渡」决定——月过渡时按 `monthExpand` 左移
- * 淡出，日过渡时按 `dayExpand` 右移。
+ * 早期 `dayExpand` 与 `monthExpand` 是两套独立进度，三档被隐式排成 `日 | 周 | 月`，
+ * 导致 `日 ↔ 月` 两个进度同时播时会露出中间的淡出周网格，只能用 `directAcrossWeek`
+ * 强制收成 0ms 直切（用户反馈「月视图闪动、动画不连贯」）。
  *
- * 这带来一个只在**非相邻档**出现的副作用：点「日 ↔ 月」时两个进度**同时播**，日往左出、
- * 月从右入，中间那一截露出来的正是淡出中的周网格（360ms 内一直可见）。用户 2026-11-11
- * 真机反馈「底栏切月↔日，画面明显在周视图停了一下」就是这个。
- *
- * ## 基准：直达
- *
- * 发布版 `v2.1.4.1`（2026-10-19）里**还没有月视图**（tag 的 `lib/` 下没有任何 month 文件），
- * 所以「月↔日」的发布版基准只能取去 Flutter 前的最后一版 Dart（`pre-deflutter-stage2`）：
- * 月视图在那里是首页内的整屏内嵌页，覆盖 / 揭开是**即时的**，源码注释原文
- * 「与旧『设置 Tab』一致：点底栏闪现直切，无滑动转场」。本判据对齐的正是这条。
- *
- * ## 只管「跨过周」的那一对
- *
- * * `周 ↔ 日`、`周 ↔ 月`：相邻档，横滑（translateX）是对的，**继续播**；
- * * `日 ↔ 月`：中间隔着周，播滑入必然把周露出来 ⇒ `animate` 收成 false，两档当帧 snap 落定；
- * * 同档（重复点）：不换档，判 false（调用方本来就会提前 return）。
- *
- * 收口点在 [com.mutx163.qingyu.pages.ShellWiring.switchHomeViewMode]，不动任何调用点：
- * 底栏那几处的 `animate = true, horizontal = true` 语义（「两格互点 = 横滑」）原样保留。
+ * 现在 `TimetableWeekPage` 已改成单状态机（`fromMode → toMode` + 单个 `Animatable`）：
+ * 任意两档切换都只挂载起点与终点两层，**不会再路过周视图**，因此不再需要强制直切。
+ * 横滑方向改按用户底栏实际排列计算，与外层 `HorizontalPager` 方向规则完全一致。
  */
 object HomeViewSwitchMotion {
 
+    /** 任一档不在底栏排列里时的兜底逻辑顺序：`日 | 周 | 月`。 */
+    private val DEFAULT_ORDER: List<TimetableHomeViewMode> = listOf(
+        TimetableHomeViewMode.DAY,
+        TimetableHomeViewMode.WEEK,
+        TimetableHomeViewMode.MONTH,
+    )
+
+    /** 视图档对应的底栏条目 id。 */
+    fun itemIdOf(mode: TimetableHomeViewMode): String = when (mode) {
+        TimetableHomeViewMode.DAY -> HomeDockNavModel.ACTION_DAY
+        TimetableHomeViewMode.WEEK -> HomeDockNavModel.ACTION_WEEK
+        TimetableHomeViewMode.MONTH -> "monthView"
+    }
+
     /**
-     * 这一对切换是否**跨过了周档**（`日 ↔ 月`）：是 ⇒ 不许播滑入，直接落定。
+     * 计算页内横向切换方向：
+     * - `+1`：目标在右侧（新层从右滑入 `+W → 0`，旧层向左退 `0 → -W`）；
+     * - `-1`：目标在左侧（新层从左滑入 `-W → 0`，旧层向右退 `0 → +W`）；
+     * - `0`：同档无位移。
      *
-     * @param from 切换前的档（`ShellWiring.homeViewMode`）。
-     * @param to 切换后的档。
+     * 优先取用户底栏排列 [dockIds] 的真实先后关系；任一档不在底栏时回退 [DEFAULT_ORDER]。
      */
-    fun directAcrossWeek(
+    fun slideDirection(
         from: TimetableHomeViewMode,
         to: TimetableHomeViewMode,
-    ): Boolean = (from == TimetableHomeViewMode.DAY && to == TimetableHomeViewMode.MONTH) ||
-        (from == TimetableHomeViewMode.MONTH && to == TimetableHomeViewMode.DAY)
+        dockIds: List<String>,
+    ): Int {
+        if (from == to) return 0
+        val fromDock = dockIds.indexOf(itemIdOf(from))
+        val toDock = dockIds.indexOf(itemIdOf(to))
+        if (fromDock >= 0 && toDock >= 0 && fromDock != toDock) {
+            return if (toDock > fromDock) 1 else -1
+        }
+        val fromDefault = DEFAULT_ORDER.indexOf(from)
+        val toDefault = DEFAULT_ORDER.indexOf(to)
+        return if (toDefault > fromDefault) 1 else -1
+    }
+
+    /**
+     * 这一对切换是否必须走横滑：涉及月视图的切换一律横滑（月视图没有日视图的顶部展开几何）；
+     * 其余（周 ↔ 日）尊重调用方指定的 [requestedHorizontal]（底栏两格互点横滑，点星期栏上下翻）。
+     */
+    fun useHorizontalSlide(
+        from: TimetableHomeViewMode,
+        to: TimetableHomeViewMode,
+        requestedHorizontal: Boolean,
+    ): Boolean = requestedHorizontal ||
+        from == TimetableHomeViewMode.MONTH ||
+        to == TimetableHomeViewMode.MONTH
 }

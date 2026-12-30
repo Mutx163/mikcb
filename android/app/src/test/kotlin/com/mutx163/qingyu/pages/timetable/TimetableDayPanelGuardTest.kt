@@ -31,7 +31,7 @@ class TimetableDayPanelGuardTest {
         )
         assertTrue("缺 opacity = easeOutCubic(progress)", s.contains("homeViewEaseOutCubic(progress)"))
         assertTrue("缺面板曲线 easeInOutCubicEmphasized", s.contains("homeViewEaseInOutCubicEmphasized"))
-        assertTrue("周网格缺 alpha = 1 - value", s.contains("1f - dayExpand.value"))
+        assertTrue("周网格缺 alpha = 1 - value", s.contains("1f - dayTopDownRawProgress()"))
         assertTrue(
             "缺圆角收束 homeViewExpandCornerRadiusFactor",
             s.contains("homeViewExpandCornerRadiusFactor(progress)"),
@@ -100,28 +100,27 @@ class TimetableDayPanelGuardTest {
 
     // ── ① 去掉周页 alpha 离屏层：只在日视图可见/过渡（dayVisible）时挂，普通周浏览不挂 ──
     @Test
-    fun `① 周页 alpha 离屏层仅日可见时挂`() {
+    fun `① 周页 alpha 离屏层仅过渡期挂`() {
         fun okAlpha(s: String): Boolean =
             // 旧的「无条件」离屏层两处都不得回归
-            !s.contains(".graphicsLayer { alpha = (1f - dayExpand.value).coerceIn(0f, 1f) },") &&
+            !s.contains(".graphicsLayer { alpha = (1f - dayTopDownRawProgress()).coerceIn(0f, 1f) },") &&
                 !s.contains(".graphicsLayer { alpha = 1f },") &&
-                // 2141 淡出层本身要保留（只是被 dayVisible 门控到 else 分支）
-                s.contains("1f - dayExpand.value") &&
-                // 精确钉「门控结构」：外层 `when` 的首支必须是 `!dayVisible -> Modifier`
-                //（旧判据 `contains("if (dayVisible)")` 会被无关的 hitGate `if (dayVisible)` 误命中）
-                s.contains("!dayVisible -> Modifier")
-        assertTrue("真实源码应通过（离屏层受 dayVisible 门控、淡出层仍在）", okAlpha(weekPage))
+                // 2141 淡出层本身要保留（被 inTransition 门控到 else 分支）
+                s.contains("1f - dayTopDownRawProgress()") &&
+                // 精确钉「门控结构」：外层 `when` 的首支必须是 `!inTransition -> Modifier`
+                s.contains("!inTransition -> Modifier")
+        assertTrue("真实源码应通过（离屏层受 inTransition 门控、淡出层仍在）", okAlpha(weekPage))
         assertFalse(
             "回归无条件外层 alpha 离屏层应判红（整块 pager 每帧离屏→左右滑卡顿）",
-            okAlpha(weekPage + "\n .graphicsLayer { alpha = (1f - dayExpand.value).coerceIn(0f, 1f) },"),
+            okAlpha(weekPage + "\n .graphicsLayer { alpha = (1f - dayTopDownRawProgress()).coerceIn(0f, 1f) },"),
         )
         assertFalse(
             "回归无条件每页 alpha 离屏层应判红（每页一层离屏）",
             okAlpha(weekPage + "\n .graphicsLayer { alpha = 1f },"),
         )
         assertFalse(
-            "门控结构退化（丢了 !dayVisible -> Modifier）应判红",
-            okAlpha(weekPage.replace("!dayVisible -> Modifier", "dayVisible -> Modifier")),
+            "门控结构退化（丢了 !inTransition -> Modifier）应判红",
+            okAlpha(weekPage.replace("!inTransition -> Modifier", "inTransition -> Modifier")),
         )
     }
 

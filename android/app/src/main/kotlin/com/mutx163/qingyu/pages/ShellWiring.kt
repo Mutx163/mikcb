@@ -377,6 +377,18 @@ class ShellWiring(context: Context) {
     var homeViewSwitchHorizontal by mutableStateOf(false)
 
     /**
+     * 本次页内横向切换方向（`+1` = 目标在右，从右滑入；`-1` = 目标在左，从左滑入）。
+     * 由 [switchHomeViewMode] 按 [homeDockIds] 与 [HomeViewSwitchMotion.slideDirection] 计算。
+     */
+    var homeViewSwitchDirection by mutableIntStateOf(1)
+
+    /**
+     * 当前底栏排列（由 [PagesShellActivity] 的 `SideEffect` 写入），供页内三档横滑判方向。
+     * 空表时 [HomeViewSwitchMotion.slideDirection] 回退默认顺序 `日 | 周 | 月`。
+     */
+    var homeDockIds: List<String> = emptyList()
+
+    /**
      * **外层主屏 Pager 是否正在滑行**（`PagerState.isScrollInProgress`，由壳侧
      * [PagesShellActivity] 的 `SideEffect` 写入，接线 E，2026-11-12）。
      *
@@ -415,13 +427,8 @@ class ShellWiring(context: Context) {
      * 只在真的换档时改状态：重复点当前档不写盘、也不触发动画（Dart
      * `timetable_dock_actions.dart` 的「重复点日/周 Tab 无动作」同口径）。
      *
-     * **日↔月直达**：这一对跨过了周档（`日 | 周 | 月` 并排），播过渡会把周网格露出来
-     * （2026-11-11 用户真机反馈「在周视图停了一下」）。所以传到页面的 `animate` 在这里就被
-     * [HomeViewSwitchMotion.directAcrossWeek] 收成 false —— **调用点不用改**：底栏那几处
-     * `animate = true, horizontal = true` 的语义（两格互点 = 横滑）照旧，只有跨周这一对落定。
-     *
-     * 基准出处：发布版 `v2.1.4.1` 无月视图；去 Flutter 前最后一版 Dart 里月视图是首页内
-     * 整屏内嵌页，「点底栏闪现直切，无滑动转场」（`timetable_home_dock_shell.dart` 原注释）。
+     * 方向由 [HomeViewSwitchMotion.slideDirection] 按 [homeDockIds] 计算；
+     * 包括 `日 ↔ 月` 在内的任意两档都由 `TimetableWeekPage` 单状态机直接互切，不再强制直达。
      */
     fun switchHomeViewMode(
         mode: TimetableHomeViewMode,
@@ -429,13 +436,13 @@ class ShellWiring(context: Context) {
         horizontal: Boolean = false,
     ) {
         // 每次调用都显式落一次来源标志，先记再判「是否换档」，避免上一次的值残留：
-        // 底栏两格互点：animate=true, horizontal=true（横向 translateX）；
-        // 跨页切回课表：animate=false（snap，只让 Pager 滑）；
-        // 点星期栏 / 页内关闭：默认 animate=true, horizontal=false（上下翻）。
-        // 日↔月跨过周：无论调用方传什么，都收成 snap（见函数 KDoc）。
-        homeViewSwitchAnimate = animate && !HomeViewSwitchMotion.directAcrossWeek(homeViewMode, mode)
+        // 底栏三格互点：animate=true, horizontal=true（横向 translateX + 官方弹簧）；
+        // 跨页切回课表：animate=false（snap，只让外层 Pager 滑）；
+        // 点星期栏 / 页内关闭：默认 animate=true, horizontal=false（日↔周保留上下翻）。
+        homeViewSwitchAnimate = animate
         homeViewSwitchHorizontal = horizontal
         if (mode == homeViewMode) return
+        homeViewSwitchDirection = HomeViewSwitchMotion.slideDirection(homeViewMode, mode, homeDockIds)
         homeViewMode = mode
         homeViewPersistScope.launch {
             homeViewPersistMutex.withLock {
@@ -1204,6 +1211,7 @@ fun TimetableWithCourseActions(
         dayProgressSeed = dayProgressSeed,
         daySwitchAnimate = wiring.homeViewSwitchAnimate,
         daySwitchHorizontal = wiring.homeViewSwitchHorizontal,
+        daySwitchDirection = wiring.homeViewSwitchDirection,
         // 接线 E（2026-11-12）：外层 Pager 滑行中 ⇒ 页内当帧落定，避免叠动画。
         homePagerScrolling = wiring.homePagerScrolling,
         // 首页更新弹窗只在主屏停在课表页时出现（其它底栏页不打扰）。

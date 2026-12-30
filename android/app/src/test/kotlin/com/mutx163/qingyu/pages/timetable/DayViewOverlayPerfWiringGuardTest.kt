@@ -83,46 +83,40 @@ class DayViewOverlayPerfWiringGuardTest {
         val week = readSource(TimetableWeekPage)
 
         assertTrue(
-            "`TimetableWeekPage` 没有 `dayMounted = dayVisible || dayLayerReady`——收起后又把整棵树卸载了。",
-            "val dayMounted = dayVisible || dayLayerReady" in week,
+            "`TimetableWeekPage` 没有 `dayMounted = dayVisible`——收起动画期无法保持日视图挂载。",
+            "val dayMounted = dayVisible" in week,
         )
-        // 2141 简单面板改版（2026-11-04）：不再用 drawWithContent 裁切，隐藏靠
-        // ① 组合门 `if (!monthVisible && dayMounted && dayContent != null)`（月视图接管时
-        // 日层不组合）；② 面板 alpha=panelAlpha（收起 progress=0 → easeOutCubic(0)=0，透明）；
-        // ③ 命中层按 `if (dayVisible)` 门控 pointerInput。
+        // 单状态机（2026-12-30）：不再用 `!monthVisible` 互斥阻断日层挂载，
+        // 否则月→日第 1 帧月层未撤会挡住日层首次组合。
         assertTrue(
-            "展开层没有 `if (!monthVisible && dayMounted && dayContent != null)` 组合门——收起且未就绪、或月视图接管时面板仍被组合/绘制。",
-            "if (!monthVisible && dayMounted && dayContent != null)" in week,
+            "日层挂载门必须为 `if (dayMounted && dayContent != null)`（不得再被 `!monthVisible` 阻断）。",
+            "if (dayMounted && dayContent != null)" in week,
         )
         assertTrue(
-            "隐藏的展开层没有按 `graphicsLayer { alpha = panelAlpha }` 绘制（收起 progress=0 → alpha=0 透明）——隐藏的日视图仍会每帧重画。",
+            "隐藏的展开层没有按 `graphicsLayer { alpha = panelAlpha }` 绘制（收起 progress=0 → alpha=0 透明）。",
             "graphicsLayer { alpha = panelAlpha }" in week,
         )
         assertTrue(
-            "展开层的命中层没有按 `if (dayVisible)` 门控 pointerInput——不绘制时仍抢周视图点击。",
-            ("if (dayVisible) {" in week) && ("Modifier.pointerInput(Unit)" in week),
+            "展开层的命中层没有按 `pointerInput(Unit)` 门控点击。",
+            ("Modifier.pointerInput(Unit)" in week) && ("isDayOutgoing" in week),
         )
 
-        // ── G1：卸载只允许一处，且必须在收起动画落定（dayExpand.value <= 0）之后 ──
-        // 多一处归假 ⇒ 打开/收起中途把整棵树卸掉；少了 dayExpand 那半句 ⇒ 收起动画被打断。
-        val unmountCount = occurrences(week, "dayLayerReady = false")
+        // 过渡完成后统一卸载起点层：`fromMode = toMode` 允许两处（中途反向交换 + 动画落定卸载），
+        // 且末处必须在 `transitionProgress.animateTo(` 之后。
+        val settleIndices = indicesOf(week, "fromMode = toMode")
         assertTrue(
-            "`dayLayerReady = false` 出现了 $unmountCount 处（应为 1 处）——多出来的那处会在打开或收起中途把整棵树卸掉。",
-            unmountCount == 1,
+            "`fromMode = toMode` 应恰好 2 处（中途反向交换 + 落定卸载），实际 ${settleIndices.size} 处。",
+            settleIndices.size == 2,
         )
-        val unmountIdx = indexOfOrFail(
-            week,
-            "dayLayerReady = false",
-            "找不到 `dayLayerReady = false`——守卫无法验证，按失败处理",
-        )
+        val animateIdx = indexOfOrFail(week, "transitionProgress.animateTo(", "找不到 `transitionProgress.animateTo(`")
         assertTrue(
-            "卸载条件必须带 `!dayMode && dayExpand.value <= 0f`——去掉 `dayExpand.value` 那半句会在收起动画播到一半就卸树。",
-            precedingEnclosingHead(week, unmountIdx).contains("if (!dayMode && dayExpand.value <= 0f)"),
+            "落定 `fromMode = toMode` 必须在 `transitionProgress.animateTo(` 之后——否则会在过渡中途把起点层卸掉。",
+            settleIndices.last() > animateIdx,
         )
-        // 收起方向还要把「已组合」清回假，否则下次打开会拿旧值直接开播。
+        // 收起卸载后还要把「已组合」清回假，否则下次打开会拿旧值直接开播。
         val clearCount = occurrences(week, "dayContentComposed = false")
         assertTrue(
-            "`dayContentComposed = false` 出现了 $clearCount 处（应为 1 处）——不清假，下次打开会拿上一次的旧值直接开播，又变成首组合与首帧抢同一帧。",
+            "`dayContentComposed = false` 出现了 $clearCount 处（应为 1 处）——不清假，下次打开会拿上一次的旧值直接开播。",
             clearCount == 1,
         )
         val clearIdx = indexOfOrFail(
@@ -130,154 +124,77 @@ class DayViewOverlayPerfWiringGuardTest {
             "dayContentComposed = false",
             "找不到 `dayContentComposed = false`（收起清假）",
         )
-        // 2026-11-05 最终版把清假放进独立的
-        // `LaunchedEffect(dayMounted) { if (!dayMounted) dayContentComposed = false }`：
-        // 它是计时 effect 的键，在计时 effect 体内写会把自己取消重启，所以必须另立一个 effect。
         val clearHead = week.substring(maxOf(0, clearIdx - 400), clearIdx)
         assertTrue(
-            "`dayContentComposed = false` 不在 `!dayMounted` / `!dayMode` 的收起方向附近——在打开方向清假会把信号吃掉，日视图永远等不到首组合完成。",
-            clearHead.contains("!dayMounted") || clearHead.contains("!dayMode"),
+            "`dayContentComposed = false` 不在 `!dayMounted` 的卸载清假 effect 里。",
+            clearHead.contains("!dayMounted"),
         )
     }
 
-    /**
-     * G2–G8：打开日视图的「先挂载 → 等首组合 → 再启动下推动画」时序。
-     *
-     * 这套断言对**改前**的代码是红的（`LaunchedEffect(dayMode)` 直接 animateTo、无任何首组合信号），
-     * 已在 2026-11-05 用静态脚本对 HEAD 版本预演：G2a/G2b/G3a/G5/G6/G7b 六条同时红。
-     * 正式红绿仍以 `:app:testDevDebugUnitTest` 为准。
-     */
     @Test
     fun `打开日视图必须先挂载树再启动下推动画`() {
         val week = readSource(TimetableWeekPage)
         val animateIdx = indexOfOrFail(
             week,
-            "dayExpand.animateTo(",
-            "找不到 `dayExpand.animateTo(`——守卫无法验证，按失败处理",
+            "transitionProgress.animateTo(",
+            "找不到 `transitionProgress.animateTo(`——守卫无法验证，按失败处理",
         )
         val owner = ownerEffectContaining(week, animateIdx)
-            ?: throw AssertionError("启动动画的 `dayExpand.animateTo(` 不在任何 `LaunchedEffect` 里")
+            ?: throw AssertionError("启动动画的 `transitionProgress.animateTo(` 不在任何 `LaunchedEffect` 里")
 
-        // ── G2：启动动画的 effect 必须挂「首组合完成」信号当键 ──
         val keys = owner.keys.split(",").map { it.trim() }.filter { it.isNotEmpty() }
         assertTrue(
-            "启动 `dayExpand` 的 `LaunchedEffect` 只有 `dayMode` 一个键（实际键：${owner.keys}）——首组合和动画第一帧又挤同一帧，本次修复被推翻。",
-            keys.size >= 2,
-        )
-        assertTrue(
-            "启动 `dayExpand` 的 `LaunchedEffect` 键里没有 `dayContentComposed`（实际键：${owner.keys}）——动画不会等首组合完成。",
-            keys.any { it == "dayContentComposed" },
+            "统一过渡 `LaunchedEffect` 键里必须含 `targetMode` / `targetComposed` / `homePagerScrolling`（实际键：${owner.keys}）。",
+            keys.contains("targetMode") && keys.contains("targetComposed") && keys.contains("homePagerScrolling"),
         )
 
-        // ── G4：挂载（dayLayerReady = true）必须先于启动动画 ──
-        val readyIdx = indexOfOrFail(
-            week,
-            "dayLayerReady = true",
-            "找不到 `dayLayerReady = true`——树永远不会挂载",
-        )
+        val snapIdx = owner.block.indexOf("transitionProgress.snapTo(1f)")
+        val gateIdx = owner.block.indexOf("MonthSwitchMotion.needsMountWait(")
+        val animCallIdx = owner.block.indexOf("transitionProgress.animateTo(")
+        assertTrue("启动块里找不到 snap 分支。", snapIdx >= 0)
+        assertTrue("启动块里找不到 needsMountWait 等待门。", gateIdx >= 0)
+        assertTrue("snap 分支必须在等待门之前，且等待门必须在 animateTo 之前。", snapIdx < gateIdx && gateIdx < animCallIdx)
+
+        val gateBody = blockBodyAfter(owner.block, gateIdx)
         assertTrue(
-            "`dayLayerReady = true` 必须出现在 `dayExpand.animateTo(` 之前——否则动画起步时树还没挂上。",
-            readyIdx < animateIdx,
-        )
-        // G4b：等待那一帧必须**空转**（不做事），且 animateTo 只在「还没到目标值」时才跑。
-        // 前者保证等待真的只是等；后者保证收起后清假让 effect 因第二个键再进一次时，
-        // value 已等于目标（0→0），不会白跑一趟 animateTo。
-        val gateBody = blockBodyAfter(
-            owner.block,
-            indexOfOrFail(owner.block, "!dayContentComposed", "启动块里找不到「等首组合」门控"),
-        )
-        assertTrue(
-            "gate（等首组合）那一支里不该有 `animateTo(` / `snapTo(`——等待帧必须空转，否则等于没等。",
+            "gate（等首组合）那一支里不该有 `animateTo(` / `snapTo(`——等待帧必须空转。",
             !gateBody.contains("animateTo(") && !gateBody.contains("snapTo("),
         )
-        val shortCircuitIdx = owner.block.indexOf("else if (dayExpand.value != expandTarget)")
-        assertTrue(
-            "animateTo 没有「已经在目标值就跳过」的短路（`else if (dayExpand.value != expandTarget)`）——清假让 effect 重进时会白跑一趟 animateTo(0→0)。",
-            shortCircuitIdx >= 0 && shortCircuitIdx < owner.block.indexOf("dayExpand.animateTo("),
-        )
 
-        // ── G3：信号必须来自真正组合了 dayContent 的挂载块 ──
         val mounted = mountedBlockBody(week)
-        // 注意：`SideEffect` 在顶层 helper `DayContentMountSignal` 的定义里，挂载块内**看不到**它；
-        // 这里咬的是「调用形式」——`DayContentMountSignal { dayContentComposed = true }`。
         assertTrue(
-            "挂载块里没有 `DayContentMountSignal { dayContentComposed = true }`——信号不在真组合点，属假两步（动画照旧和首组合同帧）。",
+            "日层挂载块里没有 `DayContentMountSignal { dayContentComposed = true }`。",
             mounted.contains("DayContentMountSignal { dayContentComposed = true }"),
         )
-        assertTrue(
-            "挂载块里找不到 `dayContent(` 调用——信号没有落在真组合点上。",
-            mounted.contains("dayContent("),
-        )
+        assertTrue("日层挂载块里找不到 `dayContent(` 调用。", mounted.contains("dayContent("))
 
-        // ── G5：snap 分支（减动画 / 底栏来源）必须留在门控之前，当帧落定 ──
-        val snapIdx = owner.block.indexOf("dayExpand.snapTo(")
-        val gateIdx = owner.block.indexOf("!dayContentComposed")
-        assertTrue(
-            "启动块里找不到 `dayExpand.snapTo(`——底栏/减动画的当帧落定分支被删了？",
-            snapIdx >= 0,
-        )
-        assertTrue(
-            "启动块里找不到 `!dayContentComposed` 门控——「先挂树等首组合」被删了。",
-            gateIdx >= 0,
-        )
-        assertTrue(
-            "`dayExpand.snapTo(` 必须在「等首组合」门控之前——否则底栏切日会先空一帧再落定。",
-            snapIdx < gateIdx,
-        )
-
-        // ── G6：门控只拦打开方向（条件里带 dayMode），否则收起永远播不完 ──
-        val gateLine = owner.block.lines().first { it.contains("!dayContentComposed") }
-        assertTrue(
-            "门控条件必须带 `dayMode`（现在是：${gateLine.trim()}）——否则收起方向也被拦，日视图永远关不掉。",
-            gateLine.contains("dayMode"),
-        )
-
-        // ── G7：横滑支 / 上下翻支两个 dayContent(...) 都必须各有信号 ──
-        // 只挂一条：另一条路（底栏「周/日」互点走横滑支）永远等不到首组合 →
-        // dayExpand 停在 0 而 dayVisible 已为真 → 命中层一直吃事件，页面点不动。
-        val callNeedle = "dayContent(0.dp, Modifier)"
-        val callIndices = indicesOf(week, callNeedle)
-        assertEquals(
-            "期望两个 `$callNeedle` 调用（横滑支 + 上下翻支），实际 ${callIndices.size} 个。",
-            2,
-            callIndices.size,
-        )
+        val callIndices = indicesOf(week, "dayContent(0.dp, Modifier)")
+        assertEquals("期望两个 `dayContent(0.dp, Modifier)` 调用（横滑支 + 上下翻支），实际 ${callIndices.size} 个。", 2, callIndices.size)
         callIndices.forEachIndexed { i, idx ->
             assertTrue(
-                "第 ${i + 1} 个 `dayContent(...)` 分支里没有 `dayContentComposed = true`——那条路会一直卡在「等首组合」，dayExpand 停在 0 而 dayVisible 已为真，命中层一直吃事件，页面点不动。",
+                "第 ${i + 1} 个 `dayContent(...)` 分支里没有 `dayContentComposed = true`。",
                 enclosingBlockText(week, idx).contains("dayContentComposed = true"),
             )
         }
 
-        // ── G8：信号必须由 effect 作用域写，不能在组合期裸写；包装件必须真有定义 ──
         val writeIndices = indicesOf(week, "dayContentComposed = true")
-        assertEquals(
-            "`dayContentComposed = true` 应恰好两处（两支各一），实际 ${writeIndices.size} 处。",
-            2,
-            writeIndices.size,
-        )
+        assertEquals("`dayContentComposed = true` 应恰好两处，实际 ${writeIndices.size} 处。", 2, writeIndices.size)
         writeIndices.forEach { idx ->
             val line = lineAt(week, idx)
             val head = precedingEnclosingHead(week, idx)
             assertTrue(
-                "`dayContentComposed = true` 写在组合期（行：${line.trim()}）——组合期写状态会多一轮重组，必须放进 `LaunchedEffect(Unit)` / `SideEffect`（或 `DayContentMountSignal` 这类 effect 包装）。",
+                "`dayContentComposed = true` 写在组合期（行：${line.trim()}）。",
                 line.contains("DayContentMountSignal {") ||
                     head.contains("SideEffect {") ||
                     head.contains("LaunchedEffect(Unit)"),
             )
         }
-        if (occurrences(week, "DayContentMountSignal {") > 0) {
-            val defIdx = indexOfOrFail(
-                week,
-                "fun DayContentMountSignal(",
-                "用了 `DayContentMountSignal { … }` 却没定义 `fun DayContentMountSignal(`——文件编不过，首组合信号永远不触发。",
-            )
-            val defBody = blockBodyAfter(week, defIdx)
-            assertTrue(
-                "`DayContentMountSignal` 的定义里没有 `SideEffect { … }` / `LaunchedEffect(Unit) { … }`——它若在组合期直接调 lambda，就是组合期写状态。",
-                defBody.contains("SideEffect(") || defBody.contains("LaunchedEffect(Unit)"),
-            )
-        }
+        val defIdx = indexOfOrFail(week, "fun DayContentMountSignal(", "缺 `fun DayContentMountSignal(`")
+        val defBody = blockBodyAfter(week, defIdx)
+        assertTrue(
+            "`DayContentMountSignal` 必须走 `SideEffect(`。",
+            defBody.contains("SideEffect("),
+        )
     }
 
     // ------------------------------------------------------------------ 工具
@@ -331,10 +248,10 @@ class DayViewOverlayPerfWiringGuardTest {
         }
     }
 
-    /** `if (!monthVisible && dayMounted && dayContent != null) { … }` 的块体。 */
+    /** `if (dayMounted && dayContent != null) { … }` 的块体。 */
     private fun mountedBlockBody(source: String): String {
-        val head = source.indexOf("if (!monthVisible && dayMounted && dayContent != null)")
-        if (head < 0) throw AssertionError("找不到挂载块 `if (!monthVisible && dayMounted && dayContent != null)`")
+        val head = source.indexOf("if (dayMounted && dayContent != null)")
+        if (head < 0) throw AssertionError("找不到挂载块 `if (dayMounted && dayContent != null)`")
         return blockBodyAfter(source, head)
     }
 

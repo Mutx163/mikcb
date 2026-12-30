@@ -58,35 +58,37 @@ class DockSwitchNoDayReplayGuardTest {
         )
         // ③ 透传链：ShellWiring 有 horizontal 参数与状态、并传给 TimetableHost。
         assertTrue(
-            "ShellWiring.switchHomeViewMode 缺 horizontal 参数 / homeViewSwitchHorizontal 状态 / 透传。",
+            "ShellWiring.switchHomeViewMode 缺 horizontal / direction 状态或透传。",
             wiring.contains("fun switchHomeViewMode(") &&
                 wiring.contains("horizontal: Boolean = false") &&
                 wiring.contains("homeViewSwitchHorizontal = horizontal") &&
-                wiring.contains("daySwitchHorizontal = wiring.homeViewSwitchHorizontal"),
+                wiring.contains("daySwitchHorizontal = wiring.homeViewSwitchHorizontal") &&
+                wiring.contains("daySwitchDirection = wiring.homeViewSwitchDirection"),
         )
         assertTrue(
-            "TimetableHost 缺 daySwitchHorizontal 参数或没透传给 TimetableWeekPage。",
+            "TimetableHost 缺 daySwitchHorizontal / daySwitchDirection 参数或没透传给 TimetableWeekPage。",
             host.contains("daySwitchHorizontal: Boolean = false") &&
-                host.contains("daySwitchHorizontal = daySwitchHorizontal,"),
+                host.contains("daySwitchHorizontal = daySwitchHorizontal,") &&
+                host.contains("daySwitchDirection: Int = 1") &&
+                host.contains("daySwitchDirection = daySwitchDirection,"),
         )
     }
 
     @Test
-    fun `页面按来源分两套几何_横滑用 translateX_上下翻保留`() {
-        // 横滑几何：周内容 -p*W、日内容 (1-p)*W（都读同一个 dayExpand 缓动进度）。
+    fun `页面按来源分两套几何_横滑用官方弹簧与 translateX_上下翻保留`() {
         assertTrue(
-            "TimetableWeekPage 缺横滑的周内容 translationX（+dayExpandEasing.transform(...)*size.width）。",
-            weekPage.contains("dayExpandEasing.transform(dayExpand.value) * size.width.toFloat()"),
+            "TimetableWeekPage 缺横滑位移函数 horizontalTranslationX。",
+            weekPage.contains("fun horizontalTranslationX(") &&
+                weekPage.contains("activeDirection * (1f - progress) * widthPx") &&
+                weekPage.contains("-activeDirection * progress * widthPx"),
         )
         assertTrue(
-            "TimetableWeekPage 缺横滑的日内容 translationX（-(1f - dayExpandEasing.transform(...))*size.width）。",
-            weekPage.contains("-(1f - dayExpandEasing.transform(dayExpand.value)) * size.width.toFloat()"),
+            "TimetableWeekPage 缺与外层 Pager 同源的弹簧规格（PagerNavigationSpringSpec）。",
+            weekPage.contains("PagerNavigationSpringSpec.stiffness") &&
+                weekPage.contains("PagerNavigationSpringSpec.dampingRatio"),
         )
         assertTrue("TimetableWeekPage 缺 daySwitchHorizontal 分支参数。", weekPage.contains("daySwitchHorizontal: Boolean = false"))
-        // 上下翻几何仍在（点星期栏用），且默认 animate=true 时仍 animateTo。
-        assertTrue("TimetableWeekPage 丢了 dayExpand.animateTo（会变成纯 snap）。", weekPage.contains("dayExpand.animateTo("))
-        // 2026-11-09：高度公式挪进 `dayPanelHeightPx`（日页下穿带高），这里钉调用；
-        // 公式本体由 TimetableBandUnderlapTest 的纯函数用例覆盖。
+        assertTrue("TimetableWeekPage 丢了 transitionProgress.animateTo（会变成纯 snap）。", weekPage.contains("transitionProgress.animateTo("))
         assertTrue("TimetableWeekPage 的 top-down 几何（dayPanelHeightPx）不见了", weekPage.contains("dayPanelHeightPx("))
         assertTrue("TimetableWeekPage 的 top-down 几何（Alignment.TopCenter）不见了", weekPage.contains("Alignment.TopCenter"))
     }
@@ -112,10 +114,10 @@ class DockSwitchNoDayReplayGuardTest {
     // 咬合探针 2：把周内容的 translationX 去掉，几何判据必须变红。
     @Test
     fun `负例自测_去掉 translateX 会被判红`() {
-        val week = "dayExpandEasing.transform(dayExpand.value) * size.width.toFloat()"
-        assertTrue("原文件应通过（有周内容 translateX）", weekPage.contains(week))
-        val mutated = weekPage.replace(week, "0f")
-        assertFalse("探针失效：去掉 translationX 后判据仍为真", mutated.contains(week))
+        val incoming = "activeDirection * (1f - progress) * widthPx"
+        assertTrue("原文件应通过（有横滑 translateX）", weekPage.contains(incoming))
+        val mutated = weekPage.replace(incoming, "0f")
+        assertFalse("探针失效：去掉 translationX 后判据仍为真", mutated.contains(incoming))
     }
 
     private fun twoCellHorizontal(src: String): Boolean =

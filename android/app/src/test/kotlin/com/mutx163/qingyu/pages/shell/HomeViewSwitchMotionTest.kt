@@ -2,112 +2,92 @@ package com.mutx163.qingyu.pages.shell
 
 import com.mutx163.qingyu.app.TimetableHomeViewMode
 import com.mutx163.qingyu.testutil.readKotlinSourceNormalized
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 「底栏日↔月直达、不路过周视图」守卫（2026-11-11 用户真机反馈）。
+ * 首页三档（周 / 日 / 月）页内切换方向与几何判据测试（2026-12-30 收敛）。
  *
- * ## 用户口径
- *
- * 底栏在「月视图」和「日视图」之间切换时，画面明显在**周视图**停了一下，应该直接切换。
- *
- * ## 为什么会路过
- *
- * 三档是并排坐标 `日 | 周 | 月`（日 / 月各自读自己的进度做 `translateX`，周内容的位置由
- * 「谁在过渡」决定）。`日 ↔ 月` 不是相邻档，两个进度同时播时，中间那一截露出来的就是
- * 淡出中的周网格 ⇒ 读作「在周视图停了一下」。
- *
- * ## 基准
- *
- * 发布版 `v2.1.4.1`（2026-10-19）**没有月视图**，可比的是去 Flutter 前最后一版 Dart：
- * 月视图是首页内整屏内嵌页，「点底栏闪现直切，无滑动转场」
- *（`timetable_home_dock_shell.dart` 原注释）⇒ 基准就是直达。
- *
- * 本守卫咬两件事：
- * 1. 判据本身只认 `日 ↔ 月`（相邻档与同档都不许被判成直达，否则周↔日/周↔月的横滑会被吞掉）；
- * 2. `ShellWiring.switchHomeViewMode` 里那一行**必须**经判据收口（不许退回 `animate = animate`）。
+ * 单状态机落地后，`月 ↔ 日` 直接在两层之间互滑、不再路过周视图，也不再强制 0ms 直切；
+ * 方向跟随用户底栏实际排列，与外层 `HorizontalPager` 一致。
  */
 class HomeViewSwitchMotionTest {
 
     @Test
-    fun `日与月互切判为跨周直达`() {
-        assertTrue(
-            "月→日没有被判成直达：底栏从月切日会再次播出周网格。",
-            HomeViewSwitchMotion.directAcrossWeek(
-                from = TimetableHomeViewMode.MONTH,
-                to = TimetableHomeViewMode.DAY,
-            ),
-        )
-        assertTrue(
-            "日→月没有被判成直达：底栏从日切月会再次播出周网格。",
-            HomeViewSwitchMotion.directAcrossWeek(
-                from = TimetableHomeViewMode.DAY,
-                to = TimetableHomeViewMode.MONTH,
-            ),
-        )
-    }
-
-    @Test
-    fun `相邻档与同档都不许判成直达`() {
-        // 相邻档：周↔日、周↔月的横滑是既有口径（2026-11-04 用户拍板），不能被这条判据吞掉。
-        val mustKeepSliding = listOf(
-            TimetableHomeViewMode.WEEK to TimetableHomeViewMode.DAY,
-            TimetableHomeViewMode.DAY to TimetableHomeViewMode.WEEK,
-            TimetableHomeViewMode.WEEK to TimetableHomeViewMode.MONTH,
-            TimetableHomeViewMode.MONTH to TimetableHomeViewMode.WEEK,
-        )
-        for ((from, to) in mustKeepSliding) {
-            assertFalse(
-                "$from→$to 被判成了直达：相邻档的横滑会被收成硬切（用户 2026-11-04 口径是横滑）。",
-                HomeViewSwitchMotion.directAcrossWeek(from, to),
-            )
-        }
-        // 同档（重复点）：不换档，不算跨周直达。
+    fun `同档切换方向为 0`() {
+        val dock = listOf("day", "week", "monthView")
         for (mode in TimetableHomeViewMode.entries) {
-            assertFalse(
-                "同档 $mode 被判成直达：重复点的语义不该被这条判据改写。",
-                HomeViewSwitchMotion.directAcrossWeek(mode, mode),
-            )
+            assertEquals(0, HomeViewSwitchMotion.slideDirection(mode, mode, dock))
         }
     }
 
     @Test
-    fun `switchHomeViewMode 必须经判据收口`() {
-        val wiring = read(WIRING_PATH)
+    fun `方向优先跟随底栏实际排列`() {
+        val defaultDock = listOf("day", "week", "monthView", "statistics")
+        assertEquals(1, HomeViewSwitchMotion.slideDirection(TimetableHomeViewMode.DAY, TimetableHomeViewMode.WEEK, defaultDock))
+        assertEquals(1, HomeViewSwitchMotion.slideDirection(TimetableHomeViewMode.WEEK, TimetableHomeViewMode.MONTH, defaultDock))
+        assertEquals(1, HomeViewSwitchMotion.slideDirection(TimetableHomeViewMode.DAY, TimetableHomeViewMode.MONTH, defaultDock))
+        assertEquals(-1, HomeViewSwitchMotion.slideDirection(TimetableHomeViewMode.MONTH, TimetableHomeViewMode.DAY, defaultDock))
+
+        // 用户把月视图排在日视图左侧时，方向跟着反转。
+        val reordered = listOf("monthView", "day", "statistics")
+        assertEquals(1, HomeViewSwitchMotion.slideDirection(TimetableHomeViewMode.MONTH, TimetableHomeViewMode.DAY, reordered))
+        assertEquals(-1, HomeViewSwitchMotion.slideDirection(TimetableHomeViewMode.DAY, TimetableHomeViewMode.MONTH, reordered))
+    }
+
+    @Test
+    fun `任一档不在底栏时回退默认逻辑顺序`() {
+        val partialDock = listOf("day", "statistics")
+        assertEquals(1, HomeViewSwitchMotion.slideDirection(TimetableHomeViewMode.DAY, TimetableHomeViewMode.MONTH, partialDock))
+        assertEquals(-1, HomeViewSwitchMotion.slideDirection(TimetableHomeViewMode.MONTH, TimetableHomeViewMode.DAY, partialDock))
+        assertEquals(1, HomeViewSwitchMotion.slideDirection(TimetableHomeViewMode.WEEK, TimetableHomeViewMode.MONTH, emptyList()))
+        assertEquals(-1, HomeViewSwitchMotion.slideDirection(TimetableHomeViewMode.WEEK, TimetableHomeViewMode.DAY, emptyList()))
+    }
+
+    @Test
+    fun `涉及月视图一律横滑_周与日尊重调用方参数`() {
+        assertTrue(HomeViewSwitchMotion.useHorizontalSlide(TimetableHomeViewMode.MONTH, TimetableHomeViewMode.DAY, false))
+        assertTrue(HomeViewSwitchMotion.useHorizontalSlide(TimetableHomeViewMode.DAY, TimetableHomeViewMode.MONTH, false))
+        assertTrue(HomeViewSwitchMotion.useHorizontalSlide(TimetableHomeViewMode.MONTH, TimetableHomeViewMode.WEEK, false))
+        assertTrue(HomeViewSwitchMotion.useHorizontalSlide(TimetableHomeViewMode.WEEK, TimetableHomeViewMode.MONTH, false))
+        assertTrue(HomeViewSwitchMotion.useHorizontalSlide(TimetableHomeViewMode.WEEK, TimetableHomeViewMode.DAY, true))
+        assertFalse(HomeViewSwitchMotion.useHorizontalSlide(TimetableHomeViewMode.WEEK, TimetableHomeViewMode.DAY, false))
+        assertFalse(HomeViewSwitchMotion.useHorizontalSlide(TimetableHomeViewMode.DAY, TimetableHomeViewMode.WEEK, false))
+    }
+
+    @Test
+    fun `switchHomeViewMode 按底栏算方向且不再强制直切`() {
+        val wiring = readKotlinSourceNormalized(WIRING_PATH)
         assertTrue(
-            "ShellWiring.switchHomeViewMode 没有把 animate 收进 HomeViewSwitchMotion.directAcrossWeek：" +
-                "日↔月会再次播出周网格（用户报「在周视图停一下」）。",
-            wiring.contains(UNDER_GATE),
+            "ShellWiring.switchHomeViewMode 必须调 HomeViewSwitchMotion.slideDirection 计算方向。",
+            wiring.contains(DIRECTION_CALL),
         )
         assertTrue(
-            "收口行把 horizontal 也一并改了：底栏两格互点的横滑判据会跟着失效。",
+            "ShellWiring.switchHomeViewMode 不得再保留 directAcrossWeek 强制关动画补丁。",
+            !wiring.contains("directAcrossWeek"),
+        )
+        assertTrue(
+            "ShellWiring.switchHomeViewMode 必须保留 homeViewSwitchHorizontal = horizontal。",
             wiring.contains("homeViewSwitchHorizontal = horizontal"),
         )
     }
 
-    // 咬合探针：把收口行退回 `animate = animate`，判据必须变红。
+    // 咬合探针：去掉方向计算或重新引入 directAcrossWeek，判据必须变红。
     @Test
-    fun `负例自测_退回 animate 直传会被判红`() {
-        val wiring = read(WIRING_PATH)
-        assertTrue("原文件应通过（收口行在）", wiring.contains(UNDER_GATE))
-        val mutated = wiring.replace(UNDER_GATE, "homeViewSwitchAnimate = animate")
-        assertFalse(
-            "探针失效：把收口行退回 animate 直传后，判据仍为真。",
-            mutated.contains(UNDER_GATE),
-        )
+    fun `负例自测_丢方向计算或复活直切补丁会被判红`() {
+        val wiring = readKotlinSourceNormalized(WIRING_PATH)
+        assertTrue("原文件应通过", wiring.contains(DIRECTION_CALL))
+        val dropped = wiring.replace(DIRECTION_CALL, "homeViewSwitchDirection = 1")
+        assertFalse("探针失效：去掉 slideDirection 后判据仍为真", dropped.contains(DIRECTION_CALL))
+        val revived = wiring + "\nval x = directAcrossWeek(a, b)\n"
+        assertFalse("探针失效：复活 directAcrossWeek 后判据仍为真", !revived.contains("directAcrossWeek"))
     }
-
-    private fun read(rel: String): String =
-        // 用共享读法（剥注释、保留字面量）：注释里写出同款收口行不许骗绿。
-        // 口径见 `testutil/SourceText.kt` 与 meta 守卫 `GuardSourceStrippingPolicyTest`。
-        readKotlinSourceNormalized(rel)
 
     private companion object {
         const val WIRING_PATH = "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt"
-
-        const val UNDER_GATE =
-            "homeViewSwitchAnimate = animate && !HomeViewSwitchMotion.directAcrossWeek(homeViewMode, mode)"
+        const val DIRECTION_CALL =
+            "homeViewSwitchDirection = HomeViewSwitchMotion.slideDirection(homeViewMode, mode, homeDockIds)"
     }
 }

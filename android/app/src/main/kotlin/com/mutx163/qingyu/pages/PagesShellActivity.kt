@@ -65,9 +65,11 @@ import com.mutx163.qingyu.app.AppFontMode
 import com.mutx163.qingyu.app.AppLocaleRuntime
 import com.mutx163.qingyu.app.AppLocaleUiBridge
 import com.mutx163.qingyu.app.AppThemeMode
+import com.mutx163.qingyu.app.LocalProblemReportSave
 import com.mutx163.qingyu.app.TimetableSettingsModel
 import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.app.rememberHomeBackdropChrome
+import com.mutx163.qingyu.app.rememberProblemReportSave
 import com.mutx163.qingyu.components.AppSnackbarHost
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.components.QingyuLocalWindowAdaptive
@@ -737,6 +739,7 @@ private fun PagesShell(
     // 不再叠加一段页内动画（否则「滑行中又抖一下」）。惰性默认 false：不接也不改变现有行为，
     // 详见 `ShellWiring.homePagerScrolling` 的注释。
     SideEffect { wiring.homePagerScrolling = pagerState.isScrollInProgress }
+    SideEffect { wiring.homeDockIds = dockIds }
     SideEffect {
         wiring.homeDockActive =
             dockPageIds.getOrNull(pagerState.currentPage) == ROOT_WEEK_PAGE_ID
@@ -1180,6 +1183,7 @@ private fun PagesShell(
     // 无 Rail 时注入值与按窗口宽自算等价，手机竖屏行为不变。
     CompositionLocalProvider(
         LocalHapticFeedback provides shellHaptics,
+        LocalProblemReportSave provides rememberProblemReportSave(),
         QingyuLocalWindowAdaptive provides shellRail.contentAdaptive,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
