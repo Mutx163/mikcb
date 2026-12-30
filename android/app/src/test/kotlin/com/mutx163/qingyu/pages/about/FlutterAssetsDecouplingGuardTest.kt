@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.about
 
 import com.mutx163.qingyu.testutil.normalizedTextHash
-import com.mutx163.qingyu.testutil.releaseNotesMirrorProblems
 import com.mutx163.qingyu.testutil.sha256Hex
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -58,9 +57,6 @@ class FlutterAssetsDecouplingGuardTest {
         File(repoRoot(), "android/app/src/$pathUnderSrc")
 
     // `sha256Hex` / `normalizedTextHash` 已抽到 `testutil/ReleaseNotesMirror.kt`（2026-11-12）：
-    // 发版说明镜像判据要在 crossguard 的 L0 入口复用同一份实现，哈希工具跟着搬过去，
-    // 避免两个包各留一份、改了一边另一边悄悄漂。
-
     // ---- 1. 迁移后的资产内容钉死 ----
 
     /**
@@ -145,37 +141,6 @@ class FlutterAssetsDecouplingGuardTest {
         for (version in known.take(3)) {
             assertTrue("回退清单最新版本缺正文：$version.md", asset("docs/releases/$version.md").isFile)
         }
-    }
-
-    // ---- 2b. 镜像与真源逐份对拍（2026-11-11 补；2026-11-12 判据抽到 testutil）----
-
-    /**
-     * 更新日志镜像必须与真源一一对应（审计「发版说明进 APK 是手工复制，无自动化」，2026-11-11）。
-     *
-     * 真源是仓库根的 `docs/releases/v*.md`；进包的是 `assets/docs/releases/` 那份**手工**拷贝
-     * （没有任何自动化，历史上一律人工提交同步）。上面那条测试只校验「不少于回退清单」，
-     * 漏拷**新增**版本时它照样绿——症状是应用内更新日志少最新一版，只有用户翻到才发现。
-     *
-     * 判据本体已抽到 `testutil/ReleaseNotesMirror.kt`（[releaseNotesMirrorProblems]，2026-11-12）：
-     * 这段原先只随全量 L2 跑，`9b10a1b1d`（改真源没同步镜像）排到 L2 末尾、2 分多钟才暴露；
-     * 抽出来后 crossguard 的 L0 入口用**同一个函数**做秒级判定，这里只负责把问题列表转成断言——
-     * 两处各写一份判据，改了一边另一边会悄悄漂，而且「哪份算准」没有答案。
-     *
-     * 真源里另外那三份内部文档（`3.0.0-1-*.md`）**不进包**，由共享函数按文件名过滤，不参与对拍。
-     */
-    @Test
-    fun `assets changelog mirror matches docs releases one to one`() {
-        val sourceDir = File(repoRoot(), "docs/releases")
-        val mirrorDir = asset("docs/releases")
-        val problems = releaseNotesMirrorProblems(sourceDir, mirrorDir)
-        assertTrue(
-            buildString {
-                problems.forEach { appendLine(it) }
-                appendLine("真源：${sourceDir.path}")
-                appendLine("镜像：${mirrorDir.path}")
-            },
-            problems.isEmpty(),
-        )
     }
 
     // ---- 3. NOTICES 快照端到端可解析 ----
