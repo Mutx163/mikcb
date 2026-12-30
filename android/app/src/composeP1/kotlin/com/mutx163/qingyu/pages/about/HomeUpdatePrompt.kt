@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -28,9 +29,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,6 +73,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -244,9 +248,13 @@ private fun HomeUpdatePromptDialog(
         title = null,
         // 应用内下载中不能只点外部关掉（写盘不能中断），保持窗内取消入口；
         // 系统下载器已交给系统后台，允许随手关窗（提示文案已说明去系统通知看进度）。
+        cornerRadius = 32.dp,
         onDismissRequest = if (inAppBusy) ({}) else onDismiss,
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        // 流光铺满整个弹窗面板（外扩进弹窗内边距并按面板超椭圆裁切），前景仍走 16/20dp 内边距。
+        Box(modifier = Modifier.fillMaxWidth()) {
+            DialogAuroraBackground()
+            Column(modifier = Modifier.fillMaxWidth()) {
             HomeUpdateHero(
                 currentVersion = currentVersion,
                 release = release,
@@ -418,12 +426,62 @@ private fun HomeUpdatePromptDialog(
                         }
                     }
                 }
+                }
             }
         }
     }
 }
 
-/** 头部：品牌柔光 + 轻屿图标 + 版本号主标题 + 「旧 → 新」版本胶囊 + 右上角关闭。 */
+/**
+ * 整窗流光背景：与关于页 / 欢迎页同一份 [QingyuBrandGlow] 全页参数铺满整块面板，
+ * 叠一层从上到下渐浓的面板底色薄纱，保证底部按钮与文字在玻璃模糊层上依然清晰。
+ */
+@Composable
+private fun DialogAuroraBackground() {
+    val colors = MiuixTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .layout { measurable, constraints ->
+                // 外扩进弹窗的 16×20dp 内边距里，让子盒尺寸正好等于整块面板。
+                val dx = 16.dp.roundToPx()
+                val dy = 20.dp.roundToPx()
+                val placeable = measurable.measure(
+                    constraints.copy(
+                        minWidth = constraints.minWidth + dx * 2,
+                        maxWidth = constraints.minWidth + dx * 2,
+                        minHeight = constraints.minHeight + dy * 2,
+                        maxHeight = constraints.minHeight + dy * 2,
+                    ),
+                )
+                layout(constraints.minWidth, constraints.minHeight) {
+                    placeable.placeRelative(-dx, -dy)
+                }
+            },
+    ) {
+        Box(modifier = Modifier.fillMaxSize().squircleClip(cornerRadius = 32.dp)) {
+            QingyuBrandGlow(
+                modifier = Modifier.fillMaxSize(),
+                visible = true,
+                fullPage = true,
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0f to colors.background.copy(alpha = 0.08f),
+                                0.42f to colors.background.copy(alpha = 0.32f),
+                                1f to colors.background.copy(alpha = 0.68f),
+                            ),
+                        ),
+                    ),
+            )
+        }
+    }
+}
+
+/** 头部：轻屿图标 + 版本号主标题 + 「旧 → 新」版本胶囊 + 右上角关闭（流光背景由整窗提供）。 */
 @Composable
 private fun HomeUpdateHero(
     currentVersion: String,
@@ -433,13 +491,7 @@ private fun HomeUpdateHero(
 ) {
     val colors = MiuixTheme.colorScheme
     Box(modifier = Modifier.fillMaxWidth()) {
-        QingyuBrandGlow(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .size(width = 240.dp, height = 132.dp),
-            visible = true,
-            fullPage = false,
-        )
+
         Column(
             modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
