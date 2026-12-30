@@ -538,35 +538,24 @@ private data class FutureStageTrigger(
 )
 
 private class ScheduleTrace(private val snapshot: NativeScheduleSnapshot) {
-    private val lines = StringBuilder()
-    private val numbers = java.util.IdentityHashMap<NativeCourse, Int>().apply {
-        snapshot.courses.forEachIndexed { index, course -> put(course, index + 1) }
-    }
+    private val counts = linkedMapOf<String, Int>()
+    private var phase = "initial"
 
     fun begin(phase: String, week: Int) {
-        val settings = snapshot.settings
-        lines.appendLine("$phase " + DiagnosticLogMessages.liveUpdateWeek(
-            snapshot.currentWeek, week, settings.semesterWeekCount, snapshot.semesterStartMillis,
-        ))
-        lines.appendLine("before=${settings.liveEnableBeforeClass} during=${settings.liveEnableDuringClass} " +
-            "end=${settings.liveEnableBeforeEnd} promote=${settings.livePromoteDuringClass} " +
-            "statusBar=${settings.liveShowDuringClassNotification}")
+        val alignment = if (snapshot.currentWeek == week) "aligned" else "different_week"
+        this.phase = "$phase.$alignment"
     }
 
-    fun course(course: NativeCourse, week: Int, result: String) {
-        if (lines.length >= 32_768) return
-        lines.appendLine("course#${numbers[course]} week=$week day=${course.dayOfWeek} " +
-            "section=${course.startSection} range=${course.startWeek}..${course.endWeek} $result")
-        if (lines.length >= 32_768) lines.appendLine("course_details_truncated")
+    fun course(result: String) {
+        val reason = result.replace('=', '.')
+        counts[reason] = (counts[reason] ?: 0) + 1
     }
 
     fun finish(result: String, selection: ScheduledSelection? = null) {
-        lines.append(result)
-        if (selection != null) {
-            lines.append(" course#${numbers[selection.currentCourse]} stage=${selection.stage} startAt=${selection.startAtMillis}")
-        }
-        AppLogStore.recordScheduleDecision(lines.toString())
-        lines.clear()
+        val stage = selection?.stage ?: "none"
+        val summary = counts.entries.joinToString("+") { "${it.key}.${it.value}" }
+        AppLogStore.recordScheduleDecision("$phase.$result.$stage+$summary")
+        counts.clear()
     }
 }
 
@@ -1161,7 +1150,7 @@ object LiveUpdateScheduler {
             // A live-update test session owns the island right now; defer any
             // scheduler-driven start/stop so it cannot overwrite the test.
             scheduleAlarm(context, suspendUntil)
-            if (recording) AppLogStore.recordScheduleDecision("suspended until=$suspendUntil")
+            if (recording) AppLogStore.recordScheduleDecision("suspended")
             return LiveUpdateRescheduleOutcome.SUSPENDED
         }
         val test = activeSelfCheck(System.currentTimeMillis())
@@ -1303,7 +1292,7 @@ object LiveUpdateScheduler {
             trace?.finish("no_future_trigger")
             return LiveUpdateRescheduleOutcome.IDLE
         }
-        trace?.finish("selected_earliest triggerAt=${nextSelection.triggerAtMillis}", nextSelection)
+        trace?.finish("selected_earliest", nextSelection)
         UmengDiagnosticReporter.record(
             context = context.applicationContext,
             category = "live_update_reschedule_scheduled",
@@ -1975,7 +1964,7 @@ object LiveUpdateScheduler {
         val todayCourses = snapshot.courses
             .filter { course ->
                 val reason = if (course.dayOfWeek != weekday) "weekday_mismatch" else course.weekExclusion(targetWeek)
-                if (reason != null) trace?.course(course, targetWeek, "skip=$reason")
+                if (reason != null) trace?.course("skip=$reason")
                 reason == null
             }
             // 键必须与桌面卡片一致：只按 startSection 排，同一节次的两门课（早读
@@ -2001,7 +1990,7 @@ object LiveUpdateScheduler {
                     snapshot.settings,
                 )
             if (startAtMillis == null || endAtMillis == null) {
-                trace?.course(course, targetWeek, "skip=invalid_time")
+                trace?.course("skip=invalid_time")
                 continue
             }
             val blockedUntilMillis =
@@ -2020,7 +2009,7 @@ object LiveUpdateScheduler {
                     blockedUntilMillis,
                 )
             if (stage == null) {
-                trace?.course(course, targetWeek, "skip=" + when {
+                trace?.course("skip=" + when {
                     nowMillis >= endAtMillis -> "ended"
                     blockedUntilMillis != null && nowMillis < blockedUntilMillis -> "blocked_until=$blockedUntilMillis"
                     nowMillis < startAtMillis - snapshot.settings.liveShowBeforeClassMinutes * 60_000L -> "before_window"
@@ -2029,7 +2018,7 @@ object LiveUpdateScheduler {
                 })
                 continue
             }
-            trace?.course(course, targetWeek, "active_stage=$stage")
+            trace?.course("active_stage=$stage")
             val progressMilestones =
                 buildProgressMilestones(context, snapshot.settings.sections, course, startAtMillis, endAtMillis)
             return ScheduledSelection(
@@ -2074,13 +2063,13 @@ object LiveUpdateScheduler {
             for (week in targetWeek..maxWeek) {
                 val exclusion = course.weekExclusion(week)
                 if (exclusion != null) {
-                    trace?.course(course, week, "skip=$exclusion")
+                    trace?.course("skip=$exclusion")
                     continue
                 }
                 val dayOffset =
                     ((week - targetWeek) * 7) + course.dayOfWeek - nowCalendar.get(Calendar.DAY_OF_WEEK).toWeekday()
                 if (dayOffset < 0) {
-                    trace?.course(course, week, "skip=past_day")
+                    trace?.course("skip=past_day")
                     continue
                 }
                 val candidateDate = Calendar.getInstance().apply {
@@ -2089,7 +2078,7 @@ object LiveUpdateScheduler {
                 }
                 // Skip courses that fall on a holiday
                 if (isDateHoliday(snapshot, candidateDate)) {
-                    trace?.course(course, week, "skip=holiday")
+                    trace?.course("skip=holiday")
                     continue
                 }
                 val startAtMillis =
@@ -2105,7 +2094,7 @@ object LiveUpdateScheduler {
                         snapshot.settings,
                     )
                 if (startAtMillis == null || endAtMillis == null) {
-                    trace?.course(course, week, "skip=invalid_time")
+                    trace?.course("skip=invalid_time")
                     continue
                 }
                 val sameDayCourses = snapshot.courses
@@ -2115,7 +2104,7 @@ object LiveUpdateScheduler {
                     .sortedWith(compareBy({ it.startSection }, { it.startTime }))
                 val currentIndex = sameDayCourses.indexOfFirst { it.id == course.id }
                 if (currentIndex == -1) {
-                    trace?.course(course, week, "skip=missing_day_entry")
+                    trace?.course("skip=missing_day_entry")
                     continue
                 }
                 val blockedUntilMillis =
@@ -2135,14 +2124,14 @@ object LiveUpdateScheduler {
                     )
                 if (nextTrigger == null) {
                     val reason = if (nowMillis >= endAtMillis) "ended" else "no_remaining_stage"
-                    trace?.course(course, week, "skip=$reason start=$startAtMillis end=$endAtMillis blockedUntil=$blockedUntilMillis")
+                    trace?.course("skip=$reason")
                     continue
                 }
                 if (nextTrigger.triggerAtMillis <= nowMillis) {
-                    trace?.course(course, week, "skip=trigger_passed")
+                    trace?.course("skip=trigger_passed")
                     continue
                 }
-                trace?.course(course, week, "candidate=${nextTrigger.stage} triggerAt=${nextTrigger.triggerAtMillis}")
+                trace?.course("candidate=${nextTrigger.stage}")
                 val progressMilestones =
                     buildProgressMilestones(context, snapshot.settings.sections, course, startAtMillis, endAtMillis)
                 val selection = ScheduledSelection(
