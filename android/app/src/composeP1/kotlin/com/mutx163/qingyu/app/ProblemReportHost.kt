@@ -25,6 +25,7 @@ import com.mutx163.qingyu.pages.diagnostics.ProblemReportSheet
 import com.mutx163.qingyu.pages.diagnostics.ReportEnvironment
 import com.mutx163.qingyu.pages.diagnostics.ReportRecording
 import com.mutx163.qingyu.pages.diagnostics.githubIssueDraftUrl
+import com.mutx163.qingyu.pages.feedback.FeedbackContact
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -189,7 +190,8 @@ internal fun ProblemReportHost(
         onSave = { save?.invoke(bundle) },
         onOpenIssue = {
             try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(githubIssueDraftUrl(bundle))))
+                val url = githubIssueDraftUrl(bundle, FeedbackContact.issuesUrl)
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
             } catch (_: ActivityNotFoundException) {
                 snackbar.show(DiagnosticsStrings.problemReportIssueOpenFailed.text)
             }

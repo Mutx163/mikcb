@@ -523,9 +523,6 @@ foreach ($sharedFile in $sharedModelFiles) {
 # 收录条件与上面的根包白名单一致：① 文件零 `android.*` / `androidx.compose` / miuix 导入；
 # ② 被本模块真实引用。
 $moduleSourceFiles = @{
-    "diagnostics" = @(
-        "pages/feedback/FeedbackModel.kt"
-    )
     "sync" = @(
         "pages/transfer/DataTransferApplyLogic.kt",
         "pages/transfer/DataTransferDiffLogic.kt",

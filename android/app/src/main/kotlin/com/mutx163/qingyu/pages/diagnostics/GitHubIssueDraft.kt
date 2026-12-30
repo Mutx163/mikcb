@@ -1,9 +1,8 @@
 package com.mutx163.qingyu.pages.diagnostics
 
-import com.mutx163.qingyu.pages.feedback.FeedbackContact
 import java.net.URLEncoder
 
-internal fun githubIssueDraftUrl(bundle: ProblemReportBundle): String {
+internal fun githubIssueDraftUrl(bundle: ProblemReportBundle, issuesUrl: String): String {
     val fields = mutableMapOf(
         "template" to "bug_report.yml",
         "version" to bundle.environment.version.take(48),
@@ -19,5 +18,5 @@ internal fun githubIssueDraftUrl(bundle: ProblemReportBundle): String {
     val query = fields.entries.joinToString("&") { (key, value) ->
         "$key=${URLEncoder.encode(value, Charsets.UTF_8.name()).replace("+", "%20")}"
     }
-    return "${FeedbackContact.issuesUrl}/new?$query"
+    return "$issuesUrl/new?$query"
 }

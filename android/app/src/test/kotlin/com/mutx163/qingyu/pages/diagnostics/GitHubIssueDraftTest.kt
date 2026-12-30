@@ -2,7 +2,6 @@ package com.mutx163.qingyu.pages.diagnostics
 
 import com.mutx163.qingyu.app.TimetableSettingsModel
 import com.mutx163.qingyu.core.TimetableSettings
-import com.mutx163.qingyu.pages.feedback.FeedbackContact
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,6 +10,8 @@ import java.net.URI
 import java.net.URLDecoder
 
 class GitHubIssueDraftTest {
+    private val issuesUrl = "https://github.com/example/project/issues"
+
     @Test fun formUsesEncodedMetadataAndNeverIncludesReportFiles() {
         val bundle = ProblemReportBundle.build(
             ReportRecording.recent(
@@ -20,8 +21,8 @@ class GitHubIssueDraftTest {
             ReportEnvironment("1.2+beta", "Phone & logs=other", 36),
             TimetableSettingsModel(), TimetableSettings(),
         )
-        val uri = URI(githubIssueDraftUrl(bundle))
-        assertEquals(FeedbackContact.issuesUrl + "/new", uri.toString().substringBefore('?'))
+        val uri = URI(githubIssueDraftUrl(bundle, issuesUrl))
+        assertEquals("$issuesUrl/new", uri.toString().substringBefore('?'))
         val fields = uri.rawQuery.split('&').associate { item ->
             item.substringBefore('=') to URLDecoder.decode(item.substringAfter('='), "UTF-8")
         }
@@ -40,8 +41,8 @@ class GitHubIssueDraftTest {
             ReportEnvironment("版".repeat(400), "型".repeat(400), 36),
             TimetableSettingsModel(), TimetableSettings(),
         )
-        val url = githubIssueDraftUrl(bundle)
-        assertTrue(url.startsWith(FeedbackContact.issuesUrl + "/new?template=bug_report.yml"))
+        val url = githubIssueDraftUrl(bundle, issuesUrl)
+        assertTrue(url.startsWith("$issuesUrl/new?template=bug_report.yml"))
         assertTrue(url.length < 2_000)
         assertFalse(url.contains("&steps="))
     }
