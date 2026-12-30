@@ -35,6 +35,7 @@ internal object ReportCapture {
     }
 
     @Volatile private var current: Session? = null
+    @Volatile private var sensitivePaused = false
     @Volatile var onStateChange: ((String) -> Unit)? = null
     private var directory: File? = null
     private var mainThread: Thread? = null
@@ -76,9 +77,21 @@ internal object ReportCapture {
 
     fun isActive(): Boolean = current?.stopRequested == false && AppLogStore.hasRecordingConsent()
 
-    fun enqueue(payload: String): Boolean {
+    fun isSensitivePaused(): Boolean = sensitivePaused && isActive()
+
+    /** 敏感页（登录 / 密码弹窗等）只暂停触摸与自由文本日志，页面跳转、网络结果与教务已脱敏日志继续记录。 */
+    fun setSensitivePaused(paused: Boolean) {
+        val wasPaused = sensitivePaused
+        sensitivePaused = paused && isActive()
+        if (wasPaused != sensitivePaused) {
+            ReportActionTrail.dataGap(if (sensitivePaused) "sensitive_paused" else "sensitive_resumed")
+        }
+    }
+
+    fun enqueue(payload: String, allowWhenPaused: Boolean = false): Boolean {
         val session = current ?: return false
         if (!AppLogStore.hasRecordingConsent()) return false
+        if (sensitivePaused && !allowWhenPaused) return false
         synchronized(session) {
             if (current !== session || session.stopRequested) return false
             val sequence = ++session.sequence

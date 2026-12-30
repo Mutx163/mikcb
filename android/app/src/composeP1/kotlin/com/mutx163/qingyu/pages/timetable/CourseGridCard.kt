@@ -290,7 +290,10 @@ fun CourseGridCard(
             .clip(shape)
             .then(surfaceModifier)
             .then(borderModifier)
-            .clickable(onClick = onClick),
+            .clickable(onClick = {
+                com.mutx163.qingyu.infra.ReportActionTrail.action("course_card", phase = "click", result = "invoked")
+                onClick()
+            }),
     ) {
         Column(
             modifier = Modifier

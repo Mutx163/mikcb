@@ -309,7 +309,10 @@ fun DayViewScrollContent(
                             entry = entry,
                             week = viewedWeek,
                             progress = progress,
-                            onTap = onOpenCourse?.let { open -> { open(entry.course.id) } },
+                            onTap = onOpenCourse?.let { open -> {
+                                com.mutx163.qingyu.infra.ReportActionTrail.action("day_course_card", phase = "click", result = "invoked")
+                                open(entry.course.id)
+                            } },
                             onOpenNotes = onOpenCourseNotes?.let { open -> { open(entry.course.id, viewedWeek) } },
                             onOpenTask = onOpenCourseTask?.let { open -> { open(entry.course.id, viewedWeek) } },
                             hasTask = courseTaskPresenceMap[entry.course.id] == true,

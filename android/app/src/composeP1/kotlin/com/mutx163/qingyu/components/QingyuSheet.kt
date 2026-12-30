@@ -149,7 +149,10 @@ fun QingyuSheet(
         { QingyuSheetTitle(sheetTitle) }
     }
     GlassBottomSheet(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = {
+            Trail.popup(Trail.visiblePage(), "sheet_dismiss")
+            onDismissRequest()
+        },
         show = show,
         // 页面录像带：官方组件用它画玻璃面板，与顶栏共用同一份采样。
         backdrop = LocalQingyuPageBackdrop.current,

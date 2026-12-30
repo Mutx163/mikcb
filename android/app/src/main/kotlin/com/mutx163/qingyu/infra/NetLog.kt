@@ -95,7 +95,7 @@ object NetLog {
                 ?.takeIf { it.isNotBlank() }
                 ?.let { add("detail=$it") }
         }
-        val recorded = recordForReport(method, status, elapsedMs, bytes, failure, errorClass)
+        val recorded = recordForReport(host, method, status, elapsedMs, bytes, failure, errorClass)
         return AppLogStore.append(
             level = if (failure == null) LEVEL_INFO else LEVEL_WARN,
             category = CATEGORY,
@@ -107,8 +107,9 @@ object NetLog {
     private val reportFailures = setOf(FAILURE_NETWORK, FAILURE_TIMEOUT, FAILURE_HTTP_STATUS, FAILURE_NOT_JSON,
         FAILURE_PARSE, FAILURE_EMPTY, FAILURE_CANCELLED, FAILURE_TOO_LARGE)
     private val exceptionName = Regex("[A-Za-z]{1,70}(?:Exception|Error)")
+    private val hostPattern = Regex("[A-Za-z0-9.-]+(?::[0-9]+)?")
 
-    private fun recordForReport(method: String, status: Int?, elapsedMs: Long, bytes: Long?, failure: String?, errorClass: String?): Boolean {
+    private fun recordForReport(host: String, method: String, status: Int?, elapsedMs: Long, bytes: Long?, failure: String?, errorClass: String?): Boolean {
         if (!AppLogStore.isReportRecordingActive()) return false
         val fields = buildList {
             add("method=${method.takeIf { it in reportMethods } ?: "unknown"}")
@@ -117,12 +118,14 @@ object NetLog {
             add("bytes=${bytes?.takeIf { it >= 0 } ?: "none"}")
             add("failure=${failure?.let { it.takeIf(reportFailures::contains) ?: "unknown" } ?: "none"}")
             errorClass?.substringAfterLast('.')?.takeIf(exceptionName::matches)?.let { add("errorClass=$it") }
+            val safeHost = host.takeIf { hostPattern.matches(it) }
+            if (safeHost != null) add("host=$safeHost")
             add("path=***")
         }
         return AppLogStore.appendReportRecordingPayload(buildAppLogEntryPayload(
             level = if (failure == null) LEVEL_INFO else LEVEL_WARN,
             category = CATEGORY, message = fields.joinToString(" "), nowMillis = System.currentTimeMillis(),
-        ))
+        ), allowWhenPaused = true)
     }
 
     /**

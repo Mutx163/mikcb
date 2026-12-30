@@ -213,7 +213,12 @@ object AppLogStore {
 
     internal fun stopReportRecordingInBackground(reason: String) = ReportCapture.stopInBackground(reason)
 
-    internal fun appendReportRecordingPayload(payload: String): Boolean = ReportCapture.enqueue(payload)
+    internal fun appendReportRecordingPayload(payload: String, allowWhenPaused: Boolean = false): Boolean =
+        ReportCapture.enqueue(payload, allowWhenPaused)
+
+    internal fun isReportSensitivePaused(): Boolean = ReportCapture.isSensitivePaused()
+
+    internal fun setReportSensitivePaused(paused: Boolean) = ReportCapture.setSensitivePaused(paused)
 
     internal fun recordScheduleDecision(decision: String) = ReportCapture.scheduleDecision(decision)
 

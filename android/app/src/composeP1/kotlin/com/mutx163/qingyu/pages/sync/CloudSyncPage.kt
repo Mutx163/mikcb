@@ -626,8 +626,9 @@ fun WebdavConnectSheet(
     show: Boolean = true,
 ) {
     val dark = isSystemInDarkTheme()
-    if (show) androidx.compose.runtime.SideEffect {
-        com.mutx163.qingyu.infra.AppLogStore.stopReportRecordingInBackground("sensitive_page")
+    androidx.compose.runtime.DisposableEffect(show) {
+        if (show) com.mutx163.qingyu.infra.AppLogStore.setReportSensitivePaused(true)
+        onDispose { if (show) com.mutx163.qingyu.infra.AppLogStore.setReportSensitivePaused(false) }
     }
     var username by remember(initialUsername) { mutableStateOf(initialUsername) }
     var password by remember { mutableStateOf("") }

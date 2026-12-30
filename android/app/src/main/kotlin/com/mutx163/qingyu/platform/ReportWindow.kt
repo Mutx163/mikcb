@@ -58,9 +58,7 @@ internal class ReportWindow(private val activity: Activity) {
 
     fun visible(value: String) {
         page = Trail.safePageId(value)
-        if (page in setOf("g2.webLogin", "g2.customDebug", "g2.aiImageImport", "g3.pickupCodes", "g3.qrScan", "g3.qrSend", "g3.lanEdit", "f.couple", "h.log")) {
-            AppLogStore.stopReportRecordingInBackground("sensitive_page")
-        }
+        AppLogStore.setReportSensitivePaused(page in SENSITIVE_PAUSE_PAGES)
         if (activity.hasWindowFocus()) focus(true)
     }
 
@@ -85,7 +83,7 @@ internal class ReportWindow(private val activity: Activity) {
     }
 
     fun dispatch(event: MotionEvent, forward: () -> Boolean): Boolean {
-        if (!AppLogStore.isReportRecordingActive()) return forward()
+        if (!AppLogStore.isReportRecordingActive() || AppLogStore.isReportSensitivePaused()) return forward()
         val action = event.actionMasked
         if (action == MotionEvent.ACTION_DOWN) {
             operation?.let { Trail.touchCancel(origin, it) }
@@ -143,5 +141,12 @@ internal class ReportWindow(private val activity: Activity) {
             Trail.action("day_after_900ms", "c3.day", "observation", result,
                 if (started) "pager_started_during_touch" else "handler_unknown", op)
         }, 900)
+    }
+
+    companion object {
+        val SENSITIVE_PAUSE_PAGES: Set<String> = setOf(
+            "g2.webLogin", "g2.customDebug", "g2.aiImageImport", "g3.pickupCodes",
+            "g3.qrScan", "g3.qrSend", "g3.lanEdit", "f.couple", "h.log",
+        )
     }
 }

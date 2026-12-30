@@ -72,7 +72,7 @@ class ProblemReportBundleTest {
         ReportActionTrail.during(301) {
             ReportActionTrail.action("persist_day", phase = "result", result = "failed", detail = "IOException")
         }
-        NetLog.record("https://private-host/path/private-file?token=private-key", status = 503,
+        NetLog.record("https://jw.example.edu/path/private-file?token=private-key", status = 503,
             elapsedMs = 347, bytes = 91, failure = "timeout", errorClass = "SocketTimeoutException",
             detail = "password=secret fake=private-field")
         ReportActionTrail.markProblem()
@@ -94,7 +94,7 @@ class ProblemReportBundleTest {
         val files = java.util.zip.ZipFile(zipFile).use { zip ->
             zip.entries().asSequence().associate { it.name to zip.getInputStream(it).bufferedReader().readText() }
         }
-        assertTrue(files.getValue("recording.log").contains("status=503 elapsedMs=347 bytes=91 failure=timeout errorClass=SocketTimeoutException path=***"))
+        assertTrue(files.getValue("recording.log").contains("status=503 elapsedMs=347 bytes=91 failure=timeout errorClass=SocketTimeoutException host=jw.example.edu path=***"))
         assertTrue(files.getValue("actions.json").contains("IOException"))
         assertTrue(files.getValue("timeline.txt").substringBefore("--- Timeline").contains("problem_marker"))
         assertTrue(files.getValue("report.json").contains("partial"))

@@ -80,6 +80,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun BackToTodayFab(
     onClick: () -> Unit,
+    trailControl: String = "back_to_today",
     label: String,
     contentDescription: String,
     visible: Boolean = true,
@@ -149,7 +150,10 @@ fun BackToTodayFab(
                         interactionSource = null,
                         indication = null,
                         role = Role.Button,
-                        onClick = onClick,
+                        onClick = {
+                            com.mutx163.qingyu.infra.ReportActionTrail.action(trailControl, phase = "click", result = "invoked")
+                            onClick()
+                        },
                     )
                     .then(
                         if (glassActive && backdrop != null) {

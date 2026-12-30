@@ -72,6 +72,8 @@ internal object ReportActionTrail {
 
     private fun record(event: String, page: String? = null, result: String? = null, gesture: String? = null, detail: String? = null, operation: Long? = null): Boolean {
         if (!AppLogStore.isReportRecordingActive()) return false
+        val categorySensitive = AppLogStore.isReportSensitivePaused() && event in setOf("touch_start", "touch_end", "touch_cancel")
+        if (categorySensitive) return false
         val fields = buildList {
             add("time=${System.currentTimeMillis()}")
             add("level=${if (result == "failed") "error" else "info"}")
@@ -83,7 +85,7 @@ internal object ReportActionTrail {
             detail?.let { add("detail=${reportToken(it)}") }
             (operation ?: currentOperation())?.let { add("operation=$it") }
         }
-        return AppLogStore.appendReportRecordingPayload(fields.joinToString("\n", postfix = "\n\n"))
+        return AppLogStore.appendReportRecordingPayload(fields.joinToString("\n", postfix = "\n\n"), allowWhenPaused = true)
     }
 
 

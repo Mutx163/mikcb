@@ -167,10 +167,37 @@ class WarehouseImportLogBuffer(
             category = category,
             fields = WarehouseLogRedaction.redact(fields),
         )
-        synchronized(lock) {
-            ensureOpenRunLocked().entries += entry
+        val runId = synchronized(lock) {
+            ensureOpenRunLocked().let { run ->
+                run.entries += entry
+                run.runId
+            }
         }
+        mirrorToReportRecording(entry, runId)
     }
+
+    /** 把已脱敏的导入日志镜像进「问题报告」录制文件（不受本地日志开关影响；敏感暂停期仍保留脱敏字段）。 */
+    private fun mirrorToReportRecording(entry: WarehouseImportLogEntry, runId: String) {
+        if (WarehouseImportLog.buffer !== this) return
+        if (!com.mutx163.qingyu.infra.AppLogStore.isReportRecordingActive()) return
+        val level = if (entry.category == WarehouseLogCategory.FAILURE || entry.category == WarehouseLogCategory.INTERNAL) "warn" else "info"
+        val fieldsText = entry.fields.entries
+            .filter { (k, _) -> k.all { ch -> ch.isLetterOrDigit() || ch == '_' } }
+            .joinToString("") { (k, v) ->
+                val hostPreserved = urlToHost(v)
+                val safe = com.mutx163.qingyu.infra.ReportRedactor.redactMessageBody(hostPreserved)
+                    .replace("\r", " ").replace("\n", " ").take(500)
+                " $k=$safe"
+            }
+        val safeRunId = runId.take(64).map { ch -> if (ch.isLetterOrDigit() || ch == '-' || ch == '_') ch else '_' }.joinToString("")
+        val text = "time=${entry.tsMs}\nlevel=$level\ncategory=warehouse_import\nmessage=run=$safeRunId kind=${entry.category.name}$fieldsText"
+        com.mutx163.qingyu.infra.AppLogStore.appendReportRecordingPayload(text, allowWhenPaused = true)
+    }
+
+    private fun urlToHost(value: String): String =
+        value.replace(URL_PATTERN) { m -> WarehouseLogRedaction.hostOnly(m.value) }.replace("https://", "host:").replace("http://", "host:")
+
+    private val URL_PATTERN = Regex("(?i)\\bhttps?://[^\\s\"'<>|,;)]+")
 
     /** [record] 的便利重载。 */
     fun record(category: WarehouseLogCategory, vararg fields: Pair<String, String>) {

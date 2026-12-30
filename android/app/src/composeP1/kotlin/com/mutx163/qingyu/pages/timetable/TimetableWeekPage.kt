@@ -993,6 +993,7 @@ fun TimetableWeekPage(
                                             //（Dart `DayViewTransitionController.toggle` 的
                                             // `sameSelectionCloses = true`，底栏与星期栏同一条口径）。
                                             onDayClick = { dayOfWeek ->
+                                                com.mutx163.qingyu.infra.ReportActionTrail.action("weekday_header", phase = "click", result = "day_selected")
                                                 when {
                                                     // 普通预览里点星期栏不切视图。
                                                     // 例外（2026-11-10）：课程卡片设置页的预览显式要「点星期栏切日视图」，
@@ -1396,6 +1397,7 @@ fun TimetableWeekPage(
         // 现按用户口径收回）。
         val buttonOpacity = style.backToCurrentWeekOpacity.coerceIn(0f, 1f)
         BackToTodayFab(
+            trailControl = "back_to_current_week",
             onClick = {
                 realCurrentWeek?.let { target ->
                     coroutineScope.launch {

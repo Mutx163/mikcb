@@ -4,6 +4,7 @@ import com.mutx163.qingyu.infra.APP_LOG_FILE_NAME
 import com.mutx163.qingyu.infra.APP_LOG_HEADER_TITLE
 import com.mutx163.qingyu.infra.AppLogStore
 import com.mutx163.qingyu.infra.NATIVE_DIAGNOSTICS_FILE_NAME
+import com.mutx163.qingyu.infra.ReportActionTrail
 import com.mutx163.qingyu.infra.appLogMaxBytes
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -257,4 +258,31 @@ class AppLogStoreTest {
         assertFalse(logFile().exists())
         assertFalse(nativeFile().exists())
     }
+
+    @Test
+    fun sensitivePauseSkipsTouchAndPlainLogsButKeepsTrail() {
+        AppLogStore.configureGates(privacyAccepted = { true }, loggingEnabled = { false })
+        val file = AppLogStore.startReportRecording()!!
+        assertNotNull(file)
+        try {
+            AppLogStore.setReportSensitivePaused(true)
+            assertTrue(AppLogStore.isReportSensitivePaused())
+            assertFalse(AppLogStore.append("info", "ui_detail", "password field tapped", force = false))
+            ReportActionTrail.touchStart("g2.webLogin", 99)
+            ReportActionTrail.navigationPush("g2.webLogin")
+            assertTrue(AppLogStore.appendReportRecordingPayload("time=1\nlevel=info\ncategory=warehouse_import\nmessage=run=r1 kind=GATE result=ok", allowWhenPaused = true))
+            AppLogStore.setReportSensitivePaused(false)
+            assertTrue(AppLogStore.append("info", "ui_detail", "resumed log", force = false))
+        } finally {
+            AppLogStore.setReportSensitivePaused(false)
+        }
+        AppLogStore.stopReportRecording()
+        val entries = ReportRecording.completed(file!!.readText())!!.entries
+        assertFalse(entries.any { it.message == "password field tapped" })
+        assertTrue(entries.any { it.eventOrNull() == "navigation_push" })
+        assertTrue(entries.any { it.message?.contains("kind=GATE") == true })
+        assertTrue(entries.any { it.message == "resumed log" })
+    }
+
+    private fun com.mutx163.qingyu.infra.DiagnosticsLogEntry.eventOrNull(): String? = fields["event"]
 }
