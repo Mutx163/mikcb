@@ -212,6 +212,7 @@ internal object ReportCapture {
     }
 
     private fun finish(session: Session, reason: String) {
+        sensitivePaused = false
         synchronized(session) { current = null }
         session.writer?.cancel(false)
         val batch = drain(session)

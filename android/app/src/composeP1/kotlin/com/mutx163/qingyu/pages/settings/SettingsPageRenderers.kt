@@ -515,7 +515,7 @@ private fun SettingsRowView(
         MiuixRowComponent.SWITCH -> SwitchPreference(
             checked = row.switchValue ?: false,
             onCheckedChange = {
-                Trail.action("switch", phase = "request", result = if (it) "enable" else "disable")
+                Trail.action("switch", phase = "request", result = if (it) "enable" else "disable", detail = safeRowToken(row.id))
                 onAction(row.action ?: SettingsAction.WRITE_SETTING, row.actionTarget, row.id)
             },
             title = row.title,
@@ -579,6 +579,7 @@ private fun SettingsRowView(
             },
             onSelectedIndexChange = { index ->
                 val option = row.options.getOrNull(index)
+                Trail.action("dropdown", phase = "select", result = "selected", detail = safeRowToken(option?.id ?: row.id))
                 onAction(
                     row.action ?: SettingsAction.WRITE_SETTING,
                     option?.id ?: row.actionTarget,
@@ -646,7 +647,7 @@ private fun SettingsRowView(
             title = row.title,
             checked = row.switchValue ?: false,
             onCheckedChange = {
-                Trail.action("switch", phase = "request", result = if (it) "enable" else "disable")
+                Trail.action("switch", phase = "request", result = if (it) "enable" else "disable", detail = safeRowToken(row.id))
                 onAction(row.action ?: SettingsAction.WRITE_SETTING, row.actionTarget, row.id)
             },
             summary = row.subtitle,
@@ -2254,3 +2255,8 @@ private fun SettingsPageScreenPreviewFullPageDark() {
 private fun SettingsPageScreenPreviewFullPageLargeText() {
     PreviewSettingsPageScreen(previewSettingsSpec(), textScale = 1.3f)
 }
+
+
+/** 只放行英文标识符样式的 row id / option id（不含中文标题、不含用户输入）。 */
+private fun safeRowToken(raw: String): String =
+    raw.takeIf { it.length in 1..60 && it.all { ch -> ch.isLetterOrDigit() || ch == '_' || ch == '.' || ch == '-' } } ?: "item"

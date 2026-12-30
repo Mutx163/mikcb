@@ -98,7 +98,8 @@ internal class ProblemReportBundle private constructor(
                 val summary = when {
                     ReportActionTrail.isAction(entry) -> {
                         val action = actions[actionIndex++]
-                        if (action.event in setOf("problem_marker", "data_gap", "frame_stall") || action.result == "failed") {
+                        if (action.event in setOf("problem_marker", "data_gap", "frame_stall", "uncaught_exception") ||
+                            action.result == "failed" || action.result == "unknown" || action.result in setOf("timeout", "cancelled")) {
                             focus.addAll(maxOf(0, index - 6)..minOf(recording.entries.lastIndex, index + 4))
                         }
                         listOfNotNull(action.page, action.operation?.let { "op=$it" }, action.event,
@@ -115,6 +116,10 @@ internal class ProblemReportBundle private constructor(
             val overview = buildString {
                 appendLine("stop=${recording.stopReason} dropped=${recording.droppedCount} truncated=${recording.truncatedCount} corrupt=${recording.corruptCount}")
                 appendLine("Window dispatch does not prove a control responded. Missing results are unknown.")
+                val failedCount = actions.count { it.result == "failed" || it.event == "uncaught_exception" }
+                val stallCount = actions.count { it.event == "frame_stall" || (it.event == "lifecycle" && it.result == "main_unresponsive_1500ms") }
+                val pausedCount = actions.count { it.detail == "sensitive_paused" }
+                appendLine("summary: failed=$failedCount stalls=$stallCount sensitivePauseCount=$pausedCount unfinishedTouches=${unfinished.size}")
                 if (focus.isNotEmpty()) {
                     appendLine("--- Markers, errors and gaps ---")
                     focus.forEach { appendLine(timeline[it]) }

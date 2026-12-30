@@ -39,7 +39,15 @@ internal object ReportMonitor {
 
     fun install(app: Application) {
         ReportCapture.onStateChange = { state ->
-            if (state == "started") startWatchdog() else timer?.cancel(false)
+            if (state == "started") {
+                startWatchdog()
+                ReportSystemMonitor.start(app)
+                ReportLogcatReader.start()
+            } else {
+                timer?.cancel(false)
+                ReportSystemMonitor.stop()
+                ReportLogcatReader.stop()
+            }
             main.post {
                 active = AppLogStore.isReportRecordingActive()
                 val notifications = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
