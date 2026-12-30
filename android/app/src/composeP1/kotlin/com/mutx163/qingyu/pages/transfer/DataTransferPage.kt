@@ -55,38 +55,10 @@ import top.yukonga.miuix.kmp.icon.symbol.Report
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
- * 数据备份与迁移页 · Compose 渲染层。
- *
- * 逐项对照 `lib/screens/data_transfer_screen.dart`（838 行）复刻，审核记录见
- * `docs/plans/2026-10-29-datatransfer-audit.md`。
- *
- * ## 页面骨架（Dart 出处，对排布做过**一次统一美化**）
- *
- * 章节与卡片顺序照抄 `HyperosSubpage` → `HyperosListView`（`data_transfer_screen.dart:53-195`）：
- *
- * 1. section「完整导出」+ 卡（3 个按钮，统一改**整宽竖排**：发布版原稿 `Wrap` 里的按钮
- *    按文案长度换行，会 2+1 穿位；整宽后每键占满一行，大字号也不穿位）
- * 2. 日历组（**无 section label**，源码注释说标签已删）+ 单行导航
- * 3. section「完整导入」+ 卡（1 个通栏按钮，与上面同一套整宽按钮视觉）
- * 4. section「二维码面对面传输」+ 卡（说明句 → 独立警告横幅卡 → 3 个整宽按钮；
- *    红字警告不再挤在正文里，走全站既成的错误横幅形态：`MiuixIcons.Symbol.Report.toImageVector()` 图标 +
- *    footnote1/error 文字，措辞一字未改）
- * 5. section「当前可迁移内容」+ 卡（7 行概览，行距 10、末行 0，**行间加分割线**，
- *    与日历导航行那种堆叠行视觉统一）
- *
- * 动作按钮三组一律整宽竖排，与同文件里二维码范围弹窗、导入预览弹窗的竖排动作
- * 是同一套排布。**没有页面级空态、没有常驻「撤销」按钮**（撤销只在成功提示的尾部动作里）。
- * 按钮的点按/忙碌/禁用判据、二维码收发分支、导入的三个动作（覆盖/合并/导入为新）都没动。
- *
- * ## 不持业务状态
- *
- * 概览行、按钮忙碌、选课科目组都来自 [DataTransferViewState]；打包/写文件/选文件/应用
- * 全在宿主（`DataTransferHost`）与模型层，这里只把回调抛上去。
- * 页面自持的只有两个弹层的可见性与选课集合——它们是纯界面状态，Dart 也是在 State 里。
+ * 文件备份、恢复和日历导出在首页可直接操作。二维码步骤集中在弹层，收发前保留明文提示。
+ * 数据处理与忙碌状态由 [DataTransferHost] 管理。
  */
 @Composable
 fun DataTransferPage(
@@ -103,8 +75,6 @@ fun DataTransferPage(
 ) {
     val dark = isSystemInDarkTheme()
 
-    // ── 两个弹层的界面状态（Dart `_chooseQrScope` / `_chooseCoursesForQr`） ──
-    var showFileActions by remember { mutableStateOf(false) }
     var showQrActions by remember { mutableStateOf(false) }
     var qrScopeDialogVisible by remember { mutableStateOf(false) }
     var courseSheetVisible by remember { mutableStateOf(false) }
@@ -116,24 +86,44 @@ fun DataTransferPage(
         onBack = onBack,
     ) {
         QingyuPageList(
-            // 与官方骨架同配方：innerPadding 只取 top（顶栏已吃系统栏），底部手势条自己加。
-            innerPadding = PaddingValues(top = innerPadding.calculateTopPadding()),
+            innerPadding = innerPadding,
             scrollBehavior = scrollBehavior,
             horizontalPadding = QingyuPageCardMargin,
-            contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding() + 24.dp),
-            // Dart 的分组间距是 `HyperosSectionGap` = 12（`hyperos_miuix_spec.dart:78`）。
+            contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(QingyuSectionGap),
         ) {
-            item(key = "transfer-actions") {
+            item(key = "file-backup") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    QingyuSectionTitle(
+                        text = TransferStrings.backUpToFile.text,
+                        modifier = Modifier.weight(1f),
+                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                    if (viewState.isExporting) {
+                        CircularProgressIndicator(modifier = Modifier.padding(end = 16.dp), size = 18.dp)
+                    }
+                }
                 QingyuCard(modifier = Modifier.fillMaxWidth()) {
                     ArrowPreference(
-                        title = TransferStrings.backUpToFile.text,
-                        endActions = {
-                            if (viewState.isExporting) CircularProgressIndicator(size = 18.dp)
-                        },
+                        title = TransferStrings.exportAllData.text,
                         enabled = !viewState.isExporting,
-                        onClick = { showFileActions = true },
+                        onClick = onExportAllData,
                     )
+                    ArrowPreference(
+                        title = TransferStrings.exportCurrentTimetable.text,
+                        enabled = !viewState.isExporting,
+                        onClick = onExportCurrent,
+                    )
+                    ArrowPreference(
+                        title = TransferStrings.exportTimeTemplate.text,
+                        enabled = !viewState.isExporting && viewState.canExportTimeTemplate,
+                        onClick = onExportTimeTemplate,
+                    )
+                }
+            }
+
+            item(key = "transfer-actions") {
+                QingyuCard(modifier = Modifier.fillMaxWidth()) {
                     ArrowPreference(
                         title = TransferStrings.restoreFromFile.text,
                         endActions = {
@@ -146,12 +136,18 @@ fun DataTransferPage(
                         title = TransferStrings.qrTransferSectionTitle.text,
                         onClick = { showQrActions = true },
                     )
+                    ArrowPreference(
+                        title = ExportStrings.icsExportSectionTitle.text,
+                        onClick = onOpenIcsExport,
+                    )
                 }
             }
 
-            // ── 5. 当前可迁移内容（7 行，行间带分割线） ─────────────────────
             item(key = "overview") {
-                QingyuSectionTitle(TransferStrings.transferOverviewTitle.text)
+                QingyuSectionTitle(
+                    text = TransferStrings.transferOverviewTitle.text,
+                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                )
                 QingyuCard(modifier = Modifier.fillMaxWidth(), insideMargin = TransferCardInsideMargin) {
                     val rows = viewState.overviewRows
                     rows.forEachIndexed { index, row ->
@@ -193,24 +189,6 @@ fun DataTransferPage(
         }
     }
 
-    QingyuSheet(show = showFileActions, title = TransferStrings.backUpToFile.text, onDismissRequest = { showFileActions = false }) {
-        ArrowPreference(title = TransferStrings.exportCurrentTimetable.text, onClick = {
-            showFileActions = false
-            onExportCurrent()
-        })
-        ArrowPreference(title = TransferStrings.exportAllData.text, onClick = {
-            showFileActions = false
-            onExportAllData()
-        })
-        ArrowPreference(title = TransferStrings.exportTimeTemplate.text, enabled = !viewState.isExporting && viewState.canExportTimeTemplate, onClick = {
-            showFileActions = false
-            onExportTimeTemplate()
-        })
-        ArrowPreference(title = ExportStrings.icsExportSectionTitle.text, onClick = {
-            showFileActions = false
-            onOpenIcsExport()
-        })
-    }
     QingyuSheet(show = showQrActions, title = TransferStrings.qrTransferSectionTitle.text, onDismissRequest = { showQrActions = false }) {
         QrPlaintextWarningBanner(dark = dark)
         ArrowPreference(title = TransferStrings.qrTransferSendCurrent.text, enabled = !viewState.isExporting, onClick = {

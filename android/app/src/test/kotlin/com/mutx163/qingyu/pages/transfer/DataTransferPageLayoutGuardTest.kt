@@ -20,14 +20,26 @@ class DataTransferPageLayoutGuardTest {
     }
 
     @Test
-    fun `首页先选择任务再展开具体操作`() {
-        val start = pageSource.indexOf("""item(key = "transfer-actions")""")
+    fun `文件备份恢复和日历导出在首页可直接操作`() {
+        val start = pageSource.indexOf("""item(key = "file-backup")""")
         val end = pageSource.indexOf("""item(key = "overview")""")
         assertTrue(start >= 0 && end > start)
         val home = pageSource.substring(start, end)
-        assertTrue(Regex("""ArrowPreference\(""").findAll(home).count() == 3)
-        val choices = listOf("backUpToFile", "restoreFromFile", "qrTransferSectionTitle").map { home.indexOf(it) }
-        assertTrue(choices.first() >= 0 && choices.zipWithNext().all { (a, b) -> b > a })
+        for (callback in listOf(
+            "onExportAllData", "onExportCurrent", "onExportTimeTemplate",
+            "onChooseFileAndImport", "onOpenIcsExport",
+        )) {
+            assertTrue("首页缺少直达操作 $callback", home.contains("onClick = $callback"))
+        }
+        assertTrue(home.contains("showQrActions = true"))
+        assertTrue(
+            Regex("""if \(viewState\.isExporting\)\s*\{\s*CircularProgressIndicator\(""")
+                .containsMatchIn(home),
+        )
+    }
+
+    @Test
+    fun `二维码弹层先显示明文提示再提供收发操作`() {
         val qr = pageSource.substringAfter("QingyuSheet(show = showQrActions").substringBefore("QrScopeDialog(")
         val actions = listOf("QrPlaintextWarningBanner(", "qrTransferSendCurrent", "qrTransferSendAll", "qrTransferScanReceive").map { qr.indexOf(it) }
         assertTrue(actions.first() >= 0 && actions.zipWithNext().all { (a, b) -> b > a })
@@ -62,8 +74,7 @@ class DataTransferPageLayoutGuardTest {
     @Test
     fun `行为红线未动`() {
         for (anchor in listOf(
-            // 导出中的忙碌转圈与禁用判据（红线 1：转圈替换标签）。
-            "if (viewState.isExporting) CircularProgressIndicator(",
+            // 导出中的禁用判据。
             "enabled = !viewState.isExporting",
             "enabled = !viewState.isExporting && viewState.canExportTimeTemplate",
             // 导入中的忙碌转圈与禁用判据。

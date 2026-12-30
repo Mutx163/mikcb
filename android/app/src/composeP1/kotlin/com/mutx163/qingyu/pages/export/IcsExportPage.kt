@@ -25,16 +25,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuLoadingInButton
 import com.mutx163.qingyu.components.QingyuPageCardMargin
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageScaffold
 import com.mutx163.qingyu.components.QingyuPageTheme
+import com.mutx163.qingyu.components.QingyuSectionGap
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.components.QingyuWeightDelta
@@ -46,6 +49,7 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.NumberPicker
+import top.yukonga.miuix.kmp.basic.NumberPickerDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -101,6 +105,7 @@ fun IcsExportPage(
 ) {
     val dark = isSystemInDarkTheme()
     val options = viewState.options
+    val sectionTitlePadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
     // 「正在挑哪一端日期」是纯交互中间态，不进视图模型（同 `AddScheduleItemPage` 的
     // `pickingDate`）：模型只收最后选定的那个日期。
     var pickingDateField by remember { mutableStateOf<IcsExportDateField?>(null) }
@@ -117,12 +122,12 @@ fun IcsExportPage(
             horizontalPadding = QingyuPageCardMargin,
             // 顶部 8dp 与底部 24dp 是页面自己的滚动留白；手势条那段由
             // QingyuPageList 内部按 innerPadding 算，不要重复相加。
-            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            extraTopPadding = 8.dp,
+            contentPadding = PaddingValues(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(QingyuSectionGap),
         ) {
                 // ── 1. 课表选择 ──
                 item {
-                    QingyuSectionTitle(ExportStrings.icsExportProfileLabel.text)
                     // 卡里要么是 *Preference 行（自带 16dp），要么是自带 16dp 内边距的提示行，
                     // 所以**不传** insideMargin，避免叠成 32dp。
                     QingyuCard(modifier = Modifier.fillMaxWidth()) {
@@ -134,15 +139,17 @@ fun IcsExportPage(
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                             )
                         } else {
-                            val labels = viewState.profileItems.keys.toList()
-                            val values = viewState.profileItems.values.toList()
-                            val selectedIndex = values.indexOf(viewState.selectedProfileId)
-                                .let { if (it < 0) 0 else it }
+                            val profileItems = viewState.profileItems
+                            val labels = profileItems.keys.toList()
+                            val values = profileItems.values.toList()
+                            val selectedIndex = values.indexOf(viewState.selectedProfileId).coerceAtLeast(0)
                             GlassDropdownPreference(
                                 backdrop = LocalQingyuPageBackdrop.current,
                                 items = labels,
                                 selectedIndex = selectedIndex,
                                 title = ExportStrings.icsExportProfileLabel.text,
+                                showValue = false,
+                                summary = labels[selectedIndex],
                                 onSelectedIndexChange = { index ->
                                     values.getOrNull(index)?.let(onSelectProfile)
                                 },
@@ -153,7 +160,7 @@ fun IcsExportPage(
 
                 // ── 2. 日期范围 ──
                 item {
-                    SectionLabel(ExportStrings.icsExportDateRangeTitle.text, dark)
+                    QingyuSectionTitle(ExportStrings.icsExportDateRangeTitle.text, insideMargin = sectionTitlePadding)
                     QingyuCard(modifier = Modifier.fillMaxWidth()) {
                         ArrowPreference(
                             title = ExportStrings.icsExportStartDate.text,
@@ -170,7 +177,7 @@ fun IcsExportPage(
 
                 // ── 3. 日历内容 ──
                 item {
-                    SectionLabel(ExportStrings.icsExportTypesTitle.text, dark)
+                    QingyuSectionTitle(ExportStrings.icsExportTypesTitle.text, insideMargin = sectionTitlePadding)
                     QingyuCard(modifier = Modifier.fillMaxWidth()) {
                         CheckboxPreference(
                             title = ExportStrings.icsExportCourses.text,
@@ -193,9 +200,15 @@ fun IcsExportPage(
                         if (viewState.showSkipHolidayCourses) {
                             SwitchPreference(
                                 title = ExportStrings.icsExportSkipHolidayCourses.text,
-                                summary = ExportStrings.icsExportSkipHolidayCoursesSubtitle.text,
                                 checked = options.skipHolidayCourses,
                                 onCheckedChange = onSkipHolidayCoursesChange,
+                                bottomAction = {
+                                    Text(
+                                        text = ExportStrings.icsExportSkipHolidayCoursesSubtitle.text,
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                },
                             )
                         }
                     }
@@ -203,15 +216,19 @@ fun IcsExportPage(
 
                 // ── 4. 摘要 ──
                 item {
-                    QingyuCard(modifier = Modifier.fillMaxWidth()) {
+                    QingyuCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        insideMargin = QingyuCardDefaults.ContentInsideMargin,
+                    ) {
+                        val summary = viewState.summary
                         Text(
-                            text = viewState.summary.title,
+                            text = summary.title,
                             style = MiuixTheme.textStyles.body1
                                 .shiftWeight(QingyuWeightDelta.SEMIBOLD),
                             color = Color(QingyuTheme.primaryText(dark)),
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        for (line in viewState.summary.lines) {
+                        for (line in summary.lines) {
                             Text(
                                 text = line.text,
                                 style = MiuixTheme.textStyles.footnote1,
@@ -230,7 +247,10 @@ fun IcsExportPage(
 
                 // ── 5. 同步到系统日历 / 移除 ──
                 item {
-                    QingyuCard(modifier = Modifier.fillMaxWidth()) {
+                    QingyuCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        insideMargin = QingyuCardDefaults.ContentInsideMargin,
+                    ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Button(
                                 onClick = onSyncCalendar,
@@ -259,7 +279,10 @@ fun IcsExportPage(
 
                 // ── 6. 导出并分享 ──
                 item {
-                    QingyuCard(modifier = Modifier.fillMaxWidth()) {
+                    QingyuCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        insideMargin = QingyuCardDefaults.ContentInsideMargin,
+                    ) {
                         Button(
                             onClick = onExport,
                             enabled = !viewState.isExporting,
@@ -430,23 +453,6 @@ private fun ConfirmRow(
     }
 }
 
-/** 小节标题（Dart `HyperosSectionLabel`）。 */
-@Composable
-private fun SectionLabel(text: String, dark: Boolean) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            style = MiuixTheme.textStyles.footnote1
-                .shiftWeight(QingyuWeightDelta.MEDIUM),
-            color = Color(QingyuTheme.sectionLabel(dark)),
-            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
-        )
-    }
-}
-
 /**
  * 正在调日期滚轮的是哪一端（纯交互中间态；换成哪一天由宿主校验后写回模型）。
  */
@@ -488,6 +494,10 @@ private fun ExportDatePickerSheet(
     // 1/31 改到 2 月这类越界就地收拢，保证「确认」永远写进一个存在的日期。
     val safeDay = day.coerceAtMost(maxDay)
     val dark = isSystemInDarkTheme()
+    val pickerTextStyle = MiuixTheme.textStyles.title3
+    val pickerItemHeight = with(LocalDensity.current) {
+        maxOf(NumberPickerDefaults.ItemHeight, pickerTextStyle.fontSize.toDp() + 16.dp)
+    }
 
     QingyuSheet(
         show = show,
@@ -503,9 +513,7 @@ private fun ExportDatePickerSheet(
                 .padding(horizontal = 16.dp),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(180.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 NumberPicker(
@@ -516,7 +524,8 @@ private fun ExportDatePickerSheet(
                     },
                     range = ICS_DATE_FIRST_YEAR..ICS_DATE_LAST_YEAR,
                     label = { "$it${TaskStrings.datePickerYear}" },
-                    textStyle = MiuixTheme.textStyles.title3,
+                    textStyle = pickerTextStyle,
+                    itemHeight = pickerItemHeight,
                     modifier = Modifier.weight(1f),
                 )
                 NumberPicker(
@@ -528,7 +537,8 @@ private fun ExportDatePickerSheet(
                     range = 1..12,
                     wrapAround = true,
                     label = { "$it${TaskStrings.datePickerMonth}" },
-                    textStyle = MiuixTheme.textStyles.title3,
+                    textStyle = pickerTextStyle,
+                    itemHeight = pickerItemHeight,
                     modifier = Modifier.weight(1f),
                 )
                 NumberPicker(
@@ -537,7 +547,8 @@ private fun ExportDatePickerSheet(
                     range = 1..maxDay,
                     wrapAround = true,
                     label = { "$it${TaskStrings.datePickerDay}" },
-                    textStyle = MiuixTheme.textStyles.title3,
+                    textStyle = pickerTextStyle,
+                    itemHeight = pickerItemHeight,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -726,7 +737,7 @@ private fun PreviewIcsExportDark() {
 }
 
 @Suppress("unused")
-@Preview(name = "6 大字号 1.3", showBackground = true, widthDp = 400, heightDp = 900)
+@Preview(name = "6 窄屏大字号 1.3", showBackground = true, widthDp = 320, heightDp = 900)
 @Composable
 private fun PreviewIcsExportLargeText() {
     PreviewIcsExportPage(previewIcsExportView(), textScale = 1.3f)
