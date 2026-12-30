@@ -16,6 +16,8 @@ internal data class ReportEnvironment(val version: String, val model: String, va
 
 internal data class ReportFile(val name: String, val text: String)
 
+internal data class ReportAttachment(val name: String, val bytes: ByteArray, val isImage: Boolean = false)
+
 internal class ProblemReportBundle private constructor(
     val environment: ReportEnvironment,
     val fromMillis: Long,
@@ -25,7 +27,12 @@ internal class ProblemReportBundle private constructor(
     val errorCount: Int,
     val lastPage: String?,
     val files: List<ReportFile>,
+    val attachments: List<ReportAttachment> = emptyList(),
 ) {
+    val textFiles: List<ReportFile> get() = files
+
+    fun attachmentBytes(name: String): ByteArray? = attachments.firstOrNull { it.name == name }?.bytes
+
     fun cacheZip(directory: File): File {
         directory.mkdirs()
         val expiry = System.currentTimeMillis() - 24 * 60 * 60 * 1_000L
@@ -45,6 +52,11 @@ internal class ProblemReportBundle private constructor(
             for (file in files) {
                 zip.putNextEntry(ZipEntry(file.name))
                 zip.write(file.text.toByteArray())
+                zip.closeEntry()
+            }
+            for (item in attachments) {
+                zip.putNextEntry(ZipEntry(item.name))
+                zip.write(item.bytes)
                 zip.closeEntry()
             }
         }
@@ -69,6 +81,7 @@ internal class ProblemReportBundle private constructor(
             environment: ReportEnvironment,
             model: TimetableSettingsModel,
             core: TimetableSettings,
+            screenshots: List<Pair<String, ByteArray>> = emptyList(),
         ): ProblemReportBundle {
             val safeEnvironment = environment.copy(
                 version = ReportRedactor.redact(environment.version),
@@ -138,6 +151,7 @@ internal class ProblemReportBundle private constructor(
                     "logEntries" to logs.size,
                     "totalEntries" to recording.entries.size,
                     "errorEntries" to errors,
+                    "screenshotCount" to screenshots.size,
                     "lastPage" to lastPage,
                     "timelineEntries" to timeline.size,
                     "actionEntries" to actions.size,
@@ -178,6 +192,7 @@ internal class ProblemReportBundle private constructor(
             return ProblemReportBundle(
                 safeEnvironment, recording.fromMillis, recording.toMillis, recording.stopReason,
                 recording.entries.size, errors, lastPage, files,
+                attachments = screenshots.map { (name, bytes) -> ReportAttachment(name, bytes, isImage = true) },
             )
         }
     }

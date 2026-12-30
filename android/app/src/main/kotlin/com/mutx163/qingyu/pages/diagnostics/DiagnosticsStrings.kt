@@ -23,6 +23,12 @@ object DiagnosticsStrings {
     val problemReportMarkHint = ArbText("problemReportMarkHint", "录制中，点按标记问题发生的时间")
     val problemReportMarked = ArbText("problemReportMarked", "已标记问题时刻")
     val problemReportStop = ArbText("problemReportStop", "结束并报告")
+    val problemReportShotButton = ArbText("problemReportShotButton", "截图")
+    val problemReportShotCount = ArbText("problemReportShotCount", "已截图 {count} 张")
+    val problemReportShotBlocked = ArbText("problemReportShotBlocked", "敏感页面不支持截图")
+    val problemReportShotSaved = ArbText("problemReportShotSaved", "截图已加入报告")
+    val problemReportShotFailed = ArbText("problemReportShotFailed", "截图失败，请重试")
+    val problemReportShotOverlayTitle = ArbText("problemReportShotOverlayTitle", "正在录制")
     val problemReportExitSource = ArbText("problemReportExitSource", "使用系统保存的异常退出记录及发生前后的应用日志。")
     val problemReportExitNone = ArbText("problemReportExitNone", "没有检测到可导出的系统异常退出记录。")
     val problemReportStopped = ArbText("problemReportStopped", "录制已停止，可在诊断页查看")
@@ -142,6 +148,12 @@ object DiagnosticsStrings {
             problemReportMarkHint,
             problemReportMarked,
             problemReportStop,
+            problemReportShotButton,
+            problemReportShotCount,
+            problemReportShotBlocked,
+            problemReportShotSaved,
+            problemReportShotFailed,
+            problemReportShotOverlayTitle,
             problemReportExitSource,
             problemReportExitNone,
             problemReportStopped,

@@ -448,6 +448,7 @@ class PagesShellActivity : ComponentActivity() {
                 Box(modifier = Modifier.fillMaxSize()) {
                     reportWindow.ObserveFrames()
                     CompositionLocalProvider(LocalAppSnackbar provides snackbar, com.mutx163.qingyu.platform.LocalReportWindow provides reportWindow) {
+                        com.mutx163.qingyu.app.ProblemReportShotOverlayBox(activity = this@PagesShellActivity) {
                         // 语言切走的是「重组」而不是「重建壳」：`ArbText.text` 每次取值都会读
                         // `AppLocaleUiBridge` 的 revision state，语言一变，正在显示的文案自动重组；
                         // 返回栈、滚动位置、表单草稿都保留（不会弹回首页）。
@@ -473,6 +474,7 @@ class PagesShellActivity : ComponentActivity() {
                                     }
                                 },
                             )
+                        }
                         }
                     }
                     AppSnackbarHost(

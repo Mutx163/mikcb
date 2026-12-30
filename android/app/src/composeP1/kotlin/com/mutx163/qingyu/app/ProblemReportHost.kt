@@ -172,11 +172,17 @@ internal fun ProblemReportHost(
                     }
                     if (file == null) return@withContext null
                     val recording = ReportRecording.completed(file.readText()) ?: throw IOException("Invalid recording")
+                    val shotDir = com.mutx163.qingyu.platform.ReportScreenshotStore.directory(context)
+                    val shotBytes = com.mutx163.qingyu.platform.ReportScreenshotStore
+                        .listInWindow(shotDir, recording.fromMillis, recording.toMillis)
+                        .map { (zipName, f) -> zipName to f.readBytes() }
+                    com.mutx163.qingyu.platform.ReportScreenshotStore.pruneOld(shotDir, recording.fromMillis)
                     ProblemReportBundle.build(
                         recording,
                         ReportEnvironment(BuildConfig.VERSION_NAME, Build.MODEL, Build.VERSION.SDK_INT),
                         model,
                         coreStore.loadSettings(),
+                        screenshots = shotBytes,
                     )
                 }
                 if (toggleRecording) active = false

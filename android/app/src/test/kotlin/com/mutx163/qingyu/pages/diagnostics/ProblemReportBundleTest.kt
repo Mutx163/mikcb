@@ -120,6 +120,23 @@ class ProblemReportBundleTest {
         assertEquals("privacy_revoked", ReportRecording.completed("recordingStartedAt=1\nrecordingStopped=privacy_revoked\nrecordingStoppedAt=1")?.stopReason)
     }
 
+    @Test fun screenshotsArePackedIntoZipAndCountedInReportJson() {
+        val rec = ReportRecording.recent("time=10\nlevel=info\nmessage=test", 10, 20)
+        val image = byteArrayOf(1, 2, 3, 4)
+        val bundle = ProblemReportBundle.build(rec, ReportEnvironment("1", "Phone", 36),
+            TimetableSettingsModel(), TimetableSettings(), screenshots = listOf("screenshots/01-c1.week-000001.jpg" to image))
+        assertEquals(1, bundle.attachments.size)
+        assertTrue(bundle.attachments.first().isImage)
+        assertEquals(4, bundle.attachmentBytes("screenshots/01-c1.week-000001.jpg")?.size)
+        assertTrue(bundle.files.first { it.name == "report.json" }.text.contains("\"screenshotCount\":1"))
+        val zipFile = bundle.cacheZip(directory.root)
+        java.util.zip.ZipFile(zipFile).use { zip ->
+            val entry = zip.getEntry("screenshots/01-c1.week-000001.jpg")
+            assertTrue(entry != null)
+            assertTrue(image.contentEquals(zip.getInputStream(entry).readBytes()))
+        }
+    }
+
     @Test fun restoredSaveUsesOnlyItsOwnCachedPreview() {
         val bundle = ProblemReportBundle.build(
             ReportRecording.recent("time=10\nmessage=first", 10, 20), ReportEnvironment("1", "Phone", 36),
