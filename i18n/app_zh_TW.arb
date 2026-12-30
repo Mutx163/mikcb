@@ -1206,7 +1206,13 @@
     }
   },
   "semesterStartUnset": "未設定開學日期",
-  "semesterStartSet": "開學日期：{date}",
+  "semesterSetup": "去設定",
+  "semesterNotStarted": "尚未開學",
+  "semesterEnded": "學期已結束",
+  "semesterEndSet": "{date}結束",
+  "semesterHomeAtWeek": "首頁已在第 {week} 週",
+  "semesterHomeToWeek": "首頁回到第 {week} 週",
+  "semesterStartSet": "{date}開學",
   "@semesterStartSet": {
     "placeholders": {
       "date": {

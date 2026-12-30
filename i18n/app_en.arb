@@ -1324,7 +1324,13 @@
     }
   },
   "semesterStartUnset": "Semester start date not set",
-  "semesterStartSet": "Semester start: {date}",
+  "semesterSetup": "Set up",
+  "semesterNotStarted": "Not started",
+  "semesterEnded": "Semester ended",
+  "semesterEndSet": "Ended {date}",
+  "semesterHomeAtWeek": "Home is on week {week}",
+  "semesterHomeToWeek": "Go to week {week}",
+  "semesterStartSet": "Starts {date}",
   "@semesterStartSet": {
     "placeholders": {
       "date": {

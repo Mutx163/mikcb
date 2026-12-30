@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.settings
 
+import com.mutx163.qingyu.core.WeekCalculator
+import java.time.LocalDate
 import java.util.Locale
 
 /**
@@ -89,11 +91,11 @@ object SettingsTimetablePage {
 
     // ------------------------------------------------------------------ 设置 hub
 
-    fun spec(state: SettingsTimetableState): SettingsPageSpec {
+    fun spec(state: SettingsTimetableState, today: LocalDate = LocalDate.now()): SettingsPageSpec {
         val nodes = mutableListOf<SettingsNode>()
 
         // 0 — 学期摘要卡（无前导空档）
-        nodes += summaryRow(state)
+        nodes += summaryRow(state, today)
 
         // 1 — 课表
         nodes += sectionHeader("timetable", SettingsStringsExt2.settingsTimetableSectionTitle)
@@ -333,8 +335,15 @@ object SettingsTimetablePage {
      * 三行：开学日期 / 学期周数 / 同步当前周。最后一行在没设开学日期时**禁用**
      * 并把原因写进行尾（:736-747）——不是灰掉不给理由。
      */
-    fun semesterSpec(state: SettingsTimetableState): SettingsPageSpec {
+    fun semesterSpec(state: SettingsTimetableState, syncTargetWeek: Int? = null): SettingsPageSpec {
         val hasStart = state.semesterStartDate != null
+        val syncDetails = when {
+            !hasStart -> SettingsStringsExt2.syncCurrentWeekNeedsStartDate
+            syncTargetWeek == null -> null
+            syncTargetWeek == state.currentWeek -> SettingsStringsExt2.semesterHomeAtWeek
+                .withArguments("week", syncTargetWeek.toString())
+            else -> SettingsStringsExt2.semesterHomeToWeek.withArguments("week", syncTargetWeek.toString())
+        }
         val nodes = mutableListOf<SettingsNode>()
         nodes += SettingsGroup(
             id = "timetable.semester.main",
@@ -368,7 +377,7 @@ object SettingsTimetablePage {
                     icon = SettingsRowIcon("refresh", "#14B8A6"),
                     component = MiuixRowComponent.ARROW,
                     title = SettingsStringsExt2.syncCurrentWeekAction,
-                    details = if (hasStart) null else SettingsStringsExt2.syncCurrentWeekNeedsStartDate,
+                    details = syncDetails,
                     // 没有开学日期时不可点（:745-747）
                     enabled = hasStart,
                     action = SettingsAction.RUN_NOW,
@@ -488,36 +497,38 @@ object SettingsTimetablePage {
         ),
     )
 
-    /**
-     * 学期摘要卡（:379-397）。
-     *
-     * 标题按「当前第 N 周 / 共 M 周」拼；副标题是开学日期，未设置时另一句。
-     */
-    private fun summaryRow(state: SettingsTimetableState): SettingsRow {
-        // 模板有两个占位符：filled 只换一个就返回 String，所以直接连做两次 replace
-        val titleText = SettingsStringsExt2.semesterOverviewCurrentWeek.text
-            .replace("{current}", state.currentWeek.toString())
-            .replace("{total}", state.semesterWeekCount.toString())
-        val start = state.semesterStartDate
-        val subtitle = if (start == null) {
-            SettingsStringsExt2.semesterStartUnset
-        } else {
-            SettingsStringsExt2.semesterStartSet.withArguments(
-                "date",
-                formatDate(start.first, start.second, start.third),
-            )
-        }
-        return settingsRow(
+    /** 首页浏览周可以自由切换，学期进度只随日历和学期设置变化。 */
+    private fun summaryRow(state: SettingsTimetableState, today: LocalDate): SettingsRow {
+        val strings = SettingsStringsExt2
+        fun card(title: ArbText, subtitle: ArbText, progress: SemesterProgress? = null) = settingsRow(
             id = "timetable.summary",
             component = MiuixRowComponent.ARROW,
-            title = SettingsStringsExt2.semesterOverviewCurrentWeek.copy(resolved = titleText),
+            title = title,
             subtitle = subtitle,
             action = SettingsAction.NAVIGATE,
             actionTarget = ROUTE_SEMESTER,
-            // Flutter 这里是一张独立摘要卡（`HyperosSummaryCard`：应用图标 + 第N周/共M周 +
-            // 开学日期 + 右箭头），不是普通设置行。标记出来让渲染层画成卡。
+            semesterProgress = progress,
             standaloneSummaryCard = true,
             leadingAppIcon = true,
+        )
+
+        val (year, month, day) = state.semesterStartDate
+            ?: return card(strings.settingsSemesterScreenTitle, strings.semesterStartUnset)
+        val start = LocalDate.of(year, month, day)
+        if (today < start) {
+            return card(strings.semesterNotStarted, strings.semesterStartSet.withArguments("date", start.toString()))
+        }
+        val total = state.semesterWeekCount
+        val week = WeekCalculator.calendarWeekForDate(today.atStartOfDay(), start.atStartOfDay(), fallback = 0)
+        if (week > total) {
+            val end = WeekCalculator.startOfWeek(start.atStartOfDay()).plusWeeks(total.toLong()).minusDays(1)
+            return card(strings.semesterEnded, strings.semesterEndSet.withArguments("date", end.toLocalDate().toString()))
+        }
+        val date = SettingsStringsExt3.holidayDateSameDay.filled("month" to month.toString(), "day" to day.toString())
+        return card(
+            strings.semesterOverviewCurrentWeek.withArguments("current" to week.toString(), "total" to total.toString()),
+            strings.semesterStartSet.withArguments("date", date),
+            SemesterProgress(week, total),
         )
     }
 

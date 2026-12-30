@@ -367,12 +367,15 @@ data class SettingsRow(
     val trailingSpinner: Boolean = false,
     /**
      * 以**独立摘要卡**渲染（`HyperosSummaryCard`）：设置首页顶部的学期摘要。
-     * 与普通行不同，它不套在分组卡里，自己就是一张白卡（16dp 内边距、可点、带右箭头）。
+     * 整张卡片共用一个点击区域。
      */
     val standaloneSummaryCard: Boolean = false,
-    /** 摘要卡左侧显示应用图标（`HyperosSummaryCard.leading` 用的是启动图，44dp / 圆角 12）。 */
+    /** 摘要卡左侧显示应用图标。 */
     val leadingAppIcon: Boolean = false,
+    val semesterProgress: SemesterProgress? = null,
 ) : SettingsNode
+
+data class SemesterProgress(val week: Int, val total: Int)
 
 /** 一个白卡分组（`HyperosListGroup` / `HyperosControlCard`）。 */
 data class SettingsGroup(
@@ -603,6 +606,7 @@ fun settingsRow(
     previewColors: List<String> = emptyList(),
     standaloneSummaryCard: Boolean = false,
     leadingAppIcon: Boolean = false,
+    semesterProgress: SemesterProgress? = null,
     dimmed: Boolean = false,
     longPressAction: SettingsAction? = null,
     longPressTarget: String? = null,
@@ -636,6 +640,7 @@ fun settingsRow(
     previewColors = previewColors,
     standaloneSummaryCard = standaloneSummaryCard,
     leadingAppIcon = leadingAppIcon,
+    semesterProgress = semesterProgress,
     dimmed = dimmed,
     longPressAction = longPressAction,
     longPressTarget = longPressTarget,

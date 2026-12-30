@@ -1355,7 +1355,13 @@
     }
   },
   "semesterStartUnset": "未设置开学日期",
-  "semesterStartSet": "开学日期：{date}",
+  "semesterSetup": "去设置",
+  "semesterNotStarted": "尚未开学",
+  "semesterEnded": "学期已结束",
+  "semesterEndSet": "{date}结束",
+  "semesterHomeAtWeek": "首页已在第 {week} 周",
+  "semesterHomeToWeek": "首页回到第 {week} 周",
+  "semesterStartSet": "{date}开学",
   "@semesterStartSet": {
     "placeholders": {
       "date": {

@@ -1207,7 +1207,13 @@
     }
   },
   "semesterStartUnset": "학기 시작일 미설정",
-  "semesterStartSet": "학기 시작일: {date}",
+  "semesterSetup": "설정",
+  "semesterNotStarted": "개강 전",
+  "semesterEnded": "학기 종료",
+  "semesterEndSet": "{date} 종강",
+  "semesterHomeAtWeek": "홈은 {week}주차",
+  "semesterHomeToWeek": "{week}주차로 이동",
+  "semesterStartSet": "{date} 개강",
   "@semesterStartSet": {
     "placeholders": {
       "date": {

@@ -26,9 +26,11 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +51,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -68,7 +71,9 @@ import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSliderPreference
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
+import com.mutx163.qingyu.pages.timetable.TimetableStrings
 import com.mutx163.qingyu.theme.QingyuFixedTokens
+import com.mutx163.qingyu.theme.QingyuIconColors
 import com.mutx163.qingyu.theme.QingyuShapes
 import com.mutx163.qingyu.theme.QingyuTheme
 import com.mutx163.qingyu.theme.QingyuTypography
@@ -76,6 +81,7 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
@@ -789,13 +795,8 @@ private fun RowScope.ArrowEndAction(enabled: Boolean) {
     )
 }
 
-/**
- * 设置首页顶部的**学期摘要卡**（Flutter `HyperosSummaryCard`，`cards.dart:58-135`）：
- * 白卡 + 44dp 应用启动图（圆角 12）+「第 N 周 / 共 M 周」+ 开学日期 + 右箭头，可点进学期设置。
- *
- * 它不是普通设置行：不套在分组卡里，自己就是一张 16dp 内边距的可点白卡。原先模型把它
- * 当成一条普通 ARROW 行渲染，于是设置首页顶部**少了一整张卡**（用户 2026-10-28 指出）。
- */
+/** 学期摘要和右侧入口共用整卡点击区域。 */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SummaryCardRow(
     row: SettingsRow,
@@ -818,58 +819,88 @@ private fun SummaryCardRow(
         // 只要水洗、不要 Sink 缩放：发布版的按压是 25ms 延迟的整面 alpha 水洗，没有下沉缩放。
         pressFeedbackType = PressFeedbackType.None,
     ) {
+        val compact = LocalConfiguration.current.screenWidthDp < 370
+        val progress = row.semesterProgress
+        val colors = MiuixTheme.colorScheme
+        val styles = MiuixTheme.textStyles
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .heightIn(min = 84.dp)
+                .then(if (compact) Modifier.padding(12.dp) else Modifier.padding(16.dp)),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 9.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (row.leadingAppIcon) {
-                // 自适应启动图的两层 PNG 叠起来画（与 StatisticsExportCards 同一套做法；
-                // `ic_launcher.xml` 是 adaptive-icon，painterResource 在部分系统上画不出）。
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp)),
-                ) {
-                    Image(
-                        painter = painterResource(id = R.mipmap.ic_launcher_background),
-                        contentDescription = null,
-                        modifier = Modifier.size(44.dp),
-                        contentScale = ContentScale.Crop,
-                    )
-                    Image(
-                        painter = painterResource(id = R.mipmap.ic_launcher_foreground),
-                        contentDescription = null,
-                        modifier = Modifier.size(44.dp),
-                        contentScale = ContentScale.Crop,
-                    )
-                }
-                Spacer(modifier = Modifier.width(16.dp))
+                Image(
+                    painter = painterResource(id = R.mipmap.ic_launcher_background),
+                    contentDescription = null,
+                    modifier = Modifier.size(46.dp).clip(RoundedCornerShape(13.dp)),
+                    contentScale = ContentScale.Crop,
+                )
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = row.title,
-                    style = MiuixTheme.textStyles.body1,
-                    color = MiuixTheme.colorScheme.onBackground,
-                )
-                row.subtitle?.let { sub ->
-                    Spacer(modifier = Modifier.height(2.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = sub,
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        text = progress?.let { TimetableStrings.formatWeekLabel(it.week) } ?: row.title,
+                        modifier = Modifier.alignByBaseline(),
+                        style = styles.title3.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                        color = colors.onBackground,
                     )
+                    if (progress != null) {
+                        Text(
+                            text = TimetableStrings.availableWeeks(progress.total),
+                            modifier = Modifier.alignByBaseline(),
+                            style = styles.footnote1,
+                            color = colors.onSurfaceVariantSummary,
+                        )
+                    }
+                }
+                row.subtitle?.let { subtitle ->
+                    Text(text = subtitle, style = styles.footnote1, color = colors.onSurfaceVariantSummary)
+                }
+                if (progress != null) {
+                    Spacer(Modifier.height(6.dp))
+                    val teal = Color(QingyuIconColors.TEAL)
+                    Row(Modifier.width(164.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        for (week in 1..progress.total) {
+                            val color = when {
+                                week < progress.week -> teal.copy(alpha = 0.42f)
+                                week == progress.week -> teal
+                                else -> colors.onSurfaceVariantSummary.copy(alpha = 0.18f)
+                            }
+                            QingyuCard(
+                                modifier = Modifier.weight(1f).height(4.dp),
+                                cornerRadius = 2.dp,
+                                colors = CardDefaults.defaultColors(color = color),
+                            ) {}
+                        }
+                    }
                 }
             }
-            if (click != null) {
-                Spacer(modifier = Modifier.width(8.dp))
-                Icon(
-                    imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
-                    contentDescription = null,
-                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.size(20.dp),
-                )
+            QingyuCard(
+                modifier = Modifier.widthIn(max = 104.dp),
+                cornerRadius = 16.dp,
+                insideMargin = PaddingValues(horizontal = if (compact) 7.dp else 10.dp, vertical = 6.dp),
+                colors = CardDefaults.defaultColors(color = colors.surfaceContainer),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val settings = SettingsStringsExt2.settingsSemesterScreenTitle
+                    val label = if (row.titleKey == settings.key) SettingsStringsExt2.semesterSetup else settings
+                    Text(
+                        text = label.text,
+                        style = styles.footnote1,
+                        color = colors.onBackground,
+                    )
+                    if (!compact) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                            contentDescription = null,
+                            tint = colors.onSurfaceVariantSummary,
+                            modifier = Modifier.size(13.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -1919,7 +1950,6 @@ private fun previewSettingsSpec(): SettingsPageSpec = SettingsPageSpec(
     titleKey = NON_ARB_TEXT,
     title = "设置",
     nodes = listOf(
-        // 学期摘要卡：不套分组卡，自己就是一张 16dp 内边距的可点白卡（左应用图标 + 右箭头）。
         SettingsRow(
             id = "preview.summary",
             component = MiuixRowComponent.ARROW,
@@ -1929,6 +1959,7 @@ private fun previewSettingsSpec(): SettingsPageSpec = SettingsPageSpec(
             subtitle = "开学日期 2026-09-01",
             standaloneSummaryCard = true,
             leadingAppIcon = true,
+            semesterProgress = SemesterProgress(12, 20),
             action = SettingsAction.NAVIGATE,
             actionTarget = "b.semester",
         ),

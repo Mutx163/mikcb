@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3104 条）──
+    // ── en（3110 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2416,11 +2416,17 @@ object ArbCatalog {
         "selectTimeTitle" -> "Select Time"
         "selectWeekTitle" -> "Select week"
         "selectedWeeksSummary" -> "{count} weeks selected: Week {weeks}"
+        "semesterEndSet" -> "Ended {date}"
+        "semesterEnded" -> "Semester ended"
+        "semesterHomeAtWeek" -> "Home is on week {week}"
+        "semesterHomeToWeek" -> "Go to week {week}"
+        "semesterNotStarted" -> "Not started"
         "semesterOverviewCurrentWeek" -> "Week {current} / {total}"
+        "semesterSetup" -> "Set up"
         "semesterStartBullet" -> "Semester start date: {date}"
         "semesterStartDateAction" -> "Semester Start"
         "semesterStartDateLabel" -> "Semester Start Date"
-        "semesterStartSet" -> "Semester start: {date}"
+        "semesterStartSet" -> "Starts {date}"
         "semesterStartUnset" -> "Semester start date not set"
         "semesterStartUnsetBullet" -> "Semester start date: not set"
         "semesterWeekCountAction" -> "{count} weeks"
@@ -2441,15 +2447,15 @@ object ArbCatalog {
         "serviceMsgAiWarningItemMustBeString" -> "Each warnings item must be a string."
         "serviceMsgAiWarningsMustBeArray" -> "warnings must be a string array."
         "serviceMsgAiWeekListInvalid" -> "{itemName} can only contain integers greater than or equal to 1."
+        else -> null
+    }
+    private fun lookupen9(key: String): String? = when (key) {
         "serviceMsgAiWeekListTypeInvalid" -> "{field} must be an integer array or week string."
         "serviceMsgAlreadyLatest" -> "You are already on the latest version."
         "serviceMsgAtLeastOnePeriodSection" -> "At least one period must have sections"
         "serviceMsgAtLeastOneScheduleSlot" -> "At least one class time slot must be kept."
         "serviceMsgAtLeastOneSectionRequired" -> "At least one section time must be kept"
         "serviceMsgBackupContentRequired" -> "Backup content cannot be empty."
-        else -> null
-    }
-    private fun lookupen9(key: String): String? = when (key) {
         "serviceMsgBreakDurationMustNonNegative" -> "Break duration cannot be less than 0."
         "serviceMsgClassDurationMustPositive" -> "Class duration must be greater than 0."
         "serviceMsgClassWeeksRequired" -> "Class weeks cannot be empty."
@@ -2744,15 +2750,15 @@ object ArbCatalog {
         "statisticsSessionPhaseDone" -> "Past"
         "statisticsSessionPhaseHoliday" -> "Holiday"
         "statisticsSessionPhaseSuspended" -> "Suspended"
+        else -> null
+    }
+    private fun lookupen10(key: String): String? = when (key) {
         "statisticsSessionPhaseToday" -> "Today"
         "statisticsSessionPhaseUndated" -> "No date"
         "statisticsSessionPhaseUpcoming" -> "Upcoming"
         "statisticsSessionTitle" -> "Session details"
         "statisticsSettingsTitle" -> "Statistics Settings"
         "statisticsShareLabel" -> "Share statistics"
-        else -> null
-    }
-    private fun lookupen10(key: String): String? = when (key) {
         "statisticsShareText" -> "Semester statistics from Qingyu Timetable"
         "statisticsShareTitle" -> "My Semester Stats"
         "statisticsStoriesTitle" -> "Data Stories"
@@ -3047,15 +3053,15 @@ object ArbCatalog {
         "weatherCityNotSet" -> "Not set"
         "weatherCityPickerTitle" -> "Choose a city"
         "weatherCitySearchEmpty" -> "No matching city found"
+        else -> null
+    }
+    private fun lookupen11(key: String): String? = when (key) {
         "weatherCitySearchFailed" -> "Search failed, please try again later"
         "weatherCitySearchHint" -> "Enter a city name"
         "weatherClear" -> "Clear"
         "weatherCourseTileSubtitle" -> "Weather during this class period"
         "weatherCoverageNote" -> "Covers only the next 16 days"
         "weatherDrizzle" -> "Drizzle"
-        else -> null
-    }
-    private fun lookupen11(key: String): String? = when (key) {
         "weatherEnableSubtitle" -> "Off stops weather updates"
         "weatherEnableTitle" -> "Show weather"
         "weatherFog" -> "Fog"
@@ -3163,7 +3169,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3104 条）──
+    // ── ja（3110 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5556,11 +5562,17 @@ object ArbCatalog {
         "selectTimeTitle" -> "時間を選択"
         "selectWeekTitle" -> "週次を選択"
         "selectedWeeksSummary" -> "{count}週選択：第{weeks}週"
+        "semesterEndSet" -> "{date}終了"
+        "semesterEnded" -> "学期終了"
+        "semesterHomeAtWeek" -> "ホームは第{week}週"
+        "semesterHomeToWeek" -> "第{week}週に戻す"
+        "semesterNotStarted" -> "学期開始前"
         "semesterOverviewCurrentWeek" -> "第{current}週 / 全{total}週"
+        "semesterSetup" -> "設定する"
         "semesterStartBullet" -> "学期開始日：{date}"
         "semesterStartDateAction" -> "学期開始日"
         "semesterStartDateLabel" -> "学期開始日"
-        "semesterStartSet" -> "学期開始日：{date}"
+        "semesterStartSet" -> "{date}開始"
         "semesterStartUnset" -> "学期開始日未設定"
         "semesterStartUnsetBullet" -> "学期開始日：未設定"
         "semesterWeekCountAction" -> "{count}週"
@@ -5581,15 +5593,15 @@ object ArbCatalog {
         "serviceMsgAiWarningItemMustBeString" -> "warnings の各要素は文字列で指定してください。"
         "serviceMsgAiWarningsMustBeArray" -> "warnings は文字列の配列で指定してください。"
         "serviceMsgAiWeekListInvalid" -> "{itemName} に指定できるのは 1 以上の整数のみです。"
+        else -> null
+    }
+    private fun lookupja9(key: String): String? = when (key) {
         "serviceMsgAiWeekListTypeInvalid" -> "{field} は整数の配列または週を表す文字列で指定してください。"
         "serviceMsgAlreadyLatest" -> "すでに最新バージョンです。"
         "serviceMsgAtLeastOnePeriodSection" -> "少なくとも1つの時間帯に時限数を設定してください"
         "serviceMsgAtLeastOneScheduleSlot" -> "少なくとも1つの授業時間帯を残してください。"
         "serviceMsgAtLeastOneSectionRequired" -> "少なくとも1時限分の時間を残してください"
         "serviceMsgBackupContentRequired" -> "バックアップの内容を空にできません。"
-        else -> null
-    }
-    private fun lookupja9(key: String): String? = when (key) {
         "serviceMsgBreakDurationMustNonNegative" -> "休憩時間は 0 以上にしてください。"
         "serviceMsgClassDurationMustPositive" -> "授業時間は 0 より長くしてください。"
         "serviceMsgClassWeeksRequired" -> "授業週を空にできません。"
@@ -5884,15 +5896,15 @@ object ArbCatalog {
         "statisticsSessionPhaseDone" -> "終了"
         "statisticsSessionPhaseHoliday" -> "休日"
         "statisticsSessionPhaseSuspended" -> "休講"
+        else -> null
+    }
+    private fun lookupja10(key: String): String? = when (key) {
         "statisticsSessionPhaseToday" -> "今日"
         "statisticsSessionPhaseUndated" -> "日付なし"
         "statisticsSessionPhaseUpcoming" -> "予定"
         "statisticsSessionTitle" -> "コマ別の詳細"
         "statisticsSettingsTitle" -> "統計設定"
         "statisticsShareLabel" -> "統計を共有"
-        else -> null
-    }
-    private fun lookupja10(key: String): String? = when (key) {
         "statisticsShareText" -> "軽屿時間割の学期統計"
         "statisticsShareTitle" -> "学期の統計"
         "statisticsStoriesTitle" -> "データストーリー"
@@ -6187,15 +6199,15 @@ object ArbCatalog {
         "weatherCityNotSet" -> "未設定"
         "weatherCityPickerTitle" -> "都市を選択"
         "weatherCitySearchEmpty" -> "一致する都市が見つかりません"
+        else -> null
+    }
+    private fun lookupja11(key: String): String? = when (key) {
         "weatherCitySearchFailed" -> "検索に失敗しました。しばらくしてからお試しください"
         "weatherCitySearchHint" -> "都市名を入力"
         "weatherClear" -> "晴れ"
         "weatherCourseTileSubtitle" -> "この授業の時間帯の天気"
         "weatherCoverageNote" -> "予報は今後 16 日のみ"
         "weatherDrizzle" -> "霧雨"
-        else -> null
-    }
-    private fun lookupja11(key: String): String? = when (key) {
         "weatherEnableSubtitle" -> "オフで天気を取得しない"
         "weatherEnableTitle" -> "天気を表示"
         "weatherFog" -> "霧"
@@ -6303,7 +6315,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3104 条）──
+    // ── ko（3110 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -8696,11 +8708,17 @@ object ArbCatalog {
         "selectTimeTitle" -> "시간 선택"
         "selectWeekTitle" -> "주차 선택"
         "selectedWeeksSummary" -> "{count}주 선택: 제{weeks}주"
+        "semesterEndSet" -> "{date} 종강"
+        "semesterEnded" -> "학기 종료"
+        "semesterHomeAtWeek" -> "홈은 {week}주차"
+        "semesterHomeToWeek" -> "{week}주차로 이동"
+        "semesterNotStarted" -> "개강 전"
         "semesterOverviewCurrentWeek" -> "제{current}주 / 총 {total}주"
+        "semesterSetup" -> "설정"
         "semesterStartBullet" -> "학기 시작일: {date}"
         "semesterStartDateAction" -> "학기 시작일"
         "semesterStartDateLabel" -> "학기 시작일"
-        "semesterStartSet" -> "학기 시작일: {date}"
+        "semesterStartSet" -> "{date} 개강"
         "semesterStartUnset" -> "학기 시작일 미설정"
         "semesterStartUnsetBullet" -> "학기 시작일: 미설정"
         "semesterWeekCountAction" -> "{count}주"
@@ -8721,15 +8739,15 @@ object ArbCatalog {
         "serviceMsgAiWarningItemMustBeString" -> "warnings의 모든 항목은 문자열이어야 합니다."
         "serviceMsgAiWarningsMustBeArray" -> "warnings는 문자열 배열이어야 합니다."
         "serviceMsgAiWeekListInvalid" -> "{itemName}에는 1 이상의 정수만 포함할 수 있습니다."
+        else -> null
+    }
+    private fun lookupko9(key: String): String? = when (key) {
         "serviceMsgAiWeekListTypeInvalid" -> "{field} 값은 정수 배열 또는 주차 문자열이어야 합니다."
         "serviceMsgAlreadyLatest" -> "이미 최신 버전입니다."
         "serviceMsgAtLeastOnePeriodSection" -> "최소 한 시간대의 교시 수를 설정해야 합니다"
         "serviceMsgAtLeastOneScheduleSlot" -> "최소 한 개의 수업 시간대를 남겨야 합니다."
         "serviceMsgAtLeastOneSectionRequired" -> "최소 한 교시의 시간을 남겨야 합니다"
         "serviceMsgBackupContentRequired" -> "백업 내용은 비어 있을 수 없습니다."
-        else -> null
-    }
-    private fun lookupko9(key: String): String? = when (key) {
         "serviceMsgBreakDurationMustNonNegative" -> "쉬는 시간은 0보다 작을 수 없습니다."
         "serviceMsgClassDurationMustPositive" -> "수업 시간은 0보다 커야 합니다."
         "serviceMsgClassWeeksRequired" -> "수업 주차를 입력하세요."
@@ -9024,15 +9042,15 @@ object ArbCatalog {
         "statisticsSessionPhaseDone" -> "지난 수업"
         "statisticsSessionPhaseHoliday" -> "휴일"
         "statisticsSessionPhaseSuspended" -> "휴강"
+        else -> null
+    }
+    private fun lookupko10(key: String): String? = when (key) {
         "statisticsSessionPhaseToday" -> "오늘"
         "statisticsSessionPhaseUndated" -> "날짜 없음"
         "statisticsSessionPhaseUpcoming" -> "예정"
         "statisticsSessionTitle" -> "회차별 상세"
         "statisticsSettingsTitle" -> "통계 설정"
         "statisticsShareLabel" -> "통계 공유"
-        else -> null
-    }
-    private fun lookupko10(key: String): String? = when (key) {
         "statisticsShareText" -> "칭위 시간표에서 내보낸 학기 통계"
         "statisticsShareTitle" -> "내 학기 통계"
         "statisticsStoriesTitle" -> "데이터 스토리"
@@ -9327,15 +9345,15 @@ object ArbCatalog {
         "weatherCityNotSet" -> "설정 안 됨"
         "weatherCityPickerTitle" -> "도시 선택"
         "weatherCitySearchEmpty" -> "일치하는 도시를 찾을 수 없습니다"
+        else -> null
+    }
+    private fun lookupko11(key: String): String? = when (key) {
         "weatherCitySearchFailed" -> "검색에 실패했습니다. 잠시 후 다시 시도해 주세요"
         "weatherCitySearchHint" -> "도시 이름 입력"
         "weatherClear" -> "맑음"
         "weatherCourseTileSubtitle" -> "이 수업 시간대의 날씨"
         "weatherCoverageNote" -> "예보는 향후 16일만"
         "weatherDrizzle" -> "이슬비"
-        else -> null
-    }
-    private fun lookupko11(key: String): String? = when (key) {
         "weatherEnableSubtitle" -> "끄면 날씨를 가져오지 않음"
         "weatherEnableTitle" -> "날씨 표시"
         "weatherFog" -> "안개"
@@ -9443,7 +9461,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3104 条）──
+    // ── zh（3110 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -11836,11 +11854,17 @@ object ArbCatalog {
         "selectTimeTitle" -> "选择时间"
         "selectWeekTitle" -> "选择周次"
         "selectedWeeksSummary" -> "已选 {count} 周：第 {weeks} 周"
+        "semesterEndSet" -> "{date}结束"
+        "semesterEnded" -> "学期已结束"
+        "semesterHomeAtWeek" -> "首页已在第 {week} 周"
+        "semesterHomeToWeek" -> "首页回到第 {week} 周"
+        "semesterNotStarted" -> "尚未开学"
         "semesterOverviewCurrentWeek" -> "第 {current} 周，共 {total} 周"
+        "semesterSetup" -> "去设置"
         "semesterStartBullet" -> "开学日期：{date}"
         "semesterStartDateAction" -> "开学日期"
         "semesterStartDateLabel" -> "开学日期"
-        "semesterStartSet" -> "开学日期：{date}"
+        "semesterStartSet" -> "{date}开学"
         "semesterStartUnset" -> "未设置开学日期"
         "semesterStartUnsetBullet" -> "开学日期：未设置"
         "semesterWeekCountAction" -> "{count} 周"
@@ -11861,15 +11885,15 @@ object ArbCatalog {
         "serviceMsgAiWarningItemMustBeString" -> "warnings 中的每一项都必须是字符串"
         "serviceMsgAiWarningsMustBeArray" -> "warnings 必须是字符串数组"
         "serviceMsgAiWeekListInvalid" -> "{itemName} 只能包含大于等于 1 的整数"
+        else -> null
+    }
+    private fun lookupzh9(key: String): String? = when (key) {
         "serviceMsgAiWeekListTypeInvalid" -> "{field} 必须是整数数组或周次字符串"
         "serviceMsgAlreadyLatest" -> "当前已经是最新版本"
         "serviceMsgAtLeastOnePeriodSection" -> "至少需要设置一个时段的节次数"
         "serviceMsgAtLeastOneScheduleSlot" -> "至少需要保留一个上课时间段"
         "serviceMsgAtLeastOneSectionRequired" -> "至少需要保留一节课的时间"
         "serviceMsgBackupContentRequired" -> "备份内容不能为空"
-        else -> null
-    }
-    private fun lookupzh9(key: String): String? = when (key) {
         "serviceMsgBreakDurationMustNonNegative" -> "课间时长不能小于 0"
         "serviceMsgClassDurationMustPositive" -> "上课时长必须大于 0"
         "serviceMsgClassWeeksRequired" -> "上课周不能为空"
@@ -12164,15 +12188,15 @@ object ArbCatalog {
         "statisticsSessionPhaseDone" -> "已过"
         "statisticsSessionPhaseHoliday" -> "假期"
         "statisticsSessionPhaseSuspended" -> "停课"
+        else -> null
+    }
+    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsSessionPhaseToday" -> "今天"
         "statisticsSessionPhaseUndated" -> "日期未定"
         "statisticsSessionPhaseUpcoming" -> "未到"
         "statisticsSessionTitle" -> "单节课明细"
         "statisticsSettingsTitle" -> "统计设置"
         "statisticsShareLabel" -> "分享统计"
-        else -> null
-    }
-    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsShareText" -> "来自轻屿课表的学期统计"
         "statisticsShareTitle" -> "我的学期统计"
         "statisticsStoriesTitle" -> "数据故事"
@@ -12467,15 +12491,15 @@ object ArbCatalog {
         "weatherCityNotSet" -> "未设置"
         "weatherCityPickerTitle" -> "选择城市"
         "weatherCitySearchEmpty" -> "没有找到匹配的城市"
+        else -> null
+    }
+    private fun lookupzh11(key: String): String? = when (key) {
         "weatherCitySearchFailed" -> "搜索失败，请稍后重试"
         "weatherCitySearchHint" -> "输入城市名称"
         "weatherClear" -> "晴"
         "weatherCourseTileSubtitle" -> "该课程时段内的天气"
         "weatherCoverageNote" -> "预报只覆盖未来 16 天，更远不显示"
         "weatherDrizzle" -> "毛毛雨"
-        else -> null
-    }
-    private fun lookupzh11(key: String): String? = when (key) {
         "weatherEnableSubtitle" -> "关闭后不再获取天气数据"
         "weatherEnableTitle" -> "显示天气"
         "weatherFog" -> "雾"
@@ -12583,7 +12607,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3104 条）──
+    // ── zh_HK（3110 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -14976,11 +15000,17 @@ object ArbCatalog {
         "selectTimeTitle" -> "選擇時間"
         "selectWeekTitle" -> "選擇週次"
         "selectedWeeksSummary" -> "已選 {count} 週：第{weeks}週"
+        "semesterEndSet" -> "{date}結束"
+        "semesterEnded" -> "學期已結束"
+        "semesterHomeAtWeek" -> "首頁已在第 {week} 週"
+        "semesterHomeToWeek" -> "首頁回到第 {week} 週"
+        "semesterNotStarted" -> "尚未開學"
         "semesterOverviewCurrentWeek" -> "第 {current} 週，共 {total} 週"
+        "semesterSetup" -> "去設定"
         "semesterStartBullet" -> "開學日期：{date}"
         "semesterStartDateAction" -> "開學日期"
         "semesterStartDateLabel" -> "開學日期"
-        "semesterStartSet" -> "開學日期：{date}"
+        "semesterStartSet" -> "{date}開學"
         "semesterStartUnset" -> "未設定開學日期"
         "semesterStartUnsetBullet" -> "開學日期：未設定"
         "semesterWeekCountAction" -> "{count} 週"
@@ -15001,15 +15031,15 @@ object ArbCatalog {
         "serviceMsgAiWarningItemMustBeString" -> "Each warnings item must be a string."
         "serviceMsgAiWarningsMustBeArray" -> "warnings must be a string array."
         "serviceMsgAiWeekListInvalid" -> "{itemName} can only contain integers greater than or equal to 1."
+        else -> null
+    }
+    private fun lookupzhHK9(key: String): String? = when (key) {
         "serviceMsgAiWeekListTypeInvalid" -> "{field} must be an integer array or week string."
         "serviceMsgAlreadyLatest" -> "You are already on the latest version."
         "serviceMsgAtLeastOnePeriodSection" -> "At least one period must have sections."
         "serviceMsgAtLeastOneScheduleSlot" -> "At least one class time slot must be kept."
         "serviceMsgAtLeastOneSectionRequired" -> "At least one section time must be kept."
         "serviceMsgBackupContentRequired" -> "Backup content cannot be empty."
-        else -> null
-    }
-    private fun lookupzhHK9(key: String): String? = when (key) {
         "serviceMsgBreakDurationMustNonNegative" -> "Break duration cannot be less than 0."
         "serviceMsgClassDurationMustPositive" -> "Class duration must be greater than 0."
         "serviceMsgClassWeeksRequired" -> "Class weeks cannot be empty."
@@ -15304,15 +15334,15 @@ object ArbCatalog {
         "statisticsSessionPhaseDone" -> "已過"
         "statisticsSessionPhaseHoliday" -> "假期"
         "statisticsSessionPhaseSuspended" -> "停課"
+        else -> null
+    }
+    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsSessionPhaseToday" -> "今天"
         "statisticsSessionPhaseUndated" -> "日期未定"
         "statisticsSessionPhaseUpcoming" -> "未到"
         "statisticsSessionTitle" -> "單節課明細"
         "statisticsSettingsTitle" -> "統計設定"
         "statisticsShareLabel" -> "分享統計"
-        else -> null
-    }
-    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsShareText" -> "來自輕嶼課表的學期統計"
         "statisticsShareTitle" -> "我的學期統計"
         "statisticsStoriesTitle" -> "數據故事"
@@ -15607,15 +15637,15 @@ object ArbCatalog {
         "weatherCityNotSet" -> "未設定"
         "weatherCityPickerTitle" -> "選擇城市"
         "weatherCitySearchEmpty" -> "沒有找到符合的城市"
+        else -> null
+    }
+    private fun lookupzhHK11(key: String): String? = when (key) {
         "weatherCitySearchFailed" -> "搜尋失敗，請稍後再試"
         "weatherCitySearchHint" -> "輸入城市名稱"
         "weatherClear" -> "晴"
         "weatherCourseTileSubtitle" -> "該課程時段內的天氣"
         "weatherCoverageNote" -> "預報只覆蓋未來 16 天，更遠不顯示"
         "weatherDrizzle" -> "毛毛雨"
-        else -> null
-    }
-    private fun lookupzhHK11(key: String): String? = when (key) {
         "weatherEnableSubtitle" -> "關閉後不再取得天氣資料"
         "weatherEnableTitle" -> "顯示天氣"
         "weatherFog" -> "霧"
@@ -15723,7 +15753,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3104 条）──
+    // ── zh_TW（3110 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -18116,11 +18146,17 @@ object ArbCatalog {
         "selectTimeTitle" -> "選擇時間"
         "selectWeekTitle" -> "選擇週次"
         "selectedWeeksSummary" -> "已選 {count} 週：第{weeks}週"
+        "semesterEndSet" -> "{date}結束"
+        "semesterEnded" -> "學期已結束"
+        "semesterHomeAtWeek" -> "首頁已在第 {week} 週"
+        "semesterHomeToWeek" -> "首頁回到第 {week} 週"
+        "semesterNotStarted" -> "尚未開學"
         "semesterOverviewCurrentWeek" -> "第 {current} 週，共 {total} 週"
+        "semesterSetup" -> "去設定"
         "semesterStartBullet" -> "開學日期：{date}"
         "semesterStartDateAction" -> "開學日期"
         "semesterStartDateLabel" -> "開學日期"
-        "semesterStartSet" -> "開學日期：{date}"
+        "semesterStartSet" -> "{date}開學"
         "semesterStartUnset" -> "未設定開學日期"
         "semesterStartUnsetBullet" -> "開學日期：未設定"
         "semesterWeekCountAction" -> "{count} 週"
@@ -18141,15 +18177,15 @@ object ArbCatalog {
         "serviceMsgAiWarningItemMustBeString" -> "Each warnings item must be a string."
         "serviceMsgAiWarningsMustBeArray" -> "warnings must be a string array."
         "serviceMsgAiWeekListInvalid" -> "{itemName} can only contain integers greater than or equal to 1."
+        else -> null
+    }
+    private fun lookupzhTW9(key: String): String? = when (key) {
         "serviceMsgAiWeekListTypeInvalid" -> "{field} must be an integer array or week string."
         "serviceMsgAlreadyLatest" -> "You are already on the latest version."
         "serviceMsgAtLeastOnePeriodSection" -> "At least one period must have sections."
         "serviceMsgAtLeastOneScheduleSlot" -> "At least one class time slot must be kept."
         "serviceMsgAtLeastOneSectionRequired" -> "At least one section time must be kept."
         "serviceMsgBackupContentRequired" -> "Backup content cannot be empty."
-        else -> null
-    }
-    private fun lookupzhTW9(key: String): String? = when (key) {
         "serviceMsgBreakDurationMustNonNegative" -> "Break duration cannot be less than 0."
         "serviceMsgClassDurationMustPositive" -> "Class duration must be greater than 0."
         "serviceMsgClassWeeksRequired" -> "Class weeks cannot be empty."
@@ -18444,15 +18480,15 @@ object ArbCatalog {
         "statisticsSessionPhaseDone" -> "已過"
         "statisticsSessionPhaseHoliday" -> "假期"
         "statisticsSessionPhaseSuspended" -> "停課"
+        else -> null
+    }
+    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsSessionPhaseToday" -> "今天"
         "statisticsSessionPhaseUndated" -> "日期未定"
         "statisticsSessionPhaseUpcoming" -> "未到"
         "statisticsSessionTitle" -> "單節課明細"
         "statisticsSettingsTitle" -> "統計設定"
         "statisticsShareLabel" -> "分享統計"
-        else -> null
-    }
-    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsShareText" -> "來自輕嶼課表的學期統計"
         "statisticsShareTitle" -> "我的學期統計"
         "statisticsStoriesTitle" -> "數據故事"
@@ -18747,15 +18783,15 @@ object ArbCatalog {
         "weatherCityNotSet" -> "未設定"
         "weatherCityPickerTitle" -> "選擇城市"
         "weatherCitySearchEmpty" -> "找不到符合的城市"
+        else -> null
+    }
+    private fun lookupzhTW11(key: String): String? = when (key) {
         "weatherCitySearchFailed" -> "搜尋失敗，請稍後再試"
         "weatherCitySearchHint" -> "輸入城市名稱"
         "weatherClear" -> "晴"
         "weatherCourseTileSubtitle" -> "該課程時段內的天氣"
         "weatherCoverageNote" -> "預報只覆蓋未來 16 天，更遠不顯示"
         "weatherDrizzle" -> "毛毛雨"
-        else -> null
-    }
-    private fun lookupzhTW11(key: String): String? = when (key) {
         "weatherEnableSubtitle" -> "關閉後不再取得天氣資料"
         "weatherEnableTitle" -> "顯示天氣"
         "weatherFog" -> "霧"

@@ -36,9 +36,12 @@ import com.mutx163.qingyu.pages.live.LiveDisplayStore
 import com.mutx163.qingyu.pages.settings.SettingsTimetableHubLogic
 import com.mutx163.qingyu.pages.settings.SemesterSettingsLogic
 import com.mutx163.qingyu.pages.settings.SettingsAction
+import com.mutx163.qingyu.pages.settings.SettingsNodeView
 import com.mutx163.qingyu.pages.settings.SettingsPageScreen
+import com.mutx163.qingyu.pages.settings.SettingsStringsExt1
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt2
 import com.mutx163.qingyu.pages.settings.SettingsTimetablePage
+import com.mutx163.qingyu.pages.shell.rememberDockToday
 import com.mutx163.qingyu.pages.sync.CouplePartnerPort
 import com.mutx163.qingyu.pages.task.TaskStrings
 import com.mutx163.qingyu.platform.CouplePartnerPortImpl
@@ -99,16 +102,26 @@ fun SettingsSemesterHost(
     onBack: () -> Unit,
     onNavigate: (route: String) -> Unit = {},
 ) {
-    val appSnackbar = LocalAppSnackbar.current
-
-    val context = LocalContext.current
-
     // 订阅照仓储 KDoc：先读 snapshot 拿初值，再 observe（与 ShellPageIndex 里其它宿主同形）。
     var snapshot by remember(repository) { mutableStateOf(repository.snapshot) }
     DisposableEffect(repository) {
         val subscription = repository.observe { snapshot = it }
         onDispose { subscription.close() }
     }
+    SemesterSettingsContent(repository, snapshot, onBack, onNavigate)
+}
+
+/** 独立页面和首页弹层共用选择器、写入与同步逻辑。独立页面不传弹层开关。 */
+@Composable
+private fun SemesterSettingsContent(
+    repository: TimetableRepository,
+    snapshot: TimetableSnapshot,
+    onBack: () -> Unit,
+    onNavigate: (String) -> Unit,
+    sheetVisible: Boolean? = null,
+    today: LocalDate = LocalDate.now(),
+) {
+    val appSnackbar = LocalAppSnackbar.current
 
     var showDateSheet by remember { mutableStateOf(false) }
     var showWeekSheet by remember { mutableStateOf(false) }
@@ -182,33 +195,55 @@ fun SettingsSemesterHost(
         startDate = snapshot.settings.semesterStartDate?.toLocalDate(),
     )
 
-    SettingsPageScreen(
-        spec = SettingsTimetablePage.semesterSpec(state),
-        onBack = onBack,
-        onAction = { action, target, rowId ->
-            when (action) {
-                SettingsAction.SHEET -> when (rowId) {
-                    SemesterSettingsLogic.ROW_START_DATE -> showDateSheet = true
-                    SemesterSettingsLogic.ROW_WEEK_COUNT -> showWeekSheet = true
-                }
-
-                SettingsAction.RUN_NOW -> {
-                    if (rowId == SemesterSettingsLogic.ROW_SYNC_WEEK) syncCurrentWeek(showTip = true)
-                }
-
-                SettingsAction.NAVIGATE -> target?.let(onNavigate)
-
-                // 其余动作本页没有落点：不写、不崩（与 SettingsHost 的默认分支同口径）。
-                else -> Unit
+    val onAction: (SettingsAction, String?, String) -> Unit = { action, target, rowId ->
+        when (action) {
+            SettingsAction.SHEET -> when (rowId) {
+                SemesterSettingsLogic.ROW_START_DATE -> showDateSheet = true
+                SemesterSettingsLogic.ROW_WEEK_COUNT -> showWeekSheet = true
             }
-        },
-    )
+
+            SettingsAction.RUN_NOW -> {
+                if (rowId == SemesterSettingsLogic.ROW_SYNC_WEEK) syncCurrentWeek(showTip = true)
+            }
+
+            SettingsAction.NAVIGATE -> target?.let(onNavigate)
+
+            // 其余动作本页没有落点：不写、不崩（与 SettingsHost 的默认分支同口径）。
+            else -> Unit
+        }
+    }
+
+    if (sheetVisible == null) {
+        SettingsPageScreen(spec = SettingsTimetablePage.semesterSpec(state), onBack = onBack, onAction = onAction)
+    }
+    if (sheetVisible != null) {
+        QingyuSheet(
+            show = sheetVisible && !showDateSheet && !showWeekSheet,
+            title = SettingsStringsExt2.settingsSemesterScreenTitle.text,
+            onDismissRequest = onBack,
+        ) {
+            val targetWeek = snapshot.settings.semesterStartDate?.let {
+                SemesterSettingsLogic.weekForNow(today.atStartOfDay(), it, state.semesterWeekCount)
+            }
+            SettingsTimetablePage.semesterSpec(state, targetWeek).nodes.forEach { node ->
+                SettingsNodeView(node, onAction, rowInset = 0.dp)
+            }
+            Spacer(Modifier.height(16.dp))
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColorsPrimary(),
+                onClick = onBack,
+            ) {
+                Text(text = SettingsStringsExt1.appearanceEditorDoneAction.text)
+            }
+        }
+    }
 
     SemesterStartDateSheet(
         show = showDateSheet,
         initial = SemesterSettingsLogic.pickerInitialDate(
             startDate = snapshot.settings.semesterStartDate?.toLocalDate(),
-            today = LocalDate.now(),
+            today = today,
         ),
         onConfirm = { date ->
             showDateSheet = false
@@ -567,13 +602,24 @@ fun SettingsTimetableHubHost(
         cloudSyncState = cloudSyncState,
     )
 
+    val today = rememberDockToday()
+    var showSemester by remember { mutableStateOf(false) }
     SettingsPageScreen(
-        spec = SettingsTimetablePage.spec(state),
+        spec = SettingsTimetablePage.spec(state, today),
         onBack = onBack,
         onAction = { action, target, _ ->
-            // 本页只有「箭头行」有落点；开关/弹层那几行在各自子页（见 KDoc）。
-            if (action == SettingsAction.NAVIGATE) target?.let(onNavigate)
+            if (action == SettingsAction.NAVIGATE && target != null) {
+                if (target == SettingsTimetablePage.ROUTE_SEMESTER) showSemester = true else onNavigate(target)
+            }
         },
+    )
+    SemesterSettingsContent(
+        repository = repository,
+        snapshot = snapshot,
+        onBack = { showSemester = false },
+        onNavigate = onNavigate,
+        sheetVisible = showSemester,
+        today = today,
     )
 }
 

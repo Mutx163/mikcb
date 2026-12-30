@@ -1207,7 +1207,13 @@
     }
   },
   "semesterStartUnset": "学期開始日未設定",
-  "semesterStartSet": "学期開始日：{date}",
+  "semesterSetup": "設定する",
+  "semesterNotStarted": "学期開始前",
+  "semesterEnded": "学期終了",
+  "semesterEndSet": "{date}終了",
+  "semesterHomeAtWeek": "ホームは第{week}週",
+  "semesterHomeToWeek": "第{week}週に戻す",
+  "semesterStartSet": "{date}開始",
   "@semesterStartSet": {
     "placeholders": {
       "date": {

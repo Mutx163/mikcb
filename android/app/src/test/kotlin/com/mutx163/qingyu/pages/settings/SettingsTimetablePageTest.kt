@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 /**
  * 设置首页 / 课表设置 hub（`lib/screens/timetable_settings_screen.dart`）结构测试。
@@ -71,29 +72,52 @@ class SettingsTimetablePageTest {
     // ------------------------------------------------------------ 学期摘要卡
 
     @Test
-    fun `摘要卡标题按当前周与总周数拼`() {
-        // timetable_settings_screen.dart:389-392 `semesterOverviewCurrentWeek(current, total)`
-        val page = spec(SettingsTimetableState(currentWeek = 5, semesterWeekCount = 20))
-        val summary = page.row("timetable.summary")
-        assertEquals("第 5 周，共 20 周", summary.title)
+    fun `摘要卡只随实际日期跨周而不随首页翻周`() {
+        val state = SettingsTimetableState(currentWeek = 14, semesterStartDate = Triple(2026, 9, 14))
+        fun card(date: String, homeWeek: Int = 14) = SettingsTimetablePage
+            .spec(state.copy(currentWeek = homeWeek), LocalDate.parse(date)).row("timetable.summary")
+
+        val summary = card("2026-12-30")
+        assertEquals("第 16 周，共 20 周", summary.title)
+        assertEquals("9 月 14 日开学", summary.subtitle)
+        assertEquals(SemesterProgress(16, 20), summary.semesterProgress)
+        assertEquals(summary, card("2026-12-30", homeWeek = 18))
+        assertEquals(summary, card("2027-01-03"))
+        assertEquals(SemesterProgress(17, 20), card("2027-01-04").semesterProgress)
         assertEquals("semesterOverviewCurrentWeek", summary.titleKey)
         assertEquals(SettingsAction.NAVIGATE, summary.action)
         assertEquals("/settings/semester", summary.actionTarget)
     }
 
     @Test
-    fun `摘要卡副标题按开学日期是否设置二选一`() {
-        // :393-395
+    fun `未设置日期和学期外的摘要卡不显示进度`() {
         val unset = spec(SettingsTimetableState(semesterStartDate = null)).row("timetable.summary")
+        assertEquals("学期设置", unset.title)
         assertEquals("semesterStartUnset", unset.subtitleKey)
         assertEquals("未设置开学日期", unset.subtitle)
+        assertNull(unset.semesterProgress)
 
-        val set = spec(
-            SettingsTimetableState(semesterStartDate = Triple(2026, 9, 1)),
-        ).row("timetable.summary")
-        // _formatDate（:1154-1156）：月日补零，年不补
-        assertEquals("开学日期：2026-09-01", set.subtitle)
-        assertEquals("semesterStartSet", set.subtitleKey)
+        val start = LocalDate.of(2026, 9, 1)
+        val state = SettingsTimetableState(semesterStartDate = Triple(2026, 9, 1), semesterWeekCount = 1)
+        fun card(day: LocalDate) = SettingsTimetablePage.spec(state, day).row("timetable.summary")
+        val before = card(start.minusDays(1))
+        assertEquals("尚未开学", before.title)
+        assertNull(before.semesterProgress)
+        assertEquals(SemesterProgress(1, 1), card(start).semesterProgress)
+        val after = card(start.plusDays(6))
+        assertEquals("学期已结束", after.title)
+        assertEquals("2026-09-06结束", after.subtitle)
+        assertNull(after.semesterProgress)
+    }
+
+    @Test
+    fun `学期弹层区分首页待同步和已同步`() {
+        fun syncDetails(week: Int) = SettingsTimetablePage.semesterSpec(
+            SettingsTimetableState(currentWeek = week, semesterStartDate = Triple(2026, 9, 14)),
+            syncTargetWeek = 16,
+        ).row(SemesterSettingsLogic.ROW_SYNC_WEEK).details
+        assertEquals("首页回到第 16 周", syncDetails(14))
+        assertEquals("首页已在第 16 周", syncDetails(16))
     }
 
     @Test

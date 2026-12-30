@@ -243,7 +243,13 @@ object SettingsStringsExt2 {
     val debugUiOverlayOpenPanelTitle = ArbText("debugUiOverlayOpenPanelTitle", "打开调试面板")
     val semesterOverviewCurrentWeek = ArbText("semesterOverviewCurrentWeek", "第 {current} 周，共 {total} 周")
     val semesterStartUnset = ArbText("semesterStartUnset", "未设置开学日期")
-    val semesterStartSet = ArbText("semesterStartSet", "开学日期：{date}")
+    val semesterStartSet = ArbText("semesterStartSet", "{date}开学")
+    val semesterSetup = ArbText("semesterSetup", "去设置")
+    val semesterNotStarted = ArbText("semesterNotStarted", "尚未开学")
+    val semesterEnded = ArbText("semesterEnded", "学期已结束")
+    val semesterEndSet = ArbText("semesterEndSet", "{date}结束")
+    val semesterHomeAtWeek = ArbText("semesterHomeAtWeek", "首页已在第 {week} 周")
+    val semesterHomeToWeek = ArbText("semesterHomeToWeek", "首页回到第 {week} 周")
     val settingsSemesterScreenTitle = ArbText("settingsSemesterScreenTitle", "学期设置")
     val setSemesterStartDateAction = ArbText("setSemesterStartDateAction", "设置开学日期")
     val semesterStartDateAction = ArbText("semesterStartDateAction", "开学日期")
@@ -294,7 +300,8 @@ object SettingsStringsExt2 {
         cloudSyncEntryError, cloudSyncEntryEnabled, lanEditEntryTitle, coupleTimetableEntryTitle, coupleTimetableEntryBound, coupleTimetableEntryUnboundLabel,
         settingsAboutSectionTitle, aboutEntryTitle, diagnosticsEntryTitle, diagnosticsEntrySubtitle, developerSectionTitle, liveTestingFixtureEntryTitle,
         hyperosShowcaseEntryTitle, hyperosShowcaseEntrySubtitle, miuixShowcaseEntryTitle, miuixShowcaseEntrySubtitle, debugUiOverlayToggleTitle, debugUiOverlayOpenPanelTitle,
-        semesterOverviewCurrentWeek, semesterStartUnset, semesterStartSet, settingsSemesterScreenTitle, setSemesterStartDateAction, semesterStartDateAction,
+        semesterOverviewCurrentWeek, semesterStartUnset, semesterStartSet, semesterSetup, semesterNotStarted, semesterEnded,
+        semesterEndSet, semesterHomeAtWeek, semesterHomeToWeek, settingsSemesterScreenTitle, setSemesterStartDateAction, semesterStartDateAction,
         semesterStartDateLabel, selectSemesterWeekCountTitle, semesterWeekCountAction, syncCurrentWeekAction, syncCurrentWeekNeedsStartDate, syncedCurrentWeekMessage,
         saveFailed,
     )
