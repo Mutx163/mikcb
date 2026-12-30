@@ -81,6 +81,12 @@ class UmengApplication : Application() {
     override fun onLowMemory() {
         super.onLowMemory()
         MemoryStatsCollector.onSystemLowMemory()
+        com.mutx163.qingyu.platform.ReportSystemMonitor.onTrimMemory(40)
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        com.mutx163.qingyu.platform.ReportSystemMonitor.onTrimMemory(level)
     }
 
     companion object {
