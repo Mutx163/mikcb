@@ -51,7 +51,6 @@ class AboutUpdatePageStringsArbTest {
             "aboutUnreleasedLabel" to AboutUpdatePageStrings.unreleasedLabel,
             "aboutReleaseNotesTitle" to AboutUpdatePageStrings.releaseNotesTitle,
             "aboutAdvancedOptionsTitle" to AboutUpdatePageStrings.advancedOptionsTitle,
-            "aboutUpdateNoUpdateHint" to AboutUpdatePageStrings.noUpdateHint,
             "aboutUpdateAvailableHeadline" to AboutUpdatePageStrings.updateAvailableHeadline,
             "aboutUpdateAvailableHint" to AboutUpdatePageStrings.updateAvailableHint,
             "aboutViewReleaseAction" to AboutUpdatePageStrings.viewReleaseAction,

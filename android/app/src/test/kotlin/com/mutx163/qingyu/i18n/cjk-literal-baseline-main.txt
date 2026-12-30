@@ -19,9 +19,9 @@ com/mutx163/qingyu/pages/feedback/FeedbackModel.kt:18
 com/mutx163/qingyu/widgetdata/LiveTestingFixtureData.kt:17
 com/mutx163/qingyu/pages/about/ContributorsModel.kt:15
 com/mutx163/qingyu/pages/settings/SettingsHolidayPage.kt:15
-com/mutx163/qingyu/pages/about/AboutUpdateLogic.kt:13
 com/mutx163/qingyu/pages/about/ReleaseNotesDigest.kt:13
 com/mutx163/qingyu/pages/conflict/CourseConflictModel.kt:13
+com/mutx163/qingyu/pages/about/AboutUpdateLogic.kt:12
 com/mutx163/qingyu/pages/timetable/TimetableProfilesModel.kt:12
 com/mutx163/qingyu/app/WeeklyReportScheduleLogic.kt:11
 com/mutx163/qingyu/pages/about/OpenSourceLicensesModel.kt:11

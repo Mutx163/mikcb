@@ -84,6 +84,9 @@ class TopBarActionGlassGuardTest {
      * （2026-11-05 成员三 复核抓到的假绿点）。
      */
     private val expectedActions: Map<String, List<ExpectedAction>> = mapOf(
+        "pages/about/AboutUpdatePage.kt" to listOf(
+            ExpectedAction("MiuixIcons.Symbol.Tune.toImageVector()", "AboutUpdatePageStrings.advancedOptionsTitle"),
+        ),
         "pages/course/AddCoursePage.kt" to listOf(
             ExpectedAction("MiuixIcons.Symbol.Ok.toImageVector()", "AddCourseStrings.saveAction.text"),
             ExpectedAction("MiuixIcons.Symbol.More.toImageVector()", "AddCourseStrings.moreActionsTooltip.text"),
@@ -138,20 +141,6 @@ class TopBarActionGlassGuardTest {
         ),
         "pages/time_scheme/TimeSchemeManagementPage.kt" to listOf(
             ExpectedAction("MiuixIcons.Symbol.Add.toImageVector()", "model.newSchemeTooltip"),
-        ),
-    )
-
-    /**
-     * 自定义顶栏区的页面（没有 `TopAppBar(` / `QingyuPageScaffold(` 的 actions 槽，顶栏由页面自己
-     * 组合）：顶栏玻璃钮按**全文件**的 `QingyuGlassIconButton(` 清单钉，不走顶栏槽扫描。
-     *
-     * `AboutUpdatePage`（2026-11-08 起）：整页是渐变底 + 自绘 Row 顶栏，右上只留一颗 Tune 钮
-     * （左上是 [QingyuBackIconButton]，那是「返回」公共件、不是动作键）。
-     * 别把这类文件再塞回 [expectedActions]：`scan` 只认顶栏槽，这页没有槽，钉成「无槽」别扭。
-     */
-    private val customTopZonePinned: Map<String, List<ExpectedAction>> = mapOf(
-        "pages/about/AboutUpdatePage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Symbol.Tune.toImageVector()", "AboutUpdatePageStrings.advancedOptionsTitle"),
         ),
     )
 
@@ -230,28 +219,12 @@ class TopBarActionGlassGuardTest {
                     "  实际：" + actualLabels.joinToString("；")
             }
         }
-        // 自定义顶栏区的页面：按全文件玻璃钮清单钉（见 customTopZonePinned 的注释）。
-        customTopZonePinned.forEach { (owner, expected) ->
-            val code = codeOf(File(composeRoot(), owner).readText())
-            val foundActions = glassActions(code)
-            val bare = BARE_ICON_BUTTON.findAll(code).count()
-            if (bare > 0) {
-                problems += "$owner：仍混着 $bare 颗裸 IconButton（全文件口径）"
-            }
-            val expectedLabels = expected.map { it.toString() }
-            val actualLabels = foundActions.map { it.toString() }
-            if (actualLabels != expectedLabels) {
-                problems += "$owner：顶栏玻璃钮对不上\n" +
-                    "  期望：" + expectedLabels.joinToString("；") + "\n" +
-                    "  实际：" + actualLabels.joinToString("；")
-            }
-        }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
     @Test
     fun `已迁移文件必须真的 import 共享件`() {
-        val missing = (expectedActions.keys + customTopZonePinned.keys).filter { owner ->
+        val missing = expectedActions.keys.filter { owner ->
             !File(composeRoot(), owner).readText()
                 .contains("import com.mutx163.qingyu.components.QingyuGlassIconButton")
         }
@@ -364,11 +337,6 @@ class TopBarActionGlassGuardTest {
     @Test
     fun `门控只许骨架注入 页面不得自己 provide`() {
         val allowed = "components/QingyuPageScaffold.kt"
-        // 豁免：AboutUpdatePage 整页没有顶栏（自绘渐变底 + 自定义 Row），右上只留 Tune 一颗玻璃钮；
-        // 左边返回键走公共件 QingyuBackIconButton，骨架那层 provides 不在它子树里，所以作者显式
-        // provide true（页面注释写明：本页没有栏，显式置 true 让两边从一开始就是同一颗圆钮）。
-        // 豁免只对「提供的值」豁免——这页的 Tune 键仍由 customTopZonePinned 逐颗钉住。
-        val exempt = setOf("pages/about/AboutUpdatePage.kt")
         val offenders = mutableListOf<String>()
         composeRoot().walkTopDown()
             // 官方 demo 展示页不进本规则。
@@ -376,7 +344,7 @@ class TopBarActionGlassGuardTest {
             .filter { it.isFile && it.extension == "kt" }
             .forEach { file ->
                 val owner = file.relativeTo(composeRoot()).invariantSeparatorsPath
-                if (owner == allowed || owner in exempt) return@forEach
+                if (owner == allowed) return@forEach
                 if (GATE_PROVIDES.containsMatchIn(codeOf(file.readText()))) {
                     offenders += owner
                 }

@@ -3,13 +3,9 @@ package com.mutx163.qingyu.pages.about
 /**
  * 发布说明正文的 **Markdown 轻量解析**（纯逻辑，JVM 可测）。
  *
- * 移植 `lib/widgets/release_notes_markdown.dart` 的行为，但不引入 Markdown 依赖
- * （Kotlin 侧没有 flutter_markdown_plus 的等价物，也不想为一段兜底渲染加依赖）：
- * 只覆盖发布说明里真实出现的语法——标题、无序/有序列表、段落、分隔线，
- * 行内的粗体 / 斜体 / 行内代码 / 链接。
+ * 解析发布说明中的标题、列表、段落、分隔线，以及行内的粗体、斜体、代码和链接。
  *
- * 目的是给「版本更新页」的更新说明**兜底分支**（解析不出结构化条目时）一个比纯文本更接近
- * 原版的渲染：粗体标签不再退化成纯字符、链接不再和正文一个样、`---` 不再显示成一行横杠。
+ * 供版本更新页依正文顺序展示，保留分类之外的导语和说明。
  */
 enum class MdBlockKind { PARAGRAPH, HEADING1, HEADING2, HEADING3, HEADING4, BULLET, NUMBERED, RULE }
 

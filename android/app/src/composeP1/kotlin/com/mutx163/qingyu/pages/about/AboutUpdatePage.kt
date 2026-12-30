@@ -1,51 +1,44 @@
 package com.mutx163.qingyu.pages.about
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.mutx163.qingyu.components.LocalQingyuBackButtonGlass
-import com.mutx163.qingyu.components.QingyuBackIconButton
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuPageCardMargin
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuGlassIconButton
+import com.mutx163.qingyu.components.QingyuLoadingInline
 import com.mutx163.qingyu.components.QingyuLoadingProgressBar
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuWeightDelta
-import com.mutx163.qingyu.components.rememberShellShouldShowBackButton
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.infra.AppReleaseInfo
 import com.mutx163.qingyu.infra.AppUpdateCheckResult
@@ -53,13 +46,11 @@ import com.mutx163.qingyu.infra.AppUpdateDownloadChannel
 import com.mutx163.qingyu.infra.getEffectiveDownloadUrl
 import com.mutx163.qingyu.infra.getSystemDownloaderUrl
 import com.mutx163.qingyu.infra.releaseListUrlFor
-import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Tune
@@ -84,6 +75,7 @@ fun AboutUpdatePage(
     settings: AppUpdateSettings = AppUpdateSettings(),
     appName: String = "",
     download: AboutUpdateDownloadUi? = null,
+    listState: LazyListState = rememberLazyListState(),
     onRefresh: () -> Unit = {},
     onOpenAdvancedOptions: () -> Unit = {},
     onOpenUrl: (String?) -> Unit = {},
@@ -93,39 +85,38 @@ fun AboutUpdatePage(
     onCancelDownload: () -> Unit = {},
 ) {
     val phase = resolveAboutUpdatePagePhase(packageInfoAvailable, checking, result)
-    QingyuPageTheme {
-        val dark = isSystemInDarkTheme()
-        val pageBgColor = Color(QingyuTheme.scaffoldBackground(dark))
-        // 与官方骨架同一顶栏渐隐刷（非实心色块，下沿柔和淡出到透明）。
-        val bandBrush = remember(pageBgColor) { GlassTopAppBarDefaults.bandBrush(pageBgColor) }
-
-        // 顶部悬浮钮总高度 = 状态栏高度 + 上 4dp + 钮 44dp + 下 4dp（与原流式 Row 高度逐像素一致）。
-        // 把它作为列表的「内容顶部内边距」而不是「列表外的一行 Column」：
-        // LazyColumn 视口因此从 y=0（状态栏背后）一直铺到底部，初始内容仍停在钮下方原位置，
-        // 但向上滑时内容会真实穿过两颗玻璃钮、进入状态栏背后，被顶部 miuix bandBrush 柔和渐隐，
-        // 不再在按钮下沿被列表外框硬切（用户 2026-12-29 反馈「顶上像有实心块挡住、穿不到状态栏」）。
-        val topContentInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 52.dp
-        val contentInsets = PaddingValues(
-            top = topContentInset,
-            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-        )
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(pageBgColor),
-        ) {
-            val listState = rememberLazyListState()
+    val readyResult = result?.takeIf { it.hasRelease && phase != AboutUpdatePagePhase.CHECK_FAILED }
+    val body = readyResult?.latestRelease?.body.orEmpty()
+    val notes = remember(body) { buildReleaseNotesMarkdownBlocks(body) }
+    val showPageTitle by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    QingyuPageScaffold(
+        title = if (showPageTitle) AboutUpdatePageStrings.screenTitle else "",
+        onBack = onBack,
+        smallTopBar = true,
+        actions = {
+            if (phase != AboutUpdatePagePhase.CHECK_FAILED) {
+                QingyuGlassIconButton(
+                    onClick = onOpenAdvancedOptions,
+                    contentDescription = AboutUpdatePageStrings.advancedOptionsTitle,
+                    icon = MiuixIcons.Symbol.Tune.toImageVector(),
+                )
+            }
+        },
+    ) {
+        Box(Modifier.fillMaxSize()) {
             AboutPageGlow(listState)
             QingyuPageList(
-                innerPadding = contentInsets,
+                innerPadding = innerPadding,
                 state = listState,
-                horizontalPadding = 0.dp,
                 contentPadding = PaddingValues(bottom = AboutPageListBottomPadding),
                 verticalArrangement = AboutPageListSpacing,
             ) {
                 item(key = "stage") {
-                    AboutUpdateStageContent(appName, AboutUpdatePageStrings.statusLine(phase, result))
+                    AboutUpdateStageContent(
+                        appName = appName,
+                        status = AboutUpdatePageStrings.statusLine(phase, result),
+                        checking = phase == AboutUpdatePagePhase.CHECKING,
+                    )
                 }
                 if (phase == AboutUpdatePagePhase.CHECK_FAILED) {
                     item(key = "retry") {
@@ -146,13 +137,10 @@ fun AboutUpdatePage(
                         }
                     }
                 }
-                // 已是最新时重查保留说明，避免短暂清空列表。旧下载入口不随重查保留。
-                val retainLatest = checking && result?.hasRelease == true && !result.hasUpdate
-                if (phase != AboutUpdatePagePhase.READY && !retainLatest) return@QingyuPageList
-                val current = result!!
+                if (readyResult == null) return@QingyuPageList
                 item(key = "actions") {
                     AboutUpdateReadyActions(
-                        result = current,
+                        result = readyResult,
                         enabled = !checking,
                         settings = settings,
                         onRefresh = onRefresh,
@@ -162,47 +150,13 @@ fun AboutUpdatePage(
                         onSystemDownloadUnavailable = onSystemDownloadUnavailable,
                     )
                 }
-                val body = current.latestRelease?.body
-                if (!body.isNullOrBlank()) {
+                if (notes.isNotEmpty()) {
                     item(key = "notes") {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             QingyuSectionTitle(text = AboutUpdatePageStrings.releaseNotesTitle)
-                            NotesSection(body, Modifier.padding(horizontal = QingyuPageCardMargin))
+                            NotesSection(notes, Modifier.padding(horizontal = QingyuPageCardMargin))
                         }
                     }
-                }
-            }
-
-            // 顶部官方 miuix bandBrush 渐隐带：盖在滚动内容之上、两颗玻璃钮之下（smootherstep 柔化过渡）。
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(topContentInset + GlassTopAppBarDefaults.BandOverhang)
-                    .background(bandBrush),
-            )
-
-            // 悬浮在列表之上的两颗玻璃圆钮：位置、尺寸、配色与原先完全一致（内容可从底下穿过）。
-            CompositionLocalProvider(LocalQingyuBackButtonGlass provides true) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .windowInsetsPadding(WindowInsets.statusBars)
-                        .padding(start = 8.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (rememberShellShouldShowBackButton()) {
-                        QingyuBackIconButton(onBack = onBack)
-                    } else {
-                        Spacer(Modifier.size(44.dp))
-                    }
-                    QingyuGlassIconButton(
-                        onClick = onOpenAdvancedOptions,
-                        contentDescription = AboutUpdatePageStrings.advancedOptionsTitle,
-                        icon = MiuixIcons.Symbol.Tune.toImageVector(),
-                    )
                 }
             }
 
@@ -214,10 +168,10 @@ fun AboutUpdatePage(
 }
 
 @Composable
-private fun AboutUpdateStageContent(appName: String, status: String) {
+private fun AboutUpdateStageContent(appName: String, status: String, checking: Boolean) {
     val colors = MiuixTheme.colorScheme
     Column(
-        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 14.dp, end = 12.dp, bottom = 10.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 22.dp, end = 16.dp, bottom = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         AboutAppIconBadge(size = 84.dp)
@@ -227,17 +181,23 @@ private fun AboutUpdateStageContent(appName: String, status: String) {
                 text = appName,
                 style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.MEDIUM),
                 color = colors.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
             )
         }
         Spacer(Modifier.height(5.dp))
-        Text(
-            text = status,
-            style = MiuixTheme.textStyles.body2,
-            color = colors.onSurface.copy(alpha = 0.74f),
-            textAlign = TextAlign.Center,
-        )
+        Row(
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (checking) QingyuLoadingInline()
+            Text(
+                text = status,
+                style = MiuixTheme.textStyles.body2,
+                color = colors.onSurfaceSecondary,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -310,26 +270,19 @@ private fun AboutUpdateReadyActions(
     }
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
         if (hasUpdate) {
-            val colors = MiuixTheme.colorScheme
             Text(
-                text = buildAnnotatedString {
-                    append(AboutUpdatePageStrings.updateAvailableHeadline)
-                    append(" ")
-                    withStyle(SpanStyle(color = colors.primary).shiftWeight(QingyuWeightDelta.SEMIBOLD)) {
-                        append(release?.version ?: AboutUpdatePageStrings.unreleasedLabel)
-                    }
-                },
+                text = "${AboutUpdatePageStrings.updateAvailableHeadline} ${release?.version ?: AboutUpdatePageStrings.unreleasedLabel}",
                 modifier = Modifier.fillMaxWidth(),
-                style = MiuixTheme.textStyles.title3.shiftWeight(QingyuWeightDelta.MEDIUM),
-                color = colors.onSurface,
+                style = MiuixTheme.textStyles.title3.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                color = MiuixTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(26.dp))
-            UpdatePillButton(text = primaryLabel, onClick = onPrimary, primary = true)
+            Spacer(Modifier.height(18.dp))
+            UpdatePillButton(text = primaryLabel, onClick = onPrimary, primary = true, enabled = enabled)
             Spacer(Modifier.height(10.dp))
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp).height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             UpdatePillButton(
@@ -337,7 +290,7 @@ private fun AboutUpdateReadyActions(
                 onClick = onRefresh,
                 primary = false,
                 enabled = enabled,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             if (!hasUpdate || primaryAction != AboutUpdatePrimaryAction.OPEN_RELEASE_PAGE) {
                 UpdatePillButton(
@@ -345,7 +298,7 @@ private fun AboutUpdateReadyActions(
                     onClick = { onOpenUrl(releaseListUrlFor(channel)) },
                     primary = false,
                     enabled = enabled,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
         }
@@ -353,8 +306,7 @@ private fun AboutUpdateReadyActions(
 }
 
 @Composable
-private fun NotesSection(body: String, modifier: Modifier) {
-    val digest = remember(body) { buildReleaseNotesDigest(body) }
+private fun NotesSection(blocks: List<MdBlock>, modifier: Modifier) {
     QingyuCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
@@ -365,28 +317,9 @@ private fun NotesSection(body: String, modifier: Modifier) {
                 .fillMaxWidth()
                 .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 14.dp),
         ) {
-            NotesBodyContent(body = body, digest = digest)
-        }
-    }
-}
-
-@Composable
-private fun NotesBodyContent(body: String, digest: ReleaseNotesDigest) {
-    if (digest.isEmpty) {
-        val blocks = remember(body) { buildReleaseNotesMarkdownBlocks(body, stripVersionHeading = true) }
-        if (blocks.isNotEmpty()) {
             ReleaseNotesMarkdownView(blocks)
-            return
         }
-        Text(
-            text = AboutUpdatePageStrings.noUpdateHint,
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            lineHeight = 20.sp,
-        )
-        return
     }
-    ReleaseNotesGroupedEntries(digest, showBullets = true)
 }
 
 /** 下载进度弹窗：官方 `OverlayDialog` + D1 档 D 进度条（`QingyuLoadingProgressBar`）。
@@ -413,7 +346,7 @@ private fun DownloadProgressDialog(download: AboutUpdateDownloadUi, onCancel: ()
         insideMargin = DpSize(16.dp, 16.dp),
         title = title,
         onDismissRequest = {},
-        // 本页不走页面骨架，没有根 Scaffold 可挂；直接投到自己的窗口里。
+        // 下载弹窗继续使用独立窗口，避免依赖外层页面宿主。
         renderInRootScaffold = false,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -597,7 +530,7 @@ private fun AboutUpdatePagePreviewDark() {
 }
 
 @Suppress("unused")
-@Preview(name = "7 大字号 1.3", showBackground = true, widthDp = 400, heightDp = 900)
+@Preview(name = "7 窄屏大字号 1.3", showBackground = true, widthDp = 320, heightDp = 900)
 @Composable
 private fun AboutUpdatePagePreviewLargeText() {
     PreviewAboutUpdatePage(previewAboutUpdateState("有更新"), textScale = 1.3f)

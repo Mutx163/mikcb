@@ -165,9 +165,6 @@ object AboutUpdateStrings {
     /** aboutAlreadyLatestHeadline */
     const val alreadyLatestHeadline = "已是最新版本"
 
-    /** aboutUpdateNoUpdateHint */
-    const val noUpdateHint = "当前版本已经可正常使用；如果你要体验测试版，可以在后面的高级选项里打开测试版检测"
-
     /** aboutViewReleaseAction */
     const val viewReleaseAction = "查看 Release"
 

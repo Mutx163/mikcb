@@ -158,12 +158,11 @@ class AboutStyleRatchetGuardTest {
     fun `release digest rendering is shared and update notes always expanded`() {
         val update = codeOf("$aboutDir/AboutUpdatePage.kt")
         val changelog = codeOf("$aboutDir/ChangelogPage.kt")
-        // 更新页（2026-12-29 用户拍板）：不折叠，直接走共享 ReleaseNotesGroupedEntries 全量展示，
-        // 不再调用折叠器 ReleaseNotesExpandableBody，也不私造 HighlightRow / GroupedEntries。
+        // 更新页用正文保留导语和附注，日志页继续显示分类摘要。
         assertTrue("更新页源码读取异常（为空则后续判据不可信）", update.isNotBlank())
         assertTrue(
-            "更新页发布说明必须全量展开且走共享分组组件（ReleaseNotesGroupedEntries）",
-            updateDigestFullExpandedSharedHolds(update),
+            "更新页发布说明必须按正文顺序全量展开",
+            updateNotesShowFullBody(update),
         )
         assertTrue(
             "更新日志页发布说明没走共享件（ReleaseNotesHighlightRow / ReleaseNotesGroupedEntries）",
@@ -175,27 +174,22 @@ class AboutStyleRatchetGuardTest {
                 Regex("""private fun (Update)?GroupedEntries\(""").containsMatchIn(changelog),
         )
 
-        // 咬合探针 1：把共享全量分组列表换回折叠容器，必须判不通过（对应「又加回收起按钮」回归）。
-        val foldedProbe = update.replace("ReleaseNotesGroupedEntries(", "ReleaseNotesExpandableBody(")
-        assertTrue("咬合探针自身构造失败：替换未生效", foldedProbe != update)
+        val foldedProbe = update + "\nReleaseNotesExpandToggle(\n"
         assertFalse(
-            "咬合探针失效：把全量分组改回折叠容器 ReleaseNotesExpandableBody 后守卫仍判通过",
-            updateDigestFullExpandedSharedHolds(foldedProbe),
+            "咬合探针失效：加回折叠按钮后守卫仍判通过",
+            updateNotesShowFullBody(foldedProbe),
         )
-        // 咬合探针 2：删掉共享分组调用，加私有 HighlightRow/GroupedEntries 私造实现，必须判不通过。
-        val privateProbe = update.replace("ReleaseNotesGroupedEntries(", "HighlightsPlaceholder(") +
-            "\nprivate fun HighlightRow() {}\nprivate fun GroupedEntries() {}\n"
-        assertTrue("咬合探针自身构造失败：私有探针未删掉共享调用", privateProbe != update)
+        val digestProbe = update.replace("buildReleaseNotesMarkdownBlocks(", "buildReleaseNotesDigest(")
+        assertTrue("咬合探针自身构造失败：替换未生效", digestProbe != update)
         assertFalse(
-            "咬合探针失效：私有 HighlightRow/GroupedEntries 私造实现后守卫仍判通过",
-            updateDigestFullExpandedSharedHolds(privateProbe),
+            "咬合探针失效：正文换回摘要后守卫仍判通过",
+            updateNotesShowFullBody(digestProbe),
         )
     }
 }
 
-/** 「更新说明全量展开且走共享分组、无私有重造」判据（正向真值与反向探针共用同一函数）。 */
-private fun updateDigestFullExpandedSharedHolds(updateCode: String): Boolean =
-    updateCode.contains("ReleaseNotesGroupedEntries(") &&
-        !updateCode.contains("ReleaseNotesExpandableBody(") &&
-        !Regex("""private fun (Update)?HighlightRow\(""").containsMatchIn(updateCode) &&
-        !Regex("""private fun (Update)?GroupedEntries\(""").containsMatchIn(updateCode)
+private fun updateNotesShowFullBody(updateCode: String): Boolean =
+    updateCode.contains("buildReleaseNotesMarkdownBlocks(") &&
+        updateCode.contains("ReleaseNotesMarkdownView(") &&
+        !updateCode.contains("ReleaseNotesExpandToggle(") &&
+        !updateCode.contains("ReleaseNotesExpandableBody(")

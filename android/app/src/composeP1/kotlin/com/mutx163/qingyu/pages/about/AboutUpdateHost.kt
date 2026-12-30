@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +34,8 @@ import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.platform.QingyuHttp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -81,11 +84,13 @@ fun AboutUpdateHostPage(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val store = remember(context) { TimetableStore(PrefsKeyValueStore(context)) }
-    val packageInfo = remember(context) { readHostPackageInfo(context) }
+    var packageInfo by remember(context) { mutableStateOf(readHostPackageInfo(context)) }
+    val updateListState = rememberLazyListState()
 
     var settings by remember { mutableStateOf(AppUpdateSettings.fromJson(store.loadSettingsJson())) }
     var result by remember { mutableStateOf<AppUpdateCheckResult?>(null) }
     var checking by remember { mutableStateOf(packageInfo != null) }
+    var checkJob by remember { mutableStateOf<Job?>(null) }
     var showAdvanced by remember { mutableStateOf(false) }
     var probing by remember { mutableStateOf(false) }
     var probeStates by remember { mutableStateOf<Map<MirrorPreset, DownloadProbeResult>>(emptyMap()) }
@@ -129,9 +134,11 @@ fun AboutUpdateHostPage(
     }
 
     fun runCheck() {
-        val info = packageInfo ?: run { checking = false; return }
+        val info = packageInfo ?: readHostPackageInfo(context) ?: return
+        packageInfo = info
+        checkJob?.cancel()
         checking = true
-        scope.launch {
+        checkJob = scope.launch {
             // 2026-11-11 R-3：竞速/解析路径里任何未捕获异常都必须把「检查中」复位，
             // 否则异常逃出协程后 `checking` 永远停在 true —— 页面就是「一直转」。
             try {
@@ -145,20 +152,20 @@ fun AboutUpdateHostPage(
                     appendLog("warn", UPDATE_LOG_CATEGORY_CHECK, UPDATE_LOG_CHECK_FAILED)
                 }
             } catch (cancelled: CancellationException) {
-                // 页面离开导致的取消：原样抛出，不动 UI 状态（作用域已经结束）。
+                // 离页或新请求取代旧请求时，取消不能写入失败状态。
                 throw cancelled
             } catch (error: Throwable) {
                 result = null
                 appendLog("warn", UPDATE_LOG_CATEGORY_CHECK, UPDATE_LOG_CHECK_FAILED)
                 appendLog("warn", UPDATE_LOG_CATEGORY_CHECK, error.message ?: error.javaClass.simpleName)
             } finally {
-                checking = false
+                if (isActive) checking = false
             }
         }
     }
 
-    LaunchedEffect(packageInfo != null, settings.includePrerelease) {
-        if (packageInfo != null) runCheck() else checking = false
+    LaunchedEffect(settings.includePrerelease) {
+        if (packageInfo != null) runCheck()
     }
 
     fun toast(msg: String) = appSnackbar.show(msg)
@@ -256,7 +263,11 @@ fun AboutUpdateHostPage(
             settings = settings,
             appName = packageInfo?.appName.orEmpty(),
             download = download,
-            onRefresh = { runCheck() },
+            listState = updateListState,
+            onRefresh = {
+                updateListState.requestScrollToItem(0)
+                runCheck()
+            },
             onOpenAdvancedOptions = { showAdvanced = true },
             onOpenUrl = { openUrl(it) },
             // 两条路径分别接：应用内（App 自己流式下载 + FileProvider 装包）/

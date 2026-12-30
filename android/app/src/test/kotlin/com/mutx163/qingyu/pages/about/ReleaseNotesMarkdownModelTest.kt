@@ -4,9 +4,25 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** [buildReleaseNotesMarkdownBlocks] / [parseInline] 的契约测试。 */
 class ReleaseNotesMarkdownModelTest {
+
+    @Test
+    fun `full release notes retain the introduction and final caveat in order`() {
+        val release = generateSequence(File(".").absoluteFile, File::getParentFile)
+            .map { it.resolve("docs/releases/v3.1.2.md") }
+            .first { it.isFile }
+        val blocks = buildReleaseNotesMarkdownBlocks(release.readText())
+        val text = blocks.map { block -> block.spans.joinToString("") { it.text } }
+        assertTrue(text[0].startsWith("本次重点："))
+        assertTrue(text[1].startsWith("本版接在 3.1.1 之后"))
+        assertEquals(7, blocks.count { it.kind == MdBlockKind.BULLET })
+        assertEquals("未验", text[text.lastIndex - 1])
+        assertTrue(text.last().contains("尚未在真机上完整验收"))
+        assertTrue(buildReleaseNotesMarkdownBlocks("# v3.1.2").isEmpty())
+    }
 
     @Test
     fun `strips leading version heading and blank lines`() {

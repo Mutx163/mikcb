@@ -106,13 +106,14 @@ class FoldBehaviorNeedsTopBarGuardTest {
         )
         assertTrue("版本更新页源码不见了：${page.path}", page.isFile)
         val code = stripKotlinComments(page.readText())
+        assertTrue("版本更新页应使用固定单行顶栏", "smallTopBar = true" in code)
         assertFalse(
-            "版本更新页又建了折叠行为：本页没有顶栏，这会让「展开更新说明后整页滑不动」复发" +
+            "版本更新页又建了折叠行为：固定顶栏没有折叠内容，会让「更新说明滑不动」复发" +
                 "（2026-11-10 用户真机事故）。列表保持不传 scrollBehavior。",
             behaviorToken in code,
         )
         assertFalse(
-            "版本更新页又把 scrollBehavior 传给列表了：没有顶栏可折，传了就会吞掉向上滚动。",
+            "版本更新页又把 scrollBehavior 传给列表了：固定顶栏不参与折叠。",
             Regex("""QingyuPageList\([\s\S]{0,400}?scrollBehavior\s*=""").containsMatchIn(code),
         )
     }

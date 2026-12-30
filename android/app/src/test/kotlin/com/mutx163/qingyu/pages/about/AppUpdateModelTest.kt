@@ -154,7 +154,8 @@ class AppUpdateModelTest {
     @Test
     fun `page phase combos`() {
         val ready = AppUpdateCheckResult(hasRelease = true, hasUpdate = false, currentVersion = "1.0")
-        assertEquals(AboutUpdatePagePhase.CHECKING, resolveAboutUpdatePagePhase(false, false, ready))
+        assertEquals(AboutUpdatePagePhase.CHECK_FAILED, resolveAboutUpdatePagePhase(false, false, null))
+        assertEquals(AboutUpdatePagePhase.CHECK_FAILED, resolveAboutUpdatePagePhase(false, false, ready))
         assertEquals(AboutUpdatePagePhase.CHECKING, resolveAboutUpdatePagePhase(true, true, ready))
         assertEquals(AboutUpdatePagePhase.CHECK_FAILED, resolveAboutUpdatePagePhase(true, false, null))
         val noRelease = AppUpdateCheckResult(hasRelease = false, hasUpdate = true, currentVersion = "1.0")

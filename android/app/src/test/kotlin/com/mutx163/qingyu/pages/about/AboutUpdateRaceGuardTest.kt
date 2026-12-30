@@ -30,7 +30,7 @@ import org.junit.Test
  * 以及地基**自己**必须做到「赢家出现后取消败者」。
  *
  * 另两处同批收紧：
- * - `runCheck` 必须 try/finally 把 `checking` 复位，且复位点必须在 **`finally` 块内**；
+ * - `runCheck` 用 finally 复位当前请求的检查状态，取消的旧请求不能关掉新请求的转圈；
  * - 清单响应的 2MB 上限不再由宿主手写流式计数 + `Content-Length` 预检，而是
  *   `HttpCallSpec.maxBytes` 交给地基做**有界读**（超限那一路落 `failure=too_large`）。
  *
@@ -84,9 +84,7 @@ class AboutUpdateRaceGuardTest {
     /**
      * 取出文本里**所有** `finally { … }` 块的正文（按花括号配平；入参已剥过字符串字面量）。
      *
-     * 为什么要单独切块：`runCheck` 头部有 `packageInfo ?: run { checking = false; return }`，
-     * 那句也含 `checking = false`。只判「函数体里出现过」的话，把复位从 `finally` 挪回
-     * 普通分支仍然会绿（评审四 R-3），所以判据必须落在块内。
+     * 复位要落在 finally 内，普通分支无法覆盖异常路径。
      */
     private fun finallyBlocks(code: String): List<String> {
         val blocks = arrayListOf<String>()
@@ -179,14 +177,12 @@ class AboutUpdateRaceGuardTest {
         )
         val finallyBlocks = finallyBlocks(body)
         assertTrue(
-            "runCheck 里没有 finally 块：无论成功/失败/取消都要把 checking 置回 false（R-3）",
+            "runCheck 里没有 finally 块，当前请求抛异常时无法复位 checking",
             finallyBlocks.isNotEmpty(),
         )
         assertTrue(
-            "runCheck 的 finally **块里**没有 checking = false —— 复位被挪到别处时" +
-                "（例如只在 `?: run { checking = false }` 这类早退分支里），" +
-                "只要有一条出口漏掉，页面就永久停在「检查中」（评审四 R-3 收紧项）",
-            finallyBlocks.any { it.contains("checking = false") },
+            "只有当前请求能在 finally 中复位 checking，取消的旧请求不能清除新请求的状态",
+            finallyBlocks.any { it.contains("if (isActive) checking = false") },
         )
     }
 

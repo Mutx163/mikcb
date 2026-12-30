@@ -232,7 +232,6 @@ class AboutUpdateLogicTest {
             "aboutRefreshCheckTooltip" to AboutUpdateStrings.retryAction,
             "aboutUpdateAvailableHeadline" to AboutUpdateStrings.updateAvailableHeadline,
             "aboutAlreadyLatestHeadline" to AboutUpdateStrings.alreadyLatestHeadline,
-            "aboutUpdateNoUpdateHint" to AboutUpdateStrings.noUpdateHint,
             "aboutViewReleaseAction" to AboutUpdateStrings.viewReleaseAction,
             "aboutDownloadNowAction" to AboutUpdateStrings.downloadNowAction,
             "aboutOpenDownloadPageAction" to AboutUpdateStrings.openDownloadPageAction,

@@ -17,10 +17,10 @@ import java.util.Locale
 
 /** 页面主体当前该画哪一屏。 */
 enum class AboutUpdatePagePhase {
-    /** 没有包信息或检查进行中：居中「正在检查更新……」。 */
+    /** 请求进行中：在版本号的位置显示检查状态。 */
     CHECKING,
 
-    /** 拿不到 release（result 为空，或 hasRelease=false）：失败卡 + 重新检查。 */
+    /** 无法取得包信息或发布结果：显示失败和重试入口。 */
     CHECK_FAILED,
 
     /** 拿到了 release：状态卡 + 本次更新说明。 */
@@ -29,8 +29,8 @@ enum class AboutUpdatePagePhase {
 
 /**
  * Dart `_buildUpdateList`（`:689-752`）与 `_buildStatusCard`（`:788-838`）的合流判据：
- * - 检查中（无包信息 / waiting）→ [AboutUpdatePagePhase.CHECKING]；
- * - 结果为空，或 `result.hasRelease == false` → [AboutUpdatePagePhase.CHECK_FAILED]；
+ * - 等待请求返回 → [AboutUpdatePagePhase.CHECKING]；
+ * - 缺少包信息或发布结果 → [AboutUpdatePagePhase.CHECK_FAILED]；
  * - 其余 → [AboutUpdatePagePhase.READY]。
  *
  * 注意 `hasUpdate` 为真但 `hasRelease` 为假的自相矛盾态，按 Dart 口径**一律当失败**，
@@ -41,10 +41,10 @@ fun resolveAboutUpdatePagePhase(
     checking: Boolean,
     result: AppUpdateCheckResult?,
 ): AboutUpdatePagePhase {
-    if (!packageInfoAvailable || checking) {
+    if (packageInfoAvailable && checking) {
         return AboutUpdatePagePhase.CHECKING
     }
-    if (result == null || !result.hasRelease) {
+    if (!packageInfoAvailable || result?.hasRelease != true) {
         return AboutUpdatePagePhase.CHECK_FAILED
     }
     return AboutUpdatePagePhase.READY

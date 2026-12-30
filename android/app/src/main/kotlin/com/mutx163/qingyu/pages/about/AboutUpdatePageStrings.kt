@@ -39,9 +39,6 @@ object AboutUpdatePageStrings {
     /** aboutAdvancedOptionsTitle */
     val advancedOptionsTitle: String get() = AppLocaleRuntime.text("aboutAdvancedOptionsTitle", "高级选项")
 
-    /** aboutUpdateNoUpdateHint */
-    val noUpdateHint: String get() = AppLocaleRuntime.text("aboutUpdateNoUpdateHint", "当前版本已经可正常使用；如果你要体验测试版，可以在后面的高级选项里打开测试版检测")
-
     // ---------- 首页更新弹窗 ----------
 
     /** aboutUpdateAvailableHeadline */
