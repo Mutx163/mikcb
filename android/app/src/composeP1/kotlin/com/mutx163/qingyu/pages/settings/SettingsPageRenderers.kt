@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,14 +49,18 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.SettingsActionDispatcher
@@ -88,12 +93,10 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Alarm
 import top.yukonga.miuix.kmp.icon.symbol.All
 import top.yukonga.miuix.kmp.icon.symbol.Background
 import top.yukonga.miuix.kmp.icon.symbol.Backup
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.CloudFill
 import top.yukonga.miuix.kmp.icon.symbol.ConvertFile
 import top.yukonga.miuix.kmp.icon.symbol.Favorites
@@ -106,6 +109,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Link
 import top.yukonga.miuix.kmp.icon.symbol.ListView
 import top.yukonga.miuix.kmp.icon.symbol.Location
 import top.yukonga.miuix.kmp.icon.symbol.Months
+import top.yukonga.miuix.kmp.icon.symbol.Next
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Pin
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
@@ -122,6 +126,8 @@ import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
@@ -773,9 +779,10 @@ private fun LongPressArrowRow(
 }
 
 /**
- * 行尾右箭头：与官方 `ArrowPreference` 的 `ArrowPreferenceEndAction` **同尺寸同色**
- * （10×16dp、`onSurfaceVariantActions` / 禁用 `disabledOnSecondaryVariant`）。
- * 官方那个是 `private`，长按行只能按同样的口径画一次。
+ * 行尾右箭头：逐字对齐官方 `ArrowPreference` 的 `ArrowPreferenceEndAction`
+ * （`MiuixIcons.Symbol.Next` + `SymbolWeights.Light`、布局盒 10×16dp + 无界绘制 12×32dp、
+ * `onSurfaceVariantActions` / 禁用 `disabledOnSecondaryVariant`）。
+ * 此前用 `ChevronForward` 硬塞进 10×16dp 会明显偏小。
  */
 @Composable
 private fun RowScope.ArrowEndAction(enabled: Boolean) {
@@ -784,13 +791,22 @@ private fun RowScope.ArrowEndAction(enabled: Boolean) {
     } else {
         MiuixTheme.colorScheme.disabledOnSecondaryVariant
     }
-    Icon(
-        imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
-        contentDescription = null,
-        tint = tint,
+    val tintFilter = remember(tint) { ColorFilter.tint(tint) }
+    val flipModifier = if (LocalLayoutDirection.current == LayoutDirection.Rtl) {
+        Modifier.graphicsLayer { scaleX = -1f }
+    } else {
+        Modifier
+    }
+    Image(
         modifier = Modifier
+            .size(width = 10.dp, height = 16.dp)
             .align(Alignment.CenterVertically)
-            .size(width = 10.dp, height = 16.dp),
+            .wrapContentSize(unbounded = true)
+            .size(width = 12.dp, height = 32.dp)
+            .then(flipModifier),
+        painter = rememberSymbolPainter(MiuixIcons.Symbol.Next, weight = SymbolWeights.Light),
+        contentDescription = null,
+        colorFilter = tintFilter,
     )
 }
 
