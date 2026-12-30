@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
+import com.mutx163.qingyu.pages.settings.SheetContentBottomGap
 import com.mutx163.qingyu.pages.statistics.charts.AchievementModel
 import com.mutx163.qingyu.pages.statistics.charts.achievementAccentColor
 import top.yukonga.miuix.kmp.basic.Icon
@@ -194,7 +195,10 @@ internal fun AchievementMedalViewer(
                 ) { onSelect(achievements[(index + 1) % achievements.size]) }
             }
             val topInset = with(scale) { WindowInsets.statusBars.getTop(this).toDp() }
-            val bottom = with(scale) { WindowInsets.navigationBars.getBottom(this).toDp() }
+            val bottom = SheetContentBottomGap.bottomGapDp(
+                imeVisible = false,
+                navigationBarBottomDp = with(scale) { WindowInsets.navigationBars.getBottom(this).toDp().value },
+            ).dp
             val accent = achievementAccentColor(AchievementModel.accentOf(achievement.id))
             val upperHeight = (maxHeight / 2 - diameter / 2 - topInset - 28.dp).coerceAtLeast(0.dp)
             Box(
@@ -224,7 +228,7 @@ internal fun AchievementMedalViewer(
             }
             Column(
                 Modifier.align(Alignment.BottomCenter)
-                    .padding(start = 28.dp, end = 28.dp, bottom = bottom + 24.dp),
+                    .padding(start = 28.dp, end = 28.dp, bottom = bottom + 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {

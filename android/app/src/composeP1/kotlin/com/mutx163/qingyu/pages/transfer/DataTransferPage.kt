@@ -55,6 +55,8 @@ import top.yukonga.miuix.kmp.icon.symbol.Report
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
  * 文件备份、恢复和日历导出在首页可直接操作。二维码步骤集中在弹层，收发前保留明文提示。
