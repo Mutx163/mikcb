@@ -344,9 +344,10 @@ def scan_entries():
                 continue
             p = os.path.join(dirpath, fn)
             src = open(p, encoding="utf-8", errors="replace").read()
-            for m in re.finditer(r"fun\s+(\w+(?:Page|Screen))\s*\(", src):
+            for m in re.finditer(r"fun\s+([A-Z]\w*(?:Page|Screen))\s*\(", src):
                 line_start = src.rfind("\n", 0, m.start()) + 1
-                if "private" in src[line_start:m.start()]:
+                prefix = src[line_start:m.start()]
+                if prefix.startswith((" ", "\t")) or "private" in prefix:
                     continue
                 name = m.group(1)
                 if "Host" in name:

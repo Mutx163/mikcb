@@ -146,7 +146,7 @@ for sha in $(git log -n 60 --format='%H' 2>/dev/null | grep -Fvx -f "$seen"); do
   short=$(printf '%s' "$sha" | cut -c1-8)
   when=$(date -d "@$ct" '+%Y-%m-%d %H:%M' 2>/dev/null ||
     date -r "$ct" '+%Y-%m-%d %H:%M' 2>/dev/null || date '+%Y-%m-%d %H:%M')
-  subj=$(git show -s --format=%s "$sha" 2>/dev/null | cut -c1-80)
+  subj=$(git show -s --format=%s "$sha" 2>/dev/null | LC_ALL=C.UTF-8 awk '{ print substr($0, 1, 80) }')
   files=$(git show --stat --format='' "$sha" 2>/dev/null | tail -1 | sed 's/^ *//')
   entry="- $when | $short | 自动留痕：本次提交未走 pre-commit 门禁（--no-verify 或钩子未启用） | ${subj:-（无标题）}${files:+ | $files}"
 
