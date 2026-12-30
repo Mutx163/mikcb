@@ -13,6 +13,12 @@ AndroidX / Compose / Kotlin / miuix / okhttp / 友盟 / ML Kit 依赖**。
 - 2026-11-10 用本脚本重生成：**234 条、2,067,198 B（gzip 38,837 B）**，
   SHA-256 `41de0ee219f29cfc6ed46f1058336495de85d33341c943ea5c63be1415a977bb`，
   守卫钉值已同步更新（`FlutterAssetsDecouplingGuardTest` 的 `binaryPins`）。
+- 2026-12-31 随 3.2.0 再次重生成：**260 条、2,301,277 B（gzip 40,806 B）**，
+  SHA-256 `597c1779fce74e8304390ac83aef046e4f7df0cf84877c75a773ee7711017ed2`（新增
+  `org.lsposed.hiddenapibypass:hiddenapibypass:6.2`，`navigationevent` 升到 1.2.0）。
+  依赖树来自 `safe-gradle.ps1 :app:dependencies --configuration prodReleaseRuntimeClasspath`
+  的输出，落盘成文件后用 `--from-deps` 喂回脚本（直接让脚本自己跑 Gradle 时，
+  daemon 会握住管道导致 `subprocess.run(capture_output=True)` 一直等不到 EOF）。
 - App 解析器要求固定格式，见 `OpenSourceLicensesModel.kt` 的 `parseFlutterNotices`：
   条目间 **一整行恰好 80 个 `-`**，条目内「名字行 + 空行 + 正文」。
 
