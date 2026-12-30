@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.weather
 
+import com.mutx163.qingyu.infra.ReportActionTrail as Trail
+
 import java.time.Duration
 import java.time.LocalDateTime
 
@@ -175,6 +177,7 @@ class WeatherProvider(
         val cached = preferences.loadForecast()
         val current = location
         forecast = if (cached != null && current != null && cached.matchesLocation(current)) cached else null
+        Trail.action("weather_cache", phase = "result", result = if (forecast == null) "miss" else "hit")
         notifyChanged()
     }
 
@@ -276,6 +279,8 @@ class WeatherProvider(
 
     private fun refresh() {
         val requested = location ?: return
+        val operation = Trail.currentOperation() ?: Trail.nextOperation()
+        Trail.action("weather", phase = "start", result = "observed", operation = operation)
         refreshing = true
         state = WeatherState.LOADING
         notifyChanged()
@@ -292,6 +297,7 @@ class WeatherProvider(
             ) {
                 // 冷启动第一次失败（网络/超时）→ 同一次调用内立刻再试一次，每次启动最多一次。
                 // 不 sleep、不占后台协程：调用方本来就在 IO 线程上，第二次请求用的是同一份配置。
+                Trail.action("weather", phase = "retry", result = "requested", detail = firstFailure?.name, operation = operation)
                 val retried = service.fetchForecastWithDiagnostics(requested)
                 result = if (retried.forecast != null) {
                     retried
@@ -310,6 +316,7 @@ class WeatherProvider(
             val selected = location
             if (selected != null && !requested.isSamePlaceAs(selected)) {
                 // 等响应时用户换了城市：旧城市预报既不能进内存也不能落盘。就地按新城市重发。
+                Trail.action("weather", phase = "result", result = "stale_discarded", operation = operation)
                 refreshing = false
                 refresh()
                 return
@@ -322,6 +329,7 @@ class WeatherProvider(
                 // 这里只留状态给界面/诊断页读。
                 lastFetchFailure = result.diagnostics.failure ?: WeatherFetchFailure.UNKNOWN
                 lastFetchHttpStatus = result.diagnostics.httpStatus
+                Trail.action("weather", phase = "result", result = "failed", detail = lastFetchFailure?.name, operation = operation)
             } else {
                 forecast = fetched
                 state = WeatherState.READY
@@ -329,6 +337,7 @@ class WeatherProvider(
                 lastFetchFailure = null
                 lastFetchHttpStatus = null
                 preferences.saveForecast(fetched)
+                Trail.action("weather", phase = "result", result = "saved", operation = operation)
             }
         } finally {
             refreshing = false

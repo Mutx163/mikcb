@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.timetable.day
 
+import com.mutx163.qingyu.infra.ReportActionTrail as Trail
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -556,14 +558,38 @@ fun DayViewPage(
     // 只在**停稳**后上报一次：`snapshotFlow { currentPage }` 在快速甩动跨页时每越一页
     // 都会发射，直接同步会给仓储每页写一次盘（Dart 也是 ScrollEnd 后才 commit，见
     // `day_view_transition_controller.dart:646-702`）。
+    val reportWindow = com.mutx163.qingyu.platform.LocalReportWindow.current
+    DisposableEffect(pagerState, reportWindow) {
+        val readPage = { pagerState.settledPage }
+        reportWindow?.dayPage = readPage
+        onDispose { if (reportWindow?.dayPage === readPage) reportWindow?.dayPage = null }
+    }
     LaunchedEffect(pagerState, visibleDays) {
+        var previousPage = pagerState.currentPage
+        var operation: Long? = null
+        var moving = false
         snapshotFlow { pagerState.currentPage to pagerState.isScrollInProgress }
             .collect { (page, scrolling) ->
+                if (scrolling && !moving) {
+                    moving = true
+                    operation = reportWindow?.onDayScroll()
+                    Trail.action("day_pager", "c3.day", "start", "scrolling", operation = operation)
+                }
                 if (scrolling) return@collect
                 val target = DayViewPaging.targetForGlobalPage(visibleDays, page)
-                if (target != null) {
-                    onPageChanged?.invoke(target.week, target.dayOfWeek)
+                val result = when {
+                    target == null -> "unknown"
+                    page == previousPage -> "date_unchanged"
+                    page > previousPage -> "date_later"
+                    else -> "date_earlier"
                 }
+                Trail.action("day_pager", "c3.day", "settled", result, operation = operation)
+                if (target != null) {
+                    Trail.during(operation) { onPageChanged?.invoke(target.week, target.dayOfWeek) }
+                }
+                previousPage = page
+                moving = false
+                operation = null
             }
     }
 
@@ -906,6 +932,12 @@ fun DayViewPage(
                             dataProvider(target.week, target.dayOfWeek)
                         }
 
+                        if (com.mutx163.qingyu.platform.ReportMonitor.active) {
+                            val isSettledPage = page == pagerState.settledPage
+                            LaunchedEffect(page, dataVersion, isSettledPage) {
+                                if (isSettledPage) Trail.action("day_content", "c3.day", "composition", "applied")
+                            }
+                        }
                         DayViewScrollContent(
                             summaryState = pageData.summaryState,
                             summaryModifier = summaryModifier,

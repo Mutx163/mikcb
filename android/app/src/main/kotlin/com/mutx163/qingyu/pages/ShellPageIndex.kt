@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
+import com.mutx163.qingyu.infra.ReportActionTrail
 import android.provider.Settings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -1160,6 +1161,8 @@ fun ShellPageContent(
                     // 作为首页展开层时，翻到哪一天要立刻回写首页（星期栏高亮、收起后的
                     // 落点都读它）。独立路由时 dayOverlay 为 null，不额外绕路。
                     dayOverlay?.onPageChanged?.invoke(week, dayOfWeek)
+                    val operation = ReportActionTrail.currentOperation()
+                    ReportActionTrail.action("day_state", "c3.day", "callback", "invoked")
                     dayPersistScope.launch {
                         dayPersistMutex.withLock {
                             runCatching {
@@ -1168,8 +1171,16 @@ fun ShellPageContent(
                                     dayOfWeek
                                 ) {
                                     wiring.settingsModel.saveLastViewedDayOfWeek(dayOfWeek)
+                                    ReportActionTrail.action("persist_day", "c3.day", "result", "saved", operation = operation)
+                                    if (com.mutx163.qingyu.infra.AppLogStore.isReportRecordingActive()) {
+                                        val matched = wiring.settingsModel.load().timetableLastViewedDayOfWeek == dayOfWeek
+                                        ReportActionTrail.action("persist_day", "c3.day", "readback", if (matched) "matched" else "failed", operation = operation)
+                                    }
+                                } else {
+                                    ReportActionTrail.action("persist_day", "c3.day", "result", "already_current", operation = operation)
                                 }
                             }.onFailure {
+                                ReportActionTrail.action("persist_day", pageId = "c3.day", phase = "result", result = "failed", detail = it::class.java.simpleName, operation = operation)
                                 Log.w("home-day-view", "persist last viewed day failed", it)
                             }
                         }
@@ -2930,7 +2941,8 @@ private object FeedbackChannelHost {
     /** 拉起一条候选 URL；返回 true 只代表系统接了这次 Intent。 */
     fun open(context: Context, url: String): Boolean {
         if (!FeedbackLaunchRules.isAllowed(url)) {
-            Log.w(TAG, "open: 白名单外的 scheme，已拒绝：$url")
+            ReportActionTrail.action("external_link", phase = "result", result = "blocked", detail = "scheme")
+            Log.w(TAG, "open: blocked scheme")
             return false
         }
         val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
@@ -2941,13 +2953,16 @@ private object FeedbackChannelHost {
             context.startActivity(intent)
             true
         } catch (error: ActivityNotFoundException) {
-            Log.w(TAG, "open: 没有应用能打开 $url", error)
+            ReportActionTrail.action("external_link", phase = "result", result = "failed", detail = "no_handler")
+            Log.w(TAG, "open: no handler", error)
             false
         } catch (error: SecurityException) {
-            Log.w(TAG, "open: 权限被拒 $url", error)
+            ReportActionTrail.action("external_link", phase = "result", result = "failed", detail = "permission")
+            Log.w(TAG, "open: permission", error)
             false
         } catch (error: IllegalArgumentException) {
-            Log.w(TAG, "open: Intent 非法 $url", error)
+            ReportActionTrail.action("external_link", phase = "result", result = "failed", detail = "invalid_intent")
+            Log.w(TAG, "open: invalid intent", error)
             false
         } catch (error: Exception) {
             Log.e(TAG, "open: 未知失败 $url", error)
@@ -2960,12 +2975,16 @@ private object FeedbackChannelHost {
         if (value.isEmpty()) return
         val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         if (manager == null) {
-            Log.w(TAG, "copy: 拿不到 ClipboardManager")
+            ReportActionTrail.action("clipboard", phase = "result", result = "failed", detail = "manager_missing")
+            Log.w(TAG, "copy: clipboard unavailable")
             return
         }
         // 剪贴板条目标签用 ASCII：这是系统剪贴板里的「来源说明」，不是界面文案，
         // 走 ARB 反而要为一个不渲染的字符串加键；也避免撞渲染层的 CJK 字面量门禁。
         runCatching { manager.setPrimaryClip(ClipData.newPlainText("qingyu-feedback", value)) }
-            .onFailure { Log.w(TAG, "copy: 写剪贴板失败", it) }
+            .onFailure {
+                ReportActionTrail.action("clipboard", phase = "result", result = "failed", detail = it::class.java.simpleName)
+                Log.w(TAG, "copy: write failed", it)
+            }
     }
 }

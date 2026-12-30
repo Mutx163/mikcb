@@ -1,5 +1,7 @@
 package com.mutx163.qingyu
 
+import com.mutx163.qingyu.infra.ReportActionTrail as Trail
+
 import android.Manifest
 import android.app.Activity
 import android.content.ContentProviderOperation
@@ -97,12 +99,14 @@ object CalendarSync {
                     // 没有可用前台 Activity 无法弹系统对话框，如实报未授权。
                     // 此前只判 null：Activity 正在销毁时照样 requestPermissions，
                     // 结果回调可能永远不来。
+                    Trail.action("calendar_permission", phase = "result", result = "host_unavailable")
                     result.success(false)
                     return
                 }
                 val shouldShowDialog = permissionQueue.enqueue { granted ->
                     // 死亡 Activity 的 Result 可能已随通道一起失效，吞掉二次投递异常。
                     try {
+                        Trail.action("calendar_permission", phase = "result", result = if (granted) "granted" else "not_granted")
                         result.success(granted)
                     } catch (e: Exception) {
                         Log.w(TAG, "permission result drop", e)
@@ -125,12 +129,15 @@ object CalendarSync {
                 Thread {
                     try {
                         val count = syncInternal(context, calendarName, events)
+                        Trail.action("calendar_sync", phase = "result", result = if (count == 0) "empty" else "written")
                         runOnMain { result.success(count) }
                     } catch (e: SecurityException) {
                         Log.w(TAG, "sync denied", e)
+                        Trail.action("calendar", phase = "result", result = "failed", detail = "PERMISSION_DENIED")
                         runOnMain { result.error("PERMISSION_DENIED", e.message, null) }
                     } catch (e: Exception) {
                         Log.e(TAG, "sync failed", e)
+                        Trail.action("calendar", phase = "result", result = "failed", detail = "SYNC_FAILED")
                         runOnMain { result.error("SYNC_FAILED", e.message, null) }
                     }
                 }.start()
@@ -141,12 +148,15 @@ object CalendarSync {
                 Thread {
                     try {
                         val deleted = deleteLocalCalendar(context)
+                        Trail.action("calendar_delete", phase = "result", result = if (deleted) "deleted" else "not_found")
                         runOnMain { result.success(deleted) }
                     } catch (e: SecurityException) {
                         Log.w(TAG, "delete denied", e)
+                        Trail.action("calendar", phase = "result", result = "failed", detail = "PERMISSION_DENIED")
                         runOnMain { result.error("PERMISSION_DENIED", e.message, null) }
                     } catch (e: Exception) {
                         Log.e(TAG, "delete failed", e)
+                        Trail.action("calendar", phase = "result", result = "failed", detail = "DELETE_FAILED")
                         runOnMain { result.error("DELETE_FAILED", e.message, null) }
                     }
                 }.start()

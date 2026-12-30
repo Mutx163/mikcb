@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.transfer
 
+import com.mutx163.qingyu.infra.ReportActionTrail as Trail
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -174,7 +176,11 @@ fun DataTransferHost(
     }
 
     fun runExport(scope: TransferScope) {
-        if (isExporting) return
+        if (isExporting) {
+            Trail.action("backup_export", phase = "result", result = "already_running")
+            return
+        }
+        Trail.action("backup_export", phase = "start", result = "observed")
         isExporting = true
         coroutineScope.launch {
             val failure = withContext(Dispatchers.IO) {
@@ -203,13 +209,18 @@ fun DataTransferHost(
                 }
             }
             isExporting = false
+            Trail.action("backup_export", phase = "result", result = if (failure == null) "chooser_launched" else "failed")
             failure?.let(::showSendFailure)
         }
     }
 
     /** 二维码发送：拼真包 → 资源上限预检 → 交壳跳发送页。 */
     fun runQrSend(scope: TransferScope, selectedCourseIds: Set<String>, title: String) {
-        if (isExporting) return
+        if (isExporting) {
+            Trail.action("backup_export", phase = "result", result = "already_running")
+            return
+        }
+        Trail.action("backup_export", phase = "start", result = "observed")
         isExporting = true
         coroutineScope.launch {
             // 预检（压缩 + 分帧容量）是重活：放 IO，回到主线程再决定导航还是提示。
@@ -234,11 +245,13 @@ fun DataTransferHost(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         // Dart：用户取消选文件 → 无提示，直接返回（`data_transfer_screen.dart:391-393`）。
+        Trail.action("backup_picker", phase = "result", result = if (uri == null) "cancelled" else "selected")
         if (uri != null) {
             isImporting = true
             coroutineScope.launch {
                 val result = withContext(Dispatchers.IO) { documentAdapter.readText(uri) }
                 isImporting = false
+                Trail.action("backup_read", phase = "result", result = if (result is AndroidTransferDocumentAdapter.ReadResult.Success) "read" else "failed")
                 when (result) {
                     is AndroidTransferDocumentAdapter.ReadResult.TooLarge -> showToast(
                         TransferStrings.importFileTooLarge.filled("size", "20 MB"),
@@ -363,6 +376,7 @@ fun DataTransferHost(
                         DataTransferApplyLogic.rejectionCode(pending.plan, mode!!)
                     }
                     if (rejection != null) {
+                        Trail.action("backup_apply", phase = "result", result = "rejected")
                         showToast(TransferServiceMessages.localize(rejection))
                     } else {
                         isImporting = true
@@ -375,6 +389,7 @@ fun DataTransferHost(
                                 }
                             }
                             isImporting = false
+                            Trail.action("backup_apply", phase = "result", result = if (outcome is ApplyOutcome.Applied) "applied" else "failed")
                             when (outcome) {
                                 is ApplyOutcome.Failed ->
                                     showToast(TransferServiceMessages.localize(outcome.code))

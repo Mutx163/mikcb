@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.components
 
+import com.mutx163.qingyu.infra.ReportActionTrail as Trail
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -119,6 +121,13 @@ fun QingyuSheet(
     maxHeightFraction: Float? = null,
     content: @Composable QingyuSheetContentScope.() -> Unit,
 ) {
+    if (show && com.mutx163.qingyu.platform.ReportMonitor.active) {
+        androidx.compose.runtime.DisposableEffect(Unit) {
+            val page = Trail.visiblePage()
+            Trail.popup(page, "sheet_open")
+            onDispose { Trail.popup(page, "sheet_closed") }
+        }
+    }
     val density = LocalDensity.current
     // 先把可空标题收成局部 val：lambda 里要用非空值，靠它做智能转换（参数在 lambda 里的
     // 智能转换随 Kotlin 版本变，局部 val 是稳的）。**空白标题按「没有标题」处理**——

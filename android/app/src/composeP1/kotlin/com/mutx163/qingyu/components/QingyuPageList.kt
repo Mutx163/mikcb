@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.components
 
+import com.mutx163.qingyu.infra.ReportActionTrail as Trail
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -85,6 +87,15 @@ fun QingyuPageList(
     scrollOnlyOnOverflow: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
+    if (com.mutx163.qingyu.platform.ReportMonitor.active) {
+        androidx.compose.runtime.LaunchedEffect(state) {
+            var started = false
+            androidx.compose.runtime.snapshotFlow { state.isScrollInProgress }.collect { moving ->
+                if (moving || started) Trail.scroll(Trail.visiblePage(), if (moving) "start" else "idle")
+                started = moving
+            }
+        }
+    }
     val layoutDirection = LocalLayoutDirection.current
     val dockScrollRelief = LocalGlassDockScrollRelief.current
     val top = innerPadding.calculateTopPadding() + extraTopPadding

@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.app
 
+import com.mutx163.qingyu.infra.ReportActionTrail as Trail
+
 import android.Manifest
 import android.content.Context
 import android.net.Uri
@@ -300,6 +302,13 @@ fun IcsExportHost(
         pendingContent = null
         menuVisible = false
         shareRelayAvailable = false
+        val evidence = when (outcome) {
+            IcsShareOutcome.Shared -> "target_selected"
+            IcsShareOutcome.Cancelled -> "cancelled"
+            IcsShareOutcome.Unconfirmed -> "unknown"
+            is IcsShareOutcome.Failed -> "failed"
+        }
+        Trail.action("ics_share", phase = "result", result = evidence)
         when (outcome) {
             IcsShareOutcome.Shared ->
                 toast(ExportStrings.icsExportShared.filled("count", pendingCount.toString()))
@@ -352,10 +361,13 @@ fun IcsExportHost(
         pendingContent = null
         menuVisible = false
         if (uri == null || content == null) {
+            Trail.action("ics_save", phase = "result", result = "cancelled")
             toast(ExportStrings.icsExportSaveCancelled.text)
         } else if (writeTextToUri(appContext, uri, content)) {
+            Trail.action("ics_save", phase = "result", result = "saved")
             toast(ExportStrings.icsExportSavedCount.filled("count", pendingCount.toString()))
         } else {
+            Trail.action("ics_save", phase = "result", result = "failed")
             toast(ExportStrings.icsExportSaveFailed.text)
         }
     }

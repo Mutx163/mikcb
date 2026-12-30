@@ -8,6 +8,7 @@ import com.mutx163.qingyu.sync.checkSnapshotEnvelopeAndChecksum
 import com.mutx163.qingyu.sync.decodeSnapshotObject
 import com.mutx163.qingyu.sync.resolveManualPullConflictChoice
 import com.mutx163.qingyu.sync.resolveRemoteSnapshotPath
+import com.mutx163.qingyu.infra.ReportActionTrail
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.util.concurrent.CopyOnWriteArrayList
@@ -374,6 +375,7 @@ class CloudSyncController(
     }
 
     private fun recordConnectFailure(errorCode: String) {
+        ReportActionTrail.action("cloud_sync", phase = "result", result = "failed", detail = errorCode)
         status = status.copy(lastErrorCode = errorCode)
         notifyChanged()
     }
@@ -385,6 +387,7 @@ class CloudSyncController(
     }
 
     fun disconnect() {
+        ReportActionTrail.action("cloud_sync_disconnect", phase = "result", result = "observed")
         transport?.let { cancelIfCoordinator() }
         transport = null
         store.clearPassword()
@@ -426,6 +429,7 @@ class CloudSyncController(
             // 也不留旧错误码。
             status = status.copy(lastErrorCode = null)
             notifyChanged()
+            ReportActionTrail.action("backup_list", phase = "result", result = "failed", detail = "missing_credentials")
             return ListBackupsOutcome(SyncOpKind.FAILED, errorCode = "missing_credentials")
         }
         loadingBackups = true
@@ -448,6 +452,7 @@ class CloudSyncController(
                 status = status.copy(lastErrorCode = null)
             }
         } else {
+            ReportActionTrail.action("backup_list", phase = "result", result = "failed", detail = outcome.errorCode)
             status = status.copy(lastErrorCode = outcome.errorCode)
         }
         notifyChanged()
@@ -467,6 +472,7 @@ class CloudSyncController(
      * 3. 两边都改过 → **挂起冲突**等用户选边（[resolveSyncConflict]），绝不静默覆盖。
      */
     fun syncNow(): SyncResultKind {
+        ReportActionTrail.action("sync", phase = "start", result = "observed")
         val coordinator = coordinatorOrNull() ?: return failWithCode("missing_credentials")
         return when (val pull = runPullPhase(coordinator)) {
             is PullPhase.Downloaded -> SyncResultKind.DOWNLOADED
@@ -476,11 +482,12 @@ class CloudSyncController(
                 SyncResultKind.FAILED
             }
             is PullPhase.Conflict -> {
+                ReportActionTrail.action("sync", phase = "result", result = "cancelled_conflict")
                 pendingSyncConflict = pull.info
                 SyncResultKind.CANCELLED
             }
             PullPhase.ProceedToUpload -> runUpload(CloudBackupSource.AUTO)
-        }
+        }.also { ReportActionTrail.action("sync", phase = "result", result = it.name.lowercase()) }
     }
 
     /**
@@ -562,6 +569,7 @@ class CloudSyncController(
 
     /** 用户在确认框点了取消 / 关闭：丢弃预览缓存（幂等；不碰网络与任何存储）。 */
     fun discardPreparedRestore() {
+        ReportActionTrail.action("restore", phase = "result", result = "cancelled")
         pendingRestore = null
     }
 
@@ -575,7 +583,10 @@ class CloudSyncController(
      * @return [SyncResultKind.DOWNLOADED] = 已写回成功
      */
     fun confirmPreparedRestore(): SyncResultKind {
-        val pending = pendingRestore ?: return SyncResultKind.FAILED
+        val pending = pendingRestore ?: run {
+            ReportActionTrail.action("restore", phase = "result", result = "failed", detail = "missing_preview")
+            return SyncResultKind.FAILED
+        }
         // 撤销点 / 旧本地快照必须在**写回之前**取（原子回滚的补偿依据）。
         val rollback = effectiveSnapshotProvider?.let { provider ->
             (provider() as? SnapshotBuildResult.Success)?.bytes
@@ -587,6 +598,7 @@ class CloudSyncController(
         // 快照没写成功→课表也不动（test ②）；快照已写、课表没写回→重启重试补齐（test ①）。
         snapshotStore.writeSnapshot(pending.bytes)
         if (!applyDownloadedSnapshot(pending.bytes)) {
+            ReportActionTrail.action("restore", phase = "result", result = "failed", detail = status.lastErrorCode)
             // 课表写回失败：本机快照已被换成远端，必须还原，避免「本地快照=远端」的假象。
             restoreLocalSnapshotQuietly(previousLocal, rollback)
             notifyChanged()
@@ -607,8 +619,10 @@ class CloudSyncController(
             localSnapshotAlreadyWritten = true,
         )
         if (!committed) {
+            ReportActionTrail.action("restore", phase = "result", result = "failed", detail = status.lastErrorCode)
             return SyncResultKind.FAILED
         }
+        ReportActionTrail.action("restore", phase = "result", result = "observed")
         refreshBackups()
         return SyncResultKind.DOWNLOADED
     }
@@ -716,13 +730,15 @@ class CloudSyncController(
             }
             markSynced(remoteContentSha256)
             true
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            ReportActionTrail.action("snapshot_commit", phase = "result", result = "failed", detail = error.javaClass.simpleName)
             undoStore.clear()
             // 旧本地快照：优先原件；从来没有（首次恢复）就写回恢复前字节，
             // 让「本机快照」与「已回滚的课表」仍然对得上，下一轮不会误判同源。
             val localBytes = previousLocalSnapshot ?: rollbackBytes
             val localRestored = localBytes == null ||
                 runCatching { snapshotStore.writeSnapshot(localBytes) }.isSuccess
+            if (!localRestored) ReportActionTrail.action("snapshot_rollback", phase = "result", result = "failed")
             val applier = effectiveSnapshotApplier
             val snapshotRestored = when {
                 applier == null -> true
@@ -743,7 +759,9 @@ class CloudSyncController(
     }
 
     private fun readLocalSnapshotQuietly(): ByteArray? =
-        runCatching { snapshotStore.readSnapshot() }.getOrNull()
+        runCatching { snapshotStore.readSnapshot() }
+            .onFailure { ReportActionTrail.action("snapshot_read", phase = "result", result = "failed", detail = it.javaClass.simpleName) }
+            .getOrNull()
 
     /**
      * 冲突判定用的「本机现在这份课表」。
@@ -763,6 +781,7 @@ class CloudSyncController(
     private fun restoreLocalSnapshotQuietly(previous: ByteArray?, fallback: ByteArray?) {
         val target = previous ?: fallback ?: return
         runCatching { snapshotStore.writeSnapshot(target) }
+            .onFailure { ReportActionTrail.action("snapshot_restore", phase = "result", result = "failed", detail = it.javaClass.simpleName) }
     }
 
     /** 把下载到的字节写回课表。没有注入落点时退回「视为已应用」（仅单测 / 旧路径）。 */

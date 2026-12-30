@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.timetable
 
+import com.mutx163.qingyu.infra.ReportActionTrail as Trail
+
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -414,14 +416,24 @@ fun TimetableWeekPage(
     // 现在与日视图那条 `if (scrolling) return` 同款：停稳才提交；
     // `committedPage` 去重，免得「拖出去又拖回原页」用同一个周次再写一次盘，
     // 也免得进页首帧就把刚读到的周次原样写回去（旧写法每次开页都多一次整档落盘）。
+    val reportWindow = com.mutx163.qingyu.platform.LocalReportWindow.current
     LaunchedEffect(pagerState) {
         var committedPage = pagerState.currentPage
+        var wasMoving = false
+        var operation: Long? = null
         snapshotFlow { pagerState.currentPage to pagerState.isScrollInProgress }
             .collect { (page, scrolling) ->
+                if (scrolling && !wasMoving) {
+                    operation = reportWindow?.recentOperation()
+                    Trail.pager("c1.week", "start", operation = operation)
+                }
+                wasMoving = scrolling
                 if (scrolling) return@collect
+                Trail.pager("c1.week", "settled", if (page == committedPage) "week_unchanged" else "week_changed", operation)
                 if (page == committedPage) return@collect
                 committedPage = page
-                onWeekChanged(page + 1)
+                Trail.during(operation) { onWeekChanged(page + 1) }
+                operation = null
             }
     }
 

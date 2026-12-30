@@ -1,5 +1,7 @@
 package com.mutx163.qingyu
 
+import com.mutx163.qingyu.infra.ReportActionTrail as Trail
+
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -136,6 +138,7 @@ object NotificationLaunchTarget {
      */
     fun postLaunchPage(intent: Intent?) {
         val pageId = pageIdForIntent(intent) ?: return
+        Trail.action("notification_entry", pageId, "route", "requested")
         intent?.removeExtra(EXTRA_OPEN_ROUTE)
         intent?.removeExtra(EXTRA_OPEN_LAN_EDIT)
         ShellExternalEntryHub.post(pageId, payload = null)

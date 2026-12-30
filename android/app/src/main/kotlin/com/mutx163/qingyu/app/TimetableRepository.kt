@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.app
 
+import com.mutx163.qingyu.infra.ReportActionTrail as Trail
+
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseTask
 import com.mutx163.qingyu.core.EventPrivacy
@@ -172,6 +174,7 @@ class TimetableRepository(
     /** 从盘上重新装载（[initialize] 与构造共用）。 */
     @Synchronized
     fun reload() {
+        Trail.action("timetable_reload", phase = "start", result = "observed")
         val profilesResult = store.loadProfiles()
         // 旧 `courses` 通道 bootstrap：只在「盘上还没有可用档案」时组装默认档案
         // （Dart `storage_service.dart:1637-1651`）。幂等标记与「不覆盖已有档案」
@@ -194,6 +197,7 @@ class TimetableRepository(
         loadedTimeSchemes = store.loadTimeSchemes().schemes
         loadedScheduleDateRules = store.loadScheduleDateRules()
         loadedLocationTimeGroups = store.loadLocationTimeGroups()
+        Trail.action("timetable_reload", phase = "result", result = "loaded")
         // D1：整条档案坏掉时把清洗结果写回（坏记录已由 store.loadProfiles 先留档）。
         // 写回只切除坏记录、其余条目逐字节保留；写入在本对象的锁内完成，与 UI 写入串行。
         profilesResult.prunedRawProfiles?.let { pruned ->
@@ -1756,9 +1760,11 @@ class TimetableRepository(
      * 同步等主线程），持锁回调正是本类要杜绝的死锁隐患。
      */
     private fun fireNotification() {
+        Trail.action("timetable_state", phase = "publish", result = if (listeners.isEmpty()) "no_observers" else "dispatching")
         if (listeners.isEmpty()) return
         val current = snapshot
         listeners.forEach { it(current) }
+        Trail.action("timetable_state", phase = "publish", result = "listeners_returned")
     }
 
     /**

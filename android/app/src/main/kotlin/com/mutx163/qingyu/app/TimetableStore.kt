@@ -9,6 +9,7 @@ import com.mutx163.qingyu.core.ScheduleDateRule
 import com.mutx163.qingyu.core.TimeScheme
 import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.core.TimetableSettings
+import com.mutx163.qingyu.infra.ReportActionTrail
 import java.io.IOException
 import java.time.LocalDateTime
 
@@ -442,7 +443,8 @@ class TimetableStore(
         val legacySettingsJson = readLegacyTopLevelSettingsJson()
         val legacySettings = try {
             TimetableSettings.fromJson(legacySettingsJson)
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            ReportActionTrail.action("settings_load", phase = "result", result = "failed", detail = error::class.java.simpleName)
             TimetableSettings.defaults()
         }
         val semesterStartMillis = if (store.contains(KEY_SEMESTER_START)) {
@@ -961,11 +963,14 @@ class TimetableStore(
     fun <T> runRestoreTransaction(writes: () -> T): T {
         val snapshot = captureRestoreKeysSnapshot()
         return try {
-            writes()
+            writes().also { ReportActionTrail.action("restore_transaction", phase = "result", result = "written") }
         } catch (error: Throwable) {
+            ReportActionTrail.action("restore_transaction", phase = "result", result = "failed", detail = error.javaClass.simpleName)
             try {
                 restoreToSnapshot(snapshot)
+                ReportActionTrail.action("restore_rollback", phase = "result", result = "restored")
             } catch (rollbackError: Exception) {
+                ReportActionTrail.action("restore_rollback", phase = "result", result = "failed", detail = rollbackError.javaClass.simpleName)
                 // 回滚失败不遮原始错误：留痕供排障（磁盘停在半新半旧是排障关键信息），
                 // 原始 error 在下面原样上抛，不受这条日志影响。
                 System.err.println("TimetableStore: restore rollback failed: $rollbackError")

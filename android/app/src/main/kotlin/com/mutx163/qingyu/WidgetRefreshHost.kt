@@ -1,5 +1,7 @@
 package com.mutx163.qingyu
 
+import com.mutx163.qingyu.infra.ReportActionTrail as Trail
+
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -120,6 +122,7 @@ object WidgetRefreshHost {
         val refreshBridge = bridge ?: return
         WidgetRefreshSerial.executeGuarded(
             onTimeout = {
+                Trail.action("widget_refresh", phase = "result", result = "failed", detail = "timeout")
                 Log.w(
                     TAG,
                     "widget refresh after timetable change stuck > ${WidgetRefreshSerial.ROUND_TIMEOUT_MILLIS}ms; " +
@@ -129,10 +132,14 @@ object WidgetRefreshHost {
             },
         ) {
             try {
-                if (!hasPlacedWidgets(app)) return@executeGuarded
+                if (!hasPlacedWidgets(app)) {
+                    Trail.action("widget_refresh", phase = "result", result = "no_widgets")
+                    return@executeGuarded
+                }
                 refreshBridge.onTimetableChanged()
             } catch (error: Throwable) {
                 // 刷新失败不能打断用户正在做的事：记一条日志，等下一次变更 / 闹钟再来。
+                Trail.action("widget_refresh", phase = "result", result = "failed", detail = error.javaClass.simpleName)
                 Log.w(TAG, "widget refresh after timetable change failed", error)
             }
         }
@@ -170,6 +177,7 @@ object WidgetRefreshHost {
     private fun refreshWidgets(context: Context) {
         TodayWidgetSupport.updateAll(context)
         StatsWidgetSupport.updateAll(context)
+        Trail.action("widget_refresh", phase = "result", result = "update_requested")
         HomeWidgetStorage.rescheduleRefresh(context)
     }
 }

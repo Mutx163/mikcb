@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.settings
 
+import com.mutx163.qingyu.infra.ReportActionTrail as Trail
+
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
@@ -503,13 +505,17 @@ private fun SettingsRowView(
     onAction: (action: SettingsAction, target: String?, rowId: String) -> Unit,
 ) {
     val click: (() -> Unit)? = row.action?.let { action ->
-        { onAction(action, row.actionTarget, row.id) }
+        {
+            Trail.action("setting", phase = "click", result = action.name.lowercase())
+            onAction(action, row.actionTarget, row.id)
+        }
     }
     val icon = row.icon
     when (row.component) {
         MiuixRowComponent.SWITCH -> SwitchPreference(
             checked = row.switchValue ?: false,
             onCheckedChange = {
+                Trail.action("switch", phase = "request", result = if (it) "enable" else "disable")
                 onAction(row.action ?: SettingsAction.WRITE_SETTING, row.actionTarget, row.id)
             },
             title = row.title,
@@ -640,6 +646,7 @@ private fun SettingsRowView(
             title = row.title,
             checked = row.switchValue ?: false,
             onCheckedChange = {
+                Trail.action("switch", phase = "request", result = if (it) "enable" else "disable")
                 onAction(row.action ?: SettingsAction.WRITE_SETTING, row.actionTarget, row.id)
             },
             summary = row.subtitle,
@@ -818,7 +825,10 @@ private fun SummaryCardRow(
     onAction: (action: SettingsAction, target: String?, rowId: String) -> Unit,
 ) {
     val click: (() -> Unit)? = row.action?.let { action ->
-        { onAction(action, row.actionTarget, row.id) }
+        {
+            Trail.action("setting", phase = "click", result = action.name.lowercase())
+            onAction(action, row.actionTarget, row.id)
+        }
     }
     QingyuCard(
         modifier = Modifier

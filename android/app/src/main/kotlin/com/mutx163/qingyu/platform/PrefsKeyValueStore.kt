@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.platform
 
+import com.mutx163.qingyu.infra.ReportActionTrail as Trail
+
 import android.content.Context
 import android.content.SharedPreferences
 import com.mutx163.qingyu.app.FrozenValueCodec
@@ -99,38 +101,49 @@ class PrefsKeyValueStore(context: Context) : KeyValueStore {
      *
      * 注意**不 catch 任何东西再转述**：上层（服务回滚 / 宿主提示）需要的是「这次写失败」本身。
      */
-    private fun SharedPreferences.Editor.commitOrThrow(key: String) {
-        if (!commit()) {
+    private fun SharedPreferences.Editor.commitOrThrow(key: String, changed: Boolean = true) {
+        val committed = commit()
+        if (!committed) {
+            Trail.action("preference_write", phase = "result", result = "failed", detail = "commit_rejected")
             throw IOException("SharedPreferences commit failed for key: $key")
         }
+        if (changed) Trail.action("preference_write", phase = "result", result = "committed")
     }
 
     override fun putString(key: String, value: String) {
-        prefs.edit().putString(FrozenValueCodec.physicalKey(key), value).commitOrThrow(key)
+        val physical = FrozenValueCodec.physicalKey(key)
+        val changed = prefs.getString(physical, null) != value
+        prefs.edit().putString(physical, value).commitOrThrow(key, changed)
     }
 
     override fun putInt(key: String, value: Int) {
         // 与 Flutter 插件逐字节一致：int 落盘为 Long。
-        prefs.edit().putLong(FrozenValueCodec.physicalKey(key), value.toLong()).commitOrThrow(key)
+        putLong(key, value.toLong())
     }
 
     override fun putLong(key: String, value: Long) {
         // 与 Dart `prefs.setInt` 同类型、同步落盘（理由见类注释第 1 条）。
-        prefs.edit().putLong(FrozenValueCodec.physicalKey(key), value).commitOrThrow(key)
+        val physical = FrozenValueCodec.physicalKey(key)
+        val changed = prefs.getLong(physical, Long.MIN_VALUE) != value
+        prefs.edit().putLong(physical, value).commitOrThrow(key, changed)
     }
 
     override fun putBool(key: String, value: Boolean) {
-        prefs.edit().putBoolean(FrozenValueCodec.physicalKey(key), value).commitOrThrow(key)
+        val physical = FrozenValueCodec.physicalKey(key)
+        val changed = prefs.getBoolean(physical, !value) != value
+        prefs.edit().putBoolean(physical, value).commitOrThrow(key, changed)
     }
 
     override fun putStringList(key: String, value: List<String>) {
-        prefs.edit()
-            .putString(FrozenValueCodec.physicalKey(key), FrozenValueCodec.encodeStringList(value))
-            .commitOrThrow(key)
+        val physical = FrozenValueCodec.physicalKey(key)
+        val encoded = FrozenValueCodec.encodeStringList(value)
+        val changed = prefs.getString(physical, null) != encoded
+        prefs.edit().putString(physical, encoded).commitOrThrow(key, changed)
     }
 
     override fun remove(key: String) {
-        prefs.edit().remove(FrozenValueCodec.physicalKey(key)).commitOrThrow(key)
+        val physical = FrozenValueCodec.physicalKey(key)
+        prefs.edit().remove(physical).commitOrThrow(key, prefs.contains(physical))
     }
 
     override fun contains(key: String): Boolean =

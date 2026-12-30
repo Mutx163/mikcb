@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.components
 
+import com.mutx163.qingyu.infra.ReportActionTrail as Trail
+
 import android.animation.ValueAnimator
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -120,7 +122,10 @@ fun QingyuGlassIconButton(
     // 门控仍在这里（内容压到顶栏带下才给 1），静止态不会被玻璃纱盖住。
     val surfaceAlpha = if (LocalQingyuBackButtonGlass.current) 1f else 0f
     GlassIconButton(
-        onClick = { if (enabled) onClick() },
+        onClick = {
+            Trail.action("icon_button", phase = "click", result = if (enabled) "invoked" else "disabled")
+            if (enabled) onClick()
+        },
         // 调用方的 `modifier` 必须透传：靠它测量/占位的调用方（如课程总览排序键的
         // `onGloballyPositioned`）不能丢，否则弹层锚点测不到。
         modifier = modifier.semantics {
@@ -176,7 +181,10 @@ fun QingyuBackIconButton(
     tint: Color? = null,
 ) {
     QingyuGlassIconButton(
-        onClick = onBack,
+        onClick = {
+            Trail.action("back", phase = "click", result = "invoked")
+            onBack()
+        },
         contentDescription = contentDescription,
         icon = MiuixIcons.Symbol.Back.toImageVector(),
         tint = tint,

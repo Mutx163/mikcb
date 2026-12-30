@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.import
 
+import com.mutx163.qingyu.infra.ReportActionTrail as Trail
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -290,10 +292,23 @@ fun IcsImportHost(
     }
 
     fun runImport(request: ApplyRequest, expandSections: Boolean) {
-        if (isImporting) return
+        if (isImporting) {
+            Trail.action("import", phase = "result", result = "already_running")
+            return
+        }
+        val op = Trail.currentOperation() ?: Trail.nextOperation()
+        Trail.action("import", phase = "start", result = "observed", operation = op)
         isImporting = true
         scope.launch {
-            val result = withContext(Dispatchers.IO) { applyImport(repository, request, expandSections) }
+            val result = withContext(Dispatchers.IO) {
+                Trail.during(op) { applyImport(repository, request, expandSections) }
+            }
+            val outcome = when {
+                result !is ApplyResult.Done -> "failed"
+                result.importedCount == 0 -> "empty"
+                else -> "applied"
+            }
+            Trail.action("import", phase = "result", result = outcome, operation = op)
             isImporting = false
             showToast(result.message)
             if (result is ApplyResult.Done && result.importedCount > 0) {
@@ -307,6 +322,7 @@ fun IcsImportHost(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         // 用户取消选文件：Dart 不提示、直接返回（`ics_course_import_screen.dart:108`）。
+        Trail.action("import_picker", phase = "result", result = if (uri == null) "cancelled" else "selected")
         if (uri == null) return@rememberLauncherForActivityResult
         isImporting = true
         scope.launch {
@@ -484,10 +500,23 @@ fun SpreadsheetImportHost(
     }
 
     fun runImport(request: ApplyRequest, expandSections: Boolean) {
-        if (isImporting) return
+        if (isImporting) {
+            Trail.action("import", phase = "result", result = "already_running")
+            return
+        }
+        val op = Trail.currentOperation() ?: Trail.nextOperation()
+        Trail.action("import", phase = "start", result = "observed", operation = op)
         isImporting = true
         scope.launch {
-            val result = withContext(Dispatchers.IO) { applyImport(repository, request, expandSections) }
+            val result = withContext(Dispatchers.IO) {
+                Trail.during(op) { applyImport(repository, request, expandSections) }
+            }
+            val outcome = when {
+                result !is ApplyResult.Done -> "failed"
+                result.importedCount == 0 -> "empty"
+                else -> "applied"
+            }
+            Trail.action("import", phase = "result", result = outcome, operation = op)
             isImporting = false
             showToast(result.message)
             if (result is ApplyResult.Done && result.importedCount > 0) {
@@ -500,6 +529,7 @@ fun SpreadsheetImportHost(
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
+        Trail.action("import_picker", phase = "result", result = if (uri == null) "cancelled" else "selected")
         if (uri == null) return@rememberLauncherForActivityResult
         isImporting = true
         scope.launch {

@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.timetable.month
 
+import com.mutx163.qingyu.infra.ReportActionTrail as Trail
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -255,8 +257,18 @@ fun MonthViewPage(
     val focusedYear = selectedDate.year
     val focusedMonth = selectedDate.monthValue
     val appliedPage = MonthPagerModel.pageOf(focusedYear, focusedMonth)
+    if (com.mutx163.qingyu.platform.ReportMonitor.active) {
+        LaunchedEffect(pagerState) {
+            snapshotFlow { pagerState.isScrollInProgress }.collect { moving ->
+                Trail.pager("c2.month", if (moving) "start" else "idle")
+            }
+        }
+    }
     LaunchedEffect(pagerState) {
+        var last = pagerState.settledPage
         snapshotFlow { pagerState.settledPage }.collect { page ->
+            Trail.pager("c2.month", "settled", if (page == last) "unchanged" else "changed")
+            last = page
             if (page != MonthPagerModel.pageOf(selectedDate, weekly)) {
                 selectedDate = MonthPagerModel.dateOnPage(
                     page, weekly, selectedDate.dayOfWeek.value, preferredDay,
