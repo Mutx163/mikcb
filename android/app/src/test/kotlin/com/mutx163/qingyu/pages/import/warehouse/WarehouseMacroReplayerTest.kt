@@ -377,12 +377,14 @@ class WarehouseMacroReplayerTest {
 
     @Test
     fun `导航坏地址报可解释失败`() {
+        val clock = VirtualClock()
         val callbacks = RecordingCallbacks()
         val replayer = WarehouseMacroReplayer(
             evalJs = { null },
             loadUrl = {},
             callbacks = callbacks,
-            sleep = {},
+            sleep = clock::sleep,
+            nowMs = clock::nowMs,
         )
         runSuspend {
             replayer.execute(macro(listOf(WarehouseMacroStep.navigate("not-a-url"))))
