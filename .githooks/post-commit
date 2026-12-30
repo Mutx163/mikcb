@@ -97,7 +97,10 @@ fi
 
 skipped_short=""
 
-for sha in $(git log -n 60 --format='%H' 2>/dev/null); do
+# 持锁期间一次过滤已核对的完整提交号，只有新提交才查历史。
+seen=/dev/null
+if [ -f "$recorded" ]; then seen="$recorded"; fi
+for sha in $(git log -n 60 --format='%H' 2>/dev/null | grep -Fvx -f "$seen"); do
   [ -n "$sha" ] || continue
 
   ct=$(git show -s --format=%ct "$sha" 2>/dev/null)
@@ -119,11 +122,6 @@ for sha in $(git log -n 60 --format='%H' 2>/dev/null); do
     '') : ;;
     *) continue ;;
   esac
-
-  # 已经记过的不再记（幂等）
-  if [ -f "$recorded" ] && grep -qx "$sha" "$recorded" 2>/dev/null; then
-    continue
-  fi
 
   tree=$(git show -s --format=%T "$sha" 2>/dev/null)
   [ -n "$tree" ] || continue
