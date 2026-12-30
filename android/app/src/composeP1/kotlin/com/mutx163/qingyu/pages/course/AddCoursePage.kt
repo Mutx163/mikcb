@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,7 +101,7 @@ private val kCourseColorPalette = listOf(
  *
  * 对应 Flutter `lib/screens/add_course_screen.dart`（2239 行）：
  * - 顶栏：返回（改过内容先问「放弃修改？」）、保存、编辑态整课删除菜单
- * - 课程信息：课名和默认教师、地点直接输入，其余设置折叠在「更多信息」
+ * - 课程信息：课名、简称和默认教师、地点直接输入，其余设置折叠在「更多信息」
  * - 上课安排：先展示各条摘要，展开后编辑，添加入口放在分组标题旁
  * - 周选择弹层：连续周（起止周 + 单双周）/ 自定义周（网格 + 全选/单周/双周）
  *
@@ -115,8 +117,7 @@ private val kCourseColorPalette = listOf(
  *
  * 与 Dart 的已知差异（真机对照前先读）：
  * - 教师/教室：默认值可直接输入，历史候选和单条安排走共享 [CourseFieldPickerSheet]（发布版 `showCourseFieldPickerSheet`，
- *   候选由壳用 `CourseFieldSuggestionLogic` 从课程 + 日程算好注入）；星期/节次/周次
- *   仍是 Miuix 行内下拉与周网格弹层。
+ *   候选由壳用 `CourseFieldSuggestionLogic` 从课程 + 日程算好注入）；星期用行内下拉，节次用双列滚轮，周次用网格弹层。
  * - 「沿用已有课程」（2026-11-10 已建）与「时间模板」行（同一批补上）：两者都需要
  *   provider 数据，现由壳经 [courseTemplates] / [timeSchemes] 注入；条目上的
  *   `timeSchemeIdOverride` 由模型层原样穿透，本页只负责选择与回写。
@@ -418,6 +419,39 @@ fun AddCoursePage(
                             style = MiuixTheme.textStyles.footnote1,
                             color = Color(if (nameError != null) QingyuTheme.error(dark) else QingyuTheme.secondaryText(dark)),
                         )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextField(
+                                value = sharedShortName,
+                                onValueChange = {
+                                    sharedShortName = it
+                                    markDirty()
+                                },
+                                label = AddCourseStrings.courseShortNameOptional.text,
+                                useLabelAsPlaceholder = true,
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            TextButton(
+                                text = AddCourseStrings.courseShortNameAutoFillAction.text,
+                                onClick = {
+                                    val auto = AddCourseFormLogic.autofillShortName(sharedName)
+                                    if (auto.isNotEmpty()) {
+                                        sharedShortName = auto
+                                        markDirty()
+                                    }
+                                },
+                                minWidth = 0.dp,
+                                minHeight = 0.dp,
+                                insideMargin = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
+                                textStyle = MiuixTheme.textStyles.body2,
+                            )
+                        }
+                        Text(
+                            text = AddCourseStrings.courseShortNameHelper.text,
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = Color(QingyuTheme.secondaryText(dark)),
+                        )
                         TextField(
                             value = sharedTeacher,
                             onValueChange = ::updateSharedTeacher,
@@ -466,44 +500,6 @@ fun AddCoursePage(
                         onClick = { moreInfo = !moreInfo },
                     )
                     if (moreInfo) {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    TextField(
-                                        value = sharedShortName,
-                                        onValueChange = {
-                                            sharedShortName = it
-                                            markDirty()
-                                        },
-                                        label = AddCourseStrings.courseShortNameOptional.text,
-                                        useLabelAsPlaceholder = true,
-                                        singleLine = true,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    // 官方 TextButton：自带 squircle 底、按压反馈与 Role.Button。
-                                    TextButton(
-                                        text = AddCourseStrings.courseShortNameAutoFillAction.text,
-                                        onClick = {
-                                            val auto = AddCourseFormLogic.autofillShortName(sharedName)
-                                            if (auto.isNotEmpty()) {
-                                                sharedShortName = auto
-                                                markDirty()
-                                            }
-                                        },
-                                        minWidth = 0.dp,
-                                        minHeight = 0.dp,
-                                        insideMargin = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
-                                        textStyle = MiuixTheme.textStyles.body2,
-                                    )
-                                }
-                                Text(
-                                    text = AddCourseStrings.courseShortNameHelper.text,
-                                    style = MiuixTheme.textStyles.footnote1,
-                                    color = Color(QingyuTheme.secondaryText(dark)),
-                                )
-                            }
-                        }
                         val natureOptions = listOf(
                             CourseNature.REQUIRED to AddCourseStrings.courseNatureRequired.text,
                             CourseNature.ELECTIVE to AddCourseStrings.courseNatureElective.text,
@@ -604,10 +600,7 @@ fun AddCoursePage(
                         globalSectionCount = globalSectionCount,
                         entrySchemeSectionCount = entrySchemeSectionCount,
                         onDayOfWeekChange = { day -> updateEntry(index) { it.copy(dayOfWeek = day) } },
-                        onStartSectionChange = { section ->
-                            updateEntry(index) { AddCourseFormLogic.withStartSection(it, section) }
-                        },
-                        onEndSectionChange = { section -> updateEntry(index) { it.copy(endSection = section) } },
+                        onSectionsChange = { draft -> updateEntry(index) { draft } },
                         onOpenTeacherPicker = {
                             fieldPickerTarget = CourseFieldPickerTarget.Entry(index = index, teacher = true)
                         },
@@ -876,8 +869,7 @@ private fun AddCourseEntryFields(
     globalSectionCount: Int,
     entrySchemeSectionCount: (AddCourseScheduleEntryData, String) -> Int?,
     onDayOfWeekChange: (Int) -> Unit,
-    onStartSectionChange: (Int) -> Unit,
-    onEndSectionChange: (Int) -> Unit,
+    onSectionsChange: (AddCourseScheduleEntryData) -> Unit,
     /** 点「教师」行：由页面统一开「已有教师」弹层（弹层状态在页级，不为此拆第二份）。 */
     onOpenTeacherPicker: () -> Unit,
     onOpenLocationPicker: () -> Unit,
@@ -931,23 +923,7 @@ private fun AddCourseEntryFields(
                     (position + 1).takeIf { it in 1..7 }?.let(onDayOfWeekChange)
                 },
             )
-            WindowDropdownPreference(
-                items = sectionNumbers.map { AddCourseStrings.sectionLabel.filled("section", it.toString()) },
-                selectedIndex = sectionNumbers.indexOf(entry.startSection).coerceAtLeast(0),
-                title = AddCourseStrings.startSectionLabel.text,
-                onSelectedIndexChange = { position ->
-                    sectionNumbers.getOrNull(position)?.let(onStartSectionChange)
-                },
-            )
-            val endSectionNumbers = AddCourseFormLogic.endSectionChoices(sectionNumbers, entry.startSection)
-            WindowDropdownPreference(
-                items = endSectionNumbers.map { AddCourseStrings.sectionLabel.filled("section", it.toString()) },
-                selectedIndex = endSectionNumbers.indexOf(entry.endSection).coerceAtLeast(0),
-                title = AddCourseStrings.endSectionLabel.text,
-                onSelectedIndexChange = { position ->
-                    endSectionNumbers.getOrNull(position)?.let(onEndSectionChange)
-                },
-            )
+            AddCourseSectionField(entry, sectionNumbers, onSectionsChange)
             // 「哪些周上」行：官方 ArrowPreference，摘要仍走保存校验同一口径。
             ArrowPreference(
                 title = AddCourseStrings.scheduleEntryWeeksSectionTitle.text,
@@ -1001,6 +977,63 @@ private fun AddCourseEntryFields(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun AddCourseSectionField(
+    entry: AddCourseScheduleEntryData,
+    sectionNumbers: List<Int>,
+    onConfirm: (AddCourseScheduleEntryData) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    var draft by remember(entry) { mutableStateOf(entry) }
+    ArrowPreference(
+        title = AddCourseStrings.editSectionsAction.text,
+        summary = AddCourseStrings.sectionRangeText(entry.startSection, entry.endSection),
+        onClick = {
+            draft = entry
+            open = true
+        },
+    )
+    AddCourseWheelSheet(
+        show = open,
+        title = AddCourseStrings.editSectionsAction.text,
+        onDismiss = { open = false },
+        onConfirm = {
+            open = false
+            if (draft != entry) onConfirm(draft)
+        },
+    ) {
+        SectionWheel(AddCourseStrings.startSectionLabel.text, sectionNumbers, draft.startSection) { section ->
+            draft = AddCourseFormLogic.withStartSection(draft, section)
+        }
+        key(draft.startSection) {
+            val endSections = AddCourseFormLogic.endSectionChoices(sectionNumbers, draft.startSection)
+            SectionWheel(AddCourseStrings.endSectionLabel.text, endSections, draft.endSection) { section ->
+                draft = draft.copy(endSection = section)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.SectionWheel(
+    title: String,
+    sections: List<Int>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
+    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(text = title, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantActions)
+        NumberPicker(
+            value = sections.indexOf(selected),
+            range = sections.indices,
+            onValueChange = { onSelect(sections[it]) },
+            label = { AddCourseStrings.sectionLabel.filled("section", sections[it]) },
+            textStyle = MiuixTheme.textStyles.title3.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+            modifier = Modifier.fillMaxWidth().height(220.dp),
+        )
     }
 }
 
@@ -1285,6 +1318,26 @@ private fun AddCourseWeekWheelSheet(
         mutableIntStateOf((currentWeek ?: weeks.first()).coerceIn(range))
     }
 
+    AddCourseWheelSheet(show, title, onDismiss, onConfirm = { onConfirm(week) }) {
+        NumberPicker(
+            value = week,
+            onValueChange = { week = it },
+            range = range,
+            label = { AddCourseStrings.weekLabel.filled("week", it.toString()) },
+            textStyle = MiuixTheme.textStyles.title3.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+            modifier = Modifier.weight(1f).height(220.dp),
+        )
+    }
+}
+
+@Composable
+private fun AddCourseWheelSheet(
+    show: Boolean,
+    title: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    wheels: @Composable RowScope.() -> Unit,
+) {
     QingyuSheet(
         show = show,
         title = title,
@@ -1297,21 +1350,7 @@ private fun AddCourseWeekWheelSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                NumberPicker(
-                    value = week,
-                    onValueChange = { week = it },
-                    range = range,
-                    label = { AddCourseStrings.weekLabel.filled("week", it.toString()) },
-                    textStyle = MiuixTheme.textStyles.title3.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            Row(modifier = Modifier.fillMaxWidth(), content = wheels)
             Spacer(modifier = Modifier.height(16.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1324,7 +1363,7 @@ private fun AddCourseWeekWheelSheet(
                     Text(text = AddCourseStrings.cancelAction.text)
                 }
                 top.yukonga.miuix.kmp.basic.Button(
-                    onClick = { onConfirm(week) },
+                    onClick = onConfirm,
                     modifier = Modifier.weight(1f),
                     colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColorsPrimary(),
                 ) {

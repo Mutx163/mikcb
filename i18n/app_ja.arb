@@ -1276,7 +1276,7 @@
   "deleteCourseTitle": "授業を削除",
   "courseDeleted": "授業を削除しました",
   "courseMoreInfo": "その他の情報",
-  "courseMoreInfoSummary": "略称、区分、色、概要",
+  "courseMoreInfoSummary": "区分、色、概要",
   "courseDefaultTeacher": "既定の教員",
   "courseDefaultLocation": "既定の場所",
   "courseRemoveScheduleEntry": "この授業日程を削除",

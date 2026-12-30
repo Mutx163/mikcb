@@ -1425,7 +1425,7 @@
   "deleteCourseTitle": "删除课程",
   "courseDeleted": "课程已删除",
   "courseMoreInfo": "更多信息",
-  "courseMoreInfoSummary": "简称、性质、颜色、简介",
+  "courseMoreInfoSummary": "性质、颜色、简介",
   "courseDefaultTeacher": "默认教师",
   "courseDefaultLocation": "默认地点",
   "courseRemoveScheduleEntry": "删除这条安排",

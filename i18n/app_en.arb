@@ -1393,7 +1393,7 @@
   "deleteCourseTitle": "Delete Course",
   "courseDeleted": "Course deleted",
   "courseMoreInfo": "More details",
-  "courseMoreInfoSummary": "Short name, type, color, description",
+  "courseMoreInfoSummary": "Type, color, description",
   "courseDefaultTeacher": "Default teacher",
   "courseDefaultLocation": "Default location",
   "courseRemoveScheduleEntry": "Remove this session",

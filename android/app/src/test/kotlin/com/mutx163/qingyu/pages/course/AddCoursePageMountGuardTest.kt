@@ -94,7 +94,7 @@ class AddCoursePageMountGuardTest {
 
     /**
      * 起止节联动（Dart add_course_screen.dart:1072-1088）：改起始节必须走
-     * [AddCourseFormLogic.withStartSection]（抬止节），止节下拉必须只给
+     * [AddCourseFormLogic.withStartSection]（抬止节），止节滚轮必须只给
      * [AddCourseFormLogic.endSectionChoices]。2026-12-02 前两处都是裸 `copy` / 全量候选，
      * 能存出「起 5 止 3」的倒置区间。
      */
@@ -103,15 +103,15 @@ class AddCoursePageMountGuardTest {
         val source = pageSource()
         assertTrue(
             "改起始节要走 AddCourseFormLogic.withStartSection",
-            source.contains("AddCourseFormLogic.withStartSection(it, section)"),
+            source.contains("draft = AddCourseFormLogic.withStartSection(draft, section)"),
         )
         assertTrue(
             "止节候选要走 AddCourseFormLogic.endSectionChoices",
-            source.contains("AddCourseFormLogic.endSectionChoices(sectionNumbers, entry.startSection)"),
+            source.contains("AddCourseFormLogic.endSectionChoices(sectionNumbers, draft.startSection)"),
         )
         assertFalse(
             "起始节不许再裸 copy（止节不会跟着抬）",
-            source.contains("it.copy(startSection = section)"),
+            source.contains("draft.copy(startSection = section)"),
         )
     }
 

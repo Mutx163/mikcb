@@ -1276,7 +1276,7 @@
   "deleteCourseTitle": "수업 삭제",
   "courseDeleted": "수업이 삭제되었습니다",
   "courseMoreInfo": "추가 정보",
-  "courseMoreInfoSummary": "약칭, 구분, 색상, 소개",
+  "courseMoreInfoSummary": "구분, 색상, 소개",
   "courseDefaultTeacher": "기본 교사",
   "courseDefaultLocation": "기본 장소",
   "courseRemoveScheduleEntry": "이 수업 일정 삭제",

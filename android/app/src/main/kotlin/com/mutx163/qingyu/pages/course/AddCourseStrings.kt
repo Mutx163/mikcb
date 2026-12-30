@@ -51,7 +51,7 @@ object AddCourseStrings {
 
     // ── 共享信息卡 ──
     val courseMoreInfo = ArbText("courseMoreInfo", "更多信息")
-    val courseMoreInfoSummary = ArbText("courseMoreInfoSummary", "简称、性质、颜色、简介")
+    val courseMoreInfoSummary = ArbText("courseMoreInfoSummary", "性质、颜色、简介")
     val courseDefaultTeacher = ArbText("courseDefaultTeacher", "默认教师")
     val courseDefaultLocation = ArbText("courseDefaultLocation", "默认地点")
     val courseRemoveScheduleEntry = ArbText("courseRemoveScheduleEntry", "删除这条安排")
@@ -92,6 +92,7 @@ object AddCourseStrings {
 
     // ── 节次 / 星期 ──
     val weekdayLabel = ArbText("weekdayLabel", "星期")
+    val editSectionsAction = ArbText("editSectionsAction", "编辑节次")
     val startSectionLabel = ArbText("startSectionLabel", "开始节次")
     val endSectionLabel = ArbText("endSectionLabel", "结束节次")
     val sectionLabel = ArbText("sectionLabel", "第 {section} 节")
@@ -166,6 +167,7 @@ object AddCourseStrings {
             deletedCourseMessage,
             deleteFailed,
             editCourseTitle,
+            editSectionsAction,
             endSectionLabel,
             endWeekLabel,
             evenWeeksFilter,
