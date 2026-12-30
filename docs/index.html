@@ -203,14 +203,20 @@
       <!-- ===================== HERO ===================== -->
       <section class="hero" id="overview">
         <div class="hero-inner">
-          <div class="hero-copy">
-            <p class="hero-kicker" data-i18n="hero.eyebrow">大学生课表 App</p>
+          <div class="hero-copy reveal">
+            <div class="hero-kicker">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              <span data-i18n="hero.eyebrow">大学生课表 App · 免费开源 · 无广告</span>
+            </div>
+            <!-- 整句一行：前缀 + 会轮换的尾句。原先两段之间有个 <br />，
+                 拆成两行；现在并成一行（尾句的槽位是 inline-grid，
+                 宽度取最宽那一句，所以换句不会让这行的宽度来回抖）。 -->
             <h1 class="hero-title">
-              <span data-i18n="hero.titleLine">下一节课，</span><br />
-              <span data-i18n="hero.titleGrad">抬眼就知道</span>
+              <span data-i18n="hero.titleLine">把课表，</span><span data-i18n="hero.titleGrad">装进超级岛</span>
             </h1>
             <p class="hero-subtitle" data-i18n="hero.subtitle">
-              从学校教务导入课表，上课前提醒时间和教室。支持的设备还能在超级岛查看下一节课。
+              不用解锁、不用翻找——下一节课、还有几分钟、和谁一起上，抬眼就清楚。教务一键导入、情侣课表、WebDAV
+              云同步，课表这次真的长在了系统里。
             </p>
             <div class="hero-cta">
               <button
@@ -222,85 +228,54 @@
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M12 3v12" /><path d="m6 11 6 6 6-6" /><path d="M5 21h14" />
                 </svg>
-                <span data-i18n="hero.download">下载安卓版</span>
+                <span data-i18n="hero.download">下载最新版本</span>
               </button>
-              <a class="cta-btn cta-ghost cta-lg" href="./schools.html" data-i18n="hero.findSchool">查我的学校</a>
+              <a class="cta-btn cta-ghost cta-lg" href="https://docs.163366.xyz/docs/" data-i18n="hero.docs">使用文档</a>
             </div>
-            <p class="hero-platform">
-              <span data-i18n="download.reqValue">Android 13+</span> · <span data-i18n="hero.freeOpen">免费开源 · 无广告</span>
-            </p>
+            <dl class="hero-stats">
+              <div class="hero-stat hero-stat-star">
+                <dt data-i18n="hero.statStars">GitHub Stars</dt>
+                <dd>
+                  <!-- 不要给这个 <a> 加 aria-label：aria-label 会完全替换可访问名称，
+                       星数「50」就再也不会被读出来（WCAG 2.5.3 也要求可访问名称
+                       以可见文字开头）。改成在链接里放一段仅读屏可见的「求个 star」，
+                       可访问名称就成了「50 求个 star」，数字与动作都读得到。
+                       另外：写星数的 span 不能带 data-i18n —— i18n.js 的
+                       applyElement() 和 script.js 的 renderTrustSignals() 都用
+                       textContent 赋值，会互相清空子节点。 -->
+                  <a
+                    class="hero-star-link"
+                    href="https://github.com/Mutx163/mikcb/stargazers"
+                    target="_blank"
+                    rel="noreferrer"
+                    ><span id="trust-stars">62</span> <span
+                      class="visually-hidden"
+                      data-i18n="hero.statStarsAsk"
+                      >求个 star</span
+                    ></a
+                  >
+                </dd>
+              </div>
+              <div class="hero-stat">
+                <dt data-i18n="hero.statReleases">公开版本</dt>
+                <dd id="trust-releases">110</dd>
+              </div>
+              <div class="hero-stat">
+                <dt data-i18n="hero.statSchools">已适配高校</dt>
+                <dd><span id="hero-school-count">200+</span></dd>
+              </div>
+              <div class="hero-stat">
+                <dt data-i18n="hero.statPrice">价格</dt>
+                <dd>￥0<span class="hero-stat-sub" data-i18n="hero.statFree">· 无广告</span></dd>
+              </div>
+            </dl>
           </div>
 
-          <figure class="hero-preview">
-            <div class="hero-stage" role="img" aria-label="周课表与超级岛示意。还有 8 分钟上数据结构，教室 C412。" data-i18n-attr="aria-label:hero.previewAria">
-              <div class="hero-phone" aria-hidden="true">
-                <strong data-i18n="shots.w1">周课表</strong>
-                <div class="hero-week">
-                  <span data-i18n="hero.monday">周一</span><span data-i18n="hero.tuesday">周二</span><span data-i18n="hero.wednesday">周三</span><span data-i18n="hero.thursday">周四</span><span data-i18n="hero.friday">周五</span>
-                  <div class="hero-lesson hero-lesson-math" style="grid-area: 2 / 1"><span data-i18n="hero.math">高等数学</span><small>A203</small></div>
-                  <div class="hero-lesson hero-lesson-english" style="grid-area: 2 / 3"><span data-i18n="hero.english">大学英语</span><small>B105</small></div>
-                  <div class="hero-lesson hero-lesson-data" style="grid-area: 2 / 5"><span data-i18n="hero.data">数据结构</span><small>C412</small></div>
-                  <div class="hero-lesson hero-lesson-data" style="grid-area: 3 / 2"><span data-i18n="hero.data">数据结构</span><small>C412</small></div>
-                  <div class="hero-lesson hero-lesson-systems" style="grid-area: 3 / 4"><span data-i18n="hero.systems">操作系统</span><small>A305</small></div>
-                  <div class="hero-lesson hero-lesson-english" style="grid-area: 4 / 1"><span data-i18n="hero.english">大学英语</span><small>B105</small></div>
-                  <div class="hero-lesson hero-lesson-math" style="grid-area: 4 / 5"><span data-i18n="hero.math">高等数学</span><small>A203</small></div>
-                  <div class="hero-lesson hero-lesson-systems" style="grid-area: 5 / 3"><span data-i18n="hero.systems">操作系统</span><small>A305</small></div>
-                </div>
-              </div>
-              <div class="island-demo-pill hero-island" aria-hidden="true">
-                <img src="./app-icon.png" alt="" width="26" height="26" />
-                <span data-i18n="feature.island.demo">数据结构 · C412</span>
-                <b data-i18n="hero.previewTime">8 分钟后</b>
-              </div>
-            </div>
-            <figcaption>
-              <span data-i18n="hero.previewCaption">界面示意</span>
-              <span data-i18n="hero.islandRequirement">超级岛需 HyperOS 3.0.300+</span>
-            </figcaption>
-          </figure>
-
-          <div class="hero-links">
-            <a href="https://docs.163366.xyz/docs/" data-i18n="hero.docs">使用文档</a>
-            <a href="#shots" data-i18n="hero.seeScreenshots">查看实机截图</a>
+        <div class="marquee" aria-hidden="true">
+          <div class="marquee-track">
+            <span data-i18n="marquee.island">HyperOS 超级岛</span><span data-i18n="marquee.couple">情侣课表</span><span data-i18n="marquee.import">教务一键导入</span><span data-i18n="marquee.webdav">WebDAV 云同步</span><span data-i18n="marquee.bill">课程统计</span><span data-i18n="marquee.widget">桌面小组件</span><span data-i18n="marquee.remind">分阶段提醒</span><span data-i18n="marquee.lan">局域网编辑</span><span data-i18n="marquee.template">时间模板</span><span data-i18n="marquee.ics">.ics 导入</span><span data-i18n="marquee.ai">识图导入</span><span data-i18n="marquee.multi">多课表</span><span data-i18n="marquee.free">免费开源</span>
+            <span data-i18n="marquee.island">HyperOS 超级岛</span><span data-i18n="marquee.couple">情侣课表</span><span data-i18n="marquee.import">教务一键导入</span><span data-i18n="marquee.webdav">WebDAV 云同步</span><span data-i18n="marquee.bill">课程统计</span><span data-i18n="marquee.widget">桌面小组件</span><span data-i18n="marquee.remind">分阶段提醒</span><span data-i18n="marquee.lan">局域网编辑</span><span data-i18n="marquee.template">时间模板</span><span data-i18n="marquee.ics">.ics 导入</span><span data-i18n="marquee.ai">识图导入</span><span data-i18n="marquee.multi">多课表</span><span data-i18n="marquee.free">免费开源</span>
           </div>
-
-          <dl class="hero-stats">
-            <div class="hero-stat hero-stat-star">
-              <dt data-i18n="hero.statStars">GitHub Stars</dt>
-              <dd>
-                <!-- 不要给这个 <a> 加 aria-label：aria-label 会完全替换可访问名称，
-                     星数「50」就再也不会被读出来（WCAG 2.5.3 也要求可访问名称
-                     以可见文字开头）。改成在链接里放一段仅读屏可见的「求个 star」，
-                     可访问名称就成了「50 求个 star」，数字与动作都读得到。
-                     另外：写星数的 span 不能带 data-i18n —— i18n.js 的
-                     applyElement() 和 script.js 的 renderTrustSignals() 都用
-                     textContent 赋值，会互相清空子节点。 -->
-                <a
-                  class="hero-star-link"
-                  href="https://github.com/Mutx163/mikcb/stargazers"
-                  target="_blank"
-                  rel="noreferrer"
-                  ><span id="trust-stars">62</span> <span
-                    class="visually-hidden"
-                    data-i18n="hero.statStarsAsk"
-                    >求个 star</span
-                  ></a
-                >
-              </dd>
-            </div>
-            <div class="hero-stat">
-              <dt data-i18n="hero.statReleases">公开版本</dt>
-              <dd id="trust-releases">110</dd>
-            </div>
-            <div class="hero-stat">
-              <dt data-i18n="hero.statSchools">已适配高校</dt>
-              <dd><span id="hero-school-count">200+</span></dd>
-            </div>
-            <div class="hero-stat">
-              <dt data-i18n="hero.statPrice">价格</dt>
-              <dd>￥0<span class="hero-stat-sub" data-i18n="hero.statFree">· 无广告</span></dd>
-            </div>
-          </dl>
         </div>
       </section>
 
