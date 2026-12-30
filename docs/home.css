@@ -1922,9 +1922,17 @@ html[lang="en"] .hero-title [data-i18n="hero.titleGrad"] {
     top: 0;
   }
 
+  .hero-cta {
+    margin-bottom: 32px;
+  }
+
   .hero-stats {
     grid-template-columns: repeat(2, auto);
     gap: 18px 40px;
+  }
+
+  .marquee {
+    margin-top: 40px;
   }
 
   .cta-ghost {
