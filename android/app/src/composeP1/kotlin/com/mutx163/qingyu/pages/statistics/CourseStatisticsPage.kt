@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -93,7 +94,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * - 顶栏：返回 + "课程统计"；**有数据时**才出现设置与分享两个动作；
  * - 学期视图：学期进度和总览 → 本周小结 → 每日平均课时 → 勋章 → 数据故事 → 必修 / 选修 → 深度分析；
  * - 周视图：分段 → 完整周视图（周选择器 + 本周小结 + 每日课时分布 + 必/选修比例 + 时间利用 + 课程明细）；
- * - 成就徽章：点击徽章呼出详情弹层（OverlayBottomSheet）；
+ * - 成就徽章：从勋章墙原位展开到屏幕中央；
  * - 无课程时是空态（图标 + "暂无课程数据" + "添加课程后即可查看统计"）。
  *
  * 数据口径全部来自 [CourseStatisticsViewState]（模型层已算好），这里只画。
@@ -148,6 +149,7 @@ fun CourseStatisticsPage(
     val dark = isSystemInDarkTheme()
     val currentSelectableWeek = viewState.currentWeek.takeIf { it in 1..viewState.semesterWeekCount }
     var activeAchievementDetail by remember { mutableStateOf<AchievementView?>(null) }
+    val medalOrigins = remember { mutableStateMapOf<String, MedalPose>() }
     // 周次选择弹层（2026-11-05 审核修复：复用 timetable 域现成的 [WeekSelectorSheet]，
     // 替换「点一下 +1、到头回 1」的循环——卡片右侧箭头本来就是「展开选周」的语义，
     // 与 Dart `_showPicker`（`week_selector_picker_sheet.dart`）同口径）。
@@ -288,6 +290,8 @@ fun CourseStatisticsPage(
                                     AchievementGrid(
                                         achievements = semester.achievements,
                                         dark = dark,
+                                        selectedId = activeAchievementDetail?.id,
+                                        onPosition = { id, position -> medalOrigins[id] = position },
                                         onAchievementClick = { activeAchievementDetail = it },
                                     )
                                 }
@@ -351,13 +355,15 @@ fun CourseStatisticsPage(
             }
         }
 
-        AchievementDetailSheet(
-            achievement = activeAchievementDetail,
-            achievements = viewState.semester?.achievements.orEmpty(),
-            dark = dark,
-            onSelect = { activeAchievementDetail = it },
-            onDismiss = { activeAchievementDetail = null },
-        )
+        activeAchievementDetail?.let { selected ->
+            AchievementMedalViewer(
+                achievement = selected,
+                origin = medalOrigins.getValue(selected.id),
+                achievements = viewState.semester?.achievements.orEmpty(),
+                onSelect = { activeAchievementDetail = it },
+                onDismiss = { activeAchievementDetail = null },
+            )
+        }
 
         // 周次选择弹层：可选周 = 1..学期总周数（Dart `settings.availableWeeks` 同口径），
         // 「回本周」由弹层内部按 currentSemesterWeek 自行显隐（TimetableWeekPage 同款接线）。
@@ -577,6 +583,8 @@ internal fun StatisticsBars(chart: BarChartSpec, dark: Boolean, weekly: Boolean)
 private fun AchievementGrid(
     achievements: List<AchievementView>,
     dark: Boolean,
+    selectedId: String?,
+    onPosition: (String, MedalPose) -> Unit,
     onAchievementClick: (AchievementView) -> Unit,
 ) {
     if (achievements.isEmpty()) return
@@ -588,6 +596,8 @@ private fun AchievementGrid(
                     AchievementBadge(
                         item = item,
                         dark = dark,
+                        selected = selectedId == item.id,
+                        onPosition = { onPosition(item.id, it) },
                         onClick = { onAchievementClick(item) },
                         modifier = Modifier.weight(1f),
                     )
@@ -605,6 +615,8 @@ private fun AchievementGrid(
 private fun AchievementBadge(
     item: AchievementView,
     dark: Boolean,
+    selected: Boolean,
+    onPosition: (MedalPose) -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -618,7 +630,7 @@ private fun AchievementBadge(
     ) {
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.background(Brush.radialGradient(listOf(accent.copy(alpha = 0.13f), Color.Transparent)))) {
-                StatisticsMedalThumbnail(id = item.id, unlocked = item.isUnlocked)
+                StatisticsMedalThumbnail(item.id, item.isUnlocked, selected, onPosition)
             }
             Text(
                 text = item.name,
