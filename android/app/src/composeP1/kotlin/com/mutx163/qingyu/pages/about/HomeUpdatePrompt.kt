@@ -55,6 +55,7 @@ import com.mutx163.qingyu.infra.getSystemDownloaderUrl
 import com.mutx163.qingyu.infra.recordingEnabledFromPrefs
 import com.mutx163.qingyu.infra.releaseListUrlFor
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
+import com.mutx163.qingyu.theme.QingyuIconColors
 import com.mutx163.qingyu.theme.QingyuTheme
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -579,7 +580,7 @@ private fun PromptHighlightRow(entry: ReleaseChangeEntry) {
     val accent = when (entry.kind) {
         ReleaseChangeKind.ADDED -> colors.primary
         ReleaseChangeKind.IMPROVED -> Color(QingyuTheme.success(dark = isDark))
-        ReleaseChangeKind.FIXED -> colors.primary
+        ReleaseChangeKind.FIXED -> Color(QingyuIconColors.ORANGE)
         ReleaseChangeKind.REMOVED -> colors.error
         ReleaseChangeKind.OTHER -> colors.onSurfaceSecondary
     }
