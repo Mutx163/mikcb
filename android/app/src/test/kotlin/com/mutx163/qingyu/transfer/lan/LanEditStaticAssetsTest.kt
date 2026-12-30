@@ -171,20 +171,24 @@ class LanEditStaticAssetsTest {
         )
     }
 
-    // ── 5. 表里指的资源必须真的在仓库里 ──
-
     @Test
-    fun `映射到的每个资源文件都真实存在`() {
-        val needed = listOf(
-            "/", "/assets/app.js", "/assets/i18n.js", "/assets/style.css",
+    fun `控制台首页和静态资源均能从主资源目录分发`() {
+        val assets = LanEditStaticAssets { mainAssetFile(it).readBytes() }
+        val home = assets.serve("/")
+        assertEquals(200, home.status)
+        val references = Regex("""\b(?:src|href)\s*=\s*["'](/assets/[^"']+)["']""")
+            .findAll(home.body.decodeToString())
+            .map { it.groupValues[1] }
+            .toSet()
+        val required = setOf(
+            "/assets/app.js", "/assets/i18n.js", "/assets/lan-timetable.css",
             "/assets/tabler-icons-subset.css", "/assets/logo.png",
-        ).mapNotNull { fallback.mapAssetPath(it) }.distinct()
-
-        for (assetPath in needed) {
-            // 对拍主 assets（打进 APK 的那份），不拿仓库根的 Dart 原件凑数。
-            val file = mainAssetFile(assetPath)
-            assertTrue("主 assets 缺资源：$assetPath", file.isFile)
-            assertTrue("资源是空文件：$assetPath", file.length() > 0)
+        )
+        assertTrue("首页缺少资源引用 ${required - references}", references.containsAll(required))
+        for (path in references + listOf("/index.html", "/assets/style.css", "/favicon.ico")) {
+            val response = assets.serve(path)
+            assertEquals(path, 200, response.status)
+            assertTrue("响应内容为空 $path", response.body.isNotEmpty())
         }
     }
 

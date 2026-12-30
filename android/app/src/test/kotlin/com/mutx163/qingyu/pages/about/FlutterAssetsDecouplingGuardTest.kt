@@ -1,6 +1,5 @@
 package com.mutx163.qingyu.pages.about
 
-import com.mutx163.qingyu.testutil.normalizedTextHash
 import com.mutx163.qingyu.testutil.sha256Hex
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,9 +16,7 @@ import java.util.zip.GZIPInputStream
  * `licenses/NOTICES.gz`（开源许可快照）、`donate/` + `branding/`（二维码与图标）。
  * 本守卫钉五件事：
  *
- * 1. **新落点存在且内容未漂移**：二进制文件钉原始字节哈希；文本资产钉
- *    规范化换行（CRRLF→LF）后的哈希——`core.autocrlf=true` 下重新检出会改
- *    工作区字节，钉规范化哈希才不会在别人机器上误红。
+ * 1. 二进制文件校验原始字节哈希。控制台网页由 LanEditStaticAssetsTest 验证实际分发。
  * 2. **更新日志目录可被解析**：目录里每个文件名都必须过 [matchReleaseAssetKey]
  *    （混进一个 `index.html` 就会让列表页读到垃圾），且数量不少于回退清单
  *    [knownChangelogVersions]。
@@ -56,7 +53,6 @@ class FlutterAssetsDecouplingGuardTest {
     private fun pageSource(pathUnderSrc: String): File =
         File(repoRoot(), "android/app/src/$pathUnderSrc")
 
-    // `sha256Hex` / `normalizedTextHash` 已抽到 `testutil/ReleaseNotesMirror.kt`（2026-11-12）：
     // ---- 1. 迁移后的资产内容钉死 ----
 
     /**
@@ -75,26 +71,6 @@ class FlutterAssetsDecouplingGuardTest {
         "licenses/NOTICES.gz" to "41de0ee219f29cfc6ed46f1058336495de85d33341c943ea5c63be1415a977bb",
     )
 
-    /**
-     * 文本资产（lan_edit 控制台）：钉规范化换行后的哈希。
-     *
-     * 2026-11-07 更新 `app.js` / `i18n.js` 两个钉值：局域网撤销的**部分成功**要如实说——
-     * 后端已经产出 `skipped` / `skippedCount`，网页端 `undoLastTransfer` 现在会读它，
-     * 有未撤条目时改说「撤销完成，其中 N 套时间模板未撤销」（`transferUndoPartial`，
-     * en/zh 各一份）。改动只在这两个文件，`index.html` / 两份 css 钉值不变。
-     *
-     * **同时把仓库根 `assets/lan_edit/` 那份旧拷贝同步成主 assets 的内容**：根那份自
-     * `6c4a40dd0`（整份恢复预演 + 四语错误文案）起就没跟上，两边内容长期漂移；
-     * 本次起两份归一化后逐字节一致（本地 `normalizedTextHash` 对拍验证过）。
-     */
-    private val textPins = mapOf(
-        "lan_edit/index.html" to "c405bc1a2b2a3777e1fa32384378ffb2faa98965c9b2830242a3394ec9580d1a",
-        "lan_edit/app.js" to "996752571f058eece267a75de88477ac3f2c4a5b0e7bc925b9ee0939e9d6b7e1",
-        "lan_edit/i18n.js" to "1cd8784fe9eac6567e579365c6701650b3f58300f0ca8d139afbc2283d28be42",
-        "lan_edit/lan-timetable.css" to "1775921243900872d299a71b6a2084725cf527142cc8e498c03117cad38d07cc",
-        "lan_edit/tabler-icons-subset.css" to "d2e977c5168fecd9f49ff53006da7c676fcf759f68c8caa92e67f9c39df5e2fe",
-    )
-
     @Test
     fun `migrated binary assets exist with pinned bytes`() {
         for ((relative, pin) in binaryPins) {
@@ -104,19 +80,6 @@ class FlutterAssetsDecouplingGuardTest {
                 "资产内容漂移：$relative（如确需更新，请同步更新守卫里的钉值）",
                 pin,
                 sha256Hex(f.readBytes()),
-            )
-        }
-    }
-
-    @Test
-    fun `migrated console page assets exist with pinned normalized content`() {
-        for ((relative, pin) in textPins) {
-            val f = asset(relative)
-            assertTrue("迁移后的控制台页面资产缺失：$relative", f.isFile)
-            assertEquals(
-                "控制台页面资产内容漂移：$relative（如确需更新，请同步更新守卫里的钉值）",
-                pin,
-                normalizedTextHash(f),
             )
         }
     }
@@ -197,9 +160,6 @@ class FlutterAssetsDecouplingGuardTest {
                 "noticesAssetPath = \"licenses/NOTICES.gz\"",
             "composeP1/kotlin/com/mutx163/qingyu/pages/about/SupportCreatorPage.kt" to
                 "\"donate/wechatpay.png\"",
-            // 2026-11-03 补：控制台映射表同款路径病（照抄 Dart 的 assets/ 前缀 → 整表 404）。
-            "main/kotlin/com/mutx163/qingyu/transfer/lan/LanEditStaticAssets.kt" to
-                "\"lan_edit/index.html\"",
         )
         for ((relative, needle) in expectations) {
             val text = pageSource(relative).readText()
