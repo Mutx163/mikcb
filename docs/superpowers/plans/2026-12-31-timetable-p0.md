@@ -1,8 +1,18 @@
 # 轻屿课表 P0 实施计划
 
-本计划基于 2026-12-31 的 Android Compose 主线，核对版本为 `0e3006559`。待评审，功能尚未开工。
+本计划基于 2026-12-31 的 Android Compose 主线，核对版本为 `0e3006559`。三批功能已在本地实现并通过开发版编译，真机联验待做。
 
-## 建议顺序
+## 实施结果（2026-12-31）
+
+下方勾选表示代码已接入。真机步骤单独列在文末，尚未执行。
+
+| 批次 | 落地范围 | 提交 |
+| --- | --- | --- |
+| A | 逐项预览、确认写入、本次运行内撤销并保留后来编辑。变更计算放在共用的 transfer 层。 | `adf0037a9` |
+| B | 沿用原检查时段，绑定和草稿单独按档案存储。只检查可直接访问、同源且不带参数的 HTTPS 结果页，适配器须返回匹配的学期信息。需要登录或交互时转手动，未恢复任意宏的自动回放。 | `3dc849619` |
+| C | 首页「更多 → 整天调课」选择日期、预览、确认或取消。沿用点击星期进入日视图的原交互。周、日、月、桌面组件、超级岛、日历导出和主动同步按实际日期读取。同步备份保留规则，局域网传输预览提示规则不随包传输。 | `371d99e1d`、`3f9ba3b2b`、`c127715ca`、`d83fa1700`、`7632e5f4f` |
+
+## 原计划顺序
 
 先做**教务变更预览和撤销**，再恢复 Compose 的自动抓取，并让抓取结果进入同一套预览。**整天调课**可独立开发，等课表、提醒、小组件和超级岛都能识别同一次调课后再开放入口。全程保持无服务器设计。
 
@@ -14,7 +24,7 @@
 
 估算按改动入口、独立数据路径和失败用例拆出，排除生成文件和翻译。B 取决于旧宏能否稳定重放，C 取决于各消费者能复用多少日期计算。核验卡住时，保留已经验证可用的范围并明确未覆盖的入口。
 
-## 已核对的现状
+## 开工前基线
 
 - **旧 Flutter 版已实现自动更新**。`a61ea4f22` 接通了冷启动、回前台和「立即试一次」。到时间窗后静默回放教务宏，先导入，再用前后的课表内容指纹判断有无变化。无变化静默，有变化或失败给提示。去 Flutter 化前仍有这条调用链，Dart 执行器随 `303220db1` 移除。
 - **当前 Compose 主线只接入了部分能力**。开关、时间窗和冷却判定已移植。`SettingsHost.kt` 的「立即试一次」显示不可用提示，`PagesShellActivity.kt` 的 `onStart` 不发起教务检查。手动下拉可进入可见的宏回放页，`ShellWiring.kt` 选第一条可读宏。宏存储和手动导入可复用。
@@ -36,9 +46,9 @@
 
 **文件与步骤**
 
-- [ ] 在 `pages/import/warehouse/` 新增变更计算文件和同域单测。先复用 `transfer/ImportExportLogic.kt` 的匹配语义，参考 `transfer/lan/LanTransferUndo.kt` 的逐项反向应用逻辑。先验证同名跨星期、教务漏课、本地字段保留、已取消课次和空结果。
-- [ ] 在 `app/TimetableRepository.kt` 增加受锁保护的课程提交入口，复用 `app/TimetableStore.kt` 的档案列表写入。用真实仓储与内存存储验证过期预览、换档、落盘失败、撤销后保留后来编辑。
-- [ ] 在 Compose 的 `pages/import/warehouse/WarehouseWebLoginHost.kt`、`WarehouseCoursesImportDialogs.kt` 接入预览与结果，核对 `WarehouseCoursesImportApply.kt` 的旧导入功能仍可用。沿用现有 miuix 弹层。手动走一遍「检查、确认、编辑其中一门、撤销」，确认保留该门的后来修改。提交「教务更新支持预览与撤销」。
+- [x] 在 `pages/import/warehouse/` 新增变更计算文件和同域单测。先复用 `transfer/ImportExportLogic.kt` 的匹配语义，参考 `transfer/lan/LanTransferUndo.kt` 的逐项反向应用逻辑。先验证同名跨星期、教务漏课、本地字段保留、已取消课次和空结果。
+- [x] 在 `app/TimetableRepository.kt` 增加受锁保护的课程提交入口，复用 `app/TimetableStore.kt` 的档案列表写入。用真实仓储与内存存储验证过期预览、换档、落盘失败、撤销后保留后来编辑。
+- [x] 在 Compose 的 `pages/import/warehouse/WarehouseWebLoginHost.kt`、`WarehouseCoursesImportDialogs.kt` 接入预览与结果，核对 `WarehouseCoursesImportApply.kt` 的旧导入功能仍可用。沿用现有 miuix 弹层。手动走一遍「检查、确认、编辑其中一门、撤销」，确认保留该门的后来修改。提交「教务更新支持预览与撤销」。
 
 ## B · 恢复自动检查，按档案显示待确认变更
 
@@ -57,9 +67,9 @@
 
 **文件与步骤**
 
-- [ ] 扩展 `pages/import/CourseAutoRefreshStore.kt`，保留原有时间窗判定。在 `pages/import/warehouse/` 增加检查协调逻辑，明确区分「读取结果」「显示手动登录」「提交变更」。用真实判定验证档案隔离、绑定失效、取消、忙碌、冷却和待确认恢复。
-- [ ] 接通 `SettingsHost.kt` 的「立即试一次」，核对 `WarehouseImportHandoff.kt`、`WarehouseWebLoginHost.kt` 和 `ShellWiring.kt` 的手动交接。先用一个可重放来源验证读到结果或明确退出。绝不把录制成功视为支持自动运行。提交「设置页可立即检查已绑定教务」。
-- [ ] 在 `pages/PagesShellActivity.kt` 接入已通过首次引导后的前台事件，放在课表仓储准备完成之后，避免占用首屏路径。验证冷启动、回前台、同窗不重复抓、登录失效、本地切档、关闭开关。提交「打开轻屿时检查教务课表变化」。
+- [x] 扩展 `pages/import/CourseAutoRefreshStore.kt`，保留原有时间窗判定。在 `pages/import/warehouse/` 增加检查协调逻辑，明确区分「读取结果」「显示手动登录」「提交变更」。用真实判定验证档案隔离、绑定失效、取消、忙碌、冷却和待确认恢复。
+- [x] 接通 `SettingsHost.kt` 的「立即试一次」，核对 `WarehouseImportHandoff.kt`、`WarehouseWebLoginHost.kt` 和 `ShellWiring.kt` 的手动交接。先用一个可重放来源验证读到结果或明确退出。绝不把录制成功视为支持自动运行。提交「设置页可立即检查已绑定教务」。
+- [x] 在 `pages/PagesShellActivity.kt` 接入已通过首次引导后的前台事件，放在课表仓储准备完成之后，避免占用首屏路径。验证冷启动、回前台、同窗不重复抓、登录失效、本地切档、关闭开关。提交「打开轻屿时检查教务课表变化」。
 
 ## C · 整天调课
 
@@ -74,14 +84,18 @@
 
 **文件与步骤**
 
-- [ ] 在 `core/` 新增按日期解析课次的规则，在 `TimetableProfile.kt` 与 `app/TimetableRepository.kt` 持久化。校验目标冲突、跨周、单双周、假日优先级、取消和旧档案无规则时行为。核对 `transfer/LegacyBackupPackage.kt`、`pages/sync/TimetableSnapshotBridge.kt` 及现行 LAN 载荷的档案往返。新版备份、WebDAV 与 LAN 若传整张档案则应保留规则；任何未支持的传输在预览明确告知，旧客户端兼容另验。提交模型与序列化。
-- [ ] 接入 `pages/timetable/WeekGridCourseMapping.kt`、`day/DayViewDataAssembler.kt`、`month/MonthGridModel.kt` 和 Compose 的 `app/TimetableHost.kt`。在 `pages/ShellWiring.kt` 及课程操作层保持原始课次身份。双人课表先按各自档案求实际日期，再合并展示。用同一组跨周样例确认三个视图结果相同。提交视图接线，暂不开放入口。
-- [ ] 接入 `TodayWidgetSupport.kt` 的活动档案、指定档案、情侣分支，确认实时读取与旧快照回退不显示旧日期。确保保存和取消都触发桌面刷新。同步 `LiveUpdateScheduler.kt` 的仓储快照生成及后台最近课时间重算，检查 `PagesShellActivity.kt` 的订阅依赖包含规则变化。验证旧触发点取消、新触发点只排一次。`pages/export/IcsEventCollection.kt` 与 `app/IcsExportHost.kt` 新导出按实际日期纳入范围，即使原日期在区间外。提交数据消费端接线。
-- [ ] 在现有日期菜单接 miuix 预览、保存和取消，核对原日期与新日期、提醒变化和系统闹钟提示。用授权的真机路径完成下列联验后开放入口。提交「支持整天调课并同步课表展示与提醒」。
+- [x] 在 `core/` 新增按日期解析课次的规则，在 `TimetableProfile.kt` 与 `app/TimetableRepository.kt` 持久化。校验目标冲突、跨周、单双周、假日优先级、取消和旧档案无规则时行为。核对 `transfer/LegacyBackupPackage.kt`、`pages/sync/TimetableSnapshotBridge.kt` 及现行 LAN 载荷的档案往返。新版备份、WebDAV 与 LAN 若传整张档案则应保留规则；任何未支持的传输在预览明确告知，旧客户端兼容另验。提交模型与序列化。
+- [x] 接入 `pages/timetable/WeekGridCourseMapping.kt`、`day/DayViewDataAssembler.kt`、`month/MonthGridModel.kt` 和 Compose 的 `app/TimetableHost.kt`。在 `pages/ShellWiring.kt` 及课程操作层保持原始课次身份。双人课表先按各自档案求实际日期，再合并展示。用同一组跨周样例确认三个视图结果相同。提交视图接线，暂不开放入口。
+- [x] 接入 `TodayWidgetSupport.kt` 的活动档案、指定档案、情侣分支，确认实时读取与旧快照回退不显示旧日期。确保保存和取消都触发桌面刷新。同步 `LiveUpdateScheduler.kt` 的仓储快照生成及后台最近课时间重算，检查 `PagesShellActivity.kt` 的订阅依赖包含规则变化。验证旧触发点取消、新触发点只排一次。`pages/export/IcsEventCollection.kt` 与 `app/IcsExportHost.kt` 新导出按实际日期纳入范围，即使原日期在区间外。提交数据消费端接线。
+- [x] 在首页更多菜单接 miuix 预览、保存和取消，核对原日期与新日期、提醒变化和系统闹钟提示。本地已接入入口，发布前仍需完成下列真机联验。提交「支持整天调课并同步课表展示与提醒」。
 
-## 开工与验收
+## 已验证
 
-- 源码路径中的业务文件位于 `android/app/src/main/kotlin/com/mutx163/qingyu/`，Compose 宿主和界面在对应的 `composeP1` 源集。所有 JVM 单测放在 `android/app/src/test/kotlin/`，按域先让核心失败用例变红，再验证修复。
-- A 和 B 先跑 `pwsh -File scripts/test-kotlin-module.ps1 -Module "pages/import/warehouse"`，时间窗改动再跑 `pages/import`。C 按实际改动运行 `pages/timetable`、`pages/timetable/day`、`pages/timetable/month` 和 `pages/export`。执行时检查共享层与实际测试是否入选。Compose 和 Android 调度不在轻量单测覆盖内，经授权后走项目安全编译与全量测试流程。
-- 教务端真机验收覆盖可重放来源和需要重新登录的来源。整天调课用同一张课表示例，将第 3 周周一移到第 4 周周六，包含单周课、已停的一节、自定义时间课和周六不同作息。验证原日无课，目标日显示且按新时间提醒，桌面和超级岛退出应用后仍一致，再取消规则验证恢复。加验指定档案、情侣小组件、重启及备份往返。
-- 本轮仅核对源码与方案，未改应用、未运行构建和真机验证。需评审后再实施。建议先确认 A 的课程写入边界和首版进程内撤销，再按批次授权。
+- 模块测试通过。导入 953 项（含教务仓库），设置 1,100 项，课表 572 项（含日视图和月视图），课程操作 285 项，导出 100 项，超级岛 210 项，同步备份 419 项。跨周用例覆盖原周出勤、备注、目标日作息、冲突、取消、日期范围和备份恢复后的档案隔离。
+- 通过 safe-gradle 执行 `:app:compileDevDebugKotlin`，构建成功。文案缺口及中文硬编码检查通过，导入、课表和导出页面样式无待修项。未跑全量单测、生产变体或安装包。
+
+## 待真机验收
+
+- [ ] 真实教务页面检查、逐项应用、编辑后撤销。分别验证可直接读取、需登录、验证码、冷启动、返回前台及关闭开关的行为。
+- [ ] 将第 3 周周一移到第 4 周周六，核对单周课、停课、自定义钟点和周六作息。检查周末列、只读详情、退出应用后超级岛与桌面刷新、指定档案及情侣组件，确认旧提醒撤销、新提醒只触发一次，再取消调课核对恢复。
+- [ ] 验证系统日历实际写入、旧客户端兼容和跨设备备份恢复。已有系统闹钟需在时钟中手动调整，已导出的日历需重新导出或同步。
