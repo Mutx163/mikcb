@@ -31,7 +31,7 @@ class AchievementMedalViewerGuardTest {
     fun `查看器按真实轮廓接管手势并在缩回后关闭`() {
         val viewer = readKotlinSourceNoStrings("$sourceDir/AchievementMedalViewer.kt")
         assertSourceContains(viewer, "pose.contains(down.position.x, down.position.y, profile)")
-        assertSourceContains(viewer, "map = map,")
+        assertSourceContains(viewer, "onLoaded = { model = it },")
         assertSourceContains(
             viewer.replace(Regex("""\s+"""), " "),
             "if (motion) animateMedal(290) { pose = start.returnTo(pickup, it) } mounted.value = false onDismiss()",

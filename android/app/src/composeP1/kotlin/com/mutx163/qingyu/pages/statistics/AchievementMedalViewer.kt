@@ -103,7 +103,9 @@ internal fun AchievementMedalViewer(
             var pose by remember(achievement.id, center) { mutableStateOf(if (opening) pickup else center) }
             var spinning by remember(achievement.id, motion) { mutableStateOf(motion) }
             var target by remember(achievement.id) { mutableStateOf<Float?>(null) }
-            LaunchedEffect(closing, motion, center, pickup) {
+            var model by remember(achievement.id) { mutableStateOf<MedalMesh?>(null) }
+            val loaded = model != null
+            LaunchedEffect(closing, motion, center, pickup, loaded && !closing) {
                 if (closing) {
                     val start = pose
                     if (motion) animateMedal(290) { pose = start.returnTo(pickup, it) }
@@ -111,14 +113,14 @@ internal fun AchievementMedalViewer(
                     onDismiss()
                     return@LaunchedEffect
                 }
-                if (opening) {
+                if (opening && loaded) {
                     val lift = with(scale) { 54.dp.toPx() }
                     if (motion) animateMedal(760) { pose = pickup.launch(center, it, lift) }
                     if (!motion) pose = center
                     opening = false
                 }
             }
-            val ready = !opening && !closing
+            val ready = loaded && !opening && !closing
             LaunchedEffect(achievement.id, ready, active, spinning, target, motion) {
                 if (!ready || !active) return@LaunchedEffect
                 val end = target
@@ -145,22 +147,21 @@ internal fun AchievementMedalViewer(
                 achievement.name, achievement.description, achievement.detail,
                 achievement.statusLabel, achievement.progressLabel, StatisticsStrings.statisticsMedalDrag.text,
             ).joinToString(" ")
-            val map = rememberMedalMap(achievement.id)
-            val profile = remember(map) {
-                val pixels = IntArray(MedalProfileSize * MedalProfileSize)
-                map.getPixels(pixels, 0, MedalProfileSize, 0, 0, MedalProfileSize, MedalProfileSize)
-                MedalProfile(pixels)
-            }
             StatisticsMedal(
                 achievement = achievement,
-                map = map,
+                diameter = diameter,
+                center = center,
+                active = active,
+                loaded = loaded,
+                onLoaded = { model = it },
                 pose = { pose },
                 modifier = Modifier.fillMaxSize().semantics { contentDescription = description }
-                    .pointerInput(profile, closing) {
+                    .pointerInput(achievement.id, closing) {
                         awaitEachGesture {
                             val down = awaitFirstDown()
                             down.consume()
                             if (closing) return@awaitEachGesture
+                            val profile = model ?: return@awaitEachGesture
                             val onMedal = pose.contains(down.position.x, down.position.y, profile)
                             if (onMedal) {
                                 if (opening) return@awaitEachGesture
