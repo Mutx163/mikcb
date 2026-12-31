@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3177 条）──
+    // ── en（3178 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2195,6 +2195,7 @@ object ArbCatalog {
         "problemReportShotBlocked" -> "Screenshots are off on this page"
         "problemReportShotButton" -> "Screenshot"
         "problemReportShotFailed" -> "Screenshot failed. Try again."
+        "problemReportShotLimit" -> "You've reached the limit of {count} screenshots."
         "problemReportShotSaved" -> "Screenshot added to report"
         "problemReportStart" -> "Record report"
         "problemReportStartFailed" -> "Could not start recording"
@@ -2446,10 +2447,10 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "Upcoming"
         "scheduleUpdatedHint" -> "Schedule updated"
         "scheduleWeeklyWithDay" -> "Weekly on {day}"
-        "schoolLabel" -> "School"
         else -> null
     }
     private fun lookupen9(key: String): String? = when (key) {
+        "schoolLabel" -> "School"
         "scriptEmpty" -> "Script is empty"
         "scriptFileImportFailed" -> "Failed to import script file: {error}"
         "scriptFileImported" -> "Imported script file: {name}"
@@ -2749,10 +2750,10 @@ object ArbCatalog {
         "statisticsComparisonTitle" -> "This Week at a Glance"
         "statisticsComparisonVsAverage" -> "{delta} vs weekly avg"
         "statisticsComparisonVsLastWeek" -> "{delta} vs last week"
-        "statisticsCourseCount" -> "Courses"
         else -> null
     }
     private fun lookupen10(key: String): String? = when (key) {
+        "statisticsCourseCount" -> "Courses"
         "statisticsCourseList" -> "Course List"
         "statisticsCourseTotal" -> "{count}"
         "statisticsCourses" -> "Courses"
@@ -3052,10 +3053,10 @@ object ArbCatalog {
         "timetableSharePromptMessage" -> "Share a clean timetable image?"
         "timetableShareText" -> "A timetable from Qingyu Timetable"
         "timetableTimeColumnWidthNarrow" -> "Narrow"
-        "timetableTimeColumnWidthWide" -> "Wide"
         else -> null
     }
     private fun lookupen11(key: String): String? = when (key) {
+        "timetableTimeColumnWidthWide" -> "Wide"
         "todayTimetableTitle" -> "Today's Timetable"
         "transferImportedProfileName" -> "Imported Timetable"
         "transferImportedTimeSchemeName" -> "{name} Time"
@@ -3236,7 +3237,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3177 条）──
+    // ── ja（3178 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5408,6 +5409,7 @@ object ArbCatalog {
         "problemReportShotBlocked" -> "この画面では撮影できません"
         "problemReportShotButton" -> "スクリーンショット"
         "problemReportShotFailed" -> "撮影に失敗しました。再試行してください。"
+        "problemReportShotLimit" -> "スクリーンショットが上限の {count} 枚に達しました。"
         "problemReportShotSaved" -> "スクリーンショットを追加しました"
         "problemReportStart" -> "レポートを記録"
         "problemReportStartFailed" -> "記録を開始できませんでした"
@@ -5659,10 +5661,10 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "今後の予定"
         "scheduleUpdatedHint" -> "スケジュール更新済み"
         "scheduleWeeklyWithDay" -> "毎週{day}"
-        "schoolLabel" -> "学校"
         else -> null
     }
     private fun lookupja9(key: String): String? = when (key) {
+        "schoolLabel" -> "学校"
         "scriptEmpty" -> "スクリプトが空"
         "scriptFileImportFailed" -> "スクリプトファイルのインポート失敗：{error}"
         "scriptFileImported" -> "スクリプトファイルインポート済み：{name}"
@@ -5962,10 +5964,10 @@ object ArbCatalog {
         "statisticsComparisonTitle" -> "今週のまとめ"
         "statisticsComparisonVsAverage" -> "平均比 {delta} コマ"
         "statisticsComparisonVsLastWeek" -> "先週比 {delta} コマ"
-        "statisticsCourseCount" -> "科目数"
         else -> null
     }
     private fun lookupja10(key: String): String? = when (key) {
+        "statisticsCourseCount" -> "科目数"
         "statisticsCourseList" -> "授業リスト"
         "statisticsCourseTotal" -> "{count} 科目"
         "statisticsCourses" -> "授業"
@@ -6265,10 +6267,10 @@ object ArbCatalog {
         "timetableSharePromptMessage" -> "余計な表示のない時間割画像を共有しますか？"
         "timetableShareText" -> "軽屿時間割の時間割"
         "timetableTimeColumnWidthNarrow" -> "Narrow"
-        "timetableTimeColumnWidthWide" -> "Wide"
         else -> null
     }
     private fun lookupja11(key: String): String? = when (key) {
+        "timetableTimeColumnWidthWide" -> "Wide"
         "todayTimetableTitle" -> "今日の時間割"
         "transferImportedProfileName" -> "インポートした時間割"
         "transferImportedTimeSchemeName" -> "{name} 時間"
@@ -6449,7 +6451,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3177 条）──
+    // ── ko（3178 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -8621,6 +8623,7 @@ object ArbCatalog {
         "problemReportShotBlocked" -> "이 화면에서는 촬영할 수 없어요"
         "problemReportShotButton" -> "스크린샷"
         "problemReportShotFailed" -> "촬영에 실패했어요. 다시 시도해 주세요."
+        "problemReportShotLimit" -> "스크린샷은 최대 {count}장까지 추가할 수 있어요."
         "problemReportShotSaved" -> "보고서에 스크린샷을 추가했어요"
         "problemReportStart" -> "보고서 기록"
         "problemReportStartFailed" -> "기록을 시작할 수 없어요"
@@ -8872,10 +8875,10 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "다가오는 일정"
         "scheduleUpdatedHint" -> "일정이 업데이트되었습니다"
         "scheduleWeeklyWithDay" -> "매주 {day}"
-        "schoolLabel" -> "학교"
         else -> null
     }
     private fun lookupko9(key: String): String? = when (key) {
+        "schoolLabel" -> "학교"
         "scriptEmpty" -> "스크립트가 비어 있습니다"
         "scriptFileImportFailed" -> "스크립트 파일 가져오기 실패: {error}"
         "scriptFileImported" -> "스크립트 파일 가져옴: {name}"
@@ -9175,10 +9178,10 @@ object ArbCatalog {
         "statisticsComparisonTitle" -> "이번 주 요약"
         "statisticsComparisonVsAverage" -> "평균 대비 {delta}교시"
         "statisticsComparisonVsLastWeek" -> "지난주 대비 {delta}교시"
-        "statisticsCourseCount" -> "수업 수"
         else -> null
     }
     private fun lookupko10(key: String): String? = when (key) {
+        "statisticsCourseCount" -> "수업 수"
         "statisticsCourseList" -> "수업 목록"
         "statisticsCourseTotal" -> "{count}과목"
         "statisticsCourses" -> "강좌"
@@ -9478,10 +9481,10 @@ object ArbCatalog {
         "timetableSharePromptMessage" -> "깔끔한 시간표 이미지를 공유할까요?"
         "timetableShareText" -> "칭위 시간표에서 내보낸 시간표"
         "timetableTimeColumnWidthNarrow" -> "Narrow"
-        "timetableTimeColumnWidthWide" -> "Wide"
         else -> null
     }
     private fun lookupko11(key: String): String? = when (key) {
+        "timetableTimeColumnWidthWide" -> "Wide"
         "todayTimetableTitle" -> "오늘 시간표"
         "transferImportedProfileName" -> "가져온 시간표"
         "transferImportedTimeSchemeName" -> "{name} 시간"
@@ -9662,7 +9665,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3177 条）──
+    // ── zh（3178 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -11834,6 +11837,7 @@ object ArbCatalog {
         "problemReportShotBlocked" -> "敏感页面不支持截图"
         "problemReportShotButton" -> "截图"
         "problemReportShotFailed" -> "截图失败，请重试"
+        "problemReportShotLimit" -> "已达 {count} 张截图上限"
         "problemReportShotSaved" -> "截图已加入报告"
         "problemReportStart" -> "录报告"
         "problemReportStartFailed" -> "无法开始录制"
@@ -12085,10 +12089,10 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "即将到来"
         "scheduleUpdatedHint" -> "日程已更新"
         "scheduleWeeklyWithDay" -> "每周 {day}"
-        "schoolLabel" -> "学校"
         else -> null
     }
     private fun lookupzh9(key: String): String? = when (key) {
+        "schoolLabel" -> "学校"
         "scriptEmpty" -> "脚本为空"
         "scriptFileImportFailed" -> "导入脚本文件失败：{error}"
         "scriptFileImported" -> "已导入脚本文件：{name}"
@@ -12388,10 +12392,10 @@ object ArbCatalog {
         "statisticsComparisonTitle" -> "本周小结"
         "statisticsComparisonVsAverage" -> "较周均 {delta} 节"
         "statisticsComparisonVsLastWeek" -> "较上周 {delta} 节"
-        "statisticsCourseCount" -> "课程门数"
         else -> null
     }
     private fun lookupzh10(key: String): String? = when (key) {
+        "statisticsCourseCount" -> "课程门数"
         "statisticsCourseList" -> "课程列表"
         "statisticsCourseTotal" -> "{count} 门"
         "statisticsCourses" -> "课程"
@@ -12691,10 +12695,10 @@ object ArbCatalog {
         "timetableSharePromptMessage" -> "要分享一张干净的课表图吗？"
         "timetableShareText" -> "来自轻屿课表的课表"
         "timetableTimeColumnWidthNarrow" -> "窄"
-        "timetableTimeColumnWidthWide" -> "宽"
         else -> null
     }
     private fun lookupzh11(key: String): String? = when (key) {
+        "timetableTimeColumnWidthWide" -> "宽"
         "todayTimetableTitle" -> "今日课表"
         "transferImportedProfileName" -> "导入课表"
         "transferImportedTimeSchemeName" -> "{name} 时间"
@@ -12875,7 +12879,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3177 条）──
+    // ── zh_HK（3178 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -15047,6 +15051,7 @@ object ArbCatalog {
         "problemReportShotBlocked" -> "敏感頁面不支援截圖"
         "problemReportShotButton" -> "截圖"
         "problemReportShotFailed" -> "截圖失敗，請重試"
+        "problemReportShotLimit" -> "已達 {count} 張截圖上限"
         "problemReportShotSaved" -> "截圖已加入報告"
         "problemReportStart" -> "錄報告"
         "problemReportStartFailed" -> "無法開始錄製"
@@ -15298,10 +15303,10 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "即將到來"
         "scheduleUpdatedHint" -> "日程已更新"
         "scheduleWeeklyWithDay" -> "每週{day}"
-        "schoolLabel" -> "學校"
         else -> null
     }
     private fun lookupzhHK9(key: String): String? = when (key) {
+        "schoolLabel" -> "學校"
         "scriptEmpty" -> "腳本為空"
         "scriptFileImportFailed" -> "匯入腳本檔案失敗：{error}"
         "scriptFileImported" -> "已匯入腳本檔案：{name}"
@@ -15601,10 +15606,10 @@ object ArbCatalog {
         "statisticsComparisonTitle" -> "本週小結"
         "statisticsComparisonVsAverage" -> "較週均 {delta} 節"
         "statisticsComparisonVsLastWeek" -> "較上週 {delta} 節"
-        "statisticsCourseCount" -> "課程門數"
         else -> null
     }
     private fun lookupzhHK10(key: String): String? = when (key) {
+        "statisticsCourseCount" -> "課程門數"
         "statisticsCourseList" -> "課程列表"
         "statisticsCourseTotal" -> "{count} 門"
         "statisticsCourses" -> "課程"
@@ -15904,10 +15909,10 @@ object ArbCatalog {
         "timetableSharePromptMessage" -> "要分享一張乾淨的課表圖嗎？"
         "timetableShareText" -> "來自輕嶼課表的課表"
         "timetableTimeColumnWidthNarrow" -> "窄"
-        "timetableTimeColumnWidthWide" -> "寬"
         else -> null
     }
     private fun lookupzhHK11(key: String): String? = when (key) {
+        "timetableTimeColumnWidthWide" -> "寬"
         "todayTimetableTitle" -> "今日課表"
         "transferImportedProfileName" -> "匯入的課表"
         "transferImportedTimeSchemeName" -> "{name} 時間"
@@ -16088,7 +16093,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3177 条）──
+    // ── zh_TW（3178 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -18260,6 +18265,7 @@ object ArbCatalog {
         "problemReportShotBlocked" -> "敏感頁面不支援截圖"
         "problemReportShotButton" -> "截圖"
         "problemReportShotFailed" -> "截圖失敗，請重試"
+        "problemReportShotLimit" -> "已達 {count} 張截圖上限"
         "problemReportShotSaved" -> "截圖已加入報告"
         "problemReportStart" -> "錄報告"
         "problemReportStartFailed" -> "無法開始錄製"
@@ -18511,10 +18517,10 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "即將到來"
         "scheduleUpdatedHint" -> "日程已更新"
         "scheduleWeeklyWithDay" -> "每週{day}"
-        "schoolLabel" -> "學校"
         else -> null
     }
     private fun lookupzhTW9(key: String): String? = when (key) {
+        "schoolLabel" -> "學校"
         "scriptEmpty" -> "腳本為空"
         "scriptFileImportFailed" -> "匯入腳本檔案失敗：{error}"
         "scriptFileImported" -> "已匯入腳本檔案：{name}"
@@ -18814,10 +18820,10 @@ object ArbCatalog {
         "statisticsComparisonTitle" -> "本週小結"
         "statisticsComparisonVsAverage" -> "較週均 {delta} 節"
         "statisticsComparisonVsLastWeek" -> "較上週 {delta} 節"
-        "statisticsCourseCount" -> "課程門數"
         else -> null
     }
     private fun lookupzhTW10(key: String): String? = when (key) {
+        "statisticsCourseCount" -> "課程門數"
         "statisticsCourseList" -> "課程列表"
         "statisticsCourseTotal" -> "{count} 門"
         "statisticsCourses" -> "課程"
@@ -19117,10 +19123,10 @@ object ArbCatalog {
         "timetableSharePromptMessage" -> "要分享一張乾淨的課表圖嗎？"
         "timetableShareText" -> "來自輕嶼課表的課表"
         "timetableTimeColumnWidthNarrow" -> "窄"
-        "timetableTimeColumnWidthWide" -> "寬"
         else -> null
     }
     private fun lookupzhTW11(key: String): String? = when (key) {
+        "timetableTimeColumnWidthWide" -> "寬"
         "todayTimetableTitle" -> "今日課表"
         "transferImportedProfileName" -> "匯入的課表"
         "transferImportedTimeSchemeName" -> "{name} 時間"

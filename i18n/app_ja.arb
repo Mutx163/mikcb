@@ -6048,6 +6048,7 @@
   "problemReportShotBlocked": "この画面では撮影できません",
   "problemReportShotSaved": "スクリーンショットを追加しました",
   "problemReportShotFailed": "撮影に失敗しました。再試行してください。",
+  "problemReportShotLimit": "スクリーンショットが上限の {count} 枚に達しました。",
   "problemReportIssueShots": "、画像 {shots} 枚",
   "problemReportIssueDuration": "記録 {seconds}秒",
   "problemReportSummaryLine": "{seconds}秒の記録 · 画像 {shots}枚 · エラー {errors}件",

@@ -39,6 +39,7 @@ object DiagnosticsStrings {
     val problemReportShotBlocked = ArbText("problemReportShotBlocked", "敏感页面不支持截图")
     val problemReportShotSaved = ArbText("problemReportShotSaved", "截图已加入报告")
     val problemReportShotFailed = ArbText("problemReportShotFailed", "截图失败，请重试")
+    val problemReportShotLimit = ArbText("problemReportShotLimit", "已达 {count} 张截图上限")
     val problemReportExitSource = ArbText("problemReportExitSource", "系统异常退出记录已读取并脱敏。")
     val problemReportIssueShots = ArbText("problemReportIssueShots", "，截图 {shots} 张")
     val problemReportIssueDuration = ArbText("problemReportIssueDuration", "录制 {seconds} 秒")
@@ -193,6 +194,7 @@ object DiagnosticsStrings {
             problemReportShotBlocked,
             problemReportShotSaved,
             problemReportShotFailed,
+            problemReportShotLimit,
             problemReportIssueShots,
             problemReportIssueDuration,
             problemReportGitHubBind,

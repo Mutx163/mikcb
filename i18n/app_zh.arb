@@ -6393,6 +6393,7 @@
   "problemReportShotBlocked": "敏感页面不支持截图",
   "problemReportShotSaved": "截图已加入报告",
   "problemReportShotFailed": "截图失败，请重试",
+  "problemReportShotLimit": "已达 {count} 张截图上限",
   "problemReportIssueShots": "，截图 {shots} 张",
   "problemReportIssueDuration": "录制 {seconds} 秒",
   "problemReportSummaryLine": "时长 {seconds} 秒，截图 {shots} 张，异常 {errors} 条",

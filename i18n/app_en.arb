@@ -6195,6 +6195,7 @@
   "problemReportShotBlocked": "Screenshots are off on this page",
   "problemReportShotSaved": "Screenshot added to report",
   "problemReportShotFailed": "Screenshot failed. Try again.",
+  "problemReportShotLimit": "You've reached the limit of {count} screenshots.",
   "problemReportIssueShots": ", {shots} screenshots",
   "problemReportIssueDuration": "recorded {seconds}s",
   "problemReportSummaryLine": "{seconds}s recorded · {shots} screenshots · {errors} errors",

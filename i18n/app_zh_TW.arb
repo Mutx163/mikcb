@@ -6195,6 +6195,7 @@
   "problemReportShotBlocked": "敏感頁面不支援截圖",
   "problemReportShotSaved": "截圖已加入報告",
   "problemReportShotFailed": "截圖失敗，請重試",
+  "problemReportShotLimit": "已達 {count} 張截圖上限",
   "problemReportIssueShots": "，截圖 {shots} 張",
   "problemReportIssueDuration": "錄製 {seconds} 秒",
   "problemReportSummaryLine": "時長 {seconds} 秒，截圖 {shots} 張，異常 {errors} 條",

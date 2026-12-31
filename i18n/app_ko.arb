@@ -6195,6 +6195,7 @@
   "problemReportShotBlocked": "이 화면에서는 촬영할 수 없어요",
   "problemReportShotSaved": "보고서에 스크린샷을 추가했어요",
   "problemReportShotFailed": "촬영에 실패했어요. 다시 시도해 주세요.",
+  "problemReportShotLimit": "스크린샷은 최대 {count}장까지 추가할 수 있어요.",
   "problemReportIssueShots": ", 스크린샷 {shots}장",
   "problemReportIssueDuration": "녹화 {seconds}초",
   "problemReportSummaryLine": "{seconds}초 녹화 · 스크린샷 {shots}장 · 오류 {errors}건",
