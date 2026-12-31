@@ -12,7 +12,7 @@
   // 2026-10-15：卡片链接、截图区无障碍文字与更新归档卡片接上多语言，
   //             新增 15 键（link.* / schools.actionsAria、openFullList、importWays /
   //             shots.trackAria、viewerAria、prevAria、nextAria / changelog.foot*）。
-  const I18N_VERSION = "20261231-release";
+  const I18N_VERSION = "20261231-star-nav";
   const DEFAULT_LOCALE = "zh-CN";
   const SUPPORTED = [
     { id: "zh-CN", htmlLang: "zh-CN", ogLocale: "zh_CN", nativeName: "简体中文" },
@@ -412,7 +412,7 @@
     button.className = "lang-switcher-btn";
     button.setAttribute("aria-haspopup", "listbox");
     button.setAttribute("aria-expanded", "false");
-    button.setAttribute("aria-label", t("lang.switchAria"));
+    button.setAttribute("data-i18n-attr", "aria-label:lang.switchAria");
 
     button.innerHTML =
       '<svg class="lang-switcher-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -427,31 +427,55 @@
     const menu = document.createElement("ul");
     menu.className = "lang-switcher-menu";
     menu.setAttribute("role", "listbox");
-    menu.setAttribute("aria-label", t("lang.menuAria"));
+    menu.setAttribute("data-i18n-attr", "aria-label:lang.menuAria");
 
     SUPPORTED.forEach((locale) => {
       const item = document.createElement("li");
       item.setAttribute("role", "option");
       item.setAttribute("data-locale-option", locale.id);
+      item.lang = locale.htmlLang;
       item.tabIndex = -1;
       item.textContent = locale.nativeName;
       item.addEventListener("click", (event) => {
         event.preventDefault();
         setLocale(locale.id);
         closeAllMenus();
+        button.focus({ preventScroll: true });
       });
       menu.appendChild(item);
     });
 
-    button.addEventListener("click", (event) => {
-      event.stopPropagation();
+    button.addEventListener("click", () => {
       const willOpen = !root.classList.contains("is-open");
       closeAllMenus();
       if (willOpen) {
         root.classList.add("is-open");
         button.setAttribute("aria-expanded", "true");
         prefetchRemainingCatalogs();
+        menu.querySelector(".is-active").focus({ preventScroll: true });
       }
+    });
+
+    menu.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        button.focus({ preventScroll: true });
+        return;
+      }
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        event.target.click();
+        return;
+      }
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      event.preventDefault();
+      const next = event.key === "ArrowDown"
+        ? event.target.nextElementSibling ?? menu.firstElementChild
+        : event.target.previousElementSibling ?? menu.lastElementChild;
+      next.focus();
+    });
+
+    root.addEventListener("focusout", (event) => {
+      if (!root.contains(event.relatedTarget)) closeAllMenus();
     });
 
     root.appendChild(button);
@@ -481,8 +505,8 @@
     updateSwitcherUi();
   }
 
-  document.addEventListener("click", () => {
-    closeAllMenus();
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".lang-switcher")) closeAllMenus();
   });
 
   document.addEventListener("keydown", (event) => {

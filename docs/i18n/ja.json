@@ -97,7 +97,7 @@
   "feature.open.title": "無料・広告なし・監査可能",
   "feature.open.desc": "GPL-3.0 オープンソース。広告なし、登録不要、データはローカル保存。コードは公開透明。GitHub での Issue や PR を歓迎します。",
   "feature.open.link": "GitHub リポジトリ →",
-  "feature.open.starLink": "⭐ スターをお願いします →",
+  "feature.open.starLink": "スターする",
   "link.islandGuide": "スーパーアイランドについて",
   "link.importGuide": "時間割インポートガイド →",
   "link.webdavGuide": "WebDAV 同期の詳細を見る →",
