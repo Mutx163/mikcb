@@ -3,6 +3,7 @@ package com.mutx163.qingyu.pages
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
@@ -77,9 +78,12 @@ import com.mutx163.qingyu.app.AppFontMode
 import com.mutx163.qingyu.app.AppLocaleRuntime
 import com.mutx163.qingyu.app.AppLocaleUiBridge
 import com.mutx163.qingyu.app.AppThemeMode
+import com.mutx163.qingyu.app.FrozenValueCodec
 import com.mutx163.qingyu.app.LocalProblemReportSave
 import com.mutx163.qingyu.app.TimetableSettingsModel
 import com.mutx163.qingyu.app.TimetableStore
+import com.mutx163.qingyu.calendar.HolidayPreferences
+import com.mutx163.qingyu.pages.timetable.month.MonthHolidaySettings
 import com.mutx163.qingyu.app.rememberHomeBackdropChrome
 import com.mutx163.qingyu.app.rememberProblemReportSave
 import com.mutx163.qingyu.components.AppSnackbarHost
@@ -414,20 +418,44 @@ class PagesShellActivity : ComponentActivity() {
                     rulesApplied = true
                 }
                 var timetable by remember(repository) { mutableStateOf(repository.snapshot) }
+                var settingsRevision by remember(repository) { mutableIntStateOf(0) }
+                var holidayRevision by remember(repository) { mutableIntStateOf(0) }
+                var holidaySettings by remember(repository) { mutableStateOf<MonthHolidaySettings?>(null) }
                 DisposableEffect(repository) {
                     val subscription = repository.observe { timetable = it }
-                    onDispose { subscription.close() }
+                    val prefs = getSharedPreferences(PrefsKeyValueStore.PREFS_NAME, Context.MODE_PRIVATE)
+                    val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                        val logical = key?.let(FrozenValueCodec::logicalKey) ?: return@OnSharedPreferenceChangeListener
+                        if (logical == TimetableStore.KEY_SETTINGS) settingsRevision++
+                        if (logical == HolidayPreferences.CUSTOM_HOLIDAYS_KEY ||
+                            logical.startsWith(HolidayPreferences.DATA_KEY_PREFIX)
+                        ) holidayRevision++
+                    }
+                    prefs.registerOnSharedPreferenceChangeListener(listener)
+                    onDispose {
+                        prefs.unregisterOnSharedPreferenceChangeListener(listener)
+                        subscription.close()
+                    }
+                }
+                // 假期开关不在课表快照里，只有这两个值改变才需要为设置变更重排提醒。
+                LaunchedEffect(repository, settingsRevision) {
+                    holidaySettings = withContext(Dispatchers.IO) {
+                        MonthHolidaySettings.fromSettingsJson(repository.settingsJson())
+                    }
                 }
                 LaunchedEffect(
                     repository,
                     rulesApplied,
+                    today,
+                    holidaySettings,
+                    holidayRevision,
                     timetable.activeProfileId,
                     timetable.courses,
                     timetable.currentWeek,
                     timetable.semesterStartEpochDay,
                     timetable.settings.semesterStartDate,
                 ) {
-                    if (!rulesApplied) return@LaunchedEffect
+                    if (!rulesApplied || holidaySettings == null) return@LaunchedEffect
                     withContext(Dispatchers.IO) {
                         LiveUpdateScheduler.syncTimetable(applicationContext, repository)
                     }

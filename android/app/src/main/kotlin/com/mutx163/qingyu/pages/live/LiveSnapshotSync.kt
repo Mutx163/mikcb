@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.live
 
+import com.mutx163.qingyu.core.LenientJson
 import com.mutx163.qingyu.core.MiniJson
 
 /**
@@ -17,11 +18,7 @@ import com.mutx163.qingyu.core.MiniJson
  *
  * ## 为什么是「合并」而不是「全量重建」
  *
- * 快照里不只有设置，还有 `courses` / `currentWeek` / `semesterStartMillis` /
- * 节假日等——这些 Compose 壳并不拥有，也造不出与 Dart 逐字一致的课程 JSON。
- * 所以只替换 `settings` 子树：它与 Dart `buildLiveSnapshotSettingsJson`
- * （`miui_live_activities_service.dart:28-31`）= `settings.toJson()` + 版本号 是同一份结构。
- * 课程等其余字段原样保留，**不会**因为改一个开关就把岛上的课表清空。
+ * 设置写回时保留课程、周次和日历数据，同时更新调度器从顶层读取的两个假期开关。
  */
 fun interface LiveSnapshotSyncer {
     /**
@@ -95,6 +92,12 @@ object LiveSnapshotBuilder {
 
         val out = LinkedHashMap<String, Any?>(root)
         out[KEY_SETTINGS] = mergedSettings
+        for (key in listOf("holidayOverrideEnabled", "enableHolidayMarking")) {
+            val value = LenientJson.bool(settingsJson[key]) ?: continue
+            out[key] = value
+            out["isHoliday"] = false
+            out.remove("isHolidayDate")
+        }
         return MiniJson.encode(out)
     }
 }

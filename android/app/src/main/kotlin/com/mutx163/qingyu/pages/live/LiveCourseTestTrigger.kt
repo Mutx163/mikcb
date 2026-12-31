@@ -1,7 +1,11 @@
 package com.mutx163.qingyu.pages.live
 
 import com.mutx163.qingyu.app.TimetableSnapshot
+import com.mutx163.qingyu.calendar.HolidayData
+import com.mutx163.qingyu.calendar.HolidayPreferences
+import com.mutx163.qingyu.calendar.holidayYearsToLoad
 import com.mutx163.qingyu.core.Course
+import com.mutx163.qingyu.core.LenientJson
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.widgetdata.LiveTestingFixtureData
 import java.time.LocalDate
@@ -439,7 +443,7 @@ private fun parseClockMinutes(clock: String): Int? {
  *
  * 口径：结构与 Dart `syncScheduleSnapshot` 同名同义；课程 JSON 键名与原生解析器
  * （`LiveUpdateScheduler.kt:1735-1762`）逐字对齐，note 下发合并后的 [Course.liveNote]。
- * 正式课表只更新仓储拥有的字段，保留已有的假期规则。自检快照与正式快照分开构造。
+ * 正式课表使用日历的有效假期与补班日。自检快照不受假期限制。
  */
 object LiveNativeSnapshotBuilder {
 
@@ -455,6 +459,18 @@ object LiveNativeSnapshotBuilder {
     fun semesterStartMillis(snapshot: TimetableSnapshot): Long? =
         semesterStartOf(snapshot)?.atZone(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
 
+    /** 首次同步早于远程刷新，直接读日历缓存和内置数据，合并后再判定自定义假期与补班的优先级。 */
+    fun readHolidays(
+        preferences: HolidayPreferences,
+        now: LocalDateTime = LocalDateTime.now(),
+        builtinJson: (Int) -> String?,
+    ): HolidayData {
+        val official = holidayYearsToLoad(now).flatMap { year ->
+            preferences.readCachedYear(year, builtinJson)?.entries.orEmpty()
+        }
+        return HolidayData(now.year, 0, official + preferences.loadCustomHolidays().orEmpty())
+    }
+
     /**
      * 组装快照 JSON。
      *
@@ -469,18 +485,21 @@ object LiveNativeSnapshotBuilder {
         endReminderLeadMillis: Long = 600_000L,
         forSelfCheck: Boolean = false,
         existingSnapshotJson: String? = null,
+        holidays: HolidayData? = null,
     ): String {
         val previous = existingSnapshotJson?.let { MiniJson.tryParse(it) as? Map<*, *> }
         val root = LinkedHashMap<String, Any?>()
         root["currentWeek"] = currentWeek
         if (semesterStartMillis != null) root["semesterStartMillis"] = semesterStartMillis
         root["endReminderLeadMillis"] = previous?.get("endReminderLeadMillis") ?: endReminderLeadMillis
-        root["isHoliday"] = previous?.get("isHoliday") ?: false
-        previous?.get("isHolidayDate")?.let { root["isHolidayDate"] = it }
-        root["holidayDates"] = previous?.get("holidayDates") ?: emptyList<String>()
-        root["adjustedWorkdayDates"] = previous?.get("adjustedWorkdayDates") ?: emptyList<String>()
-        root["holidayOverrideEnabled"] = previous?.get("holidayOverrideEnabled") ?: false
-        root["enableHolidayMarking"] = settingsJson["enableHolidayMarking"] ?: previous?.get("enableHolidayMarking") ?: true
+        // 旧的单日标记会绕过新开关。正式快照统一按日期列表判定。
+        root["isHoliday"] = false
+        root["holidayDates"] = holidays?.holidayDateKeysForSnapshot()
+            ?: previous?.get("holidayDates") ?: emptyList<String>()
+        root["adjustedWorkdayDates"] = holidays?.adjustedWorkdayDateKeysForSnapshot()
+            ?: previous?.get("adjustedWorkdayDates") ?: emptyList<String>()
+        root["holidayOverrideEnabled"] = !forSelfCheck && LenientJson.bool(settingsJson["holidayOverrideEnabled"]) == true
+        root["enableHolidayMarking"] = !forSelfCheck && LenientJson.bool(settingsJson["enableHolidayMarking"]) != false
         root["courses"] = courses.map { courseJson(it) }
         val settings = LinkedHashMap<String, Any?>(settingsJson)
         if (forSelfCheck) {

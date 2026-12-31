@@ -138,6 +138,21 @@ class LiveSnapshotSyncTest {
     }
 
     @Test
+    fun holidaySwitchesReachSchedulerOnFullAndSettingsOnlySync() {
+        val old = """{"holidayOverrideEnabled":false,"enableHolidayMarking":true,"courses":[]}"""
+        val enabled = mapOf("holidayOverrideEnabled" to true, "enableHolidayMarking" to false)
+        val full = LiveNativeSnapshotBuilder.buildJson(emptyList(), enabled, 1, null, existingSnapshotJson = old)
+        val patch = LiveSnapshotBuilder.withSettings(old, enabled)!!
+        for (json in listOf(full, patch)) {
+            val root = MiniJson.tryParse(json) as Map<*, *>
+            assertEquals(true, root["holidayOverrideEnabled"])
+            assertEquals(false, root["enableHolidayMarking"])
+            val disabled = LiveSnapshotBuilder.withSettings(json, mapOf("holidayOverrideEnabled" to false))!!
+            assertEquals(false, (MiniJson.tryParse(disabled) as Map<*, *>)["holidayOverrideEnabled"])
+        }
+    }
+
+    @Test
     fun `没有既有快照时不造空课表快照`() {
         assertNull(LiveSnapshotBuilder.withSettings(null, mapOf("liveShowCourseName" to false)))
         assertNull(LiveSnapshotBuilder.withSettings("  ", mapOf("liveShowCourseName" to false)))

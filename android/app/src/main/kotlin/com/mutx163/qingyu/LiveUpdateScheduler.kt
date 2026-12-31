@@ -2,6 +2,8 @@ package com.mutx163.qingyu
 
 import com.mutx163.qingyu.app.LiveUpdateStageLogic
 import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.calendar.HolidayPreferences
+import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.pages.live.LiveNativeSnapshotBuilder
 import com.mutx163.qingyu.pages.live.LiveSnapshotBuilder
 import com.mutx163.qingyu.widgetdata.LiveTestingFixtureData
@@ -911,6 +913,9 @@ object LiveUpdateScheduler {
             currentWeek = snapshot.currentWeek,
             semesterStartMillis = LiveNativeSnapshotBuilder.semesterStartMillis(snapshot),
             existingSnapshotJson = prefs.getString(KEY_SNAPSHOT_JSON, null),
+            holidays = LiveNativeSnapshotBuilder.readHolidays(HolidayPreferences(PrefsKeyValueStore(context))) { year ->
+                context.assets.open("holidays/$year.json").bufferedReader().use { it.readText() }
+            },
         )
         syncSnapshot(context, json)
     }
@@ -1196,11 +1201,9 @@ object LiveUpdateScheduler {
             resetFgsRetryCountIfNoActiveClass(context)
             return LiveUpdateRescheduleOutcome.IDLE
         }
-        // Check if today is a holiday (uses both legacy isHoliday flag and full date list)
+        // 日期列表由当前课、快捷动作和未来候选各自按日期过滤，今天放假也要排节后的闹钟。
         val nowCalendar = Calendar.getInstance()
-        if (isLegacyHolidayFlagActive(snapshot, nowCalendar) ||
-            isDateHoliday(snapshot, nowCalendar)
-        ) {
+        if (isLegacyHolidayFlagActive(snapshot, nowCalendar)) {
             trace?.finish("holiday")
             if (stopStaleSessions) {
                 stopRunningLiveUpdate(context)
