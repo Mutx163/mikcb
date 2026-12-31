@@ -1859,6 +1859,16 @@
     }
   },
   "importCleartextBlockedHint": "このサイトは HTTPS に対応しておらず、平文通信の許可リストにも含まれていないため、ここでは開けません",
+  "importReviewTitle": "時間割を確認",
+  "importReviewFirst": "初回授業",
+  "importReviewEditCalendar": "学年暦を変更",
+  "importReviewSections": "全時限を表示",
+  "importReviewEditTime": "授業時間を変更",
+  "importReviewEstimated": "時限が不足しているため、時刻は推定値です",
+  "importReviewFixed": "この授業の時刻は固定です",
+  "importReviewBuiltIn": "標準の授業時間を使用中です。時刻を確認してください",
+  "importReviewWeeks": "学期外の授業があります。週数か開始週を調整してください",
+  "importReviewPickDate": "学期開始日を選んで確定してください",
   "importReplaceExistingTitle": "授業インポート",
   "importReplaceExistingMessage": "{name}をインポートする際、既存の授業を置換しますか？この操作では、現在の時間割上の独立した予定（自習・会議など）も削除されます。",
   "@importReplaceExistingMessage": {

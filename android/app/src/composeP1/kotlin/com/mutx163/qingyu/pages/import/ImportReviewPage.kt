@@ -1,0 +1,224 @@
+package com.mutx163.qingyu.pages.import
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.components.QingyuPageCardMargin
+import com.mutx163.qingyu.components.QingyuPageList
+import com.mutx163.qingyu.components.QingyuSectionTitle
+import com.mutx163.qingyu.core.Course
+import com.mutx163.qingyu.pages.course.CourseFollowupStrings
+import com.mutx163.qingyu.pages.export.ExportDatePickerSheet
+import com.mutx163.qingyu.pages.import.ImportWeekAlignment.Need
+import com.mutx163.qingyu.pages.import.warehouse.WarehouseStrings
+import com.mutx163.qingyu.pages.settings.SemesterSettingsLogic
+import com.mutx163.qingyu.pages.settings.SettingsStringsExt2
+import com.mutx163.qingyu.pages.statistics.StatisticsStrings
+import com.mutx163.qingyu.pages.time_scheme.CourseTimeSource
+import com.mutx163.qingyu.pages.time_scheme.TimeSchemeDraftEditor
+import com.mutx163.qingyu.pages.time_scheme.TimeSchemeEditorModel
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import java.time.LocalDate
+
+@Composable
+fun ImportReviewPage(
+    draft: ImportReviewDraft,
+    onDraftChange: (ImportReviewDraft) -> Unit,
+    onBack: () -> Unit,
+    onConfirm: (ImportReviewConfirmation) -> Unit,
+) {
+    val listState = rememberLazyListState()
+    var editor by remember(draft.target.id) { mutableStateOf<TimeSchemeEditorModel?>(null) }
+    editor?.let { model ->
+        TimeSchemeDraftEditor(
+            model = model,
+            requiredMaxSection = draft.requiredMaxSection,
+            onDraftChange = { editor = it },
+            onBack = { editor = null },
+            onConfirm = {
+                onDraftChange(draft.copy(editedSections = it))
+                editor = null
+            },
+        )
+        return
+    }
+
+    val calendar = draft.calendar
+    val start = calendar.semesterStart.date?.toLocalDate()
+    val needs = draft.alignment.needs
+    val event = draft.confirmation()
+    val days = CourseFollowupStrings.weekdayLabels()
+    var pickDate by remember { mutableStateOf(false) }
+    BackHandler(enabled = !pickDate, onBack = onBack)
+    ImportPageScaffold(
+        title = ImportStrings.importReviewTitle.text,
+        onBack = onBack,
+        bottomBar = {
+            val action = when (event?.mode) {
+                ImportReviewMode.Manual -> WarehouseStrings.saveAction
+                ImportReviewMode.Update -> ImportStrings.courseImportUpdateRecommendedAction
+                ImportReviewMode.Replace -> ImportStrings.courseImportOverwriteAction.takeIf { draft.showImportChoice }
+                    ?: WarehouseStrings.confirmImportAction
+                null -> CourseFollowupStrings.confirmAction
+            }
+            ImportActionButton(action.text, { event?.let(onConfirm) }, enabled = event != null)
+        },
+    ) { padding, scroll ->
+        val card = Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)
+        val margin = PaddingValues(16.dp)
+        QingyuPageList(
+            innerPadding = padding,
+            scrollBehavior = scroll,
+            state = listState,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
+        ) {
+            item {
+                QingyuSectionTitle(draft.target.name)
+                QingyuCard(card, insideMargin = margin) {
+                    draft.alignment.firstLesson?.let { lesson ->
+                        val course = lesson.course
+                        val time = draft.firstTime
+                        Text(ImportStrings.importReviewFirst.text + " · " + course.name)
+                        val date = lesson.date?.toString().takeUnless { Need.ConfirmStartDate in needs }
+                        val day = days[course.dayOfWeek - 1]
+                        val week = CourseFollowupStrings.week(lesson.week)
+                        Text(listOfNotNull(date, day, week).joinToString(" · "), style = MiuixTheme.textStyles.title3)
+                        Text(listOfNotNull(course.sectionText(), time?.clock?.displayText, course.location)
+                            .filter(String::isNotBlank).joinToString(" · "))
+                        if (time?.clock == null) Text(WarehouseStrings.invalidSectionTimeFormat.text)
+                        if (time?.estimated == true) Text(ImportStrings.importReviewEstimated.text)
+                        if (time?.source == CourseTimeSource.FIXED) Text(ImportStrings.importReviewFixed.text)
+                        if (time?.source == CourseTimeSource.BUILT_IN) Text(ImportStrings.importReviewBuiltIn.text)
+                        time?.scheme?.let { Text(it.name, style = MiuixTheme.textStyles.footnote1) }
+                    }
+                    if (Need.ReviewWeeks in needs) Text(ImportStrings.importReviewWeeks.text)
+                    if (Need.AddCourses in needs) Text(ImportStrings.importNoCoursesRecognized.text)
+                }
+            }
+            item {
+                QingyuCard(card) {
+                    val weeks = SettingsStringsExt2.semesterWeekCountAction.filled("count", calendar.semesterWeekCount)
+                    if (!draft.showCalendar) {
+                        ArrowPreference(
+                            title = ImportStrings.importReviewEditCalendar.text,
+                            summary = "$start · $weeks",
+                            onClick = { onDraftChange(draft.copy(editingCalendar = true)) },
+                        )
+                        return@QingyuCard
+                    }
+                    ArrowPreference(
+                        title = ImportStrings.importSemesterStartDateTitle.text,
+                        summary = start?.toString() ?: ImportStrings.importSemesterStartDateSubtitle.text,
+                        onClick = { pickDate = true },
+                    )
+                    val range = SemesterSettingsLogic.MIN_WEEK_COUNT..SemesterSettingsLogic.MAX_WEEK_COUNT
+                    WeekStepper(SettingsStringsExt2.selectSemesterWeekCountTitle.text, calendar.semesterWeekCount, range) {
+                        onDraftChange(draft.copy(calendar = calendar.copy(semesterWeekCount = it)))
+                    }
+                    if (!draft.manual) {
+                        WeekStepper(ImportStrings.importFirstCourseWeekMappingLabel.text, calendar.weekOffset + 1, range) {
+                            onDraftChange(draft.copy(calendar = calendar.copy(weekOffset = it - 1)))
+                        }
+                    }
+                    if (Need.ConfirmStartDate in needs) {
+                        Text(ImportStrings.importReviewPickDate.text, Modifier.padding(16.dp))
+                    }
+                    if (Need.ConfirmStartDate !in needs) {
+                        TextButton(text = CourseFollowupStrings.confirmAction.text, onClick = {
+                            onDraftChange(draft.copy(editingCalendar = false))
+                        }, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+            item {
+                QingyuCard(card) {
+                    SwitchPreference(
+                        title = ImportStrings.importReviewSections.text,
+                        checked = draft.sectionsExpanded,
+                        onCheckedChange = { onDraftChange(draft.toggleSections()) },
+                    )
+                    if (draft.sectionsExpanded) {
+                        draft.sections.forEachIndexed { index, section ->
+                            Text(CourseFollowupStrings.section(index + 1) + "    " + section.displayText,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                        }
+                    }
+                    ArrowPreference(
+                        title = ImportStrings.importReviewEditTime.text,
+                        onClick = { editor = TimeSchemeEditorModel.forSections(draft.sections) },
+                    )
+                }
+            }
+            if (draft.showImportChoice) {
+                item {
+                    QingyuCard(card) {
+                        SwitchPreference(
+                            title = ImportStrings.courseImportOverwriteAction.text,
+                            checked = draft.replaceExisting,
+                            onCheckedChange = { onDraftChange(draft.copy(replaceExisting = it)) },
+                        )
+                        val guidance = when (draft.replaceExisting) {
+                            true -> ImportStrings.importReplaceExistingMessage.filled("name", draft.target.name)
+                            false -> ImportStrings.importReplaceExistingGuidance.text
+                        }
+                        Text(guidance, Modifier.padding(16.dp), style = MiuixTheme.textStyles.body2)
+                    }
+                }
+            }
+            item { QingyuSectionTitle(StatisticsStrings.statisticsCourseList.text) }
+            items(draft.alignment.courses) { course ->
+                QingyuCard(card, insideMargin = margin) {
+                    Text(course.name, style = MiuixTheme.textStyles.title3)
+                    val weeks = WarehouseStrings.schoolCheckWeeks.filled("weeks",
+                        course.activeWeeks.joinToString(WarehouseStrings.weekListSeparator.text))
+                    Text(listOf(days[course.dayOfWeek - 1], course.sectionText(), weeks, course.teacher, course.location)
+                        .filter(String::isNotBlank).joinToString(" · "), style = MiuixTheme.textStyles.body2)
+                }
+            }
+        }
+    }
+    ExportDatePickerSheet(
+        show = pickDate,
+        title = ImportStrings.importSemesterStartDateTitle.text,
+        initial = SemesterSettingsLogic.pickerInitialDate(start, LocalDate.now()),
+        onConfirm = {
+            onDraftChange(draft.withStartDate(it))
+            pickDate = false
+        },
+        onDismiss = { pickDate = false },
+    )
+}
+
+private fun Course.sectionText(): String {
+    if (startSection == endSection) return CourseFollowupStrings.section(startSection)
+    return WarehouseStrings.schoolCheckSections.filled("start" to startSection.toString(), "end" to endSection.toString())
+}
+
+@Composable
+private fun WeekStepper(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f))
+        TextButton(text = "−", enabled = value > range.first, onClick = { onChange(value - 1) })
+        Text(value.toString())
+        TextButton(text = "+", enabled = value < range.last, onClick = { onChange(value + 1) })
+    }
+}
