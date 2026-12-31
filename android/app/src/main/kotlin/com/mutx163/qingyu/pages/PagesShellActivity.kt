@@ -41,6 +41,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -145,6 +146,10 @@ import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+
+internal val LocalShellTransition = compositionLocalOf { NavTransitions.MiuixDefault }
+internal val LocalShellNavEffects = compositionLocalOf { NavDisplayEffects.Default }
+internal val LocalShellSwipeDismiss = compositionLocalOf { NavSwipeDirection.None }
 
 /**
  * Compose 迁移 · 页面壳（dev 变体的入口 Activity，包名带 `.ui` 后缀，与正式版并存）。
@@ -1524,10 +1529,6 @@ private fun PagesShell(
                         // 宽屏档转场层不许画到 Rail 上面（demo `AppContent.kt:263` 同一条）。
                         .then(if (shellRail.railVisible) Modifier.clipToBounds() else Modifier),
                 ) {
-                    // 侧栏内置开合按钮会改变实际占宽，不能从窗口断点反推。
-                    CompositionLocalProvider(
-                        QingyuLocalWindowAdaptive provides qingyuAdaptiveFor(maxWidth.value, maxHeight.value),
-                    ) {
                     // 在导航内容内读取偏好，切换档位时不重算外层侧栏、底栏和课表入口。
                     val mode = wiring.backAnimationMode
                     val direction = wiring.backExitDirection
@@ -1548,6 +1549,13 @@ private fun PagesShell(
                             backdropColor = navBackdropColor,
                         )
                     }
+                    CompositionLocalProvider(
+                        // 侧栏内置开合按钮会改变实际占宽，不能从窗口断点反推。
+                        QingyuLocalWindowAdaptive provides qingyuAdaptiveFor(maxWidth.value, maxHeight.value),
+                        LocalShellTransition provides pageTransition,
+                        LocalShellNavEffects provides navEffects,
+                        LocalShellSwipeDismiss provides swipeDismiss,
+                    ) {
                     NavDisplay(
                         backStack = backStack,
                         onBack = { popPage("nav_back") },

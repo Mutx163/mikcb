@@ -30,6 +30,9 @@ import com.mutx163.qingyu.infra.buildCheckResult
 import com.mutx163.qingyu.infra.buildDownloadUrl
 import com.mutx163.qingyu.infra.isTrustedManifestUrl
 import com.mutx163.qingyu.infra.recordingEnabledFromPrefs
+import com.mutx163.qingyu.pages.LocalShellNavEffects
+import com.mutx163.qingyu.pages.LocalShellSwipeDismiss
+import com.mutx163.qingyu.pages.LocalShellTransition
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt2
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.platform.QingyuHttp
@@ -40,10 +43,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
-import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.navBackStackOf
-import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 
 private object UpdateOverview : NavKey
 private object UpdateOptions : NavKey
@@ -221,11 +222,12 @@ fun AboutUpdateHostPage(
     }
 
     // 检查、下载和列表位置留在导航外，打开高级选项或日志不会中断更新。
+    val swipeDismiss = LocalShellSwipeDismiss.current
     NavDisplay(
         backStack = backStack,
         modifier = Modifier.fillMaxSize(),
-        transition = NavTransitions.MiuixDefault,
-        effects = NavDisplayEffects.Default,
+        transition = LocalShellTransition.current,
+        effects = LocalShellNavEffects.current,
     ) {
         entry<UpdateOverview> {
             AboutUpdatePage(
@@ -258,7 +260,7 @@ fun AboutUpdateHostPage(
                 onCancelDownload = { downloadHandle.cancel() },
             )
         }
-        entry<UpdateOptions> {
+        entry<UpdateOptions>(swipeDismiss = swipeDismiss) {
             AdvancedOptionsPage(
                 onBack = {
                     if (backStack.last() == UpdateOptions) backStack.removeLastOrNull()
@@ -290,7 +292,7 @@ fun AboutUpdateHostPage(
                 },
             )
         }
-        entry<UpdateLogs> {
+        entry<UpdateLogs>(swipeDismiss = swipeDismiss) {
             DiagnosticsLogHost(onBack = {
                 if (backStack.last() == UpdateLogs) backStack.removeLastOrNull()
             })
