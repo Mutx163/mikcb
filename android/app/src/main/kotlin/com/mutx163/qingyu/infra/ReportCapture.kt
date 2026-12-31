@@ -18,6 +18,7 @@ internal object ReportCapture {
     private const val MAX_PENDING = 512
     private const val MAX_EVENT_CHARS = 8192
     const val MAX_RECORDINGS = 10
+    private val logcatLine = Regex("""^\s*(\d+)[.](\d{3})\s+\d+\s+\d+\s+([VDIWEF])\s+([^:]+):\s*(.*)$""")
     private val name = Regex("report-recording-([0-9]+)(?:-[a-f0-9-]+)?[.]log")
     private val io = Any()
     private val worker = Executors.newSingleThreadScheduledExecutor { task ->
@@ -34,6 +35,7 @@ internal object ReportCapture {
         var lastDecision: String? = null
         var writer: ScheduledFuture<*>? = null
         var checkpointDropped = 0L
+        var logcatAfter = start
         @Volatile var stopRequested = false
         @Volatile var screenshotToken = ScreenshotToken(file)
     }
@@ -90,12 +92,34 @@ internal object ReportCapture {
 
     /** 敏感页（登录 / 密码弹窗等）只暂停触摸与自由文本日志，页面跳转、网络结果与教务已脱敏日志继续记录。 */
     fun setSensitivePaused(paused: Boolean) {
-        val wasPaused = sensitivePaused
-        sensitivePaused = paused && isActive()
-        if (wasPaused != sensitivePaused) {
-            // 即使取图完成前已退出敏感页，也不能继续使用进入前的截图请求。
-            if (sensitivePaused) current?.let { it.screenshotToken = ScreenshotToken(it.file) }
-            ReportActionTrail.dataGap(if (sensitivePaused) "sensitive_paused" else "sensitive_resumed")
+        val session = current ?: return
+        synchronized(session) {
+            if (current !== session || paused == sensitivePaused) return
+            sensitivePaused = paused
+            if (paused) session.screenshotToken = ScreenshotToken(session.file)
+            if (!paused) session.logcatAfter = System.currentTimeMillis()
+            ReportActionTrail.dataGap(if (paused) "sensitive_paused" else "sensitive_resumed")
+        }
+    }
+
+    // logcat 的管道可能积压，按日志产生时间限定本次录制和最近一次恢复后的范围。
+    fun enqueueLogcat(line: String): Boolean {
+        val session = current ?: return false
+        val match = logcatLine.matchEntire(line) ?: return false
+        val time = (match.groupValues[1] + match.groupValues[2]).toLongOrNull() ?: return false
+        val tag = match.groupValues[4].trim()
+        val message = match.groupValues[5]
+        if (tag == "ReportActionTrail" || tag == "report_action" || message.contains("category=report_action")) return false
+        val level = when (match.groupValues[3]) {
+            "F", "E" -> "error"
+            "W" -> "warn"
+            "V", "D" -> "debug"
+            else -> "info"
+        }
+        val cleanTag = tag.filter { it.isLetterOrDigit() || it == '_' }.take(40).ifEmpty { "log" }
+        synchronized(session) {
+            if (current !== session || time <= session.logcatAfter) return false
+            return enqueue("time=$time\nlevel=$level\ncategory=logcat_$cleanTag\nmessage=${message.take(2000)}")
         }
     }
 
@@ -245,8 +269,10 @@ internal object ReportCapture {
     }
 
     private fun finish(session: Session, reason: String) {
-        sensitivePaused = false
-        synchronized(session) { current = null }
+        synchronized(session) {
+            current = null
+            sensitivePaused = false
+        }
         session.writer?.cancel(false)
         val batch = drain(session)
         var stopReason = reason

@@ -314,6 +314,27 @@ class AppLogStoreTest {
     }
 
     @Test
+    fun delayedLogcatLinesStayWithinTheirRecordingAndNonSensitiveInterval() {
+        val start = 1_700_000_000_000L
+        val file = AppLogStore.startReportRecording(start)!!
+        assertFalse(ReportCapture.enqueueLogcat("1699999999.999  42  48 I App: before-recording"))
+        assertTrue(ReportCapture.enqueueLogcat("1700000000.100  42  48 I App: normal"))
+        assertTrue(ReportCapture.enqueueLogcat("         1700000000.101    42    48 E App     :     at foo.Bar.run(Bar.kt:8)"))
+        AppLogStore.setReportSensitivePaused(true)
+        assertFalse(ReportCapture.enqueueLogcat("1700000001.000  42  48 I App: paused"))
+        AppLogStore.setReportSensitivePaused(false)
+        assertFalse(ReportCapture.enqueueLogcat("1700000001.500  42  48 I App: delayed"))
+        assertFalse(ReportCapture.enqueueLogcat("  at unknown.timestamp"))
+        AppLogStore.stopReportRecording()
+        val logs = ReportRecording.completed(file.readText())!!.entries.filter { it.category == "logcat_App" }
+        assertEquals(listOf("normal", "at foo.Bar.run(Bar.kt:8)"), logs.map { it.message })
+        assertEquals(1_700_000_000_101L, logs.last().timeMillis)
+        AppLogStore.startReportRecording(start + 2000)
+        assertFalse(ReportCapture.enqueueLogcat("1700000001.999  42  48 I App: old-recording"))
+        AppLogStore.stopReportRecording()
+    }
+
+    @Test
     fun sensitivePauseSkipsTouchAndPlainLogsButKeepsTrail() {
         AppLogStore.configureGates(privacyAccepted = { true }, loggingEnabled = { false })
         val file = AppLogStore.startReportRecording()!!
