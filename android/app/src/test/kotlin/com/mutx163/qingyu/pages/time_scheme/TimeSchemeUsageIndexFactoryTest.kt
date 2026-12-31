@@ -1,6 +1,9 @@
 package com.mutx163.qingyu.pages.time_scheme
 
+import com.mutx163.qingyu.app.TimetableSnapshot
+import com.mutx163.qingyu.calendar.ScheduleDateRuleLogic
 import com.mutx163.qingyu.core.Course
+import com.mutx163.qingyu.core.DayMove
 import com.mutx163.qingyu.core.LocationKeyword
 import com.mutx163.qingyu.core.LocationTimeGroup
 import com.mutx163.qingyu.core.ScheduleDateRule
@@ -13,6 +16,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
@@ -71,8 +75,108 @@ class TimeSchemeUsageIndexFactoryTest {
         assertEquals(listOf("高数"), index.followMainCourses["s1"]!!.map { it.courseName })
         // 三条引用都要出现在有序全表里（编辑器预览取第一条用）。
         assertEquals(3, index.courseReferences("s1").size)
-        // 档案 id 必须能反查出来（按课程 id，不按档案名）。
         assertTrue(index.courseReferences("s1").all { it.profileId == "p1" })
+    }
+
+    @Test
+    fun `同名副本保留相同课程 ID 时引用仍归各自课表`() {
+        val original = profile("p1", "秋季", "s1", listOf(course("c1", "高数")))
+        val index = TimeSchemeUsageIndexFactory.build(
+            schemes = listOf(scheme("s1")),
+            profiles = listOf(original, original.copy(id = "p2")),
+            locationGroups = emptyList(),
+            dateRules = emptyList(),
+        )
+        assertEquals(listOf("p1", "p2"), index.courseReferences("s1").map { it.profileId })
+    }
+
+    @Test
+    fun `未建模板也能预览目标课表从内置改为自定节次且固定课不变`() {
+        val regular = course("c1", "高数")
+        val fixed = course("c2", "英语").copy(hasCustomTime = true, startTime = "08:12", endTime = "09:32")
+        val target = profile("p2", "秋季", null, listOf(regular, fixed))
+        val preview = TimeSchemePreview(TimetableSnapshot(activeProfileId = "p1"))
+        val next = target.settings.copy(sections = listOf(SectionTime("08:30", "09:15"), SectionTime("09:25", "10:10")))
+        val changes = preview.impact(target, proposedSettings = next)
+        val changed = changes.single { it.clockChanged }
+        assertEquals("p2", changed.profileId)
+        assertNull(changed.date)
+        assertEquals(CourseTimeSource.BUILT_IN, changed.before.source)
+        assertEquals(SectionTime("08:00", "09:40"), changed.before.clock)
+        assertEquals(CourseTimeSource.PROFILE_SECTIONS, changed.after.source)
+        assertEquals(SectionTime("08:30", "10:10"), changed.after.clock)
+        val exception = changes.single { it.after.source == CourseTimeSource.FIXED }
+        assertFalse(exception.clockChanged)
+        assertEquals(SectionTime("08:12", "09:32"), exception.after.clock)
+        assertEquals("08:00", target.settings.sections.first().startTime)
+    }
+
+    @Test
+    fun `冬夏按实际日期含首尾日切换且保留地点与单条指定`() {
+        val winter = scheme("winter").copy(sections = listOf(SectionTime("09:00", "09:45")))
+        val rule = dateRule("r", "冬季", winter.id)
+        val snapshot = TimetableSnapshot(
+            timeSchemes = listOf(scheme("summer"), winter, scheme("east")),
+            scheduleDateRules = listOf(rule),
+            locationTimeGroups = listOf(locationGroup("g", "东区", "east", keywords = listOf("东楼"))),
+        )
+        val preview = TimeSchemePreview(snapshot)
+        val target = profile("p", "秋季", "summer")
+        val entry = course("c", "高数").copy(endSection = 1)
+        val start = LocalDate.parse(rule.startDate)
+        val end = LocalDate.parse(rule.endDate)
+        assertEquals("08:00", preview.resolve(target, entry, start.minusDays(1)).clock?.startTime)
+        assertEquals("09:00", preview.resolve(target, entry, start).clock?.startTime)
+        assertEquals(rule, preview.resolve(target, entry, end).rule)
+        assertEquals(CourseTimeSource.TIMETABLE, preview.resolve(target, entry, end.plusDays(1)).source)
+        val east = entry.copy(location = "东楼101")
+        assertEquals("g", preview.resolve(target, east, start).location?.groupId)
+        val manual = preview.resolve(target, east.copy(timeSchemeIdOverride = winter.id), start)
+        assertEquals(CourseTimeSource.OVERRIDE, manual.source)
+        assertEquals("09:00", manual.clock?.startTime)
+        val applied = preview.copy(
+            lastAppliedSignature = ScheduleDateRuleLogic.appliedSignature(rule),
+            importedRuleIds = listOf(rule.id), comboBaseSchemeId = "summer",
+        )
+        assertEquals("summer", applied.resolve(target, entry, start).scheme?.id)
+        assertEquals("summer", applied.resolve(profile("p", "秋季", winter.id), entry, end.plusDays(1)).scheme?.id)
+    }
+
+    @Test
+    fun `整天调课按移入日期比较模板改动并排除停课周`() {
+        val entry = course("c", "高数").copy(endSection = 1, endWeek = 3, suspendedWeeks = listOf(3))
+        val move = DayMove(LocalDate.of(2026, 9, 28), LocalDate.of(2026, 10, 1))
+        val target = profile("p", "秋季", "summer", listOf(entry)).copy(
+            dayMoves = listOf(move),
+            settings = TimetableSettings(activeTimeSchemeId = "summer", semesterStartDate = move.from.atStartOfDay()),
+        )
+        val rule = dateRule("r", "冬季", "winter").copy(endDate = move.to.toString())
+        val snapshot = TimetableSnapshot(timeSchemes = listOf(scheme("summer"), scheme("winter")), scheduleDateRules = listOf(rule))
+        val edited = scheme("winter").copy(sections = listOf(SectionTime("09:00", "09:45")))
+        val changes = TimeSchemePreview(snapshot).impact(
+            target, TimeSchemePreview(snapshot.copy(timeSchemes = listOf(scheme("summer"), edited))),
+        )
+        assertEquals(2, changes.size)
+        assertEquals(move.to, changes.single { it.clockChanged }.date)
+        assertEquals(CourseTimeSource.DATE_RULE, changes.single { it.clockChanged }.after.source)
+    }
+
+    @Test
+    fun `短模板只推算缺少的节次且跨午夜不截断`() {
+        val target = profile("p", "秋季", "s1")
+        val entry = course("c", "高数").copy(startSection = 2, endSection = 4)
+        val original = scheme("s1")
+        val preview = TimeSchemePreview(TimetableSnapshot(timeSchemes = listOf(original)))
+        val result = preview.resolve(target, entry, null)
+        assertEquals(3..4, result.missingSections)
+        assertTrue(result.estimated)
+        assertEquals(SectionTime("08:55", "11:30"), result.clock)
+        assertEquals(2, original.sections.size)
+        val late = original.copy(sections = listOf(SectionTime("23:15", "24:00")))
+        val unavailable = TimeSchemePreview(TimetableSnapshot(timeSchemes = listOf(late))).resolve(target, entry, null)
+        assertEquals(2..4, unavailable.missingSections)
+        assertNull(unavailable.clock)
+        assertFalse(unavailable.estimated)
     }
 
     @Test
