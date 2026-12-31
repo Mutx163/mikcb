@@ -1170,8 +1170,10 @@ fun TimetableWithCourseActions(
     // 一旦 `homeViewMode` 参与，每次周↔日切换都会把整个首页（含日展开动画的 seed、
     // pager 滚动位置）销毁重建。日视图下不下拉由宿主层的滚动体结构决定（本层只包周视图
     // 内容时天然不触达），不靠“把组件摘掉”。
+    val startTimetable = LocalStartTimetable.current
     val pullImportEnabled = settingsModel.homePullQuickImportEnabled
     val onPullPrepare: suspend () -> HomePullQuickImportPrep = {
+        val profileId = snapshot.activeProfileId
         withContext(Dispatchers.IO) {
             val macroStore = WarehouseMacroStore(PrefsKeyValueStore(context))
             // 与 Dart 同口径：按存档顺序取**第一条还读得出的**宏（多宏不在首页弹选择器）。
@@ -1201,7 +1203,11 @@ fun TimetableWithCourseActions(
                     HomePullQuickImportPrep.Blocked(WarehouseStrings.noValidWarehouseLoginUrl.text)
                 } else {
                     // 收拢动画播完才执行（组件已等 220ms）：跳页/写交接件都在这一刻。
-                    HomePullQuickImportPrep.Ready {
+                    HomePullQuickImportPrep.Ready ready@{
+                        if (repository.snapshot.activeProfileId != profileId) {
+                            appSnackbar.show(WarehouseStrings.schoolCheckStale.text)
+                            return@ready
+                        }
                         WarehouseImportHandoff.publish(
                             school = school,
                             adapter = adapter,
@@ -1225,6 +1231,11 @@ fun TimetableWithCourseActions(
     val timetable: @Composable () -> Unit = {
         TimetableHost(
             repository = repository,
+            onEmptyTimetableAction = { entry, profileId, action ->
+                shellTimetableMenuPageId(action)?.let { id ->
+                    startTimetable(id, ShellTimetableTarget(entry, profileId))
+                }
+            },
             // 首页周课卡的天气行：壳里唯一一份设备级 provider（与日视图 / 预览同一份）。
             // 早先这条漏了，用户看到的差异就是「首页没有、外观预览有」（2026-11-07）。
             weatherProvider = weatherProvider,
@@ -1493,6 +1504,7 @@ fun TimetableWithCourseActions(
             }
             CourseActionSheet(
                 course = course,
+                snapshot = snapshot,
                 paneWidth = paneWidth,
                 weekCourses = weekCourses,
                 onSelectCourse = { actionTarget = it },

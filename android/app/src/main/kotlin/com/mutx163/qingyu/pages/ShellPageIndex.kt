@@ -57,6 +57,8 @@ import com.mutx163.qingyu.app.CourseRecolorSheetHost
 import com.mutx163.qingyu.app.TimetableHostDisplayPrefs
 import com.mutx163.qingyu.app.TimetableHost
 import com.mutx163.qingyu.app.AppearanceEditorHost
+import com.mutx163.qingyu.app.FirstRunAppearanceHost
+import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.app.DiagnosticsLogHost
 import com.mutx163.qingyu.app.rememberMonthHolidayState
 import com.mutx163.qingyu.app.rememberHomeBackdropChrome
@@ -139,6 +141,8 @@ import com.mutx163.qingyu.pages.guide.HyperosShowcasePage
 import com.mutx163.qingyu.pages.guide.MoreFeaturesModel
 import com.mutx163.qingyu.pages.guide.MoreFeaturesPage
 import com.mutx163.qingyu.pages.guide.MoreFeaturesSearchOverlay
+import com.mutx163.qingyu.pages.guide.FirstRunPrivacyGate
+import com.mutx163.qingyu.pages.guide.TimetableEntry
 import com.mutx163.qingyu.pages.guide.GuideStrings
 import com.mutx163.qingyu.pages.guide.STARTUP_LEGACY_PACKAGE_CANDIDATES
 import com.mutx163.qingyu.pages.guide.StartupFlowPage
@@ -147,6 +151,7 @@ import com.mutx163.qingyu.pages.guide.StartupFlowState
 import com.mutx163.qingyu.pages.guide.UserGuideHost
 import com.mutx163.qingyu.pages.guide.planStartupSemesterWrite
 import com.mutx163.qingyu.pages.import.IcsImportHost
+import com.mutx163.qingyu.pages.import.ImportConfirmation
 import com.mutx163.qingyu.pages.import.ImportEntryHost
 import com.mutx163.qingyu.pages.import.ImportShellBridge
 import com.mutx163.qingyu.pages.import.SpreadsheetImportHost
@@ -221,6 +226,8 @@ import com.mutx163.qingyu.pages.task.TaskStrings
 import com.mutx163.qingyu.pages.task.TaskListController
 import com.mutx163.qingyu.pages.time_scheme.LocationTimeApplyLogic
 import com.mutx163.qingyu.pages.time_scheme.LocationTimeMatchHost
+import com.mutx163.qingyu.pages.timetable.TimetableProfileNavigation
+import com.mutx163.qingyu.pages.transfer.BackupRestoreResult
 import com.mutx163.qingyu.pages.timetable.TimetableProfilesController
 import com.mutx163.qingyu.pages.timetable.TimetableStyleMapping
 import com.mutx163.qingyu.pages.timetable.TimetableDateLogic
@@ -375,9 +382,27 @@ fun ShellPageContent(
     onMonthSelectedDateChanged: ((java.time.LocalDateTime?) -> Unit)? = null,
     listAction: ((() -> Unit) -> Unit)? = null,
     onReloadEditor: () -> Unit = {},
+    timetableTarget: ShellTimetableTarget? = null,
 ) {
+    if (timetableTarget?.entry == TimetableEntry.FirstRun) {
+        if (pageId == "i.userGuide") {
+            FirstRunPrivacyGate(
+                wiring = wiring,
+                returnToWelcome = true,
+                onCompleted = { id -> id?.let(onOpenPage) ?: onBack() },
+            )
+            return
+        }
+        if (pageId == "b.appearanceEditor") {
+            FirstRunAppearanceHost(wiring.settingsModel, wiring.timetable) {
+                wiring.settingsRevision++
+                onBack()
+            }
+            return
+        }
+    }
     val listId = editorLists[pageId]
-    if (listId != null && listAction == null) {
+    if (listId != null && listAction == null && timetableTarget == null) {
         ShellEditorWithList(pageId, listId, wiring, onBack, onOpenPage)
         return
     }
@@ -420,11 +445,27 @@ fun ShellPageContent(
     // 扫码页各拿一份空桥，发送页 session 恒 null、扫码回填的字节本页读不到。照
     // `WarehouseImportHandoff` 的 object 模式改全局一份（对象自己就是单例，本地 val 只是别名）。
     val transferBridge = TransferShellBridge
-    // 导入三页的跨路由信号（2026-10-29 F07；2026-11-10 第二波改成进程级单例 + 代数）：
-    // 子页成功落盘后通知入口页自关，对应 Dart 的 `Navigator.pop(true)` + 入口页
-    // `_openImportPage` 的关单规则。同样不能是每路由一份，否则入口页永远读不到。
-    // 2026-11-10 J12：宿主已改成直接调 `ImportShellBridge.markImported()`，壳这边不再需要
-    // 本地别名（留着就是一条没人读的 val）。
+    // 每个来源独立确认。返回换来源时旧确认已取消，目标仍由来源页的路由持有。
+    @Composable
+    fun rememberConfirmation() = remember(wiring.timetable, timetableTarget) {
+        val id = timetableTarget?.targetId ?: wiring.timetable.snapshot.activeProfileId
+            ?: TimetableRepository.DEFAULT_PROFILE_ID
+        ImportConfirmation(wiring.timetable, id, timetableTarget?.newProfile)
+    }
+    val onImported: (String) -> Unit = imported@{
+        if (timetableTarget != null) return@imported onBackToRoot()
+        ImportShellBridge.markImported()
+        onBack()
+    }
+    val onRestoreResult: ((BackupRestoreResult) -> Unit)? = timetableTarget?.let {
+        { result ->
+            when (result) {
+                BackupRestoreResult.Success -> onBackToRoot()
+                BackupRestoreResult.Cancelled -> onBack()
+                BackupRestoreResult.Failed -> Unit
+            }
+        }
+    }
     // 教务仓库三页的跨路由暂存（选中学校 / 适配器）。与 `TransferShellBridge` 同挂法：
     // 切页不丢，退出壳即丢（`WarehouseImportHosts.kt:70-80`）。
     val warehouseState = remember { WarehouseShellState() }
@@ -815,8 +856,19 @@ fun ShellPageContent(
             }
             val controller = remember(repository) { TimetableProfilesController(repository) }
             var toast by remember { mutableStateOf<String?>(null) }
+            val startTimetable = LocalStartTimetable.current
 
             TimetableProfilesPage(
+                navigation = TimetableProfileNavigation(
+                    controller = controller,
+                    onImport = { draft ->
+                        startTimetable("g1.importEntry", ShellTimetableTarget(TimetableEntry.NewProfile, draft.id, draft))
+                    },
+                    onManual = { draft ->
+                        startTimetable("d1.addCourse", ShellTimetableTarget(TimetableEntry.NewProfile, draft.id, draft))
+                    },
+                    onView = onBackToRoot,
+                ),
                 // ⚠️ 用 `snapshot` 当 key：`items()` 内部读的是仓储当前值，
                 // 不读这个被观察的 state 就不会随变更重组——页面会**停在首次的旧列表上**，
                 // 表现为「新建/切换点了没反应」，其实数据已经写进去了。
@@ -1359,7 +1411,13 @@ fun ShellPageContent(
                 onDispose { if (wiring.activeCourseDraft === draft) wiring.activeCourseDraft = null }
             }
             val listWidth = settingsPaneWidth()
-            val snapshot = wiring.timetable.snapshot
+            val manualConfirmation = timetableTarget?.let { rememberConfirmation() }
+            val baseline = manualConfirmation?.baseline ?: wiring.timetable.snapshot
+            val snapshot = timetableTarget?.newProfile?.let { draft ->
+                remember(manualConfirmation) {
+                    baseline.copy(settings = draft.settings, activeTimeSchemeId = draft.settings.activeTimeSchemeId)
+                }
+            } ?: baseline
             // 「沿用已有课程」候选 + 教师/地点候选：发布版 provider.courseGroups /
             // uniqueTeachers / uniqueLocations 的拍平视图；同一个纯函数算一份，三处共用。
             val courseFieldSuggestions = CourseFieldSuggestionLogic.build(
@@ -1385,6 +1443,11 @@ fun ShellPageContent(
             }
             AddCoursePage(
                 draft = draft,
+                manualConfirmation = manualConfirmation,
+                onManualSaved = {
+                    wiring.clearAddCourseIntent()
+                    onBackToRoot()
+                },
                 initialCourse = wiring.pendingEditCourse,
                 courseGroup = editGroup,
                 // 「作业 → 查看课程」带进来的来源周次（Dart `AddCourseScreen(initialWeek: task.sourceWeek)`）。
@@ -1701,6 +1764,7 @@ fun ShellPageContent(
         "d3.locationMatch" -> {
             val snapshot = wiring.timetable.snapshot
             LocationTimeMatchHost(
+                snapshot = snapshot,
                 groups = snapshot.locationTimeGroups,
                 // 模板 id → 名字，保持快照里的原顺序（编辑页默认选第一套）。
                 schemeNames = snapshot.timeSchemes.associate { it.id to it.name },
@@ -2326,6 +2390,7 @@ fun ShellPageContent(
                 controller = controller,
                 entryId = openBackupId,
                 onDismiss = { openBackupId = null },
+                onRestoreResult = onRestoreResult,
             )
         }
         // 2026-10-29（C1 收口）：这一屏原先喂 `binding = null` + 默认配置 + 三个空回调
@@ -2348,18 +2413,25 @@ fun ShellPageContent(
         // 四条导入方式点了不动、两个「选择文件」与「下载模板」全空。现在交给三个宿主：
         // 偏好读写走 `ImportRandomColorStore`、选文件走 SAF（20 MB 限长读）、解析走
         // `IcsImportModel` / `SpreadsheetImportModel`（xlsx 先过 `XlsxSheetDecoder`）、
-        // 预览确认后 `replaceActiveProfileContent` 真落盘、模板写缓存再分享。
         "g1.importEntry" -> ImportEntryHost(
             onBack = onBack,
             onOpenPage = onOpenPage,
+            newProfile = timetableTarget?.newProfile,
+            onNewProfile = timetableTarget?.takeIf { it.entry == TimetableEntry.ExistingImport }?.let {
+                { onOpenPage("c1.profiles") }
+            },
         )
         "g1.icsImport" -> IcsImportHost(
             repository = wiring.timetable,
             onBack = onBack,
+            confirmation = rememberConfirmation(),
+            onImported = onImported,
         )
         "g1.spreadsheetImport" -> SpreadsheetImportHost(
             repository = wiring.timetable,
             onBack = onBack,
+            confirmation = rememberConfirmation(),
+            onImported = onImported,
         )
 
         // ── P3-G2 导入 · 仓库适配 ────────────────────────────────────
@@ -2396,10 +2468,10 @@ fun ShellPageContent(
             state = warehouseState,
             courseChecks = wiring.courseChecks,
             prefs = warehousePrefs,
-            // 抓回的课程由宿主写回当前课表；不传就只剩日志（F32）。
             repository = wiring.timetable,
+            targetId = timetableTarget?.targetId,
+            newProfile = timetableTarget?.newProfile,
             onBack = onBack,
-            // 导入落盘成功 → 直接回首页（发布版 pop 到栈底，不留在网页页）。
             onImported = onBackToRoot,
             onOpenPage = onOpenPage,
             fetch = wiring.warehouseFetch,
@@ -2411,6 +2483,8 @@ fun ShellPageContent(
         "g2.aiImageImport" -> AiImageCourseImportHost(
             repository = wiring.timetable,
             onBack = onBack,
+            confirmation = rememberConfirmation(),
+            onImported = onImported,
         )
 
         // ── P3-G3 导出与传输 ──────────────────────────────────────────
@@ -2418,6 +2492,7 @@ fun ShellPageContent(
         "g3.dataTransfer" -> DataTransferHost(
             pickFileOnEntry = pageId == "g3.restoreFile",
             repository = wiring.timetable,
+            onRestoreResult = onRestoreResult,
             onBack = onBack,
             onOpenPage = onOpenPage,
             onRequestQrSend = { onOpenPage("g3.qrSend") },

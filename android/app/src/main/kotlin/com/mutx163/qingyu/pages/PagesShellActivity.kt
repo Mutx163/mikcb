@@ -1,12 +1,9 @@
 package com.mutx163.qingyu.pages
 
-import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
 import android.provider.Settings
@@ -19,7 +16,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -71,7 +67,6 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.core.content.ContextCompat
 import com.mutx163.qingyu.LiveUpdateScheduler
 import com.mutx163.qingyu.ExamReminderCoordinator
 import com.mutx163.qingyu.ScheduleReminderCoordinator
@@ -106,6 +101,9 @@ import com.mutx163.qingyu.pages.live.LiveSnapshotSyncRegistry
 import com.mutx163.qingyu.pages.live.LiveSnapshotSyncer
 import com.mutx163.qingyu.pages.guide.FirstRunPrivacyGate
 import com.mutx163.qingyu.pages.guide.PrivacyConsentPreferences
+import com.mutx163.qingyu.pages.guide.GuideTarget
+import com.mutx163.qingyu.pages.guide.TimetableEntry
+import com.mutx163.qingyu.pages.guide.TimetableSuccess
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.platform.PerfProbe
 import com.mutx163.qingyu.platform.ScreenCaptureWatcher
@@ -156,6 +154,9 @@ internal val LocalShellTransition = compositionLocalOf {
 internal val LocalShellNavEffects = compositionLocalOf { NavDisplayEffects.Default }
 internal val LocalShellSwipeDismiss = compositionLocalOf { NavSwipeDirection.None }
 internal val LocalNestedBackStacks = compositionLocalOf<SnapshotStateMap<NavKey, NavBackStack>?> { null }
+internal val LocalStartTimetable = compositionLocalOf<(String, ShellTimetableTarget) -> Unit> {
+    error("Missing timetable navigation")
+}
 
 internal fun PageNavTransition.effectsForDisplay(effects: NavDisplayEffects): NavDisplayEffects = when {
     effects.cornerClipMode == NavCornerClipMode.All && !returning ->
@@ -250,22 +251,6 @@ class PagesShellActivity : ComponentActivity() {
     }
 
     /**
-     * 通知权限申请入口（Android 13+）。
-     *
-     * 为什么壳里必须自己申请：`dev` / `bench` 变体把 [com.mutx163.qingyu.MainActivity]
-     * 置为禁用、由本壳当启动页，而项目里唯一申请过 `POST_NOTIFICATIONS` 的地方是
-     * MainActivity 的方法通道（由 Flutter 侧在用户打开相关开关时调用）。壳里根本不经过
-     * 那条路，于是考试提醒 / 周报 / 实时活动 / 局域网前台服务的通知在壳包里全都发不出来。
-     *
-     * 只问一次（结果写进独立 prefs），拒绝后不再反复弹窗；权限本身由系统设置管理，
-     * 用户随时可以自己开。
-     */
-    private val notificationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            ReportActionTrail.action("notifications_permission", phase = "result", result = if (granted) "granted" else "not_granted")
-        }
-
-    /**
      * 应用语言：在 Context 挂载前按存档里的 `appLocaleTag` 覆写配置语言。
      *
      * 只用 Android 原生路径（`LocaleList` + `createConfigurationContext`）——本工程没有
@@ -334,10 +319,6 @@ class PagesShellActivity : ComponentActivity() {
         // 设置，岛毫无变化」。这里把同步器挂到进程级注册点，由 [LiveSnapshotSyncRegistry]
         // 在每次显示设置 / 提醒时段落盘后调用（见 pages/live/LiveDisplayStore.kt）。
         installLiveSnapshotSync(applicationContext)
-
-        // 通知权限弹窗**不**在这里申请（2026-11-09）：它是系统弹窗，冷启动一开就盖在
-        // 启动画面上，用户还没看到首页就先被问一句；且第一次申请要走权限服务的 binder。
-        // 改成首帧画完之后再问（见文件末尾的 Choreographer 回调），两不耽误。
 
         // 系统栏这件事有两层，缺任一层都会在屏幕上留黑条（2026-10-28 第二轮查清）：
         //
@@ -421,6 +402,7 @@ class PagesShellActivity : ComponentActivity() {
                 PrivacyConsentPreferences(PrefsKeyValueStore(applicationContext))
             }
             var firstRunDone by remember { mutableStateOf(privacyPrefs.isFirstRunComplete()) }
+            var firstRunPage by remember { mutableStateOf<String?>(null) }
             launch?.ObserveFrame(timetable = false)
             val schedulePrefs = remember { PrefsKeyValueStore(applicationContext) }
             var remindersInstalled by remember(wiring) { mutableStateOf(false) }
@@ -495,10 +477,6 @@ class PagesShellActivity : ComponentActivity() {
                     UmengApplication.initializeAnalyticsIfConsented(applicationContext)
                 }
                 launch?.finished("analytics")
-                // 通知权限顺延到首启门之后：未同意隐私前不弹系统权限框。
-                Choreographer.getInstance().postFrameCallback {
-                    requestNotificationPermissionOnce()
-                }
             }
             // 日程提醒 / 日期规则自动套用：仓储是纯 Kotlin，Android 侧的回调与端口在这里装上。
             // 日程提醒还会在每次增删改后由 `TimetableRepository.syncExamReminders()` 触发重排。
@@ -596,6 +574,7 @@ class PagesShellActivity : ComponentActivity() {
                                     PagesShell(
                                         wiring = wiring,
                                         launch = launch,
+                                        firstRunPage = firstRunPage,
                                         settingsModel = settingsModel,
                                         onReloadSettings = {
                                             settingsModel = it
@@ -606,13 +585,8 @@ class PagesShellActivity : ComponentActivity() {
                                     FirstRunPrivacyGate(
                                         wiring = wiring,
                                         onCompleted = { routePageId ->
+                                            firstRunPage = routePageId
                                             firstRunDone = true
-                                            // 指南里的「导入 / 恢复 / 课程总览」入口：首启门完成后把目标页
-                                            // 交给壳的进程级落点通道（`ShellExternalEntryEffect` 消费；
-                                            // 壳还没挂载时 post 不会丢）。
-                                            if (routePageId != null) {
-                                                ShellExternalEntryHub.post(routePageId, null)
-                                            }
                                         },
                                     )
                                 }
@@ -700,20 +674,6 @@ class PagesShellActivity : ComponentActivity() {
                 SystemBarStyle.light(transparent, transparent)
             },
         )
-    }
-
-    /** 见 [notificationPermissionLauncher]：Android 13+ 且未授权、且没问过时，问一次。 */
-    private fun requestNotificationPermissionOnce() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        val granted = ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.POST_NOTIFICATIONS,
-        ) == PackageManager.PERMISSION_GRANTED
-        if (granted) return
-        val prefs = getSharedPreferences(NOTIFICATION_PERMISSION_PREFS, Context.MODE_PRIVATE)
-        if (prefs.getBoolean(KEY_NOTIFICATION_PERMISSION_ASKED, false)) return
-        prefs.edit().putBoolean(KEY_NOTIFICATION_PERMISSION_ASKED, true).apply()
-        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }
 
@@ -880,6 +840,7 @@ private fun PagesShell(
     /** Phase 3.5 接线层：壳自己的存储 + 课表仓储（由 [PagesShellActivity] 组合级持有）。 */
     wiring: ShellWiring,
     launch: ShellStartup?,
+    firstRunPage: String?,
     /**
      * 用户设置（底栏排列 / 形态 / 圆钮 / 首页视图档，以及外观项）。
      *
@@ -962,7 +923,14 @@ private fun PagesShell(
         wiring.homeDockActive =
             dockPageIds.getOrNull(pagerState.currentPage) == ROOT_WEEK
     }
-    val backStack = remember { navBackStackOf(ShellRoute.Dock) }
+    val backStack = remember {
+        navBackStackOf(ShellRoute.Dock).apply {
+            if (firstRunPage != null) {
+                val target = ShellTimetableTarget(TimetableEntry.FirstRun, wiring.timetable.snapshot.activeProfileId)
+                add(ShellRoute.Page(firstRunPage, timetable = target))
+            }
+        }
+    }
 
     // 底栏切换动画的启动器（官方 demo `MainPagerState.animateToPage` 的壳侧等价）：
     // **点击作用域内直接 launch**，不等重组——如果经由 `LaunchedEffect(currentRootId)` 触发，
@@ -1071,17 +1039,6 @@ private fun PagesShell(
     val pushSeq = remember { java.util.concurrent.atomic.AtomicLong(0L) }
     val reportWindow = com.mutx163.qingyu.platform.LocalReportWindow.current
 
-    fun popPage(source: String, expectedTop: NavKey?) {
-        if (backStack.size <= 1 || backStack.last() != expectedTop) {
-            ReportActionTrail.navigationPop(result = "unhandled", detail = source)
-            return
-        }
-        val page = (expectedTop as? ShellRoute.Page)?.id ?: (expectedTop as? ShellRoute.ZoomPage)?.id
-        backStack.removeLastOrNull()
-        reportWindow?.markNavigationWindow()
-        ReportActionTrail.navigationPop(page, detail = source)
-    }
-
     /** 推一层页面：幂等 + 环状导航（同一页已在栈里时弹回那一层，而不是静默无反应）。 */
     fun pushRoute(route: ShellRoute) {
         // 2026-10-31 审核 P2-1：旧写法 `if (route !in backStack) add` 让
@@ -1118,8 +1075,13 @@ private fun PagesShell(
         )
     }
 
-    fun pushPage(id: String) {
-        pushRoute(ShellRoute.Page(id, pushToken = pushSeq.incrementAndGet()))
+    fun pushPage(id: String, timetable: ShellTimetableTarget? = null) {
+        val target = timetable ?: id.takeIf {
+            it == "g1.importEntry" || it == "g2.warehouseImport" || it == "g2.schoolAdapters" ||
+                it == "g2.webLogin" || it == "g3.restoreFile"
+        }?.let { ShellTimetableTarget(TimetableEntry.ExistingImport, wiring.timetable.snapshot.activeProfileId) }
+        if (id == "d1.addCourse" && target != null) wiring.clearAddCourseIntent()
+        pushRoute(ShellRoute.Page(id, pushSeq.incrementAndGet(), target))
     }
 
     /**
@@ -1178,9 +1140,14 @@ private fun PagesShell(
         if (HomeDockNavModel.zoomsFromHome(target)) openZoomFromWeek(target) else pushPage(target)
     }
 
-    // 外部入口落点（R1 补口 2026-11-02）：VIEW/SEND 导入 / umeng scheme / mikcb-debug
-    // 深链由透明跳板 ShellExternalEntryActivity 解析后 post 到 hub，这里一行消费推页。
-    ShellExternalEntryEffect(onOpenPage = { target -> pushPage(target) })
+    // 外部文件单独入栈，即使同类文件页已打开也要消费这一份 payload。
+    ShellExternalEntryEffect(onOpenPage = { target ->
+        if (ShellExternalEntryHub.pendingImport != null) {
+            backStack.add(ShellRoute.Page(target, pushSeq.incrementAndGet()))
+            return@ShellExternalEntryEffect
+        }
+        pushPage(target)
+    })
 
     // 底栏「弹层动作」的落地：与八宫格共用同一份白名单
     // （[HomeMenuNavModel.MENU_ACTION_IDS]）。之前在底栏解析里被「没有页面」丢掉，
@@ -1296,6 +1263,41 @@ private fun PagesShell(
         if (mode != null) wiring.switchHomeViewMode(mode)
         currentRootId = itemId
         animateDockPagerTo(itemId)
+    }
+
+    fun showTimetable() {
+        while (backStack.size > 1) backStack.removeLastOrNull()
+        selectRoot(ROOT_WEEK)
+    }
+
+    fun popPage(source: String, expectedTop: NavKey?) {
+        if (backStack.size <= 1 || backStack.last() != expectedTop) {
+            ReportActionTrail.navigationPop(result = "unhandled", detail = source)
+            return
+        }
+        val route = expectedTop as? ShellRoute.Page
+        val page = route?.id ?: (expectedTop as? ShellRoute.ZoomPage)?.id
+        backStack.removeLastOrNull()
+        reportWindow?.markNavigationWindow()
+        ReportActionTrail.navigationPop(page, detail = source)
+        val target = route?.timetable ?: return
+        // 核对、选校和来源子页只退一层。取消新建时保留下层管理页的名称与方式。
+        if (page !in setOf("g1.importEntry", "d1.addCourse", "g3.restoreFile", "f.backupList")) return
+        val cancel = target.entry.onCancel
+        if (cancel == GuideTarget.Welcome) pushPage("i.userGuide", target)
+        if (cancel == GuideTarget.Home) showTimetable()
+    }
+
+    fun completeTimetable(route: ShellRoute.Page) {
+        if (backStack.last() != route) return
+        val entry = route.timetable?.entry ?: return showTimetable()
+        val result = TimetableSuccess.BackupRestored.takeIf {
+            route.id == "g3.restoreFile" || route.id == "f.backupList"
+        } ?: TimetableSuccess.CoursesSaved
+        showTimetable()
+        if (entry.afterSuccess(result) == GuideTarget.Appearance) {
+            pushPage("b.appearanceEditor", route.timetable)
+        }
     }
 
     /**
@@ -1595,6 +1597,7 @@ private fun PagesShell(
                         LocalShellNavEffects provides navEffects,
                         LocalShellSwipeDismiss provides swipeDismiss,
                         LocalNestedBackStacks provides nestedStacks,
+                        LocalStartTimetable provides { id, target -> pushPage(id, target) },
                     ) {
                     NavDisplay(
                         backStack = backStack,
@@ -1766,15 +1769,21 @@ private fun PagesShell(
                         ShellPageContent(
                             pageId = route.id,
                             onBack = { popPage("page_back", route) },
-                            // 导入成功后的「自动回首页」：弹到栈底（Dock），再归位到课表周视图。
-                            // 只弹栈会落在用户进导入前停留的底栏格（统计/设置等），不是课表首页。
-                            onBackToRoot = {
-                                while (backStack.size > 1) backStack.removeLastOrNull()
-                                selectRoot(ROOT_WEEK)
-                            },
+                            timetableTarget = route.timetable,
+                            onBackToRoot = { completeTimetable(route) },
                             wiring = wiring,
-                            // 页面内部「推新页」：路由字符串 → 壳页面 id（映射表在 ShellWiring.kt）。
-                            onOpenPage = { target -> openPage(target) },
+                            onOpenPage = open@{ target ->
+                                if (backStack.last() != route) return@open
+                                val flow = route.timetable ?: return@open openPage(target)
+                                if (route.id == "i.userGuide") {
+                                    backStack.removeLastOrNull()
+                                    return@open pushPage(target, flow)
+                                }
+                                if (target.startsWith("g1.") || target.startsWith("g2.")) {
+                                    return@open pushPage(target, flow)
+                                }
+                                openPage(target)
+                            },
                             onSettingsChanged = onReloadSettings,
                         )
                     }
@@ -1885,7 +1894,8 @@ private fun rootItemIdForView(mode: TimetableHomeViewMode): String = when (mode)
  * 只用来保证路由值互不相等、让 miuix 每次推页都建新条目（见 `pushSeq` 的注释）。
  */
 private fun NavKey.sameTargetAs(other: NavKey): Boolean = when {
-    this is ShellRoute.Page && other is ShellRoute.Page -> id == other.id
+    this is ShellRoute.Page && other is ShellRoute.Page ->
+        id == other.id && timetable?.targetId == other.timetable?.targetId && timetable?.entry == other.timetable?.entry
     this is ShellRoute.ZoomPage && other is ShellRoute.ZoomPage -> id == other.id
     else -> this == other
 }
@@ -1897,10 +1907,6 @@ private fun NavKey.sameTargetAs(other: NavKey): Boolean = when {
 // 旧版为「复刻 Flutter 直切」而写的 instantOnReplace 连同 NavChange.Replace 的判定
 // 一起删除。NavDisplay 转场只剩推入（Push）/ 返回（Pop）/ 多层弹回（MultiPop），
 // 全部由官方预设负责。
-
-/** 通知权限「是否已问过」的 prefs 名与键：与业务设置分开，设置重置不影响它。 */
-private const val NOTIFICATION_PERMISSION_PREFS = "shell_notification_permission"
-private const val KEY_NOTIFICATION_PERMISSION_ASKED = "asked"
 
 /**
  * 进程恢复时携带「上次已投递的通知落点页 id」的实例状态键（判据见

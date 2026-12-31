@@ -1,6 +1,18 @@
 package com.mutx163.qingyu.pages
 
+import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.pages.guide.TimetableEntry
+import com.mutx163.qingyu.pages.timetable.TimetableProfileDraft
 import top.yukonga.miuix.kmp.nav.core.NavKey
+
+/** 跟随本次操作入栈。切换来源保留目标，外部文件不继承栈中草稿。 */
+class ShellTimetableTarget(
+    val entry: TimetableEntry,
+    profileId: String?,
+    val newProfile: TimetableProfileDraft? = null,
+) {
+    val targetId = newProfile?.id ?: profileId ?: TimetableRepository.DEFAULT_PROFILE_ID
+}
 
 /**
  * 壳页面层的路由 —— miuix-nav 返回栈里的「键」。
@@ -43,7 +55,11 @@ sealed interface ShellRoute : NavKey {
      * 退出后再点底栏进不来（页面停在退场末态、取消/完成也不响应）。
      * 每推一次给一个新 token ⇒ 新条目、新 composition，旧条目照常自己播完退场。
      */
-    data class Page(val id: String, val pushToken: Long = 0L) : ShellRoute
+    data class Page(
+        val id: String,
+        val pushToken: Long = 0L,
+        val timetable: ShellTimetableTarget? = null,
+    ) : ShellRoute
 
     /**
      * 页面层的一页，但入场走**「首页缩放」档**：[id] 同 [Page.id]。
