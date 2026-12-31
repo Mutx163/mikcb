@@ -4,6 +4,9 @@ import com.mutx163.qingyu.infra.ReportActionTrail as Trail
 import com.mutx163.qingyu.calendar.ScheduleDateRuleAutoApply
 
 import com.mutx163.qingyu.core.Course
+import com.mutx163.qingyu.core.DayMove
+import com.mutx163.qingyu.core.DayMoveIssue
+import com.mutx163.qingyu.core.DayMoveSchedule
 import com.mutx163.qingyu.core.CourseTask
 import com.mutx163.qingyu.core.EventPrivacy
 import com.mutx163.qingyu.core.EventSink
@@ -56,7 +59,15 @@ data class TimetableSnapshot(
     /** 地点作息分组（顶层 key `location_time_groups`，不属于单个档案）。 */
     val locationTimeGroups: List<LocationTimeGroup> = emptyList(),
     internal val courseImportGeneration: Long = 0,
-)
+) {
+    val dayMoves = profiles.firstOrNull { it.id == activeProfileId }?.dayMoves.orEmpty()
+    val daySchedule by lazy { DayMoveSchedule(courses, settings, dayMoves, timeSchemes, scheduleDateRules, locationTimeGroups) }
+    val scheduledCourses by lazy { daySchedule.resolve() }
+
+    fun scheduledCoursesFor(profile: TimetableProfile) = DayMoveSchedule(
+        profile.courses, profile.settings, profile.dayMoves, timeSchemes, scheduleDateRules, locationTimeGroups,
+    ).resolve()
+}
 
 /**
  * 导入扩节时给「共享模板副本」加的名字后缀。
@@ -296,6 +307,23 @@ class TimetableRepository(
         }
         drainPendingNotify()
         return result
+    }
+
+    fun changeDayMove(baseline: TimetableSnapshot, move: DayMove, cancel: Boolean, dayOff: Boolean): DayMoveIssue? {
+        synchronized(this) {
+            val current = snapshot
+            if (current.activeProfileId != baseline.activeProfileId || current.courses != baseline.courses ||
+                current.settings != baseline.settings || current.dayMoves != baseline.dayMoves ||
+                current.scheduleDateRules != baseline.scheduleDateRules || current.timeSchemes != baseline.timeSchemes ||
+                current.locationTimeGroups != baseline.locationTimeGroups
+            ) return DayMoveIssue.STALE
+            if (!cancel) current.daySchedule.preview(move, dayOff).issue?.let { return it }
+            if (cancel && move !in current.dayMoves) return DayMoveIssue.STALE
+            val moves = if (cancel) current.dayMoves - move else current.dayMoves + move
+            persistProfileOnly(activeProfile.copy(dayMoves = moves))
+        }
+        drainPendingNotify()
+        return null
     }
 
     private fun persistProfileOnly(profile: TimetableProfile) {

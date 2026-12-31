@@ -103,6 +103,9 @@ data class Course(
     val hasCustomTime: Boolean = false,
     /** 学分（可选，教务脚本 `credit` 字段归一化文本；空串 = 未提供，不写进 JSON 保持旧字节不变）。 */
     val credit: String = "",
+    /** 仅供展示和提醒使用，档案只保存原课程与调课日期。 */
+    val dayMove: DayMove? = null,
+    val omittedWeeks: Set<Int> = emptySet(),
 ) {
 
     // ------------------------------------------------------------------

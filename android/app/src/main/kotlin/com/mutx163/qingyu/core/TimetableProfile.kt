@@ -52,6 +52,7 @@ data class TimetableProfile(
     val createdAt: LocalDateTime,
     val lastUsedAt: LocalDateTime,
     val profileKind: TimetableProfileKind = TimetableProfileKind.NORMAL,
+    val dayMoves: List<DayMove> = emptyList(),
 ) {
     val isPartnerImported: Boolean get() = profileKind == TimetableProfileKind.PARTNER_IMPORTED
 
@@ -67,7 +68,9 @@ data class TimetableProfile(
         "createdAt" to DartTime.toIso(createdAt),
         "lastUsedAt" to DartTime.toIso(lastUsedAt),
         "profileKind" to profileKind.value,
-    )
+    ).apply {
+        if (dayMoves.isNotEmpty()) put("dayMoves", dayMoves.map(DayMove::toJson))
+    }
 
     fun toJsonString(): String = MiniJson.encode(toJson())
 
@@ -111,6 +114,7 @@ data class TimetableProfile(
                     ?: LocalDateTime.now(),
                 lastUsedAt = DartTime.tryParseIso(json["lastUsedAt"]?.toString())
                     ?: LocalDateTime.now(),
+                dayMoves = DayMove.parseList(json["dayMoves"]),
                 profileKind = TimetableProfileKind.fromValue(LenientJson.string(json["profileKind"])),
             )
         }
@@ -296,6 +300,7 @@ data class TimetableProfile(
                     ?: LocalDateTime.now(),
                 lastUsedAt = DartTime.tryParseIso(json["lastUsedAt"]?.toString())
                     ?: LocalDateTime.now(),
+                dayMoves = DayMove.parseList(json["dayMoves"]),
                 profileKind = TimetableProfileKind.fromValue(LenientJson.string(json["profileKind"])),
             )
         }
