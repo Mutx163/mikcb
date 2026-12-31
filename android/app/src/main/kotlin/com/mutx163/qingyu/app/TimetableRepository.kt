@@ -25,6 +25,10 @@ import com.mutx163.qingyu.core.validateSectionTimes
 import com.mutx163.qingyu.course.TimetableCoursePort
 import com.mutx163.qingyu.course.TimetableCourseService
 import com.mutx163.qingyu.sync.isLiveTestingFixtureCourseId
+import com.mutx163.qingyu.transfer.SchoolCourseApply
+import com.mutx163.qingyu.transfer.SchoolCourseChange
+import com.mutx163.qingyu.transfer.SchoolCourseUndo
+import com.mutx163.qingyu.transfer.SchoolCourseUpdate
 import java.time.LocalDateTime
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
@@ -51,6 +55,7 @@ data class TimetableSnapshot(
     val activeTimeSchemeId: String? = null,
     /** 地点作息分组（顶层 key `location_time_groups`，不属于单个档案）。 */
     val locationTimeGroups: List<LocationTimeGroup> = emptyList(),
+    internal val courseImportGeneration: Long = 0,
 )
 
 /**
@@ -155,6 +160,8 @@ class TimetableRepository(
     private var loadedTimeSchemes: List<TimeScheme> = emptyList()
     private var loadedScheduleDateRules: List<ScheduleDateRule> = emptyList()
     private var loadedLocationTimeGroups: List<LocationTimeGroup> = emptyList()
+    private var courseImportGeneration = 0L
+    private val schoolCourseUndo = mutableMapOf<String, List<SchoolCourseChange>>()
 
     /** Dart 侧是 provider 的一个内存字段（`_currentLiveCourseId`），不落盘。 */
     private var currentLiveCourseId: String? = null
@@ -189,6 +196,8 @@ class TimetableRepository(
             }
         }
         loadedProfiles = profiles
+        courseImportGeneration++
+        schoolCourseUndo.clear()
         val storedActiveId = store.loadActiveProfileId()
         // 悬空 id（指向不存在的档案）回落第一份，避免 activeProfileId 指向空气。
         loadedActiveProfileId = storedActiveId
@@ -242,7 +251,60 @@ class TimetableRepository(
             timeSchemes = loadedTimeSchemes,
             activeTimeSchemeId = loadedSettings.activeTimeSchemeId,
             locationTimeGroups = loadedLocationTimeGroups,
+            courseImportGeneration = courseImportGeneration,
         )
+
+    @Synchronized
+    internal fun canUndoSchoolCourseUpdate(): Boolean = activeProfile.id in schoolCourseUndo
+
+    internal fun applySchoolCourseUpdate(update: SchoolCourseUpdate, selected: Set<Int>): SchoolCourseApply {
+        val result = synchronized(this) {
+            if (!update.appliesTo(snapshot)) return@synchronized SchoolCourseApply.STALE
+            val changes = update.changes.filterIndexed { index, _ -> index in selected }
+            if (changes.isEmpty()) return@synchronized SchoolCourseApply.UNCHANGED
+            val profile = activeProfile
+            val replacements = changes.filter { it.before != null }.associateBy { it.after.id }
+            val courses = profile.courses.map { replacements[it.id]?.after ?: it } +
+                changes.filter { it.before == null }.map { it.after }
+            persistProfileOnly(profile.copy(courses = courses))
+            schoolCourseUndo[profile.id] = changes
+            SchoolCourseApply.APPLIED
+        }
+        drainPendingNotify()
+        return result
+    }
+
+    internal fun undoSchoolCourseUpdate(): SchoolCourseUndo {
+        val result = synchronized(this) {
+            val profile = activeProfile
+            val changes = schoolCourseUndo[profile.id] ?: return@synchronized SchoolCourseUndo(0, 0)
+            val byId = changes.associateBy { it.after.id }
+            val referencedIds = profile.tasks.mapNotNull { it.courseId }.toSet() +
+                loadedSettings.classReminders.map { it.courseId }
+            var restored = 0
+            val courses = profile.courses.mapNotNull { course ->
+                val change = byId[course.id]
+                if (change == null || course != change.after ||
+                    (change.before == null && course.id in referencedIds)
+                ) return@mapNotNull course
+                restored++
+                change.before
+            }
+            if (restored > 0) persistProfileOnly(profile.copy(courses = courses))
+            schoolCourseUndo.remove(profile.id)
+            SchoolCourseUndo(restored, changes.size - restored)
+        }
+        drainPendingNotify()
+        return result
+    }
+
+    private fun persistProfileOnly(profile: TimetableProfile) {
+        val profiles = upsertProfile(profile)
+        store.saveProfiles(profiles, stampSchema = false)
+        loadedProfiles = profiles
+        currentLiveCourseId = null
+        pendingNotify = true
+    }
 
     /** 订阅变更；返回的 [AutoCloseable] 用于退订。**订阅时不立刻回调**（见类注释）。 */
     fun observe(listener: (TimetableSnapshot) -> Unit): AutoCloseable {
@@ -356,6 +418,7 @@ class TimetableRepository(
         if (profileId == activeProfile.id) return false
         loadedActiveProfileId = profileId
         store.saveActiveProfileId(profileId)
+        courseImportGeneration++
         pendingNotify = true
         return true
     }
@@ -657,6 +720,8 @@ class TimetableRepository(
         store.saveActiveProfileId(next.id)
         loadedProfiles = nextProfiles
         loadedActiveProfileId = next.id
+        courseImportGeneration++
+        schoolCourseUndo.remove(next.id)
         pendingNotify = true
     }
 
@@ -708,6 +773,8 @@ class TimetableRepository(
         store.saveProfiles(profiles, preferredEmbeddedSettings)
         store.saveActiveProfileId(activeProfileId)
         loadedProfiles = profiles
+        courseImportGeneration++
+        schoolCourseUndo.clear()
         loadedActiveProfileId = activeProfileId
         pendingNotify = true
     }
@@ -868,6 +935,8 @@ class TimetableRepository(
 
         loadedProfiles = profiles
         loadedActiveProfileId = resolvedActiveId
+        courseImportGeneration++
+        schoolCourseUndo.clear()
         loadedSettings = restoredSettings
         loadedCurrentWeek = restoredWeek
         loadedTimeSchemes = timeSchemes

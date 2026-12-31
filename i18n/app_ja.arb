@@ -6076,5 +6076,18 @@
   "problemReportIssuePending": "レポートはアップロード済みです。Issue が作成されたか確認できませんでした。再送信の前に GitHub を確認してください。",
   "problemReportIssueAutoSummaryTitle": "診断情報",
   "problemReportIssueScreenshotsLocalNote": "スクリーンショットは自動アップロードに含まれません。必要な場合は手動でレポート ZIP を添付してください。",
-  "problemReportNoShotHint": "スクリーンショット未添付です。ちらつきや表示崩れは画像か動画の添付が有効です。"
+  "problemReportNoShotHint": "スクリーンショット未添付です。ちらつきや表示崩れは画像か動画の添付が有効です。",
+  "schoolCheckAction": "教務の変更を確認",
+  "schoolCheckUndo": "教務の更新を元に戻す",
+  "schoolCheckUnavailable": "プレビューできません。通常のインポートで学期と時限を確認してください。",
+  "schoolCheckUnchanged": "授業の変更はありません",
+  "schoolCheckApplied": "授業を更新しました。アプリを閉じるまで、その他のメニューから元に戻せます。",
+  "schoolCheckStale": "時間割が変更されました。再確認してください。",
+  "schoolCheckScope": "{profile} · 学期開始日 {date}。学期を確認し、適用する変更を選択してください。",
+  "schoolCheckNew": "追加\n{course}",
+  "schoolCheckDiff": "現在 {before}\n教務 {after}",
+  "schoolCheckReview": "要確認 {name}\n{course}",
+  "schoolCheckSections": "{start}〜{end}限",
+  "schoolCheckWeeks": "第 {weeks} 週",
+  "schoolCheckUndone": "{restored} 件を元に戻し、{skipped} 件を保持しました"
 }

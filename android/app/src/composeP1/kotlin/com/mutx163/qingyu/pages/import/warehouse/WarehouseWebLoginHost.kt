@@ -41,6 +41,8 @@ import com.mutx163.qingyu.pages.time_scheme.TimeSchemeServiceMessages
 import com.mutx163.qingyu.platform.KeystoreSecretCipher
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.transfer.MAX_ALLOWED_SEMESTER_WEEK_COUNT
+import com.mutx163.qingyu.transfer.SchoolCourseApply
+import com.mutx163.qingyu.transfer.SchoolCourseUpdate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -54,6 +56,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDate
+import java.io.IOException
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -244,6 +247,13 @@ fun WarehouseWebLoginHost(
     // 发布版 `_isExecutingImport` 一直保持到写成功——不接的话写盘期间还能再点一次，
     // 同一份课程会被并发写两遍。
     var importWriting by remember { mutableStateOf(false) }
+    var coursesSession by remember { mutableStateOf<WarehouseCoursesImportSession?>(null) }
+    var coursesFinalizePlan by remember { mutableStateOf<WarehouseCoursesFinalizePlan?>(null) }
+    var courseParsing by remember { mutableStateOf(false) }
+    var courseCheck by remember { mutableStateOf<WarehouseCourseCheck?>(null) }
+    var courseCheckParsing by remember { mutableStateOf<WarehouseCourseCheck?>(null) }
+    var courseUpdate by remember { mutableStateOf<SchoolCourseUpdate?>(null) }
+    var retryCourseCheck by remember { mutableStateOf(false) }
     // 脚本执行期窗口：注入成功到 complete/error/网页跳转之间。
     // 回传的 courses 与对话框回答只在这个窗口内处理——不然任意网页都能塞一份假课表。
     var scriptActive by remember(target.loginUrl) { mutableStateOf(false) }
@@ -340,6 +350,7 @@ fun WarehouseWebLoginHost(
     }
 
     fun startMacroRecording(autoRecord: Boolean) {
+        if (courseCheck != null || courseCheckParsing != null || courseUpdate != null || importWriting) return
         if (macroState == WarehouseMacroActionState.RECORDING || macroBusy) return
         macroState = WarehouseMacroActionState.RECORDING
         recordedStepsCount = 0
@@ -723,6 +734,8 @@ fun WarehouseWebLoginHost(
      * @param errorMessage 本轮结束时的错误文案（失败路径传；成功/取消传 null 清掉旧错误）。
      */
     fun endScriptWindow(errorMessage: String? = null) {
+        courseCheck = null
+        courseCheckParsing = null
         // 回放等课程期间**不许**把预算兜底拆掉：脚本窗口可能先结束（页面导航换页、
         // 文档被重建……）而课程还没回来，此时这个计时是唯一还能把「正在执行导入脚本」
         // 收掉的东西（2026-11-10 W1 / P0-1）。正常写盘在 finalizeCoursesImport 里显式
@@ -799,6 +812,7 @@ fun WarehouseWebLoginHost(
     }
 
     fun startMacroPlayback(record: WarehouseMacroRecord) {
+        if (courseCheck != null || courseCheckParsing != null || courseUpdate != null || importWriting) return
         if (playbackJob?.isActive == true) return
         playbackMacroRecord = record
         playbackUiState = WarehousePlaybackUiState.PLAYING
@@ -942,6 +956,7 @@ fun WarehouseWebLoginHost(
      * 用户可见出口也从一条 Toast 换成两个真按钮的超时弹窗（重试 / 改用手动导入）。
      */
     fun onScriptExecutionTimeout() {
+        retryCourseCheck = courseCheck != null
         // 回放等课程期间脚本窗口可能已由 endScriptWindow 收掉（scriptActive 已 false），
         // 但覆盖层还停在 EXECUTING_IMPORT——这时计时器仍必须能报出失败，否则又回到
         // 「永远停在正在执行导入脚本」那个洞（W1 / P0-1 第 3 条）。
@@ -1045,8 +1060,13 @@ fun WarehouseWebLoginHost(
         }
     }
 
-    fun executeImportScript() {
-        if (isExecuting) return
+    fun executeImportScript(checkOnly: Boolean = false) {
+        if (isExecuting || scriptActive || importWriting || courseParsing || coursesSession != null ||
+            coursesFinalizePlan != null || courseCheckParsing != null || courseUpdate != null
+        ) return
+        if (checkOnly && (repository == null || macroState == WarehouseMacroActionState.RECORDING ||
+                isMacroReplaying() || playbackWaitingForCourses)
+        ) return
         // 每次执行 = 一轮 run：先开轮把表头（school / adapter）填上，再让闸门 / 桥 / console
         // 的记录落进这一轮。此前 beginRun 在生产里零调用，所有尝试都挤进 auto-1（表头为空）。
         WarehouseImportLogLifecycle.beginAttempt(school.name, adapter.id)
@@ -1080,6 +1100,9 @@ fun WarehouseWebLoginHost(
             }
 
             is WarehouseScriptExecutionPlan.Ready -> {
+                val check = if (checkOnly) WarehouseCourseCheck(requireNotNull(repository).snapshot) else null
+                courseCheck = check
+                retryCourseCheck = checkOnly
                 isExecuting = true
                 session = session.withStage(WarehouseWebLoginStage.INJECTING_SCRIPT)
                 // 新一轮执行前排空上一轮可能还挂着的弹层（正常已被 complete/error/导航排空）。
@@ -1111,6 +1134,10 @@ fun WarehouseWebLoginHost(
                     }
                     val loaded = withContext(Dispatchers.IO) {
                         service.loadAdapterScript(school, adapter)
+                    }
+                    if (check != null && courseCheck !== check) {
+                        isExecuting = false
+                        return@launch
                     }
                     when (loaded) {
                         is WarehouseLoad.Ok -> {
@@ -1189,7 +1216,7 @@ fun WarehouseWebLoginHost(
         if (record != null && playbackUiState != null) {
             retryMacroPlayback()
         } else {
-            executeImportScript()
+            executeImportScript(checkOnly = retryCourseCheck)
         }
     }
 
@@ -1400,17 +1427,11 @@ fun WarehouseWebLoginHost(
         }
     }
 
-    /** 一次待确认的脚本课程包：解析结果 + 上屏要用的计数（F32 前缺的两步确认挂这里）。 */
-    var coursesSession by remember { mutableStateOf<WarehouseCoursesImportSession?>(null) }
-
     /** 第一步（覆盖/更新）是否还在问；false 且 [coursesSession] 非空 = 已进第二步。 */
     var coursesAskReplace by remember { mutableStateOf(false) }
 
     /** 用户在第一步的选择：true = 覆盖导入（替换），false = 更新课表（合并）。 */
     var coursesReplaceExisting by remember { mutableStateOf(true) }
-
-    /** 第二步确认后的落盘计划（已平移+配色）；节次不够时等用户在第三步点头。 */
-    var coursesFinalizePlan by remember { mutableStateOf<WarehouseCoursesFinalizePlan?>(null) }
 
     /** 第三步（节次补齐确认）是否在问。 */
     var coursesAskExpansion by remember { mutableStateOf(false) }
@@ -1694,11 +1715,12 @@ fun WarehouseWebLoginHost(
             finishPlaybackWaitingWithError(message)
             return
         }
-        if (coursesSession != null) {
+        if (courseParsing || coursesSession != null) {
             // 上一次导入还挂着确认弹层：丢弃新包（对齐旧版模态弹窗期间不收新 courses）。
             Log.w(LOG_TAG, "courses dropped: previous import session still open")
             return
         }
+        courseParsing = true
         scope.launch {
             val parsed = withContext(Dispatchers.IO) {
                 val decoded = MiniJson.tryParse(payload)
@@ -1722,6 +1744,7 @@ fun WarehouseWebLoginHost(
                 }
                 Triple(courses, dropped, trimmed)
             }
+            courseParsing = false
             if (parsed == null) {
                 // 载荷不是数组：对齐旧版直接报格式错误，不进弹窗。回放等课程时
                 // 同属「脚本没给出可用课程」，覆盖层收掉而不是干等预算兜底。
@@ -2090,6 +2113,53 @@ fun WarehouseWebLoginHost(
 
     fun handleBridgeMessage(raw: String) {
         val type = warehouseBridgeMessageType(raw)
+        val check = courseCheck
+        if (check != null && scriptActive) {
+            when (type) {
+                "courses" -> { check.receiveCourses(raw); return }
+                "toast" -> return
+                "saveCourseConfig" -> {
+                    val request = warehouseBridgeDialogRequest(raw) as? WarehouseBridgeDialogRequest.SaveConfig
+                    if (request == null) handleDialogFallback(raw)
+                    if (request != null) {
+                        check.acceptConfig(request)
+                        answerRequest(request.requestId, "true", type)
+                    }
+                    return
+                }
+                "savePresetTimeSlots" -> {
+                    val request = warehousePresetTimeSlotsRequest(raw)
+                    if (request == null) handleDialogFallback(raw)
+                    if (request != null) answerRequest(request.requestId, "true", type)
+                    return
+                }
+                "saveComboSchedule" -> {
+                    val request = warehouseComboScheduleRequest(raw)
+                    if (request == null) handleDialogFallback(raw)
+                    if (request != null) answerRequest(request.requestId, "true", type)
+                    return
+                }
+                "complete" -> {
+                    cancelPendingDialog("check complete")
+                    WarehouseImportLogLifecycle.endIfOpen("check-complete")
+                    endScriptWindow()
+                    courseCheckParsing = check
+                    scope.launch {
+                        val update = withContext(Dispatchers.Default) { check.preview(requireConfirmedStart = false) }
+                        if (courseCheckParsing !== check) return@launch
+                        courseCheckParsing = null
+                        if (update == null) appSnackbar.show(WarehouseStrings.schoolCheckUnavailable.text)
+                        if (update != null && update.changes.isEmpty() && update.review.isEmpty()) {
+                            appSnackbar.show(WarehouseStrings.schoolCheckUnchanged.text)
+                        }
+                        if (update != null && (update.changes.isNotEmpty() || update.review.isNotEmpty())) {
+                            courseUpdate = update
+                        }
+                    }
+                    return
+                }
+            }
+        }
         when (type) {
             "courses" -> {
                 if (scriptActive) {
@@ -2364,6 +2434,11 @@ fun WarehouseWebLoginHost(
                 probe = probe.invalidate()
                 // 加载失败也算导航结束：别让「导航中」的标志永远挂着把闸门锁死。
                 pageNavigating = false
+                if (courseCheck != null || courseCheckParsing != null) {
+                    cancelPendingDialog("web error")
+                    WarehouseImportLogLifecycle.failIfOpen("web-error")
+                    endScriptWindow()
+                }
                 val message = WarehouseWebLoginWebState.errorText(error) { key ->
                     when (key) {
                         WarehouseStrings.importCleartextBlockedHint.key ->
@@ -2448,6 +2523,32 @@ fun WarehouseWebLoginHost(
 
         // courses 写回前的两步确认（对齐 Dart askImportReplaceExisting / pickImportSemesterConfig）：
         // 常驻组合、show 由导入流程状态驱动；取消任一步 = 中止整次导入。
+        courseUpdate?.let { update ->
+            WarehouseSchoolCourseUpdateSheet(
+                update = update,
+                onDismiss = { courseUpdate = null },
+                onApply = { selected ->
+                    val repo = requireNotNull(repository)
+                    courseUpdate = null
+                    importWriting = true
+                    scope.launch {
+                        try {
+                            val result = withContext(Dispatchers.IO) { repo.applySchoolCourseUpdate(update, selected) }
+                            appSnackbar.show(when (result) {
+                                SchoolCourseApply.APPLIED -> WarehouseStrings.schoolCheckApplied.text
+                                SchoolCourseApply.STALE -> WarehouseStrings.schoolCheckStale.text
+                                SchoolCourseApply.UNCHANGED -> WarehouseStrings.schoolCheckUnchanged.text
+                            })
+                        } catch (failure: IOException) {
+                            courseUpdate = update
+                            appSnackbar.show(WarehouseStrings.saveFailed.text)
+                        } finally {
+                            importWriting = false
+                        }
+                    }
+                },
+            )
+        }
         val importSession = coursesSession
         WarehouseReplaceExistingDialog(
             show = importSession != null && coursesAskReplace,
@@ -2557,6 +2658,43 @@ fun WarehouseWebLoginHost(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                TextButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = WarehouseStrings.schoolCheckAction.text,
+                    enabled = repository != null && !isExecuting && !scriptActive && !importWriting &&
+                        !courseParsing && courseCheckParsing == null && coursesSession == null &&
+                        coursesFinalizePlan == null && courseUpdate == null && !isMacroReplaying() &&
+                        macroState != WarehouseMacroActionState.RECORDING,
+                    onClick = {
+                        showMoreMenu = false
+                        executeImportScript(checkOnly = true)
+                    },
+                )
+                if (repository?.canUndoSchoolCourseUpdate() == true) {
+                    TextButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = WarehouseStrings.schoolCheckUndo.text,
+                        enabled = !isExecuting && !scriptActive && !importWriting && !courseParsing &&
+                            courseCheckParsing == null && coursesSession == null && coursesFinalizePlan == null,
+                        onClick = {
+                            showMoreMenu = false
+                            val repo = repository
+                            importWriting = true
+                            scope.launch {
+                                try {
+                                    val result = withContext(Dispatchers.IO) { repo.undoSchoolCourseUpdate() }
+                                    appSnackbar.show(WarehouseStrings.schoolCheckUndone.filled(
+                                        "restored" to result.restored.toString(), "skipped" to result.skipped.toString(),
+                                    ))
+                                } catch (failure: IOException) {
+                                    appSnackbar.show(WarehouseStrings.saveFailed.text)
+                                } finally {
+                                    importWriting = false
+                                }
+                            }
+                        },
+                    )
+                }
                 TextButton(
                     modifier = Modifier.fillMaxWidth(),
                     text = WarehouseStrings.rememberCurrentInputTooltip.text,

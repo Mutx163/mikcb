@@ -6421,5 +6421,18 @@
   "problemReportIssuePending": "报告已上传，尚未确认 Issue 是否创建。请先在 GitHub 查看，避免重复提交。",
   "problemReportIssueAutoSummaryTitle": "诊断线索",
   "problemReportIssueScreenshotsLocalNote": "截图附件未包含在自动上传中；如需提供请在下方补充或手动上传报告 ZIP。",
-  "problemReportNoShotHint": "未包含截图：如反馈闪动、黑角或错位，建议补截图或录屏。"
+  "problemReportNoShotHint": "未包含截图：如反馈闪动、黑角或错位，建议补截图或录屏。",
+  "schoolCheckAction": "检查教务变更",
+  "schoolCheckUndo": "撤销教务更新",
+  "schoolCheckUnavailable": "无法生成预览。请用普通导入核对学期和作息。",
+  "schoolCheckUnchanged": "没有发现课程变化",
+  "schoolCheckApplied": "已更新课程，可在本次打开轻屿期间从更多菜单撤销。",
+  "schoolCheckStale": "课表已变化，请重新检查",
+  "schoolCheckScope": "{profile} · 开学日 {date}。请核对教务学期，勾选要应用的变更。",
+  "schoolCheckNew": "新增\n{course}",
+  "schoolCheckDiff": "原课表 {before}\n教务 {after}",
+  "schoolCheckReview": "待核对 {name}\n{course}",
+  "schoolCheckSections": "第 {start}–{end} 节",
+  "schoolCheckWeeks": "第 {weeks} 周",
+  "schoolCheckUndone": "已撤销 {restored} 条，保留 {skipped} 条"
 }

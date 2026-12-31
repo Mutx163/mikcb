@@ -495,29 +495,36 @@ private fun findSoftImportedCourseMatchIndex(
     var bestScore = 0.0
     for ((index, existing) in existingCourses.withIndex()) {
         if (existing.id in matchedExistingIds) continue
-        if (existing.name.trim().lowercase() != imported.name.trim().lowercase()) continue
-        // 同星期才允许软匹配，同名多时段的课不会被并成一条。
-        if (existing.dayOfWeek != imported.dayOfWeek) continue
-        if (existing.sectionCount != imported.sectionCount) continue
-        val overlapScore = weekOverlapScore(existing.activeWeeks, imported.activeWeeks)
-        if (overlapScore < 0.5) continue
-        val teacherBonus = if (
-            existing.teacher.trim().isNotEmpty() &&
-            imported.teacher.trim().isNotEmpty() &&
-            existing.teacher.trim().lowercase() == imported.teacher.trim().lowercase()
-        ) 0.2 else 0.0
-        val locationBonus = if (
-            existing.location.trim().isNotEmpty() &&
-            imported.location.trim().isNotEmpty() &&
-            existing.location.trim().lowercase() == imported.location.trim().lowercase()
-        ) 0.1 else 0.0
-        val score = overlapScore + teacherBonus + locationBonus
+        val score = importedCourseMatchScore(existing, imported)
         if (score > bestScore) {
             bestScore = score
             bestIndex = index
         }
     }
     return bestIndex
+}
+
+private fun importedCourseMatchScore(existing: Course, imported: Course): Double {
+    if (buildSharedCourseNameKey(existing.name) != buildSharedCourseNameKey(imported.name) ||
+        existing.dayOfWeek != imported.dayOfWeek || existing.sectionCount != imported.sectionCount
+    ) return 0.0
+    val overlap = weekOverlapScore(existing.activeWeeks, imported.activeWeeks)
+    if (overlap < 0.5) return 0.0
+    val teacher = existing.teacher.trim()
+    val location = existing.location.trim()
+    return overlap +
+        (if (teacher.isNotEmpty() && teacher.lowercase() == imported.teacher.trim().lowercase()) 0.2 else 0.0) +
+        (if (location.isNotEmpty() && location.lowercase() == imported.location.trim().lowercase()) 0.1 else 0.0)
+}
+
+internal fun matchCheckedCourse(existing: List<Course>, imported: Course): List<Int> {
+    val candidates = existing.map { it.copy(suspendedWeeks = null) }
+    val grouped = findGroupedImportedCourseMatchIndices(candidates, imported, emptySet())
+    if (grouped.isNotEmpty()) return grouped
+    val exactKey = buildImportedCourseExactMatchKey(imported)
+    val exact = candidates.indices.filter { buildImportedCourseExactMatchKey(candidates[it]) == exactKey }
+    if (exact.isNotEmpty()) return exact
+    return candidates.indices.filter { importedCourseMatchScore(candidates[it], imported) > 0 }
 }
 
 /**

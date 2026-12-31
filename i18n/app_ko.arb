@@ -6223,5 +6223,18 @@
   "problemReportIssuePending": "보고서는 업로드됐지만 이슈 생성 여부는 확인하지 못했어요. 다시 제출하기 전에 GitHub에서 확인해 주세요.",
   "problemReportIssueAutoSummaryTitle": "진단 정보",
   "problemReportIssueScreenshotsLocalNote": "스크린샷은 자동으로 업로드되지 않아요. 필요하면 보고서 ZIP을 직접 첨부해 주세요.",
-  "problemReportNoShotHint": "스크린샷이 없습니다. 깜빡임이나 화면 깨짐 문제는 이미지나 영상을 함께 첨부해 주세요."
+  "problemReportNoShotHint": "스크린샷이 없습니다. 깜빡임이나 화면 깨짐 문제는 이미지나 영상을 함께 첨부해 주세요.",
+  "schoolCheckAction": "학사 시간표 변경 확인",
+  "schoolCheckUndo": "학사 시간표 업데이트 취소",
+  "schoolCheckUnavailable": "미리 볼 수 없습니다. 일반 가져오기에서 학기와 교시를 확인하세요.",
+  "schoolCheckUnchanged": "수업 변경 사항이 없습니다",
+  "schoolCheckApplied": "수업을 업데이트했습니다. 앱을 닫기 전까지 더보기 메뉴에서 취소할 수 있습니다.",
+  "schoolCheckStale": "시간표가 변경되었습니다. 다시 확인하세요.",
+  "schoolCheckScope": "{profile} · 개강일 {date}. 학기를 확인하고 적용할 변경 사항을 선택하세요.",
+  "schoolCheckNew": "추가\n{course}",
+  "schoolCheckDiff": "현재 {before}\n학사 {after}",
+  "schoolCheckReview": "확인 필요 {name}\n{course}",
+  "schoolCheckSections": "{start}–{end}교시",
+  "schoolCheckWeeks": "{weeks}주차",
+  "schoolCheckUndone": "{restored}개를 되돌리고 {skipped}개를 유지했습니다"
 }

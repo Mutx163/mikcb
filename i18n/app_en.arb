@@ -6223,5 +6223,18 @@
   "problemReportIssuePending": "Report uploaded. We could not confirm whether the issue was created. Check GitHub before submitting again.",
   "problemReportIssueAutoSummaryTitle": "Diagnostic details",
   "problemReportIssueScreenshotsLocalNote": "Screenshots are not uploaded automatically. Mention or attach the report ZIP manually if needed.",
-  "problemReportNoShotHint": "No screenshots attached. For flicker, black corners, or layout issues, consider adding one."
+  "problemReportNoShotHint": "No screenshots attached. For flicker, black corners, or layout issues, consider adding one.",
+  "schoolCheckAction": "Check school timetable changes",
+  "schoolCheckUndo": "Undo school timetable update",
+  "schoolCheckUnavailable": "Preview unavailable. Check the term and class times using regular import.",
+  "schoolCheckUnchanged": "No course changes found",
+  "schoolCheckApplied": "Courses updated. You can undo this from More while the app is open.",
+  "schoolCheckStale": "The timetable changed. Check again.",
+  "schoolCheckScope": "{profile} · Term starts {date}. Check the term and select changes to apply.",
+  "schoolCheckNew": "New\n{course}",
+  "schoolCheckDiff": "Current: {before}\nSchool: {after}",
+  "schoolCheckReview": "Review {name}\n{course}",
+  "schoolCheckSections": "Periods {start}–{end}",
+  "schoolCheckWeeks": "Weeks {weeks}",
+  "schoolCheckUndone": "Undid {restored}, kept {skipped}"
 }

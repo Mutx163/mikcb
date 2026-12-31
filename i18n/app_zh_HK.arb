@@ -6223,5 +6223,18 @@
   "problemReportIssuePending": "報告已上傳，尚未確認是否已建立 Issue。請先到 GitHub 查看，避免重複提交。",
   "problemReportIssueAutoSummaryTitle": "診斷線索",
   "problemReportIssueScreenshotsLocalNote": "截圖附件未包含在自動上傳中；如需提供請在下方補充或手動上傳報告 ZIP。",
-  "problemReportNoShotHint": "未包含截圖：如回報閃動、黑角或錯位，建議補截圖或錄影。"
+  "problemReportNoShotHint": "未包含截圖：如回報閃動、黑角或錯位，建議補截圖或錄影。",
+  "schoolCheckAction": "檢查教務變更",
+  "schoolCheckUndo": "撤銷教務更新",
+  "schoolCheckUnavailable": "無法產生預覽。請用一般匯入核對學期和作息。",
+  "schoolCheckUnchanged": "未發現課程變更",
+  "schoolCheckApplied": "已更新課程。關閉輕嶼前，可從更多選單撤銷。",
+  "schoolCheckStale": "課表已變更，請重新檢查",
+  "schoolCheckScope": "{profile} · 開學日 {date}。請核對教務學期，勾選要套用的變更。",
+  "schoolCheckNew": "新增\n{course}",
+  "schoolCheckDiff": "原課表 {before}\n教務 {after}",
+  "schoolCheckReview": "待核對 {name}\n{course}",
+  "schoolCheckSections": "第 {start}–{end} 節",
+  "schoolCheckWeeks": "第 {weeks} 週",
+  "schoolCheckUndone": "已撤銷 {restored} 項，保留 {skipped} 項"
 }

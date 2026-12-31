@@ -366,7 +366,34 @@ object WarehouseStrings {
     val webLoginImport = WarehouseArbText("webLoginImport", "网页登录导入")
     val weekListSeparator = WarehouseArbText("weekListSeparator", "、")
 
+    val schoolCheckAction = WarehouseArbText("schoolCheckAction", "检查教务变更")
+    val schoolCheckUndo = WarehouseArbText("schoolCheckUndo", "撤销教务更新")
+    val schoolCheckUnavailable = WarehouseArbText("schoolCheckUnavailable", "无法生成预览。请用普通导入核对学期和作息。")
+    val schoolCheckUnchanged = WarehouseArbText("schoolCheckUnchanged", "没有发现课程变化")
+    val schoolCheckApplied = WarehouseArbText("schoolCheckApplied", "已更新课程，可在本次打开轻屿期间从更多菜单撤销。")
+    val schoolCheckStale = WarehouseArbText("schoolCheckStale", "课表已变化，请重新检查")
+    val schoolCheckScope = WarehouseArbText("schoolCheckScope", "{profile} · 开学日 {date}。请核对教务学期，勾选要应用的变更。")
+    val schoolCheckNew = WarehouseArbText("schoolCheckNew", "新增\n{course}")
+    val schoolCheckDiff = WarehouseArbText("schoolCheckDiff", "原课表 {before}\n教务 {after}")
+    val schoolCheckReview = WarehouseArbText("schoolCheckReview", "待核对 {name}\n{course}")
+    val schoolCheckSections = WarehouseArbText("schoolCheckSections", "第 {start}–{end} 节")
+    val schoolCheckWeeks = WarehouseArbText("schoolCheckWeeks", "第 {weeks} 周")
+    val schoolCheckUndone = WarehouseArbText("schoolCheckUndone", "已撤销 {restored} 条，保留 {skipped} 条")
+
     val allTexts: List<WarehouseArbText> = listOf(
+        schoolCheckAction,
+        schoolCheckUndo,
+        schoolCheckUnavailable,
+        schoolCheckUnchanged,
+        schoolCheckApplied,
+        schoolCheckStale,
+        schoolCheckScope,
+        schoolCheckNew,
+        schoolCheckDiff,
+        schoolCheckReview,
+        schoolCheckSections,
+        schoolCheckWeeks,
+        schoolCheckUndone,
         adapterInfoTitle,
         adapterIntroSubtitle,
         adapterOverrideImportUrlHint,

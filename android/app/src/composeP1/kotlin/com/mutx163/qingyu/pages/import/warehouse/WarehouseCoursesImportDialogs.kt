@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,10 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mutx163.qingyu.components.QingyuSheet
+import com.mutx163.qingyu.components.QingyuPageList
+import com.mutx163.qingyu.core.Course
+import com.mutx163.qingyu.pages.course.CourseFollowupStrings
+import com.mutx163.qingyu.transfer.SchoolCourseUpdate
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
 import top.yukonga.miuix.kmp.basic.Button
@@ -32,8 +37,83 @@ import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import java.time.LocalDate
 import java.time.YearMonth
+
+@Composable
+internal fun WarehouseSchoolCourseUpdateSheet(
+    update: SchoolCourseUpdate,
+    onDismiss: () -> Unit,
+    onApply: (Set<Int>) -> Unit,
+) {
+    var selected by remember(update) { mutableStateOf(emptySet<Int>()) }
+    val baseline = update.baseline
+    val profile = baseline.profiles.firstOrNull { it.id == baseline.activeProfileId }?.name.orEmpty()
+    val date = LocalDate.ofEpochDay(requireNotNull(baseline.semesterStartEpochDay))
+    QingyuSheet(
+        show = true,
+        title = WarehouseStrings.schoolCheckAction.text,
+        onDismissRequest = onDismiss,
+        maxHeightFraction = 0.8f,
+        contentScrolls = true,
+    ) {
+        Column {
+            QingyuPageList(innerPadding = PaddingValues(0.dp), modifier = Modifier.weight(1f, fill = false)) {
+                item {
+                    Text(WarehouseStrings.schoolCheckScope.filled("profile" to profile, "date" to date.toString()))
+                }
+                items(update.changes.size) { index ->
+                    val change = update.changes[index]
+                    CheckboxPreference(
+                        title = change.after.name,
+                        summary = if (change.before == null) {
+                            WarehouseStrings.schoolCheckNew.filled("course", schoolCourseDescription(change.after))
+                        } else {
+                            WarehouseStrings.schoolCheckDiff.filled(
+                                "before" to schoolCourseDescription(change.before),
+                                "after" to schoolCourseDescription(change.after),
+                            )
+                        },
+                        checked = index in selected,
+                        onCheckedChange = { checked -> selected = if (checked) selected + index else selected - index },
+                    )
+                }
+                items(update.review.size) { index ->
+                    val course = update.review[index]
+                    Text(WarehouseStrings.schoolCheckReview.filled(
+                        "name" to course.name, "course" to schoolCourseDescription(course),
+                    ))
+                }
+            }
+            Button(
+                onClick = { onApply(selected) },
+                enabled = selected.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColorsPrimary(),
+            ) { Text(CourseFollowupStrings.confirmAction.text) }
+            Spacer(Modifier.height(bottomInset))
+        }
+    }
+}
+
+private fun schoolCourseDescription(course: Course): String {
+    val day = when (course.dayOfWeek) {
+        1 -> CourseFollowupStrings.weekdayMon
+        2 -> CourseFollowupStrings.weekdayTue
+        3 -> CourseFollowupStrings.weekdayWed
+        4 -> CourseFollowupStrings.weekdayThu
+        5 -> CourseFollowupStrings.weekdayFri
+        6 -> CourseFollowupStrings.weekdaySat
+        else -> CourseFollowupStrings.weekdaySun
+    }
+    val time = if (course.hasCustomTime) "${course.startTime}–${course.endTime}" else {
+        WarehouseStrings.schoolCheckSections.filled("start" to course.startSection.toString(), "end" to course.endSection.toString())
+    }
+    return listOf(day.text, time, WarehouseStrings.schoolCheckWeeks.filled(
+        "weeks", course.copy(suspendedWeeks = null).activeWeeks.joinToString(WarehouseStrings.weekListSeparator.text),
+    ), course.teacher, course.location).filter { it.isNotBlank() }.joinToString(" · ")
+}
 
 /**
  * 课程导入写回前的两步确认（对齐 Dart

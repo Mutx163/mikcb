@@ -284,6 +284,7 @@ class TimetableStore(
     fun saveProfiles(
         profiles: List<TimetableProfile>,
         preferredEmbeddedSettings: Map<String, Map<String, Any?>> = emptyMap(),
+        stampSchema: Boolean = true,
     ) {
         // ⚠️ `TimetableProfile.toJson()` 里的 `settings` 只有 core 4 键
         // （`TimetableSettings.toJson`），而盘上每份档案的 `settings` 是**完整**的
@@ -314,7 +315,7 @@ class TimetableStore(
             }
         }
         store.putString(KEY_PROFILES, MiniJson.encode(payload))
-        stampProfilesSchemaVersion()
+        if (stampSchema) stampProfilesSchemaVersion()
     }
 
     /**

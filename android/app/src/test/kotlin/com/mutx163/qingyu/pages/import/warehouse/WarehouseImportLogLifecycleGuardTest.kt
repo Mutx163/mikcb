@@ -31,7 +31,7 @@ class WarehouseImportLogLifecycleGuardTest {
     /** ① 执行入口：先开轮，闸门 / 桥 / console 的记录才有表头。 */
     @Test
     fun `执行入口必须开轮 且表头字段来自 beginAttempt`() {
-        val body = SourceSlice.functionBody(host, "fun executeImportScript()")
+        val body = SourceSlice.functionBody(host, "fun executeImportScript(checkOnly: Boolean = false)")
         assertSourceContains(
             body,
             "WarehouseImportLogLifecycle.beginAttempt(",
