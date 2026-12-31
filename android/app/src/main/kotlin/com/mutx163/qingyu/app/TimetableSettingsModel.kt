@@ -1173,14 +1173,32 @@ data class TimetableSettingsModel(
  * （都走 `TimetableStore.saveSettingsPatch`），所以两边互不覆盖。
  */
 class TimetableSettingsModelStore(private val store: TimetableStore) {
+    // 只留上一份。首页、设置页和报告共用这个仓库，转场时避免反复解析整份课程档案。
+    private data class Sources(
+        val profiles: String?,
+        val activeId: String?,
+        val settings: String?,
+        val global: String?,
+    )
+
+    private fun sources() = Sources(
+        store.rawJson(TimetableStore.KEY_PROFILES),
+        store.loadActiveProfileId(),
+        store.rawJson(TimetableStore.KEY_SETTINGS),
+        store.rawJson(AppGlobalSettingsStore.KEY),
+    )
+
+    @Volatile private var cached: Pair<Sources, TimetableSettingsModel>? = null
 
     /** 读；盘上不是 JSON 对象时由 [TimetableStore.loadSettingsJson] 留档 + 删 key，返回默认值。 */
     fun load(): TimetableSettingsModel {
+        val before = sources()
+        cached?.let { (source, model) -> if (source == before) return model }
         val json = store.loadSettingsJson()
         // 两条路径的「键缺」真值不同，且必须成对：整份缺失/坏盘 → miui + #3482FF
         // （Dart `defaults()`）；合法对象但单键缺 → blue + #2563EB（`fromJson` 缺键默认）。
         val defaultsPath = isDefaultsPath()
-        return TimetableSettingsModel.fromJson(
+        val model = TimetableSettingsModel.fromJson(
             json,
             foruiThemeWhenKeyMissing =
                 if (defaultsPath) ForuiTheme.MIUI else ForuiTheme.BLUE,
@@ -1192,6 +1210,9 @@ class TimetableSettingsModelStore(private val store: TimetableStore) {
                     TimetableSettingsModel.DEFAULT_SEED_COLOR_FROM_JSON
                 },
         )
+        // 首次全局设置播种、坏值归档或并发写入都可能改变本次读取的来源。
+        if (before == sources()) cached = before to model
+        return model
     }
 
     /**

@@ -45,6 +45,25 @@ class TimetableSettingsModelStoreTest {
         MiniJson.tryParse(getString(key)!!) as Map<*, *>
 
     @Test
+    fun reuseSettingsOnlyWhileProfileAndGlobalSourcesMatch() {
+        val (raw, store) = newStore()
+        store.load() // 首读会从档案初始化全局设置。
+        val original = store.load()
+        assertTrue(original === store.load())
+
+        raw.putString(TimetableStore.KEY_PROFILES, """[{"id":"p1"},{"id":"p2","settings":{"timetableHomeViewMode":"day"}}]""")
+        assertTrue(original !== store.load())
+        raw.putString(TimetableStore.KEY_ACTIVE_PROFILE_ID, "p2")
+        assertEquals(TimetableHomeViewMode.DAY, store.load().timetableHomeViewMode)
+        raw.putString(AppGlobalSettingsStore.KEY, """{"pageTransitionSpeed":1.5}""")
+        assertEquals(1.5, store.load().pageTransitionSpeed, 0.0)
+        raw.remove(TimetableStore.KEY_PROFILES)
+        assertEquals(TimetableHomeViewMode.WEEK, store.load().timetableHomeViewMode)
+        raw.putString(TimetableStore.KEY_SETTINGS, """{"timetableHomeViewMode":"day"}""")
+        assertEquals(TimetableHomeViewMode.DAY, store.load().timetableHomeViewMode)
+    }
+
+    @Test
     fun saveHomeViewMode_writesOnlyThatKeyInBothTargets() {
         val (raw, store) = newStore()
 
