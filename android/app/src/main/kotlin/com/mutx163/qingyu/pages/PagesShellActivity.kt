@@ -55,6 +55,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -87,6 +89,7 @@ import com.mutx163.qingyu.components.LocalQingyuPageIsRootEntry
 import com.mutx163.qingyu.components.rememberAppSnackbarController
 import com.mutx163.qingyu.components.rememberQingyuShellRailAdaptive
 import com.mutx163.qingyu.app.TimetableHomeViewMode
+import com.mutx163.qingyu.pages.diagnostics.PerfProbeCore
 import com.mutx163.qingyu.pages.schedule.ScheduleDateRuleAutoApplyHost
 import com.mutx163.qingyu.pages.live.LiveSnapshotSyncRegistry
 import com.mutx163.qingyu.pages.live.LiveSnapshotSyncer
@@ -110,6 +113,7 @@ import com.mutx163.qingyu.pages.shell.rememberDockToday
 import com.mutx163.qingyu.pages.shell.rememberHomeDockUsesBackdrop
 import com.mutx163.qingyu.pages.shell.rememberHomeFloatingInsets
 import kotlin.math.roundToInt
+import java.time.LocalDate
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -179,13 +183,17 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
  */
 class PagesShellActivity : ComponentActivity() {
 
+    private var startup: ShellStartup? = null
+
     override fun onStart() {
         super.onStart()
+        startup?.startWindow()
         com.mutx163.qingyu.platform.ReportMonitor.foreground = true
         ReportActionTrail.lifecycle("foreground")
     }
 
     override fun onStop() {
+        startup?.pendingWindow = null
         ReportActionTrail.lifecycle("background")
         com.mutx163.qingyu.platform.ReportMonitor.foreground = false
         super.onStop()
@@ -335,8 +343,19 @@ class PagesShellActivity : ComponentActivity() {
         // 正式包里 `isEnabled` 判 false ⇒ 空操作，报表页如实显示 Dart 同款「Probe is not installed」
         // 文案，不伪造数据。`markStartup` 记下「壳挂载完成」这一刻，启动分段里才有基线。
         // 换页打点在 `ShellPageContent`（只有那里知道当前页 id），这里是「装 + 挂窗口」。
-        PerfProbe.attach(this)
+        val firstAttach = PerfProbe.attach(this)
         PerfProbe.markStartup("shellAttach")
+        if (PerfProbe.isInstalled) {
+            val prefix = when {
+                savedInstanceState != null -> "restore."
+                firstAttach -> ""
+                else -> "warm."
+            }
+            if (PerfProbeCore.currentStartup?.elapsedUs(prefix + "windowStart") == null) {
+                startup = ShellStartup(prefix)
+            }
+        }
+        val launch = startup
 
         // 截屏检测（Android 14+ 官方 ScreenCaptureCallback）：注册/注销由组件自管
         // （STARTED 才注册、退后台/销毁自动摘除），壳只在这里挂一次。
@@ -370,9 +389,11 @@ class PagesShellActivity : ComponentActivity() {
             // `_handleStartupFlows` 的快速路径）；否则先渲染首启门，勾选同意并退出
             // 后才挂壳。首启门的落盘与守门逻辑在 `FirstRunPrivacyGate`。
             val privacyPrefs = remember {
+                launch?.mark("wiringReady")
                 PrivacyConsentPreferences(PrefsKeyValueStore(applicationContext))
             }
             var firstRunDone by remember { mutableStateOf(privacyPrefs.isFirstRunComplete()) }
+            launch?.ObserveFrame(timetable = false)
             val schedulePrefs = remember { PrefsKeyValueStore(applicationContext) }
             var remindersInstalled by remember(wiring) { mutableStateOf(false) }
             if (remindersInstalled) {
@@ -380,8 +401,14 @@ class PagesShellActivity : ComponentActivity() {
                 val today = rememberDockToday()
                 var rulesApplied by remember(repository, today) { mutableStateOf(false) }
                 LaunchedEffect(repository, today) {
-                    withContext(Dispatchers.IO) {
-                        ScheduleDateRuleAutoApplyHost.applyDue(repository, schedulePrefs)
+                    launch?.mark("rulesStart")
+                    var persistFailed = false
+                    val result = withContext(Dispatchers.IO) {
+                        ScheduleDateRuleAutoApplyHost.applyDue(repository, schedulePrefs) { persistFailed = true }
+                    }
+                    if (launch != null) {
+                        val valid = !persistFailed && !result.failedWhileDue
+                        launch.checkRules(today, valid)
                     }
                     rulesApplied = true
                 }
@@ -403,15 +430,19 @@ class PagesShellActivity : ComponentActivity() {
                     withContext(Dispatchers.IO) {
                         LiveUpdateScheduler.syncTimetable(applicationContext, repository)
                     }
+                    launch?.finished("liveSync")
                 }
             }
             LaunchedEffect(firstRunDone) {
+                launch?.mark(if (firstRunDone) "gateOpen" else "guideRequired")
                 if (!firstRunDone) return@LaunchedEffect
+                launch?.mark("backgroundStart")
                 // 友盟 `init` 只能在同意之后：`Application` 里只做了 `preInit`；
                 // 这里按同意键兜住「老用户冷启 + 刚同意」两条路径（幂等）。
                 withContext(Dispatchers.IO) {
                     UmengApplication.initializeAnalyticsIfConsented(applicationContext)
                 }
+                launch?.finished("analytics")
                 // 通知权限顺延到首启门之后：未同意隐私前不弹系统权限框。
                 Choreographer.getInstance().postFrameCallback {
                     requestNotificationPermissionOnce()
@@ -447,6 +478,7 @@ class PagesShellActivity : ComponentActivity() {
                     // 否则只停在首页周视图（未进月视图或节假日设置页）的用户不会拉取或自愈跨年缓存。
                     wiring.holiday.initialize()
                 }
+                launch?.finished("weatherAndHoliday")
             }
             // A1（2026-11-03）：初值不再自己解析一遍 JSON —— 取 ShellWiring 构造时
             // 那一次共享解析（`initialSettings`）；之后的更新仍走 onReloadSettings /
@@ -506,6 +538,7 @@ class PagesShellActivity : ComponentActivity() {
                                 if (firstRunDone) {
                                     PagesShell(
                                         wiring = wiring,
+                                        launch = launch,
                                         settingsModel = settingsModel,
                                         onReloadSettings = {
                                             settingsModel = it
@@ -540,18 +573,11 @@ class PagesShellActivity : ComponentActivity() {
             }
         }
 
-        // A2（2026-11-03）：启动打点「首帧」段。Choreographer 首帧回调是标准做法，
-        // 不新造机制：setContent 之后排一个一次性回调，第一个 vsync 到来时补记
-        // firstFrame。此时探针已安装（onCreate 早段 PerfProbe.attach），打点走探针
-        // 自己的单调时钟；正式包探针未安装，这条打点被直接丢弃，零成本。
-        // 语义边界（如实说明）：它是「setContent 后第一个 vsync」，极端情况下可能
-        // 略早于 Compose 首绘完成，读数是首帧耗时的近似上界。启动分段于是有三段：
-        // mainEnter（进程进入 Application）→ shellAttach（壳挂载）→ firstFrame（首帧）。
-        Choreographer.getInstance().postFrameCallback {
-            PerfProbe.markStartup("firstFrame")
-            // 通知权限不在这里申请：B1（2026-11-10）起顺延到首启隐私门通过之后，
-            // 见 setContent 里的 `LaunchedEffect(firstRunDone)`——避免系统权限框
-            // 盖在隐私页前面，把「先同意再要权限」的次序打乱。
+        // 保留旧版首个 vsync 口径。真正提交给渲染队列的时刻另记 firstFrameCommitted。
+        if (firstAttach) {
+            Choreographer.getInstance().postFrameCallback {
+                PerfProbe.markStartup("firstFrame")
+            }
         }
     }
 
@@ -631,6 +657,76 @@ class PagesShellActivity : ComponentActivity() {
         if (prefs.getBoolean(KEY_NOTIFICATION_PERMISSION_ASKED, false)) return
         prefs.edit().putBoolean(KEY_NOTIFICATION_PERMISSION_ASKED, true).apply()
         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+}
+
+// 每种启动只记录首次尝试，避免重建或回前台补齐上次中断的阶段。
+private class ShellStartup(private val prefix: String) {
+    private val pendingTasks = mutableSetOf("analytics", "liveSync", "weatherAndHoliday")
+    private var started = false
+    var pendingWindow by mutableStateOf<String?>(null)
+    private var rulesDate by mutableStateOf<LocalDate?>(null)
+    private var skipTimetable = false
+
+    fun startWindow() {
+        val window = if (started) "resume." else prefix
+        started = true
+        val start = window + "windowStart"
+        if (window == "resume." && PerfProbeCore.currentStartup?.elapsedUs(start) != null) return
+        PerfProbe.markStartup(start)
+        skipTimetable = false
+        pendingWindow = window
+    }
+
+    fun mark(phase: String) = PerfProbe.markStartup(prefix + phase)
+
+    fun checkRules(today: LocalDate, valid: Boolean) {
+        rulesDate = today.takeIf { valid }
+        val window = pendingWindow ?: return
+        PerfProbe.markStartup(window + if (valid) "rulesChecked" else "rulesFailed")
+        if (!valid) skipTimetable = true
+    }
+
+    fun skipLanding() {
+        val window = pendingWindow ?: return
+        if (skipTimetable) return
+        skipTimetable = true
+        PerfProbe.markStartup(window + "timetableSkipped")
+    }
+
+    // 仅在各自的 IO 块返回主线程后记账，不串行等待三个分支，也不从工作线程写探针。
+    fun finished(task: String) {
+        if (!pendingTasks.remove(task)) return
+        mark(task + "Done")
+        if (pendingTasks.isEmpty()) mark("backgroundDone")
+    }
+
+    @Composable
+    fun ObserveFrame(timetable: Boolean) {
+        val window = pendingWindow ?: return
+        val view = LocalView.current
+        if (timetable && (skipTimetable || rulesDate != LocalDate.now() || !LocalWindowInfo.current.isWindowFocused)) return
+        DisposableEffect(view, window) {
+            val observer = view.viewTreeObserver
+            var active = true
+            val callback = Runnable {
+                if (!active || pendingWindow != window) return@Runnable
+                if (!timetable) {
+                    PerfProbe.markStartup(window + "firstFrameCommitted")
+                    return@Runnable
+                }
+                if (skipTimetable || !view.hasWindowFocus() || ShellExternalEntryHub.pendingPageId != null) return@Runnable
+                PerfProbe.markStartup(window + "timetableInteractive")
+                pendingWindow = null
+            }
+            observer.registerFrameCommitCallback(callback)
+            // 当天作息无变化时，检查结束不会让课表重绘，仍需一帧确认此时可交互。
+            if (timetable) view.invalidate()
+            onDispose {
+                active = false
+                if (observer.isAlive) observer.unregisterFrameCommitCallback(callback)
+            }
+        }
     }
 }
 
@@ -724,6 +820,7 @@ private fun installLiveSnapshotSync(context: Context) {
 private fun PagesShell(
     /** Phase 3.5 接线层：壳自己的存储 + 课表仓储（由 [PagesShellActivity] 组合级持有）。 */
     wiring: ShellWiring,
+    launch: ShellStartup?,
     /**
      * 用户设置（底栏排列 / 形态 / 圆钮 / 首页视图档，以及外观项）。
      *
@@ -1231,6 +1328,14 @@ private fun PagesShell(
         else -> NavSwipeDirection.LeftToRight
     }
     LaunchedEffect(visiblePage) { reportWindow?.visible(visiblePage) }
+    if (launch?.pendingWindow != null) {
+        // 预组合的邻页、通知落页以及从导览跳到导入/恢复页都不能算课表就绪。
+        when {
+            !atRoot || ShellExternalEntryHub.pendingPageId != null ||
+                dockPageIds.getOrNull(pagerState.currentPage) != ROOT_WEEK -> SideEffect { launch.skipLanding() }
+            !pagerState.isScrollInProgress -> launch.ObserveFrame(timetable = true)
+        }
+    }
     if (com.mutx163.qingyu.platform.ReportMonitor.active) {
         LaunchedEffect(pagerState) {
             androidx.compose.runtime.snapshotFlow { pagerState.isScrollInProgress }.collect { moving ->
