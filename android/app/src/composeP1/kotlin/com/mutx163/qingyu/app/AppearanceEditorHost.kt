@@ -29,6 +29,7 @@ import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.components.settingsPaneWidth
 import com.mutx163.qingyu.core.CourseTask
 import com.mutx163.qingyu.core.MiniJson
+import com.mutx163.qingyu.pages.guide.GuideSettingsMapping
 import com.mutx163.qingyu.pages.homeTopMenuItems
 import com.mutx163.qingyu.pages.settings.AppearanceEditorBridge
 import com.mutx163.qingyu.pages.settings.AppearanceEditorScreen
@@ -40,6 +41,7 @@ import com.mutx163.qingyu.pages.settings.BingGalleryDownloader
 import com.mutx163.qingyu.pages.settings.BingGalleryHttp
 import com.mutx163.qingyu.pages.settings.BingWallpaperStore
 import com.mutx163.qingyu.pages.settings.BackdropFlowState
+import com.mutx163.qingyu.pages.settings.FirstRunAppearanceContent
 import com.mutx163.qingyu.pages.settings.MaterialSheetBody
 import com.mutx163.qingyu.pages.settings.MaterialSheetPages
 import com.mutx163.qingyu.pages.settings.RECENT_WALLPAPER_UNDO_WINDOW_MS
@@ -96,6 +98,47 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** 仅供首次存课成功后的 GuideTarget.Appearance。返回和跳过都直接回到已保存的课表。 */
+@Composable
+fun FirstRunAppearanceHost(
+    store: TimetableSettingsModelStore,
+    repository: TimetableRepository,
+    onHome: () -> Unit,
+) {
+    val snackbar = LocalAppSnackbar.current
+    val initial = remember(store) { store.load() }
+    var draft by rememberSaveable(store, stateSaver = TimetableSettingsModelSaver) { mutableStateOf(initial) }
+    val firstWeek = remember(repository) {
+        repository.snapshot.scheduledCourses.flatMap { it.activeWeeks }.minOrNull()
+    }
+    BackHandler(onBack = onHome)
+    FirstRunAppearanceContent(
+        settings = GuideSettingsMapping.snapshotFrom(draft),
+        seedColor = draft.themeSeedColor,
+        onChange = { draft = GuideSettingsMapping.applyPatch(draft, it) },
+        onSkip = onHome,
+        onApply = apply@{
+            val saved = draft == initial || runCatching {
+                store.save(draft)
+                SettingsActionDispatcher.persistLanded(initial, draft, store.load())
+            }.getOrDefault(false)
+            if (!saved) {
+                snackbar.show(SettingsStringsExt2.saveFailed.text)
+                return@apply
+            }
+            onHome()
+        },
+    ) {
+        TimetablePreviewPage(
+            dayView = false,
+            glassSurfacesEnabled = true,
+            repository = repository,
+            settingsModel = draft,
+            homeSelectedWeek = firstWeek,
+        )
+    }
+}
 
 /**
  * 外观编辑页的**宿主**：草稿 / 落盘 / 取消回滚 / 两个底部面板 / 真课表页预览。

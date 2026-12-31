@@ -3,13 +3,49 @@ package com.mutx163.qingyu.pages.guide
 import com.mutx163.qingyu.app.AppThemeMode
 import com.mutx163.qingyu.app.ForuiTheme
 import com.mutx163.qingyu.app.HomeMenuStyle
+import com.mutx163.qingyu.app.InMemoryKeyValueStore
 import com.mutx163.qingyu.app.TimetableSettingsModel
+import com.mutx163.qingyu.app.TimetableSettingsModelStore
+import com.mutx163.qingyu.app.TimetableStore
+import com.mutx163.qingyu.core.Course
+import com.mutx163.qingyu.core.TimetableProfile
+import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GuideSettingsMappingTest {
+
+    @Test
+    fun `首次试选不落盘 应用后重进设置可读且课程不变`() {
+        val storage = TimetableStore(InMemoryKeyValueStore())
+        val now = LocalDateTime.of(2026, 9, 7, 8, 0)
+        val course = Course(
+            id = "c", name = "Math", teacher = "", location = "A", dayOfWeek = 1,
+            startSection = 1, endSection = 2, startTime = "08:00", endTime = "09:40", startWeek = 2,
+        )
+        val profile = TimetableProfile(
+            "p", "Fall", listOf(course), currentWeek = 1, createdAt = now, lastUsedAt = now,
+        )
+        storage.saveProfiles(listOf(profile))
+        storage.saveActiveProfileId(profile.id)
+        val store = TimetableSettingsModelStore(storage)
+        val initial = store.load()
+        val draft = listOf(
+            GuideSettingsPatch.ThemeMode(GuideThemeMode.DARK),
+            GuideSettingsPatch.SeedColor(ForuiTheme.GREEN.seedHex),
+            GuideSettingsPatch.HomeMenuGrid(true),
+        ).fold(initial, GuideSettingsMapping::applyPatch)
+        assertEquals(initial, TimetableSettingsModelStore(storage).load())
+        assertEquals(listOf(course), storage.loadProfiles().profiles.single().courses)
+
+        store.save(draft)
+        val reopened = TimetableSettingsModelStore(storage).load()
+        assertEquals(GuideSettingsMapping.snapshotFrom(draft), GuideSettingsMapping.snapshotFrom(reopened))
+        assertEquals(ForuiTheme.GREEN.seedHex, reopened.themeSeedColor)
+        assertEquals(listOf(course), storage.loadProfiles().profiles.single().courses)
+    }
 
     @Test
     fun `applyPatch 三个可写字段都能回环读回`() {
