@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.mutx163.qingyu.pages.transfer.BackupRestoreResult
 import com.mutx163.qingyu.theme.QingyuTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -75,6 +76,7 @@ fun CloudBackupDetailHost(
     controller: CloudSyncController,
     entryId: String?,
     onDismiss: () -> Unit,
+    onRestoreResult: ((BackupRestoreResult) -> Unit)? = null,
 ) {
     val dark = isSystemInDarkTheme()
     val appSnackbar = LocalAppSnackbar.current
@@ -120,6 +122,11 @@ fun CloudBackupDetailHost(
         )
     }
 
+    fun restoreFailed(code: String?) {
+        toast(SyncResultToasts.forRestore(false, code))
+        onRestoreResult?.invoke(BackupRestoreResult.Failed)
+    }
+
     fun restore() {
         val id = entryId ?: return
         busy = true
@@ -131,13 +138,9 @@ fun CloudBackupDetailHost(
                     restoreDiff = prepared.diff
                     showRestoreConfirm = true
                 }
-                is RestorePrepareOutcome.Failed ->
-                    toast(SyncResultToasts.forRestore(false, prepared.errorCode))
-                // 缺文件 / 未连接走既有错误通道（lastErrorCode 为空时给通用失败句）。
-                RestorePrepareOutcome.NotFound ->
-                    toast(SyncResultToasts.forRestore(false, controller.lastErrorCode))
-                RestorePrepareOutcome.Missing ->
-                    toast(SyncResultToasts.forRestore(false, controller.lastErrorCode))
+                is RestorePrepareOutcome.Failed -> restoreFailed(prepared.errorCode)
+                RestorePrepareOutcome.NotFound -> restoreFailed("backup_not_found")
+                RestorePrepareOutcome.Missing -> restoreFailed("missing_credentials")
             }
         }
     }
@@ -145,18 +148,25 @@ fun CloudBackupDetailHost(
     fun cancelRestoreConfirm() {
         showRestoreConfirm = false
         controller.discardPreparedRestore()
+        onRestoreResult?.invoke(BackupRestoreResult.Cancelled)
     }
 
     fun applyRestore() {
-        val id = entryId ?: return
+        if (entryId == null) return
         busy = true
         scope.launch {
             val kind = withContext(Dispatchers.IO) { controller.confirmPreparedRestore() }
             busy = false
             showRestoreConfirm = false
-            // 只弹胶囊不再立刻关详情：胶囊（含「撤销」动作位）展示 2s 自动消失后才
-            // 回调 onDismiss 收详情——胶囊挂在宿主 Box 内，宿主被壳摘除时胶囊会跟着没。
-            toast(SyncResultToasts.forRestore(kind == SyncResultKind.DOWNLOADED, controller.lastErrorCode))
+            if (kind != SyncResultKind.DOWNLOADED) {
+                restoreFailed(controller.lastErrorCode)
+                return@launch
+            }
+            if (onRestoreResult != null) {
+                onRestoreResult(BackupRestoreResult.Success)
+                return@launch
+            }
+            toast(SyncResultToasts.forRestore(true, null))
         }
     }
 

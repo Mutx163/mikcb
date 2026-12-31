@@ -2,6 +2,9 @@ package com.mutx163.qingyu.pages.transfer
 
 import com.mutx163.qingyu.share.TransferChannel
 import com.mutx163.qingyu.share.TransferScope
+import com.mutx163.qingyu.testutil.assertSourceContains
+import com.mutx163.qingyu.testutil.assertSourceLacks
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -18,6 +21,30 @@ import java.time.LocalDate
  * 正文是手拼的换行。任何一处被实现「顺手改好看了」，这里就红。
  */
 class DataTransferImportLogicTest {
+
+    private val host by lazy {
+        readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/transfer/DataTransferHost.kt",
+        )
+    }
+
+    @Test
+    fun `作息创建失败必须走外层回滚`() {
+        val reconcile = host.substringAfter("private fun reconcileTimeSchemes(", "")
+            .substringBefore("private fun undoImport(")
+        assertSourceContains(reconcile, "repository.createTimeScheme(")
+        assertSourceLacks(reconcile, "getOrNull()")
+    }
+
+    @Test
+    fun `选文件和预览都能取消且只有写入完成才回传成功`() {
+        val picker = host.substringAfter("ActivityResultContracts.OpenDocument()", "").substringBefore("LaunchedEffect(")
+        assertSourceContains(picker, "BackupRestoreResult.Cancelled")
+        val preview = host.substringAfter("onChoose = { action ->", "").substringBefore("private enum class ImportEntry")
+        assertSourceContains(preview.substringBefore("val rejection"), "BackupRestoreResult.Cancelled")
+        assertSourceLacks(preview.substringBefore("is ApplyOutcome.Applied ->"), "BackupRestoreResult.Success")
+        assertSourceContains(preview.substringAfter("is ApplyOutcome.Applied ->", ""), "BackupRestoreResult.Success")
+    }
 
     // ---------- 手写包体 ----------
 

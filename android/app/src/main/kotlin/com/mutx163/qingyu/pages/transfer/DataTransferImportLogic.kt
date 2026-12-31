@@ -133,6 +133,9 @@ data class TransferImportPlan(
     val locationTimeGroups: List<LocationTimeGroup> = emptyList(),
 )
 
+/** 本地文件与云端备份共用。预览就绪时不产生结果。 */
+enum class BackupRestoreResult { Success, Cancelled, Failed }
+
 sealed interface TransferImportParseResult {
     data class Valid(
         val info: TransferImportPackageInfo,

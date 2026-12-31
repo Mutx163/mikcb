@@ -1,5 +1,9 @@
 package com.mutx163.qingyu.pages.sync
 
+import com.mutx163.qingyu.app.InMemoryKeyValueStore
+import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.app.TimetableStore
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -22,6 +26,39 @@ import org.junit.Test
  * - 本仓 `WebdavRemoteTransport.deleteRemoteFile` 的返回值语义（204 成功 / 404 幂等）。
  */
 class CloudBackupDetailWiringTest {
+
+    @Test
+    fun `快照写入失败应回失败且保留原档案`() {
+        val transport = FakeRemoteTransport()
+        val file = "2026-03-06.mikcb"
+        transport.files["/Apps/qingyu-sync/history/$file"] = buildSyncSnapshotBytes(profileId = "remote")
+        val store = TimetableStore(InMemoryKeyValueStore())
+        val repository = TimetableRepository(store)
+        repository.persistActiveProfileState()
+        repository.reload()
+        val before = repository.snapshot
+        val controller = CloudSyncController(
+            store = FakeConfigStore(),
+            snapshotStore = object : LocalSnapshotStore {
+                override fun readSnapshot(): ByteArray? = null
+                override fun writeSnapshot(bytes: ByteArray) = throw IOException("disk full")
+            },
+            transportFactory = { _, _ -> transport },
+            repository = repository,
+        )
+        controller.connect("me@example.com", "pw")
+        controller.refreshBackups()
+        assertTrue(controller.prepareRestore(file) is RestorePrepareOutcome.Ready)
+        controller.discardPreparedRestore()
+        assertEquals(SyncResultKind.FAILED, controller.confirmPreparedRestore())
+        assertEquals(before.profiles, TimetableRepository(store).snapshot.profiles)
+
+        assertTrue(controller.prepareRestore(file) is RestorePrepareOutcome.Ready)
+        assertEquals(SyncResultKind.FAILED, controller.confirmPreparedRestore())
+        assertEquals("backup_restore_commit_failed", controller.lastErrorCode)
+        assertEquals(before.profiles, repository.snapshot.profiles)
+        assertEquals(before.profiles, TimetableRepository(store).snapshot.profiles)
+    }
 
     private fun controller(
         transport: FakeRemoteTransport = FakeRemoteTransport(),

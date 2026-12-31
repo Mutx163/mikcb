@@ -36,6 +36,7 @@ import com.mutx163.qingyu.share.TransferChannel
 import com.mutx163.qingyu.share.TransferEnvelope
 import com.mutx163.qingyu.share.TransferScope
 import com.mutx163.qingyu.share.TransferShareContract
+import com.mutx163.qingyu.share.carriesSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filterNotNull
@@ -73,6 +74,7 @@ fun DataTransferHost(
     onRequestQrSend: () -> Unit,
     onRequestQrScan: () -> Unit,
     pickFileOnEntry: Boolean = false,
+    onRestoreResult: ((BackupRestoreResult) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val appSnackbar = LocalAppSnackbar.current
@@ -116,15 +118,23 @@ fun DataTransferHost(
     fun openImportPreview(
         text: String,
         channel: TransferChannel,
-        entry: ImportEntry = ImportEntry.FILE_PICK,
+        entry: ImportEntry = ImportEntry.QR,
     ) {
+        val report = onRestoreResult.takeIf { entry == ImportEntry.FILE_PICK }
         // 2026-11-03：旧格式（无信封的单课表备份 / backupType=full 的全量备份）走
         // 兼容解析；信封坏了一律整份拒收，不回退（Dart `parseCompatible`）。
         when (val parsed = DataTransferLegacyBackupLogic.parseCompatible(text, channel)) {
-            is TransferImportParseResult.Invalid ->
+            is TransferImportParseResult.Invalid -> {
                 showToast(TransferServiceMessages.localize(parsed.code))
+                report?.invoke(BackupRestoreResult.Failed)
+            }
 
             is TransferImportParseResult.Valid -> {
+                if (report != null && !parsed.info.scope.carriesSettings) {
+                    showToast(TransferStrings.importFailedInvalidFile.text)
+                    report(BackupRestoreResult.Failed)
+                    return
+                }
                 // 差异基线 = **仓储真内容**（活动档案的课程/作业/考试/日程/设置/当前周），
                 // 不是「按 CURRENT_TIMETABLE 现打一份包再比文本」：后者对全量包会把档案内
                 // 实体全判新增、本机顶层实体全判删除（见 DataTransferDiffLogic 类注释）。
@@ -246,32 +256,32 @@ fun DataTransferHost(
     ) { uri ->
         // Dart：用户取消选文件 → 无提示，直接返回（`data_transfer_screen.dart:391-393`）。
         Trail.action("backup_picker", phase = "result", result = if (uri == null) "cancelled" else "selected")
-        if (uri != null) {
-            isImporting = true
-            coroutineScope.launch {
-                val result = withContext(Dispatchers.IO) { documentAdapter.readText(uri) }
-                isImporting = false
-                Trail.action("backup_read", phase = "result", result = if (result is AndroidTransferDocumentAdapter.ReadResult.Success) "read" else "failed")
-                when (result) {
-                    is AndroidTransferDocumentAdapter.ReadResult.TooLarge -> showToast(
-                        TransferStrings.importFileTooLarge.filled("size", "20 MB"),
-                    )
+        if (uri == null) {
+            onRestoreResult?.invoke(BackupRestoreResult.Cancelled)
+            return@rememberLauncherForActivityResult
+        }
+        isImporting = true
+        coroutineScope.launch {
+            val result = withContext(Dispatchers.IO) { documentAdapter.readText(uri) }
+            isImporting = false
+            val message = when (result) {
+                is AndroidTransferDocumentAdapter.ReadResult.TooLarge ->
+                    TransferStrings.importFileTooLarge.filled("size", "20 MB")
 
-                    is AndroidTransferDocumentAdapter.ReadResult.ReadFailed,
-                    is AndroidTransferDocumentAdapter.ReadResult.EmptyContent -> showToast(
-                        TransferStrings.importFileReadFailed.text,
-                    )
+                is AndroidTransferDocumentAdapter.ReadResult.ReadFailed,
+                is AndroidTransferDocumentAdapter.ReadResult.EmptyContent -> TransferStrings.importFileReadFailed.text
 
-                    is AndroidTransferDocumentAdapter.ReadResult.InvalidEncoding ->
-                        // 畸形 UTF-8：复用「导入失败，请确认文件有效」（Lead 裁决，不新增键）。
-                        showToast(TransferStrings.importFailedInvalidFile.text)
+                is AndroidTransferDocumentAdapter.ReadResult.InvalidEncoding -> TransferStrings.importFailedInvalidFile.text
 
-                    is AndroidTransferDocumentAdapter.ReadResult.Success ->
-                        // 显式传 FILE_PICK：这条入口与「外部打开备份」共用同一个弹窗，
-                        // 只有后者开放「导入为新课表」；显式写出来守卫才咬得住（默认值容易被顺手改掉）。
-                        openImportPreview(result.text, TransferChannel.FILE, ImportEntry.FILE_PICK)
+                is AndroidTransferDocumentAdapter.ReadResult.Success -> {
+                    Trail.action("backup_read", phase = "result", result = "read")
+                    openImportPreview(result.text, TransferChannel.FILE, ImportEntry.FILE_PICK)
+                    return@launch
                 }
             }
+            Trail.action("backup_read", phase = "result", result = "failed")
+            showToast(message)
+            onRestoreResult?.invoke(BackupRestoreResult.Failed)
         }
     }
 
@@ -367,8 +377,12 @@ fun DataTransferHost(
                 val mode = action?.mode
                 previewContent = null
                 pendingImport = null
-                // action == null = 取消；非 as-new 却没有 mode 属异常，一律当取消处理。
-                if (pending != null && action != null && (action.importAsNew || mode != null)) {
+                val report = onRestoreResult.takeIf { pending?.entry == ImportEntry.FILE_PICK }
+                if (action == null || (!action.importAsNew && mode == null)) {
+                    report?.invoke(BackupRestoreResult.Cancelled)
+                    return@TransferPreviewDialog
+                }
+                if (pending != null) {
                     val rejection = if (action.importAsNew) {
                         DataTransferApplyLogic.importAsNewRejectionCode(pending.plan)
                     } else {
@@ -378,6 +392,7 @@ fun DataTransferHost(
                     if (rejection != null) {
                         Trail.action("backup_apply", phase = "result", result = "rejected")
                         showToast(TransferServiceMessages.localize(rejection))
+                        report?.invoke(BackupRestoreResult.Failed)
                     } else {
                         isImporting = true
                         coroutineScope.launch {
@@ -391,8 +406,10 @@ fun DataTransferHost(
                             isImporting = false
                             Trail.action("backup_apply", phase = "result", result = if (outcome is ApplyOutcome.Applied) "applied" else "failed")
                             when (outcome) {
-                                is ApplyOutcome.Failed ->
+                                is ApplyOutcome.Failed -> {
                                     showToast(TransferServiceMessages.localize(outcome.code))
+                                    report?.invoke(BackupRestoreResult.Failed)
+                                }
 
                                 is ApplyOutcome.Applied -> {
                                     val notice = if (action.importAsNew) {
@@ -412,6 +429,11 @@ fun DataTransferHost(
                                             // `lastImportDroppedCounts`）；当前信封恒 0。
                                             droppedCount = pending.info.droppedTotal,
                                         )
+                                    }
+                                    if (report != null) {
+                                        showToast(notice.message)
+                                        report(BackupRestoreResult.Success)
+                                        return@launch
                                     }
                                     undoToken = outcome.token
                                     if (outcome.token == null) {
@@ -454,11 +476,11 @@ fun DataTransferHost(
 /**
  * 这次导入是从哪个入口进来的。
  *
- * 只用来决定预览弹窗**摆几条动作**：发布版里「导入为新课表」只挂在
+ * 文件选择器独占恢复回传。预览弹窗里「导入为新课表」只挂在
  * 「外部打开一份备份文件」这条链路上（`main.dart:1490-1522`（工作区；发布版 `:1401-1422`）），文件选择 / 二维码 /
  * 局域网都保持 取消·合并·覆盖。别的行为一律不加入口差异。
  */
-private enum class ImportEntry { FILE_PICK, EXTERNAL_OPEN }
+private enum class ImportEntry { FILE_PICK, QR, EXTERNAL_OPEN }
 
 /** 一次待落盘的导入（预览弹窗确认后消费）。 */
 private data class PendingImport(
@@ -880,10 +902,7 @@ private fun reconcileTimeSchemes(
     }
     // 新建：只落 Create；Update 一律跳过（见 KDoc）。
     for (step in DataTransferApplyLogic.timeSchemeStepsToCreate(steps)) {
-        val created = runCatching {
-            repository.createTimeScheme(step.name, step.sections)
-        }.getOrNull()
-        if (created != null) mapping[step.incomingId] = created.id
+        mapping[step.incomingId] = repository.createTimeScheme(step.name, step.sections).id
     }
     return mapping
 }
