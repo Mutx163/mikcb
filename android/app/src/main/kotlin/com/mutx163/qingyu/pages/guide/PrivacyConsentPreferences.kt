@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.guide
 
 import com.mutx163.qingyu.app.KeyValueStore
+import java.io.IOException
 
 /**
  * 首启隐私门的三枚标记（与 Dart `storage_service.dart:29-32` 逐字同一批键名）。
@@ -22,12 +23,23 @@ class PrivacyConsentPreferences(private val store: KeyValueStore) {
     fun hasSeenUserGuide(): Boolean =
         store.getBool(KEY_SEEN_USER_GUIDE, false)
 
-    fun markAcceptedPrivacyPolicy() {
+    fun markAcceptedPrivacyPolicy() = markIfMissing(KEY_ACCEPTED_PRIVACY_POLICY) {
         store.putBool(KEY_ACCEPTED_PRIVACY_POLICY, true)
     }
 
-    fun markSeenUserGuide() {
+    fun markSeenUserGuide() = markIfMissing(KEY_SEEN_USER_GUIDE) {
         store.putBool(KEY_SEEN_USER_GUIDE, true)
+    }
+
+    private inline fun markIfMissing(key: String, write: () -> Unit) {
+        if (store.getBool(key, false)) return
+        try {
+            write()
+        } catch (failure: IOException) {
+            // SharedPreferences 先改共享内存再写盘。撤销也先更新内存，避免页面重建时误放行。
+            store.remove(key)
+            throw failure
+        }
     }
 
     /**
@@ -143,7 +155,7 @@ object FirstRunPrivacyFlow {
             if (!previouslyAccepted && !privacy.markAcceptedPrivacyPolicyAndVerify()) {
                 return FirstRunPrivacyCompletion.SaveFailed
             }
-            if (!privacy.hasSeenUserGuide() && !privacy.markSeenUserGuideAndVerify()) {
+            if (!privacy.markSeenUserGuideAndVerify()) {
                 return FirstRunPrivacyCompletion.SaveFailed
             }
             FirstRunPrivacyCompletion.Completed
