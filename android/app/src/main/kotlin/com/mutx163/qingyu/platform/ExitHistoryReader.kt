@@ -19,14 +19,14 @@ internal object ExitHistoryReader {
         }
     }
 
-    fun read(context: Context, maxCount: Int = 8): List<ExitEventRecord> {
+    fun read(context: Context): List<ExitEventRecord> {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return emptyList()
         val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return emptyList()
         val history = runCatching { manager.getHistoricalProcessExitReasons(context.packageName, 0, 0) }.getOrNull().orEmpty()
         return history
             .filter { it.reason in abnormalReasons }
             .sortedByDescending { it.timestamp }
-            .take(maxCount)
+            .take(1)
             .map { info ->
                 ExitEventRecord(
                     timestampMs = info.timestamp,

@@ -13,30 +13,42 @@ class ExitHistoryModelTest {
         assertNull(ExitHistoryModel.buildRecording(emptyList(), "", 1000L))
     }
 
-    @Test fun anrAndNativeCrashAreIncludedWithSurroundingLogs() {
+    @Test fun lastAnrOnlyIncludesItsSurroundingLogs() {
         val now = 1_800_000_000_000L
         val anrAt = now - 10 * 60_000L
         val records = listOf(
             ExitEventRecord(anrAt, 6, "ANR", "Input dispatching timed out", "main thread trace\n  at foo.Bar.run"),
-            ExitEventRecord(now - 5_000, 5, "CRASH_NATIVE", "signal 11", null),
+            ExitEventRecord(anrAt - 3600_000L, 5, "CRASH_NATIVE", "signal 11", null),
         )
         val logs = "time=${anrAt - 60_000}\nlevel=info\ncategory=ui\nmessage=before-crash\n\n" +
             "time=${anrAt + 30_000}\nlevel=info\ncategory=ui\nmessage=courseName=Secret Course token=abc123 path=/sdcard/x studentId=20231234567\n\n" +
             "time=${now - 5 * 24 * 3600_000}\nlevel=info\nmessage=far-old-log\n\n"
-        val rec = ExitHistoryModel.buildRecording(records, logs, now)!!
+        val today = now + 7 * 24 * 3600_000L
+        val rec = ExitHistoryModel.buildRecording(records, logs + "time=$today\nmessage=unrelated-today", today)!!
         assertEquals("exit_history", rec.stopReason)
         assertFalse(rec.complete)
-        assertEquals(2, rec.entries.count { it.category == "system_exit_info" })
+        assertEquals(anrAt - 30 * 60_000L, rec.fromMillis)
+        assertEquals(anrAt + 5 * 60_000L, rec.toMillis)
+        assertEquals(1, rec.entries.count { it.category == "system_exit_info" })
         assertTrue(rec.entries.any { it.message == "before-crash" })
         assertTrue(rec.entries.none { it.message == "far-old-log" })
         val bundle = ProblemReportBundle.build(rec, ReportEnvironment("1", "Phone", 36), TimetableSettingsModel(), TimetableSettings())
-        assertTrue(bundle.errorCount >= 2)
+        assertEquals(1, bundle.errorCount)
         val exported = bundle.files.first { it.name == "recording.log" }.text
         assertTrue(exported.contains("reason=ANR"))
-        assertTrue(exported.contains("reason=CRASH_NATIVE"))
+        assertFalse(exported.contains("reason=CRASH_NATIVE"))
+        assertFalse(exported.contains("unrelated-today"))
         assertTrue(exported.contains("foo.Bar.run"))
         assertFalse(exported.contains("Secret Course"))
         assertFalse(exported.contains("abc123"))
         assertFalse(exported.contains("20231234567"))
+    }
+
+    @Test fun recentNativeCrashStopsAtNow() {
+        val now = 1_800_000_000_000L
+        val crash = ExitEventRecord(now - 5_000, 5, "CRASH_NATIVE", "signal 11", null)
+        val recording = ExitHistoryModel.buildRecording(listOf(crash), "", now)!!
+        assertEquals(now, recording.toMillis)
+        assertTrue(recording.entries.single().rawBlock.contains("reason=CRASH_NATIVE"))
     }
 }
