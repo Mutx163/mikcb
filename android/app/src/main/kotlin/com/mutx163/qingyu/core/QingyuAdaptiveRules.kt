@@ -55,6 +55,19 @@ object QingyuAdaptiveRules {
         widthDp >= WIDE_MIN_WIDTH_DP ||
             (widthDp >= MEDIUM_WIDE_MIN_WIDTH_DP && heightDp / widthDp < WIDE_MAX_HEIGHT_RATIO)
 
+    /** 周表每列至少留 60dp 给课名和冲突标记，边缘预留 24dp。详情栏随大字号增加宽度。 */
+    fun coursePaneWidthDp(
+        availableWidth: Float,
+        visibleDays: Int,
+        timeColumnWidth: Float,
+        fontScale: Float,
+    ): Float? {
+        val scale = fontScale.coerceAtLeast(1f)
+        val minGrid = timeColumnWidth + 24f + visibleDays * 60f * scale
+        val details = 360f * scale
+        return details.takeIf { availableWidth >= minGrid + details }
+    }
+
     /** 内容列是否限宽居中：中宽与宽档都限（640dp），紧凑档保持通栏（现状）。 */
     fun shouldLimitContentWidth(widthDp: Float): Boolean = widthDp >= MEDIUM_WIDE_MIN_WIDTH_DP
 

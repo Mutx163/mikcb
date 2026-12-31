@@ -7,6 +7,8 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -28,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.CourseActionDispatcher
@@ -45,6 +49,10 @@ import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.app.CourseRecolorSheetHost
 import com.mutx163.qingyu.app.TimetableHostDisplayPrefs
 import com.mutx163.qingyu.app.TimetableHostLogic
+import com.mutx163.qingyu.components.LocalQingyuPageIsRootEntry
+import com.mutx163.qingyu.components.QingyuLocalWindowAdaptive
+import com.mutx163.qingyu.components.rememberQingyuWindowAdaptive
+import com.mutx163.qingyu.core.QingyuAdaptiveRules
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuSheet
@@ -984,7 +992,10 @@ fun TimetableWithCourseActions(
         onDispose { subscription.close() }
     }
 
-    var actionTarget by remember { mutableStateOf<Course?>(null) }
+    val inactiveDock = LocalQingyuPageIsRootEntry.current == true && !wiring.homeDockActive
+    var actionTarget by remember(snapshot.activeProfileId, snapshot.currentWeek, wiring.homeViewMode, inactiveDock) {
+        mutableStateOf<Course?>(null)
+    }
     val context = LocalContext.current
     val week = snapshot.currentWeek
 
@@ -1205,177 +1216,179 @@ fun TimetableWithCourseActions(
         }
     }
 
-    TimetableHost(
-        repository = repository,
-        // 首页周课卡的天气行：壳里唯一一份设备级 provider（与日视图 / 预览同一份）。
-        // 早先这条漏了，用户看到的差异就是「首页没有、外观预览有」（2026-11-07）。
-        weatherProvider = weatherProvider,
-        // 首页更新弹窗「查看详情」：壳内推版本更新页（a.update），不跳浏览器。
-        onOpenUpdatePage = { onNavigate("a.update") },
-        // 下拉层只包「玻璃带下方的周视图滚动体」（2026-11-07 审核 P0-2）：包整页时
-        // 指示器会被正文盖住（偏移后画在内容下面）、不偏移又压在状态栏上。
-        // 日 / 月 / 预览分支不经过这个 lambda，天然不装。
-        weekScrollWrapper = { weekContent ->
-            HomePullQuickImportHost(
-                enabled = pullImportEnabled,
-                onPrepare = onPullPrepare,
-                onSettled = onPullSettled,
-            ) { weekContent() }
-        },
-        // 情侣页改叠加色 / 周偏移只写键值存储、不碰课表仓储 ⇒ 宿主靠这个序号重读叠加数据
-        // （周视图与日视图共用同一个序号；日视图在 c3.day 里读它算进 dataVersion）。
-        coupleOverlayRevision = wiring.coupleOverlayRevision,
-        onOpenAddCourse = { dayOfWeek, section ->
-            wiring.pendingAddCourseSeed = dayOfWeek to section
-            wiring.pendingAddCourseSpan = null
-            wiring.pendingEditCourse = null
-            wiring.pendingEditGroup = null
-            // 长按空档要落在**当前浏览周**：原先前端漏了它，加课页 `initialWeek = null → 1`，
-            // 在第 5 周点空档会被记到第 1 周（Dart `_openAddCourseFromEmptySlot(week: …)`，
-            // `timetable_screen.dart:1334-1351`）。`week` 就是仓储当前周（本帧快照）。
-            wiring.pendingEditWeek = week
-            onNavigate("d1.addCourse")
-        },
-        // 长按空档拖长的虚线框：带上止节，加课页预填用户拖出的节数（不带就退回两节）。
-        onOpenAddCourseSpan = { dayOfWeek, start, end ->
-            wiring.pendingAddCourseSeed = dayOfWeek to start
-            wiring.pendingAddCourseSpan = Triple(dayOfWeek, start, end)
-            wiring.pendingEditCourse = null
-            wiring.pendingEditGroup = null
-            wiring.pendingEditWeek = week
-            onNavigate("d1.addCourse")
-        },
-        // T1：点课程 → 先弹操作层，不直接进编辑页。
-        onOpenCourse = { course -> actionTarget = course },
-        onWeekChanged = { week ->
-            repository.setCurrentWeek(week)
-            // 周视图翻到哪一周也要更新「日视图的落点周」：底栏「日」进入时 Dart 取的是
-            // 当前浏览周（`visibleWeek`），不取仓储里可能更旧的值。
-            wiring.homeSelectedWeek = week
-        },
-        // 点星期栏某一天 / 底栏「日」→ 首页在同一页里展开日视图（Dart
-        // `DayViewTransitionController.toggle` 的入口）。**不推页面**：推一页会被
-        // miuix 播成「从左侧滑入」，与原版「选中的那一列长成整屏」完全不同
-        // （2026-11-02 用户实报）。周 / 日是同一宿主里的两种展开态。
-        homeViewMode = wiring.homeViewMode,
-        selectedWeek = wiring.homeSelectedWeek,
-        selectedDayOfWeek = wiring.homeSelectedDayOfWeek,
-        dayProgressSeed = dayProgressSeed,
-        daySwitchAnimate = wiring.homeViewSwitchAnimate,
-        daySwitchHorizontal = wiring.homeViewSwitchHorizontal,
-        daySwitchDirection = wiring.homeViewSwitchDirection,
-        // 接线 E（2026-11-12）：外层 Pager 滑行中 ⇒ 页内当帧落定，避免叠动画。
-        homePagerScrolling = wiring.homePagerScrolling,
-        // 首页更新弹窗只在主屏停在课表页时出现（其它底栏页不打扰）。
-        homeActive = wiring.homeDockActive,
-        onSelectDay = { selectedWeek, selectedDayOfWeek ->
-            wiring.setHomeSelection(selectedWeek, selectedDayOfWeek)
-            wiring.switchHomeViewMode(TimetableHomeViewMode.DAY)
-            // 仓储当前周跟着「正在看的那一周」走：日视图跨周翻页后收起，周视图要落在同一周。
-            repository.setCurrentWeek(selectedWeek)
-        },
-        onCloseDay = { wiring.switchHomeViewMode(TimetableHomeViewMode.WEEK) },
-        transitionSpeed = wiring.pageTransitionSpeed,
-        // 日视图的**内容**仍由 `c3.day` 那一条分支提供（数据装配、点击落点都只有一份）。
-        // 这里只是把同一个页面塞进首页的展开窗口里，并告诉它「顶栏/星期栏已由周视图画好，
-        // 你的正文从 contentTop 开始」——避免两套壳重叠、也避免再抄一份 200 行接线。
-        // 第二个参数是摘要卡飞行的测量/隐藏修饰器（阶段 A）：由周视图页生成，
-        // 壳原样挂到日视图的真摘要卡上（见 `DayViewOverlayBinding.summaryModifier`）。
-        dayContent = { contentTopInset, summaryModifier ->
-            ShellPageContent(
-                pageId = "c3.day",
-                onBack = {},
-                wiring = wiring,
-                onOpenPage = onNavigate,
-                dayOverlay = DayViewOverlayBinding(
-                    contentTopInset = contentTopInset,
-                    summaryModifier = summaryModifier,
-                    initialWeek = wiring.homeSelectedWeek,
-                    initialDayOfWeek = wiring.homeSelectedDayOfWeek,
-                    requestedWeek = wiring.homeSelectedWeek,
-                    requestedDayOfWeek = wiring.homeSelectedDayOfWeek,
-                    onPageChanged = { week, dayOfWeek ->
-                        wiring.setHomeSelection(week, dayOfWeek)
-                    },
-                    onRequestClose = { wiring.switchHomeViewMode(TimetableHomeViewMode.WEEK) },
-                    // 宿主刚解析过的设置模型直接借给日视图：展开首帧不再重复解析整份
-                    // timetable_settings（见 `DayViewOverlayBinding.settingsModel` 的 KDoc）。
-                    settingsModel = settingsModel,
-                ),
-            )
-        },
-        // 月视图的**第三种页内态**（2026-11-07）：与日视图同一个宿主、同一张页面级
-        // 静态壁纸。`c2.month` 的数据/点击落点仍只有一份，这里只是让它在宿主顶栏
-        // 下方以「无壳模式」渲染（`monthEmbedded = true`），不再自己搭 Scaffold /
-        // 壁纸 / 顶栏——否则它作为另一页被 Pager 推入时，会带着自己那份壁纸一起滑。
-        monthMode = wiring.homeViewMode == TimetableHomeViewMode.MONTH,
-        monthLabel = monthLabel,
-        monthSelectedDate = monthSelectedDate,
-        // 始终给出月视图正文：`TimetableWeekPage` 只在 monthMounted 时组合它，
-        // 退出动画期间还要靠它继续画；按 homeViewMode 置 null 会让月内容在滑出前
-        // 突然消失（只剩壁纸）——这是“滑到一半没了”的根因。
-        monthContent = {
-            ShellPageContent(
-                pageId = "c2.month",
-                onBack = {},
-                wiring = wiring,
-                onOpenPage = onNavigate,
-                monthEmbedded = true,
-                onMonthLabelChanged = { label -> monthLabel = label },
-                onMonthSelectedDateChanged = { date -> monthSelectedDate = date },
-            )
-        },
-        // 周网格里的考试 / 日程卡：Dart 侧考试卡 → 考试页、日程卡 → 日程编辑页
-        // （`week_grid_agenda_card.dart` 的 closedBuilder/openBuilder 同一条路）。
-        // 这里按 id 找回实体再带进目标页；找不到就退到列表页，不让点击变哑。
-        onAgendaClicked = { entry ->
-            when (entry.kind) {
-                WeekAgendaKind.EXAM -> onNavigate("d3.examList")
-                WeekAgendaKind.SCHEDULE -> {
-                    val item = snapshot.scheduleItems.firstOrNull { candidate ->
-                        entry.id == candidate.id || entry.id.startsWith("${candidate.id}@")
-                    }
-                    if (item == null) {
-                        onNavigate("d2.scheduleList")
-                    } else {
-                        wiring.clearScheduleIntent()
-                        wiring.pendingScheduleEdit = ScheduleItemBridge.toUiData(item)
-                        wiring.pendingScheduleOccurrenceDate =
-                            entry.id.substringAfter('@', missingDelimiterValue = "")
-                                .takeIf { it.isNotBlank() }
-                        onNavigate("d2.addSchedule")
+    val timetable: @Composable () -> Unit = {
+        TimetableHost(
+            repository = repository,
+            // 首页周课卡的天气行：壳里唯一一份设备级 provider（与日视图 / 预览同一份）。
+            // 早先这条漏了，用户看到的差异就是「首页没有、外观预览有」（2026-11-07）。
+            weatherProvider = weatherProvider,
+            // 首页更新弹窗「查看详情」：壳内推版本更新页（a.update），不跳浏览器。
+            onOpenUpdatePage = { onNavigate("a.update") },
+            // 下拉层只包「玻璃带下方的周视图滚动体」（2026-11-07 审核 P0-2）：包整页时
+            // 指示器会被正文盖住（偏移后画在内容下面）、不偏移又压在状态栏上。
+            // 日 / 月 / 预览分支不经过这个 lambda，天然不装。
+            weekScrollWrapper = { weekContent ->
+                HomePullQuickImportHost(
+                    enabled = pullImportEnabled,
+                    onPrepare = onPullPrepare,
+                    onSettled = onPullSettled,
+                ) { weekContent() }
+            },
+            // 情侣页改叠加色 / 周偏移只写键值存储、不碰课表仓储 ⇒ 宿主靠这个序号重读叠加数据
+            // （周视图与日视图共用同一个序号；日视图在 c3.day 里读它算进 dataVersion）。
+            coupleOverlayRevision = wiring.coupleOverlayRevision,
+            onOpenAddCourse = { dayOfWeek, section ->
+                wiring.pendingAddCourseSeed = dayOfWeek to section
+                wiring.pendingAddCourseSpan = null
+                wiring.pendingEditCourse = null
+                wiring.pendingEditGroup = null
+                // 长按空档要落在**当前浏览周**：原先前端漏了它，加课页 `initialWeek = null → 1`，
+                // 在第 5 周点空档会被记到第 1 周（Dart `_openAddCourseFromEmptySlot(week: …)`，
+                // `timetable_screen.dart:1334-1351`）。`week` 就是仓储当前周（本帧快照）。
+                wiring.pendingEditWeek = week
+                onNavigate("d1.addCourse")
+            },
+            // 长按空档拖长的虚线框：带上止节，加课页预填用户拖出的节数（不带就退回两节）。
+            onOpenAddCourseSpan = { dayOfWeek, start, end ->
+                wiring.pendingAddCourseSeed = dayOfWeek to start
+                wiring.pendingAddCourseSpan = Triple(dayOfWeek, start, end)
+                wiring.pendingEditCourse = null
+                wiring.pendingEditGroup = null
+                wiring.pendingEditWeek = week
+                onNavigate("d1.addCourse")
+            },
+            // T1：点课程 → 先弹操作层，不直接进编辑页。
+            onOpenCourse = { course -> actionTarget = course },
+            onWeekChanged = { week ->
+                repository.setCurrentWeek(week)
+                // 周视图翻到哪一周也要更新「日视图的落点周」：底栏「日」进入时 Dart 取的是
+                // 当前浏览周（`visibleWeek`），不取仓储里可能更旧的值。
+                wiring.homeSelectedWeek = week
+            },
+            // 点星期栏某一天 / 底栏「日」→ 首页在同一页里展开日视图（Dart
+            // `DayViewTransitionController.toggle` 的入口）。**不推页面**：推一页会被
+            // miuix 播成「从左侧滑入」，与原版「选中的那一列长成整屏」完全不同
+            // （2026-11-02 用户实报）。周 / 日是同一宿主里的两种展开态。
+            homeViewMode = wiring.homeViewMode,
+            selectedWeek = wiring.homeSelectedWeek,
+            selectedDayOfWeek = wiring.homeSelectedDayOfWeek,
+            dayProgressSeed = dayProgressSeed,
+            daySwitchAnimate = wiring.homeViewSwitchAnimate,
+            daySwitchHorizontal = wiring.homeViewSwitchHorizontal,
+            daySwitchDirection = wiring.homeViewSwitchDirection,
+            // 接线 E（2026-11-12）：外层 Pager 滑行中 ⇒ 页内当帧落定，避免叠动画。
+            homePagerScrolling = wiring.homePagerScrolling,
+            // 首页更新弹窗只在主屏停在课表页时出现（其它底栏页不打扰）。
+            homeActive = wiring.homeDockActive,
+            onSelectDay = { selectedWeek, selectedDayOfWeek ->
+                wiring.setHomeSelection(selectedWeek, selectedDayOfWeek)
+                wiring.switchHomeViewMode(TimetableHomeViewMode.DAY)
+                // 仓储当前周跟着「正在看的那一周」走：日视图跨周翻页后收起，周视图要落在同一周。
+                repository.setCurrentWeek(selectedWeek)
+            },
+            onCloseDay = { wiring.switchHomeViewMode(TimetableHomeViewMode.WEEK) },
+            transitionSpeed = wiring.pageTransitionSpeed,
+            // 日视图的**内容**仍由 `c3.day` 那一条分支提供（数据装配、点击落点都只有一份）。
+            // 这里只是把同一个页面塞进首页的展开窗口里，并告诉它「顶栏/星期栏已由周视图画好，
+            // 你的正文从 contentTop 开始」——避免两套壳重叠、也避免再抄一份 200 行接线。
+            // 第二个参数是摘要卡飞行的测量/隐藏修饰器（阶段 A）：由周视图页生成，
+            // 壳原样挂到日视图的真摘要卡上（见 `DayViewOverlayBinding.summaryModifier`）。
+            dayContent = { contentTopInset, summaryModifier ->
+                ShellPageContent(
+                    pageId = "c3.day",
+                    onBack = {},
+                    wiring = wiring,
+                    onOpenPage = onNavigate,
+                    dayOverlay = DayViewOverlayBinding(
+                        contentTopInset = contentTopInset,
+                        summaryModifier = summaryModifier,
+                        initialWeek = wiring.homeSelectedWeek,
+                        initialDayOfWeek = wiring.homeSelectedDayOfWeek,
+                        requestedWeek = wiring.homeSelectedWeek,
+                        requestedDayOfWeek = wiring.homeSelectedDayOfWeek,
+                        onPageChanged = { week, dayOfWeek ->
+                            wiring.setHomeSelection(week, dayOfWeek)
+                        },
+                        onRequestClose = { wiring.switchHomeViewMode(TimetableHomeViewMode.WEEK) },
+                        // 宿主刚解析过的设置模型直接借给日视图：展开首帧不再重复解析整份
+                        // timetable_settings（见 `DayViewOverlayBinding.settingsModel` 的 KDoc）。
+                        settingsModel = settingsModel,
+                    ),
+                )
+            },
+            // 月视图的**第三种页内态**（2026-11-07）：与日视图同一个宿主、同一张页面级
+            // 静态壁纸。`c2.month` 的数据/点击落点仍只有一份，这里只是让它在宿主顶栏
+            // 下方以「无壳模式」渲染（`monthEmbedded = true`），不再自己搭 Scaffold /
+            // 壁纸 / 顶栏——否则它作为另一页被 Pager 推入时，会带着自己那份壁纸一起滑。
+            monthMode = wiring.homeViewMode == TimetableHomeViewMode.MONTH,
+            monthLabel = monthLabel,
+            monthSelectedDate = monthSelectedDate,
+            // 始终给出月视图正文：`TimetableWeekPage` 只在 monthMounted 时组合它，
+            // 退出动画期间还要靠它继续画；按 homeViewMode 置 null 会让月内容在滑出前
+            // 突然消失（只剩壁纸）——这是“滑到一半没了”的根因。
+            monthContent = {
+                ShellPageContent(
+                    pageId = "c2.month",
+                    onBack = {},
+                    wiring = wiring,
+                    onOpenPage = onNavigate,
+                    monthEmbedded = true,
+                    onMonthLabelChanged = { label -> monthLabel = label },
+                    onMonthSelectedDateChanged = { date -> monthSelectedDate = date },
+                )
+            },
+            // 周网格里的考试 / 日程卡：Dart 侧考试卡 → 考试页、日程卡 → 日程编辑页
+            // （`week_grid_agenda_card.dart` 的 closedBuilder/openBuilder 同一条路）。
+            // 这里按 id 找回实体再带进目标页；找不到就退到列表页，不让点击变哑。
+            onAgendaClicked = { entry ->
+                when (entry.kind) {
+                    WeekAgendaKind.EXAM -> onNavigate("d3.examList")
+                    WeekAgendaKind.SCHEDULE -> {
+                        val item = snapshot.scheduleItems.firstOrNull { candidate ->
+                            entry.id == candidate.id || entry.id.startsWith("${candidate.id}@")
+                        }
+                        if (item == null) {
+                            onNavigate("d2.scheduleList")
+                        } else {
+                            wiring.clearScheduleIntent()
+                            wiring.pendingScheduleEdit = ScheduleItemBridge.toUiData(item)
+                            wiring.pendingScheduleOccurrenceDate =
+                                entry.id.substringAfter('@', missingDelimiterValue = "")
+                                    .takeIf { it.isNotBlank() }
+                            onNavigate("d2.addSchedule")
+                        }
                     }
                 }
-            }
-        },
-        // 标题区点击 = 切课表（Dart `TimetableProfileSwitcherTrigger` 的口径）：
-        // 壳里没有独立快切弹层，推到课表管理页，行为可预期、不空点。
-        onSwitchProfile = { onNavigate("c1.profiles") },
-        // S1：显示偏好改从**用户存档**读，不再吃宿主默认值。
-        // ⚠️ 这里每次重组都会 `load()` 一次——设置存储没有变更通道（见交付方诚实清单第 2 条）。
-        // 验收路径（杀进程重开 / 离开再回课表）都拿得到新值；「课表页正开着时后台改设置」
-        // 不会自刷，但本 App 里不存在这种同屏场景。
-        settingsModel = settingsModel,
-        // 顶栏右上角「更多」菜单：**用户存档的排列**（`homeGridMenuActions`），
-        // 空表 / 只剩钉住项时回退 Dart 默认八项；条目 id → 壳页面 id 见
-        // `shellTimetableMenuPageId`。2026-10-31 之前这里喂的是固定八项，
-        // 「自定义八宫格按钮」改了没有任何效果。
-        homeMenuItems = homeTopMenuItems(settingsModel),
-        // 八宫格的点击分流：页面 → 推页；弹层动作 → 当场执行（Dart `HomeMenuEntry.open`）。
-        // 「添加」是发布版的三选弹层（`timetable_screen.dart:6481-6537`），不是一个推页动作。
-        onHomeMenuSelect = { id ->
-            when {
-                id == HomeMenuNavModel.ACTION_COURSE_RECOLOR -> showRecolorSheet = true
-                id == TimetableMenuDefaults.ADD_COURSE_ID -> showAddSheet = true
-                else -> shellTimetableMenuPageId(id)?.let { target ->
-                    // 「添加课程」这一项要带当前浏览周与今天星期几（Dart `openCourseForm`，
-                    // 见 [ShellWiring.seedAddCourseFromMenu]）；其余项只按映射表推页。
-                    if (target == "d1.addCourse") wiring.seedAddCourseFromMenu(week)
-                    onNavigate(target)
+            },
+            // 标题区点击 = 切课表（Dart `TimetableProfileSwitcherTrigger` 的口径）：
+            // 壳里没有独立快切弹层，推到课表管理页，行为可预期、不空点。
+            onSwitchProfile = { onNavigate("c1.profiles") },
+            // S1：显示偏好改从**用户存档**读，不再吃宿主默认值。
+            // ⚠️ 这里每次重组都会 `load()` 一次——设置存储没有变更通道（见交付方诚实清单第 2 条）。
+            // 验收路径（杀进程重开 / 离开再回课表）都拿得到新值；「课表页正开着时后台改设置」
+            // 不会自刷，但本 App 里不存在这种同屏场景。
+            settingsModel = settingsModel,
+            // 顶栏右上角「更多」菜单：**用户存档的排列**（`homeGridMenuActions`），
+            // 空表 / 只剩钉住项时回退 Dart 默认八项；条目 id → 壳页面 id 见
+            // `shellTimetableMenuPageId`。2026-10-31 之前这里喂的是固定八项，
+            // 「自定义八宫格按钮」改了没有任何效果。
+            homeMenuItems = homeTopMenuItems(settingsModel),
+            // 八宫格的点击分流：页面 → 推页；弹层动作 → 当场执行（Dart `HomeMenuEntry.open`）。
+            // 「添加」是发布版的三选弹层（`timetable_screen.dart:6481-6537`），不是一个推页动作。
+            onHomeMenuSelect = { id ->
+                when {
+                    id == HomeMenuNavModel.ACTION_COURSE_RECOLOR -> showRecolorSheet = true
+                    id == TimetableMenuDefaults.ADD_COURSE_ID -> showAddSheet = true
+                    else -> shellTimetableMenuPageId(id)?.let { target ->
+                        // 「添加课程」这一项要带当前浏览周与今天星期几（Dart `openCourseForm`，
+                        // 见 [ShellWiring.seedAddCourseFromMenu]）；其余项只按映射表推页。
+                        if (target == "d1.addCourse") wiring.seedAddCourseFromMenu(week)
+                        onNavigate(target)
+                    }
                 }
-            }
-        },
-    )
+            },
+        )
+    }
 
     // 「添加」三选弹层（Dart `_showAddCourseSheet`，`timetable_screen.dart:6481-6537`）：
     // 课程 / 日程 / 考试三格，标题复用既有 ARB 键 `addCourseSheetTitle`，不另拟说法。
@@ -1440,143 +1453,171 @@ fun TimetableWithCourseActions(
     }
 
     val course = actionTarget
-    CourseActionSheet(
-        course = course,
-        week = week,
-        previewItems = previewItems,
-        details = details,
-        leadMinutes = classAlarmLeadMinutes,
-        skipUi = classAlarmSkipUi,
-        // 调课子弹层的地点候选（发布版 `course_followup_sheets.dart:421` 的 locationSuggestions；
-        // 日程地点拍平成 List<String?> 交给纯函数，与加课页同一份）。
-        locationSuggestions = CourseFieldSuggestionLogic.build(snapshot.courses, snapshot.scheduleItems.map { it.location }).locations,
-        existingReminderMinuteOfDay = existingReminderMinuteOfDay,
-        onRemoveReminder = { removeTargetClassReminder() },
-        onDismiss = { actionTarget = null },
-        // 弹层只抛事件、不写库；写库与导航都在这里。
-        //
-        // ⚠️ **不能**用 `actionTarget` 当被操作对象：弹层内部允许切到冲突课
-        // （Dart `_selectedIndex`），事件自带 `courseId`。一律按 id 回最新快照取实体，
-        // 这样既不会把操作落到「最初点开的那门课」，也不会拿旧对象覆盖别人刚写过的字段。
-        onEvent = { event ->
-            val target = snapshot.courses.firstOrNull { it.id == event.courseId }
-            actionTarget = null
-            // 课程在弹层打开期间被删掉了（或换了课表）：不写库、不假装成功。
-            if (target != null) {
-                when (event) {
-                    is CourseActionEvent.Edit -> {
-                        // 带**同名整组**进编辑页（Dart `_editCourse` → `courseGroupForCourse`，
-                        // `timetable_screen.dart:1644-1655`）。只带单门课会让组编辑上下文缺失：
-                        // 保存走整组替换时，同名其它课次会被当成「被删掉的课次」一起清掉
-                        // （P0：编辑一门课删掉同名其它课次）。`siblings` 必含 target，不会为空。
-                        val siblings = snapshot.courses.filter { it.name == target.name }
-                        wiring.pendingEditCourse = target
-                        wiring.pendingAddCourseSeed = null
-                        wiring.pendingEditWeek = null
-                        wiring.pendingEditGroup = CourseGroup(name = target.name, courses = siblings)
-                        onNavigate("d1.addCourse")
-                    }
-                    is CourseActionEvent.AddTask -> {
-                        wiring.pendingTaskCourse = target
-                        // 从课程加作业是「新建」，必须清掉可能残留的「编辑目标」，
-                        // 否则会误把上一次没保存的编辑对象载进表单。
-                        wiring.pendingTaskForEdit = null
-                        onNavigate("d2.addTask")
-                    }
-                    // 删除 / 停课 / 调课 / 备注：分派器写库并通知，宿主会自己重组。
-                    // 落盘失败的分派器会回滚并 rethrow（Dart 同一口径），**不接就是静默失败**，
-                    // 所以每条都如实 toast 出来。
-                    is CourseActionEvent.Delete -> try {
-                        when (event.scope) {
-                            CourseDeleteScope.WHOLE_COURSE ->
-                                CourseActionDispatcher.deleteCourse(repository, target.id)
-                            CourseDeleteScope.THIS_WEEK ->
-                                CourseActionDispatcher.deleteOccurrence(repository, target.id, week)
-                        }
-                    } catch (_: Exception) {
-                        appSnackbar.show(TimetableStrings.deleteFailed.text)
-                    }
-                    is CourseActionEvent.Suspend -> try {
-                        when (event.scope) {
-                            CourseSuspendScope.THIS_WEEK ->
-                                CourseActionDispatcher.toggleSuspensionThisWeek(repository, target.id, week)
-                            // 整门：当前有停课记录 ⇒ 恢复全部；否则停全部。
-                            // 判据与弹层里那两行文案同源（`CourseFollowupModel.suspendScopeOptions`）。
-                            CourseSuspendScope.ALL_WEEKS ->
-                                if (target.suspendedWeeks.isNullOrEmpty()) {
-                                    CourseActionDispatcher.suspendAllWeeks(repository, target.id)
-                                } else {
-                                    CourseActionDispatcher.unsuspendAllWeeks(repository, target.id)
+    val adaptive = rememberQingyuWindowAdaptive()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val display = TimetableHostDisplayPrefs.fromSettings(settingsModel)
+        val days = TimetableHostLogic.visibleDayNumbers(display.hideWeekends)
+        val width = if (wiring.homeViewMode == TimetableHomeViewMode.WEEK && adaptive.isWideScreen) {
+            QingyuAdaptiveRules.coursePaneWidthDp(
+                availableWidth = maxWidth.value,
+                visibleDays = days.size,
+                timeColumnWidth = TimetableHostLogic.timeColumnWidthDp(display.wideTimeColumn),
+                fontScale = LocalDensity.current.fontScale,
+            )
+        } else null
+        val weekCourses = remember(width != null, snapshot.courses, week, days) {
+            if (width == null) return@remember emptyList()
+            snapshot.courses.filter { it.dayOfWeek in days && it.isInWeek(week) }
+                .sortedWith(compareBy(Course::dayOfWeek, Course::startSection))
+        }
+        val paneWidth = width?.dp?.takeIf { weekCourses.isNotEmpty() || course != null }
+        Row(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f)) {
+                val grid = if (paneWidth == null) adaptive else adaptive.copy(maxContentWidth = null)
+                CompositionLocalProvider(QingyuLocalWindowAdaptive provides grid) { timetable() }
+            }
+            CourseActionSheet(
+                course = course,
+                paneWidth = paneWidth,
+                weekCourses = weekCourses,
+                onSelectCourse = { actionTarget = it },
+                week = week,
+                previewItems = previewItems,
+                details = details,
+                leadMinutes = classAlarmLeadMinutes,
+                skipUi = classAlarmSkipUi,
+                // 调课子弹层的地点候选（发布版 `course_followup_sheets.dart:421` 的 locationSuggestions；
+                // 日程地点拍平成 List<String?> 交给纯函数，与加课页同一份）。
+                locationSuggestions = CourseFieldSuggestionLogic.build(snapshot.courses, snapshot.scheduleItems.map { it.location }).locations,
+                existingReminderMinuteOfDay = existingReminderMinuteOfDay,
+                onRemoveReminder = { removeTargetClassReminder() },
+                onDismiss = { actionTarget = null },
+                // 弹层只抛事件、不写库；写库与导航都在这里。
+                //
+                // ⚠️ **不能**用 `actionTarget` 当被操作对象：弹层内部允许切到冲突课
+                // （Dart `_selectedIndex`），事件自带 `courseId`。一律按 id 回最新快照取实体，
+                // 这样既不会把操作落到「最初点开的那门课」，也不会拿旧对象覆盖别人刚写过的字段。
+                onEvent = { event ->
+                    val target = snapshot.courses.firstOrNull { it.id == event.courseId }
+                    actionTarget = null
+                    // 课程在弹层打开期间被删掉了（或换了课表）：不写库、不假装成功。
+                    if (target != null) {
+                        when (event) {
+                            is CourseActionEvent.Edit -> {
+                                // 带**同名整组**进编辑页（Dart `_editCourse` → `courseGroupForCourse`，
+                                // `timetable_screen.dart:1644-1655`）。只带单门课会让组编辑上下文缺失：
+                                // 保存走整组替换时，同名其它课次会被当成「被删掉的课次」一起清掉
+                                // （P0：编辑一门课删掉同名其它课次）。`siblings` 必含 target，不会为空。
+                                val siblings = snapshot.courses.filter { it.name == target.name }
+                                wiring.pendingEditCourse = target
+                                wiring.pendingAddCourseSeed = null
+                                wiring.pendingEditWeek = null
+                                wiring.pendingEditGroup = CourseGroup(name = target.name, courses = siblings)
+                                onNavigate("d1.addCourse")
+                            }
+                            is CourseActionEvent.AddTask -> {
+                                wiring.pendingTaskCourse = target
+                                // 从课程加作业是「新建」，必须清掉可能残留的「编辑目标」，
+                                // 否则会误把上一次没保存的编辑对象载进表单。
+                                wiring.pendingTaskForEdit = null
+                                onNavigate("d2.addTask")
+                            }
+                            // 删除 / 停课 / 调课 / 备注：分派器写库并通知，宿主会自己重组。
+                            // 落盘失败的分派器会回滚并 rethrow（Dart 同一口径），**不接就是静默失败**，
+                            // 所以每条都如实 toast 出来。
+                            is CourseActionEvent.Delete -> try {
+                                when (event.scope) {
+                                    CourseDeleteScope.WHOLE_COURSE ->
+                                        CourseActionDispatcher.deleteCourse(repository, target.id)
+                                    CourseDeleteScope.THIS_WEEK ->
+                                        CourseActionDispatcher.deleteOccurrence(repository, target.id, week)
                                 }
+                            } catch (_: Exception) {
+                                appSnackbar.show(TimetableStrings.deleteFailed.text)
+                            }
+                            is CourseActionEvent.Suspend -> try {
+                                when (event.scope) {
+                                    CourseSuspendScope.THIS_WEEK ->
+                                        CourseActionDispatcher.toggleSuspensionThisWeek(repository, target.id, week)
+                                    // 整门：当前有停课记录 ⇒ 恢复全部；否则停全部。
+                                    // 判据与弹层里那两行文案同源（`CourseFollowupModel.suspendScopeOptions`）。
+                                    CourseSuspendScope.ALL_WEEKS ->
+                                        if (target.suspendedWeeks.isNullOrEmpty()) {
+                                            CourseActionDispatcher.suspendAllWeeks(repository, target.id)
+                                        } else {
+                                            CourseActionDispatcher.unsuspendAllWeeks(repository, target.id)
+                                        }
+                                }
+                            } catch (_: Exception) {
+                                appSnackbar.show(TimetableStrings.saveFailed.text)
+                            }
+                            is CourseActionEvent.Reschedule -> try {
+                                CourseActionDispatcher.rescheduleOccurrence(
+                                    port = repository,
+                                    courseId = target.id,
+                                    sourceWeek = week,
+                                    targetWeek = event.target.targetWeek,
+                                    targetDayOfWeek = event.target.targetDayOfWeek,
+                                    targetStartSection = event.target.targetStartSection,
+                                    targetEndSection = event.target.targetEndSection,
+                                    targetLocation = event.target.targetLocation,
+                                )
+                            } catch (_: Exception) {
+                                appSnackbar.show(TimetableStrings.saveFailed.text)
+                            }
+                            is CourseActionEvent.SaveNotes -> try {
+                                // `hasHomework` 由分派器保留原值（Dart `course_note_sheet.dart:160-175`）。
+                                CourseActionDispatcher.saveCourseNotes(
+                                    port = repository,
+                                    courseId = target.id,
+                                    week = week,
+                                    wholeNote = event.wholeNote,
+                                    sessionNoteText = event.sessionNote,
+                                )
+                            } catch (_: Exception) {
+                                appSnackbar.show(TimetableStrings.saveFailed.text)
+                            }
                         }
-                    } catch (_: Exception) {
-                        appSnackbar.show(TimetableStrings.saveFailed.text)
                     }
-                    is CourseActionEvent.Reschedule -> try {
-                        CourseActionDispatcher.rescheduleOccurrence(
-                            port = repository,
-                            courseId = target.id,
-                            sourceWeek = week,
-                            targetWeek = event.target.targetWeek,
-                            targetDayOfWeek = event.target.targetDayOfWeek,
-                            targetStartSection = event.target.targetStartSection,
-                            targetEndSection = event.target.targetEndSection,
-                            targetLocation = event.target.targetLocation,
-                        )
-                    } catch (_: Exception) {
-                        appSnackbar.show(TimetableStrings.saveFailed.text)
+                },
+                // 「这节课闹钟」事件 → 系统时钟（Dart `SystemAlarmService` ← `class_reminder_sheet`）。
+                // 闹钟标签 = 应用名 + ` · ` + 短课名（Dart `'轻屿 · $label'`，`class_reminder_sheet.dart:96`）；
+                // 应用名走 PackageManager 运行时取，不在壳里写死文案。
+                onAlarmEvent = { event ->
+                    val activity = context as? Activity
+                    when (event) {
+                        is ClassAlarmEvent.SetSystemAlarm -> {
+                            val appName = activity?.applicationInfo?.loadLabel(context.packageManager)
+                                ?.toString()?.trim().orEmpty()
+                            val label = if (appName.isEmpty()) event.courseLabel else "$appName · ${event.courseLabel}"
+                            val outcome = activity?.let {
+                                SystemAlarmHelper.fireSetAlarm(
+                                    activity = it,
+                                    hour = event.hour,
+                                    minute = event.minute,
+                                    label = label,
+                                    skipUi = event.skipUi,
+                                    days = event.repeatDays,
+                                )
+                            }
+                            val ok = outcome?.launched == true
+                            appSnackbar.show((if (ok) {
+                                    com.mutx163.qingyu.app.CourseActionStrings.classAlarmAddedToast
+                                } else {
+                                    com.mutx163.qingyu.app.CourseActionStrings.classAlarmLaunchFailedToast
+                                }).text)
+                        }
+                        ClassAlarmEvent.OpenSystemClock -> {
+                            val ok = activity?.let { SystemAlarmHelper.fireShowAlarms(it) } ?: false
+                            if (!ok) {
+                                appSnackbar.show(com.mutx163.qingyu.app.CourseActionStrings.classAlarmLaunchFailedToast.text)
+                            }
+                        }
                     }
-                    is CourseActionEvent.SaveNotes -> try {
-                        // `hasHomework` 由分派器保留原值（Dart `course_note_sheet.dart:160-175`）。
-                        CourseActionDispatcher.saveCourseNotes(
-                            port = repository,
-                            courseId = target.id,
-                            week = week,
-                            wholeNote = event.wholeNote,
-                            sessionNoteText = event.sessionNote,
-                        )
-                    } catch (_: Exception) {
-                        appSnackbar.show(TimetableStrings.saveFailed.text)
-                    }
-                }
-            }
-        },
-        // 「这节课闹钟」事件 → 系统时钟（Dart `SystemAlarmService` ← `class_reminder_sheet`）。
-        // 闹钟标签 = 应用名 + ` · ` + 短课名（Dart `'轻屿 · $label'`，`class_reminder_sheet.dart:96`）；
-        // 应用名走 PackageManager 运行时取，不在壳里写死文案。
-        onAlarmEvent = { event ->
-            val activity = context as? Activity
-            when (event) {
-                is ClassAlarmEvent.SetSystemAlarm -> {
-                    val appName = activity?.applicationInfo?.loadLabel(context.packageManager)
-                        ?.toString()?.trim().orEmpty()
-                    val label = if (appName.isEmpty()) event.courseLabel else "$appName · ${event.courseLabel}"
-                    val outcome = activity?.let {
-                        SystemAlarmHelper.fireSetAlarm(
-                            activity = it,
-                            hour = event.hour,
-                            minute = event.minute,
-                            label = label,
-                            skipUi = event.skipUi,
-                            days = event.repeatDays,
-                        )
-                    }
-                    val ok = outcome?.launched == true
-                    appSnackbar.show((if (ok) {
-                            com.mutx163.qingyu.app.CourseActionStrings.classAlarmAddedToast
-                        } else {
-                            com.mutx163.qingyu.app.CourseActionStrings.classAlarmLaunchFailedToast
-                        }).text)
-                }
-                ClassAlarmEvent.OpenSystemClock -> {
-                    val ok = activity?.let { SystemAlarmHelper.fireShowAlarms(it) } ?: false
-                    if (!ok) {
-                        appSnackbar.show(com.mutx163.qingyu.app.CourseActionStrings.classAlarmLaunchFailedToast.text)
-                    }
-                }
-            }
-        },
-    )
+                },
+            )
+        }
+    }
 }
 
 /**

@@ -140,6 +140,16 @@ class QingyuAdaptiveRulesTest {
     // ───────────── 2026-11-03 第 2 批：Rail 展开阈值与内容区宽 ─────────────
 
     @Test
+    fun `课表分栏按侧栏收放后的实宽及可见天数计算`() {
+        assertEquals(360f, QingyuAdaptiveRules.coursePaneWidthDp(920f, 7, 40f, 1f))
+        assertEquals(null, QingyuAdaptiveRules.coursePaneWidthDp(760f, 7, 40f, 1f))
+        assertEquals(360f, QingyuAdaptiveRules.coursePaneWidthDp(760f, 5, 40f, 1f))
+        assertEquals(null, QingyuAdaptiveRules.coursePaneWidthDp(920f, 7, 40f, 1.3f))
+        assertEquals(360f, QingyuAdaptiveRules.coursePaneWidthDp(838f, 7, 34f, 1f))
+        assertEquals(null, QingyuAdaptiveRules.coursePaneWidthDp(838f, 7, 40f, 1f))
+    }
+
+    @Test
     fun `Rail 展开阈值 1200`() {
         assertFalse(QingyuAdaptiveRules.shouldExpandNavigationRail(1199.9f))
         assertTrue(QingyuAdaptiveRules.shouldExpandNavigationRail(1200f))

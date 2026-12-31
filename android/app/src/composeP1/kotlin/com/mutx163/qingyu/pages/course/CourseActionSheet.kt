@@ -1,6 +1,9 @@
 package com.mutx163.qingyu.pages.course
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -22,6 +25,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,15 +45,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.CourseActionStrings
+import com.mutx163.qingyu.components.LocalQingyuPageIsRootEntry
 import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.components.QingyuPageList
+import com.mutx163.qingyu.components.QingyuPageScaffold
 import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.core.ClassAlarmEvent
 import com.mutx163.qingyu.core.Course
+import com.mutx163.qingyu.pages.timetable.TimetableStrings
 import com.mutx163.qingyu.pages.timetable.day.parseHexColorOrFallback
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import com.mutx163.qingyu.theme.QingyuTheme
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
@@ -141,6 +152,9 @@ fun CourseActionSheet(
     onRemoveReminder: (() -> Unit)? = null,
     onEvent: (CourseActionEvent) -> Unit,
     onAlarmEvent: (ClassAlarmEvent) -> Unit,
+    paneWidth: Dp? = null,
+    weekCourses: List<Course> = emptyList(),
+    onSelectCourse: (Course) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
@@ -170,30 +184,8 @@ fun CourseActionSheet(
         }
     }
 
-    QingyuSheet(
-        // ⚠️ 「有没有子弹层」也算进父弹层的可见性判据：同一层级里只该有一层底栏。
-        // 开子弹层时先把父弹层藏起来，屏幕上就只剩一层（Dart `_dismissThen`
-        // `:532-556` 也是「先收课程弹层、退场结束再开子弹层」）。
-        //
-        // **故意与 Dart 不同的一处**：Dart 收起课程弹层后不会再回来（点「取消」得
-        // 重新点课卡才回到原处）；这里 `stage` 是弹层内部状态、父弹层只是暂时隐藏，
-        // 所以子弹层一取消就原地回到课程弹层。取舍：保住「只有一层底栏」的观感，
-        // 又不用为一次取消重走「点课卡」。
-        show = course != null && stage == CourseSheetStage.NONE,
-        // 顶部留白（本弹层标题自绘，不传 `title`）：本仓 fork 的 miuix 在「title / startAction /
-        // endAction 三空」时整行标题位不画（2026-11-14 改库批次，`BottomSheetContentLayout` 的
-        // `TitleAndActionsRow`），所以这里只剩 24dp 把手。改库前是 42dp
-        //（24dp 把手 + 6+12dp 标题行）。内容顶部**不要再**补自己的间距。
-        // 不限高到屏高 80%：套件默认交给窗口「屏高 − 状态栏」兜底，弹窗高度随内容走。
-        // 原先照 Dart 写死 0.8 × 屏高，内容只要略超出这条线，整张弹窗就能上下滑一截
-        //（屏幕上方明明还有空间），用户实报「内容居然可以上下滑动」。
-        // 仍由套件内部滚动：内容真的超过整屏可用高度时才滚动，不再人为提前触发。
-        // 换课后滚回顶部（Dart `_selectCourse` `:146-150`）要操作**可见的那个**滚动状态，
-        // 所以传进来；套件不传时会自己记一个，那就滚不动了。
-        scrollState = scrollState,
-        onDismissRequest = onDismiss,
-    ) {
-        if (course == null || section == null) return@QingyuSheet
+    val detailContent: @Composable () -> Unit = detail@{
+        if (course == null || section == null) return@detail
         Column(modifier = Modifier.fillMaxWidth()) {
             SheetHeaderBlock(
                 section = section,
@@ -250,6 +242,54 @@ fun CourseActionSheet(
                     onSuspend = { stage = CourseSheetStage.SUSPEND_SCOPE },
                     onDelete = { stage = CourseSheetStage.DELETE_SCOPE },
                 )
+            }
+        }
+    }
+
+    if (paneWidth == null) {
+        // 子弹层打开时收起父弹层，取消后仍能回到同一门课和原来的滚动位置。
+        QingyuSheet(
+            show = course != null && stage == CourseSheetStage.NONE,
+            scrollState = scrollState,
+            onDismissRequest = onDismiss,
+        ) { detailContent() }
+    }
+    if (paneWidth != null) {
+        BackHandler(enabled = course != null && stage == CourseSheetStage.NONE, onBack = onDismiss)
+        Box(Modifier.width(paneWidth)) {
+            CompositionLocalProvider(LocalQingyuPageIsRootEntry provides (course == null)) {
+                QingyuPageScaffold(
+                    title = TimetableStrings.timetableShareExportWeek(week),
+                    onBack = onDismiss,
+                    smallTopBar = true,
+                ) {
+                    val coursesState = key(week) { rememberLazyListState() }
+                    val detailState = key(course?.id, selectedIndex) { rememberLazyListState() }
+                    QingyuPageList(
+                        innerPadding = innerPadding,
+                        state = if (course == null) coursesState else detailState,
+                        contentPadding = PaddingValues(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (course != null) {
+                            item { QingyuCard(insideMargin = PaddingValues(16.dp)) { detailContent() } }
+                            return@QingyuPageList
+                        }
+                        items(weekCourses, key = { it.id }) { entry ->
+                            QingyuCard {
+                                ArrowPreference(
+                                    title = entry.name,
+                                    summary = CourseOverviewStrings.weekdaySectionSummary.filled(
+                                        "weekday" to CourseOverviewStrings.weekdayShortLabel(entry.dayOfWeek),
+                                        "startSection" to entry.startSection.toString(),
+                                        "endSection" to entry.endSection.toString(),
+                                    ),
+                                    onClick = { onSelectCourse(entry) },
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
