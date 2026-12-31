@@ -109,6 +109,9 @@ data class AutoRefreshState(
     val dailyMinuteOfDay: Int = 7 * 60 + 30, // kCourseAutoRefreshDefaultDailyMinute
     val lastSuccessLabel: String? = null,
     val nextRunLabel: String? = null,
+    val boundSource: String? = null,
+    val hasDraft: Boolean = false,
+    val canUndo: Boolean = false,
 )
 
 /** 主题管理页「我的主题」的一行。 */

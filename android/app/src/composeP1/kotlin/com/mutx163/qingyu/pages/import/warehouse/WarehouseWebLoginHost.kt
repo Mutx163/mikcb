@@ -186,6 +186,7 @@ fun WarehouseWebLoginHost(
     onOpenPage: (String) -> Unit,
     repository: TimetableRepository? = null,
     fetch: WarehouseFetch,
+    courseChecks: WarehouseChecks? = null,
 ) {
     val appSnackbar = LocalAppSnackbar.current
 
@@ -194,6 +195,10 @@ fun WarehouseWebLoginHost(
     // 壳给每个路由条目单独 `remember { WarehouseShellState() }`（条目彼此是独立组合作用域），
     // 所以上一页写进 state 的学校和适配器到不了这一页。来源页点按钮时已
     // [WarehouseImportHandoff.publish]，这里首次组合取走（取走即清）。
+    androidx.compose.runtime.DisposableEffect(courseChecks) {
+        courseChecks?.enterManual()
+        onDispose { courseChecks?.manual = false }
+    }
     val handoff = remember { WarehouseImportHandoff.take() }
     val school = state.school ?: handoff?.school
     val adapter = state.adapter ?: handoff?.adapter
@@ -250,6 +255,7 @@ fun WarehouseWebLoginHost(
     var coursesSession by remember { mutableStateOf<WarehouseCoursesImportSession?>(null) }
     var coursesFinalizePlan by remember { mutableStateOf<WarehouseCoursesFinalizePlan?>(null) }
     var courseParsing by remember { mutableStateOf(false) }
+    var importPage by remember { mutableStateOf("") }
     var courseCheck by remember { mutableStateOf<WarehouseCourseCheck?>(null) }
     var courseCheckParsing by remember { mutableStateOf<WarehouseCourseCheck?>(null) }
     var courseUpdate by remember { mutableStateOf<SchoolCourseUpdate?>(null) }
@@ -1143,6 +1149,7 @@ fun WarehouseWebLoginHost(
                         is WarehouseLoad.Ok -> {
                             // 对齐 Dart：脚本外面要包一层 AndroidBridge / shiguangBridge 垫片，
                             // 否则上游脚本找不到桥对象会直接抛错。
+                            importPage = controller.liveUrl().orEmpty()
                             controller.injectJavaScript(
                                 warehouseImportScriptWrapper(
                                     script = loaded.value,
@@ -1526,6 +1533,9 @@ fun WarehouseWebLoginHost(
                         // 这里不阻塞主流程（独立协程，写失败不改变导入结果）。
                         scope.launch {
                             withContext(Dispatchers.IO) { prefs.recordRecentSchool(school.id) }
+                        }
+                        if (result.importedCount > 0) {
+                            courseChecks?.offerBinding(school, adapter, importPage)
                         }
                         Log.i(LOG_TAG, "courses import done importedCount=${result.importedCount}")
                         // 轻屿专属教学楼/校区作息：必须在课程落库之后套用（课程教室分组据此把每门课分到对应作息）。

@@ -185,6 +185,8 @@ fun SettingsHost(
      * Dart `lib/services/course_auto_refresh_store.dart:9-18`。
      */
     autoRefreshStore: CourseAutoRefreshStore? = null,
+    courseChecks: com.mutx163.qingyu.pages.import.warehouse.WarehouseChecks? = null,
+    onManualCheck: () -> Unit = {},
     /**
      * 页面转场速度**当场生效**的回调（滑杆拖到哪，转场就立刻变到哪）。
      *
@@ -222,7 +224,6 @@ fun SettingsHost(
     var pendingReset by remember { mutableStateOf<SettingsResetScope?>(null) }
     var pendingColor by remember { mutableStateOf<ColorEdit?>(null) }
     var showDailyTimeSheet by remember { mutableStateOf(false) }
-    var showRunNowNotice by remember { mutableStateOf(false) }
     /** 自动更新的配置（独立 prefs 键，不在 [TimetableSettingsModel] 里）。null = 没接。 */
     var schedule by remember(autoRefreshStore) { mutableStateOf(autoRefreshStore?.load()) }
 
@@ -252,15 +253,21 @@ fun SettingsHost(
     // ⚠️ 必须包 `remember`：这个 store 是**无状态**的，`lastSuccessAt/nextRunAt`
     // 每次都真读盘（1 个 JSON + 2 个 long），直接写在重组路径里等于每帧读三次 prefs。
     // 键取 `schedule`（写回后它就是新对象）与 store 本身，改设置或换宿主才重算。
-    val autoState = remember(schedule, autoRefreshStore) {
+    val autoState = remember(schedule, autoRefreshStore, courseChecks?.revision) {
         schedule?.let { current ->
             SettingsPageBridge.toAutoRefreshState(
                 enabled = current.enabled,
                 modeValue = current.mode.serialName,
                 intervalHours = current.intervalHours,
                 dailyMinuteOfDay = current.dailyMinuteOfDay,
-                lastSuccess = autoRefreshStore?.lastSuccessAt(),
-                nextRun = autoRefreshStore?.nextRunAt(LocalDateTime.now()),
+                lastSuccess = courseChecks?.lastSuccess,
+                nextRun = courseChecks?.source?.let {
+                    CourseAutoRefreshModel.nextRunAt(current, courseChecks.lastSuccess, LocalDateTime.now())
+                },
+            ).copy(
+                boundSource = courseChecks?.source?.schoolId,
+                hasDraft = courseChecks?.draft != null,
+                canUndo = courseChecks?.repository?.canUndoSchoolCourseUpdate() == true,
             )
         }
     }
@@ -712,6 +719,7 @@ fun SettingsHost(
         }
         if (autoStore.saveSchedule(next)) {
             schedule = next
+            if (!next.enabled) courseChecks?.cancelAutomatic()
         } else {
             // 落盘失败：屏上继续显示旧值（Dart 也是把草稿拉回存档真值再提示）。
             Log.e(LOG_TAG, "auto-refresh schedule save failed: rowId=$rowId")
@@ -729,7 +737,14 @@ fun SettingsHost(
             when (action) {
                 SettingsAction.WRITE_SETTING -> commitAutoRefresh(target, rowId)
                 SettingsAction.SHEET -> showDailyTimeSheet = true
-                SettingsAction.RUN_NOW -> showRunNowNotice = true
+                SettingsAction.RUN_NOW -> {
+                    if (courseChecks?.source == null && rowId == CourseAutoRefreshSettingsLogic.ROW_TRY_NOW) {
+                        appSnackbar.show(com.mutx163.qingyu.pages.import.warehouse.WarehouseStrings.schoolManual.text)
+                        onManualCheck()
+                        return
+                    }
+                    courseChecks?.action = rowId
+                }
                 else -> Log.w(LOG_TAG, "unexpected auto-refresh action: rowId=$rowId action=$action")
             }
             return
@@ -838,13 +853,6 @@ fun SettingsHost(
             },
         )
 
-        // 「立即试一次」：见 [AutoRefreshRunNowNotice] 的说明——执行器还没随壳迁移，
-        // 这里至少给出**看得懂的反馈**，而不是点了没反应。
-        AutoRefreshRunNowNotice(
-            show = showRunNowNotice,
-            onDismiss = { showRunNowNotice = false },
-        )
-
         // ---- 主题管理页的四类弹层（2026-10-29 补口：此前这四个动作**全无落点**）----
         SettingsThemeDialogHost(
             state = themeDialog,
@@ -921,6 +929,9 @@ private val NAVIGATION_BACK_ROWS = setOf(
     CourseAutoRefreshSettingsLogic.ROW_INTERVAL,
     CourseAutoRefreshSettingsLogic.ROW_DAILY_TIME,
     CourseAutoRefreshSettingsLogic.ROW_TRY_NOW,
+    "general.autoRefresh.review",
+    "general.autoRefresh.undo",
+    "general.autoRefresh.unbind",
 )
 
 /** 日志标签：只进 logcat，不上屏（不上屏就不归 i18n 管）。 */
@@ -1076,53 +1087,6 @@ private fun AutoRefreshDailyTimeSheet(
             }
             // 不加末尾 Spacer：QingyuSheet 在 contentScrolls=false 时已自动补
             // 「手势区 + 16dp」让位，这里再叠 16 会多出一截空白。
-        }
-    }
-}
-
-/**
- * 「立即试一次」的反馈弹窗。
- *
- * ## 为什么这里没有「真的跑一次」
- *
- * Dart 那一侧是 `runCourseAutoRefreshNow` → `runHomePullWarehouseQuickImport`：用一个
- * 隐形 WebView 回放**用户录好的教务快捷导入宏**，再比课表内容指纹判断有没有更新
- * （`lib/screens/import/course_auto_refresh_runner.dart:104-125`）。
- *
- * Compose 壳里这条链路的三个前提件都还没有：
- * 1. 没有后台导入执行器（`WarehouseWebViewHost` 只存在于登录页内部）；
- * 2. 登录页本身是演练壳（`ShellPageIndex` 里喂的是 `example.com` 演示地址）；
- * 3. 没有宏记录的存储格式（Dart 的 `warehouse_macro_record_*` 在 `android/` 下 0 命中）。
- *
- * 所以这里**不假装能跑**：点下去给一句实话（正文取 ARB 已有的 `aboutUnavailable`，
- * 标题就是「立即试一次」）。开关/档位/时刻这些是真的写盘的，执行器一到位就能跑。
- */
-@Composable
-private fun AutoRefreshRunNowNotice(show: Boolean, onDismiss: () -> Unit) {
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
-        insideMargin = DpSize(16.dp, 16.dp),
-        show = show,
-        title = SettingsStrings.courseAutoRefreshTryNowTitle.text,
-        onDismissRequest = onDismiss,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                text = SettingsStrings.aboutUnavailable.text,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                Button(
-                    onClick = onDismiss,
-                    colors = ButtonDefaults.buttonColorsPrimary(),
-                ) {
-                    Text(text = SettingsStrings.confirmAction.text)
-                }
-            }
         }
     }
 }
@@ -2209,7 +2173,7 @@ private fun ThemePreviewInfoRow(label: String, value: String, dotHex: String? = 
 /**
  * 「说明框」：标题 + 正文，可选一个撤销按钮。
  *
- * 与 [AutoRefreshRunNowNotice] 同一套（`OverlayDialog` + 正文取 ARB），
+ * 沿用设置页弹层（`OverlayDialog` + 正文取 ARB），
  * 区别只在多了 [SettingsNotice.onUndo] 这条撤销通路。
  */
 @Composable

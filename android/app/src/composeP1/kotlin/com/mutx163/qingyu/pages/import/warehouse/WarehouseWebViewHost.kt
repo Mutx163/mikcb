@@ -414,6 +414,7 @@ fun WarehouseWebViewHost(
     onError: (WarehouseWebViewError) -> Unit = {},
     onNavigationBlocked: (String) -> Unit = {},
     onConsoleMessage: (String, String) -> Unit = { _, _ -> },
+    checkOnly: Boolean = false,
     onBridgeMessage: ((String) -> Unit)? = null,
 ) {
     // 回调用 rememberUpdatedState 兜住：WebViewClient 只在 factory 里建一次，
@@ -434,6 +435,7 @@ fun WarehouseWebViewHost(
                 context = context,
                 controller = controller,
                 initialUrl = initialUrl,
+                checkOnly = checkOnly,
                 desktopMode = currentDesktopMode,
                 onProgress = { currentOnProgress(it) },
                 onPageStarted = { currentOnPageStarted(it) },
@@ -469,6 +471,7 @@ private fun createWarehouseWebView(
     controller: WarehouseWebViewController,
     initialUrl: String,
     desktopMode: Boolean,
+    checkOnly: Boolean,
     onProgress: (Int) -> Unit,
     onPageStarted: (String) -> Unit,
     onPageFinished: (String) -> Unit,
@@ -530,6 +533,7 @@ private fun createWarehouseWebView(
                     isMainFrame: Boolean,
                     replyProxy: JavaScriptReplyProxy,
                 ) {
+                    if (checkOnly && (!isMainFrame || warehouseSessionOrigin(sourceOrigin.toString()) != warehouseSessionOrigin(initialUrl))) return
                     val raw = if (message.getType() == WebMessageCompat.TYPE_STRING) message.getData() else null
                     if (raw != null) deliverBridgeMessage(raw)
                 }
@@ -577,6 +581,10 @@ private fun createWarehouseWebView(
          */
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url?.toString() ?: return false
+            if (checkOnly && request.isForMainFrame && url != initialUrl) {
+                onNavigationBlocked(url)
+                return true
+            }
             if (warehouseAllowsMainFrameNavigation(url)) return false
             onNavigationBlocked(url)
             return true
@@ -664,6 +672,22 @@ private fun createWarehouseWebView(
     }
 
     webView.webChromeClient = object : WebChromeClient() {
+        private fun stopForInteraction(result: android.webkit.JsResult): Boolean {
+            if (!checkOnly) return false
+            result.cancel()
+            onNavigationBlocked(initialUrl)
+            return true
+        }
+
+        override fun onJsAlert(view: WebView, url: String, message: String, result: android.webkit.JsResult) =
+            stopForInteraction(result)
+
+        override fun onJsConfirm(view: WebView, url: String, message: String, result: android.webkit.JsResult) =
+            stopForInteraction(result)
+
+        override fun onJsPrompt(view: WebView, url: String, message: String, defaultValue: String?, result: android.webkit.JsPromptResult) =
+            stopForInteraction(result)
+
         override fun onProgressChanged(view: WebView?, newProgress: Int) {
             controller.onProgress(newProgress)
             onProgress(newProgress)
@@ -692,6 +716,10 @@ private fun createWarehouseWebView(
             isUserGesture: Boolean,
             resultMsg: Message,
         ): Boolean {
+            if (checkOnly) {
+                onNavigationBlocked(initialUrl)
+                return false
+            }
             val windowView = WebView(view.context)
             windowView.webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(

@@ -318,6 +318,9 @@ class ShellWiring(context: Context) {
      * 不能跟着课表备份/同步跑到别的设备上去）。键名与值类型逐字对齐 Dart。
      */
     val autoRefresh: CourseAutoRefreshStore = CourseAutoRefreshStore(keyValueStore)
+    val courseChecks by lazy {
+        com.mutx163.qingyu.pages.import.warehouse.WarehouseChecks(keyValueStore, timetable, autoRefresh)
+    }
 
     /**
      * 冷启动的**唯一一次**全量设置解析（A1 · 2026-11-03）。

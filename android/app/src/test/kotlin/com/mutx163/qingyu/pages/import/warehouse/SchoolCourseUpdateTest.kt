@@ -90,6 +90,44 @@ class SchoolCourseUpdateTest {
         assertEquals(before, repo.snapshot.courses)
     }
 
+    @Test fun boundCheckRequiresMatchingTermAndRestoresOnlyCurrentDraft() {
+        val snapshot = repository(math).snapshot
+        val prefs = InMemoryKeyValueStore()
+        val store = WarehouseBoundCourseCheckStore(prefs)
+        val adapter = WarehouseAdapterEntry("a", "school", "course.js", importUrl = "https://school.edu/login")
+        assertNull(WarehouseCheckBinding.candidate(snapshot, "s", adapter, "https://other.edu/table"))
+        assertNull(WarehouseCheckBinding.candidate(snapshot, "s", adapter, "https://school.edu/table?x=1"))
+        val binding = requireNotNull(WarehouseCheckBinding.candidate(snapshot, "s", adapter, "https://school.edu/table"))
+        store.bind(binding)
+        val check = WarehouseCourseCheck(snapshot)
+        check.receiveCourses(MiniJson.encode(mapOf("type" to "courses", "payload" to MiniJson.encode(listOf(mapOf(
+            "name" to "数学", "teacher" to "李", "day" to 1, "startSection" to 1, "endSection" to 2, "weeks" to listOf(1),
+        ))))))
+        assertNull(check.preview(true))
+        check.acceptConfig(WarehouseBridgeDialogRequest.SaveConfig("config", "", listOf(
+            WarehouseBridgeFormField("semesterStartDate", "2026-09-07"),
+        )))
+        val update = requireNotNull(check.preview(true))
+        assertTrue(store.saveDraft(binding, update))
+        store.recordSuccess(binding, start)
+        store.recordAttempt(binding, start.plusHours(1))
+        val reopened = WarehouseBoundCourseCheckStore(prefs)
+        assertEquals(start, reopened.lastSuccess(binding))
+        assertEquals(start.plusHours(1), reopened.lastAttempt(binding))
+        assertNull(reopened.draft(snapshot.copy(activeProfileId = "other")))
+        val draft = requireNotNull(reopened.draft(snapshot))
+        assertEquals(update.changes, draft.changes)
+        reopened.ignore(draft)
+        assertTrue(!reopened.saveDraft(binding, requireNotNull(check.preview(true))))
+        assertNull(store.draft(snapshot))
+        store.bind(binding.copy(adapterId = "new"))
+        assertNull(store.lastSuccess(binding))
+        assertTrue(store.saveDraft(binding.copy(adapterId = "new"), update))
+        assertNull(store.draft(snapshot.copy(courses = emptyList())))
+        assertNull(store.binding(snapshot.copy(semesterStartEpochDay = 123)))
+        assertNull(store.binding(snapshot))
+    }
+
     @Test fun refusesDuplicateBridgePayloadAndOutOfRangeSections() {
         val baseline = repository(math).snapshot
         val payload = MiniJson.encode(mapOf("type" to "courses", "payload" to MiniJson.encode(listOf(mapOf(

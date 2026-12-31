@@ -6434,5 +6434,13 @@
   "schoolCheckReview": "待核对 {name}\n{course}",
   "schoolCheckSections": "第 {start}–{end} 节",
   "schoolCheckWeeks": "第 {weeks} 周",
-  "schoolCheckUndone": "已撤销 {restored} 条，保留 {skipped} 条"
+  "schoolCheckUndone": "已撤销 {restored} 条，保留 {skipped} 条",
+  "schoolBind": "绑定教务来源",
+  "schoolBindHint": "将 {school} 绑定到 {profile}（开学日 {date}）。仅在能核对学期时检查，确认后才更新。",
+  "schoolUnbind": "解除教务绑定",
+  "schoolPending": "待确认的变更",
+  "schoolIgnore": "忽略这次变化",
+  "schoolChecking": "正在检查教务课表",
+  "schoolManual": "请手动导入并绑定教务来源。需要登录或无法核对学期时，请在网页中检查。",
+  "schoolChanged": "教务课表有变化，请在通用设置中确认"
 }

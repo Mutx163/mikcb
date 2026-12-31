@@ -507,6 +507,8 @@ fun ShellPageContent(
                 onBack = onBack,
                 onNavigate = { route -> shellPageIdForRoute(route)?.let(onOpenPage) },
                 autoRefreshStore = wiring.autoRefresh,
+                courseChecks = wiring.courseChecks,
+                onManualCheck = { onOpenPage("g2.warehouseImport") },
                 navigationBackState = NavigationBackState(
                     supportsPredictiveBack = PredictiveBackController.supportsPredictiveBack,
                     enablePredictiveBack = wiring.enablePredictiveBack,
@@ -2355,6 +2357,7 @@ fun ShellPageContent(
         // 没有可用地址时由宿主自己显示诚实空态；抓回来的课表暂只记类型日志（见 F28 认领）。
         "g2.webLogin" -> WarehouseWebLoginHost(
             state = warehouseState,
+            courseChecks = wiring.courseChecks,
             prefs = warehousePrefs,
             // 抓回的课程由宿主写回当前课表；不传就只剩日志（F32）。
             repository = wiring.timetable,

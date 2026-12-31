@@ -212,7 +212,7 @@ object SettingsGeneralPage {
     /**
      * 自动更新组的行（`widgets/course_auto_refresh_settings.dart:105-161`）。
      *
-     * 关闭时只剩开关行；开启后按档位插入间隔滑杆或定时行（互斥）。
+     * 关闭时仍可手动检查；开启后按档位插入间隔滑杆或定时行（互斥）。
      */
     private fun autoRefreshRows(auto: AutoRefreshState): List<SettingsNode> {
         val rows = mutableListOf<SettingsNode>()
@@ -224,7 +224,26 @@ object SettingsGeneralPage {
             switchValue = auto.enabled,
             action = SettingsAction.WRITE_SETTING,
         )
-        if (!auto.enabled) return rows
+        if (auto.hasDraft) rows += settingsRow(
+            id = "general.autoRefresh.review",
+            component = MiuixRowComponent.ARROW,
+            title = SettingsStrings.schoolPending,
+            action = SettingsAction.RUN_NOW,
+        )
+        if (auto.canUndo) rows += settingsRow(
+            id = "general.autoRefresh.undo",
+            component = MiuixRowComponent.ARROW,
+            title = SettingsStrings.schoolUndo,
+            action = SettingsAction.RUN_NOW,
+        )
+        if (auto.boundSource != null) rows += settingsRow(
+            id = "general.autoRefresh.unbind",
+            component = MiuixRowComponent.ARROW,
+            title = SettingsStrings.schoolUnbind,
+            value = auto.boundSource,
+            action = SettingsAction.RUN_NOW,
+        )
+        if (!auto.enabled) return rows + tryNow
 
         rows += settingsRow(
             id = "general.autoRefresh.mode",
@@ -260,15 +279,17 @@ object SettingsGeneralPage {
                 action = SettingsAction.SHEET,
             )
         }
-        rows += settingsRow(
-            id = "general.autoRefresh.tryNow",
-            component = MiuixRowComponent.ARROW,
-            title = SettingsStrings.courseAutoRefreshTryNowTitle,
-            subtitle = SettingsStrings.courseAutoRefreshTryNowSubtitle,
-            action = SettingsAction.RUN_NOW,
-        )
+        rows += tryNow
         return rows
     }
+
+    private val tryNow get() = settingsRow(
+        id = "general.autoRefresh.tryNow",
+        component = MiuixRowComponent.ARROW,
+        title = SettingsStrings.courseAutoRefreshTryNowTitle,
+        subtitle = SettingsStrings.courseAutoRefreshTryNowSubtitle,
+        action = SettingsAction.RUN_NOW,
+    )
 
     /**
      * 底部整宽灰字（`course_auto_refresh_settings.dart:226-240`）。

@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3196 条）──
+    // ── en（3204 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2455,6 +2455,9 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "Upcoming"
         "scheduleUpdatedHint" -> "Schedule updated"
         "scheduleWeeklyWithDay" -> "Weekly on {day}"
+        "schoolBind" -> "Link school source"
+        "schoolBindHint" -> "Link {school} to {profile} (term starts {date}). Checks require a matching term. Review changes before applying."
+        "schoolChanged" -> "Timetable changes available in General settings"
         "schoolCheckAction" -> "Check school timetable changes"
         "schoolCheckApplied" -> "Courses updated. You can undo this from More while the app is open."
         "schoolCheckDiff" -> "Current: {before}\nSchool: {after}"
@@ -2468,7 +2471,12 @@ object ArbCatalog {
         "schoolCheckUndo" -> "Undo school timetable update"
         "schoolCheckUndone" -> "Undid {restored}, kept {skipped}"
         "schoolCheckWeeks" -> "Weeks {weeks}"
+        "schoolChecking" -> "Checking school timetable"
+        "schoolIgnore" -> "Ignore these changes"
         "schoolLabel" -> "School"
+        "schoolManual" -> "Import manually to link a source. If sign-in is required or the term cannot be verified, check on the school site."
+        "schoolPending" -> "Review changes"
+        "schoolUnbind" -> "Unlink school"
         "scriptEmpty" -> "Script is empty"
         "scriptFileImportFailed" -> "Failed to import script file: {error}"
         "scriptFileImported" -> "Imported script file: {name}"
@@ -2742,6 +2750,9 @@ object ArbCatalog {
         "statisticsAchievementLocked" -> "Locked"
         "statisticsAchievementMorningPersonDescription" -> "50%+ morning sections"
         "statisticsAchievementMorningPersonDetail" -> "Unlock: more than half of your sections start before 12:00."
+        else -> null
+    }
+    private fun lookupen10(key: String): String? = when (key) {
         "statisticsAchievementMorningPersonName" -> "Morning Bird"
         "statisticsAchievementNightOwlDescription" -> "Has classes after 18:00"
         "statisticsAchievementNightOwlDetail" -> "Unlock: have a class that ends after 18:00."
@@ -2750,9 +2761,6 @@ object ArbCatalog {
         "statisticsAchievementPerfectAttendanceDetail" -> "Unlock: at least one course runs every week during its term (no suspension, no odd/even-week gaps)."
         "statisticsAchievementPerfectAttendanceName" -> "Perfect Attendance"
         "statisticsAchievementProgress" -> "{current}/{target}"
-        else -> null
-    }
-    private fun lookupen10(key: String): String? = when (key) {
         "statisticsAchievementScholarDescription" -> "100+ total sections"
         "statisticsAchievementScholarDetail" -> "Unlock: reach 100 total sections in the semester."
         "statisticsAchievementScholarName" -> "Scholar"
@@ -3045,6 +3053,9 @@ object ArbCatalog {
         "timeSchemeShareText" -> "This is a time template ({name}) from Qingyu Timetable. Import it to use it"
         "timeSchemeStartsAt" -> "Starts at {start}"
         "timeSchemeSummary" -> "{sections} sections · {profiles} timetables · {courses} course entries · {overrideCourses} override entries"
+        else -> null
+    }
+    private fun lookupen11(key: String): String? = when (key) {
         "timeSchemeTitle" -> "Time Schemes"
         "timeSchemeUsageIntro" -> "Review the total impact first, then decide whether to edit this scheme directly or duplicate it before making changes"
         "timeSchemeUsageReference" -> "{profileName} · {courseName} ({weekday} {startSection}-{endSection}, {usageType})"
@@ -3053,9 +3064,6 @@ object ArbCatalog {
         "timetableAppearanceSectionTitle" -> "Timetable appearance"
         "timetableBackToTodayShort" -> "Today"
         "timetableBackgroundColorSectionTitle" -> "Timetable background color"
-        else -> null
-    }
-    private fun lookupen11(key: String): String? = when (key) {
         "timetableCourseSpacingNarrow" -> "Narrow"
         "timetableCourseSpacingWide" -> "Wide"
         "timetableManagement" -> "Timetable Management"
@@ -3255,7 +3263,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3196 条）──
+    // ── ja（3204 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5687,6 +5695,9 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "今後の予定"
         "scheduleUpdatedHint" -> "スケジュール更新済み"
         "scheduleWeeklyWithDay" -> "毎週{day}"
+        "schoolBind" -> "教務サイトを連携"
+        "schoolBindHint" -> "{school} を {profile}（開始日 {date}）に連携します。学期が一致する場合のみ確認し、承認後に更新します。"
+        "schoolChanged" -> "一般設定で時間割の変更を確認できます"
         "schoolCheckAction" -> "教務の変更を確認"
         "schoolCheckApplied" -> "授業を更新しました。アプリを閉じるまで、その他のメニューから元に戻せます。"
         "schoolCheckDiff" -> "現在 {before}\n教務 {after}"
@@ -5700,7 +5711,12 @@ object ArbCatalog {
         "schoolCheckUndo" -> "教務の更新を元に戻す"
         "schoolCheckUndone" -> "{restored} 件を元に戻し、{skipped} 件を保持しました"
         "schoolCheckWeeks" -> "第 {weeks} 週"
+        "schoolChecking" -> "時間割を確認中"
+        "schoolIgnore" -> "今回の変更を無視"
         "schoolLabel" -> "学校"
+        "schoolManual" -> "手動インポートで連携してください。ログインが必要な場合や学期が不明な場合はサイトで確認してください。"
+        "schoolPending" -> "変更を確認"
+        "schoolUnbind" -> "連携を解除"
         "scriptEmpty" -> "スクリプトが空"
         "scriptFileImportFailed" -> "スクリプトファイルのインポート失敗：{error}"
         "scriptFileImported" -> "スクリプトファイルインポート済み：{name}"
@@ -5974,6 +5990,9 @@ object ArbCatalog {
         "statisticsAchievementLocked" -> "未達成"
         "statisticsAchievementMorningPersonDescription" -> "午前の授業が5割以上"
         "statisticsAchievementMorningPersonDetail" -> "解除条件：午前（12:00前に開始）の授業が全体の半分以上であること。"
+        else -> null
+    }
+    private fun lookupja10(key: String): String? = when (key) {
         "statisticsAchievementMorningPersonName" -> "早起き鳥"
         "statisticsAchievementNightOwlDescription" -> "18:00以降の授業あり"
         "statisticsAchievementNightOwlDetail" -> "解除条件：18:00 以降に終わる授業があること。"
@@ -5982,9 +6001,6 @@ object ArbCatalog {
         "statisticsAchievementPerfectAttendanceDetail" -> "解除条件：少なくとも1科目が開講期間中毎週あること（休講・隔週なし）。"
         "statisticsAchievementPerfectAttendanceName" -> "皆勤賞"
         "statisticsAchievementProgress" -> "{current}/{target}"
-        else -> null
-    }
-    private fun lookupja10(key: String): String? = when (key) {
         "statisticsAchievementScholarDescription" -> "総コマ数100以上"
         "statisticsAchievementScholarDetail" -> "解除条件：学期の累計授業が100コマに達すること。"
         "statisticsAchievementScholarName" -> "勉強家"
@@ -6277,6 +6293,9 @@ object ArbCatalog {
         "timeSchemeShareText" -> "これは軽嶼課表の時間テンプレート（{name}）です。インポートしてすぐに利用できます"
         "timeSchemeStartsAt" -> "{start}から"
         "timeSchemeSummary" -> "{sections}時限・{profiles}個の時間割・{courses}件の授業・{overrideCourses}件の副テンプレート"
+        else -> null
+    }
+    private fun lookupja11(key: String): String? = when (key) {
         "timeSchemeTitle" -> "時間テンプレート"
         "timeSchemeUsageIntro" -> "まず影響範囲を確認してから、直接編集するかコピーしてから変更するか判断"
         "timeSchemeUsageReference" -> "{profileName}・{courseName}（{weekday}曜{startSection}-{endSection}時限、{usageType}）"
@@ -6285,9 +6304,6 @@ object ArbCatalog {
         "timetableAppearanceSectionTitle" -> "時間割の外観"
         "timetableBackToTodayShort" -> "今日"
         "timetableBackgroundColorSectionTitle" -> "時間割背景色"
-        else -> null
-    }
-    private fun lookupja11(key: String): String? = when (key) {
         "timetableCourseSpacingNarrow" -> "Narrow"
         "timetableCourseSpacingWide" -> "Wide"
         "timetableManagement" -> "時間割管理"
@@ -6487,7 +6503,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3196 条）──
+    // ── ko（3204 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -8919,6 +8935,9 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "다가오는 일정"
         "scheduleUpdatedHint" -> "일정이 업데이트되었습니다"
         "scheduleWeeklyWithDay" -> "매주 {day}"
+        "schoolBind" -> "학사 사이트 연결"
+        "schoolBindHint" -> "{school}을(를) {profile}에 연결합니다(개강일 {date}). 학기가 일치하는 경우만 확인하고 승인 후 변경합니다."
+        "schoolChanged" -> "일반 설정에서 시간표 변경 사항을 확인하세요"
         "schoolCheckAction" -> "학사 시간표 변경 확인"
         "schoolCheckApplied" -> "수업을 업데이트했습니다. 앱을 닫기 전까지 더보기 메뉴에서 취소할 수 있습니다."
         "schoolCheckDiff" -> "현재 {before}\n학사 {after}"
@@ -8932,7 +8951,12 @@ object ArbCatalog {
         "schoolCheckUndo" -> "학사 시간표 업데이트 취소"
         "schoolCheckUndone" -> "{restored}개를 되돌리고 {skipped}개를 유지했습니다"
         "schoolCheckWeeks" -> "{weeks}주차"
+        "schoolChecking" -> "시간표 확인 중"
+        "schoolIgnore" -> "이번 변경 무시"
         "schoolLabel" -> "학교"
+        "schoolManual" -> "수동으로 가져와 연결하세요. 로그인이 필요하거나 학기를 확인할 수 없으면 학사 사이트에서 확인하세요."
+        "schoolPending" -> "변경 사항 확인"
+        "schoolUnbind" -> "연결 해제"
         "scriptEmpty" -> "스크립트가 비어 있습니다"
         "scriptFileImportFailed" -> "스크립트 파일 가져오기 실패: {error}"
         "scriptFileImported" -> "스크립트 파일 가져옴: {name}"
@@ -9206,6 +9230,9 @@ object ArbCatalog {
         "statisticsAchievementLocked" -> "미달성"
         "statisticsAchievementMorningPersonDescription" -> "오전 수업 50% 이상"
         "statisticsAchievementMorningPersonDetail" -> "해제 조건: 오전(12:00 전 시작) 수업이 전체의 절반 이상이어야 해요."
+        else -> null
+    }
+    private fun lookupko10(key: String): String? = when (key) {
         "statisticsAchievementMorningPersonName" -> "모닝 버드"
         "statisticsAchievementNightOwlDescription" -> "18:00 이후 수업 있음"
         "statisticsAchievementNightOwlDetail" -> "해제 조건: 18:00 이후에 끝나는 수업이 있어야 해요."
@@ -9214,9 +9241,6 @@ object ArbCatalog {
         "statisticsAchievementPerfectAttendanceDetail" -> "해제 조건: 최소 한 과목이 개강 기간 동안 매주 있어야 해요 (휴강·격주 없음)."
         "statisticsAchievementPerfectAttendanceName" -> "개근상"
         "statisticsAchievementProgress" -> "{current}/{target}"
-        else -> null
-    }
-    private fun lookupko10(key: String): String? = when (key) {
         "statisticsAchievementScholarDescription" -> "총 100교시 이상"
         "statisticsAchievementScholarDetail" -> "해제 조건: 학기 누적 수업이 100교시에 도달해야 해요."
         "statisticsAchievementScholarName" -> "학습왕"
@@ -9509,6 +9533,9 @@ object ArbCatalog {
         "timeSchemeShareText" -> "청여 시간표의 시간 템플릿({name})입니다. 가져오면 바로 사용할 수 있습니다"
         "timeSchemeStartsAt" -> "{start}부터"
         "timeSchemeSummary" -> "{sections}교시 · {profiles}개 시간표 · {courses}건 수업 · {overrideCourses}건 부 템플릿"
+        else -> null
+    }
+    private fun lookupko11(key: String): String? = when (key) {
         "timeSchemeTitle" -> "시간 템플릿"
         "timeSchemeUsageIntro" -> "먼저 전체 영향 범위를 확인한 뒤, 직접 편집할지 복사 후 변경할지 결정하세요"
         "timeSchemeUsageReference" -> "{profileName} · {courseName}（{weekday}요일 {startSection}-{endSection}교시, {usageType}）"
@@ -9517,9 +9544,6 @@ object ArbCatalog {
         "timetableAppearanceSectionTitle" -> "시간표 모양"
         "timetableBackToTodayShort" -> "오늘"
         "timetableBackgroundColorSectionTitle" -> "시간표 배경색"
-        else -> null
-    }
-    private fun lookupko11(key: String): String? = when (key) {
         "timetableCourseSpacingNarrow" -> "Narrow"
         "timetableCourseSpacingWide" -> "Wide"
         "timetableManagement" -> "시간표 관리"
@@ -9719,7 +9743,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3196 条）──
+    // ── zh（3204 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -12151,6 +12175,9 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "即将到来"
         "scheduleUpdatedHint" -> "日程已更新"
         "scheduleWeeklyWithDay" -> "每周 {day}"
+        "schoolBind" -> "绑定教务来源"
+        "schoolBindHint" -> "将 {school} 绑定到 {profile}（开学日 {date}）。仅在能核对学期时检查，确认后才更新。"
+        "schoolChanged" -> "教务课表有变化，请在通用设置中确认"
         "schoolCheckAction" -> "检查教务变更"
         "schoolCheckApplied" -> "已更新课程，可在本次打开轻屿期间从更多菜单撤销。"
         "schoolCheckDiff" -> "原课表 {before}\n教务 {after}"
@@ -12164,7 +12191,12 @@ object ArbCatalog {
         "schoolCheckUndo" -> "撤销教务更新"
         "schoolCheckUndone" -> "已撤销 {restored} 条，保留 {skipped} 条"
         "schoolCheckWeeks" -> "第 {weeks} 周"
+        "schoolChecking" -> "正在检查教务课表"
+        "schoolIgnore" -> "忽略这次变化"
         "schoolLabel" -> "学校"
+        "schoolManual" -> "请手动导入并绑定教务来源。需要登录或无法核对学期时，请在网页中检查。"
+        "schoolPending" -> "待确认的变更"
+        "schoolUnbind" -> "解除教务绑定"
         "scriptEmpty" -> "脚本为空"
         "scriptFileImportFailed" -> "导入脚本文件失败：{error}"
         "scriptFileImported" -> "已导入脚本文件：{name}"
@@ -12438,6 +12470,9 @@ object ArbCatalog {
         "statisticsAchievementLocked" -> "未达成"
         "statisticsAchievementMorningPersonDescription" -> "早间课时占比 ≥ 50%"
         "statisticsAchievementMorningPersonDetail" -> "解锁条件：12:00 前的课程节数占总节数一半以上。"
+        else -> null
+    }
+    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsAchievementMorningPersonName" -> "早起鸟"
         "statisticsAchievementNightOwlDescription" -> "有 18:00 以后的课"
         "statisticsAchievementNightOwlDetail" -> "解锁条件：有 18:00 以后才结束的课。"
@@ -12446,9 +12481,6 @@ object ArbCatalog {
         "statisticsAchievementPerfectAttendanceDetail" -> "解锁条件：至少一门课程在学期内每周均有课，无停课或跳周。"
         "statisticsAchievementPerfectAttendanceName" -> "全勤达人"
         "statisticsAchievementProgress" -> "{current}/{target}"
-        else -> null
-    }
-    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsAchievementScholarDescription" -> "总课时 ≥ 100"
         "statisticsAchievementScholarDetail" -> "解锁条件：学期累计课时达到 100 节。"
         "statisticsAchievementScholarName" -> "学霸"
@@ -12741,6 +12773,9 @@ object ArbCatalog {
         "timeSchemeShareText" -> "轻屿课表时间模板 {name}，导入后即可使用"
         "timeSchemeStartsAt" -> "{start} 起"
         "timeSchemeSummary" -> "{sections} 节 · {profiles} 个课表 · {courses} 节课程 · {overrideCourses} 节副时间模板"
+        else -> null
+    }
+    private fun lookupzh11(key: String): String? = when (key) {
         "timeSchemeTitle" -> "时间模板"
         "timeSchemeUsageIntro" -> "先看总影响范围，再决定是直接编辑这套模板，还是先复制一套再改"
         "timeSchemeUsageReference" -> "{profileName} · {courseName} 周 {weekday} 第 {startSection} 至 {endSection} 节 {usageType}"
@@ -12749,9 +12784,6 @@ object ArbCatalog {
         "timetableAppearanceSectionTitle" -> "课表外观"
         "timetableBackToTodayShort" -> "今"
         "timetableBackgroundColorSectionTitle" -> "课表背景色"
-        else -> null
-    }
-    private fun lookupzh11(key: String): String? = when (key) {
         "timetableCourseSpacingNarrow" -> "窄"
         "timetableCourseSpacingWide" -> "宽"
         "timetableManagement" -> "课表管理"
@@ -12951,7 +12983,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3196 条）──
+    // ── zh_HK（3204 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -15383,6 +15415,9 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "即將到來"
         "scheduleUpdatedHint" -> "日程已更新"
         "scheduleWeeklyWithDay" -> "每週{day}"
+        "schoolBind" -> "綁定教務來源"
+        "schoolBindHint" -> "將 {school} 綁定到 {profile}（開學日 {date}）。僅在能核對學期時檢查，確認後才更新。"
+        "schoolChanged" -> "教務課表有變化，請在一般設定中確認"
         "schoolCheckAction" -> "檢查教務變更"
         "schoolCheckApplied" -> "已更新課程。關閉輕嶼前，可從更多選單撤銷。"
         "schoolCheckDiff" -> "原課表 {before}\n教務 {after}"
@@ -15396,7 +15431,12 @@ object ArbCatalog {
         "schoolCheckUndo" -> "撤銷教務更新"
         "schoolCheckUndone" -> "已撤銷 {restored} 項，保留 {skipped} 項"
         "schoolCheckWeeks" -> "第 {weeks} 週"
+        "schoolChecking" -> "正在檢查教務課表"
+        "schoolIgnore" -> "忽略這次變化"
         "schoolLabel" -> "學校"
+        "schoolManual" -> "請手動匯入並綁定教務來源。需要登入或無法核對學期時，請在網頁中檢查。"
+        "schoolPending" -> "待確認的變更"
+        "schoolUnbind" -> "解除教務綁定"
         "scriptEmpty" -> "腳本為空"
         "scriptFileImportFailed" -> "匯入腳本檔案失敗：{error}"
         "scriptFileImported" -> "已匯入腳本檔案：{name}"
@@ -15670,6 +15710,9 @@ object ArbCatalog {
         "statisticsAchievementLocked" -> "未達成"
         "statisticsAchievementMorningPersonDescription" -> "早間課時佔比 ≥ 50%"
         "statisticsAchievementMorningPersonDetail" -> "解鎖條件：12:00 前的課程節數佔總節數一半以上。"
+        else -> null
+    }
+    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsAchievementMorningPersonName" -> "早起鳥"
         "statisticsAchievementNightOwlDescription" -> "有 18:00 以後的課"
         "statisticsAchievementNightOwlDetail" -> "解鎖條件：有 18:00 以後才結束的課。"
@@ -15678,9 +15721,6 @@ object ArbCatalog {
         "statisticsAchievementPerfectAttendanceDetail" -> "解鎖條件：至少一門課程在學期內每週均有課，無停課或跳週。"
         "statisticsAchievementPerfectAttendanceName" -> "全勤達人"
         "statisticsAchievementProgress" -> "{current}/{target}"
-        else -> null
-    }
-    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsAchievementScholarDescription" -> "總課時 ≥ 100"
         "statisticsAchievementScholarDetail" -> "解鎖條件：學期累計課時達到 100 節。"
         "statisticsAchievementScholarName" -> "學霸"
@@ -15973,6 +16013,9 @@ object ArbCatalog {
         "timeSchemeShareText" -> "輕嶼課表時間模板 {name}，匯入後即可使用"
         "timeSchemeStartsAt" -> "{start} 起"
         "timeSchemeSummary" -> "{sections} 節 · {profiles} 個課表 · {courses} 節課程 · {overrideCourses} 節副時間模板"
+        else -> null
+    }
+    private fun lookupzhHK11(key: String): String? = when (key) {
         "timeSchemeTitle" -> "時間範本"
         "timeSchemeUsageIntro" -> "先看總影響範圍，再決定是直接編輯這套範本，還是先複製一套再改"
         "timeSchemeUsageReference" -> "{profileName} · {courseName} 週 {weekday} 第 {startSection} 至 {endSection} 節 {usageType}"
@@ -15981,9 +16024,6 @@ object ArbCatalog {
         "timetableAppearanceSectionTitle" -> "課表外觀"
         "timetableBackToTodayShort" -> "今"
         "timetableBackgroundColorSectionTitle" -> "課表背景色"
-        else -> null
-    }
-    private fun lookupzhHK11(key: String): String? = when (key) {
         "timetableCourseSpacingNarrow" -> "窄"
         "timetableCourseSpacingWide" -> "寬"
         "timetableManagement" -> "課表管理"
@@ -16183,7 +16223,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3196 条）──
+    // ── zh_TW（3204 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -18615,6 +18655,9 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "即將到來"
         "scheduleUpdatedHint" -> "日程已更新"
         "scheduleWeeklyWithDay" -> "每週{day}"
+        "schoolBind" -> "綁定教務來源"
+        "schoolBindHint" -> "將 {school} 綁定到 {profile}（開學日 {date}）。僅在能核對學期時檢查，確認後才更新。"
+        "schoolChanged" -> "教務課表有變化，請在一般設定中確認"
         "schoolCheckAction" -> "檢查教務變更"
         "schoolCheckApplied" -> "已更新課程。關閉輕嶼前，可從更多選單復原。"
         "schoolCheckDiff" -> "原課表 {before}\n教務 {after}"
@@ -18628,7 +18671,12 @@ object ArbCatalog {
         "schoolCheckUndo" -> "復原教務更新"
         "schoolCheckUndone" -> "已復原 {restored} 筆，保留 {skipped} 筆"
         "schoolCheckWeeks" -> "第 {weeks} 週"
+        "schoolChecking" -> "正在檢查教務課表"
+        "schoolIgnore" -> "忽略這次變化"
         "schoolLabel" -> "學校"
+        "schoolManual" -> "請手動匯入並綁定教務來源。需要登入或無法核對學期時，請在網頁中檢查。"
+        "schoolPending" -> "待確認的變更"
+        "schoolUnbind" -> "解除教務綁定"
         "scriptEmpty" -> "腳本為空"
         "scriptFileImportFailed" -> "匯入腳本檔案失敗：{error}"
         "scriptFileImported" -> "已匯入腳本檔案：{name}"
@@ -18902,6 +18950,9 @@ object ArbCatalog {
         "statisticsAchievementLocked" -> "未達成"
         "statisticsAchievementMorningPersonDescription" -> "早間課時佔比 ≥ 50%"
         "statisticsAchievementMorningPersonDetail" -> "解鎖條件：12:00 前的課程節數佔總節數一半以上。"
+        else -> null
+    }
+    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsAchievementMorningPersonName" -> "早起鳥"
         "statisticsAchievementNightOwlDescription" -> "有 18:00 以後的課"
         "statisticsAchievementNightOwlDetail" -> "解鎖條件：有 18:00 以後才結束的課。"
@@ -18910,9 +18961,6 @@ object ArbCatalog {
         "statisticsAchievementPerfectAttendanceDetail" -> "解鎖條件：至少一門課程在學期內每週均有課，無停課或跳週。"
         "statisticsAchievementPerfectAttendanceName" -> "全勤達人"
         "statisticsAchievementProgress" -> "{current}/{target}"
-        else -> null
-    }
-    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsAchievementScholarDescription" -> "總課時 ≥ 100"
         "statisticsAchievementScholarDetail" -> "解鎖條件：學期累計課時達到 100 節。"
         "statisticsAchievementScholarName" -> "學霸"
@@ -19205,6 +19253,9 @@ object ArbCatalog {
         "timeSchemeShareText" -> "輕嶼課表時間模板 {name}，匯入後即可使用"
         "timeSchemeStartsAt" -> "{start} 起"
         "timeSchemeSummary" -> "{sections} 節 · {profiles} 個課表 · {courses} 節課程 · {overrideCourses} 節副時間模板"
+        else -> null
+    }
+    private fun lookupzhTW11(key: String): String? = when (key) {
         "timeSchemeTitle" -> "時間範本"
         "timeSchemeUsageIntro" -> "先看總影響範圍，再決定是直接編輯這套範本，還是先複製一套再改"
         "timeSchemeUsageReference" -> "{profileName} · {courseName} 週 {weekday} 第 {startSection} 至 {endSection} 節 {usageType}"
@@ -19213,9 +19264,6 @@ object ArbCatalog {
         "timetableAppearanceSectionTitle" -> "課表外觀"
         "timetableBackToTodayShort" -> "今"
         "timetableBackgroundColorSectionTitle" -> "課表背景色"
-        else -> null
-    }
-    private fun lookupzhTW11(key: String): String? = when (key) {
         "timetableCourseSpacingNarrow" -> "窄"
         "timetableCourseSpacingWide" -> "寬"
         "timetableManagement" -> "課表管理"

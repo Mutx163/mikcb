@@ -46,6 +46,7 @@ internal fun WarehouseSchoolCourseUpdateSheet(
     update: SchoolCourseUpdate,
     onDismiss: () -> Unit,
     onApply: (Set<Int>) -> Unit,
+    onIgnore: (() -> Unit)? = null,
 ) {
     var selected by remember(update) { mutableStateOf(emptySet<Int>()) }
     val baseline = update.baseline
@@ -92,6 +93,7 @@ internal fun WarehouseSchoolCourseUpdateSheet(
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColorsPrimary(),
             ) { Text(CourseFollowupStrings.confirmAction.text) }
+            if (onIgnore != null) TextButton(text = WarehouseStrings.schoolIgnore.text, onClick = onIgnore)
             Spacer(Modifier.height(bottomInset))
         }
     }

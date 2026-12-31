@@ -222,11 +222,11 @@ class SettingsGeneralPageTest {
     }
 
     @Test
-    fun `自动更新关闭时只剩开关行且底部灰字是副标题`() {
+    fun `自动更新关闭时仍可手动检查且底部灰字是副标题`() {
         // course_auto_refresh_settings.dart:107-114 + :226-228（!enabled → courseAutoRefreshSubtitle）
         val page = spec(SettingsPageState(autoRefresh = AutoRefreshState(enabled = false)))
         assertEquals(
-            listOf("general.autoRefresh.switch"),
+            listOf("general.autoRefresh.switch", "general.autoRefresh.tryNow"),
             page.group("general.autoRefresh").childRowIds(),
         )
         val switch = page.row("general.autoRefresh.switch")

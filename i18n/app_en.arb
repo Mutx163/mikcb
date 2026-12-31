@@ -6236,5 +6236,13 @@
   "schoolCheckReview": "Review {name}\n{course}",
   "schoolCheckSections": "Periods {start}–{end}",
   "schoolCheckWeeks": "Weeks {weeks}",
-  "schoolCheckUndone": "Undid {restored}, kept {skipped}"
+  "schoolCheckUndone": "Undid {restored}, kept {skipped}",
+  "schoolBind": "Link school source",
+  "schoolBindHint": "Link {school} to {profile} (term starts {date}). Checks require a matching term. Review changes before applying.",
+  "schoolUnbind": "Unlink school",
+  "schoolPending": "Review changes",
+  "schoolIgnore": "Ignore these changes",
+  "schoolChecking": "Checking school timetable",
+  "schoolManual": "Import manually to link a source. If sign-in is required or the term cannot be verified, check on the school site.",
+  "schoolChanged": "Timetable changes available in General settings"
 }

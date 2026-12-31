@@ -47,6 +47,9 @@ object SettingsStrings {
 
     // 课表自动更新（`lib/widgets/course_auto_refresh_settings.dart`，渲染在通用页上）
     val courseAutoRefreshSectionTitle = ArbText("courseAutoRefreshSectionTitle", "课表自动更新")
+    val schoolUnbind = ArbText("schoolUnbind", "解除教务绑定")
+    val schoolPending = ArbText("schoolPending", "待确认的变更")
+    val schoolUndo = ArbText("schoolCheckUndo", "撤销教务更新")
     val courseAutoRefreshTitle = ArbText("courseAutoRefreshTitle", "自动更新课表")
     val courseAutoRefreshSubtitle = ArbText("courseAutoRefreshSubtitle", "到点自动抓一次教务课表")
     val courseAutoRefreshModeLabel = ArbText("courseAutoRefreshModeLabel", "更新时机")

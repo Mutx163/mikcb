@@ -6236,5 +6236,13 @@
   "schoolCheckReview": "待核對 {name}\n{course}",
   "schoolCheckSections": "第 {start}–{end} 節",
   "schoolCheckWeeks": "第 {weeks} 週",
-  "schoolCheckUndone": "已復原 {restored} 筆，保留 {skipped} 筆"
+  "schoolCheckUndone": "已復原 {restored} 筆，保留 {skipped} 筆",
+  "schoolBind": "綁定教務來源",
+  "schoolBindHint": "將 {school} 綁定到 {profile}（開學日 {date}）。僅在能核對學期時檢查，確認後才更新。",
+  "schoolUnbind": "解除教務綁定",
+  "schoolPending": "待確認的變更",
+  "schoolIgnore": "忽略這次變化",
+  "schoolChecking": "正在檢查教務課表",
+  "schoolManual": "請手動匯入並綁定教務來源。需要登入或無法核對學期時，請在網頁中檢查。",
+  "schoolChanged": "教務課表有變化，請在一般設定中確認"
 }

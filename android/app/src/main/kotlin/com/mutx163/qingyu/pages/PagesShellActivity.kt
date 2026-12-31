@@ -209,9 +209,11 @@ internal fun PageNavTransition.effectsForDisplay(effects: NavDisplayEffects): Na
 class PagesShellActivity : ComponentActivity() {
 
     private var startup: ShellStartup? = null
+    private var foregroundVisit by mutableIntStateOf(0)
 
     override fun onStart() {
         super.onStart()
+        foregroundVisit = kotlin.math.abs(foregroundVisit) + 1
         startup?.startWindow()
         com.mutx163.qingyu.platform.ReportMonitor.foreground = true
         ReportActionTrail.lifecycle("foreground")
@@ -221,6 +223,7 @@ class PagesShellActivity : ComponentActivity() {
         startup?.pendingWindow = null
         ReportActionTrail.lifecycle("background")
         com.mutx163.qingyu.platform.ReportMonitor.foreground = false
+        foregroundVisit = -foregroundVisit
         super.onStop()
     }
 
@@ -585,6 +588,11 @@ class PagesShellActivity : ComponentActivity() {
                                 // `AppLocaleUiBridge` 的 revision state，语言一变，正在显示的文案自动重组；
                                 // 返回栈、滚动位置、表单草稿都保留（不会弹回首页）。
                                 if (firstRunDone) {
+                                    if (remindersInstalled) {
+                                        com.mutx163.qingyu.pages.import.warehouse.WarehouseCheckHost(
+                                            wiring.courseChecks, wiring.warehouseFetch, foregroundVisit,
+                                        )
+                                    }
                                     PagesShell(
                                         wiring = wiring,
                                         launch = launch,
