@@ -114,8 +114,10 @@ class TimetableSnapshotBridgeTest {
             "semesterStartDateText" to "2026-09-01",
         )
         val bytes = snapshotBytes(listOf(profileJson("p1", "老备份课表", oldSettings)))
+        for (key in TimetableStore.SCHEDULE_RULE_STATE_KEYS) local.raw.putString(key, "old")
 
         assertTrue(TimetableSnapshotBridge.applySnapshot(local.repository, bytes) is SnapshotApplyResult.Applied)
+        assertTrue(TimetableStore.SCHEDULE_RULE_STATE_KEYS.none { local.raw.contains(it) })
 
         val restored = rawSettings(local, "p1")
         assertEquals("备份带来的 core 键要生效", 18, (restored["semesterWeekCount"] as Number).toInt())

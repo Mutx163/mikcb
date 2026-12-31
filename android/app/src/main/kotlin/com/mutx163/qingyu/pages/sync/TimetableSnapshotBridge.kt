@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.sync
 
 import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.core.LocationTimeGroup
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.core.ScheduleDateRule
@@ -88,6 +89,9 @@ object TimetableSnapshotBridge {
             // Dart 解析时按未知键忽略，不影响互通。
             "settings" to snapshot.settings.toJson(),
         )
+        // 规则本身没有记录教务基础方案，跨设备到期回退还需导入归属和上次命中的规则。
+        val ruleState = TimetableStore.SCHEDULE_RULE_STATE_KEYS.associateWith(repository::rawStoredJson)
+        if (ruleState.values.any { it != null }) payload["scheduleRuleState"] = ruleState
         // 与 BackupFileWriteLogic / Dart buildSnapshotJsonFromSnapshot 同口径：写重算值。
         payload["contentSha256"] = computeContentSha256(payload)
         return try {
@@ -211,6 +215,8 @@ object TimetableSnapshotBridge {
             return SnapshotApplyResult.Invalid("missing_sync_timetable_data")
         }
         val scheduleDateRules = parseLenient(json["scheduleDateRules"]) { ScheduleDateRule.fromJson(it) }
+        // 旧备份没有生效记录，不能沿用目标机另一份课表的签名和基础方案。
+        val ruleState = json["scheduleRuleState"] as? Map<*, *>
         val locationTimeGroups = parseLenient(json["locationTimeGroups"]) { LocationTimeGroup.fromJson(it) }
         val activeProfileId = json["activeProfileId"] as? String
         // 若原来指向的正好是被剔掉的对方档，显式改指第一份留下的档案（不靠仓储的回落）。
@@ -235,6 +241,7 @@ object TimetableSnapshotBridge {
                 locationTimeGroups = locationTimeGroups,
                 settings = settings,
                 preferredEmbeddedSettings = preferredEmbeddedSettings,
+                scheduleRuleState = TimetableStore.SCHEDULE_RULE_STATE_KEYS.associateWith { ruleState?.get(it) as? String },
             )
             // 宏走 Dart 的整库覆盖语义：快照里没有宏（null/空表）也导入空表，
             // 即清空本地宏——云端没带宏就是「这份备份没有宏」，不能留下旧条目。

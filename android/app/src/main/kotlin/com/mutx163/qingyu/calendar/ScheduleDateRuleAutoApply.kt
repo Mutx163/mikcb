@@ -84,6 +84,26 @@ interface ScheduleDateRuleAutoApplyPort {
  */
 object ScheduleDateRuleAutoApply {
 
+    fun applyToProfile(
+        profile: TimetableProfile,
+        scheme: TimeScheme,
+        schemes: List<TimeScheme>,
+        locationTimeGroups: List<LocationTimeGroup>,
+        rules: List<CoreScheduleDateRule>,
+    ): TimetableProfile {
+        val settings = profile.settings.copy(activeTimeSchemeId = scheme.id, sections = scheme.sections)
+        return profile.copy(
+            settings = settings,
+            courses = TimeSchemeLogic.syncCoursesWithEffectiveTimeSchemes(
+                source = profile.courses,
+                schemes = schemes,
+                settings = settings,
+                locationTimeGroups = locationTimeGroups,
+                scheduleDateRules = rules,
+            ),
+        )
+    }
+
     /**
      * 到了规则的生效日就批量套用作息；不满足条件时如实返回 [outcome]。
      *
@@ -134,20 +154,7 @@ object ScheduleDateRuleAutoApply {
         }
 
         val nextProfiles = port.profiles.map { profile ->
-            val profileSettings = profile.settings.copy(
-                activeTimeSchemeId = scheme.id,
-                sections = scheme.sections,
-            )
-            profile.copy(
-                settings = profileSettings,
-                courses = TimeSchemeLogic.syncCoursesWithEffectiveTimeSchemes(
-                    source = profile.courses,
-                    schemes = port.timeSchemes,
-                    settings = profileSettings,
-                    locationTimeGroups = port.locationTimeGroups,
-                    scheduleDateRules = port.scheduleDateRules,
-                ),
-            )
+            applyToProfile(profile, scheme, port.timeSchemes, port.locationTimeGroups, port.scheduleDateRules)
         }
         val activeIndex = nextProfiles.indexOfFirst { it.id == port.activeProfileId }
         val nextSettings = if (activeIndex >= 0) {

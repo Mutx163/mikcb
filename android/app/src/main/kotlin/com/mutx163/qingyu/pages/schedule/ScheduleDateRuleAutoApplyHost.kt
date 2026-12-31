@@ -12,7 +12,6 @@ import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.LocationTimeGroup
 import com.mutx163.qingyu.core.ScheduleDateRule
 import com.mutx163.qingyu.core.TimeScheme
-import com.mutx163.qingyu.core.TimeSchemeLogic
 import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.core.TimetableSettings
 import java.io.IOException
@@ -130,16 +129,8 @@ object ScheduleDateRuleAutoApplyHost {
             }
             val profiles = snapshot.profiles.map { profile ->
                 if (profile.settings.activeTimeSchemeId != expired.timeSchemeId) return@map profile
-                val settings = profile.settings.copy(activeTimeSchemeId = baseId, sections = base.sections)
-                profile.copy(
-                    settings = settings,
-                    courses = TimeSchemeLogic.syncCoursesWithEffectiveTimeSchemes(
-                        source = profile.courses,
-                        schemes = snapshot.timeSchemes,
-                        settings = settings,
-                        locationTimeGroups = snapshot.locationTimeGroups,
-                        scheduleDateRules = snapshot.scheduleDateRules,
-                    ),
+                ScheduleDateRuleAutoApply.applyToProfile(
+                    profile, base, snapshot.timeSchemes, snapshot.locationTimeGroups, snapshot.scheduleDateRules,
                 )
             }
             val active = profiles.first { it.id == snapshot.activeProfileId }

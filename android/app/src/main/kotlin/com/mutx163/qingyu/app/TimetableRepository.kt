@@ -806,6 +806,7 @@ class TimetableRepository(
          * 本机其余键仍按 [TimetableStore.saveProfiles] 的铺底口径保留。
          */
         preferredEmbeddedSettings: Map<String, Map<String, Any?>> = emptyMap(),
+        scheduleRuleState: Map<String, String?> = emptyMap(),
     ) {
         restoreFromCloudSnapshotLocked(
             profiles,
@@ -815,6 +816,7 @@ class TimetableRepository(
             locationTimeGroups,
             settings,
             preferredEmbeddedSettings,
+            scheduleRuleState,
         )
         drainPendingNotify()
         // 云恢复整块替换了课 / 作业 / 考试 / 日程，绕过了写服务的提醒漏斗；
@@ -832,6 +834,7 @@ class TimetableRepository(
         locationTimeGroups: List<LocationTimeGroup>,
         settings: TimetableSettings?,
         preferredEmbeddedSettings: Map<String, Map<String, Any?>>,
+        scheduleRuleState: Map<String, String?>,
     ) {
         require(profiles.isNotEmpty()) { "restore snapshot must contain at least one profile" }
         val resolvedActiveId = activeProfileId
@@ -852,6 +855,7 @@ class TimetableRepository(
             store.saveCurrentWeek(restoredWeek)
             store.saveTimeSchemes(timeSchemes)
             store.saveScheduleDateRules(scheduleDateRules)
+            store.saveScheduleRuleState(scheduleRuleState)
             store.saveLocationTimeGroups(locationTimeGroups)
         }
 

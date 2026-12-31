@@ -3,10 +3,12 @@ package com.mutx163.qingyu.pages.import.warehouse
 import com.mutx163.qingyu.app.KeyValueStore
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.app.TimetableStore
+import com.mutx163.qingyu.calendar.ScheduleDateRuleAutoApply
 import com.mutx163.qingyu.calendar.ScheduleDateRuleLogic
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.core.ScheduleDateRule
 import com.mutx163.qingyu.core.SectionTime
+import com.mutx163.qingyu.core.ServiceMessage
 import com.mutx163.qingyu.core.clockMinutes
 import com.mutx163.qingyu.core.validateSectionTimes
 import java.time.LocalDateTime
@@ -55,7 +57,7 @@ fun warehouseComboScheduleRequest(raw: String?): WarehouseComboScheduleRequest? 
 const val WAREHOUSE_COMBO_RULE_IDS_PREF_KEY: String = TimetableStore.KEY_WAREHOUSE_COMBO_RULE_IDS
 
 /** 与 `ScheduleDateRuleAutoApplyHost.KEY_LAST_APPLIED_SIGNATURE` 同一个落盘键（L0 源码守卫对拍）。 */
-const val WAREHOUSE_DATE_RULE_SIGNATURE_PREF_KEY: String = "schedule_date_rule_last_applied_signature"
+const val WAREHOUSE_DATE_RULE_SIGNATURE_PREF_KEY: String = TimetableStore.KEY_DATE_RULE_SIGNATURE
 
 object WarehouseComboScheduleWriteBack {
 
@@ -118,21 +120,45 @@ object WarehouseComboScheduleWriteBack {
             .filter { it.isNotBlank() }
             .toSet()
 
+        val previousSchemeIds = repository.snapshot.scheduleDateRules
+            .filter { it.id in previousIds }.map { it.timeSchemeId }.toSet()
+
+        // 命中全局规则时与每日自动套用一致。解绑或处于空档时只收回原组合，保留其他手选方案。
+        fun applyScheme(schemeId: String, rules: List<ScheduleDateRule>, allProfiles: Boolean): String? {
+            val snapshot = repository.snapshot
+            if (snapshot.profiles.isEmpty()) return repository.applyTimeScheme(schemeId)
+            val scheme = snapshot.timeSchemes.firstOrNull { it.id == schemeId } ?: return "time_scheme_not_found"
+            val affected = snapshot.profiles.filter { profile ->
+                allProfiles || profile.id == snapshot.activeProfileId || profile.settings.activeTimeSchemeId in previousSchemeIds
+            }.associateBy { it.id }
+            val required = affected.values.maxOf { profile -> profile.courses.maxOfOrNull { it.endSection } ?: 0 }
+            if (required > scheme.sections.size) {
+                return ServiceMessage.encode("section_count_below_usage", linkedMapOf("requiredMaxSection" to required))
+            }
+            val profiles = snapshot.profiles.map { profile ->
+                if (profile.id !in affected) return@map profile
+                ScheduleDateRuleAutoApply.applyToProfile(
+                    profile, scheme, snapshot.timeSchemes, snapshot.locationTimeGroups, rules,
+                )
+            }
+            val active = profiles.first { it.id == snapshot.activeProfileId }
+            repository.replaceAllProfilesAndSettings(profiles, active.id, active.settings)
+            repository.clearCurrentLiveCourseId()
+            return null
+        }
+
         return try {
             if (rawSchedules.isEmpty()) {
                 // 上游空 publicSchedules = 解绑组合回基础作息
-                if (previousIds.isNotEmpty()) {
-                    val kept = repository.snapshot.scheduleDateRules.filter { it.id !in previousIds }
-                    repository.updateScheduleDateRules(kept)
+                val kept = repository.snapshot.scheduleDateRules.filter { it.id !in previousIds }
+                if (baseId != null) {
+                    val applyErr = applyScheme(baseId, kept, allProfiles = false)
+                    if (applyErr != null) return PayloadResult.Failed(applyErr)
                 }
+                if (previousIds.isNotEmpty()) repository.updateScheduleDateRules(kept)
                 prefs.remove(WAREHOUSE_COMBO_RULE_IDS_PREF_KEY)
                 prefs.remove(TimetableStore.KEY_WAREHOUSE_COMBO_BASE_SCHEME_ID)
                 prefs.remove(WAREHOUSE_DATE_RULE_SIGNATURE_PREF_KEY)
-                if (baseId != null) {
-                    val applyErr = repository.applyTimeScheme(baseId)
-                    if (applyErr != null) return PayloadResult.Failed(applyErr)
-                    return PayloadResult.Applied(emptyList(), ruleCount = 0, activeSchemeId = baseId)
-                }
                 return PayloadResult.Applied(
                     emptyList(),
                     ruleCount = 0,
@@ -213,30 +239,26 @@ object WarehouseComboScheduleWriteBack {
             val keptRules = repository.snapshot.scheduleDateRules.filter {
                 it.id !in previousIds && it.id !in newRuleIds
             }
-            repository.updateScheduleDateRules(keptRules + newRules)
-            prefs.putString(WAREHOUSE_COMBO_RULE_IDS_PREF_KEY, newRules.joinToString(",") { it.id })
-            prefs.putString(TimetableStore.KEY_WAREHOUSE_COMBO_BASE_SCHEME_ID, baseId)
+            val rules = keptRules + newRules
 
             // 套用与全局日期规则口径一致的当前方案：今天命中本组合规则用对应模板，
             // 不在任何区间则用基础作息（上游 comboBaseSlots 回落语义）。
             val snapshotNow = repository.snapshot
-            val globalMatched = ScheduleDateRuleLogic.match(now, snapshotNow.scheduleDateRules)
+            val globalMatched = ScheduleDateRuleLogic.match(now, rules)
             val targetSchemeId = globalMatched?.timeSchemeId?.takeIf { id ->
                 snapshotNow.timeSchemes.any { it.id == id }
             } ?: baseId
 
-            val applyError = repository.applyTimeScheme(targetSchemeId)
+            val matched = globalMatched?.takeIf { it.timeSchemeId == targetSchemeId }
+            val applyError = applyScheme(targetSchemeId, rules, allProfiles = matched != null)
             if (applyError != null) return PayloadResult.Failed(applyError)
+            repository.updateScheduleDateRules(rules)
+            prefs.putString(WAREHOUSE_COMBO_RULE_IDS_PREF_KEY, newRules.joinToString(",") { it.id })
+            prefs.putString(TimetableStore.KEY_WAREHOUSE_COMBO_BASE_SCHEME_ID, baseId)
 
             // 与 ScheduleDateRuleAutoApply 的「本档期已套过」签名对齐：今天已生效的规则不在下次冷启动重复重排。
-            if (globalMatched != null && globalMatched.timeSchemeId == targetSchemeId) {
-                prefs.putString(
-                    WAREHOUSE_DATE_RULE_SIGNATURE_PREF_KEY,
-                    ScheduleDateRuleLogic.appliedSignature(globalMatched),
-                )
-            } else {
-                prefs.remove(WAREHOUSE_DATE_RULE_SIGNATURE_PREF_KEY)
-            }
+            matched?.let { prefs.putString(WAREHOUSE_DATE_RULE_SIGNATURE_PREF_KEY, ScheduleDateRuleLogic.appliedSignature(it)) }
+                ?: prefs.remove(WAREHOUSE_DATE_RULE_SIGNATURE_PREF_KEY)
 
             PayloadResult.Applied(
                 schemeIds = newSchemeIds,

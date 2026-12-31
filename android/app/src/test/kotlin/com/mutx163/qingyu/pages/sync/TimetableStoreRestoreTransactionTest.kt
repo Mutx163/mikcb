@@ -85,6 +85,7 @@ class TimetableStoreRestoreTransactionTest {
             ),
         )
         flaky.putString(TimetableStore.KEY_SCHEDULE_DATE_RULES, """[{"id":"r1"}]""")
+        store.saveScheduleRuleState(TimetableStore.SCHEDULE_RULE_STATE_KEYS.associateWith { "new" })
         store.saveCurrentWeek(9)
     }
 
@@ -96,6 +97,7 @@ class TimetableStoreRestoreTransactionTest {
         store.saveRawProfiles(oldProfiles) // 盖章：schema → 1
         flaky.putInt(TimetableStore.KEY_PROFILES_SCHEMA_VERSION, 2) // 拨回非默认值，回滚必须还原它
         val settingsViewBefore = store.loadSettingsJson()
+        flaky.putString(TimetableStore.KEY_DATE_RULE_SIGNATURE, "original")
 
         // 注入点选 current_week（restoreWrites 最后一笔 = 回滚序第 5 步）：前四笔
         // （profiles / schema 章 / active id / settings）与 schemes、rules 五笔脏键落盘后，
@@ -129,6 +131,9 @@ class TimetableStoreRestoreTransactionTest {
         // 原本**不存在**的键必须回到不存在：不能是空串、不能残留新值
         assertFalse("rules 键必须回到不存在（注入点之后的步骤）", delegate.contains(TimetableStore.KEY_SCHEDULE_DATE_RULES))
         assertNull("rules 键回滚后读值必须是 null", delegate.getString(TimetableStore.KEY_SCHEDULE_DATE_RULES))
+        assertNull(delegate.getString(TimetableStore.KEY_WAREHOUSE_COMBO_BASE_SCHEME_ID))
+        assertNull(delegate.getString(TimetableStore.KEY_WAREHOUSE_COMBO_RULE_IDS))
+        assertEquals("original", delegate.getString(TimetableStore.KEY_DATE_RULE_SIGNATURE))
         assertEquals(
             "注入点之后的 groups 也必须被处理（未被写 → 原样）",
             oldGroups,

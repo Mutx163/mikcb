@@ -815,6 +815,12 @@ class TimetableStore(
         store.putString(KEY_SCHEDULE_DATE_RULES, MiniJson.encode(rules.map { it.toJson() }))
     }
 
+    internal fun saveScheduleRuleState(state: Map<String, String?>) {
+        for (key in SCHEDULE_RULE_STATE_KEYS) {
+            state[key]?.let { store.putString(key, it) } ?: store.remove(key)
+        }
+    }
+
     // ---------- location_time_groups ----------
 
     /**
@@ -869,6 +875,7 @@ class TimetableStore(
         val currentWeek: Int?,
         val timeSchemesRaw: String?,
         val scheduleDateRulesRaw: String?,
+        val scheduleRuleState: Map<String, String?>,
         val locationTimeGroupsRaw: String?,
     )
 
@@ -884,6 +891,7 @@ class TimetableStore(
         currentWeek = if (store.contains(KEY_CURRENT_WEEK)) store.getInt(KEY_CURRENT_WEEK, 0) else null,
         timeSchemesRaw = store.getString(KEY_TIME_SCHEMES),
         scheduleDateRulesRaw = store.getString(KEY_SCHEDULE_DATE_RULES),
+        scheduleRuleState = SCHEDULE_RULE_STATE_KEYS.associateWith { store.getString(it) },
         locationTimeGroupsRaw = store.getString(KEY_LOCATION_TIME_GROUPS),
     )
 
@@ -936,6 +944,9 @@ class TimetableStore(
             snapshot.scheduleDateRulesRaw
                 ?.let { store.putString(KEY_SCHEDULE_DATE_RULES, it) }
                 ?: store.remove(KEY_SCHEDULE_DATE_RULES)
+        }
+        for ((key, value) in snapshot.scheduleRuleState) {
+            step { value?.let { store.putString(key, it) } ?: store.remove(key) }
         }
         step {
             snapshot.locationTimeGroupsRaw
@@ -1069,6 +1080,10 @@ class TimetableStore(
         const val KEY_SCHEDULE_DATE_RULES = "schedule_date_rules"
         const val KEY_WAREHOUSE_COMBO_RULE_IDS = "warehouse_combo_schedule_rule_ids"
         const val KEY_WAREHOUSE_COMBO_BASE_SCHEME_ID = "warehouse_combo_base_scheme_id"
+        const val KEY_DATE_RULE_SIGNATURE = "schedule_date_rule_last_applied_signature"
+        val SCHEDULE_RULE_STATE_KEYS = listOf(
+            KEY_WAREHOUSE_COMBO_BASE_SCHEME_ID, KEY_WAREHOUSE_COMBO_RULE_IDS, KEY_DATE_RULE_SIGNATURE,
+        )
         const val KEY_LOCATION_TIME_GROUPS = "location_time_groups"
         const val KEY_TEACHER_RECORDS = "teacher_records"
         const val KEY_LOCATION_RECORDS = "location_records"
