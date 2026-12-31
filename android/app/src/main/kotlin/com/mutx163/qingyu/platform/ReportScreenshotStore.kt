@@ -20,7 +20,7 @@ internal object ReportScreenshotStore {
     fun pruneOld(directory: File, keepSinceMs: Long, nowMs: Long = System.currentTimeMillis()) {
         if (!directory.isDirectory) return
         directory.listFiles()?.forEach { file ->
-            if (file.lastModified() < nowMs - 24 * 3600_000L || file.lastModified() < keepSinceMs - 60_000L) {
+            if (file.lastModified() < nowMs - 24 * 3600_000L || file.lastModified() < keepSinceMs) {
                 file.delete()
             }
         }
@@ -33,10 +33,11 @@ internal object ReportScreenshotStore {
             val safePage = pageTag.filter { it.isLetterOrDigit() || it == '_' || it == '.' }.take(30).ifEmpty { "page" }
             val file = File(dir, "screenshot-${safePage}-$capturedAtMs.jpg")
             file.outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
-            if (scaled !== bitmap) scaled.recycle()
             file
         } catch (_: Exception) {
             null
+        } finally {
+            if (scaled !== bitmap) scaled.recycle()
         }
     }
 
@@ -44,7 +45,7 @@ internal object ReportScreenshotStore {
         if (!directory.isDirectory) return emptyList()
         val stamp = SimpleDateFormat("HHmmss", Locale.US)
         return directory.listFiles().orEmpty()
-            .filter { it.isDirectory && (it.name.toLongOrNull() ?: 0L) in (fromMs - 60_000L)..toMs }
+            .filter { it.isDirectory && (it.name.toLongOrNull() ?: 0L) in fromMs..toMs }
             .sortedBy { it.name }
             .flatMap { sub ->
                 sub.listFiles { f -> f.isFile && f.name.endsWith(".jpg") }?.sortedBy { it.name }.orEmpty()
