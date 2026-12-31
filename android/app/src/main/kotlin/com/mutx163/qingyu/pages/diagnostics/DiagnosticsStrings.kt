@@ -20,7 +20,7 @@ object DiagnosticsStrings {
     val problemReportFormActual = ArbText("problemReportFormActual", "实际发生了什么")
     val problemReportFormSteps = ArbText("problemReportFormSteps", "复现步骤")
     val problemReportFormExpected = ArbText("problemReportFormExpected", "期望行为")
-    val problemReportFormNotice = ArbText("problemReportFormNotice", "确认后会上传脱敏诊断资料，并在 GitHub 公开发布你填写的内容。截图需在网页手动添加。")
+    val problemReportFormNotice = ArbText("problemReportFormNotice", "确认后，任何人都能在 GitHub Issue 查看你填写的内容，并通过链接查看脱敏日志、设置和性能数据。截图需手动添加。")
     val problemReportFormSubmit = ArbText("problemReportFormSubmit", "确认提交")
     val problemReportGroupTitle = ArbText("problemReportGroupTitle", "问题报告")
     val problemReportGroupRecording = ArbText("problemReportGroupRecording", "问题出现时点小旗。")
@@ -43,19 +43,21 @@ object DiagnosticsStrings {
     val problemReportIssueShots = ArbText("problemReportIssueShots", "，截图 {shots} 张")
     val problemReportIssueDuration = ArbText("problemReportIssueDuration", "录制 {seconds} 秒")
     val problemReportGitHubBind = ArbText("problemReportGitHubBind", "绑定 GitHub 账号")
-    val problemReportGitHubUnbound = ArbText("problemReportGitHubUnbound", "网页填写（不自动上传）")
+    val problemReportGitHubUnbound = ArbText("problemReportGitHubUnbound", "网页填写（不上传报告）")
     val problemReportTokenDialogTitle = ArbText("problemReportTokenDialogTitle", "绑定 GitHub 账号")
     val problemReportTokenHint = ArbText("problemReportTokenHint", "粘贴你的 GitHub Token（只需公开仓库和 Gist 权限）")
     val problemReportTokenCreate = ArbText("problemReportTokenCreate", "去 GitHub 生成 Token")
     val problemReportTokenSave = ArbText("problemReportTokenSave", "保存授权")
     val problemReportTokenCancel = ArbText("problemReportTokenCancel", "取消")
     val problemReportTokenInvalid = ArbText("problemReportTokenInvalid", "Token 无效或已过期，请重新生成")
+    val problemReportTokenSaveFailed = ArbText("problemReportTokenSaveFailed", "Token 保存失败，请检查手机存储空间后重试。")
     val problemReportTokenPrivacyNote = ArbText("problemReportTokenPrivacyNote", "Token 只保存在本机，用于以你的名义上传报告和创建 Issue。")
     val problemReportSubmitting = ArbText("problemReportSubmitting", "正在上传报告并创建 Issue…")
     val problemReportSubmitDone = ArbText("problemReportSubmitDone", "Issue 已创建")
     val problemReportOpenCreated = ArbText("problemReportOpenCreated", "打开 Issue 页面")
     val problemReportSubmitFailedAuth = ArbText("problemReportSubmitFailedAuth", "GitHub 授权已失效，请重新绑定 Token")
     val problemReportSubmitFailedNet = ArbText("problemReportSubmitFailedNet", "上传失败，请检查网络后重试")
+    val problemReportIssuePending = ArbText("problemReportIssuePending", "报告已上传，尚未确认 Issue 是否创建。请先在 GitHub 查看，避免重复提交。")
     val problemReportIssueAutoSummaryTitle = ArbText("problemReportIssueAutoSummaryTitle", "诊断线索")
     val problemReportIssueScreenshotsLocalNote = ArbText("problemReportIssueScreenshotsLocalNote", "截图附件未包含在自动上传中；如需提供请在下方补充或手动上传报告 ZIP。")
     val problemReportSummaryLine = ArbText("problemReportSummaryLine", "时长 {seconds} 秒，截图 {shots} 张，异常 {errors} 条")
@@ -200,12 +202,14 @@ object DiagnosticsStrings {
             problemReportTokenSave,
             problemReportTokenCancel,
             problemReportTokenInvalid,
+            problemReportTokenSaveFailed,
             problemReportTokenPrivacyNote,
             problemReportSubmitting,
             problemReportSubmitDone,
             problemReportOpenCreated,
             problemReportSubmitFailedAuth,
             problemReportSubmitFailedNet,
+            problemReportIssuePending,
             problemReportIssueAutoSummaryTitle,
             problemReportIssueScreenshotsLocalNote,
             problemReportSummaryLine,

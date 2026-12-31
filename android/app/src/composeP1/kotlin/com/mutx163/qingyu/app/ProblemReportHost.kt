@@ -29,6 +29,7 @@ import com.mutx163.qingyu.pages.diagnostics.ReportEnvironment
 import com.mutx163.qingyu.pages.diagnostics.ReportRecording
 import com.mutx163.qingyu.pages.diagnostics.githubIssueDraftUrl
 import com.mutx163.qingyu.pages.feedback.FeedbackContact
+import com.mutx163.qingyu.pages.diagnostics.GitHubIssueSubmitter
 import com.mutx163.qingyu.platform.GitHubIssueApi
 import com.mutx163.qingyu.platform.GitHubTokenStore
 import java.io.IOException
@@ -231,11 +232,13 @@ internal fun ProblemReportHost(
     var createdIssueUrl by remember(preview) { mutableStateOf<String?>(null) }
 
     val bundle = preview ?: return
+    var pendingGist by remember(bundle) { mutableStateOf<GitHubIssueSubmitter.UploadedGist?>(null) }
     ProblemReportSheet(
         bundle = bundle,
         exporting = exporting || save == null,
         submitState = submitState,
         createdIssueUrl = createdIssueUrl,
+        reportUploaded = pendingGist != null,
         onDismiss = { preview = null },
         onShare = {
             exporting = true
@@ -262,18 +265,21 @@ internal fun ProblemReportHost(
         },
         onTokenPage = {
             runCatching {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(com.mutx163.qingyu.pages.diagnostics.GitHubIssueSubmitter.tokenSettingsUrl())))
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(GitHubIssueSubmitter.tokenSettingsUrl())))
             }
         },
         onBindToken = { token, onResult ->
             scope.launch {
-                val bound = withContext(Dispatchers.IO) {
-                    val login = GitHubIssueApi.verifyToken(token) ?: return@withContext false
-                    GitHubTokenStore.save(context, token, login)
-                    true
+                val error = withContext(Dispatchers.IO) {
+                    val login = GitHubIssueApi.verifyToken(token) ?: return@withContext DiagnosticsStrings.problemReportTokenInvalid
+                    if (!GitHubTokenStore.save(context, token, login)) return@withContext DiagnosticsStrings.problemReportTokenSaveFailed
+                    null
                 }
-                if (bound) submitState = ReportSubmitUiState.Idle
-                onResult(bound)
+                if (error == null) {
+                    pendingGist = pendingGist?.takeIf { it.login == GitHubTokenStore.login(context) }
+                    submitState = ReportSubmitUiState.Idle
+                }
+                onResult(error)
             }
         },
         onSubmit = { description ->
@@ -282,14 +288,19 @@ internal fun ProblemReportHost(
             }
             submitState = ReportSubmitUiState.Submitting
             scope.launch {
-                val result = withContext(Dispatchers.IO) { GitHubIssueApi.submitReport(context, bundle, description) }
+                val previousGist = pendingGist
+                val result = withContext(Dispatchers.IO) {
+                    GitHubIssueApi.submitReport(context, bundle, description, previousGist)
+                }
                 when (result) {
                     is GitHubIssueApi.SubmitResult.Success -> {
+                        pendingGist = null
                         createdIssueUrl = result.issueUrl
                         submitState = ReportSubmitUiState.Done
                         snackbar.show(DiagnosticsStrings.problemReportSubmitDone.text)
                     }
                     is GitHubIssueApi.SubmitResult.Failure -> {
+                        pendingGist = result.uploadedGist
                         submitState = if (result.reason == "unauthorized") {
                             ReportSubmitUiState.FailedAuth
                         } else {

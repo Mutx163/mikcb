@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3174 条）──
+    // ── en（3176 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2153,12 +2153,12 @@ object ArbCatalog {
         "problemReportExportFailed" -> "Could not export the report ZIP"
         "problemReportFormActual" -> "What happened"
         "problemReportFormExpected" -> "Expected behavior"
-        "problemReportFormNotice" -> "Confirming uploads redacted diagnostics and publishes your description in a public GitHub issue. Add screenshots manually on GitHub."
+        "problemReportFormNotice" -> "Anyone can read your public GitHub issue and follow its link to view your redacted logs, settings and performance data. Add screenshots manually."
         "problemReportFormSteps" -> "Steps to reproduce"
         "problemReportFormSubmit" -> "Confirm and submit"
         "problemReportFormTitle" -> "Issue title"
         "problemReportGitHubBind" -> "Connect GitHub account"
-        "problemReportGitHubUnbound" -> "Fill in on web (no auto-upload)"
+        "problemReportGitHubUnbound" -> "Use web form (no report upload)"
         "problemReportGroupHint" -> "Capture actions and logs as you reproduce the issue, then review the report before submitting."
         "problemReportGroupRecording" -> "Tap the flag when the problem occurs."
         "problemReportGroupTitle" -> "Problem reports"
@@ -2167,6 +2167,7 @@ object ArbCatalog {
         "problemReportIssueHint" -> "Describe the issue, then confirm submission."
         "problemReportIssueLastPage" -> "Page near the issue: {page}"
         "problemReportIssueOpenFailed" -> "Could not open the GitHub issue form"
+        "problemReportIssuePending" -> "Report uploaded. We could not confirm whether the issue was created. Check GitHub before submitting again."
         "problemReportIssueScreenshotsLocalNote" -> "Screenshots are not uploaded automatically. Mention or attach the report ZIP manually if needed."
         "problemReportIssueShots" -> ", {shots} screenshots"
         "problemReportIssueSummary" -> "Log entries: {count}. Errors: {errors}."
@@ -2214,6 +2215,7 @@ object ArbCatalog {
         "problemReportTokenInvalid" -> "Invalid or expired token. Generate a new one."
         "problemReportTokenPrivacyNote" -> "Your token stays on this device and is only used to file reports as you."
         "problemReportTokenSave" -> "Save authorization"
+        "problemReportTokenSaveFailed" -> "Could not save the token. Check your storage space and try again."
         "problemReportWriteFailed" -> "Recording failed. Check free storage."
         "profileCountLabel" -> "Profiles"
         "profileCountValue" -> "{count}"
@@ -2445,11 +2447,11 @@ object ArbCatalog {
         "scheduleWeeklyWithDay" -> "Weekly on {day}"
         "schoolLabel" -> "School"
         "scriptEmpty" -> "Script is empty"
-        "scriptFileImportFailed" -> "Failed to import script file: {error}"
-        "scriptFileImported" -> "Imported script file: {name}"
         else -> null
     }
     private fun lookupen9(key: String): String? = when (key) {
+        "scriptFileImportFailed" -> "Failed to import script file: {error}"
+        "scriptFileImported" -> "Imported script file: {name}"
         "scriptFileReadFailed" -> "Unable to read the script file"
         "scriptInjected" -> "Script injected"
         "scriptInjectionFailed" -> "Script injection failed"
@@ -2748,11 +2750,11 @@ object ArbCatalog {
         "statisticsComparisonVsLastWeek" -> "{delta} vs last week"
         "statisticsCourseCount" -> "Courses"
         "statisticsCourseList" -> "Course List"
-        "statisticsCourseTotal" -> "{count}"
-        "statisticsCourses" -> "Courses"
         else -> null
     }
     private fun lookupen10(key: String): String? = when (key) {
+        "statisticsCourseTotal" -> "{count}"
+        "statisticsCourses" -> "Courses"
         "statisticsDailyAverageTitle" -> "Daily average"
         "statisticsDailyDistribution" -> "Daily Distribution"
         "statisticsDayAverage" -> "Avg. {count}"
@@ -3051,11 +3053,11 @@ object ArbCatalog {
         "timetableTimeColumnWidthNarrow" -> "Narrow"
         "timetableTimeColumnWidthWide" -> "Wide"
         "todayTimetableTitle" -> "Today's Timetable"
-        "transferImportedProfileName" -> "Imported Timetable"
-        "transferImportedTimeSchemeName" -> "{name} Time"
         else -> null
     }
     private fun lookupen11(key: String): String? = when (key) {
+        "transferImportedProfileName" -> "Imported Timetable"
+        "transferImportedTimeSchemeName" -> "{name} Time"
         "transferOverviewTitle" -> "Current Backup Contents"
         "underlineTabSemanticsLabel" -> "{text} tab"
         "unifiedCourseCardColorSubtitle" -> "Off: each keeps own color"
@@ -3233,7 +3235,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3174 条）──
+    // ── ja（3176 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5363,12 +5365,12 @@ object ArbCatalog {
         "problemReportExportFailed" -> "レポート ZIP をエクスポートできませんでした"
         "problemReportFormActual" -> "実際に起きたこと"
         "problemReportFormExpected" -> "期待した動作"
-        "problemReportFormNotice" -> "確定すると、機密情報を除いた診断データがアップロードされ、入力内容が GitHub の公開 Issue に投稿されます。スクリーンショットは GitHub で追加してください。"
+        "problemReportFormNotice" -> "確定すると、入力内容が GitHub の公開 Issue に投稿されます。リンクから誰でも機密情報を除いたログ、設定、パフォーマンスデータを閲覧できます。スクリーンショットは手動で追加してください。"
         "problemReportFormSteps" -> "再現手順"
         "problemReportFormSubmit" -> "確定して投稿"
         "problemReportFormTitle" -> "問題のタイトル"
         "problemReportGitHubBind" -> "GitHub アカウントを連携"
-        "problemReportGitHubUnbound" -> "Web フォームで記入（自動アップロードしない）"
+        "problemReportGitHubUnbound" -> "Web で記入（レポートは送信しない）"
         "problemReportGroupHint" -> "問題を再現しながら操作とログを記録し、送信前に確認できます。"
         "problemReportGroupRecording" -> "問題が起きたら旗をタップしてください。"
         "problemReportGroupTitle" -> "問題レポート"
@@ -5377,6 +5379,7 @@ object ArbCatalog {
         "problemReportIssueHint" -> "問題の内容を入力してから、投稿を確定します。"
         "problemReportIssueLastPage" -> "問題発生前後の画面：{page}"
         "problemReportIssueOpenFailed" -> "GitHub の報告フォームを開けませんでした"
+        "problemReportIssuePending" -> "レポートはアップロード済みです。Issue が作成されたか確認できませんでした。再送信の前に GitHub を確認してください。"
         "problemReportIssueScreenshotsLocalNote" -> "スクリーンショットは自動アップロードに含まれません。必要な場合は手動でレポート ZIP を添付してください。"
         "problemReportIssueShots" -> "、画像 {shots} 枚"
         "problemReportIssueSummary" -> "ログ {count} 件、うちエラー {errors} 件。"
@@ -5424,6 +5427,7 @@ object ArbCatalog {
         "problemReportTokenInvalid" -> "トークンが無効か期限切れです。再発行してください。"
         "problemReportTokenPrivacyNote" -> "トークンは端末内にのみ保存され、あなた名義でレポートを送るためにのみ使われます。"
         "problemReportTokenSave" -> "連携を保存"
+        "problemReportTokenSaveFailed" -> "トークンを保存できませんでした。空き容量を確認して再試行してください。"
         "problemReportWriteFailed" -> "書き込めません。空き容量を確認してください。"
         "profileCountLabel" -> "時間割"
         "profileCountValue" -> "{count}個"
@@ -5655,11 +5659,11 @@ object ArbCatalog {
         "scheduleWeeklyWithDay" -> "毎週{day}"
         "schoolLabel" -> "学校"
         "scriptEmpty" -> "スクリプトが空"
-        "scriptFileImportFailed" -> "スクリプトファイルのインポート失敗：{error}"
-        "scriptFileImported" -> "スクリプトファイルインポート済み：{name}"
         else -> null
     }
     private fun lookupja9(key: String): String? = when (key) {
+        "scriptFileImportFailed" -> "スクリプトファイルのインポート失敗：{error}"
+        "scriptFileImported" -> "スクリプトファイルインポート済み：{name}"
         "scriptFileReadFailed" -> "スクリプトファイルを読み込めません"
         "scriptInjected" -> "スクリプト注入済み"
         "scriptInjectionFailed" -> "スクリプト注入失敗"
@@ -5958,11 +5962,11 @@ object ArbCatalog {
         "statisticsComparisonVsLastWeek" -> "先週比 {delta} コマ"
         "statisticsCourseCount" -> "科目数"
         "statisticsCourseList" -> "授業リスト"
-        "statisticsCourseTotal" -> "{count} 科目"
-        "statisticsCourses" -> "授業"
         else -> null
     }
     private fun lookupja10(key: String): String? = when (key) {
+        "statisticsCourseTotal" -> "{count} 科目"
+        "statisticsCourses" -> "授業"
         "statisticsDailyAverageTitle" -> "曜日別の平均授業時数"
         "statisticsDailyDistribution" -> "日別授業分布"
         "statisticsDayAverage" -> "平均 {count} コマ"
@@ -6261,11 +6265,11 @@ object ArbCatalog {
         "timetableTimeColumnWidthNarrow" -> "Narrow"
         "timetableTimeColumnWidthWide" -> "Wide"
         "todayTimetableTitle" -> "今日の時間割"
-        "transferImportedProfileName" -> "インポートした時間割"
-        "transferImportedTimeSchemeName" -> "{name} 時間"
         else -> null
     }
     private fun lookupja11(key: String): String? = when (key) {
+        "transferImportedProfileName" -> "インポートした時間割"
+        "transferImportedTimeSchemeName" -> "{name} 時間"
         "transferOverviewTitle" -> "現在の移行可能コンテンツ"
         "underlineTabSemanticsLabel" -> "{text}タブ"
         "unifiedCourseCardColorSubtitle" -> "オフで各授業の色を使用"
@@ -6443,7 +6447,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3174 条）──
+    // ── ko（3176 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -8573,12 +8577,12 @@ object ArbCatalog {
         "problemReportExportFailed" -> "보고서 ZIP을 내보낼 수 없어요"
         "problemReportFormActual" -> "실제로 일어난 일"
         "problemReportFormExpected" -> "예상 동작"
-        "problemReportFormNotice" -> "확인하면 민감 정보가 제거된 진단 자료가 업로드되고 입력한 내용이 GitHub 공개 이슈에 게시됩니다. 스크린샷은 GitHub에서 직접 추가하세요."
+        "problemReportFormNotice" -> "확인하면 누구나 GitHub 이슈에서 작성한 내용을 보고 링크를 통해 민감 정보가 제거된 로그, 설정, 성능 데이터를 볼 수 있어요. 스크린샷은 직접 추가해 주세요."
         "problemReportFormSteps" -> "재현 단계"
         "problemReportFormSubmit" -> "확인 후 제출"
         "problemReportFormTitle" -> "문제 제목"
         "problemReportGitHubBind" -> "GitHub 계정 연결"
-        "problemReportGitHubUnbound" -> "웹에서 직접 작성 (자동 업로드 안 함)"
+        "problemReportGitHubUnbound" -> "웹에서 작성 (보고서 업로드 안 함)"
         "problemReportGroupHint" -> "문제를 재현하면서 동작과 로그를 기록하고 제출 전에 확인할 수 있습니다."
         "problemReportGroupRecording" -> "문제가 발생하면 깃발을 누르세요."
         "problemReportGroupTitle" -> "문제 보고서"
@@ -8587,6 +8591,7 @@ object ArbCatalog {
         "problemReportIssueHint" -> "문제를 설명한 뒤 제출을 확인하세요."
         "problemReportIssueLastPage" -> "문제 발생 전후 화면: {page}"
         "problemReportIssueOpenFailed" -> "GitHub 문제 신고 양식을 열 수 없어요"
+        "problemReportIssuePending" -> "보고서는 업로드됐지만 이슈 생성 여부는 확인하지 못했어요. 다시 제출하기 전에 GitHub에서 확인해 주세요."
         "problemReportIssueScreenshotsLocalNote" -> "스크린샷은 자동으로 업로드되지 않아요. 필요하면 보고서 ZIP을 직접 첨부해 주세요."
         "problemReportIssueShots" -> ", 스크린샷 {shots}장"
         "problemReportIssueSummary" -> "로그 {count}개 중 오류 {errors}개."
@@ -8634,6 +8639,7 @@ object ArbCatalog {
         "problemReportTokenInvalid" -> "토큰이 유효하지 않거나 만료됐어요. 다시 발급해 주세요."
         "problemReportTokenPrivacyNote" -> "토큰은 기기에만 저장되며, 본인 명의로 보고서를 볼 때만 사용돼요."
         "problemReportTokenSave" -> "권한 저장"
+        "problemReportTokenSaveFailed" -> "토큰을 저장하지 못했어요. 저장 공간을 확인한 후 다시 시도해 주세요."
         "problemReportWriteFailed" -> "기록하지 못했어요. 저장 공간을 확인하세요."
         "profileCountLabel" -> "시간표"
         "profileCountValue" -> "{count}개"
@@ -8865,11 +8871,11 @@ object ArbCatalog {
         "scheduleWeeklyWithDay" -> "매주 {day}"
         "schoolLabel" -> "학교"
         "scriptEmpty" -> "스크립트가 비어 있습니다"
-        "scriptFileImportFailed" -> "스크립트 파일 가져오기 실패: {error}"
-        "scriptFileImported" -> "스크립트 파일 가져옴: {name}"
         else -> null
     }
     private fun lookupko9(key: String): String? = when (key) {
+        "scriptFileImportFailed" -> "스크립트 파일 가져오기 실패: {error}"
+        "scriptFileImported" -> "스크립트 파일 가져옴: {name}"
         "scriptFileReadFailed" -> "스크립트 파일을 읽을 수 없습니다"
         "scriptInjected" -> "스크립트 주입됨"
         "scriptInjectionFailed" -> "스크립트 주입 실패"
@@ -9168,11 +9174,11 @@ object ArbCatalog {
         "statisticsComparisonVsLastWeek" -> "지난주 대비 {delta}교시"
         "statisticsCourseCount" -> "수업 수"
         "statisticsCourseList" -> "수업 목록"
-        "statisticsCourseTotal" -> "{count}과목"
-        "statisticsCourses" -> "강좌"
         else -> null
     }
     private fun lookupko10(key: String): String? = when (key) {
+        "statisticsCourseTotal" -> "{count}과목"
+        "statisticsCourses" -> "강좌"
         "statisticsDailyAverageTitle" -> "요일별 평균 수업 시수"
         "statisticsDailyDistribution" -> "요일별 수업 분포"
         "statisticsDayAverage" -> "평균 {count}교시"
@@ -9471,11 +9477,11 @@ object ArbCatalog {
         "timetableTimeColumnWidthNarrow" -> "Narrow"
         "timetableTimeColumnWidthWide" -> "Wide"
         "todayTimetableTitle" -> "오늘 시간표"
-        "transferImportedProfileName" -> "가져온 시간표"
-        "transferImportedTimeSchemeName" -> "{name} 시간"
         else -> null
     }
     private fun lookupko11(key: String): String? = when (key) {
+        "transferImportedProfileName" -> "가져온 시간표"
+        "transferImportedTimeSchemeName" -> "{name} 시간"
         "transferOverviewTitle" -> "현재 마이그레이션 가능 항목"
         "underlineTabSemanticsLabel" -> "{text} 탭"
         "unifiedCourseCardColorSubtitle" -> "끄면 수업별 개별 색상 유지"
@@ -9653,7 +9659,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3174 条）──
+    // ── zh（3176 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -11783,12 +11789,12 @@ object ArbCatalog {
         "problemReportExportFailed" -> "无法导出报告 ZIP"
         "problemReportFormActual" -> "实际发生了什么"
         "problemReportFormExpected" -> "期望行为"
-        "problemReportFormNotice" -> "确认后会上传脱敏诊断资料，并在 GitHub 公开发布你填写的内容。截图需在网页手动添加。"
+        "problemReportFormNotice" -> "确认后，任何人都能在 GitHub Issue 查看你填写的内容，并通过链接查看脱敏日志、设置和性能数据。截图需手动添加。"
         "problemReportFormSteps" -> "复现步骤"
         "problemReportFormSubmit" -> "确认提交"
         "problemReportFormTitle" -> "问题标题"
         "problemReportGitHubBind" -> "绑定 GitHub 账号"
-        "problemReportGitHubUnbound" -> "网页填写（不自动上传）"
+        "problemReportGitHubUnbound" -> "网页填写（不上传报告）"
         "problemReportGroupHint" -> "复现问题时记录操作和日志，录完可先查看再提交。"
         "problemReportGroupRecording" -> "问题出现时点小旗。"
         "problemReportGroupTitle" -> "问题报告"
@@ -11797,6 +11803,7 @@ object ArbCatalog {
         "problemReportIssueHint" -> "先填写问题，再确认提交。"
         "problemReportIssueLastPage" -> "问题附近的页面：{page}"
         "problemReportIssueOpenFailed" -> "无法打开 GitHub 报告表单"
+        "problemReportIssuePending" -> "报告已上传，尚未确认 Issue 是否创建。请先在 GitHub 查看，避免重复提交。"
         "problemReportIssueScreenshotsLocalNote" -> "截图附件未包含在自动上传中；如需提供请在下方补充或手动上传报告 ZIP。"
         "problemReportIssueShots" -> "，截图 {shots} 张"
         "problemReportIssueSummary" -> "共 {count} 条日志，其中 {errors} 条错误。"
@@ -11844,6 +11851,7 @@ object ArbCatalog {
         "problemReportTokenInvalid" -> "Token 无效或已过期，请重新生成"
         "problemReportTokenPrivacyNote" -> "Token 只保存在本机，用于以你的名义上传报告和创建 Issue。"
         "problemReportTokenSave" -> "保存授权"
+        "problemReportTokenSaveFailed" -> "Token 保存失败，请检查手机存储空间后重试。"
         "problemReportWriteFailed" -> "录制写入失败，请检查存储空间"
         "profileCountLabel" -> "课表"
         "profileCountValue" -> "{count} 个"
@@ -12075,11 +12083,11 @@ object ArbCatalog {
         "scheduleWeeklyWithDay" -> "每周 {day}"
         "schoolLabel" -> "学校"
         "scriptEmpty" -> "脚本为空"
-        "scriptFileImportFailed" -> "导入脚本文件失败：{error}"
-        "scriptFileImported" -> "已导入脚本文件：{name}"
         else -> null
     }
     private fun lookupzh9(key: String): String? = when (key) {
+        "scriptFileImportFailed" -> "导入脚本文件失败：{error}"
+        "scriptFileImported" -> "已导入脚本文件：{name}"
         "scriptFileReadFailed" -> "无法读取脚本文件"
         "scriptInjected" -> "脚本已注入"
         "scriptInjectionFailed" -> "脚本注入失败"
@@ -12378,11 +12386,11 @@ object ArbCatalog {
         "statisticsComparisonVsLastWeek" -> "较上周 {delta} 节"
         "statisticsCourseCount" -> "课程门数"
         "statisticsCourseList" -> "课程列表"
-        "statisticsCourseTotal" -> "{count} 门"
-        "statisticsCourses" -> "课程"
         else -> null
     }
     private fun lookupzh10(key: String): String? = when (key) {
+        "statisticsCourseTotal" -> "{count} 门"
+        "statisticsCourses" -> "课程"
         "statisticsDailyAverageTitle" -> "每日平均课时"
         "statisticsDailyDistribution" -> "每日课时分布"
         "statisticsDayAverage" -> "平均 {count} 节"
@@ -12681,11 +12689,11 @@ object ArbCatalog {
         "timetableTimeColumnWidthNarrow" -> "窄"
         "timetableTimeColumnWidthWide" -> "宽"
         "todayTimetableTitle" -> "今日课表"
-        "transferImportedProfileName" -> "导入课表"
-        "transferImportedTimeSchemeName" -> "{name} 时间"
         else -> null
     }
     private fun lookupzh11(key: String): String? = when (key) {
+        "transferImportedProfileName" -> "导入课表"
+        "transferImportedTimeSchemeName" -> "{name} 时间"
         "transferOverviewTitle" -> "当前可迁移内容"
         "underlineTabSemanticsLabel" -> "{text}，标签"
         "unifiedCourseCardColorSubtitle" -> "关闭后继续使用每门课程自己的颜色"
@@ -12863,7 +12871,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3174 条）──
+    // ── zh_HK（3176 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -14993,12 +15001,12 @@ object ArbCatalog {
         "problemReportExportFailed" -> "無法匯出報告 ZIP"
         "problemReportFormActual" -> "實際發生了甚麼"
         "problemReportFormExpected" -> "預期行為"
-        "problemReportFormNotice" -> "確認後會上傳已移除敏感資料的診斷資料，並在 GitHub 公開發佈你填寫的內容。截圖需在網頁手動加入。"
+        "problemReportFormNotice" -> "確認後，任何人都能在 GitHub Issue 查看你填寫的內容，並透過連結查看已移除敏感資料的記錄、設定和效能數據。截圖需手動加入。"
         "problemReportFormSteps" -> "重現步驟"
         "problemReportFormSubmit" -> "確認提交"
         "problemReportFormTitle" -> "問題標題"
         "problemReportGitHubBind" -> "綁定 GitHub 帳戶"
-        "problemReportGitHubUnbound" -> "網頁填寫（不自動上傳）"
+        "problemReportGitHubUnbound" -> "網頁填寫（不上傳報告）"
         "problemReportGroupHint" -> "重現問題時記錄操作和日誌，錄完可先查看再提交。"
         "problemReportGroupRecording" -> "問題出現時點按小旗。"
         "problemReportGroupTitle" -> "問題報告"
@@ -15007,6 +15015,7 @@ object ArbCatalog {
         "problemReportIssueHint" -> "先填寫問題，再確認提交。"
         "problemReportIssueLastPage" -> "問題發生時附近的頁面：{page}"
         "problemReportIssueOpenFailed" -> "無法開啟 GitHub 回報表格"
+        "problemReportIssuePending" -> "報告已上傳，尚未確認是否已建立 Issue。請先到 GitHub 查看，避免重複提交。"
         "problemReportIssueScreenshotsLocalNote" -> "截圖附件未包含在自動上傳中；如需提供請在下方補充或手動上傳報告 ZIP。"
         "problemReportIssueShots" -> "，截圖 {shots} 張"
         "problemReportIssueSummary" -> "共 {count} 條日誌，其中 {errors} 條錯誤。"
@@ -15054,6 +15063,7 @@ object ArbCatalog {
         "problemReportTokenInvalid" -> "Token 無效或已過期，請重新生成"
         "problemReportTokenPrivacyNote" -> "Token 只儲存在本機，用於以你的名義上傳報告和建立 Issue。"
         "problemReportTokenSave" -> "儲存授權"
+        "problemReportTokenSaveFailed" -> "無法儲存 Token，請檢查手機儲存空間後再試。"
         "problemReportWriteFailed" -> "錄製寫入失敗，請檢查儲存空間"
         "profileCountLabel" -> "課表"
         "profileCountValue" -> "{count} 個"
@@ -15285,11 +15295,11 @@ object ArbCatalog {
         "scheduleWeeklyWithDay" -> "每週{day}"
         "schoolLabel" -> "學校"
         "scriptEmpty" -> "腳本為空"
-        "scriptFileImportFailed" -> "匯入腳本檔案失敗：{error}"
-        "scriptFileImported" -> "已匯入腳本檔案：{name}"
         else -> null
     }
     private fun lookupzhHK9(key: String): String? = when (key) {
+        "scriptFileImportFailed" -> "匯入腳本檔案失敗：{error}"
+        "scriptFileImported" -> "已匯入腳本檔案：{name}"
         "scriptFileReadFailed" -> "無法讀取腳本檔案"
         "scriptInjected" -> "腳本已注入"
         "scriptInjectionFailed" -> "腳本注入失敗"
@@ -15588,11 +15598,11 @@ object ArbCatalog {
         "statisticsComparisonVsLastWeek" -> "較上週 {delta} 節"
         "statisticsCourseCount" -> "課程門數"
         "statisticsCourseList" -> "課程列表"
-        "statisticsCourseTotal" -> "{count} 門"
-        "statisticsCourses" -> "課程"
         else -> null
     }
     private fun lookupzhHK10(key: String): String? = when (key) {
+        "statisticsCourseTotal" -> "{count} 門"
+        "statisticsCourses" -> "課程"
         "statisticsDailyAverageTitle" -> "每日平均課時"
         "statisticsDailyDistribution" -> "每日課時分佈"
         "statisticsDayAverage" -> "平均 {count} 節"
@@ -15891,11 +15901,11 @@ object ArbCatalog {
         "timetableTimeColumnWidthNarrow" -> "窄"
         "timetableTimeColumnWidthWide" -> "寬"
         "todayTimetableTitle" -> "今日課表"
-        "transferImportedProfileName" -> "匯入的課表"
-        "transferImportedTimeSchemeName" -> "{name} 時間"
         else -> null
     }
     private fun lookupzhHK11(key: String): String? = when (key) {
+        "transferImportedProfileName" -> "匯入的課表"
+        "transferImportedTimeSchemeName" -> "{name} 時間"
         "transferOverviewTitle" -> "目前可遷移內容"
         "underlineTabSemanticsLabel" -> "{text}，標籤"
         "unifiedCourseCardColorSubtitle" -> "關閉後繼續使用每門課程自己的顏色"
@@ -16073,7 +16083,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3174 条）──
+    // ── zh_TW（3176 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -18203,12 +18213,12 @@ object ArbCatalog {
         "problemReportExportFailed" -> "無法匯出報告 ZIP"
         "problemReportFormActual" -> "實際發生了什麼"
         "problemReportFormExpected" -> "預期行為"
-        "problemReportFormNotice" -> "確認後會上傳去識別化的診斷資料，並在 GitHub 公開發佈你填寫的內容。截圖需在網頁手動新增。"
+        "problemReportFormNotice" -> "確認後，任何人都能在 GitHub Issue 查看你填寫的內容，並透過連結查看去識別化的記錄、設定和效能資料。截圖需手動新增。"
         "problemReportFormSteps" -> "重現步驟"
         "problemReportFormSubmit" -> "確認送出"
         "problemReportFormTitle" -> "問題標題"
         "problemReportGitHubBind" -> "綁定 GitHub 帳號"
-        "problemReportGitHubUnbound" -> "網頁填寫（不自動上傳）"
+        "problemReportGitHubUnbound" -> "網頁填寫（不上傳報告）"
         "problemReportGroupHint" -> "重現問題時記錄操作和日誌，錄完可先查看再送出。"
         "problemReportGroupRecording" -> "問題出現時點小旗。"
         "problemReportGroupTitle" -> "問題報告"
@@ -18217,6 +18227,7 @@ object ArbCatalog {
         "problemReportIssueHint" -> "先填寫問題，再確認送出。"
         "problemReportIssueLastPage" -> "問題發生時附近的頁面：{page}"
         "problemReportIssueOpenFailed" -> "無法開啟 GitHub 回報表單"
+        "problemReportIssuePending" -> "報告已上傳，尚未確認是否已建立 Issue。請先到 GitHub 查看，避免重複提交。"
         "problemReportIssueScreenshotsLocalNote" -> "截圖附件未包含在自動上傳中；如需提供請在下方補充或手動上傳報告 ZIP。"
         "problemReportIssueShots" -> "，截圖 {shots} 張"
         "problemReportIssueSummary" -> "共 {count} 筆日誌，其中 {errors} 筆錯誤。"
@@ -18264,6 +18275,7 @@ object ArbCatalog {
         "problemReportTokenInvalid" -> "Token 無效或已過期，請重新產生"
         "problemReportTokenPrivacyNote" -> "Token 只儲存在本機，用於以你的名義上傳報告和建立 Issue。"
         "problemReportTokenSave" -> "儲存授權"
+        "problemReportTokenSaveFailed" -> "無法儲存 Token，請檢查手機儲存空間後再試。"
         "problemReportWriteFailed" -> "錄製寫入失敗，請檢查儲存空間"
         "profileCountLabel" -> "課表"
         "profileCountValue" -> "{count} 個"
@@ -18495,11 +18507,11 @@ object ArbCatalog {
         "scheduleWeeklyWithDay" -> "每週{day}"
         "schoolLabel" -> "學校"
         "scriptEmpty" -> "腳本為空"
-        "scriptFileImportFailed" -> "匯入腳本檔案失敗：{error}"
-        "scriptFileImported" -> "已匯入腳本檔案：{name}"
         else -> null
     }
     private fun lookupzhTW9(key: String): String? = when (key) {
+        "scriptFileImportFailed" -> "匯入腳本檔案失敗：{error}"
+        "scriptFileImported" -> "已匯入腳本檔案：{name}"
         "scriptFileReadFailed" -> "無法讀取腳本檔案"
         "scriptInjected" -> "腳本已注入"
         "scriptInjectionFailed" -> "腳本注入失敗"
@@ -18798,11 +18810,11 @@ object ArbCatalog {
         "statisticsComparisonVsLastWeek" -> "較上週 {delta} 節"
         "statisticsCourseCount" -> "課程門數"
         "statisticsCourseList" -> "課程列表"
-        "statisticsCourseTotal" -> "{count} 門"
-        "statisticsCourses" -> "課程"
         else -> null
     }
     private fun lookupzhTW10(key: String): String? = when (key) {
+        "statisticsCourseTotal" -> "{count} 門"
+        "statisticsCourses" -> "課程"
         "statisticsDailyAverageTitle" -> "每日平均課時"
         "statisticsDailyDistribution" -> "每日課時分佈"
         "statisticsDayAverage" -> "平均 {count} 節"
@@ -19101,11 +19113,11 @@ object ArbCatalog {
         "timetableTimeColumnWidthNarrow" -> "窄"
         "timetableTimeColumnWidthWide" -> "寬"
         "todayTimetableTitle" -> "今日課表"
-        "transferImportedProfileName" -> "匯入的課表"
-        "transferImportedTimeSchemeName" -> "{name} 時間"
         else -> null
     }
     private fun lookupzhTW11(key: String): String? = when (key) {
+        "transferImportedProfileName" -> "匯入的課表"
+        "transferImportedTimeSchemeName" -> "{name} 時間"
         "transferOverviewTitle" -> "目前可遷移內容"
         "underlineTabSemanticsLabel" -> "{text}，標籤"
         "unifiedCourseCardColorSubtitle" -> "關閉後繼續使用每門課程自己的顏色"

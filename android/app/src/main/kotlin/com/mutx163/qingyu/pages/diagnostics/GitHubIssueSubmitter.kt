@@ -9,6 +9,13 @@ internal object GitHubIssueSubmitter {
     const val REPO: String = "mikcb"
     private const val MAX_GIST_FILE_CHARS: Int = 600_000
 
+    data class UploadedGist(val login: String?, val url: String)
+
+    inline fun uploadOrReuse(login: String?, previous: UploadedGist?, upload: () -> String): UploadedGist {
+        if (previous != null && login != null && login == previous.login) return previous
+        return UploadedGist(login, upload())
+    }
+
     fun tokenSettingsUrl(): String =
         "https://github.com/settings/tokens/new?scopes=gist,public_repo&description=qingyu-issue-report"
 

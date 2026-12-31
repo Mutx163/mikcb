@@ -32,13 +32,14 @@ internal fun ProblemReportSheet(
     exporting: Boolean,
     submitState: ReportSubmitUiState,
     createdIssueUrl: String?,
+    reportUploaded: Boolean,
     onDismiss: () -> Unit,
     onShare: () -> Unit,
     onSave: () -> Unit,
     onOpenIssue: (title: String, actual: String, steps: String, expected: String) -> Unit,
     onOpenUrl: (String) -> Unit,
     onTokenPage: () -> Unit,
-    onBindToken: (String, (Boolean) -> Unit) -> Unit,
+    onBindToken: (String, (ArbText?) -> Unit) -> Unit,
     onSubmit: (GitHubIssueDescription) -> Unit,
 ) {
     val s = DiagnosticsStrings
@@ -51,7 +52,7 @@ internal fun ProblemReportSheet(
     var bound by remember(bundle) { mutableStateOf(GitHubTokenStore.token(context) != null) }
     var tokenDialog by remember(bundle) { mutableStateOf(false) }
     var tokenInput by remember(bundle) { mutableStateOf("") }
-    var tokenError by remember(bundle) { mutableStateOf(false) }
+    var tokenError by remember(bundle) { mutableStateOf<ArbText?>(null) }
 
     val seconds = ((bundle.toMillis - bundle.fromMillis).coerceAtLeast(0L) / 1000L).toInt()
     val summary = s.problemReportSummaryLine.filled(
@@ -63,6 +64,15 @@ internal fun ProblemReportSheet(
     val submitting = submitState == ReportSubmitUiState.Submitting
     val done = submitState == ReportSubmitUiState.Done
     val busy = exporting || binding || submitting
+    val error = when {
+        submitting || done -> null
+        reportUploaded && submitState == ReportSubmitUiState.FailedAuth ->
+            s.problemReportIssuePending.text + "\n" + s.problemReportSubmitFailedAuth.text
+        reportUploaded -> s.problemReportIssuePending.text
+        submitState == ReportSubmitUiState.FailedAuth -> s.problemReportSubmitFailedAuth.text
+        submitState == ReportSubmitUiState.FailedNetwork -> s.problemReportSubmitFailedNet.text
+        else -> null
+    }
     val primaryButton = ButtonDefaults.buttonColors(
         color = MiuixTheme.colorScheme.primary,
         contentColor = MiuixTheme.colorScheme.onPrimary,
@@ -70,7 +80,7 @@ internal fun ProblemReportSheet(
 
     fun closeBinding() {
         tokenInput = ""
-        tokenError = false
+        tokenError = null
         tokenDialog = false
     }
 
@@ -97,7 +107,7 @@ internal fun ProblemReportSheet(
                     value = tokenInput,
                     onValueChange = {
                         tokenInput = it
-                        tokenError = false
+                        tokenError = null
                     },
                     label = s.problemReportTokenHint.text,
                     useLabelAsPlaceholder = true,
@@ -106,8 +116,8 @@ internal fun ProblemReportSheet(
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (tokenError) {
-                    Text(s.problemReportTokenInvalid.text, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.error)
+                tokenError?.let {
+                    Text(it.text, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.error)
                 }
                 Text(s.problemReportTokenPrivacyNote.text, style = MiuixTheme.textStyles.body2)
                 Button(onClick = onTokenPage, enabled = !binding, modifier = Modifier.fillMaxWidth()) {
@@ -120,10 +130,10 @@ internal fun ProblemReportSheet(
                     Button(
                         onClick = {
                             binding = true
-                            onBindToken(tokenInput.trim()) { success ->
+                            onBindToken(tokenInput.trim()) { failure ->
                                 binding = false
-                                tokenError = !success
-                                if (success) {
+                                tokenError = failure
+                                if (failure == null) {
                                     bound = true
                                     closeBinding()
                                 }
@@ -157,11 +167,6 @@ internal fun ProblemReportSheet(
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
-                val error = when (submitState) {
-                    ReportSubmitUiState.FailedAuth -> s.problemReportSubmitFailedAuth.text
-                    ReportSubmitUiState.FailedNetwork -> s.problemReportSubmitFailedNet.text
-                    else -> null
-                }
                 if (error != null) Text(error, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.error)
                 val description = GitHubIssueDescription.fromInput(title, actual, steps, expected)
                 val needsBinding = !bound || submitState == ReportSubmitUiState.FailedAuth
@@ -219,8 +224,8 @@ internal fun ProblemReportSheet(
                 }
                 Text(text = label, style = MiuixTheme.textStyles.button)
             }
-            when (submitState) {
-                ReportSubmitUiState.Done -> {
+            when {
+                done -> {
                     if (createdIssueUrl != null) {
                         Text(
                             text = s.problemReportOpenCreated.text,
@@ -232,13 +237,8 @@ internal fun ProblemReportSheet(
                         )
                     }
                 }
-                ReportSubmitUiState.FailedAuth -> Text(
-                    text = s.problemReportSubmitFailedAuth.text,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.error,
-                )
-                ReportSubmitUiState.FailedNetwork -> Text(
-                    text = s.problemReportSubmitFailedNet.text,
+                error != null -> Text(
+                    text = error,
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.error,
                 )

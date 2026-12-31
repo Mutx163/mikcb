@@ -9,6 +9,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GitHubIssueSubmitterTest {
+    @Test fun retryReusesUploadedReportOnlyForTheSameAccount() {
+        val first = GitHubIssueSubmitter.uploadOrReuse("alice", null) { "https://gist.github.com/alice/first" }
+        val retry = GitHubIssueSubmitter.uploadOrReuse("alice", first) { error("duplicate upload") }
+        assertEquals(first, retry)
+        val switched = GitHubIssueSubmitter.uploadOrReuse("bob", first) { "https://gist.github.com/bob/second" }
+        assertEquals("https://gist.github.com/bob/second", switched.url)
+        assertEquals("bob", switched.login)
+    }
+
     @Test fun gistContainsRedactedTextFilesWithoutBinaryAttachments() {
         val rec = ReportRecording.recent("time=10\nlevel=info\nmessage=hello", 10, 20)
         val bundle = ProblemReportBundle.build(
