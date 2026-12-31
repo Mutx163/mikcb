@@ -1479,7 +1479,7 @@ object LiveUpdateScheduler {
         }
         return try {
             // 旧版曾把自检预设课写到正式快照，升级后不能把它们当成真课。
-            val snapshot = parseSnapshot(JSONObject(snapshotJson))
+            val snapshot = parseSnapshot(JSONObject(snapshotJson), TodayWidgetSupport.readActiveProfileRawJson(context))
             snapshot.copy(courses = snapshot.courses.filterNot { LiveTestingFixtureData.isPresetCourseId(it.id) })
         } catch (e: Exception) {
             Log.w(TAG, DiagnosticLogMessages.LOG_PARSE_SNAPSHOT_FAILED, e)
@@ -1575,7 +1575,17 @@ object LiveUpdateScheduler {
         }
     }
 
-    private fun parseSnapshot(json: JSONObject): NativeScheduleSnapshot {
+    // 停课先写入课表，页面稍后才同步提醒快照。按课表原文缓存，避免每秒重新解析。
+    private val suspensionCache = WidgetParseCache<Map<String, List<Int>?>>(
+        parse = { raw ->
+            TodayWidgetSupport.parseSourceCourses(JSONObject(raw).optJSONArray("courses"))
+                .associate { it.id to it.suspendedWeeks }
+        },
+        onParseFailed = { _, error -> Log.w(TAG, "Failed to read course suspensions", error) },
+    )
+
+    private fun parseSnapshot(json: JSONObject, activeProfileJson: String? = null): NativeScheduleSnapshot {
+        val suspensions = activeProfileJson?.let(suspensionCache::get).orEmpty()
         val settingsJson = json.optJSONObject("settings") ?: JSONObject()
         // 快照里的展开详情写法版本：缺失 = 修复前的老版本 APK 写的，名单没提到
         // 的字段可能只是它不认识，仍走补齐；本版本起写入 EXPANDED_DETAIL_SCHEMA_VERSION，
@@ -1777,8 +1787,9 @@ object LiveUpdateScheduler {
         val courses = mutableListOf<NativeCourse>()
         for (index in 0 until coursesJson.length()) {
             val courseJson = coursesJson.optJSONObject(index) ?: continue
+            val id = normalizeText(courseJson.opt("id")?.toString())
             courses += NativeCourse(
-                id = normalizeText(courseJson.opt("id")?.toString()),
+                id = id,
                 name = normalizeText(courseJson.opt("name")?.toString()),
                 shortName = normalizeNullableText(courseJson.opt("shortName")?.toString()),
                 teacher = normalizeText(courseJson.opt("teacher")?.toString()),
@@ -1793,7 +1804,7 @@ object LiveUpdateScheduler {
                 isOddWeek = courseJson.optBoolean("isOddWeek", false),
                 isEvenWeek = courseJson.optBoolean("isEvenWeek", false),
                 customWeeks = parseIntList(courseJson.opt("customWeeks")),
-                suspendedWeeks = parseIntList(courseJson.opt("suspendedWeeks")),
+                suspendedWeeks = suspensions.getOrDefault(id, parseIntList(courseJson.opt("suspendedWeeks"))),
                 // Dart 侧 Course.liveNote 已把 description 合并进 note 再下发；
                 // 这里再兜一层旧快照（note 空、description 有值的历史数据）。
                 note = normalizeNullableText(
