@@ -22,6 +22,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -60,6 +61,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -92,6 +94,7 @@ import com.mutx163.qingyu.components.QingyuLocalWindowAdaptive
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.LocalQingyuPageIsRootEntry
 import com.mutx163.qingyu.components.rememberAppSnackbarController
+import com.mutx163.qingyu.components.qingyuAdaptiveFor
 import com.mutx163.qingyu.components.rememberQingyuShellRailAdaptive
 import com.mutx163.qingyu.app.TimetableHomeViewMode
 import com.mutx163.qingyu.pages.diagnostics.PerfProbeCore
@@ -905,7 +908,7 @@ private fun PagesShell(
         NavCornerClipMode.Leading
     }
     val navEffects = NavDisplayEffects(
-        cornerClipRadius = rememberNavSystemCornerRadius(),
+        cornerClipRadius = if (shellRail.railVisible) 0.dp else rememberNavSystemCornerRadius(),
         cornerClipMode = cornerClipMode,
         // 缩放档四个角都会露出导航宿主底层：铺上主题页底色，避免露出窗口黑底、落定后圆角消失时四角跳亮。
         backdropColor = if (wiring.backAnimationMode == BackAnimationMode.Scale) {
@@ -1503,7 +1506,6 @@ private fun PagesShell(
     // 无 Rail 时注入值与按窗口宽自算等价，手机竖屏行为不变。
     CompositionLocalProvider(
         LocalHapticFeedback provides shellHaptics,
-        QingyuLocalWindowAdaptive provides shellRail.contentAdaptive,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             // 宽屏档：Rail 在 NavDisplay 左侧（demo `AppContent.kt:251-276` 同一结构）。
@@ -1526,7 +1528,7 @@ private fun PagesShell(
                         semesterWeekCount = semesterWeekCount,
                     )
                 }
-                Box(
+                BoxWithConstraints(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxSize()
@@ -1548,6 +1550,10 @@ private fun PagesShell(
                         // 宽屏档转场层不许画到 Rail 上面（demo `AppContent.kt:263` 同一条）。
                         .then(if (shellRail.railVisible) Modifier.clipToBounds() else Modifier),
                 ) {
+                    // 侧栏内置开合按钮会改变实际占宽，不能从窗口断点反推。
+                    CompositionLocalProvider(
+                        QingyuLocalWindowAdaptive provides qingyuAdaptiveFor(maxWidth.value, maxHeight.value),
+                    ) {
                     NavDisplay(
                         backStack = backStack,
                         onBack = { popPage("nav_back") },
@@ -1755,10 +1761,11 @@ private fun PagesShell(
                         )
                     }
                 }
-            }
+                    }
+                    }
                 }
-        }
             }
+        }
     }
     }
 }
