@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -105,6 +106,7 @@ fun QingyuPageScaffold(
      * 这里只是原样转发给 [SharedPageScaffold]，不改其余行为。
      */
     smallTopBar: Boolean = false,
+    background: @Composable BoxScope.() -> Unit = {},
     content: @Composable QingyuPageContentScope.() -> Unit,
 ) {
     SharedPageScaffold(
@@ -113,6 +115,7 @@ fun QingyuPageScaffold(
         actions = actions,
         bottomBar = bottomBar,
         smallTopBar = smallTopBar,
+        background = background,
         content = content,
     )
 }

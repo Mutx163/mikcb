@@ -93,6 +93,7 @@ fun AboutUpdatePage(
         title = if (showPageTitle) AboutUpdatePageStrings.screenTitle else "",
         onBack = onBack,
         smallTopBar = true,
+        background = { AboutPageGlow(listState) },
         actions = {
             if (phase != AboutUpdatePagePhase.CHECK_FAILED) {
                 QingyuGlassIconButton(
@@ -104,7 +105,6 @@ fun AboutUpdatePage(
         },
     ) {
         Box(Modifier.fillMaxSize()) {
-            AboutPageGlow(listState)
             QingyuPageList(
                 innerPadding = innerPadding,
                 state = listState,

@@ -7,6 +7,7 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -272,6 +273,7 @@ private fun backIconOrNull(
  * @param maxContentWidth 页面显式限宽；null（默认）时中宽/宽档自动用 640dp，紧凑档不限宽。
  * @param enableTopBarBlur 是否给页面内容挂顶栏实时模糊采样层；含 WebView / 视频 / 相机等
  *   自绘控件的页面传 `false`（否则会持续闪烁/重绘）。逐条说明见 [QingyuPageScaffoldBody]。
+ * @param background 位于正文后方的背景，覆盖整个页面，不受正文限宽影响。
  */
 @Composable
 fun QingyuPageScaffold(
@@ -282,6 +284,7 @@ fun QingyuPageScaffold(
     smallTopBar: Boolean = false,
     maxContentWidth: Dp? = null,
     enableTopBarBlur: Boolean = true,
+    background: @Composable BoxScope.() -> Unit = {},
     content: @Composable QingyuPageContentScope.() -> Unit,
 ) {
     // ⚠️ 主题桥必须罩在**最外层**，把整个 `Scaffold`（顶栏、底栏、内容）都包进来。
@@ -301,6 +304,7 @@ fun QingyuPageScaffold(
             smallTopBar = smallTopBar,
             maxContentWidth = maxContentWidth,
             enableTopBarBlur = enableTopBarBlur,
+            background = background,
             content = content,
         )
     }
@@ -329,6 +333,7 @@ private fun QingyuPageScaffoldBody(
      * 默认 `true`。
      */
     enableTopBarBlur: Boolean = true,
+    background: @Composable BoxScope.() -> Unit,
     content: @Composable QingyuPageContentScope.() -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
@@ -418,6 +423,7 @@ private fun QingyuPageScaffoldBody(
                 .fillMaxSize()
                 .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
         ) {
+            background()
             val contentModifier = if (cap != null) {
                 Modifier
                     .fillMaxHeight()

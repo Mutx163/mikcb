@@ -107,9 +107,9 @@ fun AboutStaticPage(
         title = if (heroVisible) "" else AboutInfoStrings.aboutTitle,
         onBack = onBack,
         smallTopBar = true,
+        background = { AboutPageGlow(listState) },
     ) {
         Box(Modifier.fillMaxSize()) {
-            AboutPageGlow(listState)
             QingyuPageList(
                 innerPadding = innerPadding,
                 state = listState,
