@@ -297,7 +297,7 @@ class WeatherProvider(
             ) {
                 // 冷启动第一次失败（网络/超时）→ 同一次调用内立刻再试一次，每次启动最多一次。
                 // 不 sleep、不占后台协程：调用方本来就在 IO 线程上，第二次请求用的是同一份配置。
-                Trail.action("weather", phase = "retry", result = "requested", detail = firstFailure?.name, operation = operation)
+                Trail.action("weather", phase = "retry", result = "requested", detail = firstFailure.name, operation = operation)
                 val retried = service.fetchForecastWithDiagnostics(requested)
                 result = if (retried.forecast != null) {
                     retried

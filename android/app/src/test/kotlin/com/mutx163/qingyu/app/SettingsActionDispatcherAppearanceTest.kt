@@ -125,8 +125,9 @@ class SettingsActionDispatcherAppearanceTest {
 
         val last = write("10", row)
         assertEquals("dense", last.liquidGlassPreset)
-        assertEquals(24.0, last.liquidGlassTuning!!.blurSigma, 0.0)
-        assertEquals(0.9, last.liquidGlassTuning!!.tintAlpha, 0.0)
+        val lastTuning = last.liquidGlassTuning!!
+        assertEquals(24.0, lastTuning.blurSigma, 0.0)
+        assertEquals(0.9, lastTuning.tintAlpha, 0.0)
 
         // 越界只可能来自坏值：fromStep 回落 standard（liquid_glass_tuning.dart:156-165），不崩
         val outOfRange = write("11", row)
@@ -212,10 +213,11 @@ class SettingsActionDispatcherAppearanceTest {
             SettingsActionDispatcher.ROW_MATERIAL_DARK_TUNING_PREFIX + "refraction",
             base,
         )
-        assertEquals(9.0, written.liquidGlassTuningDark!!.refraction, 0.0)
+        val darkTuning = written.liquidGlassTuningDark!!
+        assertEquals(9.0, darkTuning.refraction, 0.0)
         // 回落链是「深色档 ?? 浅色档 ?? 默认」，所以没设过时从浅色那份起跳
         assertEquals(7.0, written.liquidGlassTuning!!.refraction, 0.0)
-        assertEquals(LiquidGlassTuningModel.DEFAULTS.tintAlpha, written.liquidGlassTuningDark!!.tintAlpha, 0.0)
+        assertEquals(LiquidGlassTuningModel.DEFAULTS.tintAlpha, darkTuning.tintAlpha, 0.0)
         // 深色那套没有独立档名 ⇒ 档位不动
         assertEquals("light", written.liquidGlassPreset)
     }
@@ -297,8 +299,9 @@ class SettingsActionDispatcherAppearanceTest {
             SettingsActionDispatcher.ROW_MATERIAL_CARD_TUNING_PREFIX + "blurSigma",
             defaults.copy(courseCardGlassTuning = LiquidGlassTuningModel(refraction = 9.0)),
         )
-        assertEquals(2.0, tuned.courseCardGlassTuning!!.blurSigma, 0.0)
-        assertEquals(9.0, tuned.courseCardGlassTuning!!.refraction, 0.0)
+        val cardTuning = tuned.courseCardGlassTuning!!
+        assertEquals(2.0, cardTuning.blurSigma, 0.0)
+        assertEquals(9.0, cardTuning.refraction, 0.0)
         assertEquals(TimetableSettingsModel.LIQUID_GLASS_PRESET_CUSTOM, tuned.courseCardGlassPreset)
         assertNull(tuned.liquidGlassTuning)
         assertEquals(defaults.liquidGlassPreset, tuned.liquidGlassPreset)

@@ -101,8 +101,8 @@ data class HolidayEntry(
             return HolidayEntry(
                 date = parsedDate,
                 name = rawName,
-                type = HolidayType.fromValue(rawType as String?),
-                groupId = rawGroupId as String?,
+                type = HolidayType.fromValue(rawType),
+                groupId = rawGroupId,
             )
         }
     }

@@ -50,7 +50,7 @@ data class CourseSessionNote(
         }
 
     companion object {
-        fun fromJson(json: Map<String, Any?>): CourseSessionNote = CourseSessionNote(
+        fun fromJson(json: Map<*, *>): CourseSessionNote = CourseSessionNote(
             // Dart `(json['text'] as String?) ?? ''` / `json['hasHomework'] as bool? ?? false`
             // 是**裸强制转换**（course.dart:46-51）：null 才回落默认值，非 String / 非 bool
             // 直接抛 TypeError 让整条课程被拒。Kotlin 以前用 `as?` 静默吞掉，会产出
@@ -310,7 +310,7 @@ data class Course(
                 }
                 if (week == null || week < 1) continue
                 if (value !is Map<*, *>) continue
-                val note = CourseSessionNote.fromJson(value as Map<String, Any?>).normalizedOrNull
+                val note = CourseSessionNote.fromJson(value).normalizedOrNull
                 if (note != null) parsed[week] = note
             }
             if (parsed.isEmpty()) return null

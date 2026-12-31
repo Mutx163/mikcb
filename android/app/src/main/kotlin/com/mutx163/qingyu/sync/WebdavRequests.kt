@@ -100,7 +100,7 @@ class WebdavResponseHeaders(private val map: Map<String, List<String>>) {
     companion object {
         val EMPTY = WebdavResponseHeaders(emptyMap())
 
-        fun from(raw: Map<String, List<String>>?): WebdavResponseHeaders {
+        fun from(raw: Map<out String?, List<String?>>?): WebdavResponseHeaders {
             if (raw == null) return EMPTY
             val out = linkedMapOf<String, List<String>>()
             for (entry in raw.entries) {

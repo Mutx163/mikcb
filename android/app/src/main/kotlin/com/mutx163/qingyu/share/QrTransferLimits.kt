@@ -110,7 +110,7 @@ object QrTransferLimits {
         if (estimatedFrameCount > maxSessionFrameCount()) {
             throw QrTransferLimitException(
                 code = "qr_transfer_session_duration_exceeded",
-                actual = estimatedFrameCount.toInt(),
+                actual = estimatedFrameCount,
                 limit = maxSessionFrameCount().toInt(),
             )
         }

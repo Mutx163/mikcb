@@ -616,11 +616,10 @@ object TimetableCourseService {
         val title = task.title.trim()
         val note = task.note?.trim()
         val courseId = task.courseId?.trim()
-        val sourceWeek = if (task.sourceWeek != null && task.sourceWeek!! > 0) task.sourceWeek else null
         return task.copy(
             title = title,
             courseId = if (courseId.isNullOrEmpty()) null else courseId,
-            sourceWeek = sourceWeek,
+            sourceWeek = task.sourceWeek?.takeIf { it > 0 },
             dueDate = task.dueDate?.let { CourseTask.dateOnly(it) },
             note = if (note.isNullOrEmpty()) null else note,
             updatedAt = LocalDateTime.now(),
@@ -629,7 +628,7 @@ object TimetableCourseService {
 
     private fun validateTask(port: TimetableCoursePort, task: CourseTask) {
         if (task.title.isEmpty()) throw IllegalArgumentException("task_title_required")
-        if (task.courseId != null && port.getCourseById(task.courseId!!) == null) {
+        if (task.courseId != null && port.getCourseById(task.courseId) == null) {
             throw IllegalArgumentException("task_course_not_found")
         }
     }

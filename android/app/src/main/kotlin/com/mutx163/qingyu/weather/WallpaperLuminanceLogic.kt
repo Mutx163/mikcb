@@ -107,8 +107,8 @@ class WallpaperLuminanceProfile(val rowLuminances: List<Double>) {
             if (json !is List<*>) return null
             val rows = ArrayList<Double>(json.size)
             for (value in json) {
-                (value as? Number)?.toDouble() ?: return null
-                rows.add((value as Number).toDouble())
+                if (value !is Number) return null
+                rows.add(value.toDouble())
             }
             return if (rows.isEmpty()) empty else WallpaperLuminanceProfile(rows)
         }

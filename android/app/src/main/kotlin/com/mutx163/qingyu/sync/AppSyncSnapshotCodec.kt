@@ -112,7 +112,7 @@ fun checkSnapshotEnvelopeAndChecksum(json: Map<String, Any?>): SnapshotEnvelopeC
     // 5. 对账（Dart :517-526）：声明空串/缺失跳过，非空必须与重算一致。
     val payloadWithoutHash = LinkedHashMap<String, Any?>(json)
     payloadWithoutHash.remove("contentSha256")
-    val expectedHash = rawHash as String? ?: ""
+    val expectedHash = rawHash.orEmpty()
     val actualHash = computeContentSha256(payloadWithoutHash)
     if (expectedHash.isNotEmpty() && expectedHash != actualHash) {
         return SnapshotEnvelopeCheck(

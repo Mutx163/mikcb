@@ -26,7 +26,7 @@ class TimetableSettingsModelTest {
     }
 
     private fun json(text: String): Map<String, Any?> =
-        MiniJson.parse(text) as Map<String, Any?>
+        (MiniJson.parse(text) as Map<*, *>).mapKeys { it.key as String }
 
     // ---------- 缺键回落（逐键对齐 Dart fromJson） ----------
 
