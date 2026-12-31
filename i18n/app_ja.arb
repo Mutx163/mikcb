@@ -6032,6 +6032,7 @@
   "timetableCarryTime": "「{name}」の授業時間を使用します。1限は {time} からです。",
   "timetableCopyTitle": "時間割をコピー",
   "timetableCopySource": "コピー元「{name}」",
+  "timetableNewProfileNote": "授業と学期の日程は別に設定します。授業時間の変更は新しい時間割にだけ反映されます。",
   "timetableCopyNote": "授業、学事暦、授業時間を引き継ぎます。コピーを編集しても元の時間割は変わりません。",
   "timetableCreateCopy": "コピーを作成",
   "timetableManual": "手動で追加",

@@ -6376,6 +6376,7 @@
   "timetableCarryTime": "沿用「{name}」的上课时间，第 1 节 {time}",
   "timetableCopyTitle": "复制课表",
   "timetableCopySource": "复制自「{name}」",
+  "timetableNewProfileNote": "课程和校历单独设置，调整上课时间只影响新课表。",
   "timetableCopyNote": "副本保留课程、校历和作息。修改副本不会改动原课表。",
   "timetableCreateCopy": "创建副本",
   "timetableManual": "手动添加",

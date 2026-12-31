@@ -6179,6 +6179,7 @@
   "timetableCarryTime": "Using the class times from “{name}”. First period {time}.",
   "timetableCopyTitle": "Copy timetable",
   "timetableCopySource": "Copy of “{name}”",
+  "timetableNewProfileNote": "Set courses and term dates separately. Changes to class times apply only to the new timetable.",
   "timetableCopyNote": "The copy keeps the courses, calendar and class times. Editing it leaves the original unchanged.",
   "timetableCreateCopy": "Create copy",
   "timetableManual": "Add manually",

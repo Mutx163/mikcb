@@ -6179,6 +6179,7 @@
   "timetableCarryTime": "「{name}」의 수업 시간을 사용합니다. 1교시 시작은 {time}입니다.",
   "timetableCopyTitle": "시간표 복사",
   "timetableCopySource": "원본 「{name}」",
+  "timetableNewProfileNote": "강의와 학사 일정은 따로 설정합니다. 수업 시간 변경은 새 시간표에만 적용됩니다.",
   "timetableCopyNote": "강의, 학사 일정, 수업 시간이 유지됩니다. 사본을 수정해도 원본은 바뀌지 않습니다.",
   "timetableCreateCopy": "사본 만들기",
   "timetableManual": "직접 추가",

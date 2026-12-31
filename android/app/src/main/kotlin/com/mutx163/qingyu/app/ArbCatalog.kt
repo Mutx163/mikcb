@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3270 条）──
+    // ── en（3271 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -3134,6 +3134,7 @@ object ArbCatalog {
         "timetableManual" -> "Add manually"
         "timetableNameHint" -> "e.g. Sophomore Spring"
         "timetableNameLabel" -> "Timetable Name"
+        "timetableNewProfileNote" -> "Set courses and term dates separately. Changes to class times apply only to the new timetable."
         "timetablePageSectionBackToWeek" -> "Back to Current Week"
         "timetablePageSectionBackground" -> "Background"
         "timetablePageSectionDensity" -> "Density"
@@ -3329,7 +3330,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3270 条）──
+    // ── ja（3271 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -6440,6 +6441,7 @@ object ArbCatalog {
         "timetableManual" -> "手動で追加"
         "timetableNameHint" -> "例：2年次後期"
         "timetableNameLabel" -> "時間割名"
+        "timetableNewProfileNote" -> "授業と学期の日程は別に設定します。授業時間の変更は新しい時間割にだけ反映されます。"
         "timetablePageSectionBackToWeek" -> "現在の週に戻る"
         "timetablePageSectionBackground" -> "背景"
         "timetablePageSectionDensity" -> "密度"
@@ -6635,7 +6637,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3270 条）──
+    // ── ko（3271 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -9746,6 +9748,7 @@ object ArbCatalog {
         "timetableManual" -> "직접 추가"
         "timetableNameHint" -> "예: 2학년 2학기"
         "timetableNameLabel" -> "시간표 이름"
+        "timetableNewProfileNote" -> "강의와 학사 일정은 따로 설정합니다. 수업 시간 변경은 새 시간표에만 적용됩니다."
         "timetablePageSectionBackToWeek" -> "현재 주로 돌아가기"
         "timetablePageSectionBackground" -> "배경"
         "timetablePageSectionDensity" -> "밀도"
@@ -9941,7 +9944,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3270 条）──
+    // ── zh（3271 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -13052,6 +13055,7 @@ object ArbCatalog {
         "timetableManual" -> "手动添加"
         "timetableNameHint" -> "例如：大二下"
         "timetableNameLabel" -> "课表名称"
+        "timetableNewProfileNote" -> "课程和校历单独设置，调整上课时间只影响新课表。"
         "timetablePageSectionBackToWeek" -> "回到当前周"
         "timetablePageSectionBackground" -> "背景"
         "timetablePageSectionDensity" -> "密度"
@@ -13247,7 +13251,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3270 条）──
+    // ── zh_HK（3271 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -16358,6 +16362,7 @@ object ArbCatalog {
         "timetableManual" -> "手動新增"
         "timetableNameHint" -> "例如：大二下"
         "timetableNameLabel" -> "課表名稱"
+        "timetableNewProfileNote" -> "課程和校曆單獨設定，調整上課時間只影響新課表。"
         "timetablePageSectionBackToWeek" -> "返回目前週次"
         "timetablePageSectionBackground" -> "背景"
         "timetablePageSectionDensity" -> "密度"
@@ -16553,7 +16558,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3270 条）──
+    // ── zh_TW（3271 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -19664,6 +19669,7 @@ object ArbCatalog {
         "timetableManual" -> "手動新增"
         "timetableNameHint" -> "例如：大二下"
         "timetableNameLabel" -> "課表名稱"
+        "timetableNewProfileNote" -> "課程和校曆單獨設定，調整上課時間只影響新課表。"
         "timetablePageSectionBackToWeek" -> "回到目前週次"
         "timetablePageSectionBackground" -> "背景"
         "timetablePageSectionDensity" -> "密度"
