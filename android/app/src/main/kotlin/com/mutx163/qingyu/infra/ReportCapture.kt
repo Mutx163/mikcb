@@ -43,6 +43,7 @@ internal object ReportCapture {
     @Volatile private var current: Session? = null
     @Volatile private var sensitivePaused = false
     @Volatile var onStateChange: ((String) -> Unit)? = null
+    @Volatile var onScene: ((File, String) -> Unit)? = null
     private var directory: File? = null
     private var mainThread: Thread? = null
     private var appVersion: String? = null
@@ -74,6 +75,7 @@ internal object ReportCapture {
         recent(active = file)
         val session = Session(file, now)
         current = session
+        onScene?.invoke(file, "start")
         onStateChange?.invoke("started")
         appVersion?.let { enqueue("time=$now\ncategory=report_environment\nlevel=info\nversion=${reportToken(it)}") }
         session.writer = worker.scheduleWithFixedDelay({ writeBatch(session) }, 250, 250, TimeUnit.MILLISECONDS)
@@ -89,6 +91,11 @@ internal object ReportCapture {
     fun isActive(): Boolean = activeRecording() != null
 
     fun isSensitivePaused(): Boolean = sensitivePaused && isActive()
+
+    fun captureScene(event: String) {
+        val token = screenshotToken() ?: return
+        onScene?.invoke(token.recording, event)
+    }
 
     fun screenshotToken(): ScreenshotToken? {
         val session = current ?: return null
@@ -106,6 +113,7 @@ internal object ReportCapture {
             if (!paused) session.logcatAfter = System.currentTimeMillis()
             ReportActionTrail.dataGap(if (paused) "sensitive_paused" else "sensitive_resumed")
         }
+        if (!paused) captureScene("resume")
     }
 
     // logcat 的管道可能积压，按日志产生时间限定本次录制和最近一次恢复后的范围。
@@ -275,10 +283,13 @@ internal object ReportCapture {
     }
 
     private fun finish(session: Session, reason: String) {
-        synchronized(session) {
+        val collectScene = synchronized(session) {
+            val collect = !sensitivePaused && reason in setOf("manual", "timeout") && AppLogStore.hasRecordingConsent()
             current = null
             sensitivePaused = false
+            collect
         }
+        onScene?.invoke(session.file, if (collectScene) "stop" else "discard_pending")
         session.writer?.cancel(false)
         val batch = drain(session)
         var stopReason = reason

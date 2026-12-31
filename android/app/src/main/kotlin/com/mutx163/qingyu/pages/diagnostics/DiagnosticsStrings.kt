@@ -24,7 +24,12 @@ object DiagnosticsStrings {
     val problemReportFormSubmit = ArbText("problemReportFormSubmit", "确认提交")
     val problemReportGroupTitle = ArbText("problemReportGroupTitle", "问题报告")
     val problemReportGroupRecording = ArbText("problemReportGroupRecording", "问题出现时点小旗。")
-    val problemReportGroupHint = ArbText("problemReportGroupHint", "复现问题时记录操作和日志，录完可先查看再提交。")
+    val problemReportGroupHint = ArbText("problemReportGroupHint", "录制会在本机保存操作、日志、设备设置和脱敏课表。导出时可选择是否附带课表。")
+    val problemReportIncludeTimetable = ArbText("problemReportIncludeTimetable", "附带脱敏课表")
+    val problemReportTimetableCount = ArbText("problemReportTimetableCount", "{profiles} 张课表，{courses} 条课程")
+    val problemReportTimetableDetails = ArbText("problemReportTimetableDetails", "含全部课表的上课日期、节次、提醒和变更记录。已替换名称并移除教师、教室和备注。")
+    val problemReportScenePartial = ArbText("problemReportScenePartial", "部分现场数据缺失，详情见报告摘要。")
+    val problemReportTimetablePublic = ArbText("problemReportTimetablePublic", "提交后，任何人都能通过 GitHub 问题链接查看所附课表。")
     val problemReportStarted = ArbText("problemReportStarted", "已开始录制。左边截图，问题出现时点中间的小旗，右边结束录制。")
     val problemReportStartFailed = ArbText("problemReportStartFailed", "无法开始录制")
     val problemReportReadFailed = ArbText("problemReportReadFailed", "无法生成报告")
@@ -180,6 +185,11 @@ object DiagnosticsStrings {
             problemReportGroupTitle,
             problemReportGroupRecording,
             problemReportGroupHint,
+            problemReportIncludeTimetable,
+            problemReportTimetableCount,
+            problemReportTimetableDetails,
+            problemReportScenePartial,
+            problemReportTimetablePublic,
             problemReportStarted,
             problemReportStartFailed,
             problemReportReadFailed,

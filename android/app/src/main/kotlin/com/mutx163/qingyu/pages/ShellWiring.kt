@@ -946,7 +946,9 @@ class ShellWiring(context: Context) {
 @Composable
 fun rememberShellWiring(): ShellWiring {
     val context = LocalContext.current.applicationContext
-    return remember { ShellWiring(context) }
+    val wiring = remember { ShellWiring(context) }
+    com.mutx163.qingyu.platform.ReportSceneMonitor.Bind(wiring)
+    return wiring
 }
 
 /**

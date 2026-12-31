@@ -18,6 +18,7 @@ import android.view.Display
 import com.mutx163.qingyu.BuildConfig
 import com.mutx163.qingyu.infra.AppLogStore
 import com.mutx163.qingyu.infra.ReportActionTrail
+import com.mutx163.qingyu.infra.ReportCapture
 import java.util.Locale
 import java.util.TimeZone
 
@@ -79,12 +80,14 @@ internal object ReportSystemMonitor {
                     if (t != lastType) {
                         lastType = t
                         ReportActionTrail.action("network_change", phase = "state", result = t)
+                        ReportCapture.captureScene("network")
                     }
                 }
                 override fun onLost(network: Network) {
                     val t = networkTypeOf(cm)
                     lastType = t
                     ReportActionTrail.action("network_change", phase = "state", result = t)
+                    ReportCapture.captureScene("network")
                 }
             }
             networkCallback = cb
@@ -103,6 +106,7 @@ internal object ReportSystemMonitor {
                         ReportActionTrail.action("clock_change", phase = "state", result = if (action == Intent.ACTION_TIME_CHANGED) "manual_time" else "timezone")
                     }
                 }
+                ReportCapture.captureScene("system")
             }
         }
         val filter = IntentFilter().apply {

@@ -47,7 +47,7 @@ import com.mutx163.qingyu.infra.ReportActionTrail
 import com.mutx163.qingyu.infra.ReportCapture
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsStrings
 import com.mutx163.qingyu.pages.diagnostics.ProblemReportBundle
-import com.mutx163.qingyu.pages.diagnostics.ReportRecording
+import com.mutx163.qingyu.platform.ReportSceneMonitor
 import com.mutx163.qingyu.platform.ReportMonitor
 import com.mutx163.qingyu.platform.ReportScreenshotStore
 import java.io.IOException
@@ -164,7 +164,7 @@ internal fun ProblemReportShotOverlayBox(
                 val report = withContext(Dispatchers.IO) {
                     val stopped = AppLogStore.stopReportRecording()
                     val file = stopped ?: AppLogStore.latestReportRecording() ?: return@withContext null
-                    val recording = ReportRecording.completed(file.readText()) ?: throw IOException("Invalid recording")
+                    val recording = ReportSceneMonitor.read(file)
                     val shotBytes = ReportScreenshotStore.listForRecording(file)
                         .map { (zipName, f) -> zipName to f.readBytes() }
                     if (stopped == null) return@withContext ProblemReportBundle.fromRecording(recording, shotBytes)

@@ -41,10 +41,18 @@ internal object ReportActionTrail {
     fun pager(pageId: String, phase: String, result: String = "observed", operation: Long? = null) = record("pager_$phase", page = pageId, result = result, operation = operation)
     fun popup(pageId: String, phase: String, result: String = "observed") = record("popup_$phase", page = pageId, result = result)
     fun action(name: String, pageId: String? = null, phase: String, result: String, detail: String? = null, operation: Long? = null) = record("action_$phase", pageId, result, name, detail, operation)
-    fun lifecycle(state: String) = record("lifecycle", result = state)
+    fun lifecycle(state: String): Boolean {
+        val recorded = record("lifecycle", result = state)
+        if (recorded && state == "foreground") ReportCapture.captureScene("foreground")
+        return recorded
+    }
     fun frameStall(bucket: String, detail: String? = null) = record("frame_stall", result = bucket, detail = detail)
     fun exception(source: String, result: String = "failed") = record("uncaught_exception", result = result, detail = source)
-    fun markProblem() = record("problem_marker", page = visiblePage, result = "observed")
+    fun markProblem(): Boolean {
+        val marked = record("problem_marker", page = visiblePage, result = "observed")
+        if (marked) ReportCapture.captureScene("marker")
+        return marked
+    }
     fun dataGap(reason: String) = record("data_gap", result = reason)
 
     // 与 ShellPageCatalog 同步（ReportPageWhitelistGuardTest 对照防漏）+ 壳内页与外部入口 id。

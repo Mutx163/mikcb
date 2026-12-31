@@ -895,6 +895,17 @@ object LiveUpdateScheduler {
 
     val selfCheckActive: Boolean get() = activeSelfCheck(System.currentTimeMillis()) != null
 
+    internal fun reportState(context: Context): Map<String, Any> {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return mapOf(
+            "liveSelfCheck" to selfCheckActive,
+            "liveSuspended" to (suspendedUntilMillis(context) > System.currentTimeMillis()),
+            "liveSnapshotPresent" to prefs.contains(KEY_SNAPSHOT_JSON),
+            "liveSnapshotCurrentVersion" to (prefs.getString(KEY_SNAPSHOT_VERSION, null) == resolveAppVersionToken(context)),
+            "liveServiceRetries" to prefs.getInt(KEY_FGS_RETRY_COUNT, 0),
+        )
+    }
+
     fun startSelfCheck(context: Context, snapshotJson: String, untilMillis: Long, repository: TimetableRepository) {
         suspendScheduleTriggers(context, 0)
         testStartedAtMillis = System.currentTimeMillis()

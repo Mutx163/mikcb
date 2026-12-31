@@ -32,6 +32,7 @@ import com.mutx163.qingyu.infra.ReportActionTrail
 import com.mutx163.qingyu.platform.IcsShareResultReceiver
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsStrings
 import com.mutx163.qingyu.pages.diagnostics.ProblemReportBundle
+import com.mutx163.qingyu.platform.ReportSceneMonitor
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt3
 import com.mutx163.qingyu.pages.diagnostics.ProblemReportSheet
 import com.mutx163.qingyu.pages.diagnostics.ReportSubmitUiState
@@ -222,7 +223,7 @@ internal fun ProblemReportHost(
                 val report = withContext(Dispatchers.IO) {
                     val stopped = AppLogStore.stopReportRecording()
                     val file = stopped ?: AppLogStore.latestReportRecording() ?: return@withContext null
-                    val recording = ReportRecording.completed(file.readText()) ?: throw IOException("Invalid recording")
+                    val recording = ReportSceneMonitor.read(file)
                     val shotBytes = ReportScreenshotStore.listForRecording(file)
                         .map { (zipName, f) -> zipName to f.readBytes() }
                     if (stopped == null) return@withContext ProblemReportBundle.fromRecording(recording, shotBytes)
@@ -286,8 +287,7 @@ internal fun ProblemReportHost(
                 scope.launch {
                     try {
                         val report = withContext(Dispatchers.IO) {
-                            val recording = ReportRecording.completed(item.file.readText())
-                                ?: throw IOException("Invalid recording")
+                            val recording = ReportSceneMonitor.read(item.file)
                             val shotBytes = ReportScreenshotStore.listForRecording(item.file)
                                 .map { (zipName, f) -> zipName to f.readBytes() }
                             ProblemReportBundle.fromRecording(recording, shotBytes)
@@ -387,7 +387,7 @@ internal fun buildProblemReportBundle(
         "enablePredictiveBack" to navPrefs.enablePredictiveBack,
         "enableSwipeBack" to navPrefs.enableSwipeBack,
     )
-    val perfReportText = if (com.mutx163.qingyu.platform.PerfProbe.isInstalled) {
+    val perfReportText = if (recording.scenes == null && com.mutx163.qingyu.platform.PerfProbe.isInstalled) {
         com.mutx163.qingyu.platform.PerfProbe.reportText()
     } else {
         null
@@ -420,8 +420,15 @@ internal fun ProblemReportBundleSheet(
     var createdIssueUrl by remember(bundle) { mutableStateOf<String?>(null) }
 
     var pendingGist by remember(bundle) { mutableStateOf<GitHubIssueSubmitter.UploadedGist?>(null) }
+    var includeTimetable by remember(bundle) { mutableStateOf(false) }
+    val export = remember(bundle, includeTimetable) { bundle.forExport(includeTimetable) }
     ProblemReportSheet(
         bundle = bundle,
+        includeTimetable = includeTimetable,
+        onIncludeTimetable = {
+            pendingGist = null
+            includeTimetable = it
+        },
         exporting = exporting || save == null,
         submitState = submitState,
         createdIssueUrl = createdIssueUrl,
@@ -431,7 +438,7 @@ internal fun ProblemReportBundleSheet(
             exporting = true
             scope.launch {
                 try {
-                    val chooser = withContext(Dispatchers.IO) { problemReportShareIntent(context, bundle) }
+                    val chooser = withContext(Dispatchers.IO) { problemReportShareIntent(context, export) }
                     share.launch(chooser)
                 } catch (_: IOException) {
                     snackbar.show(DiagnosticsStrings.problemReportExportFailed.text)
@@ -446,7 +453,7 @@ internal fun ProblemReportBundleSheet(
                 }
             }
         },
-        onSave = { save?.invoke(bundle) },
+        onSave = { save?.invoke(export) },
         onOpenUrl = { url ->
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
         },
@@ -477,7 +484,7 @@ internal fun ProblemReportBundleSheet(
             scope.launch {
                 val previousGist = pendingGist
                 val result = withContext(Dispatchers.IO) {
-                    GitHubIssueApi.submitReport(context, bundle, description, previousGist)
+                    GitHubIssueApi.submitReport(context, export, description, previousGist)
                 }
                 when (result) {
                     is GitHubIssueApi.SubmitResult.Success -> {

@@ -38,6 +38,7 @@ internal object ReportMonitor {
         private set
 
     fun install(app: Application) {
+        ReportCapture.onScene = { file, event -> ReportSceneMonitor.record(app, file, event) }
         ReportCapture.onStateChange = { state ->
             if (state == "started") {
                 startWatchdog()

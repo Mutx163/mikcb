@@ -14,6 +14,7 @@ internal data class ReportRecording(
     val truncatedCount: Long = 0,
     val complete: Boolean = true,
     val corruptCount: Int = 0,
+    val scenes: ReportScenes? = null,
 ) {
     companion object {
         private val start = Regex("(?m)^recordingStartedAt=(\\d+)\\r?$")

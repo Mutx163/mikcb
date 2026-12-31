@@ -22,6 +22,7 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal enum class ReportSubmitUiState { Idle, Submitting, Done, FailedAuth, FailedNetwork }
@@ -29,6 +30,8 @@ internal enum class ReportSubmitUiState { Idle, Submitting, Done, FailedAuth, Fa
 @Composable
 internal fun ProblemReportSheet(
     bundle: ProblemReportBundle,
+    includeTimetable: Boolean,
+    onIncludeTimetable: (Boolean) -> Unit,
     exporting: Boolean,
     submitState: ReportSubmitUiState,
     createdIssueUrl: String?,
@@ -167,6 +170,9 @@ internal fun ProblemReportSheet(
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
+                if (includeTimetable) {
+                    Text(s.problemReportTimetablePublic.text, style = MiuixTheme.textStyles.body2)
+                }
                 if (error != null) Text(error, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.error)
                 val description = GitHubIssueDescription.fromInput(title, actual, steps, expected)
                 val needsBinding = !bound || submitState == ReportSubmitUiState.FailedAuth
@@ -205,6 +211,27 @@ internal fun ProblemReportSheet(
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(bottom = if (bundle.attachments.isEmpty() && bundle.stopReason != "exit_history") 0.dp else 6.dp),
             )
+            val scenes = bundle.scenes
+            if (scenes?.incomplete == true) {
+                Text(s.problemReportScenePartial.text, style = MiuixTheme.textStyles.footnote1)
+            }
+            if (scenes != null && scenes.timetable.isNotEmpty()) {
+                SwitchPreference(
+                    title = s.problemReportIncludeTimetable.text,
+                    summary = s.problemReportTimetableCount.filled(
+                        "profiles" to scenes.profileCount.toString(),
+                        "courses" to scenes.courseCount.toString(),
+                    ),
+                    checked = includeTimetable,
+                    enabled = !busy,
+                    onCheckedChange = onIncludeTimetable,
+                )
+                Text(
+                    s.problemReportTimetableDetails.text,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
             if (bundle.attachments.isEmpty() && bundle.stopReason != "exit_history") {
                 Text(
                     text = s.problemReportNoShotHint.text,

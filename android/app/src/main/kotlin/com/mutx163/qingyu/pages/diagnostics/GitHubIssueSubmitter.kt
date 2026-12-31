@@ -22,8 +22,10 @@ internal object GitHubIssueSubmitter {
     fun buildGistBody(bundle: ProblemReportBundle): String {
         val files = linkedMapOf<String, Any>()
         for (file in bundle.files) {
-            if (file.name !in setOf("timeline.txt", "report.json", "settings.json", "recording.log", "perf-report.txt")) continue
-            val text = file.text.take(MAX_GIST_FILE_CHARS)
+            val scene = file.name in setOf("environment.jsonl", "scene-summary.txt", "timetable.jsonl") ||
+                file.name.matches(Regex("profile-[0-9]+-v[0-9]+[.]mikcb"))
+            if (!scene && file.name !in setOf("timeline.txt", "report.json", "settings.json", "recording.log", "perf-report.txt")) continue
+            val text = if (scene) file.text else file.text.take(MAX_GIST_FILE_CHARS)
             if (text.isNotEmpty()) files[file.name] = mapOf("content" to text)
         }
         val payload = mapOf(

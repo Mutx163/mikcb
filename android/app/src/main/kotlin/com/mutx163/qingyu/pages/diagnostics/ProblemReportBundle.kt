@@ -34,7 +34,15 @@ internal class ProblemReportBundle private constructor(
     val lastPage: String?,
     val files: List<ReportFile>,
     val attachments: List<ReportAttachment> = emptyList(),
+    val scenes: ReportScenes? = null,
 ) {
+    fun forExport(includeTimetable: Boolean): ProblemReportBundle {
+        val extra = scenes?.timetable.orEmpty()
+        if (!includeTimetable || extra.isEmpty()) return this
+        return ProblemReportBundle(environment, fromMillis, toMillis, stopReason, entryCount,
+            errorCount, lastPage, files + extra, attachments)
+    }
+
     val textFiles: List<ReportFile> get() = files
 
     fun attachmentBytes(name: String): ByteArray? = attachments.firstOrNull { it.name == name }?.bytes
@@ -88,19 +96,20 @@ internal class ProblemReportBundle private constructor(
         ): ProblemReportBundle {
             val actions = ReportActionTrail.collect(recording.entries)
             fun result(name: String) = actions.firstOrNull { it.gesture == name }?.result
+            val system = recording.scenes?.system
             val environment = ReportEnvironment(
-                version = recording.entries.firstOrNull { it.category == "report_environment" }
+                version = system?.get("version")?.toString() ?: recording.entries.firstOrNull { it.category == "report_environment" }
                     ?.fields?.get("version") ?: "unknown",
-                model = "unknown",
-                sdk = result("sys_sdkInt")?.toIntOrNull()
+                model = recording.scenes?.model ?: "unknown",
+                sdk = system?.get("sdkInt")?.toString()?.toIntOrNull() ?: result("sys_sdkInt")?.toIntOrNull()
                     ?: result("environment")?.removePrefix("sdk_")?.toIntOrNull() ?: -1,
-                buildType = result("sys_buildType") ?: result("render_env") ?: "unknown",
+                buildType = system?.get("buildType")?.toString() ?: result("sys_buildType") ?: result("render_env") ?: "unknown",
             )
             val settings = buildMap {
                 result("settings")?.let { put("homeViewMode", it) }
                 result("nav_back_prefs")?.let { put("backAnimationMode", it) }
             }
-            return assemble(recording, environment, actions, screenshots, settings, perfReportText = null)
+            return assemble(recording, environment, actions, screenshots, settings)
         }
 
         fun build(
@@ -133,7 +142,7 @@ internal class ProblemReportBundle private constructor(
             actions: List<ReportAction>,
             screenshots: List<Pair<String, ByteArray>>,
             settingsMap: Map<String, Any?>,
-            perfReportText: String?,
+            livePerfReportText: String? = null,
         ): ProblemReportBundle {
             val safeEnvironment = environment.copy(
                 version = ReportRedactor.redact(environment.version),
@@ -175,7 +184,7 @@ internal class ProblemReportBundle private constructor(
                 if (entry.level == DiagnosticsLogLevel.ERROR) focus.addAll(maxOf(0, index - 6)..minOf(recording.entries.lastIndex, index + 4))
                 timeline.add("$prefix $summary")
             }
-            val partial = actions.isEmpty() || recording.droppedCount > 0 || recording.truncatedCount > 0 ||
+            val partial = recording.scenes?.incomplete == true || actions.isEmpty() || recording.droppedCount > 0 || recording.truncatedCount > 0 ||
                 !recording.complete || recording.corruptCount > 0 ||
                 unfinished.isNotEmpty() || controlUnknownEnds < touchEnds || recording.stopReason != "manual"
             val overview = buildString {
@@ -200,6 +209,7 @@ internal class ProblemReportBundle private constructor(
                 appendLine("--- Timeline ---")
                 timeline.forEach { appendLine(it) }
             }
+            val perfReportText = recording.scenes?.perfReportText ?: livePerfReportText?.let(ReportRedactor::redact)
             val hasPerfReport = !perfReportText.isNullOrBlank()
             val files = buildList {
                 add(ReportFile("report.json", InfraJson.encode(linkedMapOf(
@@ -227,7 +237,8 @@ internal class ProblemReportBundle private constructor(
                     "recordingTruncated" to recording.truncatedCount,
                 ))))
                 add(ReportFile("timeline.txt", ReportRedactor.redact(overview)))
-                add(ReportFile("settings.json", InfraJson.encode(settingsMap)))
+                add(ReportFile("settings.json", InfraJson.encode(settingsMap + recording.scenes?.settings.orEmpty())))
+                addAll(recording.scenes?.environment.orEmpty())
                 add(ReportFile("recording.log", safeLogs.joinToString("\n\n")))
                 add(ReportFile("actions.json", InfraJson.encode(actions.map {
                     linkedMapOf(
@@ -244,13 +255,14 @@ internal class ProblemReportBundle private constructor(
                     )
                 })))
                 if (!perfReportText.isNullOrBlank()) {
-                    add(ReportFile("perf-report.txt", ReportRedactor.redact(perfReportText)))
+                    add(ReportFile("perf-report.txt", perfReportText))
                 }
             }
             return ProblemReportBundle(
                 safeEnvironment, recording.fromMillis, recording.toMillis, recording.stopReason,
                 recording.entries.size, errors, lastPage, files,
                 attachments = screenshots.map { (name, bytes) -> ReportAttachment(name, bytes, isImage = true) },
+                scenes = recording.scenes,
             )
         }
     }

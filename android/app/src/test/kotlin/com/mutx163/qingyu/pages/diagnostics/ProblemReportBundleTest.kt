@@ -303,6 +303,31 @@ class ProblemReportBundleTest {
         assertFalse(perf.contains("private-token"))
     }
 
+    @Test fun reopeningRecordingKeepsTheRedactedPerformanceReportFromStop() {
+        val file = directory.newFile()
+        val writer = ReportSceneWriter(file, 10)
+        PerfProbeCore.install(
+            nowUs = { 0L }, readCost = { PerfCostReading(null, null) }, refreshRateHz = { 60.0 },
+            metaProvider = { mapOf("appVersion" to "recorded-version", "deviceModel" to "token=private-token") },
+        )
+        try {
+            writer.capture("stop", 20, "c1.week", "Phone", emptyMap(), emptyMap(), null, emptyMap(), null, null)
+        } finally {
+            PerfProbeCore.debugReset()
+        }
+
+        val recording = ReportRecording(10, 20, "manual", emptyList(), scenes = ReportScenes.read(file))
+        val reopened = ProblemReportBundle.fromRecording(recording, emptyList())
+        val perf = reopened.files.single { it.name == "perf-report.txt" }.text
+        assertTrue(perf.contains("recorded-version"))
+        assertFalse(perf.contains("private-token"))
+        assertTrue(reopened.files.single { it.name == "report.json" }.text.contains("\"hasPerfReport\":true"))
+        val immediate = ProblemReportBundle.build(
+            recording, ReportEnvironment("1", "Phone", 36), TimetableSettingsModel(), TimetableSettings(),
+        )
+        assertEquals(perf, immediate.files.single { it.name == "perf-report.txt" }.text)
+    }
+
     @Test fun reopeningRecordingOnlyUsesItsOwnEnvironmentAndSnapshots() {
         AppLogStore.initialize(directory.root, "3.1.2")
         val file = AppLogStore.startReportRecording()!!
