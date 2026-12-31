@@ -49,6 +49,8 @@ fun TaskListHost(
     onOpenEditTask: (CourseTask) -> Unit,
     /** 行尾「查看课程」：进课程编辑页；`sourceWeek` 为这条作业的来源周（Dart 同款透传）。 */
     onOpenCourse: (Course, Int?) -> Unit,
+    runListAction: (() -> Unit) -> Unit = { it() },
+    isEditingTask: (String) -> Boolean = { false },
 ) {
     val appSnackbar = LocalAppSnackbar.current
 
@@ -78,17 +80,22 @@ fun TaskListHost(
             controller.setCourseFilter(picked)
             tick++
         },
-        onAddTask = onOpenAddTask,
-        onEditTask = onOpenEditTask,
+        onAddTask = { runListAction(onOpenAddTask) },
+        onEditTask = { task -> runListAction { onOpenEditTask(task) } },
         // 勾选 / 删除落盘失败会回滚并抛异常：必须报出来，否则勾选框弹回去、用户零提示。
-        onToggleTask = { task ->
-            runCatching { controller.toggleTask(task) }
-                .onFailure {
-                    appSnackbar.show(TaskStrings.saveFailed)
-                }
+        onToggleTask = change@{ task ->
+            val editing = isEditingTask(task.id)
+            fun toggle() {
+                runCatching { controller.toggleTask(task) }
+                    .onSuccess { if (editing) onBack() }
+                    .onFailure { appSnackbar.show(TaskStrings.saveFailed) }
+            }
+            if (editing) return@change runListAction(::toggle)
+            toggle()
         },
         onDeleteTask = { task ->
             runCatching { controller.deleteTask(task) }
+                .onSuccess { if (isEditingTask(task.id)) onBack() }
                 .onFailure {
                     appSnackbar.show(TaskStrings.saveFailed)
                 }

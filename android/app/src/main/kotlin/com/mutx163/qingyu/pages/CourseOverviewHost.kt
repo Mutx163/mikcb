@@ -46,6 +46,7 @@ fun CourseOverviewHost(
     wiring: ShellWiring,
     onBack: () -> Unit,
     onOpenPage: (String) -> Unit,
+    runListAction: (() -> Unit) -> Unit = { it() },
 ) {
     val repository = wiring.timetable
     var snapshot by remember(repository) { mutableStateOf(repository.snapshot) }
@@ -69,15 +70,19 @@ fun CourseOverviewHost(
         viewState = viewState,
         onBack = onBack,
         onAddCourse = {
-            // 新建：清掉一切跨子树编辑意图（组/单课/空档预填）。
-            wiring.clearAddCourseIntent()
-            onOpenPage("d1.addCourse")
+            runListAction {
+                // 新建：清掉一切跨子树编辑意图（组/单课/空档预填）。
+                wiring.clearAddCourseIntent()
+                onOpenPage("d1.addCourse")
+            }
         },
         onOpenGroup = { group ->
-            // 组编辑：与单课编辑互斥，只填组意图。
-            wiring.clearAddCourseIntent()
-            wiring.pendingEditGroup = group
-            onOpenPage("d1.addCourse")
+            runListAction {
+                // 组编辑：与单课编辑互斥，只填组意图。
+                wiring.clearAddCourseIntent()
+                wiring.pendingEditGroup = group
+                onOpenPage("d1.addCourse")
+            }
         },
         onOpenConflictDetail = { onOpenPage("k.conflict") },
         onSortModeSelected = { sortMode = it },

@@ -15,6 +15,11 @@ import com.mutx163.qingyu.infra.ReportActionTrail
 import android.provider.Settings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.DpSize
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -364,7 +369,14 @@ fun ShellPageContent(
     onMonthLabelChanged: ((String) -> Unit)? = null,
     /** 月视图选中日期回传，供首页顶部星期栏显示选中周。 */
     onMonthSelectedDateChanged: ((java.time.LocalDateTime?) -> Unit)? = null,
+    listAction: ((() -> Unit) -> Unit)? = null,
 ) {
+    val listId = editorLists[pageId]
+    if (listId != null && listAction == null) {
+        ShellEditorWithList(pageId, listId, wiring, onBack, onOpenPage)
+        return
+    }
+    val runListAction: (() -> Unit) -> Unit = listAction ?: { it() }
     val appSnackbar = LocalAppSnackbar.current
 
     // 单一天气 provider（设备级状态：开关/城市/预报缓存）。2026-10-29 起实例住在
@@ -1379,6 +1391,7 @@ fun ShellPageContent(
         // 于是页面永远空态、排序点不动、行点了没反应。
         "d1.overview" -> CourseOverviewHost(
             wiring = wiring,
+            runListAction = runListAction,
             onBack = onBack,
             onOpenPage = onOpenPage,
         )
@@ -1391,16 +1404,26 @@ fun ShellPageContent(
             todayIso = LocalDate.now().toString(),
             onBack = onBack,
             onAdd = {
-                wiring.clearScheduleIntent()
-                wiring.pendingScheduleInitialDate = LocalDate.now().toString()
-                onOpenPage("d2.addSchedule")
+                runListAction {
+                    wiring.clearScheduleIntent()
+                    wiring.pendingScheduleInitialDate = LocalDate.now().toString()
+                    onOpenPage("d2.addSchedule")
+                }
             },
             onEdit = { item ->
-                wiring.pendingScheduleEdit = item
-                wiring.pendingScheduleOccurrenceDate = null
-                onOpenPage("d2.addSchedule")
+                runListAction {
+                    wiring.pendingScheduleEdit = item
+                    wiring.pendingScheduleOccurrenceDate = null
+                    onOpenPage("d2.addSchedule")
+                }
             },
-            onDelete = { item -> wiring.deleteScheduleItem(item, null) },
+            onDelete = { item ->
+                val editing = listAction != null && wiring.pendingScheduleEdit?.id == item.id
+                if (wiring.deleteScheduleItem(item, null) && editing) {
+                    wiring.clearScheduleIntent()
+                    onBack()
+                }
+            },
         )
         // 添加 / 编辑日程：必须经 `ScheduleEditHost`（不要直调 `AddScheduleItemPage`）。
         // 宿主负责三件页面自己做不到的事：① 落盘成败的反馈（失败不关页 + 提示，不能「点了没反应」）；
@@ -1436,16 +1459,20 @@ fun ShellPageContent(
         // 于是「从路由进去能用、从底栏进去是死的」。两份各写一遍接线必然再次漂移。
         "d2.taskList" -> TaskListHost(
             repository = wiring.timetable,
+            runListAction = runListAction,
             onBack = onBack,
+            isEditingTask = { listAction != null && wiring.pendingTaskForEdit?.id == it },
             onOpenAddTask = {
                 wiring.pendingTaskForEdit = null
                 wiring.pendingTaskCourse = null
+                wiring.pendingTaskWeek = null
                 onOpenPage("d2.addTask")
             },
             // 点任务行 → 带这条任务进「编辑任务」表单。
             onOpenEditTask = { task ->
                 wiring.pendingTaskForEdit = task
                 wiring.pendingTaskCourse = null
+                wiring.pendingTaskWeek = null
                 onOpenPage("d2.addTask")
             },
             // 课程直达：带这门课进课程编辑页（与课程总览点课程同一落点 d1.addCourse）。
@@ -1844,20 +1871,30 @@ fun ShellPageContent(
                 },
                 onBack = onBack,
                 onAddExam = {
-                    // 「+」是纯新建：必须清掉上一次「点考试进编辑」留下的意图，
-                    // 否则会带着旧考试的表单打开（与课程页 `clearAddCourseIntent` 同一条纪律）。
-                    wiring.pendingEditExam = null
-                    onOpenPage("d3.addExam")
+                    runListAction {
+                        // 「+」是纯新建：必须清掉上一次「点考试进编辑」留下的意图，
+                        // 否则会带着旧考试的表单打开（与课程页 `clearAddCourseIntent` 同一条纪律）。
+                        wiring.pendingEditExam = null
+                        onOpenPage("d3.addExam")
+                    }
                 },
                 onOpenExam = { exam ->
-                    // F10：以前这里不传 id ⇒ 点进去永远是空白新建表单。现在带对象进编辑态。
-                    wiring.pendingEditExam = exam
-                    onOpenPage("d3.addExam")
+                    runListAction {
+                        // F10：以前这里不传 id ⇒ 点进去永远是空白新建表单。现在带对象进编辑态。
+                        wiring.pendingEditExam = exam
+                        onOpenPage("d3.addExam")
+                    }
                 },
                 onDeleteExam = { exam ->
                     // 落盘失败会抛异常；不接就从点击回调逃逸（可能崩）。如实弹「保存失败」，
                     // 列表由仓储通知刷新，失败时列表保持不变。
                     runCatching { examService.deleteExam(exam.id) }
+                        .onSuccess {
+                            if (listAction != null && wiring.pendingEditExam?.id == exam.id) {
+                                wiring.pendingEditExam = null
+                                onBack()
+                            }
+                        }
                         .onFailure {
                             appSnackbar.show(ExamStrings.saveFailed.text)
                         }
@@ -2567,6 +2604,78 @@ fun ShellPageContent(
         // 目录里登记了、分派里没接：**宁可明确报错，也不要静默显示空白**
         else -> ShellMissingPage(pageId = pageId, onBack = onBack)
     }
+    }
+}
+
+private val editorLists = mapOf(
+    "d1.addCourse" to "d1.overview",
+    "d2.addSchedule" to "d2.scheduleList",
+    "d2.addTask" to "d2.taskList",
+    "d3.addExam" to "d3.examList",
+)
+
+/** 编辑器始终占用同一组合位置，分屏收窄时只移除列表，保留输入和返回处理。 */
+@Composable
+private fun ShellEditorWithList(
+    editorId: String,
+    listId: String,
+    wiring: ShellWiring,
+    onBack: () -> Unit,
+    onOpenPage: (String) -> Unit,
+) {
+    val listWidth = settingsPaneWidth()
+    var selection by remember { mutableIntStateOf(0) }
+    var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center) {
+        if (listWidth != null) {
+            Box(Modifier.width(listWidth)) {
+                CompositionLocalProvider(LocalQingyuPageIsRootEntry provides true) {
+                    ShellPageContent(
+                        pageId = listId,
+                        wiring = wiring,
+                        onBack = onBack,
+                        onOpenPage = open@{ target ->
+                            if (target != editorId) return@open onOpenPage(target)
+                            selection++
+                        },
+                        // 在列表写入编辑对象之前确认，取消后仍可保存原对象。
+                        listAction = { pending = it },
+                    )
+                }
+            }
+        }
+        Box(Modifier.weight(1f)) {
+            key(selection) {
+                ShellPageContent(
+                    pageId = editorId,
+                    wiring = wiring,
+                    onBack = onBack,
+                    onOpenPage = onOpenPage,
+                    listAction = { it() },
+                )
+            }
+        }
+    }
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
+        insideMargin = DpSize(16.dp, 16.dp),
+        show = pending != null,
+        title = AddCourseStrings.courseFormDiscardTitle.text,
+        onDismissRequest = { pending = null },
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = { pending = null }, modifier = Modifier.weight(1f)) {
+                Text(AddCourseStrings.cancelAction.text)
+            }
+            Button(
+                onClick = {
+                    val action = pending
+                    pending = null
+                    action?.invoke()
+                },
+                modifier = Modifier.weight(1f),
+            ) { Text(AddCourseStrings.courseFormDiscardAction.text) }
+        }
     }
 }
 
