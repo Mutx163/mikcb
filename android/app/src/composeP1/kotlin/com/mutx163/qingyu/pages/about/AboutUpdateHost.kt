@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.Uri
-import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.DiagnosticLogMessages
 import com.mutx163.qingyu.app.DiagnosticsLogHost
@@ -38,6 +39,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
+import top.yukonga.miuix.kmp.nav.core.NavKey
+import top.yukonga.miuix.kmp.nav.core.navBackStackOf
+import top.yukonga.miuix.kmp.nav.transition.NavTransitions
+
+private object UpdateOverview : NavKey
+private object UpdateOptions : NavKey
+private object UpdateLogs : NavKey
 
 /**
  * 版本更新页的**宿主装配层**：把 [AboutUpdatePage] / [AdvancedOptionsPage] 接到真实的
@@ -91,11 +101,9 @@ fun AboutUpdateHostPage(
     var result by remember { mutableStateOf<AppUpdateCheckResult?>(null) }
     var checking by remember { mutableStateOf(packageInfo != null) }
     var checkJob by remember { mutableStateOf<Job?>(null) }
-    var showAdvanced by remember { mutableStateOf(false) }
+    val backStack = remember { navBackStackOf(UpdateOverview) }
     var probing by remember { mutableStateOf(false) }
     var probeStates by remember { mutableStateOf<Map<MirrorPreset, DownloadProbeResult>>(emptyMap()) }
-    // 没有壳出口时的页内日志查看器（真实 DiagnosticsLogHost，MERGED 源）。
-    var showLogs by remember { mutableStateOf(false) }
     // 「记录应用日志」开关的真值（IO 线程读一次；见 [appendLog]）。
     var loggingEnabled by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -181,7 +189,6 @@ fun AboutUpdateHostPage(
             toast = { msg -> toast(msg) },
         )
     }
-    val download = downloadHandle.ui
 
     fun openUrl(url: String?) {
         val trimmed = url?.trim().orEmpty()
@@ -213,75 +220,81 @@ fun AboutUpdateHostPage(
         }
     }
 
-    // 页内日志查看器优先：从「高级选项 → 打开日志页」进来时，高级选项的状态要留着，
-    // 返回时还在原位（Dart 是 push 一层路由，语义一致）。
-    if (showLogs) {
-        // 页内嵌的日志查看器是同一宿主里的**一层子视图**（不是壳路由）：系统返回键要先退这一层，
-        // 不能让它冒泡到壳把整个「版本更新」页 pop 掉——否则就是"多退一层"回到「关于」。
-        BackHandler { showLogs = false }
-        DiagnosticsLogHost(onBack = { showLogs = false })
-    } else if (showAdvanced) {
-        // 高级选项同样是本宿主的页内子页（showAdvanced 状态层）：系统返回键只退回版本更新页，
-        // 版本更新页再按返回才回关于页（逐层退）。缺了这颗 BackHandler 就会越级退出。
-        BackHandler { showAdvanced = false }
-        AdvancedOptionsPage(
-            onBack = { showAdvanced = false },
-            settings = settings,
-            result = result,
-            probeStates = probeStates,
-            probing = probing,
-            onPromptEnabledChange = { persist(settings.copy(promptEnabled = it)) },
-            onIncludePrereleaseChange = { persist(settings.copy(includePrerelease = it)) },
-            onDownloadChannelChange = { persist(settings.copy(downloadChannel = it)) },
-            onUseSystemDownloaderChange = { persist(settings.copy(useSystemDownloader = it)) },
-            onMirrorPresetChange = { persist(settings.copy(mirrorPreset = it)) },
-            onProbeMirrors = { probeMirrors() },
-            // 自定义镜像地址：归一化后写设置（Dart `_editMirrorUrlPrefix`，:2259-2288）。
-            onMirrorPrefixSubmit = { raw ->
-                val normalized = normalizeMirrorUrlPrefix(raw)
-                if (raw.isNotEmpty() && normalized == null) {
-                    // 渲染层已经拦过一次；这里兜住「万一」——不写非法值。
-                    toast(AboutUpdatePageStrings.mirrorPrefixInvalid)
-                } else {
+    // 检查、下载和列表位置留在导航外，打开高级选项或日志不会中断更新。
+    NavDisplay(
+        backStack = backStack,
+        modifier = Modifier.fillMaxSize(),
+        transition = NavTransitions.MiuixDefault,
+        effects = NavDisplayEffects.Default,
+    ) {
+        entry<UpdateOverview> {
+            AboutUpdatePage(
+                onBack = onBack,
+                packageInfoAvailable = packageInfo != null,
+                checking = checking,
+                result = result,
+                settings = settings,
+                appName = packageInfo?.appName.orEmpty(),
+                download = downloadHandle.ui,
+                listState = updateListState,
+                onRefresh = {
+                    updateListState.requestScrollToItem(0)
+                    runCheck()
+                },
+                onOpenAdvancedOptions = {
+                    if (backStack.last() == UpdateOverview) backStack.add(UpdateOptions)
+                },
+                onOpenUrl = { openUrl(it) },
+                // 两条路径分别接：应用内（App 自己流式下载 + FileProvider 装包）/
+                // 系统下载管理器（DownloadManager）。见两个 start* 的 KDoc。
+                // 绝不丢弃 expectedApkSha256：Dart 那条「摘要不符就拒绝安装」的判据必须跟着搬过来。
+                onInAppDownload = { url, expectedApkSha256, fallbackUrl ->
+                    downloadHandle.startInAppDownload(url, expectedApkSha256, fallbackUrl)
+                },
+                onSystemDownload = { url, expectedApkSha256 ->
+                    downloadHandle.startSystemDownload(url, expectedApkSha256)
+                },
+                onSystemDownloadUnavailable = { toast(AboutUpdatePageStrings.systemDownloaderFailed) },
+                onCancelDownload = { downloadHandle.cancel() },
+            )
+        }
+        entry<UpdateOptions> {
+            AdvancedOptionsPage(
+                onBack = {
+                    if (backStack.last() == UpdateOptions) backStack.removeLastOrNull()
+                },
+                settings = settings,
+                result = result,
+                probeStates = probeStates,
+                probing = probing,
+                onPromptEnabledChange = { persist(settings.copy(promptEnabled = it)) },
+                onIncludePrereleaseChange = { persist(settings.copy(includePrerelease = it)) },
+                onDownloadChannelChange = { persist(settings.copy(downloadChannel = it)) },
+                onUseSystemDownloaderChange = { persist(settings.copy(useSystemDownloader = it)) },
+                onMirrorPresetChange = { persist(settings.copy(mirrorPreset = it)) },
+                onProbeMirrors = { probeMirrors() },
+                // 自定义镜像地址：归一化后写设置（Dart `_editMirrorUrlPrefix`，:2259-2288）。
+                onMirrorPrefixSubmit = submit@{ raw ->
+                    val normalized = normalizeMirrorUrlPrefix(raw)
+                    if (raw.isNotEmpty() && normalized == null) {
+                        toast(AboutUpdatePageStrings.mirrorPrefixInvalid)
+                        return@submit
+                    }
                     persist(settings.copy(mirrorUrlPrefix = normalized ?: ""))
                     toast(AboutUpdatePageStrings.mirrorSaved)
-                }
-            },
-            // 「打开日志页」：Dart 是真 push 日志查看器（about_screen.dart:1246）。
-            // 壳给了出口就走壳（h.log，与其它入口同一个实例栈），没给就页内嵌同一个真宿主。
-            onOpenDiagnostics = {
-                val openPage = onOpenPage
-                if (openPage != null) openPage("h.log") else showLogs = true
-            },
-        )
-    } else {
-        AboutUpdatePage(
-            onBack = onBack,
-            packageInfoAvailable = packageInfo != null,
-            checking = checking,
-            result = result,
-            settings = settings,
-            appName = packageInfo?.appName.orEmpty(),
-            download = download,
-            listState = updateListState,
-            onRefresh = {
-                updateListState.requestScrollToItem(0)
-                runCheck()
-            },
-            onOpenAdvancedOptions = { showAdvanced = true },
-            onOpenUrl = { openUrl(it) },
-            // 两条路径分别接：应用内（App 自己流式下载 + FileProvider 装包）/
-            // 系统下载管理器（DownloadManager）。见两个 start* 的 KDoc。
-            // 绝不丢弃 expectedApkSha256：Dart 那条「摘要不符就拒绝安装」的判据必须跟着搬过来。
-            onInAppDownload = { url, expectedApkSha256, fallbackUrl ->
-                downloadHandle.startInAppDownload(url, expectedApkSha256, fallbackUrl)
-            },
-            onSystemDownload = { url, expectedApkSha256 ->
-                downloadHandle.startSystemDownload(url, expectedApkSha256)
-            },
-            onSystemDownloadUnavailable = { toast(AboutUpdatePageStrings.systemDownloaderFailed) },
-            onCancelDownload = { downloadHandle.cancel() },
-        )
+                },
+                onOpenDiagnostics = {
+                    if (backStack.last() == UpdateOptions) {
+                        onOpenPage?.invoke("h.log") ?: backStack.add(UpdateLogs)
+                    }
+                },
+            )
+        }
+        entry<UpdateLogs> {
+            DiagnosticsLogHost(onBack = {
+                if (backStack.last() == UpdateLogs) backStack.removeLastOrNull()
+            })
+        }
     }
 }
 
