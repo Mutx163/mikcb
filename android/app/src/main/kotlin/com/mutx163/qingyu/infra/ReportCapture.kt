@@ -80,7 +80,13 @@ internal object ReportCapture {
         file
     }
 
-    fun isActive(): Boolean = current?.stopRequested == false && AppLogStore.hasRecordingConsent()
+    fun activeRecording(): File? {
+        val session = current ?: return null
+        if (session.stopRequested || !AppLogStore.hasRecordingConsent()) return null
+        return session.file
+    }
+
+    fun isActive(): Boolean = activeRecording() != null
 
     fun isSensitivePaused(): Boolean = sensitivePaused && isActive()
 

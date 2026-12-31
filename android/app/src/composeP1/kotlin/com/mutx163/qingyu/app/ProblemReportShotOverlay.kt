@@ -98,7 +98,7 @@ internal fun ProblemReportShotOverlayBox(
     var offsetY by remember { mutableFloatStateOf(with(density) { 200.dp.toPx() }) }
 
     LaunchedEffect(ReportMonitor.active) {
-        val recording = ReportCapture.screenshotToken()?.recording
+        val recording = ReportCapture.activeRecording()
         shotCount = if (recording == null) 0 else withContext(Dispatchers.IO) {
             ReportScreenshotStore.listForRecording(recording).size
         }

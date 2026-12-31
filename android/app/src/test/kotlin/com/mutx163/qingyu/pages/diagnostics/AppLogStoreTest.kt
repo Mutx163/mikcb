@@ -302,11 +302,13 @@ class AppLogStoreTest {
         val initial = ReportCapture.screenshotToken()!!
         assertTrue(initial === ReportCapture.screenshotToken())
         AppLogStore.setReportSensitivePaused(true)
+        assertEquals(initial.recording, ReportCapture.activeRecording())
         assertNull(ReportCapture.screenshotToken())
         AppLogStore.setReportSensitivePaused(false)
         val resumed = ReportCapture.screenshotToken()!!
         assertTrue(initial !== resumed)
         AppLogStore.stopReportRecording()
+        assertNull(ReportCapture.activeRecording())
         assertNull(ReportCapture.screenshotToken())
         AppLogStore.startReportRecording(start + 1)
         assertTrue(resumed !== ReportCapture.screenshotToken()!!)
