@@ -2257,7 +2257,7 @@ body.home-page .footer-nav a:hover {
   color: var(--blue);
 }
 
-/* ---------- 下载弹窗（浅色，紧凑无滚动，保留 script.js 挂载点） ---------- */
+/* ---------- 下载弹窗（浅色蓝头 + 白色内容，贴合官网最新卡片风） ---------- */
 
 body.home-page .release-modal {
   padding: 12px;
@@ -2270,32 +2270,41 @@ body.home-page .release-modal-backdrop {
 }
 
 body.home-page .release-dialog {
-  width: min(456px, 100%);
+  width: min(468px, 100%);
   max-height: calc(100vh - 24px);
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
-  padding: 22px 24px 18px;
+  padding: 0;
   border: 0;
-  border-radius: 24px;
+  border-radius: 28px;
   background: #fff;
-  box-shadow: 0 26px 80px #12213950;
+  box-shadow: 0 28px 80px #12213940;
   scrollbar-width: thin;
+}
+
+body.home-page .release-hero {
+  position: relative;
+  padding: 24px 24px 18px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(255, 255, 255, 0.78), transparent 46%),
+    #e5edfc;
 }
 
 body.home-page .release-close {
   top: 14px;
   right: 14px;
+  z-index: 1;
   width: 34px;
   height: 34px;
   border: 0;
-  background: #edf1f6;
-  color: var(--text);
+  background: rgba(255, 255, 255, 0.72);
+  color: #2c405f;
   font-size: 1.15rem;
 }
 
 body.home-page .release-close:hover {
   border: 0;
-  background: #e2e8f1;
+  background: #fff;
   color: var(--text);
 }
 
@@ -2303,15 +2312,16 @@ body.home-page .release-header {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding-right: 36px;
+  padding-right: 38px;
 }
 
 body.home-page .release-app-icon {
   flex: none;
-  width: 54px;
-  height: 54px;
-  border-radius: 15px;
-  box-shadow: 0 6px 18px #1f4b8c24;
+  width: 58px;
+  height: 58px;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 10px 24px #173d8a1f;
 }
 
 body.home-page .release-header-copy {
@@ -2322,8 +2332,8 @@ body.home-page .release-eyebrow {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0 0 2px;
-  line-height: 1.5;
+  margin: 0 0 3px;
+  line-height: 1.4;
 }
 
 body.home-page .release-label {
@@ -2334,23 +2344,24 @@ body.home-page .release-label {
   border-radius: 0;
   background: transparent;
   color: var(--blue);
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: 0.76rem;
+  font-weight: 750;
   letter-spacing: 0.04em;
 }
 
 body.home-page .release-dialog h2 {
   margin: 0;
   color: var(--text);
-  font-size: 23px;
-  line-height: 1.25;
-  letter-spacing: -0.03em;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.035em;
 }
 
 body.home-page .release-req {
-  margin: 3px 0 0;
-  color: var(--text-faint);
-  font-size: 0.76rem;
+  margin: 4px 0 0;
+  color: #51627d;
+  font-size: 0.78rem;
   line-height: 1.4;
 }
 
@@ -2361,23 +2372,23 @@ body.home-page .release-channel-label {
   padding: 2px 8px;
   border: 0;
   border-radius: 999px;
-  background: #ebf2fe;
+  background: rgba(255, 255, 255, 0.72);
   color: var(--blue);
   font-size: 0.68rem;
   font-weight: 700;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 body.home-page .release-channel-switch {
   margin: 14px 0 0;
   padding: 3px;
   border: 0;
-  background: #eef1f6;
+  background: rgba(255, 255, 255, 0.65);
 }
 
 body.home-page .release-channel-tab {
   padding: 6px 16px;
-  color: var(--text-soft);
+  color: #51627d;
   font-size: 0.8rem;
 }
 
@@ -2391,10 +2402,10 @@ body.home-page .release-meta {
   display: flex;
   align-items: stretch;
   gap: 0;
-  margin: 16px 0 12px;
+  margin: 16px 0 0;
   padding: 10px 14px;
-  border-radius: 14px;
-  background: #f5f7fa;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.68);
 }
 
 body.home-page .release-meta > div {
@@ -2402,7 +2413,7 @@ body.home-page .release-meta > div {
   min-width: 0;
   padding: 0 12px;
   border: 0;
-  border-right: 1px solid #e4eaf2;
+  border-right: 1px solid rgba(23, 90, 208, 0.14);
   border-radius: 0;
   background: transparent;
 }
@@ -2419,7 +2430,7 @@ body.home-page .release-meta > div:last-child {
 
 body.home-page .release-meta dt {
   margin: 0 0 2px;
-  color: var(--text-faint);
+  color: #64748b;
   font-size: 0.66rem;
   line-height: 1.4;
   letter-spacing: 0.02em;
@@ -2435,13 +2446,17 @@ body.home-page .release-meta dd {
   white-space: nowrap;
 }
 
+body.home-page .release-body {
+  padding: 16px 24px 20px;
+}
+
 body.home-page .release-description {
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
   color: var(--text-soft);
-  font-size: 0.82rem;
-  line-height: 1.6;
+  font-size: 0.83rem;
+  line-height: 1.65;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -2449,14 +2464,14 @@ body.home-page .release-description {
 
 body.home-page .release-actions {
   display: grid;
-  gap: 8px;
+  gap: 9px;
   margin: 16px 0 0;
 }
 
 body.home-page .release-actions-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 9px;
 }
 
 body.home-page .release-btn {
@@ -2465,42 +2480,45 @@ body.home-page .release-btn {
   justify-content: center;
   gap: 8px;
   width: 100%;
-  min-height: 46px;
-  padding: 10px 16px;
-  border-radius: 14px;
-  font-size: 0.93rem;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.94rem;
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
-  transition: transform 0.2s, background 0.2s, border-color 0.2s, box-shadow 0.2s, color 0.2s;
+  transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+
+body.home-page .release-btn:active {
+  transform: scale(0.985);
 }
 
 body.home-page .release-btn-primary {
-  background: linear-gradient(120deg, var(--blue), #2f7df6);
+  min-height: 52px;
+  background: var(--blue);
   color: #fff;
-  box-shadow: 0 10px 24px #1a5fd02b;
+  font-size: 1rem;
+  font-weight: 750;
 }
 
 body.home-page .release-btn-primary:hover {
+  background: #104caf;
   color: #fff;
-  transform: translateY(-1px);
-  box-shadow: 0 12px 28px #1a5fd038;
 }
 
 body.home-page .release-btn-secondary {
-  min-height: 40px;
-  padding: 8px 12px;
-  border: 1px solid #dbe3ef;
-  background: #fff;
+  min-height: 42px;
+  background: #f4f7fc;
   color: var(--text);
-  font-size: 0.84rem;
-  font-weight: 600;
+  font-size: 0.85rem;
+  font-weight: 650;
 }
 
 body.home-page .release-btn-secondary:hover {
-  border-color: #b9cdf4;
-  background: #f5f9ff;
+  background: #e7efff;
   color: var(--blue);
 }
 
@@ -2508,9 +2526,9 @@ body.home-page .release-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
-  padding-top: 10px;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid #edf1f6;
 }
 
@@ -2530,15 +2548,27 @@ body.home-page .release-links {
 }
 
 body.home-page .release-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--blue);
   font-size: 0.76rem;
-  font-weight: 600;
+  font-weight: 650;
   white-space: nowrap;
   border: 0;
 }
 
+body.home-page .release-links a::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-top: 1.6px solid currentColor;
+  border-right: 1.6px solid currentColor;
+  transform: rotate(45deg);
+}
+
 body.home-page .release-links a:hover {
-  color: #1d5fd0;
+  color: #104caf;
   border: 0;
 }
 
@@ -2550,13 +2580,16 @@ body.home-page .release-links a:hover {
   body.home-page .release-dialog {
     max-height: calc(100vh - 20px);
     max-height: calc(100dvh - 20px);
-    padding: 24px 20px 20px;
-    border-radius: 24px;
+    border-radius: 26px;
+  }
+
+  body.home-page .release-hero {
+    padding: 24px 20px 18px;
   }
 
   body.home-page .release-close {
-    top: 12px;
-    right: 12px;
+    top: 14px;
+    right: 14px;
     width: 34px;
     height: 34px;
   }
@@ -2567,9 +2600,9 @@ body.home-page .release-links a:hover {
   }
 
   body.home-page .release-app-icon {
-    width: 56px;
-    height: 56px;
-    border-radius: 15px;
+    width: 58px;
+    height: 58px;
+    border-radius: 17px;
   }
 
   body.home-page .release-eyebrow {
@@ -2581,7 +2614,7 @@ body.home-page .release-links a:hover {
   }
 
   body.home-page .release-dialog h2 {
-    font-size: 24px;
+    font-size: 25px;
   }
 
   body.home-page .release-req {
@@ -2590,8 +2623,8 @@ body.home-page .release-links a:hover {
   }
 
   body.home-page .release-meta {
-    margin: 18px 0 14px;
-    padding: 14px;
+    margin-top: 18px;
+    padding: 12px 14px;
     border-radius: 16px;
   }
 
@@ -2608,8 +2641,12 @@ body.home-page .release-links a:hover {
     font-size: 0.82rem;
   }
 
+  body.home-page .release-body {
+    padding: 18px 20px 22px;
+  }
+
   body.home-page .release-description {
-    font-size: 0.86rem;
+    font-size: 0.87rem;
     line-height: 1.68;
     -webkit-line-clamp: 3;
     line-clamp: 3;
@@ -2625,9 +2662,12 @@ body.home-page .release-links a:hover {
   }
 
   body.home-page .release-btn {
-    min-height: 52px;
-    border-radius: 15px;
-    font-size: 1rem;
+    min-height: 50px;
+  }
+
+  body.home-page .release-btn-primary {
+    min-height: 54px;
+    font-size: 1.02rem;
   }
 
   body.home-page .release-btn-secondary {
