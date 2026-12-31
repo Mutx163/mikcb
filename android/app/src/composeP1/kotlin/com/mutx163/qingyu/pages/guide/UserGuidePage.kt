@@ -63,6 +63,8 @@ import com.mutx163.qingyu.components.QingyuSectionGap
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.pages.about.AboutAppIconBadge
+import com.mutx163.qingyu.pages.course.AddCourseStrings
+import com.mutx163.qingyu.pages.import.warehouse.WarehouseStrings
 import com.mutx163.qingyu.pages.timetable.day.parseHexColorOrFallback
 import com.mutx163.qingyu.theme.QingyuTheme
 import kotlinx.coroutines.launch
@@ -83,10 +85,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun UserGuidePage(
     requirePrivacyConsent: Boolean = false,
     initialPrivacyChecked: Boolean = false,
-    /**
-     * 勾选态变化回传给宿主（首启门的同意标记必须按退出时的真实勾选落盘：
-     * 用户可以先勾选、翻到后面又回来取消，宿主看不到内部 `privacyChecked`）。
-     */
     onPrivacyConsentChanged: (Boolean) -> Unit = {},
     initialPage: Int = 0,
     permissionState: GuidePermissionState = GuidePermissionState(),
@@ -100,6 +98,7 @@ fun UserGuidePage(
     onPermissionAction: (GuidePermissionAction) -> Unit = {},
     onRefreshPermissions: () -> Unit = {},
     onSettingsPatch: (GuideSettingsPatch) -> Unit = {},
+    onFirstRunChoice: ((FirstRunChoice, Boolean) -> GuideTarget)? = null,
 ) {
     val dark = when (settings.themeMode) {
         GuideThemeMode.LIGHT -> false
@@ -122,16 +121,32 @@ fun UserGuidePage(
     } else {
         initialPage
     }
+    val pageCount = onFirstRunChoice?.let { 2 } ?: TOTAL_GUIDE_PAGES
     val pagerState = rememberPagerState(
-        initialPage = startPage.coerceIn(0, TOTAL_GUIDE_PAGES - 1),
-        pageCount = { TOTAL_GUIDE_PAGES },
+        initialPage = startPage.coerceIn(0, pageCount - 1),
+        pageCount = { pageCount },
     )
     val currentPage = pagerState.currentPage
 
     var welcomeChoice by rememberSaveable { mutableStateOf(WelcomeChoice.Start) }
+    var firstRunChoice by rememberSaveable { mutableStateOf(FirstRunChoice.Import) }
 
     val goToPage: (Int) -> Unit = { target ->
-        scope.launch { pagerState.animateScrollToPage(target.coerceIn(0, TOTAL_GUIDE_PAGES - 1)) }
+        scope.launch { pagerState.animateScrollToPage(target.coerceIn(0, pageCount - 1)) }
+    }
+
+    fun proceed(choice: FirstRunChoice, checked: Boolean) {
+        val target = onFirstRunChoice?.invoke(choice, checked)
+        if (target == GuideTarget.Privacy) goToPage(1)
+        if (target == GuideTarget.Restore) {
+            goToPage(0)
+            onRestoreBackup()
+        }
+    }
+
+    fun selectFirstRunChoice(choice: FirstRunChoice) {
+        firstRunChoice = choice
+        proceed(choice, false)
     }
 
     fun openWelcomeTarget(choice: WelcomeChoice) {
@@ -159,11 +174,27 @@ fun UserGuidePage(
                 Scaffold(
                     containerColor = Color(QingyuTheme.scaffoldBackground(dark)),
                     topBar = {
-                        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             if (!requirePrivacyConsent) QingyuBackIconButton(onBack = back)
+                            if (onFirstRunChoice != null) {
+                                Spacer(Modifier.weight(1f))
+                                Button(
+                                    onClick = { selectFirstRunChoice(FirstRunChoice.Later) },
+                                    colors = ButtonDefaults.buttonColors(color = Color.Transparent),
+                                ) {
+                                    Text(WarehouseStrings.laterAction.text, color = MiuixTheme.colorScheme.primary)
+                                }
+                            }
                         }
                     },
-                    bottomBar = {
+                    bottomBar = actions@{
+                        if (onFirstRunChoice != null) {
+                            FirstRunActions(::selectFirstRunChoice)
+                            return@actions
+                        }
                         WelcomeActions { choice ->
                             welcomeChoice = choice
                             if (choice == WelcomeChoice.Start) {
@@ -205,7 +236,7 @@ fun UserGuidePage(
                         )
                     }
                     Text(
-                        text = "${page + 1} / $TOTAL_GUIDE_PAGES",
+                        text = "${page + 1} / $pageCount",
                         style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.padding(horizontal = 8.dp),
@@ -214,7 +245,7 @@ fun UserGuidePage(
                 bottomBar = {
                     GuideBottomBar(
                         isPrivacyPage = requirePrivacyConsent && page == 1,
-                        isLastPage = page == TOTAL_GUIDE_PAGES - 1,
+                        isLastPage = page == pageCount - 1,
                         consentChecked = privacyChecked,
                         onConsentChanged = {
                             privacyChecked = it
@@ -222,7 +253,11 @@ fun UserGuidePage(
                         },
                         requireConsent = requirePrivacyConsent,
                         onExit = onBack,
-                        onNext = {
+                        onNext = next@{
+                            if (onFirstRunChoice != null) {
+                                proceed(firstRunChoice, privacyChecked)
+                                return@next
+                            }
                             when (page) {
                                 1 -> openWelcomeTarget(welcomeChoice)
                                 TOTAL_GUIDE_PAGES - 1 -> onFinishGuide()
@@ -292,6 +327,32 @@ private fun WelcomePage() {
                 color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.82f),
                 textAlign = TextAlign.Center,
             )
+        }
+    }
+}
+
+@Composable
+private fun FirstRunActions(onChoice: (FirstRunChoice) -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Button(
+            onClick = { onChoice(FirstRunChoice.Import) },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColorsPrimary(),
+        ) {
+            Text(GuideStrings.importTimetableTitle.text, color = MiuixTheme.colorScheme.onPrimary)
+        }
+        Button(onClick = { onChoice(FirstRunChoice.Manual) }, modifier = Modifier.fillMaxWidth()) {
+            Text(AddCourseStrings.manualInputLabel.text)
+        }
+        Button(
+            onClick = { onChoice(FirstRunChoice.Restore) },
+            colors = ButtonDefaults.buttonColors(color = Color.Transparent),
+        ) {
+            Text(GuideStrings.restoreBackupTitle.text, color = MiuixTheme.colorScheme.primary)
         }
     }
 }
@@ -859,7 +920,9 @@ private fun PreviewUserGuidePage(
     textScale: Float = 1f,
 ) {
     QingyuPageTheme(isDark = dark, textScale = textScale) {
+        val previewChoice: (FirstRunChoice, Boolean) -> GuideTarget = { _, _ -> GuideTarget.Privacy }
         UserGuidePage(
+            onFirstRunChoice = previewChoice.takeIf { requirePrivacyConsent && initialPage <= 1 },
             requirePrivacyConsent = requirePrivacyConsent,
             initialPrivacyChecked = privacyChecked,
             initialPage = initialPage,
