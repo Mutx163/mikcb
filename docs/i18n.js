@@ -12,7 +12,7 @@
   // 2026-10-15：卡片链接、截图区无障碍文字与更新归档卡片接上多语言，
   //             新增 15 键（link.* / schools.actionsAria、openFullList、importWays /
   //             shots.trackAria、viewerAria、prevAria、nextAria / changelog.foot*）。
-  const I18N_VERSION = "20261231-scenes";
+  const I18N_VERSION = "20261231-release";
   const DEFAULT_LOCALE = "zh-CN";
   const SUPPORTED = [
     { id: "zh-CN", htmlLang: "zh-CN", ogLocale: "zh_CN", nativeName: "简体中文" },

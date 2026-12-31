@@ -54,7 +54,7 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180" />
     <link rel="preconnect" href="https://api.github.com" crossorigin />
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
-    <link rel="stylesheet" href="./home.css?v=20261231-scenes" />
+    <link rel="stylesheet" href="./home.css?v=20261231-release" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -471,10 +471,6 @@
             decoding="async"
           />
           <div class="release-header-copy">
-            <p class="release-eyebrow">
-              <span class="release-label" data-i18n="modal.label">下载</span>
-              <span class="release-channel-label" id="release-channel-label" style="display: none;" data-i18n="modal.stable">正式版</span>
-            </p>
             <h2 id="release-dialog-title" data-i18n="modal.title">最新版本</h2>
             <p class="release-req" data-i18n="download.reqLine">Android 13+ · arm64-v8a</p>
           </div>
@@ -501,20 +497,10 @@
             预发布版
           </button>
         </div>
-        <dl class="release-meta">
-          <div>
-            <dt data-i18n="modal.metaChannel">版本类型</dt>
-            <dd id="release-channel" data-i18n="modal.stable">正式版</dd>
-          </div>
-          <div>
-            <dt data-i18n="modal.metaVersion">版本</dt>
-            <dd id="release-version" data-i18n="modal.reading">读取中</dd>
-          </div>
-          <div>
-            <dt data-i18n="modal.metaPublished">发布时间</dt>
-            <dd id="release-published-at" data-i18n="modal.reading">读取中</dd>
-          </div>
-        </dl>
+        <div class="release-edition">
+          <strong><span id="release-version" data-i18n="modal.reading">读取中</span> <span id="release-channel" data-i18n="modal.stable">正式版</span></strong>
+          <span id="release-published-at" data-i18n-attr="aria-label:modal.metaPublished"></span>
+        </div>
         </div>
         <div class="release-body">
         <p class="release-description" id="release-description" aria-live="polite" data-i18n="modal.loading">
@@ -554,9 +540,7 @@
           </div>
         </div>
         <div class="release-foot">
-          <p class="release-download-note" data-i18n="modal.note">
-            国内下载会自动测速选最快镜像；蒲公英支持直接安装；需要原始包再用 GitHub 下载。
-          </p>
+          <p class="release-download-note" role="status"></p>
           <div class="release-links">
             <a
               id="release-page-link"
@@ -565,7 +549,7 @@
               rel="noreferrer"
               data-i18n="modal.releasePage"
             >
-              查看 Release 页面
+              查看完整更新说明
             </a>
           </div>
         </div>
@@ -596,8 +580,8 @@
       </div>
     </div>
 
-    <script src="./i18n.js?v=20261231-scenes"></script>
-    <script src="./script.js?v=20261231-modal-compact"></script>
+    <script src="./i18n.js?v=20261231-release"></script>
+    <script src="./script.js?v=20261231-release"></script>
     <script src="./home.js"></script>
     <script>
       (function initCookieConsent() {

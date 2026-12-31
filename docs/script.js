@@ -785,7 +785,6 @@ const releaseCloseButton = document.querySelector(".release-close");
 const releaseDialog = document.querySelector(".release-dialog");
 const releaseDownloadNote = document.querySelector(".release-download-note");
 const releaseChannelSwitch = document.getElementById("release-channel-switch");
-const releaseChannelLabel = document.getElementById("release-channel-label");
 const releaseChannelTabs = Array.from(
   document.querySelectorAll(".release-channel-tab")
 );
@@ -815,7 +814,7 @@ function normalizeVersion(raw) {
   );
 }
 
-function formatDateTime(raw) {
+function formatPublishedDate(raw) {
   if (!raw) {
     return t("js.unknown", "未知");
   }
@@ -827,10 +826,8 @@ function formatDateTime(raw) {
 
   return new Intl.DateTimeFormat(currentUiLocale(), {
     year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
+    month: "long",
+    day: "numeric",
   }).format(date);
 }
 
@@ -918,12 +915,14 @@ function buildReleaseDescription(rawBody, releaseHints = []) {
       );
     });
 
-  if (!lines.length) {
-    return t("js.releaseBodyFallback", "当前弹窗提供 GitHub 原版与镜像下载入口，方便直接下载安装。");
+  const summary = lines
+    .filter((line) => !/^(新增|修复|优化|调整|移除)\s*·\s*\d+$/.test(line))
+    .map((line) => line.match(/^[^。！？]+[。！？]?/)?.[0])
+    .find((sentence) => sentence && sentence.length <= 48);
+  if (!summary) {
+    return t("js.releaseBodyFallback", "本版改动详见完整更新说明。");
   }
-
-  const preview = lines.slice(0, 3).join(" · ");
-  return preview.length > 160 ? `${preview.slice(0, 160).trim()}…` : preview;
+  return /[。！？.!?]$/.test(summary) ? summary : summary + "。";
 }
 
 function getFocusableElements(container) {
@@ -973,7 +972,7 @@ function normalizeReleaseRecord(release, channelLabel) {
     channelLabel: release.prerelease ? t("js.channelPrerelease", "预发布") : channelLabel,
     version,
     title,
-    publishedAt: formatDateTime(release.published_at || release.updated_at),
+    publishedAt: release.published_at || release.updated_at,
     rawBody: release.body || "",
     description: buildReleaseDescription(release.body || "", [
       title,
@@ -1014,9 +1013,7 @@ function normalizeCompactReleaseRecord(release, channelLabel) {
     channelLabel,
     version,
     title,
-    publishedAt: formatDateTime(
-      release.publishedAt || release.published_at || release.updatedAt || release.updated_at
-    ),
+    publishedAt: release.publishedAt || release.published_at || release.updatedAt || release.updated_at,
     rawBody,
     description: buildReleaseDescription(rawBody, [title, version, `v${version}`]),
     releaseUrl,
@@ -1478,9 +1475,7 @@ function updateReleaseChannelTabs() {
     releaseChannelSwitch.hidden = !hasPrerelease;
   }
 
-  if (releaseChannelLabel) {
-    releaseChannelLabel.style.display = hasPrerelease ? "none" : "block";
-  }
+  releaseChannel.hidden = hasPrerelease;
 
   releaseChannelTabs.forEach((tab) => {
     const isPrereleaseTab = tab.dataset.releaseChannel === "prerelease";
@@ -1505,10 +1500,9 @@ function renderReleaseData(channel = activeReleaseChannel) {
     releaseDialog.dataset.releaseChannel = channel;
   }
   releaseDescription.textContent = releaseData.description;
-  releaseDescription.title = releaseData.description;
   releaseChannel.textContent = releaseData.channelLabel;
   releaseVersion.textContent = releaseData.version;
-  releasePublishedAt.textContent = releaseData.publishedAt;
+  releasePublishedAt.textContent = formatPublishedDate(releaseData.publishedAt);
   releaseGithubDownload.href = releaseData.downloadUrl;
   releaseMirrorDownload.href = buildMirrorUrl(releaseData.downloadUrl);
   releasePageLink.href = releaseData.releaseUrl;
@@ -1796,7 +1790,7 @@ function setReleaseLoadingState() {
   activeReleaseChannel = "stable";
   releaseChannel.textContent = t("js.channelStable", "正式版");
   releaseVersion.textContent = t("modal.reading", "读取中");
-  releasePublishedAt.textContent = t("modal.reading", "读取中");
+  releasePublishedAt.textContent = "";
   releaseGithubDownload.href = fallbackReleasePage;
   releaseMirrorDownload.href = fallbackReleasePage;
   releasePageLink.href = fallbackReleasePage;
@@ -1832,7 +1826,6 @@ function applyLoadedReleaseGroup({
   prerelease,
   releaseCount = 0,
   loadSource,
-  successMessage,
 }) {
   stableReleaseData = stable;
   prereleaseReleaseData = prerelease;
@@ -1861,7 +1854,7 @@ function applyLoadedReleaseGroup({
     prerelease_version: prereleaseReleaseData?.version || "",
     has_prerelease: hasUsablePrerelease() ? 1 : 0,
   });
-  updateMirrorPrewarmState(successMessage);
+  updateMirrorPrewarmState("");
   return {
     stable: stableReleaseData,
     prerelease: prereleaseReleaseData,
@@ -1915,7 +1908,6 @@ async function loadLatestRelease() {
         prerelease: normalizedPayload.prerelease,
         releaseCount: normalizedPayload.releaseCount,
         loadSource: "network",
-        successMessage: t("js.releaseLoaded", "已读取最新版本信息。"),
       });
     } catch (error) {
       trackStructuredEvent("release_data_load", {

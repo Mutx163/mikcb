@@ -2255,6 +2255,7 @@ body.home-page .footer-nav a:hover {
 /* ---------- 下载弹窗（浅色蓝头 + 白色内容，贴合官网最新卡片风） ---------- */
 
 body.home-page .release-modal {
+  z-index: 210;
   padding: 12px;
 }
 
@@ -2323,27 +2324,6 @@ body.home-page .release-header-copy {
   min-width: 0;
 }
 
-body.home-page .release-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 3px;
-  line-height: 1.4;
-}
-
-body.home-page .release-label {
-  display: inline-block;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--blue);
-  font-size: 0.76rem;
-  font-weight: 750;
-  letter-spacing: 0.04em;
-}
-
 body.home-page .release-dialog h2 {
   margin: 0;
   color: var(--text);
@@ -2358,20 +2338,6 @@ body.home-page .release-req {
   color: #51627d;
   font-size: 0.78rem;
   line-height: 1.4;
-}
-
-body.home-page .release-channel-label {
-  display: inline-block;
-  width: fit-content;
-  margin: 0;
-  padding: 2px 8px;
-  border: 0;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  color: var(--blue);
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1.45;
 }
 
 body.home-page .release-channel-switch {
@@ -2393,68 +2359,35 @@ body.home-page .release-channel-tab.is-active {
   box-shadow: 0 1px 4px #1629491f;
 }
 
-body.home-page .release-meta {
+body.home-page .release-edition {
   display: flex;
-  align-items: stretch;
-  gap: 0;
-  margin: 16px 0 0;
-  padding: 10px 14px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.68);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid #17428e1c;
+  color: #526788;
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
-body.home-page .release-meta > div {
-  flex: none;
-  min-width: 0;
-  padding: 0 12px;
-  border: 0;
-  border-right: 1px solid rgba(23, 90, 208, 0.14);
-  border-radius: 0;
-  background: transparent;
-}
-
-body.home-page .release-meta > div:first-child {
-  padding-left: 0;
-}
-
-body.home-page .release-meta > div:last-child {
-  flex: 1;
-  padding-right: 0;
-  border-right: 0;
-}
-
-body.home-page .release-meta dt {
-  margin: 0 0 2px;
-  color: #64748b;
-  font-size: 0.66rem;
-  line-height: 1.4;
-  letter-spacing: 0.02em;
-}
-
-body.home-page .release-meta dd {
-  margin: 0;
-  color: var(--text);
-  font-size: 0.8rem;
-  font-weight: 700;
-  line-height: 1.35;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+body.home-page .release-edition strong {
+  font-size: 14px;
+  color: var(--blue);
 }
 
 body.home-page .release-body {
-  padding: 16px 24px 20px;
+  padding: 17px 24px 20px;
 }
 
 body.home-page .release-description {
-  display: -webkit-box;
   margin: 0;
-  overflow: hidden;
   color: var(--text-soft);
-  font-size: 0.83rem;
-  line-height: 1.65;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
 }
 
 body.home-page .release-actions {
@@ -2517,10 +2450,14 @@ body.home-page .release-btn-secondary:hover {
   color: var(--blue);
 }
 
+body.home-page .release-download-note:empty {
+  display: none;
+}
+
 body.home-page .release-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 10px;
   margin-top: 14px;
   padding-top: 12px;
@@ -2595,21 +2532,13 @@ body.home-page .release-links a:hover {
   }
 
   body.home-page .release-app-icon {
-    width: 58px;
-    height: 58px;
-    border-radius: 17px;
-  }
-
-  body.home-page .release-eyebrow {
-    margin-bottom: 4px;
-  }
-
-  body.home-page .release-label {
-    font-size: 0.8rem;
+    width: 50px;
+    height: 50px;
+    border-radius: 15px;
   }
 
   body.home-page .release-dialog h2 {
-    font-size: 25px;
+    font-size: 22px;
   }
 
   body.home-page .release-req {
@@ -2617,34 +2546,8 @@ body.home-page .release-links a:hover {
     font-size: 0.82rem;
   }
 
-  body.home-page .release-meta {
-    margin-top: 18px;
-    padding: 12px 14px;
-    border-radius: 16px;
-  }
-
-  body.home-page .release-meta > div {
-    padding: 0 12px;
-  }
-
-  body.home-page .release-meta dt {
-    margin-bottom: 3px;
-    font-size: 0.68rem;
-  }
-
-  body.home-page .release-meta dd {
-    font-size: 0.82rem;
-  }
-
   body.home-page .release-body {
-    padding: 18px 20px 22px;
-  }
-
-  body.home-page .release-description {
-    font-size: 0.87rem;
-    line-height: 1.68;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    padding: 17px 20px 22px;
   }
 
   body.home-page .release-actions {
@@ -3118,34 +3021,11 @@ body.home-page .cookie-btn-ghost:hover {
   border-color: var(--line-strong);
 }
 
-.release-label {
-  display: inline-block;
-  margin: 0 0 10px;
-  padding: 5px 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--text-soft);
-  font-size: 0.74rem;
-  letter-spacing: 0.12em;
-}
-
 .release-dialog h2 {
   margin: 0 0 14px;
   font-size: 1.45rem;
   font-weight: 800;
   letter-spacing: -0.01em;
-}
-
-.release-channel-label {
-  display: inline-block;
-  margin-bottom: 12px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(52, 130, 255, 0.14);
-  color: #8ab8ff;
-  font-size: 0.76rem;
-  font-weight: 700;
 }
 
 .release-channel-switch {
@@ -3184,35 +3064,6 @@ body.home-page .cookie-btn-ghost:hover {
   color: var(--text-soft);
   font-size: 0.9rem;
   line-height: 1.7;
-}
-
-.release-meta {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0 0 22px;
-}
-
-.release-meta > div {
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.03);
-}
-
-.release-meta dt {
-  margin-bottom: 5px;
-  color: var(--text-faint);
-  font-size: 0.7rem;
-  letter-spacing: 0.06em;
-}
-
-.release-meta dd {
-  margin: 0;
-  font-size: 0.88rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
 }
 
 .release-actions {
@@ -3391,7 +3242,7 @@ body.home-page .cookie-btn-ghost:hover {
 .shots-lightbox {
   position: fixed;
   inset: 0;
-  z-index: 110; /* 盖过全局导航(80)与下载弹窗(100)之上层场景互斥，见 home.js */
+  z-index: 210;
   display: grid;
   place-items: center;
   padding: clamp(16px, 4vh, 40px);
