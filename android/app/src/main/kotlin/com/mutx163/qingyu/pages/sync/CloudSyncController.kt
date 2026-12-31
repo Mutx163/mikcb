@@ -156,7 +156,7 @@ class CloudSyncController(
                 TimetableSnapshotBridge.applySnapshot(
                     repo,
                     bytes,
-                    warehouseMacrosApplier,
+                    applyWarehouseMacros = warehouseMacrosApplier,
                 )
             }
         }

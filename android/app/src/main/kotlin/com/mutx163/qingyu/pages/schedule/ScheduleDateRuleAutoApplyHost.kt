@@ -112,10 +112,8 @@ object ScheduleDateRuleAutoApplyHost {
             val baseId = prefs.getString(TimetableStore.KEY_WAREHOUSE_COMBO_BASE_SCHEME_ID) ?: return result
             val importedIds = prefs.getString(TimetableStore.KEY_WAREHOUSE_COMBO_RULE_IDS)?.split(',') ?: return result
             val snapshot = repository.snapshot
-            val expired = snapshot.scheduleDateRules.firstOrNull {
-                it.enabled && it.id in importedIds && ScheduleDateRuleLogic.appliedSignature(it) == signature &&
-                    it.endDate < now.toLocalDate().toString()
-            } ?: return result
+            val expired = ScheduleDateRuleLogic.expiredComboRule(now, snapshot.scheduleDateRules, importedIds, signature)
+                ?: return result
             val affected = snapshot.profiles.filter { it.settings.activeTimeSchemeId == expired.timeSchemeId }
             if (affected.isEmpty()) {
                 port.scheduleDateRuleLastAppliedSignature = null

@@ -2,6 +2,8 @@ package com.mutx163.qingyu.pages.sync
 
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.app.TimetableStore
+import com.mutx163.qingyu.calendar.ScheduleDateRuleAutoApply
+import com.mutx163.qingyu.calendar.ScheduleDateRuleLogic
 import com.mutx163.qingyu.core.LocationTimeGroup
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.core.ScheduleDateRule
@@ -18,6 +20,7 @@ import com.mutx163.qingyu.sync.decodeSnapshotObject
 import com.mutx163.qingyu.sync.selectSnapshotMacros
 import com.mutx163.qingyu.sync.hasUserAuthoredData
 import com.mutx163.qingyu.sync.matchesFactoryDefaultTimeScheme
+import java.time.LocalDateTime
 
 /**
  * 课表仓储 ⇄ 云同步快照字节的**桥**（修「立即备份必然失败 / 恢复点了没效果」）。
@@ -169,6 +172,7 @@ object TimetableSnapshotBridge {
     fun applySnapshot(
         repository: TimetableRepository,
         bytes: ByteArray,
+        now: LocalDateTime = LocalDateTime.now(),
         applyWarehouseMacros: ((Any?) -> Unit)? = null,
     ): SnapshotApplyResult {
         val json = try {
@@ -216,7 +220,8 @@ object TimetableSnapshotBridge {
         }
         val scheduleDateRules = parseLenient(json["scheduleDateRules"]) { ScheduleDateRule.fromJson(it) }
         // 旧备份没有生效记录，不能沿用目标机另一份课表的签名和基础方案。
-        val ruleState = json["scheduleRuleState"] as? Map<*, *>
+        val storedState = json["scheduleRuleState"] as? Map<*, *>
+        val ruleState = TimetableStore.SCHEDULE_RULE_STATE_KEYS.associateWith { storedState?.get(it) as? String }.toMutableMap()
         val locationTimeGroups = parseLenient(json["locationTimeGroups"]) { LocationTimeGroup.fromJson(it) }
         val activeProfileId = json["activeProfileId"] as? String
         // 若原来指向的正好是被剔掉的对方档，显式改指第一份留下的档案（不靠仓储的回落）。
@@ -232,16 +237,40 @@ object TimetableSnapshotBridge {
         val warehouseMacros: Any? = if (applyWarehouseMacros != null) selectSnapshotMacros(json) else null
         // 备份里每档的完整内嵌设置：恢复时优先落盘，不被本机当前内嵌覆盖。
         val preferredEmbeddedSettings = embeddedSettingsFromProfiles(rawProfiles)
+        // 在恢复事务前按今天计算，避免提醒、云同步先收到一份过期的课表。
+        val signature = ruleState[TimetableStore.KEY_DATE_RULE_SIGNATURE]
+        val matched = ScheduleDateRuleLogic.match(now, scheduleDateRules)
+            ?.takeIf { ScheduleDateRuleLogic.shouldBulkApply(it, signature) }
+        val expired = ScheduleDateRuleLogic.expiredComboRule(
+            now, scheduleDateRules, ruleState[TimetableStore.KEY_WAREHOUSE_COMBO_RULE_IDS]?.split(',').orEmpty(), signature,
+        )
+        val targetId = matched?.timeSchemeId ?: expired?.let { ruleState[TimetableStore.KEY_WAREHOUSE_COMBO_BASE_SCHEME_ID] }
+        fun affected(profile: TimetableProfile) = matched != null || profile.settings.activeTimeSchemeId == expired?.timeSchemeId
+        // 缺模板或节数不足时保留原档案和签名，和日切检查一样不做部分套用。
+        val scheme = timeSchemes.firstOrNull { it.id == targetId }?.takeIf { target ->
+            healedProfiles.filter(::affected).all { profile -> profile.courses.all { it.endSection <= target.sectionCount } }
+        }
+        if (scheme != null) {
+            ruleState[TimetableStore.KEY_DATE_RULE_SIGNATURE] = matched?.let(ScheduleDateRuleLogic::appliedSignature)
+        }
+        val restoredProfiles = healedProfiles.map { profile ->
+            if (scheme == null || !affected(profile)) return@map profile
+            ScheduleDateRuleAutoApply.applyToProfile(profile, scheme, timeSchemes, locationTimeGroups, scheduleDateRules)
+        }
+        val active = healedProfiles.firstOrNull { it.id == healedActiveId } ?: healedProfiles.first()
+        val restoredSettings = scheme?.takeIf { affected(active) }?.let {
+            (settings ?: active.settings).copy(activeTimeSchemeId = it.id, sections = it.sections)
+        } ?: settings
         return try {
             repository.restoreFromCloudSnapshot(
-                profiles = healedProfiles,
+                profiles = restoredProfiles,
                 activeProfileId = healedActiveId,
                 timeSchemes = timeSchemes,
                 scheduleDateRules = scheduleDateRules,
                 locationTimeGroups = locationTimeGroups,
-                settings = settings,
+                settings = restoredSettings,
                 preferredEmbeddedSettings = preferredEmbeddedSettings,
-                scheduleRuleState = TimetableStore.SCHEDULE_RULE_STATE_KEYS.associateWith { ruleState?.get(it) as? String },
+                scheduleRuleState = ruleState,
             )
             // 宏走 Dart 的整库覆盖语义：快照里没有宏（null/空表）也导入空表，
             // 即清空本地宏——云端没带宏就是「这份备份没有宏」，不能留下旧条目。

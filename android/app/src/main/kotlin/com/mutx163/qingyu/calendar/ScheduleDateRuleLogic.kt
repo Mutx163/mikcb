@@ -231,6 +231,17 @@ object ScheduleDateRuleLogic {
     fun appliedSignature(rule: ScheduleDateRule): String =
         "${rule.id}|${rule.timeSchemeId}|${rule.startDate}|${rule.endDate}"
 
+    /** 只有已实际套用的教务规则到期才回退，手建规则不触发回退。 */
+    fun expiredComboRule(
+        now: LocalDateTime,
+        rules: List<ScheduleDateRule>,
+        importedIds: List<String>,
+        signature: String?,
+    ): ScheduleDateRule? = rules.firstOrNull {
+        it.enabled && it.id in importedIds && appliedSignature(it) == signature &&
+            it.endDate < now.toLocalDate().toString()
+    }
+
     /** Whether [today] should trigger a one-shot bulk apply of [matchedRule]. */
     fun shouldBulkApply(
         matchedRule: ScheduleDateRule?,
