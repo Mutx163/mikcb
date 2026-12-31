@@ -1,12 +1,14 @@
 package com.mutx163.qingyu.pages.time_scheme
 
 import com.mutx163.qingyu.core.BreakOverrideRule
+import com.mutx163.qingyu.core.DartFormatException
 import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.TimeScheme
 import com.mutx163.qingyu.core.TimeSchemeLogic
 import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.core.buildQuickSectionTimes
 import com.mutx163.qingyu.core.isSectionTimeSpanValid
+import com.mutx163.qingyu.core.minutesToClock
 import com.mutx163.qingyu.core.validateSectionTimes
 
 /**
@@ -21,7 +23,7 @@ import com.mutx163.qingyu.core.validateSectionTimes
  *
  * ## 判据必须与 Dart 同源（不是「看起来差不多」）
  *
- * 三处最容易被重新发明的判据，本文件末尾**逐条照搬** Dart 同名实现：
+ * 节次编辑的三处判据沿用 Dart 约定，追加到午夜时按保存格式写成 `24:00`：
  * - [canAppendSection]：`_screens/time_scheme_management_screen.dart:1855-1881`；
  * - [nextSection]：同文件 `_buildNextSection:1826-1834`；
  * - [resolveSectionEndTimeEdit]：同文件 `:1814-1824`。
@@ -304,7 +306,12 @@ data class TimeSchemeEditorModel(
      */
     fun validateForSave(): String? {
         if (name.isBlank()) return TimeSchemeManagementStrings.nameRequired.text
-        return validateSectionTimes(sections)?.let { TimeSchemeServiceMessages.localize(it) }
+        val error = try {
+            validateSectionTimes(sections)
+        } catch (_: DartFormatException) {
+            return TimeSchemeServiceMessages.invalidTimeFormat.text
+        }
+        return error?.let { TimeSchemeServiceMessages.localize(it) }
     }
 
     // ────────────────────────── 内部 ──────────────────────────
@@ -493,20 +500,14 @@ fun canAppendSection(sections: List<SectionTime>, maxSections: Int = 20): Boolea
     return lastEnd + nextSectionStartGapMinutes + nextSectionSpanMinutes <= 24 * 60
 }
 
-/**
- * 追加出来的那一节（逐条照搬 Dart `_buildNextSection:1826-1834`）。
- *
- * 注意末尾的 `%1440` 回绕与 `minutesToClock` 的 `24:00` 语义**不同**：
- * Dart 这里就是 `_minutesToTime`（不带 24:00 特例），照搬即可 ——
- * 能不能走到这里由 [canAppendSection] 把关，余量足够时不会触发回绕。
- */
+/** 与 [canAppendSection] 共用 55 分钟余量，刚好用完时结束时间为 24:00。 */
 fun nextSection(last: SectionTime): SectionTime {
     val endMinutes = tryParseClockMinutes(last.endTime, allowEndOfDay = false) ?: 0
     val startMinutes = endMinutes + 10
     val finishMinutes = startMinutes + 45
     return SectionTime(
-        startTime = minutesToWallClock(startMinutes),
-        endTime = minutesToWallClock(finishMinutes),
+        startTime = minutesToClock(startMinutes),
+        endTime = minutesToClock(finishMinutes),
     )
 }
 
@@ -544,10 +545,4 @@ fun tryParseClockMinutes(value: String?, allowEndOfDay: Boolean = false): Int? {
     if (allowEndOfDay && hour == 24 && minute == 0) return 24 * 60
     if (hour < 0 || hour > 23) return null
     return hour * 60 + minute
-}
-
-/** Dart `_minutesToTime`：`%1440` 回绕，**不**输出 `24:00`（与 `minutesToClock` 刻意不同）。 */
-private fun minutesToWallClock(minutes: Int): String {
-    val normalized = ((minutes % (24 * 60)) + (24 * 60)) % (24 * 60)
-    return "%02d:%02d".format(normalized / 60, normalized % 60)
 }

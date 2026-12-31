@@ -75,10 +75,10 @@ class TimeSchemeEditorModelTest {
     @Test
     fun `追加出来的下一节是末节结束后十分钟起的四十五分钟`() {
         assertEquals(SectionTime("08:55", "09:40"), nextSection(SectionTime("08:00", "08:45")))
-        // 23:05 + 10 = 23:15 起、+45 = 24:00；Dart 这里用的是 `%1440` 回绕版本
-        // （不是 minutesToClock 的 24:00 特例），所以落成 00:00 —— 正是
-        // canAppendSection 必须把「余量不足」拦在外面的原因。
-        assertEquals(SectionTime("23:15", "00:00"), nextSection(SectionTime("22:20", "23:05")))
+        val appended = editor(listOf(SectionTime("22:20", "23:05"))).addSection()
+        assertEquals(SectionTime("23:15", "24:00"), appended.sections.last())
+        assertNull(appended.validateForSave())
+        assertFalse(appended.canAdd)
     }
 
     // ───────────────────── resolveSectionEndTimeEdit ─────────────────────
@@ -157,6 +157,16 @@ class TimeSchemeEditorModelTest {
     }
 
     @Test
+    fun `删掉重叠的末节后不再提示该节冲突`() {
+        val original = editor(listOf(SectionTime("08:00", "08:45"), SectionTime("08:55", "09:40")))
+        val edited = original.withSectionTime(1, "08:30", "09:40")
+        assertNotNull(edited.message)
+        val remaining = edited.model.removeLastSection()
+        assertNull(remaining.overlapHint())
+        assertNull(remaining.validateForSave())
+    }
+
+    @Test
     fun `只剩一节时删不掉`() {
         val single = editor(listOf(SectionTime("08:00", "08:45")))
         assertFalse(single.canRemove)
@@ -184,6 +194,14 @@ class TimeSchemeEditorModelTest {
     }
 
     // ───────────────────── 保存前校验与装配 ─────────────────────
+
+    @Test
+    fun `旧模板时间格式异常时保留原节次并允许修正后保存`() {
+        val broken = editor(listOf(SectionTime("08.00", "08:47")))
+        assertEquals(TimeSchemeServiceMessages.invalidTimeFormat.text, broken.validateForSave())
+        assertEquals("08.00", broken.sections.single().startTime)
+        assertNull(broken.withSectionTime(0, "08:00", "08:47").model.validateForSave())
+    }
 
     @Test
     fun `保存前校验名称必填与节次表合法性`() {
@@ -223,9 +241,13 @@ class TimeSchemeEditorModelTest {
     }
 
     @Test
-    fun `withQuickGeneratePreset 记住上次参数`() {
-        val preset = TimeSchemeQuickGeneratePreset.DEFAULT.copy(morningCount = 3)
-        assertEquals(3, editor(emptyList()).withQuickGeneratePreset(preset).lastQuickGeneratePreset.morningCount)
+    fun `快捷生成保留非整五分钟的节次和上次参数`() {
+        val preset = TimeSchemeQuickGeneratePreset.DEFAULT.copy(morningCount = 3, classDurationMinutes = 47)
+        val generated = editor(emptyList()).withSections(preset.toSections()).withQuickGeneratePreset(preset)
+        assertEquals(preset, generated.lastQuickGeneratePreset)
+        assertEquals(SectionTime("08:00", "08:47"), generated.sections.first())
+        assertEquals(SectionTime("08:57", "09:44"), generated.sections[1])
+        assertNull(generated.validateForSave())
     }
 
     // ───────────────────── 头部信息区 ─────────────────────

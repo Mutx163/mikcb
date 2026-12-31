@@ -26,6 +26,7 @@ import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.core.SectionTime
+import com.mutx163.qingyu.core.minutesToClock
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeAction
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeDeleteCheck
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeEditorModel
@@ -47,6 +48,7 @@ import com.mutx163.qingyu.pages.time_scheme.TimeSchemeUsageView
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeSectionEdit
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeShareSheet
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeShareSheetDialog
+import com.mutx163.qingyu.pages.time_scheme.tryParseClockMinutes
 import com.mutx163.qingyu.pages.transfer.DataTransferPackageLogic
 import com.mutx163.qingyu.pages.transfer.QrTransferSendSession
 import com.mutx163.qingyu.pages.transfer.TransferPackageRequest
@@ -671,7 +673,12 @@ fun TimeSchemeEditorHost(
     var quickGenerateVisible by remember { mutableStateOf(false) }
     // 编辑期的**非阻塞**提示（2026-11-10 用户口径）：重叠不再拦编辑，只在这一行里说清楚；
     // 真正的硬校验在 `onSave` → `validateForSave()`。
-    var sectionHint by remember(schemeId) { mutableStateOf<String?>(null) }
+    var sectionHint by remember(schemeId) { mutableStateOf(current.overlapHint()) }
+
+    fun updateSections(next: TimeSchemeEditorModel, hint: String? = next.overlapHint()) {
+        model = next
+        sectionHint = hint
+    }
 
     TimeSchemeEditorPage(
         model = current,
@@ -703,14 +710,9 @@ fun TimeSchemeEditorHost(
             val stored = current.sections.getOrNull(index) ?: return@TimeSchemeEditorPage
             pickPhase = SectionPickPhase.Start(index, stored)
         },
-        onAddSection = { model = model?.addSection() },
-        onRemoveLastSection = { model = model?.removeLastSection() },
-        // 恢复默认 / 快捷生成都是「整表换掉」：提示行按新表重算，别留上一轮的旧话。
-        onResetSections = {
-            val next = model?.resetSections()
-            model = next
-            sectionHint = next?.overlapHint()
-        },
+        onAddSection = { updateSections(current.addSection()) },
+        onRemoveLastSection = { updateSections(current.removeLastSection()) },
+        onResetSections = { updateSections(current.resetSections()) },
         onOpenQuickGenerate = { quickGenerateVisible = true },
     )
 
@@ -722,11 +724,7 @@ fun TimeSchemeEditorHost(
             quickGenerateVisible = false
             runCatching { preset.toSections() }
                 .onSuccess { sections ->
-                    val next = model?.withSections(sections)
-                    model = next
-                    // 生成出来一般是顺序的；万一参数本身造出重叠（例如三段时间倒挂），
-                    // 也照编辑期口径只提示、不拦。
-                    sectionHint = next?.overlapHint()
+                    updateSections(current.withSections(sections).withQuickGeneratePreset(preset))
                 }
                 .onFailure { error ->
                     // `buildQuickSectionTimes` 抛的是 DartFormatException（消息就是服务消息码）。
@@ -767,14 +765,8 @@ fun TimeSchemeEditorHost(
                 storedEndTime = phase.section.endTime,
                 pickedEndTime = pickedEnd,
             )
-            val outcome = model?.withSectionTime(phase.index, phase.start, end)
-            if (outcome != null) {
-                model = outcome.model
-                // 2026-11-10：`message` 现在是**非阻塞**提示（重叠），改成页面内联展示；
-                // 只有「单节结束早于开始」这类没法落地的输入仍原样返回并提示（同样内联）。
-                // 保存时才由 `validateForSave()` 硬拦并 toast。
-                sectionHint = outcome.message
-            }
+            val outcome = current.withSectionTime(phase.index, phase.start, end)
+            updateSections(outcome.model, outcome.message)
         },
     )
 }
@@ -787,11 +779,7 @@ private sealed interface SectionPickPhase {
 }
 
 /**
- * 时间选择弹层：时 0-23 / 分 0-59（步长 5），官方 `NumberPicker` 两列。
- *
- * 与 Flutter `showMiuixTimePickerSheet` 同口径：**小时上限 23**（表达不了 24:00，
- * 那个哨兵由调用点的 `resolveEndTimeEdit` 认回来）。分钟按 5 分钟一档，与 Dart 同款，
- * 免得用户在一小时的 60 个格子里滚。
+ * 逐分钟保留快捷生成和导入的钟点。滚轮上 24:00 显示为 00:00，确认时由 resolveEndTimeEdit 还原。
  */
 @Composable
 private fun SchemeTimePickerSheet(
@@ -801,9 +789,9 @@ private fun SchemeTimePickerSheet(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
-    val parsed = remember(initial) { parseClockOrDefault(initial) }
-    var hour by remember(show, initial) { mutableIntStateOf(parsed.first) }
-    var minuteIndex by remember(show, initial) { mutableIntStateOf(parsed.second / MINUTE_STEP) }
+    val initialMinutes = remember(initial) { tryParseClockMinutes(initial) ?: 0 }
+    var hour by remember(show, initial) { mutableIntStateOf(initialMinutes / 60) }
+    var minute by remember(show, initial) { mutableIntStateOf(initialMinutes % 60) }
 
     QingyuSheet(
         show = show,
@@ -834,11 +822,11 @@ private fun SchemeTimePickerSheet(
                     modifier = Modifier.weight(1f),
                 )
                 NumberPicker(
-                    value = minuteIndex,
-                    onValueChange = { minuteIndex = it },
-                    range = 0 until (60 / MINUTE_STEP),
+                    value = minute,
+                    onValueChange = { minute = it },
+                    range = 0..59,
                     wrapAround = true,
-                    label = { (it * MINUTE_STEP).toString().padStart(2, '0') },
+                    label = { it.toString().padStart(2, '0') },
                     textStyle = MiuixTheme.textStyles.title3.shiftWeight(QingyuWeightDelta.SEMIBOLD),
                     modifier = Modifier.weight(1f),
                 )
@@ -855,10 +843,7 @@ private fun SchemeTimePickerSheet(
                 )
                 Button(
                     modifier = Modifier.weight(1f),
-                    onClick = {
-                        val minute = (minuteIndex * MINUTE_STEP).toString().padStart(2, '0')
-                        onConfirm("${hour.toString().padStart(2, '0')}:$minute")
-                    },
+                    onClick = { onConfirm(minutesToClock(hour * 60 + minute)) },
                     // 弹层的主出口（不是取消）⇒ 强调色；默认 `buttonColors()` 是灰的
                     // `secondaryVariant`，读起来像禁用（Dart 用 primary 变体）。
                     colors = ButtonDefaults.buttonColorsPrimary(),
@@ -871,8 +856,6 @@ private fun SchemeTimePickerSheet(
         }
     }
 }
-
-private const val MINUTE_STEP = 5
 
 /**
  * 退场期保留最后一份非空状态：[current] 变 null 后仍返回上一次的非空值。
@@ -888,24 +871,6 @@ private fun <T : Any> rememberLastNonNull(current: T?): T? {
         shown = current
     }
     return shown
-}
-
-/**
- * 容错解析 `HH:MM`。
- *
- * 坏值退回 00:00 而不是抛：`SectionTime.fromJson` 只要求"非空字符串"，外来备份里的
- * `"08.30"` / `"上午8点"` 都能进库（Dart `_parseTimeOfDay` 的注释记着这个坑：
- * 裸 `int.parse` 一抛，被 async 吞掉后表现为「点某一节的时间没反应」）。
- */
-private fun parseClockOrDefault(value: String): Pair<Int, Int> {
-    val parts = value.split(":")
-    if (parts.size != 2) return 0 to 0
-    val hour = parts[0].toIntOrNull() ?: return 0 to 0
-    val minute = parts[1].toIntOrNull() ?: return 0 to 0
-    if (hour !in 0..24 || minute !in 0..59) return 0 to 0
-    // 24:00 是「当天结束」哨兵，选择器表达不了 → 显示 00:00（与 Dart 同口径）。
-    if (hour == 24) return 0 to 0
-    return hour to (minute / MINUTE_STEP) * MINUTE_STEP
 }
 
 /**
