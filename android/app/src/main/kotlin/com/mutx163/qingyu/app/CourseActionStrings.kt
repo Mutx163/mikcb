@@ -56,6 +56,7 @@ object CourseActionStrings {
     val unknownTeacher = CourseArbText("unknownTeacher", "未知教师")
     val courseCreditLabel = CourseArbText("courseCreditLabel", "学分")
     val unknownLocation = CourseArbText("unknownLocation", "未知地点")
+    val dayMoveReadOnly = CourseArbText("dayMoveReadOnly", "补课仅供查看，修改课程请先取消整天调课")
     val courseActionPartnerReadOnlyNotice = CourseArbText(
         "courseActionPartnerReadOnlyNotice",
         "这是对方课表中的课程，仅供查看，无法编辑或调课",
@@ -100,6 +101,7 @@ object CourseActionStrings {
         unknownTeacher,
         courseCreditLabel,
         unknownLocation,
+        dayMoveReadOnly,
         courseActionPartnerReadOnlyNotice,
         sectionLabel,
         weekdayLabel,

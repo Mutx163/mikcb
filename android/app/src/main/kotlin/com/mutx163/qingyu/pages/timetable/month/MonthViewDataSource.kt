@@ -114,7 +114,7 @@ class MonthViewDataSource(
         return MonthGridModel.build(
             semesterStart = semesterStart,
             settings = snapshot.settings,
-            courses = snapshot.courses,
+            courses = snapshot.scheduledCourses,
             exams = exams,
             scheduleItems = scheduleItems,
             holidayData = holidayDataForMonth(anchor),
@@ -133,13 +133,13 @@ class MonthViewDataSource(
      */
     fun agenda(date: LocalDateTime): List<MonthAgendaRow> = MonthDayAgendaModel.build(
         date = date,
-        courses = snapshot.courses,
+        courses = snapshot.scheduledCourses,
         exams = exams,
         scheduleItems = scheduleItems,
         semesterStart = semesterStart,
         sections = sections,
         now = now,
-        isHoliday = HolidayResolver.isHoliday(
+        isHoliday = snapshot.dayMoves.none { it.to == date.toLocalDate() } && HolidayResolver.isHoliday(
             date,
             data = holidayDataForMonth(date.toLocalDate()),
             overrideEnabled = holidayOverrideEnabled,

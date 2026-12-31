@@ -268,8 +268,14 @@ fun TimetableHost(
     }
     // 周次钳制复用模型层判据（Dart `clampWeek`，domain/timetable_layout.dart:23-27），不重写。
     val currentWeek = clampCurrentWeekToSettings(snapshot.currentWeek.toLong(), settings).toInt()
-    val visibleDays = remember(resolvedDisplay.hideWeekends) {
-        TimetableHostLogic.visibleDayNumbers(resolvedDisplay.hideWeekends)
+    val visibleDays = remember(resolvedDisplay.hideWeekends, snapshot, currentWeek, loadedCoupleOverlay) {
+        val weekendClass = snapshot.scheduledCourses.any {
+            it.dayMove != null && it.dayOfWeek >= 6 && it.isActiveInWeek(currentWeek)
+        } || loadedCoupleOverlay?.let { overlay ->
+            val partnerWeek = com.mutx163.qingyu.widgetdata.CoupleTimetableData.partnerWeekForMyWeek(currentWeek, overlay.weekOffset)
+            overlay.partnerCourses.any { it.dayMove != null && it.dayOfWeek >= 6 && it.isActiveInWeek(partnerWeek) }
+        } == true
+        TimetableHostLogic.visibleDayNumbers(resolvedDisplay.hideWeekends && !weekendClass)
     }
     // 课表课时数据 + 考试 + 日程：周网格的考试/日程落格卡要用（Dart `_agendaEntriesFor`）。
     // 考试不在 `TimetableSnapshot` 里（各自仓储），从 `repository.exams` 现取。
@@ -394,7 +400,7 @@ fun TimetableHost(
     }
     val holidayOf: (week: Int, dayOfWeek: Int) -> Boolean = { week, dayOfWeek ->
         val date: LocalDate? = TimetableDateLogic.dateForWeekDay(semesterStart, week, dayOfWeek)
-        if (date == null) {
+        if (date == null || snapshot.dayMoves.any { it.to == date }) {
             false
         } else {
             WeekHolidayMarking.isHoliday(
@@ -480,7 +486,7 @@ fun TimetableHost(
             context = appContext,
             doc = if (dayOfWeek == null) {
                 TimetableShareRequests.weekDocument(
-                    courses = snapshot.courses,
+                    courses = snapshot.scheduledCourses,
                     week = week,
                     settings = settings,
                     style = style,
@@ -489,7 +495,7 @@ fun TimetableHost(
                 )
             } else {
                 TimetableShareRequests.dayDocument(
-                    courses = snapshot.courses,
+                    courses = snapshot.scheduledCourses,
                     week = week,
                     dayOfWeek = dayOfWeek,
                     settings = settings,
@@ -532,7 +538,7 @@ fun TimetableHost(
         ),
     ) {
     TimetableWeekPage(
-        courses = snapshot.courses,
+        courses = snapshot.scheduledCourses,
         // 情侣叠加（B1 第二阶段）：绑定且对方档有课时非空，周视图据此把 TA 课叠进来。
         coupleOverlay = coupleOverlay,
         timeScheme = TimetableHostLogic.resolveActiveTimeScheme(

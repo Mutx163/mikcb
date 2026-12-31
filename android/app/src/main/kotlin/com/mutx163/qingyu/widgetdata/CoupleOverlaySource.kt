@@ -63,7 +63,7 @@ object CoupleOverlaySource {
         val snapshot = repository.snapshot
         val partnerCourses = snapshot.profiles
             .firstOrNull { it.isPartnerImported }
-            ?.courses
+            ?.let(snapshot::scheduledCoursesFor)
             .orEmpty()
         if (partnerCourses.isEmpty()) return null
         return CoupleOverlay(

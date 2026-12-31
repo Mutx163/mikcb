@@ -1071,13 +1071,13 @@ fun TimetableWithCourseActions(
     val coupleOverlayForSheet = remember(wiring.coupleOverlayRevision, snapshot) {
         CoupleOverlaySource.load(repository)
     }
-    val previewItems = remember(actionTarget, week, snapshot.courses, coupleOverlayForSheet) {
+    val previewItems = remember(actionTarget, week, snapshot.scheduledCourses, coupleOverlayForSheet) {
         val target = actionTarget
         if (target == null) {
             emptyList()
         } else {
             CourseActionSheetModel.buildPreviewItems(
-                courses = snapshot.courses,
+                courses = snapshot.scheduledCourses,
                 primary = target,
                 week = week,
                 partnerCourses = coupleOverlayForSheet?.partnerCourses.orEmpty(),
@@ -1462,7 +1462,8 @@ fun TimetableWithCourseActions(
     val adaptive = rememberQingyuWindowAdaptive()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val display = TimetableHostDisplayPrefs.fromSettings(settingsModel)
-        val days = TimetableHostLogic.visibleDayNumbers(display.hideWeekends)
+        val weekendClass = snapshot.scheduledCourses.any { it.dayMove != null && it.dayOfWeek >= 6 && it.isActiveInWeek(week) }
+        val days = TimetableHostLogic.visibleDayNumbers(display.hideWeekends && !weekendClass)
         val width = if (wiring.homeViewMode == TimetableHomeViewMode.WEEK && adaptive.isWideScreen) {
             QingyuAdaptiveRules.coursePaneWidthDp(
                 availableWidth = maxWidth.value,
@@ -1471,9 +1472,9 @@ fun TimetableWithCourseActions(
                 fontScale = LocalDensity.current.fontScale,
             )
         } else null
-        val weekCourses = remember(width != null, snapshot.courses, week, days) {
+        val weekCourses = remember(width != null, snapshot.scheduledCourses, week, days) {
             if (width == null) return@remember emptyList()
-            snapshot.courses.filter { it.dayOfWeek in days && it.isInWeek(week) }
+            snapshot.scheduledCourses.filter { it.dayOfWeek in days && it.isInWeek(week) }
                 .sortedWith(compareBy(Course::dayOfWeek, Course::startSection))
         }
         val paneWidth = width?.dp?.takeIf { weekCourses.isNotEmpty() || course != null }

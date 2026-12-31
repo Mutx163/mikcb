@@ -136,7 +136,8 @@ object WeekGridCourseMapping {
             .filter { course ->
                 if (course.dayOfWeek != dayOfWeek) return@filter false
                 if (course.isInWeek(week)) return@filter true
-                showNonCurrentWeekCourses && course.hasActiveWeekOnOrAfter(week)
+                showNonCurrentWeekCourses && course.dayMove == null && week !in course.omittedWeeks &&
+                    course.hasActiveWeekOnOrAfter(week)
             }
             .sortedWith(dayCourseComparator(week))
 

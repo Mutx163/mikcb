@@ -6442,5 +6442,6 @@
   "schoolIgnore": "忽略这次变化",
   "schoolChecking": "正在检查教务课表",
   "schoolManual": "请手动导入并绑定教务来源。需要登录或无法核对学期时，请在网页中检查。",
-  "schoolChanged": "教务课表有变化，请在通用设置中确认"
+  "schoolChanged": "教务课表有变化，请在通用设置中确认",
+  "dayMoveReadOnly": "补课仅供查看，修改课程请先取消整天调课"
 }

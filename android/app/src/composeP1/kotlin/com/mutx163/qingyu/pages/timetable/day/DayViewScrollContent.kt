@@ -338,8 +338,8 @@ fun DayViewScrollContent(
                                 com.mutx163.qingyu.infra.ReportActionTrail.action("day_course_card", phase = "click", result = "invoked")
                                 open(entry.course.id)
                             } },
-                            onOpenNotes = onOpenCourseNotes?.let { open -> { open(entry.course.id, viewedWeek) } },
-                            onOpenTask = onOpenCourseTask?.let { open -> { open(entry.course.id, viewedWeek) } },
+                            onOpenNotes = onOpenCourseNotes?.takeIf { entry.course.dayMove == null }?.let { open -> { open(entry.course.id, viewedWeek) } },
+                            onOpenTask = onOpenCourseTask?.takeIf { entry.course.dayMove == null }?.let { open -> { open(entry.course.id, viewedWeek) } },
                             hasTask = courseTaskPresenceMap[entry.course.id] == true,
                             weatherInfo = weatherLines[entry.id],
                             weatherAwaiting = weatherAwaiting,

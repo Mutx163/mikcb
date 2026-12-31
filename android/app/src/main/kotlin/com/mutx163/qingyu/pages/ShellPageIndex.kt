@@ -381,6 +381,26 @@ fun ShellPageContent(
         ShellEditorWithList(pageId, listId, wiring, onBack, onOpenPage)
         return
     }
+    var movedDetail by remember(pageId) { mutableStateOf<Course?>(null) }
+    movedDetail?.let { course ->
+        val move = requireNotNull(course.dayMove)
+        GlassDialog(
+            backdrop = LocalQingyuPageBackdrop.current,
+            insideMargin = DpSize(16.dp, 16.dp),
+            show = true,
+            title = course.name,
+            onDismissRequest = { movedDetail = null },
+        ) {
+            Text(listOfNotNull(
+                "${move.from} → ${move.to}", "${course.startTime}–${course.endTime}",
+                course.location, course.teacher, course.note, course.sessionNoteForWeek(course.startWeek)?.text,
+                com.mutx163.qingyu.app.CourseActionStrings.dayMoveReadOnly.text,
+            ).filter { it.isNotBlank() }.joinToString("\n"))
+            Button(onClick = { movedDetail = null }, modifier = Modifier.fillMaxWidth()) {
+                Text(com.mutx163.qingyu.app.CourseActionStrings.confirmAction.text)
+            }
+        }
+    }
     val runListAction: (() -> Unit) -> Unit = listAction ?: { it() }
     val appSnackbar = LocalAppSnackbar.current
 
@@ -886,7 +906,12 @@ fun ShellPageContent(
                 // 点当日议程行 → 与日视图同一套落点（课程 / 考试 / 日程各进对应表单）。
                 onOpenAgendaRow = { row ->
                     when (row.kind) {
-                        MonthAgendaKind.COURSE -> row.course?.let { course ->
+                        MonthAgendaKind.COURSE -> row.course?.let { occurrence ->
+                            if (occurrence.dayMove != null) {
+                                movedDetail = occurrence
+                                return@let
+                            }
+                            val course = snapshot.courses.firstOrNull { it.id == occurrence.id } ?: return@let
                             wiring.pendingEditCourse = course
                             wiring.pendingAddCourseSeed = null
                             wiring.pendingEditWeek = null
@@ -1134,7 +1159,7 @@ fun ShellPageContent(
                         DayViewDataAssembler.build(
                             week = week,
                             dayOfWeek = dayOfWeek,
-                            courses = snapshot.courses,
+                            courses = snapshot.scheduledCourses,
                             settings = snapshot.settings,
                             currentWeek = snapshot.currentWeek,
                             // 与上面 `realCurrentWeek` 同一次取钟，杜绝跨零点错位。
@@ -1173,7 +1198,13 @@ fun ShellPageContent(
                 courseResolver = { task ->
                     snapshot.courses.firstOrNull { it.id == task.courseId }
                 },
-                onOpenCourse = { courseId ->
+                onOpenCourse = open@{ courseId ->
+                    val occurrence = snapshot.scheduledCourses.firstOrNull { it.id == courseId }
+                        ?: partnerOverlay?.partnerCourses?.firstOrNull { it.id == courseId }
+                    if (occurrence?.dayMove != null) {
+                        movedDetail = occurrence
+                        return@open
+                    }
                     val target = snapshot.courses.firstOrNull { it.id == courseId }
                     wiring.pendingEditCourse = target
                     wiring.pendingAddCourseSeed = null
@@ -2858,7 +2889,7 @@ private fun SettingsTimetablePreviewSlot(wiring: ShellWiring, settingsModel: Tim
                                 DayViewDataAssembler.build(
                                     week = week,
                                     dayOfWeek = dayOfWeek,
-                                    courses = snapshot.courses,
+                                    courses = snapshot.scheduledCourses,
                                     settings = coreSettings,
                                     currentWeek = snapshot.currentWeek,
                                     scheduleItems = snapshot.scheduleItems,

@@ -324,7 +324,7 @@ object MonthGridModel {
                 courseColorHexes = colorHexes.toList(),
                 examCount = examCount,
                 scheduleCount = scheduleCount,
-                isHoliday = HolidayResolver.isHoliday(
+                isHoliday = dayCourses.none { it.dayMove != null } && HolidayResolver.isHoliday(
                     date,
                     data = holidayData,
                     overrideEnabled = holidayOverrideEnabled,

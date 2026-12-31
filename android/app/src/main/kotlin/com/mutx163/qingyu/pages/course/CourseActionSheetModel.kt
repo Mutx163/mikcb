@@ -119,8 +119,7 @@ data class CourseActionPreviewItem(
     val isConflict: Boolean = false,
     val coupleKind: CourseCoupleKind? = null,
 ) {
-    /** Dart `isReadOnly => isPartnerCourse`。 */
-    val isReadOnly: Boolean get() = isPartnerCourse
+    val isReadOnly: Boolean get() = isPartnerCourse || course.dayMove != null
 
     /** Dart `isCoupleRelated`。 */
     val isCoupleRelated: Boolean
@@ -721,8 +720,8 @@ object CourseActionSheetModel {
             icon = CourseActionIcon.NOTE,
             title = resolveNoteTitle(introText, sessionNoteText),
             subtitle = resolveNoteSubtitle(introText, sessionNoteText),
-            showsChevron = true,
-            tap = CourseActionRowTap.OPEN_NOTE,
+            showsChevron = course.dayMove == null,
+            tap = CourseActionRowTap.OPEN_NOTE.takeIf { course.dayMove == null },
         )
 
         if (!item.isReadOnly) {
@@ -768,7 +767,9 @@ object CourseActionSheetModel {
             CourseActionDetailRow(
                 kind = CourseActionRowKind.NOTICE,
                 icon = CourseActionIcon.INFO,
-                title = com.mutx163.qingyu.app.CourseActionStrings.courseActionPartnerReadOnlyNotice.text,
+                title = course.dayMove?.let {
+                    "${it.from} → ${it.to}\n${com.mutx163.qingyu.app.CourseActionStrings.dayMoveReadOnly.text}"
+                } ?: com.mutx163.qingyu.app.CourseActionStrings.courseActionPartnerReadOnlyNotice.text,
             )
         } else {
             CourseActionDetailRow(

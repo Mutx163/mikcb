@@ -6244,5 +6244,6 @@
   "schoolIgnore": "Ignore these changes",
   "schoolChecking": "Checking school timetable",
   "schoolManual": "Import manually to link a source. If sign-in is required or the term cannot be verified, check on the school site.",
-  "schoolChanged": "Timetable changes available in General settings"
+  "schoolChanged": "Timetable changes available in General settings",
+  "dayMoveReadOnly": "To edit this class, undo the day move first."
 }

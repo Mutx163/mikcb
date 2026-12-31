@@ -5,6 +5,8 @@ import com.mutx163.qingyu.app.KeyValueStore
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.core.*
+import com.mutx163.qingyu.pages.timetable.day.DayViewDataAssembler
+import com.mutx163.qingyu.pages.timetable.month.MonthViewDataSource
 import java.io.IOException
 import java.time.LocalDate
 import org.junit.Assert.*
@@ -71,6 +73,23 @@ class DayMoveTest {
         assertTrue(restored.snapshot.scheduledCourses.any { it.dayMove == move })
         assertNull(restored.changeDayMove(restored.snapshot, move, true, false))
         assertEquals(before.courses, TimetableRepository(store).snapshot.scheduledCourses)
+    }
+
+    @Test fun viewsAgreeEvenWithOtherWeeksVisibleAndHolidayOverrideEnabled() {
+        val store = TimetableStore(InMemoryKeyValueStore())
+        store.saveProfiles(listOf(profile.copy(dayMoves = listOf(move))))
+        val snapshot = TimetableRepository(store).snapshot
+        val courses = snapshot.scheduledCourses
+        val month = MonthViewDataSource(snapshot, start, holidayOverrideEnabled = true)
+        assertTrue(WeekGridCourseMapping.coursesForDay(courses, 3, 1, true).isEmpty())
+        assertTrue(WeekGridCourseMapping.coursesForDay(courses, 3, 6, true).isEmpty())
+        assertTrue(DayViewDataAssembler.build(3, 1, courses, settings, showNonCurrentWeekCourses = true).agendaEntries.isEmpty())
+        assertTrue(month.agenda(move.from.atStartOfDay()).isEmpty())
+        assertEquals(move, WeekGridCourseMapping.coursesForDay(courses, 4, 6, true).single().dayMove)
+        assertEquals(1, DayViewDataAssembler.build(4, 6, courses, settings).agendaEntries.size)
+        val row = month.agenda(move.to.atStartOfDay()).single()
+        assertEquals(move, row.course?.dayMove)
+        assertFalse(row.isHoliday)
     }
 
     @Test fun failedSaveDoesNotPublishMove() {

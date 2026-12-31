@@ -6244,5 +6244,6 @@
   "schoolIgnore": "忽略這次變化",
   "schoolChecking": "正在檢查教務課表",
   "schoolManual": "請手動匯入並綁定教務來源。需要登入或無法核對學期時，請在網頁中檢查。",
-  "schoolChanged": "教務課表有變化，請在一般設定中確認"
+  "schoolChanged": "教務課表有變化，請在一般設定中確認",
+  "dayMoveReadOnly": "補課僅供查看，修改課程請先取消整天調課"
 }
