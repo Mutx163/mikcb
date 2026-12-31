@@ -26,6 +26,12 @@ class MedalPoseTest {
                 assertTrue(achievement.id, (indices.get().toInt() and 0xffff) < vertexCount)
             }
             assertEquals("PNG", String(mesh.bytes, mesh.textureOffset + 1, 3, Charsets.US_ASCII))
+            val shade = mesh.decodeOcclusion()
+            val facePixels = MedalMesh.FaceSize * MedalMesh.FaceSize
+            assertEquals(2 * facePixels, shade.remaining())
+            for (start in listOf(0, facePixels)) {
+                assertTrue(achievement.id, (start until start + facePixels).any { shade.get(it).toInt() > 40 })
+            }
         }
     }
 

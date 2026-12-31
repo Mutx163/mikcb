@@ -160,10 +160,18 @@ private class MedalScene(assets: AssetManager, surface: SurfaceTexture) {
         Gl.glEnableVertexAttribArray(1)
         Gl.glVertexAttribPointer(0, 3, Gl.GL_FLOAT, false, MedalMesh.Stride, 0)
         Gl.glVertexAttribPointer(1, 4, Gl.GL_SHORT, false, MedalMesh.Stride, 12)
-        val texture = IntArray(1)
-        Gl.glGenTextures(1, texture, 0)
+        val texture = IntArray(2)
+        Gl.glGenTextures(2, texture, 0)
+        Gl.glUniform1i(Gl.glGetUniformLocation(program, "materials"), 0)
+        Gl.glUniform1i(Gl.glGetUniformLocation(program, "occlusion"), 1)
+        Gl.glActiveTexture(Gl.GL_TEXTURE0)
         Gl.glBindTexture(Gl.GL_TEXTURE_2D, texture[0])
         Gl.glTexParameteri(Gl.GL_TEXTURE_2D, Gl.GL_TEXTURE_MIN_FILTER, Gl.GL_LINEAR)
+        Gl.glActiveTexture(Gl.GL_TEXTURE1)
+        Gl.glBindTexture(Gl.GL_TEXTURE_2D, texture[1])
+        Gl.glTexParameteri(Gl.GL_TEXTURE_2D, Gl.GL_TEXTURE_MIN_FILTER, Gl.GL_LINEAR_MIPMAP_LINEAR)
+        Gl.glTexParameteri(Gl.GL_TEXTURE_2D, Gl.GL_TEXTURE_WRAP_S, Gl.GL_CLAMP_TO_EDGE)
+        Gl.glTexParameteri(Gl.GL_TEXTURE_2D, Gl.GL_TEXTURE_WRAP_T, Gl.GL_CLAMP_TO_EDGE)
     }
 
     private fun config(samples: Int): EGLConfig? {
@@ -183,8 +191,15 @@ private class MedalScene(assets: AssetManager, surface: SurfaceTexture) {
         Gl.glBufferData(Gl.GL_ELEMENT_ARRAY_BUFFER, mesh.indices.capacity(), mesh.indices, Gl.GL_STATIC_DRAW)
         val start = mesh.textureOffset
         val atlas = BitmapFactory.decodeByteArray(mesh.bytes, start, mesh.bytes.size - start)
+        Gl.glActiveTexture(Gl.GL_TEXTURE0)
         GLUtils.texImage2D(Gl.GL_TEXTURE_2D, 0, atlas, 0)
         atlas.recycle()
+        Gl.glActiveTexture(Gl.GL_TEXTURE1)
+        Gl.glTexImage2D(
+            Gl.GL_TEXTURE_2D, 0, Gl.GL_R8, MedalMesh.FaceSize, MedalMesh.FaceSize * 2, 0,
+            Gl.GL_RED, Gl.GL_UNSIGNED_BYTE, mesh.decodeOcclusion(),
+        )
+        Gl.glGenerateMipmap(Gl.GL_TEXTURE_2D)
     }
 
     fun draw(frame: MedalFrame, count: Int) {
