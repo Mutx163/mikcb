@@ -72,6 +72,7 @@ import com.mutx163.qingyu.SystemAlarmHelper
 import com.mutx163.qingyu.app.WeeklyReportScheduleLogic
 import com.mutx163.qingyu.WeeklyReportScheduler
 import com.mutx163.qingyu.pages.course.AddCourseSavePayload
+import com.mutx163.qingyu.pages.course.CourseDraftState
 import com.mutx163.qingyu.core.ClassAlarmEvent
 import com.mutx163.qingyu.core.ClassAlarmPlanLogic
 import com.mutx163.qingyu.core.ClassReminderEntry
@@ -660,6 +661,8 @@ class ShellWiring(context: Context) {
 
     /** 从课表点某门课进加课页时要带进去的编辑对象；null = 新建。 */
     var pendingEditCourse: Course? = null
+
+    internal var activeCourseDraft: CourseDraftState? = null
 
     /**
      * 从课程总览点某个课程组进编辑页时要带进去的**整组**；null = 不是组编辑。

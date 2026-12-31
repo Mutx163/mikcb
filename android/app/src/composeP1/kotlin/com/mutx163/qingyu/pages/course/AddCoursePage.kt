@@ -96,6 +96,29 @@ private val kCourseColorPalette = listOf(
     "#F97316", "#22C55E", "#14B8A6", "#EF4444", "#F59E0B",
 )
 
+/** 返回、切课和侧栏导航共用当前表单的放弃确认。 */
+class CourseDraftState(val reloadEditor: () -> Unit = {}) {
+    var dirty by mutableStateOf(false)
+    var pendingAction by mutableStateOf<(() -> Unit)?>(null)
+        private set
+
+    fun requestLeave(action: () -> Unit) {
+        if (!dirty) return action()
+        pendingAction = action
+    }
+
+    fun cancel() {
+        pendingAction = null
+    }
+
+    fun discard() {
+        val action = pendingAction ?: return
+        pendingAction = null
+        dirty = false
+        action()
+    }
+}
+
 /**
  * 添加 / 编辑课程页 · Compose 渲染层（Phase 3 · P3-D1）。
  *
@@ -155,9 +178,10 @@ fun AddCoursePage(
     clockResolver: (AddCourseScheduleEntryData) -> AddCourseEntryClock,
     onBack: () -> Unit = {},
     /** 保存载荷交给壳层落盘（provider.addCourse / updateCourseGroup 由壳层按 mode 分派）。 */
-    onSave: (AddCourseSavePayload) -> Unit = {},
+    onSave: (AddCourseSavePayload) -> Boolean = { false },
     /** 编辑态删除（组名/单课名由壳层按入口上下文决定）。 */
     onDelete: () -> Unit = {},
+    draft: CourseDraftState = remember { CourseDraftState() },
 ) {
     val appSnackbar = LocalAppSnackbar.current
 
@@ -189,12 +213,11 @@ fun AddCoursePage(
     var courseNature by remember(initialState) { mutableStateOf(initialState.courseNature) }
     var selectedColor by remember(initialState) { mutableStateOf(initialState.color) }
     var entries by remember(initialState) { mutableStateOf(initialState.entries) }
-    var dirty by remember(initialState) { mutableStateOf(false) }
     var nameError by remember(initialState) { mutableStateOf<String?>(null) }
     var entryError by remember(initialState) { mutableStateOf<String?>(null) }
     var weekDraftEntryId by remember(initialState) { mutableStateOf<String?>(null) }
     var weekDraft by remember(initialState) { mutableStateOf<AddCourseWeekDraft?>(null) }
-    var confirmDiscard by remember { mutableStateOf(false) }
+    val confirmDiscard = draft.pendingAction != null
     var confirmDelete by remember { mutableStateOf(false) }
     var courseMenuOpen by remember(initialState) { mutableStateOf(false) }
     // 「课程颜色」选择行点开的官方取色弹窗；常驻组合，显隐只由它驱动（2026-11-10 十色点阵退役）。
@@ -209,7 +232,7 @@ fun AddCoursePage(
     val context = LocalContext.current
 
     fun markDirty() {
-        dirty = true
+        draft.dirty = true
     }
 
     fun updateEntry(index: Int, update: (AddCourseScheduleEntryData) -> AddCourseScheduleEntryData) {
@@ -273,21 +296,16 @@ fun AddCoursePage(
             entries = entries,
             clockResolver = clockResolver,
         )
-        dirty = false
-        onSave(payload)
+        if (onSave(payload)) draft.dirty = false
     }
 
     fun requestBack() {
-        if (dirty) {
-            confirmDiscard = true
-        } else {
-            onBack()
-        }
+        draft.requestLeave(onBack)
     }
 
     // 系统返回手势与顶栏返回键同一判据：改过内容先问一句（Dart PopScope）。
-    BackHandler(enabled = dirty && weekDraft == null && pendingRemoval == null) {
-        confirmDiscard = true
+    BackHandler(enabled = draft.dirty && weekDraft == null && pendingRemoval == null) {
+        requestBack()
     }
 
     val pageTitle = if (isEditing) AddCourseStrings.editCourseTitle.text else AddCourseStrings.addCourseTitle.text
@@ -640,7 +658,7 @@ fun AddCoursePage(
         show = confirmDiscard,
         title = AddCourseStrings.courseFormDiscardTitle.text,
         summary = AddCourseStrings.courseFormDiscardMessage.text,
-        onDismissRequest = { confirmDiscard = false },
+        onDismissRequest = draft::cancel,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -648,17 +666,13 @@ fun AddCoursePage(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             top.yukonga.miuix.kmp.basic.Button(
-                onClick = { confirmDiscard = false },
+                onClick = draft::cancel,
                 modifier = Modifier.weight(1f),
             ) {
                 Text(text = AddCourseStrings.cancelAction.text)
             }
             top.yukonga.miuix.kmp.basic.Button(
-                onClick = {
-                    confirmDiscard = false
-                    dirty = false
-                    onBack()
-                },
+                onClick = draft::discard,
                 modifier = Modifier.weight(1f),
                 colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColors(
                     color = Color(QingyuTheme.error(dark)),
@@ -1480,7 +1494,7 @@ private fun PreviewAddCourseBody(
             globalSectionCount = 12,
             clockResolver = ::previewAddCourseClockResolver,
             onBack = {},
-            onSave = {},
+            onSave = { true },
             onDelete = {},
         )
     }

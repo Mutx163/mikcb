@@ -3,6 +3,7 @@ package com.mutx163.qingyu.pages.course
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseNature
 import com.mutx163.qingyu.core.CourseSessionNote
+import com.mutx163.qingyu.course.CourseDomain
 
 /**
  * 加课 / 改课表单的模型层（P3-D1）。
@@ -179,7 +180,13 @@ data class AddCourseSavePayload(
     val mode: AddCourseSaveMode,
     val targetGroupName: String?,
     val courses: List<Course>,
-)
+) {
+    /** 继续编辑时载入落盘后的整组，保留同名旧课次和仓储归一后的字段。 */
+    fun savedGroup(storedCourses: List<Course>): AddCourseGroupData {
+        val group = CourseDomain.coursesSharingName(storedCourses, courses.first().name)
+        return AddCourseGroupData(group.first().name, group)
+    }
+}
 
 /** 课程组（Dart `TimetableProfile` 里的同名课程聚合，这里只取表单需要的部分）。 */
 data class AddCourseGroupData(

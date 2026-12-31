@@ -115,7 +115,9 @@ import com.mutx163.qingyu.pages.course.CourseGroup
 import com.mutx163.qingyu.pages.course.AddCourseEntryTimeSchemeLogic
 import com.mutx163.qingyu.pages.course.AddCourseScheduleEntryData
 import com.mutx163.qingyu.pages.course.AddCoursePage
+import com.mutx163.qingyu.pages.course.AddCourseSaveMode
 import com.mutx163.qingyu.pages.course.AddCourseStrings
+import com.mutx163.qingyu.pages.course.CourseDraftState
 import com.mutx163.qingyu.pages.course.CourseFieldSuggestionLogic
 import com.mutx163.qingyu.pages.course.CourseNoteSheet
 import com.mutx163.qingyu.pages.exam.AddExamFormReducer
@@ -370,6 +372,7 @@ fun ShellPageContent(
     /** 月视图选中日期回传，供首页顶部星期栏显示选中周。 */
     onMonthSelectedDateChanged: ((java.time.LocalDateTime?) -> Unit)? = null,
     listAction: ((() -> Unit) -> Unit)? = null,
+    onReloadEditor: () -> Unit = {},
 ) {
     val listId = editorLists[pageId]
     if (listId != null && listAction == null) {
@@ -1311,8 +1314,13 @@ fun ShellPageContent(
         // Phase 3.5：这一页改成**真接线**——周次表与节数取自仓储快照，
         // 保存回调真的写进仓储（以前 `onSave` 是默认的空实现，所以点了「保存」什么也不发生）。
         "d1.addCourse" -> {
+            val draft = remember { CourseDraftState(onReloadEditor) }
+            DisposableEffect(draft) {
+                wiring.activeCourseDraft = draft
+                onDispose { if (wiring.activeCourseDraft === draft) wiring.activeCourseDraft = null }
+            }
+            val listWidth = settingsPaneWidth()
             val snapshot = wiring.timetable.snapshot
-            val shellContext = LocalContext.current
             // 「沿用已有课程」候选 + 教师/地点候选：发布版 provider.courseGroups /
             // uniqueTeachers / uniqueLocations 的拍平视图；同一个纯函数算一份，三处共用。
             val courseFieldSuggestions = CourseFieldSuggestionLogic.build(
@@ -1337,6 +1345,7 @@ fun ShellPageContent(
                 CourseGroup(name, CourseDomain.coursesSharingName(snapshot.courses, name))
             }
             AddCoursePage(
+                draft = draft,
                 initialCourse = wiring.pendingEditCourse,
                 courseGroup = editGroup,
                 // 「作业 → 查看课程」带进来的来源周次（Dart `AddCourseScreen(initialWeek: task.sourceWeek)`）。
@@ -1363,14 +1372,30 @@ fun ShellPageContent(
                 onSave = { payload ->
                     // 服务校验 / 落盘失败会抛异常。不接的话异常从 Compose 点击回调里逃逸，
                     // 用户可能看到闪退；Dart 口径是「失败弹保存失败、**不关页**」，填好的内容还在。
-                    runCatching { wiring.applyAddCourseSave(payload) }
-                        .onSuccess {
+                    val result = runCatching { wiring.applyAddCourseSave(payload) }
+                    result.onFailure { appSnackbar.show(AddCourseStrings.saveFailed.text) }
+                    result.onSuccess {
+                        if (listWidth == null) {
                             wiring.clearAddCourseIntent()
                             onBack()
+                            return@onSuccess
                         }
-                        .onFailure {
-                            appSnackbar.show(AddCourseStrings.saveFailed.text)
+                        val saved = payload.savedGroup(wiring.timetable.snapshot.courses)
+                        val focusedId = wiring.pendingEditCourse?.id
+                        val previousGroup = wiring.pendingEditGroup
+                        wiring.clearAddCourseIntent()
+                        wiring.pendingEditCourse = saved.courses.firstOrNull { it.id == focusedId }
+                        if (previousGroup != null || wiring.pendingEditCourse == null) {
+                            wiring.pendingEditGroup = CourseGroup(saved.name, saved.courses)
                         }
+                        draft.reloadEditor()
+                        val message = when (payload.mode) {
+                            AddCourseSaveMode.ADD -> AddCourseStrings.courseAddedSuccess
+                            AddCourseSaveMode.UPDATE_GROUP -> AddCourseStrings.courseUpdatedSuccess
+                        }
+                        appSnackbar.show(message.text)
+                    }
+                    result.isSuccess
                 },
                 onDelete = {
                     // 确认弹窗由 AddCoursePage 自己渲染（`AddCoursePage.kt:556-580`），
@@ -2641,7 +2666,11 @@ private fun ShellEditorWithList(
                             selection++
                         },
                         // 在列表写入编辑对象之前确认，取消后仍可保存原对象。
-                        listAction = { pending = it },
+                        listAction = switch@{ action ->
+                            val draft = wiring.activeCourseDraft.takeIf { editorId == "d1.addCourse" }
+                            if (draft != null) return@switch draft.requestLeave(action)
+                            pending = action
+                        },
                     )
                 }
             }
@@ -2654,6 +2683,7 @@ private fun ShellEditorWithList(
                     onBack = onBack,
                     onOpenPage = onOpenPage,
                     listAction = { it() },
+                    onReloadEditor = { selection++ },
                 )
             }
         }

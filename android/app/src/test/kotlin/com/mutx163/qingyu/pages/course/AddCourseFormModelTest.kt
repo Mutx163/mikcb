@@ -501,6 +501,24 @@ class AddCourseFormModelTest {
     // ==========================================
 
     @Test
+    fun `新建或改名后继续保存会更新新组并保留同名课次`() {
+        val existing = testCourse(id = "existing", name = "英语")
+        val submitted = testCourse(id = "edited", name = " 英语 ", teacher = " 王老师 ")
+        val stored = submitted.copy(name = "英语", teacher = "王老师")
+        val courses = listOf(existing, stored, testCourse(name = "数学"))
+        for (payload in listOf(
+            AddCourseSavePayload(AddCourseSaveMode.ADD, null, listOf(submitted)),
+            AddCourseSavePayload(AddCourseSaveMode.UPDATE_GROUP, "数学", listOf(submitted)),
+        )) {
+            val group = payload.savedGroup(courses)
+            assertEquals(listOf(existing, stored), group.courses)
+            val next = AddCourseFormLogic.resolveSaveTarget(null, group)
+            assertEquals(AddCourseSaveMode.UPDATE_GROUP, next.mode)
+            assertEquals("英语", next.targetGroupName)
+        }
+    }
+
+    @Test
     fun `保存目标三分支互不顶替`() {
         val course = testCourse(name = "英语")
         val group = AddCourseGroupData(name = "大学英语", courses = listOf(course))

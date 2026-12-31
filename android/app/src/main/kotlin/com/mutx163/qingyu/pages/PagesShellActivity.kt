@@ -1300,8 +1300,14 @@ private fun PagesShell(
      * （非 `rendersAsRoot` 条目照样推页）。
      */
     fun railSelectRoot(itemId: String) {
-        while (backStack.size > 1) backStack.removeLastOrNull()
-        selectRoot(itemId)
+        val draft = wiring.activeCourseDraft
+        fun switchRoot() {
+            if (draft != null) wiring.clearAddCourseIntent()
+            while (backStack.size > 1) backStack.removeLastOrNull()
+            selectRoot(itemId)
+        }
+        if (draft == null) return switchRoot()
+        draft.requestLeave(::switchRoot)
     }
 
     /** 圆钮（右侧独立按钮）：Dart `handleRoundButtonTap`（`home_menu_controller.dart:306-333`）。 */
@@ -1315,6 +1321,14 @@ private fun PagesShell(
         }
         val target = if (action == HomeDockNavModel.ACTION_ADD_COURSE) null else rootPageIdFor(action)
         if (target == null) {
+            // 同一路由不会再次入栈，确认之后就地打开空表单。
+            val draft = wiring.activeCourseDraft
+            if (draft != null && (backStack.last() as? ShellRoute.Page)?.id == "d1.addCourse") {
+                return draft.requestLeave {
+                    wiring.clearAddCourseIntent()
+                    draft.reloadEditor()
+                }
+            }
             // 加课：清掉可能残留的全部编辑意图（单课 / 整组 / 周次 / 空档预填）。
             // 只清单课不够：系统返回手势离开编辑页不走页面 onBack、不清意图，残留的
             // pendingEditGroup 会让新建表单以「编辑课程」载入上一组课，保存即整组覆盖。
