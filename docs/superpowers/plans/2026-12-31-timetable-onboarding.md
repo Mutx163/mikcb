@@ -34,7 +34,7 @@
 | Q16 | Q14 | 待领 | 教务网页日期去重 | school webdate webverify | — |
 | Q17 | Q14 | 待领 | 截图导入 | source term second | — |
 | Q18 | Q14 | 待领 | 手填首课与日常加课 | manual manualdate daily selector fixed | — |
-| Q19 | Q08,Q13 | 待领 | 上课时间与模板管理 | bells impact library switch shared saved | — |
+| Q19 | Q08,Q13 | 完成 | 上课时间与模板管理 | bells impact library switch shared saved | d4f69fd3ebaf / 40f5ad0a4 / `pwsh -NoProfile -File scripts/test-kotlin-module.ps1 -Module pages/time_scheme` 244 项通过，`pwsh -NoProfile -File scripts/compose-style-lint.ps1 -Domain time_scheme`、六语目录及两项文案检查通过，真机未验 / Q21 保留 `d3.timeSchemes` → `TimeSchemeManagementHost` 与 `d3.timeSchemeEditor` → `TimeSchemeEditorHost`，`pendingTimeSchemeEditId` 空串表示从本表节次新建草稿，null 表示无编辑请求。仅存后关闭和返回均不应用，主动切换另行预览。共用模板默认只改本表，确认共同修改才传预览快照。 |
 | Q20 | Q03,Q08 | 待领 | 校区、冬夏与课程例外 | place season course extra | — |
 | Q21 | Q05,Q06,Q09,Q10,Q11,Q12,Q15,Q16,Q17,Q18,Q19,Q20 | 待领 | 统一导航与真实入口联通 | welcome secondhome chooser | — |
 | Q22 | Q21 | 待领 | 独立复核与交付 | 全部 | — |
@@ -109,7 +109,7 @@ if (-not $mine) { '暂无可领任务。检查前置、阻塞和现有认领。'
 - [ ] **Q16 教务网页**　写 C/import/warehouse/{WarehouseWebLoginHost,WarehouseCoursesImportDialogs,WarehouseSchoolAdaptersPage} 和 M/import/warehouse/WarehouseCoursesImportApply 相关路径。追踪 confirmCoursesImport、网页实际回传和已记录学期，传递日期来源与首课周。已确认直接进综合预览，未确认只补一次，默认今天或旧表日期不算确认。学校找不到可换来源。验 WarehouseCoursesImportApplyTest，覆盖有/无日期、改周次后不二次顺延、已有档的教务差异确认与撤销、取消不写入。
 - [ ] **Q17 截图**　写 C/import/warehouse/AiImageCourseImportHost、AiImageCourseImportPage 和 M/import/warehouse/AiImageImportApply。保留识别与纠错能力，将修正结果送入共用核对，缺失校历或节次时一次处理。验 AiImageImportApplyTest，识别失败可重选，取消或切档无写入，修正结果和最终课程一致，新表导入不覆盖旧表。
 - [ ] **Q18 手填和日常加课**　写 C/course/AddCoursePage、M/course/{AddCourseFormModel,AddCourseEntryTimeSchemeModel}。首课先填课程，缺校历才补，保存回正确档案；日常新增或编辑直接保存，沿用现有冲突处理。单条排课可自动或指定模板，固定时间改节次前说明影响。验 AddCourseFormModelTest、AddCourseEntryTimeSchemeModelTest，覆盖长按空格预填、返回重改、空表补课、第二套手填与编辑原课程。
-- [ ] **Q19 上课时间和模板**　写 C/app/TimeSchemeHost、C/time_scheme/TimeSchemeManagementPage、TimeSchemeManagementDialogs、M/time_scheme/TimeSchemeManagementModel。入口先展示当前作息，无模板也可查看、逐节改、批量设。模板库突出当前使用，预览实际受影响课程和例外，接 Q08 三种保存范围。保留分享与删除引用限制。验 TimeSchemeManagementModelTest、TimeSchemeWiringGuardTest，尤其「仅存为模板」两条返回路径都不应用，切换前后可核对。
+- [x] **Q19 上课时间和模板**　写 C/app/TimeSchemeHost、C/time_scheme/TimeSchemeManagementPage、TimeSchemeManagementDialogs、M/time_scheme/TimeSchemeManagementModel。入口先展示当前作息，无模板也可查看、逐节改、批量设。模板库突出当前使用，预览实际受影响课程和例外，接 Q08 三种保存范围。保留分享与删除引用限制。验 TimeSchemeManagementModelTest、TimeSchemeWiringGuardTest，尤其「仅存为模板」两条返回路径都不应用，切换前后可核对。
 - [ ] **Q20 高级规则与详情**　写 C/time_scheme/LocationTimeMatchHost、LocationTimeMatchPage、C/app/ScheduleHost、C/schedule/ScheduleDateRulePage、C/course/CourseActionSheet 相关分支。显示地点命中、冬夏范围与切回日期、真实课程最终钟点和推算提示。复用现有规则及 Q03，勿改共用模板写入。验 LocationTimeMatchModelTest、ScheduleDateRuleAutoApplyHostTest，覆盖跨日边界、规则与单条指定并存、固定时间、详情和周视图一致。
 
 ### 集成与独立复核
