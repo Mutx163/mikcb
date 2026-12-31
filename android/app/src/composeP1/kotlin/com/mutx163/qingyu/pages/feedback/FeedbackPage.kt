@@ -31,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mutx163.qingyu.R
+import com.mutx163.qingyu.app.ProblemReportCard
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageScaffold
@@ -76,6 +77,11 @@ fun FeedbackPage(
     onBack: () -> Unit,
     onOpenChannel: (FeedbackChannel) -> Unit = {},
     onCopyChannel: (FeedbackChannel) -> Unit = {},
+    reportRecordingActive: Boolean = false,
+    reportActionsReady: Boolean = true,
+    onReportRecord: () -> Unit = {},
+    onReportList: () -> Unit = {},
+    onMarkProblem: () -> Unit = {},
 ) {
     val colors = MiuixTheme.colorScheme
 
@@ -87,7 +93,19 @@ fun FeedbackPage(
             scrollBehavior = scrollBehavior,
             horizontalPadding = 16.dp,
             contentPadding = PaddingValues(bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // 诊断页同款「问题报告」卡片：录报告 / 报告列表 / 录制中标记问题时刻。
+            item(key = "report") {
+                ProblemReportCard(
+                    recording = reportRecordingActive,
+                    actionsReady = reportActionsReady,
+                    modifier = Modifier.fillMaxWidth(),
+                    onRecord = onReportRecord,
+                    onHistory = onReportList,
+                    onMark = onMarkProblem,
+                )
+            }
             item(key = "channels") {
                 // 单个列表组（Dart 侧 HyperosListGroup 只放这一组）。
                 QingyuCard(modifier = Modifier.fillMaxWidth()) {

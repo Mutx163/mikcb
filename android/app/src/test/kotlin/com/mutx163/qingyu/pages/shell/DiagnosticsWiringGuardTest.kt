@@ -211,8 +211,9 @@ class DiagnosticsWiringGuardTest {
             "h.fixture" to listOf("LiveTestingFixtureHost"),
 
             // ── 2026-10-29 二轮审核补登记（F02 / F11 收口时自查发现「修好的接线没人守」）──
-            // 反馈页：五条渠道真打开 / 真复制（宿主三件套都在 FeedbackChannelHost 里）
-            "k.feedback" to listOf("FeedbackChannelHost", "runFeedbackOpenPlan"),
+            // 反馈页：五条渠道真打开 / 真复制（宿主三件套都在 FeedbackChannelHost 里）；
+            // 并带诊断同款问题报告卡片（录制 / 报告列表走 ProblemReportHost）
+            "k.feedback" to listOf("FeedbackChannelHost", "runFeedbackOpenPlan", "ProblemReportHost"),
             // 全部功能：39 行每行都要跳页（宿主是同文件里的 MoreFeaturesWithSearch；
             // 表在同文件更下方，本守卫只看分支体，所以只钉宿主名）
             "i.more" to listOf("MoreFeaturesWithSearch"),

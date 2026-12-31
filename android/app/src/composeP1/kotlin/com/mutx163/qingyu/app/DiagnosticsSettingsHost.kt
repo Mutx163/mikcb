@@ -1,15 +1,11 @@
 package com.mutx163.qingyu.app
 
 import android.util.Log
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,8 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.MemoryStatsCollector
 import com.mutx163.qingyu.components.LocalAppSnackbar
-import com.mutx163.qingyu.components.QingyuCard
-import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuPageCardMargin
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageScaffold
@@ -40,20 +34,9 @@ import com.mutx163.qingyu.pages.settings.SettingsGap
 import com.mutx163.qingyu.pages.settings.SettingsGroup
 import com.mutx163.qingyu.pages.settings.SettingsLabel
 import com.mutx163.qingyu.pages.settings.SettingsNodeView
-import com.mutx163.qingyu.pages.settings.SettingsRow
 import com.mutx163.qingyu.pages.settings.SettingsPageState
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt3
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ListView
-import top.yukonga.miuix.kmp.icon.symbol.Recording
-import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 设置→诊断页的**真实宿主**（取代壳里 `SettingsScreen(SettingsDiagnosticsPage.spec(SettingsPageState()), onBack)`
@@ -204,69 +187,27 @@ fun DiagnosticsSettingsHost(
                     item(key = node.id) {
                         when {
                             node is SettingsGroup && node.id == SettingsDiagnosticsPage.GROUP_REPORTS ->
-                                DiagnosticsReportCard(node.children.filterIsInstance<SettingsRow>(), reportActive, onAction)
+                                ProblemReportCard(
+                                    recording = reportActive,
+                                    actionsReady = reportReady,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = QingyuPageCardMargin),
+                                    onRecord = {
+                                        onAction(SettingsAction.RUN_NOW, null, SettingsDiagnosticsPage.ROW_REPORT_RECORDING)
+                                    },
+                                    onHistory = {
+                                        onAction(SettingsAction.RUN_NOW, null, SettingsDiagnosticsPage.ROW_PROBLEM_REPORT)
+                                    },
+                                    onMark = {
+                                        onAction(SettingsAction.RUN_NOW, null, SettingsDiagnosticsPage.ROW_MARK_PROBLEM)
+                                    },
+                                )
                             node is SettingsLabel -> QingyuSectionTitle(node.text)
                             node is SettingsGap -> Spacer(Modifier.height(node.heightDp.dp))
                             else -> SettingsNodeView(node, onAction)
                         }
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DiagnosticsReportCard(
-    rows: List<SettingsRow>,
-    recording: Boolean,
-    onAction: (SettingsAction, String?, String) -> Unit,
-) {
-    val record = rows.first { it.id == SettingsDiagnosticsPage.ROW_REPORT_RECORDING }
-    val history = rows.first { it.id == SettingsDiagnosticsPage.ROW_PROBLEM_REPORT }
-    val mark = rows.firstOrNull { it.id == SettingsDiagnosticsPage.ROW_MARK_PROBLEM }
-    val colors = MiuixTheme.colorScheme
-    QingyuCard(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin),
-        cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
-        insideMargin = QingyuCardDefaults.ContentInsideMargin,
-        colors = CardDefaults.defaultColors(color = colors.surfaceContainer),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(DiagnosticsStrings.problemReportGroupTitle.text, style = MiuixTheme.textStyles.title3)
-            Text(
-                if (recording) DiagnosticsStrings.problemReportGroupRecording.text else DiagnosticsStrings.problemReportGroupHint.text,
-                style = MiuixTheme.textStyles.body2,
-                color = colors.onSurfaceVariantSummary,
-            )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = { onAction(SettingsAction.RUN_NOW, null, record.id) },
-                    enabled = record.enabled,
-                    modifier = Modifier.weight(1f),
-                    insideMargin = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
-                    colors = ButtonDefaults.buttonColors(color = colors.primary, contentColor = colors.onPrimary),
-                ) {
-                    Icon(MiuixIcons.Symbol.Recording.toImageVector(), null, modifier = Modifier.size(16.dp))
-                    Text(record.title, modifier = Modifier.padding(start = 6.dp), style = MiuixTheme.textStyles.button)
-                }
-                Button(
-                    onClick = { onAction(SettingsAction.RUN_NOW, null, history.id) },
-                    enabled = history.enabled,
-                    modifier = Modifier.weight(1f),
-                    insideMargin = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
-                ) {
-                    Icon(MiuixIcons.Symbol.ListView.toImageVector(), null, modifier = Modifier.size(16.dp))
-                    Text(history.title, modifier = Modifier.padding(start = 6.dp), style = MiuixTheme.textStyles.button)
-                }
-            }
-            if (mark != null) {
-                Button(
-                    onClick = { onAction(SettingsAction.RUN_NOW, null, mark.id) },
-                    enabled = mark.enabled,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(mark.title, style = MiuixTheme.textStyles.button)
                 }
             }
         }

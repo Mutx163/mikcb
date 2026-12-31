@@ -51,6 +51,8 @@ import com.mutx163.qingyu.app.rememberMonthHolidayState
 import com.mutx163.qingyu.app.rememberHomeBackdropChrome
 import com.mutx163.qingyu.pages.shell.rememberHomeFloatingInsets
 import com.mutx163.qingyu.app.DiagnosticsSettingsHost
+import com.mutx163.qingyu.app.ProblemReportHost
+import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.app.GlassDockEditorHost
 import com.mutx163.qingyu.app.HomeMenuEditorHost
 import com.mutx163.qingyu.app.HomeNavigationHost
@@ -118,6 +120,7 @@ import com.mutx163.qingyu.pages.exam.ExamStrings
 import com.mutx163.qingyu.pages.exam.ExamTimePickerSheet
 import com.mutx163.qingyu.pages.feedback.FeedbackPage
 import com.mutx163.qingyu.pages.feedback.FeedbackLaunchRules
+import com.mutx163.qingyu.pages.diagnostics.DiagnosticsStrings
 import com.mutx163.qingyu.pages.feedback.feedbackOpenPlanFor
 import com.mutx163.qingyu.pages.feedback.runFeedbackOpenPlan
 import com.mutx163.qingyu.pages.guide.HyperosShowcasePage
@@ -2500,21 +2503,34 @@ fun ShellPageContent(
         // 这里只提供三件宿主能力：ACTION_VIEW 拉起、写剪贴板、Toast 回执。
         "k.feedback" -> {
             val context = LocalContext.current
-            FeedbackPage(
-                onBack = onBack,
-                onOpenChannel = { channel ->
-                    runFeedbackOpenPlan(
-                        plan = feedbackOpenPlanFor(channel),
-                        launch = { url -> FeedbackChannelHost.open(context, url) },
-                        copy = { value -> FeedbackChannelHost.copy(context, value) },
-                        notify = { message -> appSnackbar.show(message) },
-                    )
-                },
-                onCopyChannel = { channel ->
-                    FeedbackChannelHost.copy(context, channel.copyValue)
-                    appSnackbar.show(channel.copyToast)
-                },
-            )
+            val reportModel = remember(wiring.settingsRevision) { wiring.settingsModel.load() }
+            val coreStore = remember(context) { TimetableStore(PrefsKeyValueStore(context)) }
+            ProblemReportHost(reportModel, coreStore) { reportActive, reportReady, _, onReportAction, _ ->
+                FeedbackPage(
+                    onBack = onBack,
+                    reportRecordingActive = reportActive,
+                    reportActionsReady = reportReady,
+                    onReportRecord = { onReportAction(true) },
+                    onReportList = { onReportAction(false) },
+                    onMarkProblem = {
+                        if (ReportActionTrail.markProblem()) {
+                            appSnackbar.show(DiagnosticsStrings.problemReportMarked.text)
+                        }
+                    },
+                    onOpenChannel = { channel ->
+                        runFeedbackOpenPlan(
+                            plan = feedbackOpenPlanFor(channel),
+                            launch = { url -> FeedbackChannelHost.open(context, url) },
+                            copy = { value -> FeedbackChannelHost.copy(context, value) },
+                            notify = { message -> appSnackbar.show(message) },
+                        )
+                    },
+                    onCopyChannel = { channel ->
+                        FeedbackChannelHost.copy(context, channel.copyValue)
+                        appSnackbar.show(channel.copyToast)
+                    },
+                )
+            }
         }
 
         // 目录里登记了、分派里没接：**宁可明确报错，也不要静默显示空白**
