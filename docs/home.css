@@ -749,6 +749,15 @@ html[lang="ko"] .hero-title {
   line-height: 1.8;
 }
 
+/* 简体副标题 26 个字，在宽屏被 balance 拆成 13/13 时，行首不能是「、」，
+   浏览器就把「上」也挤到下一行，变成「…几点 / 上、在哪间教室」。
+   这里关掉 balance、栏宽收到 14.5em（一行正好 14 个字），断点就固定在「几点上、」之后。
+   英文等拉丁文案仍走 balance，不受影响。 */
+html[lang="zh-CN"] .hero-subtitle {
+  max-width: 14.5em;
+  text-wrap: wrap;
+}
+
 .hero-cta {
   display: flex;
   flex-wrap: wrap;
@@ -875,7 +884,9 @@ html[lang="ko"] .hero-title {
   }
 }
 
-@media (max-width: 780px) {
+/* 顶部导航收成汉堡菜单的断点。原先跟 780px 走，但英/日/韩的导航文案更长，
+   桌面导航要 1150px 左右才放得下，所以导航统一在 1180px 以下收起（各语言一致）。 */
+@media (max-width: 1180px) {
   .home-nav .nav-inner {
     min-height: 60px;
   }
@@ -884,7 +895,9 @@ html[lang="ko"] .hero-title {
     background: #f7faff;
     box-shadow: 0 12px 38px #29466e26;
   }
+}
 
+@media (max-width: 780px) {
   .hero-inner {
     width: min(calc(100% - 32px), 560px);
     grid-template-columns: minmax(0, 1fr);
@@ -1956,7 +1969,7 @@ html[lang="ko"] .hero-title {
   }
 }
 
-@media (max-width: 780px) {
+@media (max-width: 1180px) {
   .nav-links {
     position: absolute;
     top: calc(100% + 10px);
@@ -2023,10 +2036,9 @@ html[lang="ko"] .hero-title {
     position: sticky;
     top: 0;
   }
+}
 
-
-
-
+@media (max-width: 780px) {
   .cta-ghost {
     backdrop-filter: none;
   }
@@ -2082,7 +2094,10 @@ html[lang="ko"] .hero-title {
   }
 }
 
-@media (max-width: 359px) {
+/* 手机顶栏空间紧：英文/日文/韩文的导航下载按钮文案更长，480px 以下放不下就先收起；
+   中文 360px 起仍放得下，只在 359px 以下收起（320px 宽时会被挤出屏幕）。
+   下载入口仍在汉堡菜单和首屏主按钮里。 */
+@media (max-width: 480px) {
   .nav-inner {
     gap: 12px;
   }
@@ -2091,7 +2106,15 @@ html[lang="ko"] .hero-title {
     gap: 8px;
   }
 
-  html[lang="en"] .nav-cta {
+  html[lang="en"] .nav-cta,
+  html[lang="ja"] .nav-cta,
+  html[lang="ko"] .nav-cta {
+    display: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .nav-cta {
     display: none;
   }
 }
