@@ -25,7 +25,7 @@
 | Q07 | Q02,Q03 | 待领 | 共用核对页与草稿 | term verify manualdate | — |
 | Q08 | Q03,Q04 | 待领 | 作息保存与隔离 | shared saved | — |
 | Q09 | Q04 | 待领 | 管理与新建界面 | profiles chooser create duplicate | — |
-| Q10 | Q01,Q04 | 待领 | 首页空态与课前提醒 | empty home remind secondempty secondhome | — |
+| Q10 | Q01,Q04 | 完成 | 首页空态与课前提醒 | empty home remind secondempty secondhome | e5dbe9f4cfc8 / ee6f72a44 / `pwsh -File scripts/test-kotlin-module.ps1 -Module pages/live` 211 项、同脚本 `-Module pages/timetable` 575 项、`-TestDir app -ExtraSources android/app/src/main/kotlin/com/mutx163/qingyu/pages/course/AddCourseEntryTimeSchemeModel.kt` 382 项通过，`pwsh -NoProfile -File scripts/compose-style-lint.ps1 -Domain` 分别传 live、timetable 均通过，真机未验 / C/app/TimetableHost 的 `onEmptyTimetableAction(TimetableEntry.EmptyTimetable, activeProfileId, action)` 接 importCourses、addCourse:course，未接时沿用菜单，timeSchemes 与标题沿用原导航。首页调用 LiveReminderTimingHost 的 homeSnapshot 预览首课，14:00 提前 10 分为 13:50，主动开启才申请通知权限。Q21 须移除 PagesShellActivity 的启动调用 requestNotificationPermissionOnce 并同步 FirstRunPrivacyWiringGuardTest，接空表续填返回首页。 |
 | Q11 | Q01 | 待领 | 首次完成后的可选外观 | appearance | — |
 | Q12 | Q02 | 待领 | 独立修改校历 | settings adjust | — |
 | Q13 | Q03 | 待领 | 逐节与批量编辑 | edit quick newtime | — |
@@ -97,7 +97,7 @@ if (-not $mine) { '暂无可领任务。检查前置、阻塞和现有认领。'
 - [ ] **Q07 共用核对页**　写 M、C/import 下的核对模型和视图，复用 ImportFlowModel，勿改 ImportHosts。接入 Q02、Q03。展示目标名称、课程列表、首课日期/星期/周次/节次/钟点，校历可改、节次可展开。已选开学日只显示摘要和「修改校历」，缺失才就地补齐，手填复用同一规则。验展开折叠、改日再改作息、返回保留输入、取消不写盘、已有课表保留更新或覆盖选择。向 Q14 交付确认事件。
 - [ ] **Q08 作息保存范围**　写 M/app/TimetableRepository 的模板写入路径及 M/time_scheme 相关逻辑。核对 createTimeScheme、updateTimeScheme、applyTimeScheme 和导入更新的作用范围。「仅存为模板」不切换，改共用作息默认只改本表，明确选择共同修改才影响已列出的引用。验 TimetableRepositoryTimeSchemeTest、TimetableRepositoryImportTimeSchemeTest，保存后重读两表、取消和失败无残留，保留单条指定和地点规则。向 Q14、Q19 暴露真实写入方式。
 - [ ] **Q09 管理与新建**　写 C/timetable/TimetableProfilesPage 及同域新建界面。标出正在使用、课程数、开学日和第一节，区分查看、切换、复制。新建显示沿用谁的时间，导入或手填只交出草稿，「稍后添加」明确创建并切到新空表。对照 TimetableProfilesDialogGuardTest，验返回不建表、复制后改名不改原档、切换不重走首启。向 Q21 交付各入口事件。
-- [ ] **Q10 首页与提醒**　写 C/app/{TimetableHost,LiveDisplayHost}、C/timetable/TimetableWeekPage、C/live/ReminderTimingPage 相关分支。无课程时可导入、手填、查看上课时间，只有本周无课不能误报空课表。标题可进管理。有课后提醒可选，用户主动开启时才请求相应权限。验空表稍后补录、切换后刷新、首课 14:00 提前 10 分钟预览 13:50、拒绝仍可看课表。复用 ReminderTimingModelTest。
+- [x] **Q10 首页与提醒**　写 C/app/{TimetableHost,LiveDisplayHost}、C/timetable/TimetableWeekPage、C/live/ReminderTimingPage 相关分支。无课程时可导入、手填、查看上课时间，只有本周无课不能误报空课表。标题可进管理。有课后提醒可选，用户主动开启时才请求相应权限。验空表稍后补录、切换后刷新、首课 14:00 提前 10 分钟预览 13:50、拒绝仍可看课表。复用 ReminderTimingModelTest。
 - [ ] **Q11 外观**　写 C/app/AppearanceEditorHost、C/settings/AppearanceEditorPreviewStage 和首次使用的外观选择内容，复用 M/guide/GuideSettingsMapping。首次直接导入或手填成功后用刚保存的课表预览明暗、配色与菜单样式，提供跳过。返回或跳过不撤销课程、不误存试选外观。跳过导入、恢复、日常操作和第二套课表不再自动展示。验 GuideSettingsMappingTest、AppearanceEditorDataContractTest 与设置重进。
 - [ ] **Q12 课表设置**　写 C/app/SettingsSemesterHost、M/settings/SemesterSettingsLogic。保留单独修改开学日、周数与校准当前周的路径，标明作用课表，复用 Q02，区分修正校历和移动原始周次。验 SemesterSettingsLogicTest，开学前、周数缩短、切回另一表与取消更改，不重复平移课程。
 - [ ] **Q13 作息编辑器**　写 C/time_scheme/{TimeSchemeEditorPage,TimeSchemeQuickGenerateSheet}、M/time_scheme/{TimeSchemeEditorModel,TimeSchemeQuickGenerateInput}。同一编辑器支持逐节、分时段起始钟点、节数、时长、课间与大课间。向核对页返回调整后节次，独立编辑交给 Q19 预览。验 TimeSchemeQuickGeneratePreviewTest、TimeSchemeEditorOverlapPolicyTest，覆盖重叠、跨时段、删去已用节次、返回保留草稿、退出不写盘。
