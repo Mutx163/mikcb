@@ -1,11 +1,19 @@
 package com.mutx163.qingyu.pages
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
+import top.yukonga.miuix.kmp.nav.core.NavBackStack
 import top.yukonga.miuix.kmp.nav.core.NavKey
+import top.yukonga.miuix.kmp.nav.runtime.NavChange
 import top.yukonga.miuix.kmp.nav.runtime.NavProgrammaticEasing
 import top.yukonga.miuix.kmp.nav.transition.NavGesture
 import top.yukonga.miuix.kmp.nav.transition.NavMotion
@@ -72,30 +80,67 @@ class CardClickLock {
     }
 }
 
-/**
- * 入场沿用 Miuix 默认效果。miuix-nav 从返回分支取时长和弹簧参数，因此先组合方向再调速。
- */
-fun qingyuNavTransition(
+/** 分方向的转场只分开了画面，miuix-nav 的入场和返回仍从同一个 motion 取时长。 */
+internal class PageNavTransition(
+    private val visuals: NavTransition,
+    private val push: NavMotion,
+    private val pop: NavMotion,
+    private val gesture: NavMotion,
+) : NavTransition by visuals {
+    private var scope by mutableStateOf<NavTransitionScope?>(null)
+
+    // 同一个 NavDisplay 的各层共享实时 change 和 gesture，嵌套导航须单独绑定。
+    fun forNestedDisplay() = PageNavTransition(visuals, push, pop, gesture)
+
+    @Composable
+    fun BindTop(backStack: NavBackStack) {
+        val current = LocalNavTransitionScope.current
+        if (current.entryKey == backStack.last()) SideEffect { scope = current }
+    }
+
+    override val motion: NavMotion
+        get() = when {
+            scope?.gesture != null -> gesture
+            scope?.change is NavChange.Pop || scope?.change is NavChange.MultiPop -> pop
+            else -> push
+        }
+}
+
+internal fun qingyuNavTransition(
     mode: BackAnimationMode,
     exitDirection: BackExitDirection,
     speed: Double,
-): NavTransition {
+): PageNavTransition {
     val push = NavTransitions.MiuixDefault
     val transition = when (mode) {
         BackAnimationMode.Miuix -> push
-        BackAnimationMode.None -> return instantNavTransition(push)
+        BackAnimationMode.None -> instantNavTransition(push)
         BackAnimationMode.Scale -> scaleNavTransition(push, exitDirection)
     }
     val clamped = speed.coerceIn(MIN_PAGE_TRANSITION_SPEED, MAX_PAGE_TRANSITION_SPEED)
-    val baseMotion = transition.motion
-    return object : NavTransition by transition {
-        override val motion = NavMotion(
-            commit = baseMotion.commit.scaledToUserSpeed(clamped),
-            cancel = baseMotion.cancel.scaledToUserSpeed(clamped),
-            programmatic = baseMotion.programmatic.scaledToUserSpeed(clamped),
+    val entering = push.motion.scaledToUserSpeed(clamped)
+    val returning = when (mode) {
+        BackAnimationMode.Miuix -> entering
+        BackAnimationMode.None -> transition.motion
+        BackAnimationMode.Scale -> transition.motion.scaledToUserSpeed(clamped)
+    }
+    // 只有中途按键返回依赖 commit 弹簧。手势松手时缩放和无动画沿用各自的定时曲线。
+    val gesture = when (mode) {
+        BackAnimationMode.Miuix -> returning
+        BackAnimationMode.Scale, BackAnimationMode.None -> NavMotion(
+            commit = returning.programmatic,
+            cancel = returning.cancel,
+            programmatic = returning.programmatic,
         )
     }
+    return PageNavTransition(transition, entering, returning, gesture)
 }
+
+private fun NavMotion.scaledToUserSpeed(speed: Double) = NavMotion(
+    commit = commit.scaledToUserSpeed(speed),
+    cancel = cancel.scaledToUserSpeed(speed),
+    programmatic = programmatic.scaledToUserSpeed(speed),
+)
 
 private fun NavSettleSpec.scaledToUserSpeed(speed: Double): NavSettleSpec = when (this) {
     is NavSettleSpec.Tween -> copy(durationMillis = (durationMillis / speed).roundToInt())

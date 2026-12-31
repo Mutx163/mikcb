@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +31,7 @@ import com.mutx163.qingyu.infra.buildCheckResult
 import com.mutx163.qingyu.infra.buildDownloadUrl
 import com.mutx163.qingyu.infra.isTrustedManifestUrl
 import com.mutx163.qingyu.infra.recordingEnabledFromPrefs
+import com.mutx163.qingyu.pages.LocalNestedBackStacks
 import com.mutx163.qingyu.pages.LocalShellNavEffects
 import com.mutx163.qingyu.pages.LocalShellSwipeDismiss
 import com.mutx163.qingyu.pages.LocalShellTransition
@@ -42,6 +44,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.navBackStackOf
@@ -223,13 +226,23 @@ fun AboutUpdateHostPage(
 
     // 检查、下载和列表位置留在导航外，打开高级选项或日志不会中断更新。
     val swipeDismiss = LocalShellSwipeDismiss.current
+    val shellTransition = LocalShellTransition.current
+    val transition = remember(shellTransition) { shellTransition.forNestedDisplay() }
+    LocalNestedBackStacks.current?.let { stacks ->
+        val host = checkNotNull(LocalNavTransitionScope.current.entryKey)
+        DisposableEffect(stacks, host, backStack) {
+            stacks[host] = backStack
+            onDispose { stacks.remove(host) }
+        }
+    }
     NavDisplay(
         backStack = backStack,
         modifier = Modifier.fillMaxSize(),
-        transition = LocalShellTransition.current,
+        transition = transition,
         effects = LocalShellNavEffects.current,
     ) {
         entry<UpdateOverview> {
+            transition.BindTop(backStack)
             AboutUpdatePage(
                 onBack = onBack,
                 packageInfoAvailable = packageInfo != null,
@@ -261,6 +274,7 @@ fun AboutUpdateHostPage(
             )
         }
         entry<UpdateOptions>(swipeDismiss = swipeDismiss) {
+            transition.BindTop(backStack)
             AdvancedOptionsPage(
                 onBack = {
                     if (backStack.last() == UpdateOptions) backStack.removeLastOrNull()
@@ -293,6 +307,7 @@ fun AboutUpdateHostPage(
             )
         }
         entry<UpdateLogs>(swipeDismiss = swipeDismiss) {
+            transition.BindTop(backStack)
             DiagnosticsLogHost(onBack = {
                 if (backStack.last() == UpdateLogs) backStack.removeLastOrNull()
             })

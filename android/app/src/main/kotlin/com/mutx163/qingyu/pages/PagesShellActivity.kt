@@ -45,11 +45,13 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -130,6 +132,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
+import top.yukonga.miuix.kmp.nav.core.NavBackStack
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.NavKey
@@ -147,9 +150,12 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 
-internal val LocalShellTransition = compositionLocalOf { NavTransitions.MiuixDefault }
+internal val LocalShellTransition = compositionLocalOf {
+    qingyuNavTransition(BackAnimationMode.Miuix, BackExitDirection.FollowGesture, 1.0)
+}
 internal val LocalShellNavEffects = compositionLocalOf { NavDisplayEffects.Default }
 internal val LocalShellSwipeDismiss = compositionLocalOf { NavSwipeDirection.None }
+internal val LocalNestedBackStacks = compositionLocalOf<SnapshotStateMap<NavKey, NavBackStack>?> { null }
 
 /**
  * Compose 迁移 · 页面壳（dev 变体的入口 Activity，包名带 `.ui` 后缀，与正式版并存）。
@@ -1536,6 +1542,12 @@ private fun PagesShell(
                     val pageTransition = remember(mode, direction, speed) {
                         qingyuNavTransition(mode, direction, speed)
                     }
+                    // 外层先收到横滑。内层还有页面可退时，只关闭宿主这层的横滑。
+                    val nestedStacks = remember { mutableStateMapOf<NavKey, NavBackStack>() }
+                    val pageSwipe = when {
+                        (nestedStacks[topRoute]?.size ?: 0) > 1 -> NavSwipeDirection.None
+                        else -> swipeDismiss
+                    }
                     val radius = if (shellRail.railVisible) 0.dp else rememberNavSystemCornerRadius()
                     val scale = mode == BackAnimationMode.Scale
                     val navBackdropColor = when {
@@ -1555,6 +1567,7 @@ private fun PagesShell(
                         LocalShellTransition provides pageTransition,
                         LocalShellNavEffects provides navEffects,
                         LocalShellSwipeDismiss provides swipeDismiss,
+                        LocalNestedBackStacks provides nestedStacks,
                     ) {
                     NavDisplay(
                         backStack = backStack,
@@ -1574,6 +1587,7 @@ private fun PagesShell(
                 // 课表 / 月视图页内有自己的横向手势（翻周 / 翻月），Pager 不与之抢。
                 // 页列表 `dockPageIds` 由底栏排列派生（day/week 归一成同一课表页）。
                 entry<ShellRoute.Dock>(swipeDismiss = NavSwipeDirection.None) { _ ->
+                    pageTransition.BindTop(backStack)
                     // 仅当 Dock 真正进入可见深度（d < 0.995f）时才挂载重型 HorizontalPager 与底栏；
                     // 一旦挂载就保持到 miuix-nav 自己因 d > 1f 卸载本条目。
                     // 原因（2026-12-30 真机报告实证）：miuix-nav 的可见判据是 `relativeDepth <= opaqueDepth`
@@ -1708,7 +1722,8 @@ private fun PagesShell(
                 // 页面层：任意目录 id 的一层。返回 = 弹掉这层，回到它下面那一页/主屏。
                 // 它**盖住**栈底条目（含坞）—— 与 Dart 推入路由页同口径。
                 // 注入 false：推入的二级/更深页保留返回箭头（设置 → 关于 → 更新这类）。
-                entry<ShellRoute.Page>(swipeDismiss = swipeDismiss) { route ->
+                entry<ShellRoute.Page>(swipeDismiss = pageSwipe) { route ->
+                    pageTransition.BindTop(backStack)
                     ReleaseClickLockOnArrival(route, wiring.cardClickLock)
                     DisposableEffect(route.id, route.pushToken) {
                         onDispose {
@@ -1742,6 +1757,7 @@ private fun PagesShell(
                 // 页面自己从整屏缩进预览卡（`AppearanceEditorScreen` 的入场）。
                 // 不写自研转场：这里只是**不插一脚**，几何全在页面内部。
                 entry<ShellRoute.ZoomPage>(transition = InstantSwap, swipeDismiss = swipeDismiss) { route ->
+                    pageTransition.BindTop(backStack)
                     ReleaseClickLockOnArrival(route, wiring.cardClickLock)
                     DisposableEffect(route.id, route.pushToken) {
                         onDispose {
