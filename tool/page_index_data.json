@@ -176,6 +176,13 @@
  },
  {
   "domain": "import",
+  "title": "核对课表",
+  "entry": "ImportReviewPage",
+  "file": "import/ImportReviewPage.kt",
+  "previews": 0
+ },
+ {
+  "domain": "import",
   "title": "表格导入",
   "entry": "SpreadsheetImportPage",
   "file": "import/SpreadsheetImportPage.kt",

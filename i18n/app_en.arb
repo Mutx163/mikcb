@@ -2087,6 +2087,16 @@
     }
   },
   "importCleartextBlockedHint": "This site does not support HTTPS and is not on the cleartext allowlist, so it cannot be opened here",
+  "importReviewTitle": "Review timetable",
+  "importReviewFirst": "First class",
+  "importReviewEditCalendar": "Edit academic calendar",
+  "importReviewSections": "Show all periods",
+  "importReviewEditTime": "Edit class times",
+  "importReviewEstimated": "Missing periods. Times are estimated.",
+  "importReviewFixed": "This class has a fixed time.",
+  "importReviewBuiltIn": "Check the default class times against your school schedule.",
+  "importReviewWeeks": "Some classes fall outside the term. Adjust the term length or week mapping.",
+  "importReviewPickDate": "Choose and confirm the term start date.",
   "importReplaceExistingTitle": "Import courses",
   "importReplaceExistingMessage": "When importing {name}, replace existing courses? This also clears independent agenda items on the current timetable (such as study sessions or meetings).",
   "@importReplaceExistingMessage": {

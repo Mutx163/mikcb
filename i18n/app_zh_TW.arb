@@ -1852,6 +1852,16 @@
     }
   },
   "importCleartextBlockedHint": "該站點暫不支援 HTTPS 存取且未在明文白名單內，無法在此開啟",
+  "importReviewTitle": "核對課表",
+  "importReviewFirst": "第一次上課",
+  "importReviewEditCalendar": "修改校曆",
+  "importReviewSections": "展開全部節次",
+  "importReviewEditTime": "修改上課時間",
+  "importReviewEstimated": "節次不足，時間為推算值",
+  "importReviewFixed": "這門課使用固定時間",
+  "importReviewBuiltIn": "正在使用內建作息，請核對時間",
+  "importReviewWeeks": "課程超出學期，請調整週數或週次",
+  "importReviewPickDate": "請選擇並確認開學日期",
   "importReplaceExistingTitle": "匯入課程",
   "importReplaceExistingMessage": "匯入 {name} 時是否替換現有課程？此操作將同時清空自習等獨立日程。",
   "@importReplaceExistingMessage": {

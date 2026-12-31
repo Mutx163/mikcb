@@ -2121,6 +2121,16 @@
     }
   },
   "importCleartextBlockedHint": "该站点暂不支持 HTTPS 访问且未在明文白名单内，无法在此打开",
+  "importReviewTitle": "核对课表",
+  "importReviewFirst": "第一次上课",
+  "importReviewEditCalendar": "修改校历",
+  "importReviewSections": "展开全部节次",
+  "importReviewEditTime": "修改上课时间",
+  "importReviewEstimated": "节次不足，钟点为推算值",
+  "importReviewFixed": "这门课使用固定时间",
+  "importReviewBuiltIn": "正在使用内置作息，请核对钟点",
+  "importReviewWeeks": "课程超出学期，请调整周数或周次",
+  "importReviewPickDate": "请选择并确认开学日期",
   "importReplaceExistingTitle": "导入课程",
   "importReplaceExistingMessage": "导入 {name} 时是否替换现有课程？此操作将同时清空自习等独立日程。",
   "@importReplaceExistingMessage": {

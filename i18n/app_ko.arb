@@ -1859,6 +1859,16 @@
     }
   },
   "importCleartextBlockedHint": "이 사이트는 HTTPS를 지원하지 않고 평문 통신 허용 목록에도 없어서 여기서 열 수 없습니다",
+  "importReviewTitle": "시간표 확인",
+  "importReviewFirst": "첫 수업",
+  "importReviewEditCalendar": "학사 일정 수정",
+  "importReviewSections": "전체 교시 보기",
+  "importReviewEditTime": "수업 시간 수정",
+  "importReviewEstimated": "교시가 부족해 예상 시간을 표시합니다",
+  "importReviewFixed": "이 수업은 시간이 고정되어 있습니다",
+  "importReviewBuiltIn": "기본 시간표를 사용 중입니다. 수업 시간을 확인하세요",
+  "importReviewWeeks": "학기 범위를 벗어난 수업이 있습니다. 학기 주 수나 시작 주를 조정하세요",
+  "importReviewPickDate": "개강일을 선택하고 확인하세요",
   "importReplaceExistingTitle": "수업 가져오기",
   "importReplaceExistingMessage": "{name}을(를) 가져올 때 기존 수업을 대체하시겠습니까? 이 작업은 현재 시간표의 독립 일정(자습, 회의 등)도 함께 비웁니다.",
   "@importReplaceExistingMessage": {
