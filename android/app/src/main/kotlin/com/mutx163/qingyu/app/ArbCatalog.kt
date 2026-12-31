@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3271 条）──
+    // ── en（3273 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2303,9 +2303,9 @@ object ArbCatalog {
         "qrTransferShareWeek" -> "Share this week"
         "qrTransferStop" -> "Stop Sending"
         "quickActionAutoStartTitle" -> "Auto Start"
-        "quickGenerateAction" -> "Quick Generate"
+        "quickGenerateAction" -> "Bulk edit"
         "quickGeneratePreviewSummary" -> "{sections} sections · last one ends at {endTime}"
-        "quickGenerateTimeSchemeTitle" -> "Quick Generate Timetable Times"
+        "quickGenerateTimeSchemeTitle" -> "Set class times in bulk"
         "quickImportAction" -> "Quick import"
         "quickImportCancelImportAction" -> "Cancel import"
         "quickImportCancelPlaybackAction" -> "Cancel"
@@ -2495,10 +2495,12 @@ object ArbCatalog {
         "scheduleUpdatedHint" -> "Schedule updated"
         "scheduleWeeklyWithDay" -> "Weekly on {day}"
         "schemeAllSections" -> "Show all periods"
+        "schemeAutoSwitch" -> "Automatic switching"
         "schemeBack" -> "Back to class times"
         "schemeChanged" -> "Changed times"
         "schemeCurrentOnly" -> "This timetable only"
         "schemeNoChange" -> "Your timetable keeps its current times"
+        "schemeOthers" -> "Other schedules"
         "schemeRecheck" -> "Timetable or usage changed. Preview again."
         "schemeReview" -> "Review class times"
         "schemeSelect" -> "Switch schedule"
@@ -2748,11 +2750,11 @@ object ArbCatalog {
         "settingsScreenshotShareTitle" -> "Screenshot share"
         "settingsSemesterScreenTitle" -> "Semester Settings"
         "settingsTimetableSectionTitle" -> "Timetable"
-        "settingsTitle" -> "Timetable Settings"
-        "shareTimeSchemeAction" -> "Share"
         else -> null
     }
     private fun lookupen10(key: String): String? = when (key) {
+        "settingsTitle" -> "Timetable Settings"
+        "shareTimeSchemeAction" -> "Share"
         "shareTimeSchemeTitle" -> "Share Time Template"
         "shareTimeSchemeViaQr" -> "Share via QR Code"
         "shareTimeSchemeViaSystem" -> "Share as File"
@@ -3051,11 +3053,11 @@ object ArbCatalog {
         "themeApply" -> "Apply"
         "themeBasedOnModified" -> "Based on {baseName} (modified)"
         "themeChanged" -> "Switched to {themeName}"
-        "themeCurrentTheme" -> "Current Theme"
-        "themeDelete" -> "Delete"
         else -> null
     }
     private fun lookupen11(key: String): String? = when (key) {
+        "themeCurrentTheme" -> "Current Theme"
+        "themeDelete" -> "Delete"
         "themeDeleteConfirmMessage" -> "Are you sure you want to delete theme \"{name}\"?"
         "themeDiscardAndApply" -> "Discard & Apply"
         "themeDuplicate" -> "Duplicate"
@@ -3330,7 +3332,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3271 条）──
+    // ── ja（3273 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5610,9 +5612,9 @@ object ArbCatalog {
         "qrTransferShareWeek" -> "今週の時間割を共有"
         "qrTransferStop" -> "送信を停止"
         "quickActionAutoStartTitle" -> "自動起動"
-        "quickGenerateAction" -> "クイック生成"
+        "quickGenerateAction" -> "一括設定"
         "quickGeneratePreviewSummary" -> "全 {sections} 時限 · 最終時限は {endTime} に終了"
-        "quickGenerateTimeSchemeTitle" -> "時間割時間をクイック生成"
+        "quickGenerateTimeSchemeTitle" -> "授業時間を一括設定"
         "quickImportAction" -> "クイックインポート"
         "quickImportCancelImportAction" -> "インポートをキャンセル"
         "quickImportCancelPlaybackAction" -> "キャンセル"
@@ -5802,10 +5804,12 @@ object ArbCatalog {
         "scheduleUpdatedHint" -> "スケジュール更新済み"
         "scheduleWeeklyWithDay" -> "毎週{day}"
         "schemeAllSections" -> "全時限を表示"
+        "schemeAutoSwitch" -> "自動切り替え"
         "schemeBack" -> "授業時刻に戻る"
         "schemeChanged" -> "変更される時刻"
         "schemeCurrentOnly" -> "この時間割のみ"
         "schemeNoChange" -> "時間割の時刻は変わりません"
+        "schemeOthers" -> "その他の時間設定"
         "schemeRecheck" -> "時間割または参照先が変わりました。再確認してください"
         "schemeReview" -> "授業時刻の確認"
         "schemeSelect" -> "時刻を切り替え"
@@ -6055,11 +6059,11 @@ object ArbCatalog {
         "settingsScreenshotShareTitle" -> "スクショ後に共有"
         "settingsSemesterScreenTitle" -> "学期設定"
         "settingsTimetableSectionTitle" -> "時間割"
-        "settingsTitle" -> "時間割設定"
-        "shareTimeSchemeAction" -> "共有"
         else -> null
     }
     private fun lookupja10(key: String): String? = when (key) {
+        "settingsTitle" -> "時間割設定"
+        "shareTimeSchemeAction" -> "共有"
         "shareTimeSchemeTitle" -> "時間テンプレートを共有"
         "shareTimeSchemeViaQr" -> "QRコードで共有"
         "shareTimeSchemeViaSystem" -> "ファイルとして共有"
@@ -6358,11 +6362,11 @@ object ArbCatalog {
         "themeApply" -> "適用"
         "themeBasedOnModified" -> "{baseName}（変更済み）"
         "themeChanged" -> "{themeName} に切り替えました"
-        "themeCurrentTheme" -> "現在のテーマ"
-        "themeDelete" -> "削除"
         else -> null
     }
     private fun lookupja11(key: String): String? = when (key) {
+        "themeCurrentTheme" -> "現在のテーマ"
+        "themeDelete" -> "削除"
         "themeDeleteConfirmMessage" -> "テーマ「{name}」を削除してもよろしいですか？"
         "themeDiscardAndApply" -> "破棄して適用"
         "themeDuplicate" -> "複製"
@@ -6637,7 +6641,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3271 条）──
+    // ── ko（3273 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -8917,9 +8921,9 @@ object ArbCatalog {
         "qrTransferShareWeek" -> "이번 주 시간표 공유"
         "qrTransferStop" -> "전송 중지"
         "quickActionAutoStartTitle" -> "자동 시작"
-        "quickGenerateAction" -> "빠른 생성"
+        "quickGenerateAction" -> "일괄 설정"
         "quickGeneratePreviewSummary" -> "총 {sections}교시 · 마지막 교시 {endTime} 종료"
-        "quickGenerateTimeSchemeTitle" -> "시간표 시간 빠른 생성"
+        "quickGenerateTimeSchemeTitle" -> "수업 시간 일괄 설정"
         "quickImportAction" -> "빠른 가져오기"
         "quickImportCancelImportAction" -> "가져오기 취소"
         "quickImportCancelPlaybackAction" -> "취소"
@@ -9109,10 +9113,12 @@ object ArbCatalog {
         "scheduleUpdatedHint" -> "일정이 업데이트되었습니다"
         "scheduleWeeklyWithDay" -> "매주 {day}"
         "schemeAllSections" -> "모든 교시 보기"
+        "schemeAutoSwitch" -> "자동 전환"
         "schemeBack" -> "수업 시간으로 돌아가기"
         "schemeChanged" -> "변경되는 시간"
         "schemeCurrentOnly" -> "현재 시간표만 변경"
         "schemeNoChange" -> "현재 시간표의 시간은 그대로 유지됩니다"
+        "schemeOthers" -> "다른 시간 설정"
         "schemeRecheck" -> "시간표 또는 사용처가 변경되었습니다. 다시 확인하세요"
         "schemeReview" -> "수업 시간 확인"
         "schemeSelect" -> "시간 변경"
@@ -9362,11 +9368,11 @@ object ArbCatalog {
         "settingsScreenshotShareTitle" -> "스크린샷 후 공유"
         "settingsSemesterScreenTitle" -> "학기 설정"
         "settingsTimetableSectionTitle" -> "시간표"
-        "settingsTitle" -> "시간표 설정"
-        "shareTimeSchemeAction" -> "공유"
         else -> null
     }
     private fun lookupko10(key: String): String? = when (key) {
+        "settingsTitle" -> "시간표 설정"
+        "shareTimeSchemeAction" -> "공유"
         "shareTimeSchemeTitle" -> "시간 템플릿 공유"
         "shareTimeSchemeViaQr" -> "QR 코드로 공유"
         "shareTimeSchemeViaSystem" -> "파일로 공유"
@@ -9665,11 +9671,11 @@ object ArbCatalog {
         "themeApply" -> "적용"
         "themeBasedOnModified" -> "{baseName} (수정됨)"
         "themeChanged" -> "{themeName}로 전환되었습니다"
-        "themeCurrentTheme" -> "현재 테마"
-        "themeDelete" -> "삭제"
         else -> null
     }
     private fun lookupko11(key: String): String? = when (key) {
+        "themeCurrentTheme" -> "현재 테마"
+        "themeDelete" -> "삭제"
         "themeDeleteConfirmMessage" -> "테마 \"{name}\"을(를) 삭제하시겠습니까?"
         "themeDiscardAndApply" -> "버리고 적용"
         "themeDuplicate" -> "복사"
@@ -9944,7 +9950,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3271 条）──
+    // ── zh（3273 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -12224,9 +12230,9 @@ object ArbCatalog {
         "qrTransferShareWeek" -> "分享本周课表"
         "qrTransferStop" -> "停止发送"
         "quickActionAutoStartTitle" -> "自启动"
-        "quickGenerateAction" -> "快捷生成"
+        "quickGenerateAction" -> "批量设置"
         "quickGeneratePreviewSummary" -> "共 {sections} 节 · 最后一节 {endTime} 结束"
-        "quickGenerateTimeSchemeTitle" -> "快捷生成课表时间"
+        "quickGenerateTimeSchemeTitle" -> "批量设置上课时间"
         "quickImportAction" -> "快捷导入"
         "quickImportCancelImportAction" -> "取消导入"
         "quickImportCancelPlaybackAction" -> "取消"
@@ -12416,10 +12422,12 @@ object ArbCatalog {
         "scheduleUpdatedHint" -> "日程已更新"
         "scheduleWeeklyWithDay" -> "每周 {day}"
         "schemeAllSections" -> "查看全部节次"
+        "schemeAutoSwitch" -> "自动切换"
         "schemeBack" -> "返回上课时间"
         "schemeChanged" -> "上课时间变动"
         "schemeCurrentOnly" -> "仅修改当前课表"
         "schemeNoChange" -> "当前课表仍用原来的时间"
+        "schemeOthers" -> "其他作息"
         "schemeRecheck" -> "课表或引用已变，请重新预览"
         "schemeReview" -> "确认上课时间"
         "schemeSelect" -> "换用作息"
@@ -12669,11 +12677,11 @@ object ArbCatalog {
         "settingsScreenshotShareTitle" -> "截屏后提示分享课表"
         "settingsSemesterScreenTitle" -> "学期设置"
         "settingsTimetableSectionTitle" -> "课表"
-        "settingsTitle" -> "课表设置"
-        "shareTimeSchemeAction" -> "分享"
         else -> null
     }
     private fun lookupzh10(key: String): String? = when (key) {
+        "settingsTitle" -> "课表设置"
+        "shareTimeSchemeAction" -> "分享"
         "shareTimeSchemeTitle" -> "分享时间模板"
         "shareTimeSchemeViaQr" -> "二维码分享"
         "shareTimeSchemeViaSystem" -> "系统分享文件"
@@ -12972,11 +12980,11 @@ object ArbCatalog {
         "themeApply" -> "应用"
         "themeBasedOnModified" -> "基于 {baseName} 已修改"
         "themeChanged" -> "已切换到 {themeName}"
-        "themeCurrentTheme" -> "当前主题"
-        "themeDelete" -> "删除"
         else -> null
     }
     private fun lookupzh11(key: String): String? = when (key) {
+        "themeCurrentTheme" -> "当前主题"
+        "themeDelete" -> "删除"
         "themeDeleteConfirmMessage" -> "确定删除主题 {name}？"
         "themeDiscardAndApply" -> "放弃并应用"
         "themeDuplicate" -> "复制"
@@ -13251,7 +13259,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3271 条）──
+    // ── zh_HK（3273 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -15531,9 +15539,9 @@ object ArbCatalog {
         "qrTransferShareWeek" -> "分享本週課表"
         "qrTransferStop" -> "停止發送"
         "quickActionAutoStartTitle" -> "自啟動"
-        "quickGenerateAction" -> "快捷生成"
+        "quickGenerateAction" -> "批量設定"
         "quickGeneratePreviewSummary" -> "共 {sections} 節 · 最後一節 {endTime} 結束"
-        "quickGenerateTimeSchemeTitle" -> "快捷生成課表時間"
+        "quickGenerateTimeSchemeTitle" -> "批量設定上課時間"
         "quickImportAction" -> "⚡ 快捷匯入"
         "quickImportCancelImportAction" -> "取消匯入"
         "quickImportCancelPlaybackAction" -> "取消"
@@ -15723,10 +15731,12 @@ object ArbCatalog {
         "scheduleUpdatedHint" -> "日程已更新"
         "scheduleWeeklyWithDay" -> "每週{day}"
         "schemeAllSections" -> "查看全部節次"
+        "schemeAutoSwitch" -> "自動切換"
         "schemeBack" -> "返回上課時間"
         "schemeChanged" -> "上課時間變動"
         "schemeCurrentOnly" -> "僅修改目前課表"
         "schemeNoChange" -> "目前課表仍用原來的時間"
+        "schemeOthers" -> "其他作息"
         "schemeRecheck" -> "課表或引用已變，請重新預覽"
         "schemeReview" -> "確認上課時間"
         "schemeSelect" -> "更換作息"
@@ -15976,11 +15986,11 @@ object ArbCatalog {
         "settingsScreenshotShareTitle" -> "截圖後提示分享課表"
         "settingsSemesterScreenTitle" -> "學期設定"
         "settingsTimetableSectionTitle" -> "課表"
-        "settingsTitle" -> "課表設定"
-        "shareTimeSchemeAction" -> "分享"
         else -> null
     }
     private fun lookupzhHK10(key: String): String? = when (key) {
+        "settingsTitle" -> "課表設定"
+        "shareTimeSchemeAction" -> "分享"
         "shareTimeSchemeTitle" -> "分享時間範本"
         "shareTimeSchemeViaQr" -> "二維碼分享"
         "shareTimeSchemeViaSystem" -> "系統分享檔案"
@@ -16279,11 +16289,11 @@ object ArbCatalog {
         "themeApply" -> "套用"
         "themeBasedOnModified" -> "基於 {baseName} 已修改"
         "themeChanged" -> "已切換到 {themeName}"
-        "themeCurrentTheme" -> "當前主題"
-        "themeDelete" -> "刪除"
         else -> null
     }
     private fun lookupzhHK11(key: String): String? = when (key) {
+        "themeCurrentTheme" -> "當前主題"
+        "themeDelete" -> "刪除"
         "themeDeleteConfirmMessage" -> "確定刪除主題 {name}？"
         "themeDiscardAndApply" -> "放棄並套用"
         "themeDuplicate" -> "複製"
@@ -16558,7 +16568,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3271 条）──
+    // ── zh_TW（3273 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -18838,9 +18848,9 @@ object ArbCatalog {
         "qrTransferShareWeek" -> "分享本週課表"
         "qrTransferStop" -> "停止發送"
         "quickActionAutoStartTitle" -> "自啟動"
-        "quickGenerateAction" -> "快捷生成"
+        "quickGenerateAction" -> "批次設定"
         "quickGeneratePreviewSummary" -> "共 {sections} 節 · 最後一節 {endTime} 結束"
-        "quickGenerateTimeSchemeTitle" -> "快捷生成課表時間"
+        "quickGenerateTimeSchemeTitle" -> "批次設定上課時間"
         "quickImportAction" -> "⚡ 快捷匯入"
         "quickImportCancelImportAction" -> "取消匯入"
         "quickImportCancelPlaybackAction" -> "取消"
@@ -19030,10 +19040,12 @@ object ArbCatalog {
         "scheduleUpdatedHint" -> "日程已更新"
         "scheduleWeeklyWithDay" -> "每週{day}"
         "schemeAllSections" -> "查看全部節次"
+        "schemeAutoSwitch" -> "自動切換"
         "schemeBack" -> "返回上課時間"
         "schemeChanged" -> "上課時間變動"
         "schemeCurrentOnly" -> "僅修改目前課表"
         "schemeNoChange" -> "目前課表仍用原來的時間"
+        "schemeOthers" -> "其他作息"
         "schemeRecheck" -> "課表或引用已變，請重新預覽"
         "schemeReview" -> "確認上課時間"
         "schemeSelect" -> "更換作息"
@@ -19283,11 +19295,11 @@ object ArbCatalog {
         "settingsScreenshotShareTitle" -> "截圖後提示分享課表"
         "settingsSemesterScreenTitle" -> "學期設定"
         "settingsTimetableSectionTitle" -> "課表"
-        "settingsTitle" -> "課表設定"
-        "shareTimeSchemeAction" -> "分享"
         else -> null
     }
     private fun lookupzhTW10(key: String): String? = when (key) {
+        "settingsTitle" -> "課表設定"
+        "shareTimeSchemeAction" -> "分享"
         "shareTimeSchemeTitle" -> "分享時間範本"
         "shareTimeSchemeViaQr" -> "二維碼分享"
         "shareTimeSchemeViaSystem" -> "系統分享檔案"
@@ -19586,11 +19598,11 @@ object ArbCatalog {
         "themeApply" -> "套用"
         "themeBasedOnModified" -> "基於 {baseName} 已修改"
         "themeChanged" -> "已切換到 {themeName}"
-        "themeCurrentTheme" -> "當前主題"
-        "themeDelete" -> "刪除"
         else -> null
     }
     private fun lookupzhTW11(key: String): String? = when (key) {
+        "themeCurrentTheme" -> "當前主題"
+        "themeDelete" -> "刪除"
         "themeDeleteConfirmMessage" -> "確定刪除主題 {name}？"
         "themeDiscardAndApply" -> "放棄並套用"
         "themeDuplicate" -> "複製"
