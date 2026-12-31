@@ -22,6 +22,19 @@ import java.util.zip.ZipInputStream
 class ProblemReportBundleTest {
     @get:Rule val directory = TemporaryFolder()
 
+    @Test fun summaryIncludesStallsGroupedWithinEachWindow() {
+        AppLogStore.initialize(directory.root)
+        val file = AppLogStore.startReportRecording()!!
+        repeat(2) {
+            ReportActionTrail.frameStall("nav_over_50ms")
+            ReportActionTrail.action("frame_stall_summary", phase = "window", result = "count_2")
+        }
+        AppLogStore.stopReportRecording()
+        val bundle = ProblemReportBundle.fromRecording(ReportRecording.completed(file.readText())!!, emptyList())
+        val timeline = bundle.files.single { it.name == "timeline.txt" }.text
+        assertTrue(timeline.contains(" stalls=6 "))
+    }
+
     @Test fun summaryCountsOnlyTransitionsIntoSensitivePages() {
         AppLogStore.initialize(directory.root)
         val file = AppLogStore.startReportRecording()!!
