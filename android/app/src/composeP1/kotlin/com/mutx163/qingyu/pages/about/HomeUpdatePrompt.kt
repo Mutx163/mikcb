@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.components.QingyuBrandGlow
+import com.mutx163.qingyu.core.QingyuAdaptiveRules
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuLoadingProgressBar
@@ -258,21 +260,30 @@ private fun HomeUpdatePromptDialog(
         Box(modifier = Modifier.fillMaxWidth()) {
             DialogAuroraBackground()
             Column(modifier = Modifier.fillMaxWidth()) {
-            HomeUpdateHero(
-                currentVersion = currentVersion,
-                release = release,
-                downloading = inAppBusy,
-                onDismiss = onDismiss,
-            )
-            Spacer(Modifier.height(16.dp))
+            val height = LocalConfiguration.current.screenHeightDp.dp
+            val shortWindow = height.value < QingyuAdaptiveRules.SHORT_WINDOW_MAX_HEIGHT_DP *
+                LocalDensity.current.fontScale.coerceAtLeast(1f)
+            val hero: @Composable () -> Unit = {
+                HomeUpdateHero(
+                    currentVersion = currentVersion,
+                    release = release,
+                    downloading = inAppBusy,
+                    onDismiss = onDismiss,
+                )
+                Spacer(Modifier.height(16.dp))
+            }
+            if (!shortWindow) hero()
 
+            // 操作行先测量。矮窗把版本信息一起滚走，给下载、取消和查看详情留位置。
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = (LocalConfiguration.current.screenHeightDp.dp * 0.34f))
+                    .weight(1f, fill = false)
+                    .heightIn(max = if (shortWindow) height else height * 0.34f)
                     .scrollEndHaptic(),
                 contentPadding = PaddingValues(bottom = 2.dp),
             ) {
+                if (shortWindow) item("version") { hero() }
                 when {
                     downloadActive && download != null -> item("progress") {
                         DownloadProgressCard(
