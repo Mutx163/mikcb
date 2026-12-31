@@ -73,7 +73,6 @@ import com.mutx163.qingyu.app.SettingsTimetableHubHost
 import com.mutx163.qingyu.app.TimetableHomeViewMode
 import com.mutx163.qingyu.app.TimetableSettingsModel
 import com.mutx163.qingyu.app.WeatherSettingsHost
-import com.mutx163.qingyu.platform.PerfProbe
 import com.mutx163.qingyu.app.TimetablePageSettingsHost
 import com.mutx163.qingyu.app.ScheduleDateRuleHost
 import com.mutx163.qingyu.app.ScheduleListHost
@@ -369,11 +368,6 @@ fun ShellPageContent(
     // 设置页、选城页、课表弹层读的都是同一个实例（对齐 Dart 把 WeatherProvider 挂在 Navigator 之上）。
     val weatherProvider = wiring.weather
     // 把「推页」回调装进 CompositionLocal，供各设置页的 `SettingsScreen` 使用（见上方 KDoc）。
-    // 帧性能台账的换页打点：Dart 侧由 `NavigatorObserver` 自动得到同一件事，壳里没有观察者，
-    // 所以在**唯一知道当前页 id** 的这里报一次。`LaunchedEffect(pageId)` 而不是 `SideEffect`：
-    // `PerfProbeCore.beginPage` 会「收掉上一段、开一段新的」，每帧重组都调会把一次停留
-    // 切成无数个 0 帧片段。正式包里这条是空操作（探针未安装）。
-    LaunchedEffect(pageId) { PerfProbe.beginPage(pageId) }
     CompositionLocalProvider(LocalShellOpenPage provides onOpenPage) {
     // 传输包跨路由暂存：「二维码发送」与「扫码接收」是两个独立路由，而发送载荷只有数据备份页
     // 才算得出来（要读仓储）。

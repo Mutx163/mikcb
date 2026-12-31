@@ -951,8 +951,6 @@ private fun PagesShell(
     ) {
         dockPageIds.size
     }
-    // 跟随 pagerState 保留，子页返回时无需重新等待首帧。
-    var dockPreloadPages by remember { mutableIntStateOf(0) }
     // 接线 E（2026-11-12）：外层主屏 Pager 正在滑行时，页内周/日/月切换当帧落定，
     // 不再叠加一段页内动画（否则「滑行中又抖一下」）。惰性默认 false：不接也不改变现有行为，
     // 详见 `ShellWiring.homePagerScrolling` 的注释。
@@ -1360,7 +1358,11 @@ private fun PagesShell(
         LocalLayoutDirection.current == LayoutDirection.Rtl -> NavSwipeDirection.RightToLeft
         else -> NavSwipeDirection.LeftToRight
     }
-    LaunchedEffect(visiblePage) { reportWindow?.visible(visiblePage) }
+    // 预加载的邻页和嵌套的课表内容也会进入组合，只有栈顶与底栏当前页能决定帧归属。
+    LaunchedEffect(visiblePage) {
+        PerfProbe.beginPage(visiblePage)
+        reportWindow?.visible(visiblePage)
+    }
     if (launch?.pendingWindow != null) {
         // 预组合的邻页、通知落页以及从导览跳到导入/恢复页都不能算课表就绪。
         when {
@@ -1607,8 +1609,12 @@ private fun PagesShell(
                                         },
                                     ),
                             ) {
-                                // 首页首帧提交后立即预组合两侧各一页，切页不用等目标页现建。
-                                if (dockPreloadPages == 0) {
+                                // 底栏被卸载后重新计时，避免返回转场中同时重建课表和邻页。
+                                var dockPreloadPages by remember { mutableIntStateOf(0) }
+                                val dockAtFront by remember(navScope) {
+                                    derivedStateOf { navScope.relativeDepth <= 0f }
+                                }
+                                if (dockPreloadPages == 0 && dockAtFront) {
                                     val view = LocalView.current
                                     DisposableEffect(view) {
                                         val observer = view.viewTreeObserver
@@ -1628,7 +1634,15 @@ private fun PagesShell(
                                     // 返回主屏时整棵课表视图（含月份标题、展开态、周翻页协程）就会重建闪一下。
                                     key = { pageIndex -> dockPageIds[pageIndex] },
                                 ) { page ->
+                                    // 滑动时 Pager 会在可见页两端继续扩展。跨页点击的目标始终保留。
                                     val pageItemId = dockPageIds[page]
+                                    val inRange by remember(pagerState, page) {
+                                        derivedStateOf { kotlin.math.abs(page - pagerState.currentPage) <= 1 }
+                                    }
+                                    if (!inRange && pageItemId != currentRootId) {
+                                        Box(Modifier.fillMaxSize())
+                                        return@HorizontalPager
+                                    }
                                     val dockPageRouteId = rootPageIdFor(pageItemId) ?: "index"
                                     DisposableEffect(pageItemId) {
                                         ReportActionTrail.action("dock_page", pageId = dockPageRouteId, phase = "lifecycle", result = "mounted")

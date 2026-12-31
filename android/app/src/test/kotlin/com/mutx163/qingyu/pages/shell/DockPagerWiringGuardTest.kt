@@ -106,6 +106,21 @@ class DockPagerWiringGuardTest {
     }
 
     @Test
+    fun `帧统计只跟随壳层可见页而不跟随预组合内容`() {
+        val activity = codeOnly(source(ACTIVITY))
+        val index = codeOnly(source(ACTIVITY.replace("PagesShellActivity.kt", "ShellPageIndex.kt")))
+        fun tracksVisiblePage(shell: String, content: String): Boolean {
+            val effect = shell.substringAfter("LaunchedEffect(visiblePage) {", "").substringBefore('}')
+            return effect.contains("PerfProbe.beginPage(visiblePage)") &&
+                effect.contains("reportWindow?.visible(visiblePage)") &&
+                content.contains("fun ShellPageContent(") && !content.contains("PerfProbe.beginPage(")
+        }
+        assertTrue(tracksVisiblePage(activity, index))
+        assertFalse(tracksVisiblePage(activity, index + "\nPerfProbe.beginPage(pageId)"))
+        assertFalse(tracksVisiblePage(activity.replace("PerfProbe.beginPage(visiblePage)", ""), index))
+    }
+
+    @Test
     fun `首页首帧提交后才预组合两侧各一页`() {
         val activity = codeOnly(source(ACTIVITY))
         assertTrue(preloadsAfterDockFrame(activity))
@@ -113,6 +128,9 @@ class DockPagerWiringGuardTest {
             "mutableIntStateOf(0)" to "mutableIntStateOf(1)",
             "observer.registerFrameCommitCallback(preload)" to "preload.run()",
             "dockPreloadPages = 1" to "dockPreloadPages = 0",
+            "navScope.relativeDepth <= 0f" to "true",
+            "kotlin.math.abs(page - pagerState.currentPage) <= 1" to "true",
+            "if (!inRange && pageItemId != currentRootId)" to "if (!inRange)",
             "beyondViewportPageCount = dockPreloadPages" to "beyondViewportPageCount = 0",
         )
         for ((original, broken) in regressions) {
@@ -168,9 +186,11 @@ class DockPagerWiringGuardTest {
 
     private fun preloadsAfterDockFrame(text: String): Boolean {
         val dock = branchOf(text, "entry<ShellRoute.Dock>")
-        val shell = text.substringBefore("entry<ShellRoute.Dock>")
-        return shell.contains("var dockPreloadPages by remember { mutableIntStateOf(0) }") &&
-            dock.contains("if (dockPreloadPages == 0)") &&
+        return dock.contains("var dockPreloadPages by remember { mutableIntStateOf(0) }") &&
+            dock.contains("navScope.relativeDepth <= 0f") &&
+            dock.contains("if (dockPreloadPages == 0 && dockAtFront)") &&
+            dock.contains("kotlin.math.abs(page - pagerState.currentPage) <= 1") &&
+            dock.contains("if (!inRange && pageItemId != currentRootId)") &&
             dock.contains("val preload = Runnable { dockPreloadPages = 1 }") &&
             dock.contains("observer.registerFrameCommitCallback(preload)") &&
             dock.contains("beyondViewportPageCount = dockPreloadPages")
