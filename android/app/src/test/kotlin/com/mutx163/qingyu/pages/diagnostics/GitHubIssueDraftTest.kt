@@ -22,12 +22,16 @@ class GitHubIssueDraftTest {
             ReportEnvironment("1.2+beta", "Phone & logs=other", 36),
             TimetableSettingsModel(), TimetableSettings(),
         )
-        val uri = URI(githubIssueDraftUrl(bundle, issuesUrl))
+        val uri = URI(githubIssueDraftUrl(bundle, issuesUrl, "课表 & #1", "a+b", "打开课表\n切换周次", ""))
         assertEquals("$issuesUrl/new", uri.toString().substringBefore('?'))
         val fields = uri.rawQuery.split('&').associate { item ->
             item.substringBefore('=') to URLDecoder.decode(item.substringAfter('='), "UTF-8")
         }
-        assertEquals(setOf("template", "title", "version", "device", "logs"), fields.keys)
+        assertEquals(setOf("template", "title", "version", "device", "actual", "steps", "expected", "logs"), fields.keys)
+        assertEquals("课表 & #1", fields["title"])
+        assertEquals("a+b", fields["actual"])
+        assertEquals("打开课表\n切换周次", fields["steps"])
+        assertEquals("", fields["expected"])
         assertEquals("bug_report.yml", fields["template"])
         assertEquals("1.2+beta", fields["version"])
         assertEquals("Phone & logs=other / Android SDK 36", fields["device"])
@@ -42,7 +46,8 @@ class GitHubIssueDraftTest {
             ReportEnvironment("版".repeat(400), "型".repeat(400), 36),
             TimetableSettingsModel(), TimetableSettings(),
         )
-        val url = githubIssueDraftUrl(bundle, issuesUrl)
+        val url = githubIssueDraftUrl(bundle, issuesUrl, "", "", "", "仍能打开")
+        assertTrue(URLDecoder.decode(url, "UTF-8").contains("expected=仍能打开"))
         assertTrue(url.startsWith("$issuesUrl/new?template=bug_report.yml"))
         assertTrue(url.length < 2_000)
     }

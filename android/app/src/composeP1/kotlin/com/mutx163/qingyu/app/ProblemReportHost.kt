@@ -299,9 +299,9 @@ internal fun ProblemReportHost(
                 }
             }
         },
-        onOpenIssue = {
+        onOpenIssue = { title, actual, steps, expected ->
             try {
-                val url = githubIssueDraftUrl(bundle, FeedbackContact.issuesUrl)
+                val url = githubIssueDraftUrl(bundle, FeedbackContact.issuesUrl, title, actual, steps, expected)
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
             } catch (_: ActivityNotFoundException) {
                 snackbar.show(DiagnosticsStrings.problemReportIssueOpenFailed.text)

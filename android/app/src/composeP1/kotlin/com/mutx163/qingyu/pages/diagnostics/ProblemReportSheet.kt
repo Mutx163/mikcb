@@ -35,7 +35,7 @@ internal fun ProblemReportSheet(
     onDismiss: () -> Unit,
     onShare: () -> Unit,
     onSave: () -> Unit,
-    onOpenIssue: () -> Unit,
+    onOpenIssue: (title: String, actual: String, steps: String, expected: String) -> Unit,
     onOpenUrl: (String) -> Unit,
     onTokenPage: () -> Unit,
     onBindToken: (String, (Boolean) -> Unit) -> Unit,
@@ -183,7 +183,11 @@ internal fun ProblemReportSheet(
                         style = MiuixTheme.textStyles.button,
                     )
                 }
-                Button(onClick = onOpenIssue, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = { onOpenIssue(title, actual, steps, expected) },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Text(s.problemReportGitHubUnbound.text, style = MiuixTheme.textStyles.button)
                 }
                 return@Column

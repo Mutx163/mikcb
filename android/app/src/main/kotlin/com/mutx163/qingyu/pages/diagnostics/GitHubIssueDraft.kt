@@ -16,7 +16,14 @@ internal class GitHubIssueDescription private constructor(
     }
 }
 
-internal fun githubIssueDraftUrl(bundle: ProblemReportBundle, issuesUrl: String): String {
+internal fun githubIssueDraftUrl(
+    bundle: ProblemReportBundle,
+    issuesUrl: String,
+    title: String,
+    actual: String,
+    steps: String,
+    expected: String,
+): String {
     val seconds = ((bundle.toMillis - bundle.fromMillis).coerceAtLeast(0L) / 1000L).toInt()
     val shots = bundle.attachments.size
     val pageHint = bundle.lastPage?.let { DiagnosticsStrings.problemReportIssueLastPage.filled("page", it) }
@@ -32,7 +39,10 @@ internal fun githubIssueDraftUrl(bundle: ProblemReportBundle, issuesUrl: String)
     }
     val fields = mapOf(
         "template" to "bug_report.yml",
-        "title" to "[Bug] ",
+        "title" to title.ifBlank { "[Bug] " },
+        "actual" to actual,
+        "steps" to steps,
+        "expected" to expected,
         "version" to bundle.environment.version.take(48),
         "device" to "${bundle.environment.model.take(72)} / Android SDK ${bundle.environment.sdk}",
         "logs" to logsLine,
