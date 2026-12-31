@@ -218,6 +218,7 @@ fun SettingsHost(
     // 防抖写盘器是 `remember` 的长生命周期对象，拿不到后续重组的新回调；
     // 用 `rememberUpdatedState` 让它始终调用**最新**那一个。
     val latestOnModelChanged by rememberUpdatedState(onModelChanged)
+    val latestOnTransitionSpeedChanged by rememberUpdatedState(onTransitionSpeedChanged)
     var pendingReset by remember { mutableStateOf<SettingsResetScope?>(null) }
     var pendingColor by remember { mutableStateOf<ColorEdit?>(null) }
     var showDailyTimeSheet by remember { mutableStateOf(false) }
@@ -305,12 +306,13 @@ fun SettingsHost(
     var sliderDragActive by remember { mutableStateOf(false) }
 
     val writer = remember(store) {
-        DebouncedSettingsWriter(store, scope) {
+        DebouncedSettingsWriter(store, scope) { before ->
             // 滑杆那一档没落盘：内存拉回盘上真值 + 提示（Dart `resetDraft` + `saveFailed`）。
-            model = runCatching { store.load() }.getOrNull() ?: model
+            model = runCatching { store.load() }.getOrNull() ?: before
             // 主题桥可能已经按拖动中的草稿换过肤，这里必须把它拉回真值，
             // 否则用户会看到「提示保存失败，但界面还停在没存下的档位」。
             sliderDragActive = false
+            latestOnTransitionSpeedChanged(model.pageTransitionSpeed)
             latestOnModelChanged(model)
             Log.e(LOG_TAG, "debounced settings save did not land")
             toast(SettingsStringsExt2.saveFailed.text)
@@ -957,7 +959,7 @@ private class DebouncedSettingsWriter(
      * 防抖那一档**写失败**时的回调（2026-10-29 补口）：
      * 宿主据此把内存模型拉回盘上真值并提示，与 Dart 的 `resetDraft` 同语义。
      */
-    private val onWriteFailed: () -> Unit = {},
+    private val onWriteFailed: (TimetableSettingsModel) -> Unit,
 ) {
 
     private var pending: TimetableSettingsModel? = null
@@ -984,7 +986,7 @@ private class DebouncedSettingsWriter(
         if (saveVerified(store, before, next)) {
             lastLanded = next
         } else {
-            onWriteFailed()
+            onWriteFailed(before)
         }
     }
 
