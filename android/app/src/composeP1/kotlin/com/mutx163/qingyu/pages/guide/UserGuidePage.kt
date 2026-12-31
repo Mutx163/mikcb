@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalUriHandler
@@ -62,9 +64,11 @@ import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionGap
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuSheet
+import com.mutx163.qingyu.components.QingyuWeightDelta
+import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.pages.about.AboutAppIconBadge
-import com.mutx163.qingyu.pages.course.AddCourseStrings
-import com.mutx163.qingyu.pages.import.warehouse.WarehouseStrings
+import com.mutx163.qingyu.pages.timetable.TimetableStrings
+import com.mutx163.qingyu.pages.timetable.day.calculateCardInk
 import com.mutx163.qingyu.pages.timetable.day.parseHexColorOrFallback
 import com.mutx163.qingyu.theme.QingyuTheme
 import kotlinx.coroutines.launch
@@ -171,8 +175,11 @@ fun UserGuidePage(
             userScrollEnabled = false,
         ) { page ->
             if (page == 0) {
+                val colors = MiuixTheme.colorScheme
                 Scaffold(
-                    containerColor = Color(QingyuTheme.scaffoldBackground(dark)),
+                    containerColor = onFirstRunChoice?.let {
+                        lerp(colors.surfaceContainer, colors.primary, 0.06f)
+                    } ?: colors.background,
                     topBar = {
                         Row(
                             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp),
@@ -185,7 +192,7 @@ fun UserGuidePage(
                                     onClick = { selectFirstRunChoice(FirstRunChoice.Later) },
                                     colors = ButtonDefaults.buttonColors(color = Color.Transparent),
                                 ) {
-                                    Text(WarehouseStrings.laterAction.text, color = MiuixTheme.colorScheme.primary)
+                                    Text(TimetableStrings.timetableLater.text, color = colors.onSurface)
                                 }
                             }
                         }
@@ -211,7 +218,11 @@ fun UserGuidePage(
                             visible = currentPage == 0 || pagerState.isScrollInProgress,
                             fullPage = true,
                         )
-                        Box(Modifier.fillMaxSize().padding(innerPadding)) {
+                        Box(Modifier.fillMaxSize().padding(innerPadding)) welcome@{
+                            if (onFirstRunChoice != null) {
+                                FirstRunWelcome()
+                                return@welcome
+                            }
                             WelcomePage()
                         }
                     }
@@ -235,12 +246,14 @@ fun UserGuidePage(
                             contentDescription = GuideStrings.refreshStatusTooltip.text,
                         )
                     }
-                    Text(
-                        text = "${page + 1} / $pageCount",
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                    )
+                    if (onFirstRunChoice == null) {
+                        Text(
+                            text = "${page + 1} / $pageCount",
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                        )
+                    }
                 },
                 bottomBar = {
                     GuideBottomBar(
@@ -308,6 +321,31 @@ private fun GuideHint(text: String) {
 }
 
 @Composable
+private fun FirstRunWelcome() {
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        BoxWithConstraints(Modifier.weight(1f, fill = false).padding(bottom = 24.dp)) {
+            AboutAppIconBadge(size = maxHeight.coerceAtMost(100.dp))
+        }
+        Text(
+            text = GuideStrings.welcomeAppName.text,
+            style = MiuixTheme.textStyles.title1.shiftWeight(QingyuWeightDelta.MEDIUM),
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = GuideStrings.welcomeSubtitle.text,
+            style = MiuixTheme.textStyles.body1,
+            color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.76f),
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
 private fun WelcomePage() {
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
@@ -333,26 +371,47 @@ private fun WelcomePage() {
 
 @Composable
 private fun FirstRunActions(onChoice: (FirstRunChoice) -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Button(
-            onClick = { onChoice(FirstRunChoice.Import) },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColorsPrimary(),
+    Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.widthIn(max = 480.dp).padding(horizontal = 28.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(GuideStrings.importTimetableTitle.text, color = MiuixTheme.colorScheme.onPrimary)
-        }
-        Button(onClick = { onChoice(FirstRunChoice.Manual) }, modifier = Modifier.fillMaxWidth()) {
-            Text(AddCourseStrings.manualInputLabel.text)
-        }
-        Button(
-            onClick = { onChoice(FirstRunChoice.Restore) },
-            colors = ButtonDefaults.buttonColors(color = Color.Transparent),
-        ) {
-            Text(GuideStrings.restoreBackupTitle.text, color = MiuixTheme.colorScheme.primary)
+            Button(
+                onClick = { onChoice(FirstRunChoice.Import) },
+                modifier = Modifier.fillMaxWidth(),
+                minHeight = 56.dp,
+                colors = ButtonDefaults.buttonColorsPrimary(),
+            ) {
+                Text(
+                    text = GuideStrings.importTimetableTitle.text,
+                    style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                    color = calculateCardInk(MiuixTheme.colorScheme.primary),
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Button(
+                onClick = { onChoice(FirstRunChoice.Manual) },
+                modifier = Modifier.fillMaxWidth(),
+                minHeight = 56.dp,
+                colors = ButtonDefaults.buttonColors(color = MiuixTheme.colorScheme.surfaceContainer),
+            ) {
+                Text(
+                    TimetableStrings.timetableManual.text,
+                    color = MiuixTheme.colorScheme.onSurfaceContainer,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Button(
+                onClick = { onChoice(FirstRunChoice.Restore) },
+                colors = ButtonDefaults.buttonColors(color = Color.Transparent),
+            ) {
+                Text(
+                    GuideStrings.restoreBackupTitle.text,
+                    color = MiuixTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
