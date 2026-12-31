@@ -28,7 +28,7 @@ import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.rememberCappedSheetHeight
 import com.mutx163.qingyu.components.shiftWeight
-import com.mutx163.qingyu.core.BreakOverrideRule
+import com.mutx163.qingyu.core.minutesToClock
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -52,7 +52,7 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
  * |---|---|
  * | `showTimeSchemeQuickGenerateSheet` + `HyperosSheetFrame(floating)` 外壳 `:55-65`、`:146-157` | 共享 [QingyuSheet]（官方 `OverlayBottomSheet` 的封装：统一 16dp 横向内边距与底部手势区让位） |
  * | 五个数字输入框（上午/下午/晚上节数、单节课时长、小课间时长）`:164-229`、`_buildNumberField` `:278-284` | [NumberField]：miuix `TextField` + 数字键盘（**不改成滚轮**：Dart 就是文本输入框，滚轮会把 6 个字段摊成 6 个 180dp 高的滚轮） |
- * | 三个起始时间 `HyperosPickerField` `:169-219`、`_buildTimeTile` `:286-299` + `showMiuixTimePickerSheet` | [TimePickerField]（行样式）+ 本弹层内**第二页**「时 0-23 / 分 0-59 步长 5」两列官方 `NumberPicker` |
+ * | 三个起始时间 `HyperosPickerField` `:169-219`、`_buildTimeTile` `:286-299` + `showMiuixTimePickerSheet` | [TimePickerField]（行样式）+ 本弹层内**第二页**「时 0-23 / 分 0-59」两列官方 `NumberPicker` |
  * | 「大课间规则」标题 + 增删行 `:231-247`、`_buildBreakOverrideRows` `:301-347`、`_addBreakOverride` `:430-436` | 同一套：每行「第几节后 / 休息时长 分钟 / 删除」，空态给 `noLargeBreakRulesHint` |
  * | 取消 / 生成 两个按钮 `:253-272` | 两颗**实心块钮**（secondary / primary）——2026-11-10 起与对话框动作同一口径，不再「文字钮 + 实心钮」混搭 |
  * | （无）| **2026-11-10 重做新增**：四张卡分组（上午 / 下午 / 晚上 / 课堂节奏+大课间）、卡上方的实时预览 `quickGeneratePreviewSummary`、错误挂在出错的那张卡里 |
@@ -79,8 +79,7 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
  * `第几节后 = 0`（`:433`）——那个值本身非法。所以 `fillNumbersValidationMessage` 与
  * `breakOverrideInvalidMessage` 这两条提示在 Compose 侧**不是死代码**。
  *
- * 2026-11-10 重做后：错误**挂到出错的那张卡里**（[QuickErrorSlot]），并且大课间新行
- * 默认改成「最后一节之后 + 20 分钟」（一个真能用的值，不再逼用户先改错再报错）。
+ * 新增大课间时优先选用时段内未设置的课间。
  *
  * ## 重做说明（2026-11-10，用户报「丑、不实用」）
  *
@@ -106,8 +105,7 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
  * @param visible 弹层是否显示（显隐由宿主持有；每次 `visible` 从 false → true 都按 [initialPreset] 重铺表单）
  * @param initialPreset 打开时的初值（宿主存的上一次生成参数）
  * @param onDismiss 用户关闭（点遮罩/返回键/取消）
- * @param onConfirm 点了「生成」且本地校验通过：把 preset 交回去。**节次落地（`toSections()`）与
- *   `DartFormatException` 的本地化提示都由宿主负责**（契约 §3：本层只回调 preset）
+ * @param onConfirm 生成成功才交回参数，错误留在表单内修改。
  */
 @Composable
 fun TimeSchemeQuickGenerateSheet(
@@ -139,20 +137,11 @@ fun TimeSchemeQuickGenerateSheet(
     var breakRules by remember(visible) {
         mutableStateOf(
             initialPreset.breakOverrideRules
-                .map { QuickBreakRuleDraft(it.afterSection.toString(), it.breakDurationMinutes.toString()) }
-                // Dart `:121-125`：初值里一条大课间规则都没有时，补一条「第 2 节后 20 分钟」。
-                .ifEmpty { listOf(QuickBreakRuleDraft("2", "20")) },
+                .map { QuickBreakRuleDraft(it.afterSection.toString(), it.breakDurationMinutes.toString()) },
         )
     }
-    // 本地校验提示（就地显示）：null = 没有错。
-    var validationError by remember(visible) { mutableStateOf<String?>(null) }
-    // 提示挂在**哪一张卡**上（2026-11-10 重做：原来只有底部一句通用话，用户不知道是哪一格错）。
-    var errorSlot by remember(visible) { mutableStateOf<QuickErrorSlot?>(null) }
-
     // null = 表单页；非 null = 「时/分」滚轮页，正在改这一个字段。
     var timeField by remember(visible) { mutableStateOf<QuickTimeField?>(null) }
-    var wheelHour by remember(visible) { mutableIntStateOf(0) }
-    var wheelMinuteIndex by remember(visible) { mutableIntStateOf(0) }
 
     fun currentValueOf(field: QuickTimeField): String = when (field) {
         QuickTimeField.MORNING -> morningStart
@@ -166,24 +155,6 @@ fun TimeSchemeQuickGenerateSheet(
             QuickTimeField.AFTERNOON -> afternoonStart = value
             QuickTimeField.EVENING -> eveningStart = value
         }
-    }
-
-    /** 点某一行的起始时间：按它的当前值定位两列滚轮，然后切到滚轮页。 */
-    fun openTimePicker(field: QuickTimeField) {
-        val (hour, minute) = QuickTimeField.parse(currentValueOf(field))
-        wheelHour = hour
-        // 分钟滚轮是 0..11 的档位（每档 5 分钟），当前分钟向下归到档位。
-        wheelMinuteIndex = (minute / QuickTimeField.MINUTE_STEP).coerceIn(0, 11)
-        timeField = field
-    }
-
-    /** 滚轮页确认：写回该字段并回到表单页。 */
-    fun confirmTimePicker() {
-        val field = timeField ?: return
-        val hour = wheelHour.toString().padStart(2, '0')
-        val minute = (wheelMinuteIndex * QuickTimeField.MINUTE_STEP).toString().padStart(2, '0')
-        applyValueOf(field, "$hour:$minute")
-        timeField = null
     }
 
     /**
@@ -205,11 +176,12 @@ fun TimeSchemeQuickGenerateSheet(
         eveningStartTime = eveningStart,
     )
 
-    /** 点「生成」：判据来自 [TimeSchemeQuickGenerateInput.parse]，错误挂到对应卡片。 */
+    val input = currentInput()
+    var validationError by remember(visible, input) { mutableStateOf<String?>(null) }
+    var errorSlot by remember(visible, input) { mutableStateOf<QuickErrorSlot?>(null) }
+
     fun submit() {
-        validationError = null
-        errorSlot = null
-        when (val result = TimeSchemeQuickGenerateInput.parse(currentInput())) {
+        when (val result = TimeSchemeQuickGenerateInput.parse(input)) {
             is QuickGenerateParseResult.MissingNumbers -> {
                 errorSlot = result.field.toErrorSlot()
                 validationError = TimeSchemeManagementStrings.fillNumbersValidationMessage.text
@@ -220,20 +192,9 @@ fun TimeSchemeQuickGenerateSheet(
                 validationError = TimeSchemeManagementStrings.breakOverrideInvalidMessage.text
             }
 
+            is QuickGenerateParseResult.InvalidSchedule -> validationError = result.message
             is QuickGenerateParseResult.Ready -> onConfirm(result.preset)
         }
-    }
-
-    /** 实时预览用：同一份判据的 Ready 分支（不产生错误提示）。 */
-    fun parsedPresetOrNull(): TimeSchemeQuickGeneratePreset? =
-        (TimeSchemeQuickGenerateInput.parse(currentInput()) as? QuickGenerateParseResult.Ready)?.preset
-
-    /** 现有三个时段的总节数（新增规则时用来算「最后一节之后」）。全空时退回 1。 */
-    fun totalSectionCount(): Int {
-        val morning = morningCount.trim().toIntOrNull() ?: 0
-        val afternoon = afternoonCount.trim().toIntOrNull() ?: 0
-        val evening = eveningCount.trim().toIntOrNull() ?: 0
-        return (morning + afternoon + evening).coerceAtLeast(1)
     }
 
     val title = timeField?.let { timeFieldLabel(it) }
@@ -242,7 +203,10 @@ fun TimeSchemeQuickGenerateSheet(
     QingyuSheet(
         show = visible,
         title = title,
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            if (timeField == null) onDismiss()
+            timeField = null
+        },
         // 内容自己就有 `LazyColumn`（字段区在内部滚）：框架侧再套一层 `verticalScroll`
         // 会变成嵌套滚动、直接崩，所以滚动归内容，底部让位也由内容自己补（见本 lambda 末尾）。
         // 横向同理：内容刻意不留统一内边距（见 [QuickGenerateForm] 的 KDoc），框架侧给 16dp。
@@ -251,6 +215,7 @@ fun TimeSchemeQuickGenerateSheet(
     ) {
         val field = timeField
         if (field == null) {
+            val preview = remember(input) { TimeSchemeQuickGenerateInput.parse(input) }
             QuickGenerateForm(
                 morningCount = morningCount,
                 onMorningCountChange = { morningCount = it },
@@ -265,9 +230,9 @@ fun TimeSchemeQuickGenerateSheet(
                 morningStart = morningStart,
                 afternoonStart = afternoonStart,
                 eveningStart = eveningStart,
-                onPickMorningStart = { openTimePicker(QuickTimeField.MORNING) },
-                onPickAfternoonStart = { openTimePicker(QuickTimeField.AFTERNOON) },
-                onPickEveningStart = { openTimePicker(QuickTimeField.EVENING) },
+                onPickMorningStart = { timeField = QuickTimeField.MORNING },
+                onPickAfternoonStart = { timeField = QuickTimeField.AFTERNOON },
+                onPickEveningStart = { timeField = QuickTimeField.EVENING },
                 breakRules = breakRules,
                 onBreakRuleChange = { index, draft ->
                     breakRules = breakRules.toMutableList().also { it[index] = draft }
@@ -276,26 +241,28 @@ fun TimeSchemeQuickGenerateSheet(
                     breakRules = breakRules.toMutableList().also { it.removeAt(index) }
                 },
                 onAddBreakRule = {
-                    // 2026-11-10 重做：新行默认「**最后一节之后** + 20 分钟」。
-                    // Dart `_addBreakOverride` 给的是「第几节后 = 0」——0 本身非法，
-                    // 用户不改就点生成必被挡；默认值改成一个真能用的。
-                    breakRules = breakRules +
-                        QuickBreakRuleDraft(totalSectionCount().toString(), "20")
+                    val morning = morningCount.toIntOrNull() ?: 0
+                    val day = morning + (afternoonCount.toIntOrNull() ?: 0)
+                    val total = day + (eveningCount.toIntOrNull() ?: 0)
+                    val after = (1 until total).firstOrNull { section ->
+                        section != morning && section != day && breakRules.none { it.afterSection.toIntOrNull() == section }
+                    }
+                    breakRules = breakRules + QuickBreakRuleDraft(after?.toString().orEmpty(), "20")
                 },
                 validationError = validationError,
                 errorSlot = errorSlot,
-                previewSummary = parsedPresetOrNull()?.previewSummary(),
+                previewSummary = (preview as? QuickGenerateParseResult.Ready)?.preset?.previewSummary(),
                 onCancel = onDismiss,
                 onConfirm = ::submit,
             )
         } else {
-            QuickGenerateTimePickerPage(
-                hour = wheelHour,
-                onHourChange = { wheelHour = it },
-                minuteIndex = wheelMinuteIndex,
-                onMinuteIndexChange = { wheelMinuteIndex = it },
+            SectionTimePicker(
+                initial = currentValueOf(field),
                 onCancel = { timeField = null },
-                onConfirm = ::confirmTimePicker,
+                onConfirm = {
+                    applyValueOf(field, it)
+                    timeField = null
+                },
             )
         }
         // S2：底部让位（系统手势区 + 16dp 呼吸）。放在**内容**末尾、两个固定按钮之下：
@@ -442,7 +409,9 @@ private fun QuickGenerateForm(
             }
         }
 
-        // 实时预览：参数不全时整行不画（错误提示由上面的卡承担，不在这里重复一句）。
+        if (validationError != null && errorSlot == null) {
+            Text(text = validationError, color = MiuixTheme.colorScheme.error)
+        }
         if (!previewSummary.isNullOrBlank()) {
             Spacer(Modifier.height(12.dp))
             Text(
@@ -518,25 +487,15 @@ private fun QuickGenerateField.toErrorSlot(): QuickErrorSlot = when (this) {
     QuickGenerateField.RHYTHM -> QuickErrorSlot.RHYTHM
 }
 
-
-/**
- * 时间滚轮页：「时 0-23」「分 0-59 步长 5」两列官方 `NumberPicker` + 取消 / 确认。
- *
- * 分钟为什么是 `0..11` 的档位而不是 `0..59`：`NumberPicker` 的 `range` 是**逐 1 递增**的整数区间，
- * 没有步长参数。要让「分」只能选 0/5/10…55，就用 12 个档位、`label` 里乘回 5——
- * 屏幕上看到的仍是 `00`、`05`…`55`，与 Dart `showMiuixTimePickerSheet` 的分钟步长一致。
- *
- * 小时上限 23（与 Dart 一致）：本弹层只选**起始时间**，不涉及 `24:00` 哨兵（见文件头）。
- */
 @Composable
-private fun QuickGenerateTimePickerPage(
-    hour: Int,
-    onHourChange: (Int) -> Unit,
-    minuteIndex: Int,
-    onMinuteIndexChange: (Int) -> Unit,
+internal fun SectionTimePicker(
+    initial: String,
     onCancel: () -> Unit,
-    onConfirm: () -> Unit,
+    onConfirm: (String) -> Unit,
 ) {
+    val minutes = tryParseClockMinutes(initial) ?: 0
+    var hour by remember(initial) { mutableIntStateOf(minutes / 60) }
+    var minute by remember(initial) { mutableIntStateOf(minutes % 60) }
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -547,7 +506,7 @@ private fun QuickGenerateTimePickerPage(
         ) {
             NumberPicker(
                 value = hour,
-                onValueChange = onHourChange,
+                onValueChange = { hour = it },
                 range = 0..23,
                 wrapAround = true,
                 label = { it.toString().padStart(2, '0') },
@@ -557,12 +516,11 @@ private fun QuickGenerateTimePickerPage(
                 modifier = Modifier.weight(1f),
             )
             NumberPicker(
-                value = minuteIndex,
-                onValueChange = onMinuteIndexChange,
-                range = 0..11,
+                value = minute,
+                onValueChange = { minute = it },
+                range = 0..59,
                 wrapAround = true,
-                // 档位 → 分钟：0 → "00"、1 → "05" … 11 → "55"。
-                label = { (it * QuickTimeField.MINUTE_STEP).toString().padStart(2, '0') },
+                label = { it.toString().padStart(2, '0') },
                 textStyle = MiuixTheme.textStyles.title3.shiftWeight(QingyuWeightDelta.SEMIBOLD),
                 modifier = Modifier.weight(1f),
             )
@@ -585,7 +543,7 @@ private fun QuickGenerateTimePickerPage(
             }
             Button(
                 modifier = Modifier.weight(1f),
-                onClick = onConfirm,
+                onClick = { onConfirm(minutesToClock(hour * 60 + minute)) },
                 colors = ButtonDefaults.buttonColorsPrimary(),
             ) {
                 // Dart 的时间选择器两个按钮是 `cancelAction` / `confirmAction`
@@ -692,33 +650,17 @@ private data class QuickBreakRuleDraft(
     val duration: String,
 )
 
-/**
- * 弹层里可以改的三个起始时间。
- *
- * 时间字符串的解析/格式化只服务本弹层（`HH:mm` ⇄ 两列滚轮），与编辑器页
- * 「两跳选时间 + `24:00` 折叠」那套判据无关，所以不放进模型层、也不复用宿主的解析。
- */
 private enum class QuickTimeField {
     MORNING,
     AFTERNOON,
     EVENING;
 
     companion object {
-        const val MINUTE_STEP = 5
-
         // Dart `_TimeSchemeQuickGenerateSheetState` 里的兜底值（`:108-110`）：
         // preset 的三个起始时间为 null 时用这三个。
         const val DEFAULT_MORNING = "08:00"
         const val DEFAULT_AFTERNOON = "14:00"
         const val DEFAULT_EVENING = "19:00"
-
-        /** 容错解析：坏值退回 00:00，滚轮仍能打开（同 Dart `_parseTimeOfDay` 的兜底口径）。 */
-        fun parse(value: String): Pair<Int, Int> {
-            val parts = value.trim().split(":")
-            val hour = parts.getOrNull(0)?.trim()?.toIntOrNull() ?: 0
-            val minute = parts.getOrNull(1)?.trim()?.toIntOrNull() ?: 0
-            return hour.coerceIn(0, 23) to minute.coerceIn(0, 59)
-        }
     }
 }
 

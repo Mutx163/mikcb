@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.time_scheme
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -17,12 +18,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuPageCardMargin
@@ -30,6 +37,8 @@ import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageScaffold
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionTitle
+import com.mutx163.qingyu.components.QingyuSheet
+import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.theme.QingyuIconColors
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -42,6 +51,67 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Timer
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/** 核对页持有 [model] 草稿，只有确认才把节次交回核对流程。 */
+@Composable
+fun TimeSchemeDraftEditor(
+    model: TimeSchemeEditorModel,
+    requiredMaxSection: Int,
+    onDraftChange: (TimeSchemeEditorModel) -> Unit,
+    onBack: () -> Unit,
+    onConfirm: (List<SectionTime>) -> Unit,
+) {
+    val snackbar = LocalAppSnackbar.current
+    var quick by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf<Int?>(null) }
+    var start by remember { mutableStateOf<String?>(null) }
+    BackHandler(enabled = !quick && picking == null, onBack = onBack)
+    TimeSchemeEditorPage(
+        model = model,
+        onBack = onBack,
+        onNameChange = null,
+        actionLabel = TimeSchemeManagementStrings.confirmAction.text,
+        onSave = { model.confirmSections(requiredMaxSection, onConfirm)?.let { snackbar.show(it) } },
+        onPickSectionTime = { picking = it },
+        onAddSection = { onDraftChange(model.addSection()) },
+        onRemoveLastSection = { onDraftChange(model.removeLastSection()) },
+        onResetSections = { onDraftChange(model.resetSections()) },
+        onOpenQuickGenerate = { quick = true },
+        sectionHint = model.overlapHint() ?: model.usageHint(requiredMaxSection),
+    )
+    TimeSchemeQuickGenerateSheet(quick, model.lastQuickGeneratePreset, onDismiss = { quick = false }) { preset ->
+        onDraftChange(model.withSections(preset.toSections()).withQuickGeneratePreset(preset))
+        quick = false
+    }
+    fun closePicker() {
+        picking = null
+        start = null
+    }
+    val chosenStart = start
+    val title = chosenStart?.let { model.sheet.endPickerTitle } ?: model.sheet.startPickerTitle
+    QingyuSheet(show = picking != null, title = title, onDismissRequest = ::closePicker) {
+        val index = picking ?: return@QingyuSheet
+        val section = model.sections[index]
+        key(chosenStart) {
+            SectionTimePicker(
+                initial = chosenStart?.let { section.endTime } ?: section.startTime,
+                onCancel = ::closePicker,
+            ) { time ->
+                if (chosenStart == null) {
+                    start = time
+                    return@SectionTimePicker
+                }
+                val edit = model.withSectionTime(index, chosenStart, time)
+                closePicker()
+                if (edit.model === model) {
+                    edit.message?.let { snackbar.show(it) }
+                    return@SectionTimePicker
+                }
+                onDraftChange(edit.model)
+            }
+        }
+    }
+}
 
 /**
  * 时间模板「编辑节次」页 · Compose 渲染层（P35-TS · ts-editor）。
@@ -92,7 +162,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun TimeSchemeEditorPage(
     model: TimeSchemeEditorModel,
     onBack: () -> Unit,
-    onNameChange: (String) -> Unit,
+    onNameChange: ((String) -> Unit)?,
     onSave: () -> Unit,
     onPickSectionTime: (index: Int) -> Unit,
     onAddSection: () -> Unit,
@@ -100,14 +170,15 @@ fun TimeSchemeEditorPage(
     onResetSections: () -> Unit,
     onOpenQuickGenerate: () -> Unit,
     sectionHint: String? = null,
+    actionLabel: String = model.sheet.saveLabel,
 ) {
     QingyuPageScaffold(
-        title = model.sheet.title,
+        title = onNameChange?.let { model.sheet.title } ?: model.sheet.sectionTimesTitle,
         onBack = onBack,
         actions = {
             // Dart `:1271-1277` 的 FHeaderAction：永远可点，点了直接提交流程（校验在保存那一步）。
             TextButton(
-                text = model.sheet.saveLabel,
+                text = actionLabel,
                 onClick = onSave,
                 colors = ButtonDefaults.textButtonColorsPrimary(),
             )
@@ -123,8 +194,10 @@ fun TimeSchemeEditorPage(
             horizontalPadding = QingyuPageCardMargin,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(key = "name") {
-                NameCard(model = model, onNameChange = onNameChange)
+            if (onNameChange != null) {
+                item(key = "name") {
+                    NameCard(model = model, onNameChange = onNameChange)
+                }
             }
             item(key = "sections") {
                 SectionsCard(
@@ -134,7 +207,8 @@ fun TimeSchemeEditorPage(
                     onRemoveLastSection = onRemoveLastSection,
                     onResetSections = onResetSections,
                     onOpenQuickGenerate = onOpenQuickGenerate,
-                    sectionHint = sectionHint,
+                    sectionHint = sectionHint ?: model.usageHint(),
+                    showTemplateInfo = onNameChange != null,
                 )
             }
         }
@@ -242,6 +316,7 @@ private fun NameCard(
 @Composable
 private fun SectionsCard(
     model: TimeSchemeEditorModel,
+    showTemplateInfo: Boolean,
     onPickSectionTime: (index: Int) -> Unit,
     onAddSection: () -> Unit,
     onRemoveLastSection: () -> Unit,
@@ -253,8 +328,10 @@ private fun SectionsCard(
     val sheet = model.sheet
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        QingyuSectionTitle(text = sheet.sectionTimesTitle)
-        Spacer(Modifier.height(8.dp))
+        if (showTemplateInfo) {
+            QingyuSectionTitle(text = sheet.sectionTimesTitle)
+            Spacer(Modifier.height(8.dp))
+        }
         QingyuCard(
             modifier = Modifier.fillMaxWidth(),
             // 行子是 BasicComponent（自带 16dp），上半块自己补 16dp ⇒ 卡片本身不留边。
@@ -265,12 +342,14 @@ private fun SectionsCard(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 14.dp),
             ) {
-                Text(
-                    text = sheet.sectionTimesSubtitle,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = Color(QingyuTheme.secondaryText(dark)),
-                )
-                Spacer(Modifier.height(12.dp))
+                if (showTemplateInfo) {
+                    Text(
+                        text = sheet.sectionTimesSubtitle,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = Color(QingyuTheme.secondaryText(dark)),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
                 // Dart `Wrap(spacing: 8, runSpacing: 8)` 里四个 `HyperosButton(variant: secondary)`。
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),

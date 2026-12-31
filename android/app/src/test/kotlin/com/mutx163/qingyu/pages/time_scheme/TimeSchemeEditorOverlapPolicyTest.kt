@@ -49,6 +49,34 @@ class TimeSchemeEditorOverlapPolicyTest {
     }
 
     @Test
+    fun `核对页保留逐节和批量草稿，退出或缺节时不提交`() {
+        val original = TimeSchemeEditorModel.forSections(orderedSections)
+        val preset = TimeSchemeQuickGeneratePreset.DEFAULT.copy(breakOverrideRules = emptyList())
+        val generated = original.withSections(preset.toSections()).withQuickGeneratePreset(preset)
+        val edited = generated.withSectionTime(0, "08:03", "08:48").model
+        val returned = mutableListOf<List<SectionTime>>()
+        assertEquals(orderedSections, original.sections)
+        assertEquals(preset, edited.lastQuickGeneratePreset)
+        assertNotNull(edited.removeLastSection().confirmSections(10) { returned.add(it) })
+        assertTrue(returned.isEmpty())
+        assertNull(edited.confirmSections(10) { returned.add(it) })
+        assertEquals(edited.sections, returned.single())
+        assertEquals(SectionTime("08:03", "08:48"), returned.single().first())
+    }
+
+    @Test
+    fun `删去有课的末节给出具体节次，保留原模板`() {
+        val ref = TimeSchemeCourseRef("p", "春季", "c", "物理", 1, 1, 2)
+        val editor = model().copy(usage = TimeSchemeUsageIndex(followMainCourses = mapOf("ts1" to listOf(ref))))
+        val shortened = editor.removeLastSection()
+        assertEquals(orderedSections, shortened.schemes.single().sections)
+        assertEquals(
+            TimeSchemeServiceMessages.sectionCountBelowUsage.filled("requiredMaxSection", 2),
+            shortened.validateForSave(),
+        )
+    }
+
+    @Test
     fun `把第二节改到上一节结束之前——编辑照常落地并给非阻塞提示`() {
         val outcome = model().withSectionTime(index = 1, start = "08:30", end = "09:15")
 
