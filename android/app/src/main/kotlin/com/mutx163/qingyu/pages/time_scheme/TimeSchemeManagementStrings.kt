@@ -32,6 +32,26 @@ typealias TimeSchemeManagementText = com.mutx163.qingyu.app.ArbText
 object TimeSchemeManagementStrings {
 
     // ── 管理列表页（TimeSchemeManagementPage） ──
+    val builtInSchedule = TimeSchemeManagementText("builtInSchedule", "内置作息")
+    val profileSchedule = TimeSchemeManagementText("profileSchedule", "本表作息")
+    val schemeCurrentOnly = TimeSchemeManagementText("schemeCurrentOnly", "仅修改当前课表")
+    val schemeTemplateOnly = TimeSchemeManagementText("schemeTemplateOnly", "仅存为模板")
+    val schemeSharedEdit = TimeSchemeManagementText("schemeSharedEdit", "共同修改原模板")
+    val schemeSharedNote = TimeSchemeManagementText("schemeSharedNote", "修改原模板会影响以下引用")
+    val schemeSeparateNote = TimeSchemeManagementText("schemeSeparateNote", "另存一份作息，其他引用仍用原模板")
+    val schemeUnapplied = TimeSchemeManagementText("schemeUnapplied", "模板已保存，尚未应用")
+    val schemeNoChange = TimeSchemeManagementText("schemeNoChange", "当前课表仍用原来的时间")
+    val schemeBack = TimeSchemeManagementText("schemeBack", "返回上课时间")
+    val schemeRecheck = TimeSchemeManagementText("schemeRecheck", "课表或引用已变，请重新预览")
+    val schemeUnchanged = TimeSchemeManagementText("schemeUnchanged", "上课时间不变")
+    val schemeChanged = TimeSchemeManagementText("schemeChanged", "上课时间变动")
+    val schemeReview = TimeSchemeManagementText("schemeReview", "确认上课时间")
+    val schemeSelect = TimeSchemeManagementText("schemeSelect", "换用作息")
+    val schemeAllSections = TimeSchemeManagementText("schemeAllSections", "查看全部节次")
+    val previewAction = TimeSchemeManagementText("previewAction", "预览")
+    val liveExpandedDetailFieldTime = TimeSchemeManagementText("liveExpandedDetailFieldTime", "上课时间")
+    val importReviewFixed = TimeSchemeManagementText("importReviewFixed", "这门课使用固定时间")
+    val importReviewEstimated = TimeSchemeManagementText("importReviewEstimated", "节次不足，钟点为推算值")
     val timeSchemeTitle = TimeSchemeManagementText("timeSchemeTitle", "时间模板")
     val newSchemeTooltip = TimeSchemeManagementText("newSchemeTooltip", "新建模板")
     val locationTimeMatchEntryTitle = TimeSchemeManagementText("locationTimeMatchEntryTitle", "地点作息匹配")
@@ -158,15 +178,15 @@ object TimeSchemeManagementStrings {
     val currentInUse = TimeSchemeManagementText("currentInUse", "当前使用")
     val timeSchemeEditorActiveAndCoursesHint = TimeSchemeManagementText(
         "timeSchemeEditorActiveAndCoursesHint",
-        "当前课表和部分课程正在使用这套时间模板，保存后会同步更新所有相关课表和课程",
+        "当前课表和部分课程在用，预览时可选择修改范围",
     )
     val timeSchemeEditorActiveHint = TimeSchemeManagementText(
         "timeSchemeEditorActiveHint",
-        "当前课表正在使用这套时间模板，保存后会同步更新所有使用它的课表",
+        "当前课表正在使用这套作息",
     )
     val timeSchemeEditorOverrideHint = TimeSchemeManagementText(
         "timeSchemeEditorOverrideHint",
-        "有课程正在把这套模板作为副时间模板使用，保存后会同步更新所有引用课程",
+        "部分课程在用，修改原模板前请核对影响",
     )
     val sectionTimesTitle = TimeSchemeManagementText("sectionTimesTitle", "节次时间")
     val sectionTimesSubtitle = TimeSchemeManagementText(
@@ -243,6 +263,26 @@ object TimeSchemeManagementStrings {
     /** 所有 ARB 文案清单，供机械化单测逐字对拍。 */
     val allTexts: List<TimeSchemeManagementText> by lazy {
         listOf(
+            builtInSchedule,
+            profileSchedule,
+            schemeCurrentOnly,
+            schemeTemplateOnly,
+            schemeSharedEdit,
+            schemeSharedNote,
+            schemeSeparateNote,
+            schemeUnapplied,
+            schemeNoChange,
+            schemeBack,
+            schemeRecheck,
+            schemeUnchanged,
+            schemeChanged,
+            schemeReview,
+            schemeSelect,
+            schemeAllSections,
+            previewAction,
+            liveExpandedDetailFieldTime,
+            importReviewFixed,
+            importReviewEstimated,
             timeSchemeTitle,
             newSchemeTooltip,
             locationTimeMatchEntryTitle,

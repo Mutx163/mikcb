@@ -1,5 +1,9 @@
 package com.mutx163.qingyu.pages.live
 
+import com.mutx163.qingyu.app.TimetableSnapshot
+import com.mutx163.qingyu.core.Course
+import com.mutx163.qingyu.core.SectionTime
+import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,6 +26,26 @@ import org.junit.Test
  * 6. 状态清洗与枚举反序列化。
  */
 class ReminderTimingModelTest {
+
+    @Test
+    fun `空表补录后按首个有效课次预览 切档不沿用原课表时间`() {
+        val empty = TimetableSnapshot(activeProfileId = "spring", currentWeek = 1)
+        val timing = ReminderTimingState(liveEnableBeforeClass = false, liveShowBeforeClassMinutes = 10)
+        assertEquals(null, empty.firstReminderLesson())
+        val lesson = Course(
+            id = "math", name = "数学", teacher = "", location = "", dayOfWeek = 1,
+            startSection = 1, endSection = 1, startTime = "08:00", endTime = "08:45", startWeek = 2,
+        )
+        val spring = empty.copy(
+            courses = listOf(lesson.copy(id = "later", dayOfWeek = 2), lesson),
+            settings = TimetableSettings(sections = listOf(SectionTime("14:00", "14:45"))),
+        )
+        val first = checkNotNull(spring.firstReminderLesson())
+        assertEquals("math", first.course.id)
+        assertEquals("13:50", timing.previewClock(first))
+        val autumn = spring.copy(activeProfileId = "autumn", courses = listOf(lesson.copy(hasCustomTime = true)))
+        assertEquals("07:50", timing.previewClock(checkNotNull(autumn.firstReminderLesson())))
+    }
 
     // ── 1. 默认值 ──
 

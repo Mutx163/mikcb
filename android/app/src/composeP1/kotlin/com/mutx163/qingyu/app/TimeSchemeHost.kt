@@ -26,6 +26,13 @@ import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.core.SectionTime
+import com.mutx163.qingyu.core.TimeScheme
+import com.mutx163.qingyu.pages.schedule.ScheduleDateRuleAutoApplyHost
+import com.mutx163.qingyu.pages.time_scheme.TimeSchemeImpactSheet
+import com.mutx163.qingyu.pages.time_scheme.TimeSchemePreview
+import com.mutx163.qingyu.pages.time_scheme.TimeSchemeReview
+import com.mutx163.qingyu.pages.time_scheme.TimeSchemeSavedDialog
+import com.mutx163.qingyu.pages.time_scheme.TimeSchemeScope
 import com.mutx163.qingyu.core.minutesToClock
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeAction
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeDeleteCheck
@@ -170,8 +177,8 @@ fun TimeSchemeManagementHost(
     var isSharing by remember { mutableStateOf(false) }
 
     var dialog by remember { mutableStateOf<TimeSchemeDialog>(TimeSchemeDialog.None) }
-    // 新建成功后要直接进编辑器（Dart `_createScheme` 末尾 `_openEditor(scheme.id)`），
-    // 但编辑器是**另一条壳路由**，所以用一次性意图把 id 带过去。
+    var switching by remember { mutableStateOf<TimeSchemeEditorModel?>(null) }
+
     fun toast(message: String) {
         appSnackbar.show(message)
     }
@@ -306,7 +313,6 @@ fun TimeSchemeManagementHost(
                 currentModel.renameSheet(schemeId)?.let {
                     dialog = TimeSchemeDialog.Name(
                         sheet = it,
-                        mode = TimeSchemeNameMode.RENAME,
                         schemeId = schemeId,
                     )
                 }
@@ -324,14 +330,9 @@ fun TimeSchemeManagementHost(
             }
 
             TimeSchemeAction.APPLY_TO_CURRENT -> {
-                val result = runCatching { repository.applyTimeScheme(schemeId) }
-                result.onSuccess { error ->
-                    if (error == null) {
-                        toast(currentModel.appliedMessage(schemeId))
-                    } else {
-                        toast(TimeSchemeServiceMessages.localize(error))
-                    }
-                }.onFailure { toast(TimeSchemeManagementStrings.saveFailed.text) }
+                switching = TimeSchemeEditorModel.from(
+                    snapshot.timeSchemes, snapshot.activeTimeSchemeId, currentModel.usage, schemeId,
+                )
             }
 
             TimeSchemeAction.DELETE -> {
@@ -359,13 +360,7 @@ fun TimeSchemeManagementHost(
         // `isLoading` 参数保留给预览档与将来的真慢加载点，真实路径恒 false。
         isLoading = false,
         onBack = onBack,
-        onCreate = {
-            dialog = TimeSchemeDialog.Name(
-                sheet = currentModel.createSheet,
-                mode = TimeSchemeNameMode.CREATE,
-                schemeId = null,
-            )
-        },
+        onCreate = { onOpenEditor("") },
         onOpenMenu = { schemeId, anchor -> openMenu(schemeId, anchor) },
         onApply = { schemeId -> dispatch(schemeId, TimeSchemeAction.APPLY_TO_CURRENT) },
         onEditSections = { schemeId -> onOpenEditor(schemeId) },
@@ -396,6 +391,17 @@ fun TimeSchemeManagementHost(
         },
     )
 
+    TimeSchemeReviewDialog(
+        repository = repository,
+        draft = switching,
+        switchOnly = true,
+        onClose = { switching = null },
+        onApplied = {
+            switching?.let { toast(currentModel.appliedMessage(it.schemeId)) }
+            switching = null
+        },
+    )
+
     val nameDialog = dialog as? TimeSchemeDialog.Name
     TimeSchemeNameSheet(
         sheet = nameDialog?.sheet,
@@ -409,26 +415,13 @@ fun TimeSchemeManagementHost(
                 toast(error)
                 return@TimeSchemeNameSheet
             }
-            if (state.mode == TimeSchemeNameMode.CREATE) {
-                val result = runCatching { repository.createTimeScheme(name) }
-                result.onSuccess { created ->
-                    // Dart：新建后立刻进编辑器，把「建完什么都没发生」变成「建完就能填节次」。
-                    onOpenEditor(created.id)
-                }.onFailure {
-                    toast(TimeSchemeManagementStrings.saveFailed.text)
-                }
-            } else {
-                val schemeId = state.schemeId ?: return@TimeSchemeNameSheet
-                if (name == state.sheet.initialName) return@TimeSchemeNameSheet
-                val result = runCatching { repository.renameTimeScheme(schemeId, name) }
-                result.onSuccess { renamed ->
-                    if (renamed == null) {
-                        toast(TimeSchemeManagementStrings.saveFailed.text)
-                    } else {
-                        toast(TimeSchemeManagementStrings.renamedToMessage.filled("name", name))
-                    }
-                }.onFailure { toast(TimeSchemeManagementStrings.saveFailed.text) }
+            if (name == state.sheet.initialName) return@TimeSchemeNameSheet
+            val renamed = runCatching { repository.renameTimeScheme(state.schemeId, name) }.getOrNull()
+            if (renamed == null) {
+                toast(TimeSchemeManagementStrings.saveFailed.text)
+                return@TimeSchemeNameSheet
             }
+            toast(currentModel.renamedMessage(name))
         },
     )
 
@@ -503,6 +496,9 @@ private fun buildManagementModel(
     schemes = snapshot.timeSchemes,
     usage = usage,
     activeSchemeId = snapshot.activeTimeSchemeId,
+    profileName = snapshot.profiles.firstOrNull { it.id == snapshot.activeProfileId }?.name
+        ?: TimetableRepository.DEFAULT_PROFILE_NAME,
+    profileSections = snapshot.settings.sections,
     locationGroupCount = snapshot.locationTimeGroups.size,
     dateRuleCount = snapshot.scheduleDateRules.size,
     // Dart 每次 build 都拿 `DateTime.now()` 去 match（`:127-128`），这里也现算，
@@ -556,8 +552,7 @@ private sealed interface TimeSchemeDialog {
     data object None : TimeSchemeDialog
     data class Name(
         val sheet: TimeSchemeSheet,
-        val mode: TimeSchemeNameMode,
-        val schemeId: String?,
+        val schemeId: String,
     ) : TimeSchemeDialog
 
     data class Delete(val check: TimeSchemeDeleteCheck) : TimeSchemeDialog
@@ -575,8 +570,53 @@ private sealed interface QrShareResult {
     data class Failure(val code: String) : QrShareResult
 }
 
-/** 输入弹层的两个用途：新建（提交后进编辑器）与重命名（提交后只提示）。 */
-private enum class TimeSchemeNameMode { CREATE, RENAME }
+@Composable
+private fun TimeSchemeReviewDialog(
+    repository: TimetableRepository,
+    draft: TimeSchemeEditorModel?,
+    switchOnly: Boolean,
+    onClose: () -> Unit,
+    onApplied: () -> Unit,
+    onSaved: (TimeScheme) -> Unit = { onApplied() },
+) {
+    val snackbar = LocalAppSnackbar.current
+    var review by remember(draft) { mutableStateOf<TimeSchemeReview?>(null) }
+    LaunchedEffect(draft) {
+        if (draft == null) return@LaunchedEffect
+        val snapshot = repository.snapshot
+        if (switchOnly && snapshot.timeSchemes.firstOrNull { it.id == draft.schemeId }?.sections != draft.sections) {
+            onClose()
+            snackbar.show(TimeSchemeManagementStrings.schemeRecheck.text)
+            return@LaunchedEffect
+        }
+        review = withContext(Dispatchers.Default) {
+            val before = TimeSchemePreview(
+                snapshot,
+                lastAppliedSignature = repository.rawStoredJson(ScheduleDateRuleAutoApplyHost.KEY_LAST_APPLIED_SIGNATURE),
+                importedRuleIds = repository.rawStoredJson(TimetableStore.KEY_WAREHOUSE_COMBO_RULE_IDS)?.split(',').orEmpty(),
+                comboBaseSchemeId = repository.rawStoredJson(TimetableStore.KEY_WAREHOUSE_COMBO_BASE_SCHEME_ID),
+            )
+            TimeSchemeReview(before, draft, switchOnly, repository.timeSchemeRuleReferences(snapshot.scheduleDateRules))
+        }
+    }
+    TimeSchemeImpactSheet(review, onClose) { scope ->
+        val current = review ?: return@TimeSchemeImpactSheet
+        val error = runCatching { current.save(repository, scope, onSaved) }.getOrElse {
+            snackbar.show(TimeSchemeManagementStrings.saveFailed.text)
+            return@TimeSchemeImpactSheet
+        }
+        if (error == "time_scheme_usage_changed") {
+            onClose()
+            snackbar.show(TimeSchemeManagementStrings.schemeRecheck.text)
+            return@TimeSchemeImpactSheet
+        }
+        if (error != null) {
+            snackbar.show(TimeSchemeServiceMessages.localize(error))
+            return@TimeSchemeImpactSheet
+        }
+        if (scope != TimeSchemeScope.TEMPLATE) onApplied()
+    }
+}
 
 // ────────────────────────────── 编辑节次页 ──────────────────────────────
 
@@ -610,7 +650,12 @@ fun TimeSchemeEditorHost(
     }
 
     // 左栏删除模板后退出编辑，其他模板变化时保留下方按 ID 记住的草稿。
+    val editingProfile = remember(schemeId) { snapshot.activeProfileId }
     val initialModel = remember(schemeId, snapshot.timeSchemes) {
+        if (schemeId.isEmpty()) {
+            val current = buildManagementModel(snapshot, TimeSchemeUsageIndex.EMPTY)
+            return@remember TimeSchemeEditorModel.forSections(current.currentSections).withName(current.profileName)
+        }
         TimeSchemeEditorModel.from(
             schemes = snapshot.timeSchemes,
             activeSchemeId = snapshot.activeTimeSchemeId,
@@ -619,7 +664,7 @@ fun TimeSchemeEditorHost(
             schemeId = schemeId,
         )
     }
-    if (initialModel == null) {
+    if (initialModel == null || editingProfile != snapshot.activeProfileId) {
         LaunchedEffect(schemeId) { onBack() }
         return
     }
@@ -661,32 +706,43 @@ fun TimeSchemeEditorHost(
         sectionHint = hint
     }
 
+    var pending by remember(schemeId) { mutableStateOf<TimeSchemeEditorModel?>(null) }
+    var saved by remember(schemeId) { mutableStateOf<TimeScheme?>(null) }
+    TimeSchemeReviewDialog(
+        repository = repository,
+        draft = pending,
+        switchOnly = saved != null,
+        onClose = { pending = null },
+        onApplied = onBack,
+        onSaved = {
+            saved = it
+            pending = null
+        },
+    )
+    TimeSchemeSavedDialog(
+        saved = saved.takeIf { pending == null },
+        current = remember(snapshot) { buildManagementModel(snapshot, TimeSchemeUsageIndex.EMPTY) },
+        onDismiss = onBack,
+        onReturn = onBack,
+        onPreview = { id ->
+            pending = TimeSchemeEditorModel.from(snapshot.timeSchemes, snapshot.activeTimeSchemeId, model.usage, id)
+        },
+    )
+
     TimeSchemeEditorPage(
         model = model,
+        actionLabel = TimeSchemeManagementStrings.previewAction.text,
         sectionHint = sectionHint,
         onBack = onBack,
         onNameChange = { value -> model = model.withName(value) },
         onSave = {
             val current = model
-            val validation = current.validateForSave()
+            val validation = current.validateForSave(requiredMaxSection = 0)
             if (validation != null) {
                 toast(validation)
-            } else {
-                val result = runCatching {
-                    repository.updateTimeScheme(
-                        schemeId = schemeId,
-                        name = current.name.trim(),
-                        sections = current.sections,
-                    )
-                }
-                result.onSuccess { code ->
-                    if (code == null) {
-                        onBack()
-                    } else {
-                        toast(TimeSchemeServiceMessages.localize(code))
-                    }
-                }.onFailure { toast(TimeSchemeManagementStrings.saveFailed.text) }
+                return@TimeSchemeEditorPage
             }
+            pending = current
         },
         onPickSectionTime = { index ->
             val stored = model.sections.getOrNull(index) ?: return@TimeSchemeEditorPage
