@@ -28,7 +28,7 @@
 | Q10 | Q01,Q04 | 待领 | 首页空态与课前提醒 | empty home remind secondempty secondhome | — |
 | Q11 | Q01 | 待领 | 首次完成后的可选外观 | appearance | — |
 | Q12 | Q02 | 待领 | 独立修改校历 | settings adjust | — |
-| Q13 | Q03 | 待领 | 逐节与批量编辑 | edit quick newtime | — |
+| Q13 | Q03 | 完成 | 逐节与批量编辑 | edit quick newtime | 21a1da5f0f6a / 38b025c53 / `pwsh -File scripts/test-kotlin-module.ps1 -Module pages/time_scheme` 232 项通过，`pwsh -NoProfile -File scripts/compose-style-lint.ps1 -Domain time_scheme` 通过，真机未验 / Q07、Q14 用 M/time_scheme/TimeSchemeEditorModel.forSections(sections) 持有草稿，C/time_scheme/TimeSchemeEditorPage 中 `TimeSchemeDraftEditor(model, requiredMaxSection, onDraftChange, onBack, onConfirm)` 传目标已用最大节次，无课传 0。只在确认后回传 List<SectionTime>，返回不写盘。Q19 用原 `TimeSchemeEditorPage` 的 actionLabel、onSave 接预览，`validateForSave(requiredMaxSection)` 按目标范围校验。 |
 | Q14 | Q01,Q07,Q08,Q13 | 待领 | 确认写入与新课表落盘 | second newtime secondcheck | — |
 | Q15 | Q14 | 待领 | 导入入口、表格与日历 | source secondsource mismatch | — |
 | Q16 | Q14 | 待领 | 教务网页日期去重 | school webdate webverify | — |
@@ -100,7 +100,7 @@ if (-not $mine) { '暂无可领任务。检查前置、阻塞和现有认领。'
 - [ ] **Q10 首页与提醒**　写 C/app/{TimetableHost,LiveDisplayHost}、C/timetable/TimetableWeekPage、C/live/ReminderTimingPage 相关分支。无课程时可导入、手填、查看上课时间，只有本周无课不能误报空课表。标题可进管理。有课后提醒可选，用户主动开启时才请求相应权限。验空表稍后补录、切换后刷新、首课 14:00 提前 10 分钟预览 13:50、拒绝仍可看课表。复用 ReminderTimingModelTest。
 - [ ] **Q11 外观**　写 C/app/AppearanceEditorHost、C/settings/AppearanceEditorPreviewStage 和首次使用的外观选择内容，复用 M/guide/GuideSettingsMapping。首次直接导入或手填成功后用刚保存的课表预览明暗、配色与菜单样式，提供跳过。返回或跳过不撤销课程、不误存试选外观。跳过导入、恢复、日常操作和第二套课表不再自动展示。验 GuideSettingsMappingTest、AppearanceEditorDataContractTest 与设置重进。
 - [ ] **Q12 课表设置**　写 C/app/SettingsSemesterHost、M/settings/SemesterSettingsLogic。保留单独修改开学日、周数与校准当前周的路径，标明作用课表，复用 Q02，区分修正校历和移动原始周次。验 SemesterSettingsLogicTest，开学前、周数缩短、切回另一表与取消更改，不重复平移课程。
-- [ ] **Q13 作息编辑器**　写 C/time_scheme/{TimeSchemeEditorPage,TimeSchemeQuickGenerateSheet}、M/time_scheme/{TimeSchemeEditorModel,TimeSchemeQuickGenerateInput}。同一编辑器支持逐节、分时段起始钟点、节数、时长、课间与大课间。向核对页返回调整后节次，独立编辑交给 Q19 预览。验 TimeSchemeQuickGeneratePreviewTest、TimeSchemeEditorOverlapPolicyTest，覆盖重叠、跨时段、删去已用节次、返回保留草稿、退出不写盘。
+- [x] **Q13 作息编辑器**　写 C/time_scheme/{TimeSchemeEditorPage,TimeSchemeQuickGenerateSheet}、M/time_scheme/{TimeSchemeEditorModel,TimeSchemeQuickGenerateInput}。同一编辑器支持逐节、分时段起始钟点、节数、时长、课间与大课间。向核对页返回调整后节次，独立编辑交给 Q19 预览。验 TimeSchemeQuickGeneratePreviewTest、TimeSchemeEditorOverlapPolicyTest，覆盖重叠、跨时段、删去已用节次、返回保留草稿、退出不写盘。
 
 ### 写入与各入口接入
 
