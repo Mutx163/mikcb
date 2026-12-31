@@ -504,6 +504,7 @@ fun WarehouseSchoolAdaptersHost(
                 WarehouseSchoolAdaptersPage(
                     school = school,
                     adapters = adapters,
+                    selectedAdapterId = selected?.id,
                     // 宏映射真值（P2）：存过录制的适配器亮「快捷导入」按钮（回放引擎已接）。
                     macroMap = macroMap,
                     phase = phase,

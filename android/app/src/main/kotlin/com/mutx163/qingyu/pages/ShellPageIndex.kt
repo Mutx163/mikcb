@@ -166,6 +166,8 @@ import com.mutx163.qingyu.pages.schedule.ScheduleItemBridge
 import com.mutx163.qingyu.pages.settings.BingGalleryHost
 import com.mutx163.qingyu.pages.settings.MaterialSheetPages
 import com.mutx163.qingyu.pages.settings.SettingsAppearanceEditorPage
+import com.mutx163.qingyu.pages.settings.LocalSelectedSettingsRoute
+import com.mutx163.qingyu.pages.settings.SettingsTimetablePage
 import com.mutx163.qingyu.pages.settings.SettingsAppearancePage
 import com.mutx163.qingyu.pages.import.ImportRandomColorStore
 import com.mutx163.qingyu.pages.import.CourseRecolorHistoryStore
@@ -446,27 +448,31 @@ fun ShellPageContent(
         // 详见 `SettingsTimetableHubLogic`。
         "b.settingsHome" -> {
             val categoryWidth = settingsPaneWidth()
-            var detail by rememberSaveable { mutableStateOf("b.general") }
+            var detailRoute by rememberSaveable { mutableStateOf(SettingsTimetablePage.ROUTE_GENERAL) }
+            val selectedRoute = detailRoute.takeIf { categoryWidth != null }
+            val detail = shellPageIdForRoute(selectedRoute)
             Row(Modifier.fillMaxSize()) {
                 Box(if (categoryWidth == null) Modifier.fillMaxSize() else Modifier.width(categoryWidth)) {
-                    SettingsTimetableHubHost(
-                        repository = wiring.timetable,
-                        onBack = onBack,
-                        onNavigate = navigate@{ route ->
-                            val id = shellPageIdForRoute(route) ?: return@navigate
-                            // 有独立预览、编辑流程或跨页结果的入口仍由外层导航打开。
-                            if (categoryWidth == null) return@navigate onOpenPage(id)
-                            when (id) {
-                                "b.general", "b.appearance", "b.homeNavigation", "b.weather",
-                                "b.live", "b.homeWidget", "b.holiday" -> detail = id
-                                else -> onOpenPage(id)
-                            }
-                        },
-                        settingsStore = wiring.settingsModel,
-                        weather = weatherProvider,
-                    )
+                    CompositionLocalProvider(LocalSelectedSettingsRoute provides selectedRoute) {
+                        SettingsTimetableHubHost(
+                            repository = wiring.timetable,
+                            onBack = onBack,
+                            onNavigate = navigate@{ route ->
+                                val id = shellPageIdForRoute(route) ?: return@navigate
+                                // 有独立预览、编辑流程或跨页结果的入口仍由外层导航打开。
+                                if (categoryWidth == null) return@navigate onOpenPage(id)
+                                when (id) {
+                                    "b.general", "b.appearance", "b.homeNavigation", "b.weather",
+                                    "b.live", "b.homeWidget", "b.holiday" -> detailRoute = route
+                                    else -> onOpenPage(id)
+                                }
+                            },
+                            settingsStore = wiring.settingsModel,
+                            weather = weatherProvider,
+                        )
+                    }
                 }
-                if (categoryWidth != null) {
+                if (detail != null) {
                     Box(Modifier.weight(1f)) {
                         CompositionLocalProvider(LocalQingyuPageIsRootEntry provides true) {
                             key(detail) {

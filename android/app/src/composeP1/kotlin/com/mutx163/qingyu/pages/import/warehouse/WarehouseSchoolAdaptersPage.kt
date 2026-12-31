@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -76,6 +78,7 @@ fun WarehouseSchoolAdaptersPage(
      */
     failure: WarehouseLoadFailed? = null,
     onRetry: () -> Unit = onRefresh,
+    selectedAdapterId: String? = null,
 ) {
     // 四档原因 → 一句人话（main 层 `warehouseLoadIssueText`，可被 L0 单测钉住）。
     // `showingCachedList = adapters.isNotEmpty()`：名单还在时只说「下面显示的是上次加载的列表」，
@@ -171,6 +174,7 @@ fun WarehouseSchoolAdaptersPage(
             } else {
                 items(adapters, key = { it.id }) { adapter ->
                     val hasMacro = macroMap[adapter.id] ?: false
+                    val currentDetail = adapter.id == selectedAdapterId
                     QingyuCard(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -181,6 +185,8 @@ fun WarehouseSchoolAdaptersPage(
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Text(
                                 text = adapter.adapterName,
+                                modifier = if (currentDetail) Modifier.semantics { selected = true } else Modifier,
+                                color = if (currentDetail) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
                                 style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.BOLD),
                             )
                             Spacer(modifier = Modifier.height(4.dp))

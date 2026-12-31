@@ -60,6 +60,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -203,6 +205,8 @@ const val TOP_ACTION_ROW_ID = "topAction"
  * 防抖落盘后的 provider（`main.dart:561-564`）。
  */
 internal val LocalSettingsSliderEditFinished = compositionLocalOf<(rowId: String) -> Unit> { {} }
+
+internal val LocalSelectedSettingsRoute = compositionLocalOf<String?> { null }
 
 /** 把 [LocalSettingsSliderEditFinished] 下发到列表里的 [SliderRow]（见该 local 的 KDoc）。 */
 @Composable
@@ -519,6 +523,7 @@ private fun SettingsRowView(
         }
     }
     val icon = row.icon
+    val currentDetail = row.actionTarget != null && row.actionTarget == LocalSelectedSettingsRoute.current
     when (row.component) {
         MiuixRowComponent.SWITCH -> SwitchPreference(
             checked = row.switchValue ?: false,
@@ -547,8 +552,9 @@ private fun SettingsRowView(
                 onAction = onAction,
             )
             else -> ArrowPreference(
+                modifier = if (currentDetail) Modifier.semantics { selected = true } else Modifier,
                 title = row.title,
-                titleColor = titleColors(row),
+                titleColor = titleColors(row, currentDetail),
                 summary = row.subtitle,
                 onClick = click,
                 enabled = row.enabled,
@@ -1360,9 +1366,9 @@ private fun ThemePreviewDots(colors: List<String>) {
 
 /** 危险操作行的标题色：官方没有 destructive 槽，取 theme/ 桥的固定 token。 */
 @Composable
-private fun titleColors(row: SettingsRow): top.yukonga.miuix.kmp.basic.BasicComponentColors {
+private fun titleColors(row: SettingsRow, currentDetail: Boolean = false): top.yukonga.miuix.kmp.basic.BasicComponentColors {
     if (!row.destructive) return BasicComponentDefaults.titleColor(
-        MiuixTheme.colorScheme.onBackground,
+        if (currentDetail) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onBackground,
         MiuixTheme.colorScheme.disabledOnSurface,
     )
     val destructive = Color(QingyuFixedTokens.DESTRUCTIVE)
