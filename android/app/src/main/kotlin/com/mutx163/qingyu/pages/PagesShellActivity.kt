@@ -840,7 +840,9 @@ private fun appFontFamily(mode: AppFontMode): FontFamily? = when (mode) {
 private fun installLiveSnapshotSync(context: Context) {
     LiveSnapshotSyncRegistry.install(
         LiveSnapshotSyncer { settingsJson ->
-            runCatching { LiveUpdateScheduler.syncSettings(context, settingsJson) }
+            runCatching { LiveUpdateScheduler.syncSettings(context, settingsJson) }.onFailure {
+                ReportActionTrail.action("live_snapshot_sync", phase = "result", result = "failed")
+            }
         },
     )
 }

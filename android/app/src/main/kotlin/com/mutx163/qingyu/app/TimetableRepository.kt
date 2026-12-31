@@ -202,7 +202,9 @@ class TimetableRepository(
         // D1：整条档案坏掉时把清洗结果写回（坏记录已由 store.loadProfiles 先留档）。
         // 写回只切除坏记录、其余条目逐字节保留；写入在本对象的锁内完成，与 UI 写入串行。
         profilesResult.prunedRawProfiles?.let { pruned ->
-            runCatching { store.saveRawProfiles(pruned) }
+            runCatching { store.saveRawProfiles(pruned) }.onFailure {
+                Trail.action("timetable_prune", phase = "result", result = "failed")
+            }
         }
     }
 
@@ -437,7 +439,7 @@ class TimetableRepository(
             // saveSettingsPatchToActiveProfile——那是同一份档案的重复写。
             store.saveSettingsPatch(patch)
         } catch (error: Throwable) {
-            compensateSettingsPatchFailure(previousTop, previousActive)
+            compensateSettingsPatchFailure(previousTop, previousActive, error)
             throw error
         }
 
@@ -462,17 +464,18 @@ class TimetableRepository(
     private fun compensateSettingsPatchFailure(
         previousTop: Map<String, Any?>,
         previousActive: Map<String, Any?>?,
+        error: Throwable,
     ) {
         runCatching {
             val patch = settingsDiffPatch(store.loadSettingsJson(), previousTop)
             if (patch.isNotEmpty()) store.saveSettingsPatch(patch)
-        }
+        }.onFailure(error::addSuppressed)
         if (previousActive == null) return
         runCatching {
             val current = activeProfileSettingsJsonLocked() ?: return@runCatching
             val patch = settingsDiffPatch(current, previousActive)
             if (patch.isNotEmpty()) store.saveSettingsPatchToActiveProfile(patch)
-        }
+        }.onFailure(error::addSuppressed)
     }
 
     /**
@@ -1087,7 +1090,7 @@ class TimetableRepository(
         try {
             if (nextProfiles != loadedProfiles) store.saveProfiles(nextProfiles)
         } catch (error: Throwable) {
-            runCatching { store.saveLocationTimeGroups(previousGroups) }
+            runCatching { store.saveLocationTimeGroups(previousGroups) }.onFailure(error::addSuppressed)
             throw error
         }
         loadedLocationTimeGroups = groups
@@ -1372,7 +1375,7 @@ class TimetableRepository(
             if (nextSettings != loadedSettings) store.saveSettings(nextSettings)
         } catch (error: Throwable) {
             // 补偿：第一笔已经成功落盘，把旧作息表写回去。补偿失败不遮住原始错误。
-            runCatching { store.saveTimeSchemes(loadedTimeSchemes) }
+            runCatching { store.saveTimeSchemes(loadedTimeSchemes) }.onFailure(error::addSuppressed)
             throw error
         }
 
@@ -1505,10 +1508,10 @@ class TimetableRepository(
             store.saveProfiles(nextProfiles)
             if (nextSettings != snapshotSettings) store.saveSettings(nextSettings)
         } catch (error: Throwable) {
-            runCatching { store.saveTimeSchemes(snapshotSchemes) }
-            runCatching { store.saveProfiles(snapshotProfiles) }
+            runCatching { store.saveTimeSchemes(snapshotSchemes) }.onFailure(error::addSuppressed)
+            runCatching { store.saveProfiles(snapshotProfiles) }.onFailure(error::addSuppressed)
             if (nextSettings != snapshotSettings) {
-                runCatching { store.saveSettings(snapshotSettings) }
+                runCatching { store.saveSettings(snapshotSettings) }.onFailure(error::addSuppressed)
             }
             throw error
         }

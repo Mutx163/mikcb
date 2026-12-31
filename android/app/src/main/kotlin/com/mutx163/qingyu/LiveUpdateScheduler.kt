@@ -1064,9 +1064,9 @@ object LiveUpdateScheduler {
         context: Context,
         data: Map<String, Any>,
     ): Intent {
-        val current = data["currentCourse"] as? Map<String, Any> ?: emptyMap()
-        val next = data["nextCourse"] as? Map<String, Any>
-        val islandConfig = data["islandConfig"] as? Map<String, Any> ?: emptyMap()
+        val current = (data["currentCourse"] as? Map<*, *>).orEmpty()
+        val next = data["nextCourse"] as? Map<*, *>
+        val islandConfig = (data["islandConfig"] as? Map<*, *>).orEmpty()
         val progressBreakOffsetsMillis =
             (data["progressBreakOffsetsMillis"] as? List<*>)?.mapNotNull {
                 (it as? Number)?.toLong()
@@ -1912,7 +1912,7 @@ object LiveUpdateScheduler {
         }
     }
 
-    private fun mapToNativeCourse(data: Map<String, Any>): NativeCourse {
+    private fun mapToNativeCourse(data: Map<*, *>): NativeCourse {
         // note 与 parseSnapshot 同一回落：payload 路径 Dart 侧已合并，快照
         // 路径的历史数据可能只写 description，两路都要能取到备注。
         val mergedNote = normalizeNullableText(
@@ -2288,9 +2288,9 @@ object LiveUpdateScheduler {
             snapshot.settings.liveDuringEndMiuiIslandLabelRenderQuality
         }
         val miuiIslandLabelFontSize = if (isBeforeClass) {
-            snapshot.settings.liveMiuiIslandLabelFontSize.toFloat()
+            snapshot.settings.liveMiuiIslandLabelFontSize
         } else if (followBeforeClass) {
-            snapshot.settings.liveMiuiIslandLabelFontSize.toFloat()
+            snapshot.settings.liveMiuiIslandLabelFontSize
         } else {
             snapshot.settings.liveDuringEndMiuiIslandLabelFontSize
         }

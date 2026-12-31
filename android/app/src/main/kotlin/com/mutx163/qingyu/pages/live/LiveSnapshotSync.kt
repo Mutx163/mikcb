@@ -82,15 +82,15 @@ object LiveSnapshotBuilder {
      */
     fun withSettings(existingSnapshotJson: String?, settingsJson: Map<String, Any?>): String? {
         if (existingSnapshotJson.isNullOrBlank()) return null
-        val root = MiniJson.tryParse(existingSnapshotJson) as? Map<String, Any?> ?: return null
+        val root = MiniJson.tryParse(existingSnapshotJson) as? Map<*, *> ?: return null
 
-        val existingSettings = root[KEY_SETTINGS] as? Map<String, Any?>
-        val mergedSettings = LinkedHashMap<String, Any?>()
+        val existingSettings = root[KEY_SETTINGS] as? Map<*, *>
+        val mergedSettings = LinkedHashMap<Any?, Any?>()
         if (existingSettings != null) mergedSettings.putAll(existingSettings)
         mergedSettings.putAll(settingsJson)
         mergedSettings[KEY_EXPANDED_DETAIL_SCHEMA_VERSION] = EXPANDED_DETAIL_SCHEMA_VERSION
 
-        val out = LinkedHashMap<String, Any?>(root)
+        val out = LinkedHashMap<Any?, Any?>(root)
         out[KEY_SETTINGS] = mergedSettings
         for (key in listOf("holidayOverrideEnabled", "enableHolidayMarking")) {
             val value = LenientJson.bool(settingsJson[key]) ?: continue
