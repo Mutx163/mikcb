@@ -465,7 +465,8 @@ object LiveNativeSnapshotBuilder {
         now: LocalDateTime = LocalDateTime.now(),
         builtinJson: (Int) -> String?,
     ): HolidayData {
-        val official = holidayYearsToLoad(now).flatMap { year ->
+        // 后台沿用上次同步的课表，提前带上下一年假期，避免秋季同步后跨年误提醒。
+        val official = (holidayYearsToLoad(now) + (now.year + 1)).flatMap { year ->
             preferences.readCachedYear(year, builtinJson)?.entries.orEmpty()
         }
         return HolidayData(now.year, 0, official + preferences.loadCustomHolidays().orEmpty())

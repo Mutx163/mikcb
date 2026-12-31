@@ -20,8 +20,8 @@ class LiveHolidayScheduleTest {
     private val assets = generateSequence(File("").absoluteFile) { it.parentFile }
         .map { File(it, "android/app/src/main/assets/holidays") }.first { it.isDirectory }
 
-    private fun snapshot(previous: String? = null): String {
-        val holidays = LiveNativeSnapshotBuilder.readHolidays(preferences, newYear.minusDays(1)) { year ->
+    private fun snapshot(previous: String? = null, syncedAt: LocalDateTime = newYear.minusDays(1)): String {
+        val holidays = LiveNativeSnapshotBuilder.readHolidays(preferences, syncedAt) { year ->
             File(assets, "$year.json").readText()
         }
         return LiveNativeSnapshotBuilder.buildJson(
@@ -43,6 +43,15 @@ class LiveHolidayScheduleTest {
             courses = listOf(LiveSchedulerTestCourse("math", date.dayOfWeek.value, 1, 1, "08:00", "08:45", 1, 16)),
         )
         return liveSchedulerFindActiveSelection(schedule, date.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())?.courseId
+    }
+
+    @Test
+    fun octoberSnapshotSkipsNewYearWithoutReopeningTheApp() {
+        val october = snapshot(syncedAt = LocalDateTime.of(2026, 10, 31, 9, 0))
+        for (day in 0L..2L) assertNull(selected(october, newYear.plusDays(day)))
+        assertEquals("math", selected(october, newYear.plusDays(3)))
+        val override = LiveSnapshotBuilder.withSettings(october, mapOf("holidayOverrideEnabled" to true))!!
+        assertEquals("math", selected(override, newYear.plusDays(30)))
     }
 
     @Test
