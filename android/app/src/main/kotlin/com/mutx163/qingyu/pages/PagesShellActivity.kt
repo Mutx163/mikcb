@@ -1087,7 +1087,7 @@ private fun PagesShell(
             }
             return
         }
-        if (!wiring.cardClickLock.tryAcquire(CardClickLock.NAVIGATION_WINDOW_MILLIS)) {
+        if (!wiring.cardClickLock.tryAcquire(backStack.last(), route)) {
             ReportActionTrail.action("navigation_push", pageId = targetId, phase = "result", result = "blocked_lock")
             return
         }
@@ -1709,6 +1709,7 @@ private fun PagesShell(
                 // 它**盖住**栈底条目（含坞）—— 与 Dart 推入路由页同口径。
                 // 注入 false：推入的二级/更深页保留返回箭头（设置 → 关于 → 更新这类）。
                 entry<ShellRoute.Page>(swipeDismiss = swipeDismiss) { route ->
+                    ReleaseClickLockOnArrival(route, wiring.cardClickLock)
                     DisposableEffect(route.id, route.pushToken) {
                         onDispose {
                             ReportActionTrail.action(
@@ -1741,6 +1742,7 @@ private fun PagesShell(
                 // 页面自己从整屏缩进预览卡（`AppearanceEditorScreen` 的入场）。
                 // 不写自研转场：这里只是**不插一脚**，几何全在页面内部。
                 entry<ShellRoute.ZoomPage>(transition = InstantSwap, swipeDismiss = swipeDismiss) { route ->
+                    ReleaseClickLockOnArrival(route, wiring.cardClickLock)
                     DisposableEffect(route.id, route.pushToken) {
                         onDispose {
                             ReportActionTrail.action(
@@ -1833,6 +1835,16 @@ private fun rootItemIdForView(mode: TimetableHomeViewMode): String = when (mode)
     // 月视图也是 `c1.week` 的页内态：冷启动落在周宿主，由 `homeViewMode` 决定
     // `TimetableWithCourseActions` 渲染月内容。
     TimetableHomeViewMode.MONTH -> ROOT_WEEK
+}
+
+@Composable
+private fun ReleaseClickLockOnArrival(route: ShellRoute, lock: CardClickLock) {
+    val scope = top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope.current
+    LaunchedEffect(route, scope) {
+        // 首帧可能尚未启动动画，需同时确认当前页已到顶。
+        snapshotFlow { !scope.isRunning && scope.relativeDepth == 0f }.first { it }
+        lock.release(route)
+    }
 }
 
 /**

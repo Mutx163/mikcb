@@ -1,11 +1,11 @@
 package com.mutx163.qingyu.pages
 
-import android.os.SystemClock
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.runtime.NavProgrammaticEasing
 import top.yukonga.miuix.kmp.nav.transition.NavGesture
 import top.yukonga.miuix.kmp.nav.transition.NavMotion
@@ -58,19 +58,17 @@ enum class BackExitDirection(val preferenceIndex: Int) {
  */
 @Stable
 class CardClickLock {
-    private var locked = false
-    private var lockedUntilMillis = 0L
+    private var entering: NavKey? = null
 
-    fun tryAcquire(windowMillis: Long = NAVIGATION_WINDOW_MILLIS): Boolean {
-        val now = SystemClock.elapsedRealtime()
-        if (locked && now < lockedUntilMillis) return false
-        locked = true
-        lockedUntilMillis = now + windowMillis
+    fun tryAcquire(currentTop: NavKey, destination: NavKey): Boolean {
+        // 入场被返回打断时，已弹出的页面不能继续锁住上一页。
+        if (entering == currentTop) return false
+        entering = destination
         return true
     }
 
-    companion object {
-        const val NAVIGATION_WINDOW_MILLIS: Long = 520L
+    fun release(route: NavKey) {
+        if (entering == route) entering = null
     }
 }
 
