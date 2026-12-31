@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,13 +23,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,13 +68,13 @@ import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
-import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Clear
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -89,6 +89,8 @@ fun TimetableProfile.toItem(isActive: Boolean): TimetableProfileItem =
         name = name,
         courseCount = courses.size,
         currentWeek = currentWeek,
+        semesterStartDate = settings.semesterStartDate,
+        firstSectionStartTime = settings.sections.firstOrNull()?.startTime,
         isPartnerImported = isPartnerImported,
         isActive = isActive,
     )
@@ -123,19 +125,15 @@ fun sampleProfileItems(): List<TimetableProfileItem> = listOf(
     ),
 )
 
-/**
- * 多课表管理页 · Compose 渲染层（Phase 3）。
- *
- * 对应 Flutter `lib/screens/timetable_profiles_screen.dart`：
- * - 顶栏：返回按钮 + 页面标题（"课表管理"）+ 新建课表按钮（"+"）
- * - 课表档案列表：
- *   - 展示名称、课程数量与当前周数摘要
- *   - 结伴导入课表显示 "情侣课表" 徽标与 "对方课表 只读"
- *   - 激活状态展示对勾高亮，非激活状态展示向右箭头并支持点击整行直接切换
- *   - 更多操作弹层：重命名、复制、清空课程（限激活非结伴）、删除（限多于1个且非结伴）
- * - 二次确认与弹窗交互：新建对话框、重命名对话框、清空确认、删除确认
- * - 提示反馈：轻量底部 Toast
- */
+class TimetableProfileNavigation(
+    val controller: TimetableProfilesController,
+    val onImport: (TimetableProfileDraft) -> Unit,
+    val onManual: (TimetableProfileDraft) -> Unit,
+    val onView: () -> Unit,
+)
+
+private enum class ProfileMethod { Import, Manual, Later }
+
 @Composable
 fun TimetableProfilesPage(
     profiles: List<TimetableProfileItem>,
@@ -149,16 +147,40 @@ fun TimetableProfilesPage(
     modifier: Modifier = Modifier,
     toastMessage: String? = null,
     onDismissToast: (() -> Unit)? = null,
+    navigation: TimetableProfileNavigation? = null,
 ) {
     val dark = isSystemInDarkTheme()
 
     // 弹窗状态
-    var showCreateDialog by remember { mutableStateOf(false) }
+    var showCreateDialog by rememberSaveable { mutableStateOf(false) }
+    var copyId by rememberSaveable { mutableStateOf<String?>(null) }
     var activeMenuProfile by remember { mutableStateOf<TimetableProfileItem?>(null) }
     var renamingProfile by remember { mutableStateOf<TimetableProfileItem?>(null) }
     var clearingProfile by remember { mutableStateOf<TimetableProfileItem?>(null) }
     var deletingProfile by remember { mutableStateOf<TimetableProfileItem?>(null) }
     var localToast by remember { mutableStateOf<String?>(null) }
+    val onViewProfile = navigation?.onView ?: onBack
+
+    fun duplicate(profile: TimetableProfileItem) {
+        if (navigation == null) return onDuplicateProfile(profile.id)
+        copyId = profile.id
+        showCreateDialog = true
+    }
+
+    fun openProfile(result: TimetableProfileActionResult) {
+        if (result is TimetableProfileActionResult.Success) {
+            showCreateDialog = false
+            onViewProfile()
+            return
+        }
+        localToast = result.toastOrNull()
+    }
+
+    fun selectProfile(profile: TimetableProfileItem) {
+        if (profile.isActive) return onViewProfile()
+        if (navigation == null) return onSwitchProfile(profile.id)
+        openProfile(navigation.controller.switchProfile(profile.id))
+    }
 
     val appSnackbar = LocalAppSnackbar.current
     val currentToast = toastMessage ?: localToast
@@ -199,7 +221,10 @@ fun TimetableProfilesPage(
                 // 右上动作键与左上返回键同一套外观：共享玻璃圆底 + 细边 + 小外浮影。
                 actions = {
                     QingyuGlassIconButton(
-                        onClick = { showCreateDialog = true },
+                        onClick = {
+                            copyId = null
+                            showCreateDialog = true
+                        },
                         contentDescription = TimetableStrings.createTimetableTooltip.text,
                         icon = MiuixIcons.Symbol.Add.toImageVector(),
                         tint = Color(QingyuTheme.actionIcon(dark)),
@@ -208,15 +233,12 @@ fun TimetableProfilesPage(
             )
         },
     ) { innerPadding ->
-        // 页面级主滚动走共享列表（2026-11-04 收口）：原先 Box(padding(innerPadding)) 里再套
-        // Column 的裸 LazyColumn。外层 Box 继续留着——Toast 要压在列表上（align BottomCenter）。
-        // 版面账：列表的 innerPadding 交给组件；Toast 原先在带 innerPadding 的 Box 里，
-        // 现在改由自己补同样的底部偏移（innerPadding.bottom + 32dp），位置一分不差。
         Box(modifier = Modifier.fillMaxSize()) {
             QingyuPageList(
                 innerPadding = innerPadding,
                 scrollBehavior = scrollBehavior,
                 extraTopPadding = 8.dp,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
@@ -224,27 +246,18 @@ fun TimetableProfilesPage(
                     bottom = innerPadding.calculateBottomPadding() + 8.dp,
                 ),
             ) {
-                item {
+                items(profiles, key = { it.id }) { profile ->
                     QingyuCard(
                         modifier = Modifier.fillMaxWidth(),
                         insideMargin = PaddingValues(0.dp),
                     ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            profiles.forEachIndexed { index, profile ->
-                                TimetableProfileRow(
-                                    profile = profile,
-                                    dark = dark,
-                                    onRowClick = {
-                                        if (!profile.isActive && !profile.isPartnerImported) {
-                                            onSwitchProfile(profile.id)
-                                        }
-                                    },
-                                    onMoreClick = {
-                                        activeMenuProfile = profile
-                                    },
-                                )
-                            }
-                        }
+                        TimetableProfileRow(
+                            profile = profile,
+                            dark = dark,
+                            onSelect = { selectProfile(profile) },
+                            onDuplicate = { duplicate(profile) },
+                            onMoreClick = { activeMenuProfile = profile },
+                        )
                     }
                 }
             }
@@ -256,10 +269,27 @@ fun TimetableProfilesPage(
 
     // 4.1 新建课表弹窗：**常驻组合**，显隐只由 `show` 驱动。
     // 条件挂载会让官方退场动画一次都播不出来（2026-11-02 弹层债口径）。
+    val sourceId = copyId
     CreateProfileDialog(
         show = showCreateDialog,
+        source = profiles.firstOrNull { it.id == sourceId || (sourceId == null && it.isActive) },
+        copying = sourceId != null,
+        canAddCourses = navigation != null,
         onDismiss = { showCreateDialog = false },
-        onConfirm = { name ->
+        onConfirm = { name, method ->
+            if (navigation != null) {
+                if (sourceId != null) {
+                    openProfile(navigation.controller.duplicateProfile(sourceId, name))
+                    return@CreateProfileDialog
+                }
+                val draft = navigation.controller.prepareProfile(name)
+                when (method) {
+                    ProfileMethod.Import -> navigation.onImport(draft)
+                    ProfileMethod.Manual -> navigation.onManual(draft)
+                    ProfileMethod.Later -> openProfile(navigation.controller.createProfile(draft))
+                }
+                return@CreateProfileDialog
+            }
             showCreateDialog = false
             onCreateProfile(name)
         },
@@ -276,7 +306,7 @@ fun TimetableProfilesPage(
         onDismiss = { activeMenuProfile = null },
         onSwitch = {
             activeMenuProfile = null
-            menuProfile?.let { onSwitchProfile(it.id) }
+            menuProfile?.let { selectProfile(it) }
         },
         onRename = {
             activeMenuProfile = null
@@ -284,7 +314,7 @@ fun TimetableProfilesPage(
         },
         onDuplicate = {
             activeMenuProfile = null
-            menuProfile?.let { onDuplicateProfile(it.id) }
+            menuProfile?.let { duplicate(it) }
         },
         onClear = {
             activeMenuProfile = null
@@ -380,100 +410,73 @@ fun TimetableProfilesPage(
 private fun TimetableProfileRow(
     profile: TimetableProfileItem,
     dark: Boolean,
-    onRowClick: () -> Unit,
+    onSelect: () -> Unit,
+    onDuplicate: () -> Unit,
     onMoreClick: () -> Unit,
 ) {
-    val isInteractive = !profile.isActive && !profile.isPartnerImported
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = isInteractive, onClick = onRowClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // 左侧：名称 + 徽标 + 摘要说明
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = profile.name,
-                    style = MiuixTheme.textStyles.main.shiftWeight(
-                        if (profile.isActive) QingyuWeightDelta.SEMIBOLD else QingyuWeightDelta.MEDIUM,
-                    ),
-                    color = if (profile.isActive) {
-                        Color(QingyuTheme.primary(dark = dark))
-                    } else {
-                        Color(QingyuTheme.primaryText(dark))
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (profile.isPartnerImported) {
-                    PartnerBadge(dark = dark)
-                }
-            }
-
-            val summary = if (profile.isPartnerImported) {
-                TimetableStrings.coupleTimetablePartnerReadOnlyBadge.text
-            } else {
-                // TimetableStrings 的口径收 Int（周次恒为小整数；旧本地函数曾收 Long）。
-                TimetableStrings.formatCoursesAndWeekSummary(profile.courseCount, profile.currentWeek.toInt())
-            }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = summary,
-                style = MiuixTheme.textStyles.footnote1,
-                color = Color(QingyuTheme.secondaryText(dark)),
+                text = profile.name,
+                style = MiuixTheme.textStyles.main.shiftWeight(QingyuWeightDelta.SEMIBOLD),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
-        }
-
-        // 右侧操作与状态指示
-        if (!profile.isPartnerImported) {
-            // 更多操作按钮（三点图标）
-            IconButton(
-                onClick = onMoreClick,
-                modifier = Modifier.size(36.dp),
-            ) {
-                Icon(
-                    imageVector = MiuixIcons.Symbol.More.toImageVector(),
-                    contentDescription = TimetableStrings.moreActionsTooltip.text,
-                    tint = Color(QingyuTheme.actionIcon(dark)),
+            if (profile.isPartnerImported) PartnerBadge(dark)
+            if (profile.isActive) {
+                Text(
+                    text = TimetableStrings.timetableProfileActiveBadge.text,
+                    color = MiuixTheme.colorScheme.primary,
+                    style = MiuixTheme.textStyles.footnote1,
                 )
             }
-
-            Spacer(modifier = Modifier.width(6.dp))
-
-            // 状态指示槽：激活时对勾高亮，未激活时向右指示箭头
-            Box(
-                modifier = Modifier.size(24.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (profile.isActive) {
+            if (!profile.isPartnerImported) {
+                IconButton(onClick = onMoreClick, modifier = Modifier.size(36.dp)) {
                     Icon(
-                        imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
-                        contentDescription = TimetableStrings.timetableProfileActiveBadge.text,
-                        tint = Color(QingyuTheme.primary(dark = dark)),
-                        modifier = Modifier.size(20.dp),
-                    )
-                } else {
-                    Icon(
-                        imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
-                        contentDescription = null,
+                        imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                        contentDescription = TimetableStrings.moreActionsTooltip.text,
                         tint = Color(QingyuTheme.actionIcon(dark)),
-                        modifier = Modifier.size(16.dp),
                     )
                 }
+            }
+        }
+        Text(
+            text = TimetableStrings.formatCoursesAndWeekSummary(profile.courseCount, profile.currentWeek.toInt()),
+            style = MiuixTheme.textStyles.body2,
+        )
+        Text(
+            text = profile.calendarSummary(),
+            style = MiuixTheme.textStyles.footnote1,
+            color = Color(QingyuTheme.secondaryText(dark)),
+        )
+        if (profile.isPartnerImported) {
+            Text(text = TimetableStrings.coupleTimetablePartnerReadOnlyBadge.text)
+            return@Column
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = onDuplicate) { Text(text = TimetableStrings.duplicateAction.text) }
+            Button(
+                modifier = Modifier.weight(1f),
+                onClick = onSelect,
+                colors = ButtonDefaults.buttonColorsPrimary(),
+            ) {
+                val action = when (profile.isActive) {
+                    true -> TimetableStrings.timetableView
+                    false -> TimetableStrings.switchToThisTimetable
+                }
+                Text(text = action.text)
             }
         }
     }
+}
+
+private fun TimetableProfileItem.calendarSummary(): String {
+    val date = semesterStartDate?.toLocalDate()?.toString() ?: "—"
+    return TimetableStrings.timetableCalendarSummary.filled("date" to date, "time" to (firstSectionStartTime ?: "—"))
 }
 
 /**
@@ -501,47 +504,93 @@ private fun PartnerBadge(dark: Boolean) {
 @Composable
 private fun CreateProfileDialog(
     show: Boolean,
+    source: TimetableProfileItem?,
+    copying: Boolean,
+    canAddCourses: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
+    onConfirm: (String, ProfileMethod) -> Unit,
 ) {
-    var nameInput by remember { mutableStateOf("") }
-    // 拍板 #1：全仓统一「不加自动聚焦」；常驻组合，显隐只由 show 驱动，打开即清空。
-    LaunchedEffect(show) {
-        if (show) nameInput = ""
+    var nameInput by rememberSaveable(show, copying) {
+        val initial = when (copying) {
+            true -> TimetableStrings.themeDuplicateCopyName.filled("name", source?.name.orEmpty())
+            false -> ""
+        }
+        mutableStateOf(initial)
     }
-
+    val chooseMethod = canAddCourses && !copying
+    var method by rememberSaveable(show, chooseMethod) {
+        mutableStateOf(ProfileMethod.Import.takeIf { chooseMethod } ?: ProfileMethod.Later)
+    }
+    val title = when (copying) {
+        true -> TimetableStrings.timetableCopyTitle
+        false -> TimetableStrings.createTimetableTitle
+    }
+    val confirm = when (copying) {
+        true -> TimetableStrings.timetableCreateCopy
+        false -> when (method) {
+            ProfileMethod.Import, ProfileMethod.Manual -> TimetableStrings.quickImportContinueAction
+            ProfileMethod.Later -> TimetableStrings.timetableCreateEmpty
+        }
+    }
     GlassDialog(
         backdrop = LocalQingyuPageBackdrop.current,
         show = show,
-        title = TimetableStrings.createTimetableTitle.text,
+        title = title.text,
         onDismissRequest = onDismiss,
         insideMargin = DpSize(16.dp, 16.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             TextField(
                 value = nameInput,
                 onValueChange = { nameInput = it },
-                label = TimetableStrings.timetableNameHint.text,
-                // 发布版这两个弹窗传的是 `hint:`（`hyperos_text_field.dart:47-48`：
-                // 只有 hint 时 `useLabelAsPlaceholder = true`）⇒ 文案在框里当占位、输入后消失。
-                // miuix 默认是浮动标签（`TextField.kt:89` 默认 false），会让「例如：大二下」
-                // 变成常驻的小标题浮在行上方——与本页其余文案的占位口径也不同。
-                useLabelAsPlaceholder = true,
+                label = TimetableStrings.timetableNameLabel.text,
                 modifier = Modifier.fillMaxWidth(),
             )
-
+            if (source != null) {
+                val summary = when (copying) {
+                    true -> TimetableStrings.timetableCopySource.filled("name", source.name)
+                    false -> TimetableStrings.timetableCarryTime.filled(
+                        "name" to source.name,
+                        "time" to (source.firstSectionStartTime ?: "—"),
+                    )
+                }
+                Text(text = summary, style = MiuixTheme.textStyles.body2)
+                if (copying) {
+                    Text(
+                        text = TimetableStrings.formatCoursesAndWeekSummary(source.courseCount, source.currentWeek.toInt()),
+                        style = MiuixTheme.textStyles.footnote1,
+                    )
+                    Text(text = source.calendarSummary(), style = MiuixTheme.textStyles.footnote1)
+                    Text(text = TimetableStrings.timetableCopyNote.text, style = MiuixTheme.textStyles.footnote1)
+                }
+            }
+            if (chooseMethod) {
+                Column {
+                    RadioButtonPreference(
+                        title = TimetableStrings.importTimetableTitle.text,
+                        selected = method == ProfileMethod.Import,
+                        onClick = { method = ProfileMethod.Import },
+                    )
+                    RadioButtonPreference(
+                        title = TimetableStrings.timetableManual.text,
+                        selected = method == ProfileMethod.Manual,
+                        onClick = { method = ProfileMethod.Manual },
+                    )
+                    RadioButtonPreference(
+                        title = TimetableStrings.timetableLater.text,
+                        selected = method == ProfileMethod.Later,
+                        onClick = { method = ProfileMethod.Later },
+                    )
+                }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // 取消键用 miuix 官方 secondary 实心按钮（`buttonColors()` = secondaryVariant 底 +
-                // onSecondaryVariant 字），与确认键同一形制、同 12dp 间距：发布版这两颗都是
-                // `HyperosButton`（`hyperos_dialog.dart:127-177` 的两动作分支），不是文字链。
-                // 原来用透明 `TextButton`，与右侧实心确认键一轻一重，读起来像「取消」是链接。
                 Button(
                     modifier = Modifier.weight(1f),
                     onClick = onDismiss,
@@ -551,16 +600,11 @@ private fun CreateProfileDialog(
                 }
                 Button(
                     enabled = nameInput.isNotBlank(),
-                    onClick = {
-                        val trimmed = nameInput.trim()
-                        if (trimmed.isNotEmpty()) {
-                            onConfirm(trimmed)
-                        }
-                    },
+                    onClick = { onConfirm(nameInput.trim(), method) },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColorsPrimary(),
                 ) {
-                    Text(text = TimetableStrings.createAction.text)
+                    Text(text = confirm.text)
                 }
             }
         }

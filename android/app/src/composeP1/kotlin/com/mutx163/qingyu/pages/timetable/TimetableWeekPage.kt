@@ -12,6 +12,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -82,6 +83,8 @@ import com.mutx163.qingyu.components.glass.rememberCombinedBackdrop
 import com.mutx163.qingyu.components.rememberQingyuWindowAdaptive
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseSessionNote
+import com.mutx163.qingyu.pages.live.ReminderTimingStrings
+import com.mutx163.qingyu.pages.time_scheme.TimeSchemeManagementStrings
 import com.mutx163.qingyu.pages.settings.HomeMaterialRenderSpec
 import com.mutx163.qingyu.pages.settings.SettingsMaterialModel
 import com.mutx163.qingyu.pages.settings.SurfaceMaterialState
@@ -107,6 +110,9 @@ import com.mutx163.qingyu.widgetdata.CoupleOverlay
 import kotlin.math.max
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
@@ -383,6 +389,9 @@ fun TimetableWeekPage(
      */
     previewSectionBasisDp: Dp? = null,
     modifier: Modifier = Modifier,
+    emptyTimetable: Boolean = false,
+    onEmptyAction: (String) -> Unit = onHomeMenuSelect,
+    onOpenReminder: (() -> Unit)? = null,
 ) {
     val dark = isSystemInDarkTheme()
     val coroutineScope = rememberCoroutineScope()
@@ -947,6 +956,44 @@ fun TimetableWeekPage(
                             onMenuSelect = onHomeMenuSelect,
                             backdrop = bandGlassSource.takeIf { bandBlurActive },
                         )
+                        if (!dayMode && !monthMode) {
+                            if (emptyTimetable) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(
+                                        text = listOf(profileName, TimetableStrings.dayViewEmptyTitle.text)
+                                            .filter { it.isNotBlank() }.joinToString(" · "),
+                                        color = textColor,
+                                        maxLines = 1,
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(
+                                            onClick = { onEmptyAction("importCourses") },
+                                            modifier = Modifier.weight(1f),
+                                            colors = ButtonDefaults.buttonColorsPrimary(),
+                                        ) {
+                                            Text(TimetableStrings.homeMenuImportTitle.text)
+                                        }
+                                        Button(onClick = { onEmptyAction("addCourse:course") }, modifier = Modifier.weight(1f)) {
+                                            Text(TimetableStrings.addCourseTitle.text)
+                                        }
+                                        Button(onClick = { onHomeMenuSelect("timeSchemes") }, modifier = Modifier.weight(1f)) {
+                                            Text(TimeSchemeManagementStrings.sectionTimesTitle.text)
+                                        }
+                                    }
+                                }
+                            }
+                            if (!emptyTimetable && onOpenReminder != null) {
+                                Button(
+                                    onClick = onOpenReminder,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                ) {
+                                    Text(ReminderTimingStrings.beforeClassReminderTitle.text)
+                                }
+                            }
+                        }
                     }
                     // 标题和菜单固定，只有下面的日期信息随正文横移。
                     val headerHeight = WeekdayHeaderMetrics.HEIGHT_DP.dp + WeekdayHeaderMetrics.DIVIDER_DP.dp

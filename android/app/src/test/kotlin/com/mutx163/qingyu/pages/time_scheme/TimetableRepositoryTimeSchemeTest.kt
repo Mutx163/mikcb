@@ -147,22 +147,80 @@ class TimetableRepositoryTimeSchemeTest {
     }
 
     @Test
+    fun `仅存为模板不切换，默认修改共用作息只改本表`() {
+        val store = seedStore("s1")
+        val active = store.loadProfiles().profiles.single()
+        val other = active.copy(id = "p2", courses = listOf(active.courses.single().copy(endSection = 5)))
+        store.saveProfiles(listOf(active, other))
+        val repo = TimetableRepository(store)
+        val before = repo.snapshot
+        val sections = SECTIONS_6.drop(1).take(2)
+        val saved = repo.createTimeScheme("备用", sections)
+        val reopened = TimetableRepository(store).snapshot
+        assertEquals(before.profiles, reopened.profiles)
+        assertEquals(before.settings, reopened.settings)
+        assertEquals(sections, reopened.timeSchemes.single { it.id == saved.id }.sections)
+
+        assertNull(repo.updateTimeScheme("s1", "本表", sections))
+        val result = TimetableRepository(store).snapshot
+        assertNotEquals("s1", result.activeTimeSchemeId)
+        assertEquals(result.activeTimeSchemeId, result.profiles.first().settings.activeTimeSchemeId)
+        assertEquals(sections, result.settings.sections)
+        assertEquals("08:55", result.courses.single().startTime)
+        assertEquals(before.profiles.last(), result.profiles.last())
+        assertEquals(before.timeSchemes.first(), result.timeSchemes.first())
+    }
+
+    @Test
+    fun `新建并套用时节次不够不留模板`() {
+        val store = seedStore("s1")
+        val repo = TimetableRepository(store)
+        val before = repo.snapshot
+        assertThrows(IllegalArgumentException::class.java) {
+            repo.createTimeScheme("太短", SECTIONS_6.take(1), applyToActiveProfile = true)
+        }
+        assertEquals(before, repo.snapshot)
+        assertEquals(before, TimetableRepository(store).snapshot)
+    }
+
+    @Test
     fun `共用主模板时也要为另一张课表按地点匹配的课程保留行`() {
         val store = seedStore("s1")
         val active = store.loadProfiles().profiles.single()
-        val course = active.courses.single().copy(id = "c2", location = "东区101", endSection = 5)
+        val course = active.courses.single().copy(
+            id = "c2", location = "东区101", endSection = 5, startTime = "08:00", endTime = "14:45",
+        )
         val other = active.copy(id = "p2", name = "四年级", courses = listOf(course))
         store.saveProfiles(listOf(active, other))
         store.saveLocationTimeGroups(listOf(eastGroup))
         val repo = TimetableRepository(store)
 
-        val code = repo.updateTimeScheme("s1", "夏季作息", SECTIONS_6.take(4))
+        val preview = repo.snapshot
+        val code = repo.updateTimeScheme("s1", "夏季作息", SECTIONS_6.take(4), confirmedShared = preview)
         assertTrue(code?.contains("profileName=四年级") == true)
-        assertNull(repo.updateTimeScheme("s1", "夏季作息", SECTIONS_6.drop(1)))
-        val saved = store.loadProfiles().profiles
+        assertNull(repo.updateTimeScheme("s1", "夏季作息", SECTIONS_6.drop(1), confirmedShared = preview))
+        val saved = TimetableRepository(store).snapshot.profiles
         assertEquals("08:55", saved.first().courses.single().startTime)
         assertEquals("08:00", saved.last().courses.single().startTime)
         assertEquals(SECTIONS_6.drop(1), saved.last().settings.sections)
+    }
+
+    @Test
+    fun `预览后新增地点引用时拒绝共同修改，取消后保留原作息`() {
+        val store = seedStore("s1")
+        val repo = TimetableRepository(store)
+        val preview = repo.snapshot
+        val group = eastGroup.copy(timeSchemeId = "s1")
+        repo.updateLocationTimeGroups(listOf(group))
+        val before = repo.snapshot
+        val code = repo.updateTimeScheme("s1", "改时间", SECTIONS_6.drop(1), confirmedShared = preview)
+        assertEquals("time_scheme_usage_changed", code)
+        assertEquals(before, TimetableRepository(store).snapshot)
+        assertNull(repo.updateTimeScheme("s1", "本表", SECTIONS_6.drop(1)))
+        val saved = TimetableRepository(store).snapshot
+        assertNotEquals("s1", saved.activeTimeSchemeId)
+        assertEquals(listOf(group), saved.locationTimeGroups)
+        assertEquals(SECTIONS_6, saved.timeSchemes.first().sections)
     }
 
     @Test
@@ -194,6 +252,13 @@ class TimetableRepositoryTimeSchemeTest {
         assertEquals("s1", repo.snapshot.activeTimeSchemeId)
         assertEquals("s1", TimetableRepository(store).snapshot.activeTimeSchemeId)
         assertEquals(before, backing.rawSnapshot())
+
+        failing.failNextSettings = true
+        assertThrows(IllegalStateException::class.java) {
+            repo.createTimeScheme("新作息", SECTIONS_6.drop(1), applyToActiveProfile = true)
+        }
+        assertEquals(before, backing.rawSnapshot())
+        assertEquals(TimetableRepository(store).snapshot, repo.snapshot)
     }
 
     @Test

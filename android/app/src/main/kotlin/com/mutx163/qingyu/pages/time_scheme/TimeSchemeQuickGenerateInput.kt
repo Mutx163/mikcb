@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.time_scheme
 
 import com.mutx163.qingyu.core.BreakOverrideRule
+import com.mutx163.qingyu.core.DartFormatException
 
 /**
  * 快捷生成弹层的**输入判据**（2026-11-11 评审 T-06：`submit()` 与实时预览必须同源）。
@@ -44,6 +45,8 @@ sealed interface QuickGenerateParseResult {
 
     /** 大课间规则非法（解析失败 / 节次 < 1 / 时长 < 0）。 */
     data object InvalidBreakRule : QuickGenerateParseResult
+
+    data class InvalidSchedule(val message: String) : QuickGenerateParseResult
 }
 
 object TimeSchemeQuickGenerateInput {
@@ -74,18 +77,22 @@ object TimeSchemeQuickGenerateInput {
             rules += BreakOverrideRule(afterSection = afterSection, breakDurationMinutes = minutes)
         }
 
-        return QuickGenerateParseResult.Ready(
-            TimeSchemeQuickGeneratePreset(
-                morningCount = morning!!,
-                afternoonCount = afternoon!!,
-                eveningCount = evening!!,
-                morningStartTime = input.morningStartTime,
-                afternoonStartTime = input.afternoonStartTime,
-                eveningStartTime = input.eveningStartTime,
-                classDurationMinutes = duration!!,
-                breakDurationMinutes = breakMinutes!!,
-                breakOverrideRules = rules,
-            ),
+        val preset = TimeSchemeQuickGeneratePreset(
+            morningCount = morning!!,
+            afternoonCount = afternoon!!,
+            eveningCount = evening!!,
+            morningStartTime = input.morningStartTime,
+            afternoonStartTime = input.afternoonStartTime,
+            eveningStartTime = input.eveningStartTime,
+            classDurationMinutes = duration!!,
+            breakDurationMinutes = breakMinutes!!,
+            breakOverrideRules = rules,
         )
+        try {
+            preset.toSections()
+        } catch (error: DartFormatException) {
+            return QuickGenerateParseResult.InvalidSchedule(TimeSchemeServiceMessages.localize(error.message))
+        }
+        return QuickGenerateParseResult.Ready(preset)
     }
 }

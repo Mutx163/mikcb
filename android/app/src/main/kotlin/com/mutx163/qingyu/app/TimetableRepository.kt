@@ -1252,14 +1252,13 @@ class TimetableRepository(
             updatedAt = now,
         )
         val next = loadedTimeSchemes + scheme
+        if (applyToActiveProfile) {
+            applyTimeSchemeLocked(scheme.id, next)?.let { throw IllegalArgumentException(it) }
+            return scheme
+        }
         store.saveTimeSchemes(next)
         loadedTimeSchemes = next
-        if (applyToActiveProfile) {
-            // 锁内互调：走 Locked 实现，不经过公共包装（那会在持锁状态下排空通知）。
-            applyTimeSchemeLocked(scheme.id)
-        } else {
-            pendingNotify = true
-        }
+        pendingNotify = true
         return scheme
     }
 
@@ -1380,26 +1379,32 @@ class TimetableRepository(
     /**
      * 改一套模板的名称与节次表；成功返回 null，失败返回 service message 码。
      *
-     * 两道校验顺序与 Dart 一致：
-     * 1. [validateSectionTimes]：节次表本身是否合法（含跨天、倒序、格式）；
-     * 2. 节次数不能小于**已用最大节次**：课程按节次下标取钟点，收窄会让课程无处取时间。
-     *    能定位到具体是哪门课时给带明细的那条（`section_count_below_usage_detail`）。
+     * 默认只改当前课表，未被引用的库模板可原地编辑。共同修改须传入列出引用时的快照。
      */
-    fun updateTimeScheme(schemeId: String, name: String, sections: List<SectionTime>): String? {
-        val result = updateTimeSchemeLocked(schemeId, name, sections)
+    fun updateTimeScheme(
+        schemeId: String,
+        name: String,
+        sections: List<SectionTime>,
+        confirmedShared: TimetableSnapshot? = null,
+    ): String? {
+        val result = updateTimeSchemeLocked(schemeId, name, sections, confirmedShared)
         drainPendingNotify()
-        return result
+        return (result as? TimeSchemeImportUpdate.Rejected)?.serviceMessage
     }
 
-    private fun validateSchemeUsage(schemeId: String, sections: List<SectionTime>): String? {
+    private fun validateSchemeUsage(
+        schemeId: String,
+        sections: List<SectionTime>,
+        profiles: List<TimetableProfile> = loadedProfiles,
+    ): String? {
         val clockUsage = TimeSchemeLogic.maxSectionUsage(
-            profiles = loadedProfiles,
+            profiles = profiles,
             schemeId = schemeId,
             schemes = loadedTimeSchemes,
             locationTimeGroups = loadedLocationTimeGroups,
         )
         // 主模板决定周视图行数，使用其他模板取钟点的课也要占行。
-        val rowUsages = loadedProfiles.mapNotNull { profile ->
+        val rowUsages = profiles.mapNotNull { profile ->
             val settings = loadedSettings.takeIf { profile.id == loadedActiveProfileId } ?: profile.settings
             if (settings.activeTimeSchemeId != schemeId) return@mapNotNull null
             val last = profile.courses.maxByOrNull { it.endSection } ?: return@mapNotNull null
@@ -1422,43 +1427,72 @@ class TimetableRepository(
     }
 
     @Synchronized
-    private fun updateTimeSchemeLocked(schemeId: String, name: String, sections: List<SectionTime>): String? {
-        validateSectionTimes(sections)?.let { return it }
+    private fun updateTimeSchemeLocked(
+        schemeId: String,
+        name: String,
+        sections: List<SectionTime>,
+        confirmedShared: TimetableSnapshot? = null,
+        forImport: Boolean = false,
+    ): TimeSchemeImportUpdate {
+        validateSectionTimes(sections)?.let { return TimeSchemeImportUpdate.Rejected(it) }
         val index = loadedTimeSchemes.indexOfFirst { it.id == schemeId }
-        if (index < 0) return "time_scheme_not_found"
-        validateSchemeUsage(schemeId, sections)?.let { return it }
+        if (index < 0) return TimeSchemeImportUpdate.Rejected("time_scheme_not_found")
+        if (confirmedShared != null && confirmedShared != snapshot) {
+            return TimeSchemeImportUpdate.Rejected("time_scheme_usage_changed")
+        }
+        val current = loadedSettings.activeTimeSchemeId == schemeId
+        if (forImport && !current) return TimeSchemeImportUpdate.Rejected("time_scheme_usage_changed")
 
-        val updated = loadedTimeSchemes[index].copy(
-            name = name.trim(),
-            sections = sections.toList(),
-            updatedAt = LocalDateTime.now(),
+        // 只排除本表的主模板绑定，单条指定、地点和日期规则仍引用原模板。
+        val shared = confirmedShared == null && TimeSchemeLogic.isSchemeInUse(
+            profiles = loadedProfiles.map { profile ->
+                if (profile.id != loadedActiveProfileId) return@map profile
+                profile.copy(settings = loadedSettings.copy(activeTimeSchemeId = null))
+            },
+            schemeId = schemeId,
+            schemes = loadedTimeSchemes,
+            locationTimeGroups = loadedLocationTimeGroups,
+            scheduleDateRules = timeSchemeRuleReferences(loadedScheduleDateRules),
         )
-        val nextSchemes = loadedTimeSchemes.toMutableList().also { it[index] = updated }
+        val original = loadedTimeSchemes[index]
+        if (shared && original.name == name.trim() && original.sections == sections) {
+            return TimeSchemeImportUpdate.Applied(createdSchemeId = null)
+        }
+        if (shared && !current) return TimeSchemeImportUpdate.Rejected("time_scheme_usage_changed")
+        val affected = loadedProfiles.takeUnless { shared } ?: listOf(activeProfile)
+        validateSchemeUsage(schemeId, sections, affected)?.let { return TimeSchemeImportUpdate.Rejected(it) }
 
-        // 档案里那份设置只是镜像：以该模板为主模板的档要把节次镜像同步过去，
-        // 并按新节次重排课程钟点（Dart update 里的 nextProfiles 循环）。
-        val nextProfiles = loadedProfiles.map { profile ->
-            val normalized = if (profile.settings.activeTimeSchemeId == schemeId) {
-                profile.settings.copy(activeTimeSchemeId = schemeId, sections = updated.sections)
-            } else {
-                profile.settings
+        val now = LocalDateTime.now()
+        val nextSchemes = loadedTimeSchemes.toMutableList()
+        val updated = when (shared) {
+            true -> {
+                val suffix = IMPORT_TIME_SCHEME_SUPPLEMENT_SUFFIX.takeIf { forImport }.orEmpty()
+                val copy = TimeScheme(UUID.randomUUID().toString(), name.trim() + suffix, sections.toList(), now, now)
+                nextSchemes.add(copy)
+                copy
             }
-            profile.copy(
-                courses = TimeSchemeLogic.syncCoursesWithEffectiveTimeSchemes(
-                    source = profile.courses,
-                    schemes = nextSchemes,
-                    settings = normalized,
-                    locationTimeGroups = loadedLocationTimeGroups,
-                    scheduleDateRules = loadedScheduleDateRules,
-                ),
-                settings = normalized,
-            )
+            false -> original.copy(name = name.trim(), sections = sections.toList(), updatedAt = now)
+                .also { nextSchemes[index] = it }
         }
-        val nextSettings = if (loadedSettings.activeTimeSchemeId == schemeId) {
-            loadedSettings.copy(activeTimeSchemeId = schemeId, sections = updated.sections)
-        } else {
-            loadedSettings
+
+        val nextProfiles = loadedProfiles.map { profile ->
+            if (shared && profile.id != loadedActiveProfileId) return@map profile
+            val settings = loadedSettings.takeIf { profile.id == loadedActiveProfileId } ?: profile.settings
+            val normalized = settings.takeUnless { it.activeTimeSchemeId == schemeId }
+                ?: settings.copy(activeTimeSchemeId = updated.id, sections = updated.sections)
+            val courses = profile.courses.map courseLoop@{ course ->
+                val effective = TimeSchemeLogic.resolveCourseTimeScheme(
+                    nextSchemes, normalized, course, locationTimeGroups = loadedLocationTimeGroups,
+                )
+                if (effective?.id != updated.id) return@courseLoop course
+                TimeSchemeLogic.syncCourseWithEffectiveTimeScheme(
+                    course, nextSchemes, normalized, loadedLocationTimeGroups, loadedScheduleDateRules,
+                )
+            }
+            profile.copy(courses = courses, settings = normalized)
         }
+        val nextSettings = loadedSettings.takeUnless { current }
+            ?: loadedSettings.copy(activeTimeSchemeId = updated.id, sections = updated.sections)
 
         store.runRestoreTransaction {
             store.saveTimeSchemes(nextSchemes)
@@ -1471,20 +1505,11 @@ class TimetableRepository(
         loadedSettings = nextSettings
         currentLiveCourseId = null
         pendingNotify = true
-        return null
+        return TimeSchemeImportUpdate.Applied(createdSchemeId = updated.id.takeIf { shared })
     }
 
     /**
-     * 教务导入的扩节入口：**只改当前课表，绝不改写其他课表共用的模板**。
-     *
-     * ## 为什么不能直接用 [updateTimeScheme]
-     *
-     * [updateTimeScheme] 是「改模板」的通用语义：模板被多张课表引用时，改一处就是
-     * 所有课表一起改（对齐发布版 `time_scheme_repository.dart:206-221`）。但教务导入
-     * 只是**给当前课表补节**——发布版在导入扩节时走另一条分支：模板被引用超过 1 次就
-     * 复制一份 `<原名>（导入补齐）`、只把当前课表改绑到副本，其他课表连节次带课程钟点
-     * 都不动（`import_export_service.dart:268-331`）。本入口就是那条分支的仓储层落点。
-     *
+     * 导入扩节只改当前课表，返回副本 ID 供导入失败时清理。
      * ## 回滚
      *
      * 只有共享模板会新建副本；导入失败时调用方先恢复设置（`updateSettings(before)`），
@@ -1499,116 +1524,9 @@ class TimetableRepository(
         name: String,
         sections: List<SectionTime>,
     ): TimeSchemeImportUpdate {
-        val result = updateTimeSchemeForImportLocked(schemeId, name, sections)
+        val result = updateTimeSchemeLocked(schemeId, name, sections, forImport = true)
         drainPendingNotify()
         return result
-    }
-
-    @Synchronized
-    private fun updateTimeSchemeForImportLocked(
-        schemeId: String,
-        name: String,
-        sections: List<SectionTime>,
-    ): TimeSchemeImportUpdate {
-        val index = loadedTimeSchemes.indexOfFirst { it.id == schemeId }
-        if (index < 0) return TimeSchemeImportUpdate.Rejected("time_scheme_not_found")
-        // 发布版判据：usageCount = 当前课表 + 其他引用者；只有 > 1 才复制。
-        // 活动档的「真源」是 loadedSettings（内嵌镜像可能滞后），其他档看各自 settings。
-        val activeUsesScheme = loadedSettings.activeTimeSchemeId == schemeId
-        val sharedWithOthers = loadedProfiles.any { profile ->
-            profile.id != activeProfile.id && profile.settings.activeTimeSchemeId == schemeId
-        }
-        if (!activeUsesScheme || !sharedWithOthers) {
-            // 只有当前课表用这一套（或压根没有其他使用者）⇒ 与手工改模板完全同径：
-            // 原地改、名字照改、节次镜像进唯一使用者。
-            val error = updateTimeSchemeLocked(schemeId, name, sections)
-            return if (error == null) {
-                TimeSchemeImportUpdate.Applied(createdSchemeId = null)
-            } else {
-                TimeSchemeImportUpdate.Rejected(error)
-            }
-        }
-
-        validateSectionTimes(sections)?.let { return TimeSchemeImportUpdate.Rejected(it) }
-        // 导入入口只做**扩节**；万一调用方传了更短的表，照 [updateTimeScheme] 同一条
-        // 「不能少于已用最大节次」守卫拒绝，避免复制出一套装不下现有课程的模板。
-        val requiredMaxSection = TimeSchemeLogic.maxUsedSection(
-            profiles = loadedProfiles,
-            schemeId = schemeId,
-            profilesOverride = null,
-            schemes = loadedTimeSchemes,
-            locationTimeGroups = loadedLocationTimeGroups,
-        )
-        if (requiredMaxSection > 0 && sections.size < requiredMaxSection) {
-            return TimeSchemeImportUpdate.Rejected(
-                ServiceMessage.encode(
-                    "section_count_below_usage",
-                    linkedMapOf("requiredMaxSection" to requiredMaxSection),
-                ),
-            )
-        }
-        val now = LocalDateTime.now()
-        // 副本名字由本仓拼出：恢复点/清理判据认的就是这个后缀（见常量 KDoc）。
-        val duplicate = loadedTimeSchemes[index].copy(
-            id = UUID.randomUUID().toString(),
-            name = name.trim() + IMPORT_TIME_SCHEME_SUPPLEMENT_SUFFIX,
-            sections = sections.toList(),
-            createdAt = now,
-            updatedAt = now,
-        )
-        val nextSchemes = loadedTimeSchemes + duplicate
-        val activeId = activeProfile.id
-        val nextProfiles = loadedProfiles.map { profile ->
-            if (profile.id != activeId) {
-                // 其他课表原样保留：不换模板、不重算钟点——这正是本入口存在的理由。
-                profile
-            } else {
-                val profileSettings = profile.settings.copy(
-                    activeTimeSchemeId = duplicate.id,
-                    sections = duplicate.sections,
-                )
-                profile.copy(
-                    courses = TimeSchemeLogic.syncCoursesWithEffectiveTimeSchemes(
-                        source = profile.courses,
-                        schemes = nextSchemes,
-                        settings = profileSettings,
-                        locationTimeGroups = loadedLocationTimeGroups,
-                        scheduleDateRules = loadedScheduleDateRules,
-                    ),
-                    settings = profileSettings,
-                )
-            }
-        }
-        val nextSettings = loadedSettings.copy(
-            activeTimeSchemeId = duplicate.id,
-            sections = duplicate.sections,
-        )
-
-        val snapshotSchemes = loadedTimeSchemes
-        val snapshotProfiles = loadedProfiles
-        val snapshotSettings = loadedSettings
-        // 落盘顺序与 [updateTimeSchemeLocked] 一致：先作息表，再档案，最后全局设置。
-        // 任一步失败都要补偿已成功的那几笔，否则冷启动会读到「模板已复制、课表没改绑」
-        // 或反过来（发布版同一分支同样逐笔补偿，`import_export_service.dart:290-327`）。
-        store.saveTimeSchemes(nextSchemes)
-        try {
-            store.saveProfiles(nextProfiles)
-            if (nextSettings != snapshotSettings) store.saveSettings(nextSettings)
-        } catch (error: Throwable) {
-            runCatching { store.saveTimeSchemes(snapshotSchemes) }.onFailure(error::addSuppressed)
-            runCatching { store.saveProfiles(snapshotProfiles) }.onFailure(error::addSuppressed)
-            if (nextSettings != snapshotSettings) {
-                runCatching { store.saveSettings(snapshotSettings) }.onFailure(error::addSuppressed)
-            }
-            throw error
-        }
-
-        loadedTimeSchemes = nextSchemes
-        loadedProfiles = nextProfiles
-        loadedSettings = nextSettings
-        currentLiveCourseId = null
-        pendingNotify = true
-        return TimeSchemeImportUpdate.Applied(createdSchemeId = duplicate.id)
     }
 
     /**
@@ -1624,8 +1542,8 @@ class TimetableRepository(
     }
 
     @Synchronized
-    private fun applyTimeSchemeLocked(schemeId: String): String? {
-        val scheme = loadedTimeSchemes.firstOrNull { it.id == schemeId } ?: return "time_scheme_not_found"
+    private fun applyTimeSchemeLocked(schemeId: String, schemes: List<TimeScheme> = loadedTimeSchemes): String? {
+        val scheme = schemes.firstOrNull { it.id == schemeId } ?: return "time_scheme_not_found"
         val requiredMaxSection = activeProfile.courses.maxOfOrNull { it.endSection } ?: 0
         if (requiredMaxSection > scheme.sections.size) {
             return ServiceMessage.encode(
@@ -1639,12 +1557,12 @@ class TimetableRepository(
         )
         val nextCourses = TimeSchemeLogic.syncCoursesWithEffectiveTimeSchemes(
             source = activeProfile.courses,
-            schemes = loadedTimeSchemes,
+            schemes = schemes,
             settings = nextSettings,
             locationTimeGroups = loadedLocationTimeGroups,
             scheduleDateRules = loadedScheduleDateRules,
         )
-        persistActiveProfileContent(courses = nextCourses, settings = nextSettings)
+        persistActiveProfileContent(nextCourses, nextSettings, schemes)
         return null
     }
 
@@ -1759,7 +1677,11 @@ class TimetableRepository(
      * 与 [persistActiveProfileState] 的区别只在于「课与设置由调用方给」——
      * 那个方法是从当前内存状态推出来的，套用模板这条路径必须用**算好的新值**。
      */
-    private fun persistActiveProfileContent(courses: List<Course>, settings: TimetableSettings) {
+    private fun persistActiveProfileContent(
+        courses: List<Course>,
+        settings: TimetableSettings,
+        schemes: List<TimeScheme>,
+    ) {
         val week = resolvedCurrentWeek()
         val profile = activeProfile.copy(
             courses = courses,
@@ -1769,11 +1691,13 @@ class TimetableRepository(
         )
         val nextProfiles = upsertProfile(profile)
         store.runRestoreTransaction {
+            if (schemes !== loadedTimeSchemes) store.saveTimeSchemes(schemes)
             store.saveProfiles(nextProfiles)
             store.saveActiveProfileId(profile.id)
             store.saveSettings(settings)
             store.saveCurrentWeek(week)
         }
+        loadedTimeSchemes = schemes
         loadedProfiles = nextProfiles
         loadedActiveProfileId = profile.id
         loadedSettings = settings

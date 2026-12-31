@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3222 条）──
+    // ── en（3258 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -275,6 +275,7 @@ object ArbCatalog {
         "bingWallpaperGalleryTitle" -> "Bing daily wallpaper"
         "breakDurationMinutesLabel" -> "Break Duration (min)"
         "breakOverrideInvalidMessage" -> "Fix break rules: section number must be 1 or more, duration 0 or more"
+        "builtInSchedule" -> "Built-in times"
         "calendarWeekOption" -> "Calendar week {week}"
         "cancelAction" -> "Cancel"
         "categoryLabel" -> "Category"
@@ -325,10 +326,10 @@ object ArbCatalog {
         "cloudBackupDetailSummary" -> "Contents"
         "cloudBackupDeviceLabelHint" -> "Shown in backup list, e.g. My phone"
         "cloudBackupDeviceLabelTitle" -> "Device name"
-        "cloudBackupEmpty" -> "No backups yet"
         else -> null
     }
     private fun lookupen2(key: String): String? = when (key) {
+        "cloudBackupEmpty" -> "No backups yet"
         "cloudBackupManualProtectedTitle" -> "Manual backups kept"
         "cloudBackupMaxAgeOption" -> "{days} days"
         "cloudBackupMaxAgeSubtitle" -> "Auto-deletes older backups"
@@ -628,10 +629,10 @@ object ArbCatalog {
         "courseNoteSessionLabel" -> "This-class note"
         "courseNoteSessionPlaceholder" -> "e.g. bring a laptop, room change, remember the calculator…"
         "courseNoteSheetTitle" -> "Course Notes"
-        "courseNoteTabThisSession" -> "This class"
         else -> null
     }
     private fun lookupen3(key: String): String? = when (key) {
+        "courseNoteTabThisSession" -> "This class"
         "courseNoteTabWholeCourse" -> "Course description"
         "courseNoteTileSubtitleBoth" -> "Course description and this-class notes set"
         "courseNoteTileSubtitleEmpty" -> "Note what to bring or class reminders"
@@ -931,10 +932,10 @@ object ArbCatalog {
         "followMainSchemeCoursesSubtitle" -> "These courses do not set an override time scheme and follow the timetable’s main schedule"
         "followMainSchemeCoursesTitle" -> "Courses following the main scheme"
         "fontModeHarmonyOS" -> "HarmonyOS Sans"
-        "fontModeLabel" -> "Font"
         else -> null
     }
     private fun lookupen4(key: String): String? = when (key) {
+        "fontModeLabel" -> "Font"
         "fontModeMiSans" -> "MiSans"
         "fontModeMonospace" -> "Monospace"
         "fontModeNotoSans" -> "Noto Sans"
@@ -1234,10 +1235,10 @@ object ArbCatalog {
         "hyperosShowcaseInputCardLabel" -> "Input in card"
         "hyperosShowcaseInputHint" -> "Enter content"
         "hyperosShowcaseKitSubtitle" -> "mikcb HyperOS-style components"
-        "hyperosShowcaseNavHome" -> "Home"
         else -> null
     }
     private fun lookupen5(key: String): String? = when (key) {
+        "hyperosShowcaseNavHome" -> "Home"
         "hyperosShowcaseNavRowDetails" -> "Details"
         "hyperosShowcaseNavRowNoIconSubtitle" -> "No leading tinted icon"
         "hyperosShowcaseNavRowWithIcon" -> "With icon"
@@ -1374,6 +1375,16 @@ object ArbCatalog {
         "importReplaceExistingGuidance" -> "For everyday updates, prefer Update timetable — it keeps courses unique to this device and merges in new ones."
         "importReplaceExistingMessage" -> "When importing {name}, replace existing courses? This also clears independent agenda items on the current timetable (such as study sessions or meetings)."
         "importReplaceExistingTitle" -> "Import courses"
+        "importReviewBuiltIn" -> "Check the default class times against your school schedule."
+        "importReviewEditCalendar" -> "Edit academic calendar"
+        "importReviewEditTime" -> "Edit class times"
+        "importReviewEstimated" -> "Missing periods. Times are estimated."
+        "importReviewFirst" -> "First class"
+        "importReviewFixed" -> "This class has a fixed time."
+        "importReviewPickDate" -> "Choose and confirm the term start date."
+        "importReviewSections" -> "Show all periods"
+        "importReviewTitle" -> "Review timetable"
+        "importReviewWeeks" -> "Some classes fall outside the term. Adjust the term length or week mapping."
         "importSemesterMappingNoShiftHint" -> "After import, timetable week 1 will be treated as calendar week 1."
         "importSemesterMappingShiftHint" -> "All course weeks will shift forward by {shiftedWeeks} so timetable week 1 lands on calendar week {calendarWeek}"
         "importSemesterStartDateSubtitle" -> "Treat the week containing this date as calendar week 1"
@@ -1527,6 +1538,9 @@ object ArbCatalog {
         "liveDuringClassTimeTotal" -> "Total time"
         "liveDuringEndDisplayEntryTitle" -> "During Class and Before End Display"
         "liveExpandedDetailFieldLocation" -> "Location"
+        else -> null
+    }
+    private fun lookupen6(key: String): String? = when (key) {
         "liveExpandedDetailFieldNext" -> "Next class"
         "liveExpandedDetailFieldNote" -> "Notes"
         "liveExpandedDetailFieldProgress" -> "Progress"
@@ -1538,9 +1552,6 @@ object ArbCatalog {
         "liveExpandedDetailGroupTitle" -> "Expanded details"
         "liveExpandedDetailHiddenCaption" -> "Hidden"
         "liveExpandedDetailLineLocation" -> "Location: {value}"
-        else -> null
-    }
-    private fun lookupen6(key: String): String? = when (key) {
         "liveExpandedDetailLineNext" -> "Next: {value}"
         "liveExpandedDetailLineNote" -> "Note: {value}"
         "liveExpandedDetailLineProgressFinal" -> "Class ends: {value}"
@@ -1830,6 +1841,9 @@ object ArbCatalog {
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "live island: open notification settings failed"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "live island: open promoted settings failed"
         "logCatPrivacyConsentUpdated" -> "privacy consent updated"
+        else -> null
+    }
+    private fun lookupen7(key: String): String? = when (key) {
         "logCatRenderFailed" -> "render failed"
         "logCatRoutePopped" -> "route popped"
         "logCatRoutePushed" -> "route pushed"
@@ -1841,9 +1855,6 @@ object ArbCatalog {
         "logCatTimetableLoadCurrentWeekFailed" -> "timetable: load current week failed"
         "logCatTimetableLoadSettingsFailed" -> "timetable: load settings failed"
         "logExportTitle" -> "Qingyu Timetable - App logs"
-        else -> null
-    }
-    private fun lookupen7(key: String): String? = when (key) {
         "logFieldAccepted" -> "accepted"
         "logFieldAction" -> "action"
         "logFieldAutoStartStatus" -> "auto Start Status"
@@ -2133,6 +2144,9 @@ object ArbCatalog {
         "pickupCodePresetPinduoduoHint" -> "Station lockers / pickup"
         "pickupCodePresetPinduoduoParcels" -> "Pinduoduo"
         "pickupCodePresetPinduoduoParcelsHint" -> "Pinduoduo parcel list"
+        else -> null
+    }
+    private fun lookupen8(key: String): String? = when (key) {
         "pickupCodePresetTaobao" -> "Taobao"
         "pickupCodePresetTaobaoHint" -> "Same code as Cainiao"
         "pickupCodePresetTaobaoParcels" -> "Taobao"
@@ -2144,9 +2158,6 @@ object ArbCatalog {
         "pickupCodeReasonTimeout" -> "The system did not respond (timed out)"
         "pickupCodeReasonUnknown" -> "Unknown reason"
         "pickupCodeReasonUnsupported" -> "Not supported on this platform"
-        else -> null
-    }
-    private fun lookupen8(key: String): String? = when (key) {
         "pickupCodeSemanticsEntry" -> "{name}, {group}"
         "pickupCodeSemanticsNotInstalled" -> "The app is not installed"
         "pickupCodeTitle" -> "Pickup code"
@@ -2241,6 +2252,7 @@ object ArbCatalog {
         "problemReportWriteFailed" -> "Recording failed. Check free storage."
         "profileCountLabel" -> "Profiles"
         "profileCountValue" -> "{count}"
+        "profileSchedule" -> "Timetable times"
         "promptCopiedHint" -> "Prompt copied. Go to Doubao and send the screenshots with the prompt"
         "qrTransferBlockCount" -> "Block Count"
         "qrTransferBlockSize" -> "Block Size"
@@ -2435,6 +2447,9 @@ object ArbCatalog {
         "scheduleQuickPresetHoursMinutes" -> "{hours} hr {minutes} min"
         "scheduleQuickPresetHoursOnly" -> "{hours} hr"
         "scheduleQuickPresetInterview" -> "Interview"
+        else -> null
+    }
+    private fun lookupen9(key: String): String? = when (key) {
         "scheduleQuickPresetLecture" -> "Lecture"
         "scheduleQuickPresetMeeting" -> "Meeting"
         "scheduleQuickPresetMinutesOnly" -> "{minutes} min"
@@ -2447,9 +2462,6 @@ object ArbCatalog {
         "scheduleReminderPermissionMissing" -> "Notifications are off. The schedule will save, but its reminder may not be delivered"
         "scheduleReminderSectionTitle" -> "Schedule reminder"
         "scheduleRepeatDaily" -> "Every day"
-        else -> null
-    }
-    private fun lookupen9(key: String): String? = when (key) {
         "scheduleRepeatEndDateHint" -> "Recurring schedules need an end date"
         "scheduleRepeatEndDateLabel" -> "Repeat until"
         "scheduleRepeatNone" -> "Does not repeat"
@@ -2470,6 +2482,20 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "Upcoming"
         "scheduleUpdatedHint" -> "Schedule updated"
         "scheduleWeeklyWithDay" -> "Weekly on {day}"
+        "schemeAllSections" -> "Show all periods"
+        "schemeBack" -> "Back to class times"
+        "schemeChanged" -> "Changed times"
+        "schemeCurrentOnly" -> "This timetable only"
+        "schemeNoChange" -> "Your timetable keeps its current times"
+        "schemeRecheck" -> "Timetable or usage changed. Preview again."
+        "schemeReview" -> "Review class times"
+        "schemeSelect" -> "Switch schedule"
+        "schemeSeparateNote" -> "A copy will be used. Other uses keep the original."
+        "schemeSharedEdit" -> "Update all uses"
+        "schemeSharedNote" -> "Updating the original affects the following uses"
+        "schemeTemplateOnly" -> "Save as template only"
+        "schemeUnapplied" -> "Template saved but not applied"
+        "schemeUnchanged" -> "Unchanged times"
         "schoolBind" -> "Link school source"
         "schoolBindHint" -> "Link {school} to {profile} (term starts {date}). Checks require a matching term. Review changes before applying."
         "schoolChanged" -> "Timetable changes available in General settings"
@@ -2724,6 +2750,9 @@ object ArbCatalog {
         "smallBreakDurationMinutesLabel" -> "Short Break Duration (min)"
         "sortAction" -> "Sort"
         "sortByAdded" -> "By date added"
+        else -> null
+    }
+    private fun lookupen10(key: String): String? = when (key) {
         "sortByName" -> "By course name"
         "sortBySchedule" -> "By schedule time"
         "spreadsheetFormatUnrecognized" -> "Unrecognized format. Please use the mikcb template; WakeUp-like column layouts are also supported."
@@ -2750,9 +2779,6 @@ object ArbCatalog {
         "statisticsAchievementBuildingHopperName" -> "Building Hopper"
         "statisticsAchievementClassKingDescription" -> "6+ classes in one day"
         "statisticsAchievementClassKingDetail" -> "Unlock: have 6 or more sections scheduled in a single day."
-        else -> null
-    }
-    private fun lookupen10(key: String): String? = when (key) {
         "statisticsAchievementClassKingName" -> "Class King"
         "statisticsAchievementDetailConfirm" -> "Got it"
         "statisticsAchievementDone" -> "Unlocked"
@@ -3027,6 +3053,9 @@ object ArbCatalog {
         "themeManageSubtitle" -> "Export / import / switch"
         "themeManageTitle" -> "Theme Manager"
         "themeModeDark" -> "Dark"
+        else -> null
+    }
+    private fun lookupen11(key: String): String? = when (key) {
         "themeModeLabel" -> "Theme Mode"
         "themeModeLight" -> "Light"
         "themeModeSystem" -> "Follow System"
@@ -3053,18 +3082,15 @@ object ArbCatalog {
         "timeSchemeBlockedByLocationGroups" -> "Location groups bound to it: {names}"
         "timeSchemeBlockedByOverrideCourses" -> "Courses using it as their override scheme: {count}"
         "timeSchemeBlockedByProfiles" -> "Timetables using it as their main scheme: {names}"
-        else -> null
-    }
-    private fun lookupen11(key: String): String? = when (key) {
         "timeSchemeBlockedDateRulesSubtitle" -> "Rebind it to another scheme"
         "timeSchemeBlockedLocationGroupsSubtitle" -> "Rebind it to another scheme"
         "timeSchemeBlockerListSeparator" -> ", "
         "timeSchemeBottomUsageMulti" -> "{first} and {count} course entries"
         "timeSchemeCountBullet" -> "Time schemes: {count}"
         "timeSchemeDeleteBlockedIntro" -> "These still point at this scheme. Clear them first, then it can be deleted:"
-        "timeSchemeEditorActiveAndCoursesHint" -> "The current timetable and some courses are using this time scheme. Saving will update all related timetables and courses"
-        "timeSchemeEditorActiveHint" -> "The current timetable is using this time scheme. Saving will update every timetable that relies on it"
-        "timeSchemeEditorOverrideHint" -> "Some courses are using this time scheme as an override. Saving will update every referenced course"
+        "timeSchemeEditorActiveAndCoursesHint" -> "This timetable and some classes use these times. Choose what to update in the preview."
+        "timeSchemeEditorActiveHint" -> "This timetable uses these times"
+        "timeSchemeEditorOverrideHint" -> "Some classes use this template. Review the changes before updating it."
         "timeSchemeEntryTitle" -> "Time Schemes"
         "timeSchemeInUseMessage" -> "This scheme is currently used by a timetable"
         "timeSchemeLabel" -> "Time Scheme"
@@ -3082,16 +3108,25 @@ object ArbCatalog {
         "timetableAppearanceSectionTitle" -> "Timetable appearance"
         "timetableBackToTodayShort" -> "Today"
         "timetableBackgroundColorSectionTitle" -> "Timetable background color"
+        "timetableCalendarSummary" -> "Term starts {date} · First period {time}"
+        "timetableCarryTime" -> "Using the class times from “{name}”. First period {time}."
+        "timetableCopyNote" -> "The copy keeps the courses, calendar and class times. Editing it leaves the original unchanged."
+        "timetableCopySource" -> "Copy of “{name}”"
+        "timetableCopyTitle" -> "Copy timetable"
         "timetableCourseSpacingNarrow" -> "Narrow"
         "timetableCourseSpacingWide" -> "Wide"
+        "timetableCreateCopy" -> "Create copy"
+        "timetableCreateEmpty" -> "Create empty timetable"
+        "timetableLater" -> "Add later"
         "timetableManagement" -> "Timetable Management"
+        "timetableManual" -> "Add manually"
         "timetableNameHint" -> "e.g. Sophomore Spring"
         "timetableNameLabel" -> "Timetable Name"
         "timetablePageSectionBackToWeek" -> "Back to Current Week"
         "timetablePageSectionBackground" -> "Background"
         "timetablePageSectionDensity" -> "Density"
         "timetablePageSettingsTitle" -> "Timetable Page"
-        "timetableProfileActiveBadge" -> "Active"
+        "timetableProfileActiveBadge" -> "In use"
         "timetableProfilesTitle" -> "Timetable Profiles"
         "timetableShareExportDayTitle" -> "Week {week} · {weekday}"
         "timetableShareExportEmptyDay" -> "No classes on this day"
@@ -3101,6 +3136,7 @@ object ArbCatalog {
         "timetableShareText" -> "A timetable from Qingyu Timetable"
         "timetableTimeColumnWidthNarrow" -> "Narrow"
         "timetableTimeColumnWidthWide" -> "Wide"
+        "timetableView" -> "View timetable"
         "todayTimetableTitle" -> "Today's Timetable"
         "transferImportedProfileName" -> "Imported Timetable"
         "transferImportedTimeSchemeName" -> "{name} Time"
@@ -3281,7 +3317,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3222 条）──
+    // ── ja（3258 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -3533,6 +3569,7 @@ object ArbCatalog {
         "bingWallpaperGalleryTitle" -> "Bing の壁紙"
         "breakDurationMinutesLabel" -> "休憩時間（分）"
         "breakOverrideInvalidMessage" -> "大休憩ルールを修正：時限は 1 以上、時間は 0 以上の数字で入力してください"
+        "builtInSchedule" -> "標準時刻"
         "calendarWeekOption" -> "校暦の第 {week} 週"
         "cancelAction" -> "キャンセル"
         "categoryLabel" -> "カテゴリ"
@@ -3583,10 +3620,10 @@ object ArbCatalog {
         "cloudBackupDetailSummary" -> "内容"
         "cloudBackupDeviceLabelHint" -> "バックアップ一覧に表示されます（例：私のスマホ）"
         "cloudBackupDeviceLabelTitle" -> "デバイス名"
-        "cloudBackupEmpty" -> "バックアップなし"
         else -> null
     }
     private fun lookupja2(key: String): String? = when (key) {
+        "cloudBackupEmpty" -> "バックアップなし"
         "cloudBackupManualProtectedTitle" -> "手動バックアップ無期限"
         "cloudBackupMaxAgeOption" -> "{days} days"
         "cloudBackupMaxAgeSubtitle" -> "超えた分は自動削除"
@@ -3886,10 +3923,10 @@ object ArbCatalog {
         "courseNoteSessionLabel" -> "今回の授業のメモ"
         "courseNoteSessionPlaceholder" -> "例：パソコン持参、教室変更、電卓を忘れずに…"
         "courseNoteSheetTitle" -> "授業メモ"
-        "courseNoteTabThisSession" -> "今回の授業"
         else -> null
     }
     private fun lookupja3(key: String): String? = when (key) {
+        "courseNoteTabThisSession" -> "今回の授業"
         "courseNoteTabWholeCourse" -> "授業の概要"
         "courseNoteTileSubtitleBoth" -> "授業の概要と今回の授業のメモがあります"
         "courseNoteTileSubtitleEmpty" -> "持ち物や授業の注意点を記録"
@@ -4189,10 +4226,10 @@ object ArbCatalog {
         "followMainSchemeCoursesSubtitle" -> "これらの授業は個別に副テンプレートを設定しておらず、所属時間割と一緒にこのテンプレートを使用"
         "followMainSchemeCoursesTitle" -> "メインに従う授業"
         "fontModeHarmonyOS" -> "HarmonyOS Sans"
-        "fontModeLabel" -> "フォント選択"
         else -> null
     }
     private fun lookupja4(key: String): String? = when (key) {
+        "fontModeLabel" -> "フォント選択"
         "fontModeMiSans" -> "MiSans"
         "fontModeMonospace" -> "等幅"
         "fontModeNotoSans" -> "Noto Sans"
@@ -4492,10 +4529,10 @@ object ArbCatalog {
         "hyperosShowcaseInputCardLabel" -> "カード内の入力欄"
         "hyperosShowcaseInputHint" -> "内容を入力"
         "hyperosShowcaseKitSubtitle" -> "mikcb の HyperOS 風コンポーネント"
-        "hyperosShowcaseNavHome" -> "Home"
         else -> null
     }
     private fun lookupja5(key: String): String? = when (key) {
+        "hyperosShowcaseNavHome" -> "Home"
         "hyperosShowcaseNavRowDetails" -> "Details"
         "hyperosShowcaseNavRowNoIconSubtitle" -> "先頭に色付きアイコンなし"
         "hyperosShowcaseNavRowWithIcon" -> "アイコン付き"
@@ -4632,6 +4669,16 @@ object ArbCatalog {
         "importReplaceExistingGuidance" -> "日常の更新では「Update timetable」を優先してください。この端末のみの授業を残し、新しい授業を取り込みます。"
         "importReplaceExistingMessage" -> "{name}をインポートする際、既存の授業を置換しますか？この操作では、現在の時間割上の独立した予定（自習・会議など）も削除されます。"
         "importReplaceExistingTitle" -> "授業インポート"
+        "importReviewBuiltIn" -> "標準の授業時間を使用中です。時刻を確認してください"
+        "importReviewEditCalendar" -> "学年暦を変更"
+        "importReviewEditTime" -> "授業時間を変更"
+        "importReviewEstimated" -> "時限が不足しているため、時刻は推定値です"
+        "importReviewFirst" -> "初回授業"
+        "importReviewFixed" -> "この授業の時刻は固定です"
+        "importReviewPickDate" -> "学期開始日を選んで確定してください"
+        "importReviewSections" -> "全時限を表示"
+        "importReviewTitle" -> "時間割を確認"
+        "importReviewWeeks" -> "学期外の授業があります。週数か開始週を調整してください"
         "importSemesterMappingNoShiftHint" -> "インポート後、時間割の第 1 週を校暦の第 1 週として扱います。"
         "importSemesterMappingShiftHint" -> "授業の週次をすべて {shiftedWeeks} 週後にずらし、時間割の第 1 週を校暦の第 {calendarWeek} 週に合わせます"
         "importSemesterStartDateSubtitle" -> "この日を含む週を校歴第1週として扱います"
@@ -4785,6 +4832,9 @@ object ArbCatalog {
         "liveDuringClassTimeTotal" -> "授業終了まで"
         "liveDuringEndDisplayEntryTitle" -> "授業中と終了リマインダー表示"
         "liveExpandedDetailFieldLocation" -> "場所"
+        else -> null
+    }
+    private fun lookupja6(key: String): String? = when (key) {
         "liveExpandedDetailFieldNext" -> "次の授業"
         "liveExpandedDetailFieldNote" -> "メモ"
         "liveExpandedDetailFieldProgress" -> "進捗状況"
@@ -4796,9 +4846,6 @@ object ArbCatalog {
         "liveExpandedDetailGroupTitle" -> "展開詳細"
         "liveExpandedDetailHiddenCaption" -> "非表示"
         "liveExpandedDetailLineLocation" -> "場所：{value}"
-        else -> null
-    }
-    private fun lookupja6(key: String): String? = when (key) {
         "liveExpandedDetailLineNext" -> "次の授業：{value}"
         "liveExpandedDetailLineNote" -> "メモ: {value}"
         "liveExpandedDetailLineProgressFinal" -> "授業終了：{value}"
@@ -5088,6 +5135,9 @@ object ArbCatalog {
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "スーパーアイランド：通知設定を開けません"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "スーパーアイランド：権限設定を開けません"
         "logCatPrivacyConsentUpdated" -> "アプリログ：プライバシーポリシーへの同意を更新"
+        else -> null
+    }
+    private fun lookupja7(key: String): String? = when (key) {
         "logCatRenderFailed" -> "描画失敗"
         "logCatRoutePopped" -> "ルート：スタックから取り出し"
         "logCatRoutePushed" -> "ルート：スタックに追加"
@@ -5099,9 +5149,6 @@ object ArbCatalog {
         "logCatTimetableLoadCurrentWeekFailed" -> "時間割：現在の週の読み込み失敗"
         "logCatTimetableLoadSettingsFailed" -> "時間割：設定の読み込み失敗"
         "logExportTitle" -> "軽屿時間割 - アプリログ"
-        else -> null
-    }
-    private fun lookupja7(key: String): String? = when (key) {
         "logFieldAccepted" -> "accepted"
         "logFieldAction" -> "action"
         "logFieldAutoStartStatus" -> "自動起動の状態"
@@ -5391,6 +5438,9 @@ object ArbCatalog {
         "pickupCodePresetPinduoduoHint" -> "駅前ロッカー / 受取"
         "pickupCodePresetPinduoduoParcels" -> "Pinduoduo"
         "pickupCodePresetPinduoduoParcelsHint" -> "Pinduoduo の荷物一覧"
+        else -> null
+    }
+    private fun lookupja8(key: String): String? = when (key) {
         "pickupCodePresetTaobao" -> "Taobao"
         "pickupCodePresetTaobaoHint" -> "Cainiao と同じコード"
         "pickupCodePresetTaobaoParcels" -> "Taobao"
@@ -5402,9 +5452,6 @@ object ArbCatalog {
         "pickupCodeReasonTimeout" -> "システムが応答しません（タイムアウト）"
         "pickupCodeReasonUnknown" -> "不明な理由"
         "pickupCodeReasonUnsupported" -> "この環境ではサポートされていません"
-        else -> null
-    }
-    private fun lookupja8(key: String): String? = when (key) {
         "pickupCodeSemanticsEntry" -> "{name}、{group}"
         "pickupCodeSemanticsNotInstalled" -> "対応アプリが未インストールです"
         "pickupCodeTitle" -> "受け取りコード"
@@ -5499,6 +5546,7 @@ object ArbCatalog {
         "problemReportWriteFailed" -> "書き込めません。空き容量を確認してください。"
         "profileCountLabel" -> "時間割"
         "profileCountValue" -> "{count}個"
+        "profileSchedule" -> "この時間割の時刻"
         "promptCopiedHint" -> "プロンプトをコピーしました、Doubaoでスクリーンショットとプロンプトを送信"
         "qrTransferBlockCount" -> "ブロック数"
         "qrTransferBlockSize" -> "ブロックサイズ"
@@ -5693,6 +5741,9 @@ object ArbCatalog {
         "scheduleQuickPresetHoursMinutes" -> "{hours} 時間 {minutes} 分"
         "scheduleQuickPresetHoursOnly" -> "{hours} 時間"
         "scheduleQuickPresetInterview" -> "面接"
+        else -> null
+    }
+    private fun lookupja9(key: String): String? = when (key) {
         "scheduleQuickPresetLecture" -> "講演"
         "scheduleQuickPresetMeeting" -> "会議"
         "scheduleQuickPresetMinutesOnly" -> "{minutes} 分"
@@ -5705,9 +5756,6 @@ object ArbCatalog {
         "scheduleReminderPermissionMissing" -> "通知が無効です。予定は保存されますが、通知が届かない場合があります"
         "scheduleReminderSectionTitle" -> "予定のリマインダー"
         "scheduleRepeatDaily" -> "毎日"
-        else -> null
-    }
-    private fun lookupja9(key: String): String? = when (key) {
         "scheduleRepeatEndDateHint" -> "繰り返し予定には終了日が必要です"
         "scheduleRepeatEndDateLabel" -> "繰り返し終了日"
         "scheduleRepeatNone" -> "繰り返さない"
@@ -5728,6 +5776,20 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "今後の予定"
         "scheduleUpdatedHint" -> "スケジュール更新済み"
         "scheduleWeeklyWithDay" -> "毎週{day}"
+        "schemeAllSections" -> "全時限を表示"
+        "schemeBack" -> "授業時刻に戻る"
+        "schemeChanged" -> "変更される時刻"
+        "schemeCurrentOnly" -> "この時間割のみ"
+        "schemeNoChange" -> "時間割の時刻は変わりません"
+        "schemeRecheck" -> "時間割または参照先が変わりました。再確認してください"
+        "schemeReview" -> "授業時刻の確認"
+        "schemeSelect" -> "時刻を切り替え"
+        "schemeSeparateNote" -> "コピーを使います。他の参照先は元のままです"
+        "schemeSharedEdit" -> "共有元を一括変更"
+        "schemeSharedNote" -> "元のテンプレートの変更は以下にも反映されます"
+        "schemeTemplateOnly" -> "テンプレートとしてのみ保存"
+        "schemeUnapplied" -> "保存済み・未適用"
+        "schemeUnchanged" -> "変更なし"
         "schoolBind" -> "教務サイトを連携"
         "schoolBindHint" -> "{school} を {profile}（開始日 {date}）に連携します。学期が一致する場合のみ確認し、承認後に更新します。"
         "schoolChanged" -> "一般設定で時間割の変更を確認できます"
@@ -5982,6 +6044,9 @@ object ArbCatalog {
         "smallBreakDurationMinutesLabel" -> "小休憩時間（分）"
         "sortAction" -> "並べ替え"
         "sortByAdded" -> "追加順"
+        else -> null
+    }
+    private fun lookupja10(key: String): String? = when (key) {
         "sortByName" -> "授業名順"
         "sortBySchedule" -> "排課時間順"
         "spreadsheetFormatUnrecognized" -> "表形式を認識できません。軽嶼課表テンプレートを使用してください。WakeUpなど同列形式にも対応。"
@@ -6008,9 +6073,6 @@ object ArbCatalog {
         "statisticsAchievementBuildingHopperName" -> "校舎ハンター"
         "statisticsAchievementClassKingDescription" -> "1日6コマ以上"
         "statisticsAchievementClassKingDetail" -> "解除条件：1日に6コマ以上の授業があること。"
-        else -> null
-    }
-    private fun lookupja10(key: String): String? = when (key) {
         "statisticsAchievementClassKingName" -> "授業王"
         "statisticsAchievementDetailConfirm" -> "わかった"
         "statisticsAchievementDone" -> "達成済み"
@@ -6285,6 +6347,9 @@ object ArbCatalog {
         "themeManageSubtitle" -> "書き出し・読み込み・切替"
         "themeManageTitle" -> "テーマ管理"
         "themeModeDark" -> "ダークモード"
+        else -> null
+    }
+    private fun lookupja11(key: String): String? = when (key) {
         "themeModeLabel" -> "テーマモード"
         "themeModeLight" -> "ライトモード"
         "themeModeSystem" -> "システム連携"
@@ -6311,18 +6376,15 @@ object ArbCatalog {
         "timeSchemeBlockedByLocationGroups" -> "結び付いている場所グループ：{names}"
         "timeSchemeBlockedByOverrideCourses" -> "サブテンプレートに設定した授業：{count} 件"
         "timeSchemeBlockedByProfiles" -> "メインテンプレートにしている時間割：{names}"
-        else -> null
-    }
-    private fun lookupja11(key: String): String? = when (key) {
         "timeSchemeBlockedDateRulesSubtitle" -> "先に別テンプレートへ変更が必要"
         "timeSchemeBlockedLocationGroupsSubtitle" -> "先に別テンプレートへ変更が必要"
         "timeSchemeBlockerListSeparator" -> "、"
         "timeSchemeBottomUsageMulti" -> "{first}など{count}件の授業"
         "timeSchemeCountBullet" -> "テンプレート：{count}セット"
         "timeSchemeDeleteBlockedIntro" -> "下記がまだこのテンプレートを使っています。解除後に削除できます："
-        "timeSchemeEditorActiveAndCoursesHint" -> "現在の時間割と一部の授業がこのテンプレートを使用中、保存後、関連する全ての時間割と授業が同期更新されます"
-        "timeSchemeEditorActiveHint" -> "現在の時間割がこのテンプレートを使用中、保存後、使用中の全ての時間割が同期更新されます"
-        "timeSchemeEditorOverrideHint" -> "授業がこのテンプレートを副テンプレートとして使用中、保存後、参照する全ての授業が同期更新されます"
+        "timeSchemeEditorActiveAndCoursesHint" -> "この時間割と一部の授業で使用中です。プレビューで変更範囲を選べます"
+        "timeSchemeEditorActiveHint" -> "この時間割で使用中です"
+        "timeSchemeEditorOverrideHint" -> "一部の授業で使用中です。元のテンプレートを変更する前に影響を確認してください"
         "timeSchemeEntryTitle" -> "時間テンプレート"
         "timeSchemeInUseMessage" -> "このテンプレートは時間割で使用中です"
         "timeSchemeLabel" -> "授業時間方案"
@@ -6340,16 +6402,25 @@ object ArbCatalog {
         "timetableAppearanceSectionTitle" -> "時間割の外観"
         "timetableBackToTodayShort" -> "今日"
         "timetableBackgroundColorSectionTitle" -> "時間割背景色"
+        "timetableCalendarSummary" -> "学期開始日 {date} · 1限 {time}"
+        "timetableCarryTime" -> "「{name}」の授業時間を使用します。1限は {time} からです。"
+        "timetableCopyNote" -> "授業、学事暦、授業時間を引き継ぎます。コピーを編集しても元の時間割は変わりません。"
+        "timetableCopySource" -> "コピー元「{name}」"
+        "timetableCopyTitle" -> "時間割をコピー"
         "timetableCourseSpacingNarrow" -> "Narrow"
         "timetableCourseSpacingWide" -> "Wide"
+        "timetableCreateCopy" -> "コピーを作成"
+        "timetableCreateEmpty" -> "空の時間割を作成"
+        "timetableLater" -> "後で追加"
         "timetableManagement" -> "時間割管理"
+        "timetableManual" -> "手動で追加"
         "timetableNameHint" -> "例：2年次後期"
         "timetableNameLabel" -> "時間割名"
         "timetablePageSectionBackToWeek" -> "現在の週に戻る"
         "timetablePageSectionBackground" -> "背景"
         "timetablePageSectionDensity" -> "密度"
         "timetablePageSettingsTitle" -> "時間割ページ"
-        "timetableProfileActiveBadge" -> "有効"
+        "timetableProfileActiveBadge" -> "使用中"
         "timetableProfilesTitle" -> "時間割管理"
         "timetableShareExportDayTitle" -> "Week {week} · {weekday}"
         "timetableShareExportEmptyDay" -> "この日は授業がありません"
@@ -6359,6 +6430,7 @@ object ArbCatalog {
         "timetableShareText" -> "軽屿時間割の時間割"
         "timetableTimeColumnWidthNarrow" -> "Narrow"
         "timetableTimeColumnWidthWide" -> "Wide"
+        "timetableView" -> "時間割を見る"
         "todayTimetableTitle" -> "今日の時間割"
         "transferImportedProfileName" -> "インポートした時間割"
         "transferImportedTimeSchemeName" -> "{name} 時間"
@@ -6539,7 +6611,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3222 条）──
+    // ── ko（3258 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -6791,6 +6863,7 @@ object ArbCatalog {
         "bingWallpaperGalleryTitle" -> "Bing 일일 배경화면"
         "breakDurationMinutesLabel" -> "휴식 시간(분)"
         "breakOverrideInvalidMessage" -> "대휴식 규칙을 수정하세요: 교시는 1 이상, 시간은 0 이상으로 입력"
+        "builtInSchedule" -> "기본 시간"
         "calendarWeekOption" -> "학사력 {week}주차"
         "cancelAction" -> "취소"
         "categoryLabel" -> "카테고리"
@@ -6841,10 +6914,10 @@ object ArbCatalog {
         "cloudBackupDetailSummary" -> "내용"
         "cloudBackupDeviceLabelHint" -> "백업 목록에 표시됩니다. 예: 내 휴대폰"
         "cloudBackupDeviceLabelTitle" -> "기기 이름"
-        "cloudBackupEmpty" -> "아직 백업이 없습니다"
         else -> null
     }
     private fun lookupko2(key: String): String? = when (key) {
+        "cloudBackupEmpty" -> "아직 백업이 없습니다"
         "cloudBackupManualProtectedTitle" -> "수동 백업 무기한 보존"
         "cloudBackupMaxAgeOption" -> "{days} days"
         "cloudBackupMaxAgeSubtitle" -> "초과 시 오래된 백업 삭제"
@@ -7144,10 +7217,10 @@ object ArbCatalog {
         "courseNoteSessionLabel" -> "이번 수업 메모"
         "courseNoteSessionPlaceholder" -> "예: 노트북 지참, 강의실 변경, 계산기 챙기기…"
         "courseNoteSheetTitle" -> "수업 메모"
-        "courseNoteTabThisSession" -> "이번 수업"
         else -> null
     }
     private fun lookupko3(key: String): String? = when (key) {
+        "courseNoteTabThisSession" -> "이번 수업"
         "courseNoteTabWholeCourse" -> "수업 소개"
         "courseNoteTileSubtitleBoth" -> "수업 소개와 이번 수업 메모가 모두 있습니다"
         "courseNoteTileSubtitleEmpty" -> "준비물이나 수업 알림 기록"
@@ -7447,10 +7520,10 @@ object ArbCatalog {
         "followMainSchemeCoursesSubtitle" -> "이 수업들은 부 템플릿을 개별 설정하지 않고 소속 시간표와 함께 이 템플릿을 사용합니다"
         "followMainSchemeCoursesTitle" -> "메인을 따르는 수업"
         "fontModeHarmonyOS" -> "HarmonyOS Sans"
-        "fontModeLabel" -> "글꼴 선택"
         else -> null
     }
     private fun lookupko4(key: String): String? = when (key) {
+        "fontModeLabel" -> "글꼴 선택"
         "fontModeMiSans" -> "MiSans"
         "fontModeMonospace" -> "고정폭"
         "fontModeNotoSans" -> "Noto Sans"
@@ -7750,10 +7823,10 @@ object ArbCatalog {
         "hyperosShowcaseInputCardLabel" -> "카드 내 입력"
         "hyperosShowcaseInputHint" -> "내용을 입력하세요"
         "hyperosShowcaseKitSubtitle" -> "mikcb HyperOS 스타일 구성 요소"
-        "hyperosShowcaseNavHome" -> "Home"
         else -> null
     }
     private fun lookupko5(key: String): String? = when (key) {
+        "hyperosShowcaseNavHome" -> "Home"
         "hyperosShowcaseNavRowDetails" -> "Details"
         "hyperosShowcaseNavRowNoIconSubtitle" -> "왼쪽 컬러 아이콘 없음"
         "hyperosShowcaseNavRowWithIcon" -> "아이콘 포함"
@@ -7890,6 +7963,16 @@ object ArbCatalog {
         "importReplaceExistingGuidance" -> "일상적인 업데이트는 Update timetable을 먼저 선택하세요. 이 기기에만 있는 수업을 유지하고 새 수업을 병합합니다."
         "importReplaceExistingMessage" -> "{name}을(를) 가져올 때 기존 수업을 대체하시겠습니까? 이 작업은 현재 시간표의 독립 일정(자습, 회의 등)도 함께 비웁니다."
         "importReplaceExistingTitle" -> "수업 가져오기"
+        "importReviewBuiltIn" -> "기본 시간표를 사용 중입니다. 수업 시간을 확인하세요"
+        "importReviewEditCalendar" -> "학사 일정 수정"
+        "importReviewEditTime" -> "수업 시간 수정"
+        "importReviewEstimated" -> "교시가 부족해 예상 시간을 표시합니다"
+        "importReviewFirst" -> "첫 수업"
+        "importReviewFixed" -> "이 수업은 시간이 고정되어 있습니다"
+        "importReviewPickDate" -> "개강일을 선택하고 확인하세요"
+        "importReviewSections" -> "전체 교시 보기"
+        "importReviewTitle" -> "시간표 확인"
+        "importReviewWeeks" -> "학기 범위를 벗어난 수업이 있습니다. 학기 주 수나 시작 주를 조정하세요"
         "importSemesterMappingNoShiftHint" -> "가져온 시간표의 1주차를 학사력 1주차로 적용합니다."
         "importSemesterMappingShiftHint" -> "모든 강의 주차를 {shiftedWeeks}주 뒤로 옮겨 시간표 1주차가 학사력 {calendarWeek}주차에 맞춰지도록 합니다."
         "importSemesterStartDateSubtitle" -> "이 날짜의 주가 학사력 1주차"
@@ -8043,6 +8126,9 @@ object ArbCatalog {
         "liveDuringClassTimeTotal" -> "전체 시간"
         "liveDuringEndDisplayEntryTitle" -> "수업 중과 종료 알림 표시"
         "liveExpandedDetailFieldLocation" -> "장소"
+        else -> null
+    }
+    private fun lookupko6(key: String): String? = when (key) {
         "liveExpandedDetailFieldNext" -> "다음 수업"
         "liveExpandedDetailFieldNote" -> "메모"
         "liveExpandedDetailFieldProgress" -> "진행 상황"
@@ -8054,9 +8140,6 @@ object ArbCatalog {
         "liveExpandedDetailGroupTitle" -> "펼침 상세"
         "liveExpandedDetailHiddenCaption" -> "숨김"
         "liveExpandedDetailLineLocation" -> "장소: {value}"
-        else -> null
-    }
-    private fun lookupko6(key: String): String? = when (key) {
         "liveExpandedDetailLineNext" -> "다음 수업: {value}"
         "liveExpandedDetailLineNote" -> "메모: {value}"
         "liveExpandedDetailLineProgressFinal" -> "수업 종료: {value}"
@@ -8346,6 +8429,9 @@ object ArbCatalog {
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "슈퍼아일랜드: 알림 설정 열기 실패"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "슈퍼아일랜드: 포커스 알림 권한 설정 열기 실패"
         "logCatPrivacyConsentUpdated" -> "앱 로그: 개인정보 처리방침 동의 상태 업데이트"
+        else -> null
+    }
+    private fun lookupko7(key: String): String? = when (key) {
         "logCatRenderFailed" -> "렌더링 실패"
         "logCatRoutePopped" -> "탐색 경로: 스택에서 제거"
         "logCatRoutePushed" -> "탐색 경로: 스택에 추가"
@@ -8357,9 +8443,6 @@ object ArbCatalog {
         "logCatTimetableLoadCurrentWeekFailed" -> "시간표: 주차 불러오기 실패"
         "logCatTimetableLoadSettingsFailed" -> "시간표: 설정 불러오기 실패"
         "logExportTitle" -> "칭위 시간표 - 앱 로그"
-        else -> null
-    }
-    private fun lookupko7(key: String): String? = when (key) {
         "logFieldAccepted" -> "accepted"
         "logFieldAction" -> "action"
         "logFieldAutoStartStatus" -> "자동 시작 상태"
@@ -8649,6 +8732,9 @@ object ArbCatalog {
         "pickupCodePresetPinduoduoHint" -> "무인택배함 / 수령"
         "pickupCodePresetPinduoduoParcels" -> "Pinduoduo"
         "pickupCodePresetPinduoduoParcelsHint" -> "Pinduoduo 택배 목록"
+        else -> null
+    }
+    private fun lookupko8(key: String): String? = when (key) {
         "pickupCodePresetTaobao" -> "Taobao"
         "pickupCodePresetTaobaoHint" -> "Cainiao 와 같은 코드"
         "pickupCodePresetTaobaoParcels" -> "Taobao"
@@ -8660,9 +8746,6 @@ object ArbCatalog {
         "pickupCodeReasonTimeout" -> "시스템이 응답하지 않습니다(시간 초과)"
         "pickupCodeReasonUnknown" -> "알 수 없는 이유"
         "pickupCodeReasonUnsupported" -> "이 플랫폼에서는 지원하지 않습니다"
-        else -> null
-    }
-    private fun lookupko8(key: String): String? = when (key) {
         "pickupCodeSemanticsEntry" -> "{name}, {group}"
         "pickupCodeSemanticsNotInstalled" -> "해당 앱이 설치되어 있지 않습니다"
         "pickupCodeTitle" -> "수령 코드"
@@ -8757,6 +8840,7 @@ object ArbCatalog {
         "problemReportWriteFailed" -> "기록하지 못했어요. 저장 공간을 확인하세요."
         "profileCountLabel" -> "시간표"
         "profileCountValue" -> "{count}개"
+        "profileSchedule" -> "이 시간표의 시간"
         "promptCopiedHint" -> "프롬프트를 복사했습니다. Doubao에서 스크린샷과 프롬프트를 전송하세요"
         "qrTransferBlockCount" -> "블록 수"
         "qrTransferBlockSize" -> "블록 크기"
@@ -8951,6 +9035,9 @@ object ArbCatalog {
         "scheduleQuickPresetHoursMinutes" -> "{hours}시간 {minutes}분"
         "scheduleQuickPresetHoursOnly" -> "{hours}시간"
         "scheduleQuickPresetInterview" -> "면접"
+        else -> null
+    }
+    private fun lookupko9(key: String): String? = when (key) {
         "scheduleQuickPresetLecture" -> "강연"
         "scheduleQuickPresetMeeting" -> "회의"
         "scheduleQuickPresetMinutesOnly" -> "{minutes}분"
@@ -8963,9 +9050,6 @@ object ArbCatalog {
         "scheduleReminderPermissionMissing" -> "알림 권한이 꺼져 있습니다. 일정은 저장되지만 알림이 전달되지 않을 수 있습니다"
         "scheduleReminderSectionTitle" -> "일정 알림"
         "scheduleRepeatDaily" -> "매일"
-        else -> null
-    }
-    private fun lookupko9(key: String): String? = when (key) {
         "scheduleRepeatEndDateHint" -> "반복 일정에는 종료일이 필요합니다"
         "scheduleRepeatEndDateLabel" -> "반복 종료일"
         "scheduleRepeatNone" -> "반복하지 않음"
@@ -8986,6 +9070,20 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "다가오는 일정"
         "scheduleUpdatedHint" -> "일정이 업데이트되었습니다"
         "scheduleWeeklyWithDay" -> "매주 {day}"
+        "schemeAllSections" -> "모든 교시 보기"
+        "schemeBack" -> "수업 시간으로 돌아가기"
+        "schemeChanged" -> "변경되는 시간"
+        "schemeCurrentOnly" -> "현재 시간표만 변경"
+        "schemeNoChange" -> "현재 시간표의 시간은 그대로 유지됩니다"
+        "schemeRecheck" -> "시간표 또는 사용처가 변경되었습니다. 다시 확인하세요"
+        "schemeReview" -> "수업 시간 확인"
+        "schemeSelect" -> "시간 변경"
+        "schemeSeparateNote" -> "사본을 사용합니다. 다른 곳에서는 원본을 유지합니다"
+        "schemeSharedEdit" -> "공유 원본 함께 변경"
+        "schemeSharedNote" -> "원본을 변경하면 다음 항목에도 적용됩니다"
+        "schemeTemplateOnly" -> "템플릿으로만 저장"
+        "schemeUnapplied" -> "템플릿 저장됨 · 적용 안 됨"
+        "schemeUnchanged" -> "시간 변경 없음"
         "schoolBind" -> "학사 사이트 연결"
         "schoolBindHint" -> "{school}을(를) {profile}에 연결합니다(개강일 {date}). 학기가 일치하는 경우만 확인하고 승인 후 변경합니다."
         "schoolChanged" -> "일반 설정에서 시간표 변경 사항을 확인하세요"
@@ -9240,6 +9338,9 @@ object ArbCatalog {
         "smallBreakDurationMinutesLabel" -> "소휴식 시간(분)"
         "sortAction" -> "정렬"
         "sortByAdded" -> "추가 순서"
+        else -> null
+    }
+    private fun lookupko10(key: String): String? = when (key) {
         "sortByName" -> "수업명 순"
         "sortBySchedule" -> "배치 시간 순"
         "spreadsheetFormatUnrecognized" -> "표 형식을 인식하지 못했습니다. 경량섬 시간표 템플릿을 사용하세요. WakeUp 등 동일 열 형식도 지원합니다."
@@ -9266,9 +9367,6 @@ object ArbCatalog {
         "statisticsAchievementBuildingHopperName" -> "건물 탐험가"
         "statisticsAchievementClassKingDescription" -> "하루 6교시 이상"
         "statisticsAchievementClassKingDetail" -> "해제 조건: 하루에 6교시 이상 수업이 있어야 해요."
-        else -> null
-    }
-    private fun lookupko10(key: String): String? = when (key) {
         "statisticsAchievementClassKingName" -> "수업왕"
         "statisticsAchievementDetailConfirm" -> "알겠어요"
         "statisticsAchievementDone" -> "달성 완료"
@@ -9543,6 +9641,9 @@ object ArbCatalog {
         "themeManageSubtitle" -> "테마 내보내기, 가져오기, 전환"
         "themeManageTitle" -> "테마 관리"
         "themeModeDark" -> "다크 모드"
+        else -> null
+    }
+    private fun lookupko11(key: String): String? = when (key) {
         "themeModeLabel" -> "테마 모드"
         "themeModeLight" -> "라이트 모드"
         "themeModeSystem" -> "시스템 연동"
@@ -9569,18 +9670,15 @@ object ArbCatalog {
         "timeSchemeBlockedByLocationGroups" -> "이 템플릿에 연결된 장소 그룹: {names}"
         "timeSchemeBlockedByOverrideCourses" -> "서브 템플릿으로 지정한 수업: {count}개"
         "timeSchemeBlockedByProfiles" -> "메인 템플릿으로 쓰는 시간표: {names}"
-        else -> null
-    }
-    private fun lookupko11(key: String): String? = when (key) {
         "timeSchemeBlockedDateRulesSubtitle" -> "다른 템플릿으로 먼저 바꿔야 삭제"
         "timeSchemeBlockedLocationGroupsSubtitle" -> "다른 템플릿으로 먼저 바꿔야 삭제"
         "timeSchemeBlockerListSeparator" -> ", "
         "timeSchemeBottomUsageMulti" -> "{first} 외 {count}건 수업"
         "timeSchemeCountBullet" -> "시간 템플릿: {count}세트"
         "timeSchemeDeleteBlockedIntro" -> "아래 항목들이 이 템플릿을 사용 중입니다. 해제해야 삭제할 수 있습니다:"
-        "timeSchemeEditorActiveAndCoursesHint" -> "현재 시간표와 일부 수업이 이 템플릿을 사용 중입니다. 저장 후 관련된 모든 시간표와 수업이 동기화됩니다"
-        "timeSchemeEditorActiveHint" -> "현재 시간표가 이 템플릿을 사용 중입니다. 저장 후 사용 중인 모든 시간표가 동기화됩니다"
-        "timeSchemeEditorOverrideHint" -> "수업이 이 템플릿을 부 템플릿으로 사용 중입니다. 저장 후 참조하는 모든 수업이 동기화됩니다"
+        "timeSchemeEditorActiveAndCoursesHint" -> "현재 시간표와 일부 수업에서 사용 중입니다. 미리보기에서 변경 범위를 선택하세요"
+        "timeSchemeEditorActiveHint" -> "현재 시간표에서 사용 중입니다"
+        "timeSchemeEditorOverrideHint" -> "일부 수업에서 사용 중입니다. 원본을 변경하기 전에 영향을 확인하세요"
         "timeSchemeEntryTitle" -> "시간 템플릿"
         "timeSchemeInUseMessage" -> "이 템플릿은 시간표에서 사용 중입니다"
         "timeSchemeLabel" -> "수업 시간 방안"
@@ -9598,16 +9696,25 @@ object ArbCatalog {
         "timetableAppearanceSectionTitle" -> "시간표 모양"
         "timetableBackToTodayShort" -> "오늘"
         "timetableBackgroundColorSectionTitle" -> "시간표 배경색"
+        "timetableCalendarSummary" -> "개강일 {date} · 1교시 {time}"
+        "timetableCarryTime" -> "「{name}」의 수업 시간을 사용합니다. 1교시 시작은 {time}입니다."
+        "timetableCopyNote" -> "강의, 학사 일정, 수업 시간이 유지됩니다. 사본을 수정해도 원본은 바뀌지 않습니다."
+        "timetableCopySource" -> "원본 「{name}」"
+        "timetableCopyTitle" -> "시간표 복사"
         "timetableCourseSpacingNarrow" -> "Narrow"
         "timetableCourseSpacingWide" -> "Wide"
+        "timetableCreateCopy" -> "사본 만들기"
+        "timetableCreateEmpty" -> "빈 시간표 만들기"
+        "timetableLater" -> "나중에 추가"
         "timetableManagement" -> "시간표 관리"
+        "timetableManual" -> "직접 추가"
         "timetableNameHint" -> "예: 2학년 2학기"
         "timetableNameLabel" -> "시간표 이름"
         "timetablePageSectionBackToWeek" -> "현재 주로 돌아가기"
         "timetablePageSectionBackground" -> "배경"
         "timetablePageSectionDensity" -> "밀도"
         "timetablePageSettingsTitle" -> "시간표 페이지"
-        "timetableProfileActiveBadge" -> "활성"
+        "timetableProfileActiveBadge" -> "사용 중"
         "timetableProfilesTitle" -> "시간표 관리"
         "timetableShareExportDayTitle" -> "Week {week} · {weekday}"
         "timetableShareExportEmptyDay" -> "이날은 수업이 없습니다"
@@ -9617,6 +9724,7 @@ object ArbCatalog {
         "timetableShareText" -> "칭위 시간표에서 내보낸 시간표"
         "timetableTimeColumnWidthNarrow" -> "Narrow"
         "timetableTimeColumnWidthWide" -> "Wide"
+        "timetableView" -> "시간표 보기"
         "todayTimetableTitle" -> "오늘 시간표"
         "transferImportedProfileName" -> "가져온 시간표"
         "transferImportedTimeSchemeName" -> "{name} 시간"
@@ -9797,7 +9905,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3222 条）──
+    // ── zh（3258 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -10049,6 +10157,7 @@ object ArbCatalog {
         "bingWallpaperGalleryTitle" -> "Bing 每日壁纸"
         "breakDurationMinutesLabel" -> "休息时长 分钟"
         "breakOverrideInvalidMessage" -> "大课间规则要改：第几节后填 1 以上的数字，时长填 0 以上的数字"
+        "builtInSchedule" -> "内置作息"
         "calendarWeekOption" -> "校历第 {week} 周"
         "cancelAction" -> "取消"
         "categoryLabel" -> "类别"
@@ -10099,10 +10208,10 @@ object ArbCatalog {
         "cloudBackupDetailSummary" -> "内容"
         "cloudBackupDeviceLabelHint" -> "在备份列表中显示的设备名称，例如 我的手机"
         "cloudBackupDeviceLabelTitle" -> "设备名称"
-        "cloudBackupEmpty" -> "还没有备份版本"
         else -> null
     }
     private fun lookupzh2(key: String): String? = when (key) {
+        "cloudBackupEmpty" -> "还没有备份版本"
         "cloudBackupManualProtectedTitle" -> "手动备份永不过期"
         "cloudBackupMaxAgeOption" -> "{days} 天"
         "cloudBackupMaxAgeSubtitle" -> "超过后自动删除过期备份"
@@ -10402,10 +10511,10 @@ object ArbCatalog {
         "courseNoteSessionLabel" -> "本节课备注"
         "courseNoteSessionPlaceholder" -> "例如：带电脑、换教室、记得带计算器……"
         "courseNoteSheetTitle" -> "课程备注"
-        "courseNoteTabThisSession" -> "本节课"
         else -> null
     }
     private fun lookupzh3(key: String): String? = when (key) {
+        "courseNoteTabThisSession" -> "本节课"
         "courseNoteTabWholeCourse" -> "课程简介"
         "courseNoteTileSubtitleBoth" -> "课程简介与本节课均有备注"
         "courseNoteTileSubtitleEmpty" -> "记录携带物品或课堂提醒"
@@ -10705,10 +10814,10 @@ object ArbCatalog {
         "followMainSchemeCoursesSubtitle" -> "这些课程没有单独设置副时间模板，而是跟着所属课表一起用这套模板"
         "followMainSchemeCoursesTitle" -> "跟随主时间模板的课程"
         "fontModeHarmonyOS" -> "鸿蒙黑体"
-        "fontModeLabel" -> "字体选择"
         else -> null
     }
     private fun lookupzh4(key: String): String? = when (key) {
+        "fontModeLabel" -> "字体选择"
         "fontModeMiSans" -> "MiSans"
         "fontModeMonospace" -> "等宽体"
         "fontModeNotoSans" -> "Noto Sans"
@@ -11008,10 +11117,10 @@ object ArbCatalog {
         "hyperosShowcaseInputCardLabel" -> "卡片内输入"
         "hyperosShowcaseInputHint" -> "请输入内容"
         "hyperosShowcaseKitSubtitle" -> "mikcb 澎湃风格组件一览"
-        "hyperosShowcaseNavHome" -> "首页"
         else -> null
     }
     private fun lookupzh5(key: String): String? = when (key) {
+        "hyperosShowcaseNavHome" -> "首页"
         "hyperosShowcaseNavRowDetails" -> "详情"
         "hyperosShowcaseNavRowNoIconSubtitle" -> "无左侧彩图标"
         "hyperosShowcaseNavRowWithIcon" -> "带图标"
@@ -11148,6 +11257,16 @@ object ArbCatalog {
         "importReplaceExistingGuidance" -> "日常更新建议优先选择更新课表，保留本地独有课程并合并新课程"
         "importReplaceExistingMessage" -> "导入 {name} 时是否替换现有课程？此操作将同时清空自习等独立日程。"
         "importReplaceExistingTitle" -> "导入课程"
+        "importReviewBuiltIn" -> "正在使用内置作息，请核对钟点"
+        "importReviewEditCalendar" -> "修改校历"
+        "importReviewEditTime" -> "修改上课时间"
+        "importReviewEstimated" -> "节次不足，钟点为推算值"
+        "importReviewFirst" -> "第一次上课"
+        "importReviewFixed" -> "这门课使用固定时间"
+        "importReviewPickDate" -> "请选择并确认开学日期"
+        "importReviewSections" -> "展开全部节次"
+        "importReviewTitle" -> "核对课表"
+        "importReviewWeeks" -> "课程超出学期，请调整周数或周次"
         "importSemesterMappingNoShiftHint" -> "导入后会直接把课表第 1 周当作校历第 1 周"
         "importSemesterMappingShiftHint" -> "导入后会把所有课程周次整体顺延 {shiftedWeeks} 周，让课表第 1 周落在校历第 {calendarWeek} 周"
         "importSemesterStartDateSubtitle" -> "按这一天所在周作为校历第 1 周"
@@ -11301,6 +11420,9 @@ object ArbCatalog {
         "liveDuringClassTimeTotal" -> "总时间"
         "liveDuringEndDisplayEntryTitle" -> "课中与下课提醒显示"
         "liveExpandedDetailFieldLocation" -> "地点"
+        else -> null
+    }
+    private fun lookupzh6(key: String): String? = when (key) {
         "liveExpandedDetailFieldNext" -> "下节课"
         "liveExpandedDetailFieldNote" -> "备注"
         "liveExpandedDetailFieldProgress" -> "进度"
@@ -11312,9 +11434,6 @@ object ArbCatalog {
         "liveExpandedDetailGroupTitle" -> "展开详情"
         "liveExpandedDetailHiddenCaption" -> "已隐藏"
         "liveExpandedDetailLineLocation" -> "地点：{value}"
-        else -> null
-    }
-    private fun lookupzh6(key: String): String? = when (key) {
         "liveExpandedDetailLineNext" -> "下一节：{value}"
         "liveExpandedDetailLineNote" -> "备注：{value}"
         "liveExpandedDetailLineProgressFinal" -> "整节下课：{value}"
@@ -11604,6 +11723,9 @@ object ArbCatalog {
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "超级岛：打开通知设置"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "超级岛：打开权限设置"
         "logCatPrivacyConsentUpdated" -> "应用日志：隐私协议"
+        else -> null
+    }
+    private fun lookupzh7(key: String): String? = when (key) {
         "logCatRenderFailed" -> "渲染失败"
         "logCatRoutePopped" -> "路由：出栈"
         "logCatRoutePushed" -> "路由：入栈"
@@ -11615,9 +11737,6 @@ object ArbCatalog {
         "logCatTimetableLoadCurrentWeekFailed" -> "课表：加载周次失败"
         "logCatTimetableLoadSettingsFailed" -> "课表：加载设置失败"
         "logExportTitle" -> "轻屿课表 - 应用日志"
-        else -> null
-    }
-    private fun lookupzh7(key: String): String? = when (key) {
         "logFieldAccepted" -> "已同意"
         "logFieldAction" -> "操作"
         "logFieldAutoStartStatus" -> "自启动状态"
@@ -11907,6 +12026,9 @@ object ArbCatalog {
         "pickupCodePresetPinduoduoHint" -> "驿站自提 / 快递柜"
         "pickupCodePresetPinduoduoParcels" -> "拼多多"
         "pickupCodePresetPinduoduoParcelsHint" -> "拼多多的包裹列表"
+        else -> null
+    }
+    private fun lookupzh8(key: String): String? = when (key) {
         "pickupCodePresetTaobao" -> "淘宝"
         "pickupCodePresetTaobaoHint" -> "菜鸟裹裹同款码"
         "pickupCodePresetTaobaoParcels" -> "淘宝"
@@ -11918,9 +12040,6 @@ object ArbCatalog {
         "pickupCodeReasonTimeout" -> "系统没有响应（超时）"
         "pickupCodeReasonUnknown" -> "未知原因"
         "pickupCodeReasonUnsupported" -> "当前平台不支持"
-        else -> null
-    }
-    private fun lookupzh8(key: String): String? = when (key) {
         "pickupCodeSemanticsEntry" -> "{name}，{group}"
         "pickupCodeSemanticsNotInstalled" -> "未安装对应应用"
         "pickupCodeTitle" -> "取件码"
@@ -12015,6 +12134,7 @@ object ArbCatalog {
         "problemReportWriteFailed" -> "录制写入失败，请检查存储空间"
         "profileCountLabel" -> "课表"
         "profileCountValue" -> "{count} 个"
+        "profileSchedule" -> "本表作息"
         "promptCopiedHint" -> "提示词已复制，去豆包发送截图和提示词"
         "qrTransferBlockCount" -> "数据块数"
         "qrTransferBlockSize" -> "单块大小"
@@ -12209,6 +12329,9 @@ object ArbCatalog {
         "scheduleQuickPresetHoursMinutes" -> "{hours} 小时 {minutes} 分"
         "scheduleQuickPresetHoursOnly" -> "{hours} 小时"
         "scheduleQuickPresetInterview" -> "面试"
+        else -> null
+    }
+    private fun lookupzh9(key: String): String? = when (key) {
         "scheduleQuickPresetLecture" -> "讲座"
         "scheduleQuickPresetMeeting" -> "会议"
         "scheduleQuickPresetMinutesOnly" -> "{minutes} 分钟"
@@ -12221,9 +12344,6 @@ object ArbCatalog {
         "scheduleReminderPermissionMissing" -> "通知权限未开启，日程仍会保存，但提醒可能无法送达"
         "scheduleReminderSectionTitle" -> "日程提醒"
         "scheduleRepeatDaily" -> "每天"
-        else -> null
-    }
-    private fun lookupzh9(key: String): String? = when (key) {
         "scheduleRepeatEndDateHint" -> "重复日程需要设置结束日期"
         "scheduleRepeatEndDateLabel" -> "重复结束日期"
         "scheduleRepeatNone" -> "不重复"
@@ -12244,6 +12364,20 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "即将到来"
         "scheduleUpdatedHint" -> "日程已更新"
         "scheduleWeeklyWithDay" -> "每周 {day}"
+        "schemeAllSections" -> "查看全部节次"
+        "schemeBack" -> "返回上课时间"
+        "schemeChanged" -> "上课时间变动"
+        "schemeCurrentOnly" -> "仅修改当前课表"
+        "schemeNoChange" -> "当前课表仍用原来的时间"
+        "schemeRecheck" -> "课表或引用已变，请重新预览"
+        "schemeReview" -> "确认上课时间"
+        "schemeSelect" -> "换用作息"
+        "schemeSeparateNote" -> "另存一份作息，其他引用仍用原模板"
+        "schemeSharedEdit" -> "共同修改原模板"
+        "schemeSharedNote" -> "修改原模板会影响以下引用"
+        "schemeTemplateOnly" -> "仅存为模板"
+        "schemeUnapplied" -> "模板已保存，尚未应用"
+        "schemeUnchanged" -> "上课时间不变"
         "schoolBind" -> "绑定教务来源"
         "schoolBindHint" -> "将 {school} 绑定到 {profile}（开学日 {date}）。仅在能核对学期时检查，确认后才更新。"
         "schoolChanged" -> "教务课表有变化，请在通用设置中确认"
@@ -12498,6 +12632,9 @@ object ArbCatalog {
         "smallBreakDurationMinutesLabel" -> "小课间时长 分钟"
         "sortAction" -> "排序"
         "sortByAdded" -> "按添加顺序"
+        else -> null
+    }
+    private fun lookupzh10(key: String): String? = when (key) {
         "sortByName" -> "按课程名称"
         "sortBySchedule" -> "按排课时间"
         "spreadsheetFormatUnrecognized" -> "未识别表格格式，请使用轻屿课表模板；也兼容 WakeUp 等同列格式"
@@ -12524,9 +12661,6 @@ object ArbCatalog {
         "statisticsAchievementBuildingHopperName" -> "跨楼达人"
         "statisticsAchievementClassKingDescription" -> "某天 ≥ 6 节课"
         "statisticsAchievementClassKingDetail" -> "解锁条件：某一天排课达到 6 节及以上。"
-        else -> null
-    }
-    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsAchievementClassKingName" -> "课王"
         "statisticsAchievementDetailConfirm" -> "知道了"
         "statisticsAchievementDone" -> "已达成"
@@ -12801,6 +12935,9 @@ object ArbCatalog {
         "themeManageSubtitle" -> "导出、导入和切换主题"
         "themeManageTitle" -> "主题管理"
         "themeModeDark" -> "深色模式"
+        else -> null
+    }
+    private fun lookupzh11(key: String): String? = when (key) {
         "themeModeLabel" -> "主题模式"
         "themeModeLight" -> "浅色模式"
         "themeModeSystem" -> "跟随系统"
@@ -12827,18 +12964,15 @@ object ArbCatalog {
         "timeSchemeBlockedByLocationGroups" -> "绑定了它的地点组：{names}"
         "timeSchemeBlockedByOverrideCourses" -> "把它设为副时间模板的课程：{count} 门"
         "timeSchemeBlockedByProfiles" -> "作为主时间模板的课表：{names}"
-        else -> null
-    }
-    private fun lookupzh11(key: String): String? = when (key) {
         "timeSchemeBlockedDateRulesSubtitle" -> "需先改绑到别的模板才能删除"
         "timeSchemeBlockedLocationGroupsSubtitle" -> "需先改绑到别的模板才能删除"
         "timeSchemeBlockerListSeparator" -> "、"
         "timeSchemeBottomUsageMulti" -> "{first} 等 {count} 节课程"
         "timeSchemeCountBullet" -> "时间模板：{count} 套"
         "timeSchemeDeleteBlockedIntro" -> "还有下面的地方在用这套模板，解除后才能删除："
-        "timeSchemeEditorActiveAndCoursesHint" -> "当前课表和部分课程正在使用这套时间模板，保存后会同步更新所有相关课表和课程"
-        "timeSchemeEditorActiveHint" -> "当前课表正在使用这套时间模板，保存后会同步更新所有使用它的课表"
-        "timeSchemeEditorOverrideHint" -> "有课程正在把这套模板作为副时间模板使用，保存后会同步更新所有引用课程"
+        "timeSchemeEditorActiveAndCoursesHint" -> "当前课表和部分课程在用，预览时可选择修改范围"
+        "timeSchemeEditorActiveHint" -> "当前课表正在使用这套作息"
+        "timeSchemeEditorOverrideHint" -> "部分课程在用，修改原模板前请核对影响"
         "timeSchemeEntryTitle" -> "时间模板"
         "timeSchemeInUseMessage" -> "当前课表正在使用这套模板"
         "timeSchemeLabel" -> "时间模板"
@@ -12856,16 +12990,25 @@ object ArbCatalog {
         "timetableAppearanceSectionTitle" -> "课表外观"
         "timetableBackToTodayShort" -> "今"
         "timetableBackgroundColorSectionTitle" -> "课表背景色"
+        "timetableCalendarSummary" -> "开学日 {date} · 第 1 节 {time}"
+        "timetableCarryTime" -> "沿用「{name}」的上课时间，第 1 节 {time}"
+        "timetableCopyNote" -> "副本保留课程、校历和作息。修改副本不会改动原课表。"
+        "timetableCopySource" -> "复制自「{name}」"
+        "timetableCopyTitle" -> "复制课表"
         "timetableCourseSpacingNarrow" -> "窄"
         "timetableCourseSpacingWide" -> "宽"
+        "timetableCreateCopy" -> "创建副本"
+        "timetableCreateEmpty" -> "创建空课表"
+        "timetableLater" -> "稍后添加"
         "timetableManagement" -> "课表管理"
+        "timetableManual" -> "手动添加"
         "timetableNameHint" -> "例如：大二下"
         "timetableNameLabel" -> "课表名称"
         "timetablePageSectionBackToWeek" -> "回到当前周"
         "timetablePageSectionBackground" -> "背景"
         "timetablePageSectionDensity" -> "密度"
         "timetablePageSettingsTitle" -> "课表页面"
-        "timetableProfileActiveBadge" -> "已激活"
+        "timetableProfileActiveBadge" -> "正在使用"
         "timetableProfilesTitle" -> "课表管理"
         "timetableShareExportDayTitle" -> "第 {week} 周 · {weekday}"
         "timetableShareExportEmptyDay" -> "这天没有课"
@@ -12875,6 +13018,7 @@ object ArbCatalog {
         "timetableShareText" -> "来自轻屿课表的课表"
         "timetableTimeColumnWidthNarrow" -> "窄"
         "timetableTimeColumnWidthWide" -> "宽"
+        "timetableView" -> "查看课表"
         "todayTimetableTitle" -> "今日课表"
         "transferImportedProfileName" -> "导入课表"
         "transferImportedTimeSchemeName" -> "{name} 时间"
@@ -13055,7 +13199,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3222 条）──
+    // ── zh_HK（3258 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -13307,6 +13451,7 @@ object ArbCatalog {
         "bingWallpaperGalleryTitle" -> "Bing 每日桌布"
         "breakDurationMinutesLabel" -> "休息時長 分鐘"
         "breakOverrideInvalidMessage" -> "大課間規則要改：第幾節後填 1 以上的數字，時長填 0 以上的數字"
+        "builtInSchedule" -> "內建作息"
         "calendarWeekOption" -> "校曆第 {week} 週"
         "cancelAction" -> "取消"
         "categoryLabel" -> "類別"
@@ -13357,10 +13502,10 @@ object ArbCatalog {
         "cloudBackupDetailSummary" -> "內容"
         "cloudBackupDeviceLabelHint" -> "在備份列表中顯示的設備名稱，例如 我的手機"
         "cloudBackupDeviceLabelTitle" -> "裝置名稱"
-        "cloudBackupEmpty" -> "還沒有備份版本"
         else -> null
     }
     private fun lookupzhHK2(key: String): String? = when (key) {
+        "cloudBackupEmpty" -> "還沒有備份版本"
         "cloudBackupManualProtectedTitle" -> "手動備份永不過期"
         "cloudBackupMaxAgeOption" -> "{days} 天"
         "cloudBackupMaxAgeSubtitle" -> "超過後自動刪除過期備份"
@@ -13660,10 +13805,10 @@ object ArbCatalog {
         "courseNoteSessionLabel" -> "本節課備註"
         "courseNoteSessionPlaceholder" -> "例如：帶電腦、換課室、記得帶計算機……"
         "courseNoteSheetTitle" -> "課程備註"
-        "courseNoteTabThisSession" -> "本節課"
         else -> null
     }
     private fun lookupzhHK3(key: String): String? = when (key) {
+        "courseNoteTabThisSession" -> "本節課"
         "courseNoteTabWholeCourse" -> "課程簡介"
         "courseNoteTileSubtitleBoth" -> "課程簡介與本節課均有備註"
         "courseNoteTileSubtitleEmpty" -> "記錄攜帶物品或課堂提醒"
@@ -13963,10 +14108,10 @@ object ArbCatalog {
         "followMainSchemeCoursesSubtitle" -> "這些課程沒有單獨設定副時間模板，而是跟著所屬課表一起用這套範本"
         "followMainSchemeCoursesTitle" -> "跟隨主時間模板的課程"
         "fontModeHarmonyOS" -> "鴻蒙黑體"
-        "fontModeLabel" -> "字體選擇"
         else -> null
     }
     private fun lookupzhHK4(key: String): String? = when (key) {
+        "fontModeLabel" -> "字體選擇"
         "fontModeMiSans" -> "MiSans"
         "fontModeMonospace" -> "等寬體"
         "fontModeNotoSans" -> "Noto Sans"
@@ -14266,10 +14411,10 @@ object ArbCatalog {
         "hyperosShowcaseInputCardLabel" -> "卡片內輸入"
         "hyperosShowcaseInputHint" -> "請輸入內容"
         "hyperosShowcaseKitSubtitle" -> "mikcb 澎湃風格組件一覽"
-        "hyperosShowcaseNavHome" -> "首頁"
         else -> null
     }
     private fun lookupzhHK5(key: String): String? = when (key) {
+        "hyperosShowcaseNavHome" -> "首頁"
         "hyperosShowcaseNavRowDetails" -> "詳情"
         "hyperosShowcaseNavRowNoIconSubtitle" -> "無左側彩圖標"
         "hyperosShowcaseNavRowWithIcon" -> "帶圖標"
@@ -14406,6 +14551,16 @@ object ArbCatalog {
         "importReplaceExistingGuidance" -> "日常更新建議優先選擇更新課表，保留本地獨有課程並合併新課程"
         "importReplaceExistingMessage" -> "匯入 {name} 時是否替換現有課程？此操作將同時清空自習等獨立日程。"
         "importReplaceExistingTitle" -> "匯入課程"
+        "importReviewBuiltIn" -> "正在使用內置作息，請核對時間"
+        "importReviewEditCalendar" -> "修改校曆"
+        "importReviewEditTime" -> "修改上課時間"
+        "importReviewEstimated" -> "節次不足，時間為推算值"
+        "importReviewFirst" -> "第一次上課"
+        "importReviewFixed" -> "這門課使用固定時間"
+        "importReviewPickDate" -> "請選擇並確認開學日期"
+        "importReviewSections" -> "展開全部節次"
+        "importReviewTitle" -> "核對課表"
+        "importReviewWeeks" -> "課程超出學期，請調整週數或週次"
         "importSemesterMappingNoShiftHint" -> "匯入後會直接把課表第 1 週當作校曆第 1 週"
         "importSemesterMappingShiftHint" -> "匯入後會把所有課程週次整體順延 {shiftedWeeks} 週，讓課表第 1 週落在校曆第 {calendarWeek} 週"
         "importSemesterStartDateSubtitle" -> "按這一天所在週作為校曆第 1 週"
@@ -14559,6 +14714,9 @@ object ArbCatalog {
         "liveDuringClassTimeTotal" -> "總時間"
         "liveDuringEndDisplayEntryTitle" -> "課中與下課提醒顯示"
         "liveExpandedDetailFieldLocation" -> "地點"
+        else -> null
+    }
+    private fun lookupzhHK6(key: String): String? = when (key) {
         "liveExpandedDetailFieldNext" -> "下節課"
         "liveExpandedDetailFieldNote" -> "備註"
         "liveExpandedDetailFieldProgress" -> "進度"
@@ -14570,9 +14728,6 @@ object ArbCatalog {
         "liveExpandedDetailGroupTitle" -> "展開詳情"
         "liveExpandedDetailHiddenCaption" -> "已隱藏"
         "liveExpandedDetailLineLocation" -> "地點：{value}"
-        else -> null
-    }
-    private fun lookupzhHK6(key: String): String? = when (key) {
         "liveExpandedDetailLineNext" -> "下一節：{value}"
         "liveExpandedDetailLineNote" -> "備註：{value}"
         "liveExpandedDetailLineProgressFinal" -> "整節下課：{value}"
@@ -14862,6 +15017,9 @@ object ArbCatalog {
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "超級島：打開通知設置"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "超級島：打開權限設置"
         "logCatPrivacyConsentUpdated" -> "應用日志：隱私協議"
+        else -> null
+    }
+    private fun lookupzhHK7(key: String): String? = when (key) {
         "logCatRenderFailed" -> "渲染失敗"
         "logCatRoutePopped" -> "路由：出棧"
         "logCatRoutePushed" -> "路由：入棧"
@@ -14873,9 +15031,6 @@ object ArbCatalog {
         "logCatTimetableLoadCurrentWeekFailed" -> "課表：加載週次失敗"
         "logCatTimetableLoadSettingsFailed" -> "課表：加載設置失敗"
         "logExportTitle" -> "輕嶼課表 - 應用日志"
-        else -> null
-    }
-    private fun lookupzhHK7(key: String): String? = when (key) {
         "logFieldAccepted" -> "已同意"
         "logFieldAction" -> "操作"
         "logFieldAutoStartStatus" -> "自啟動狀態"
@@ -15165,6 +15320,9 @@ object ArbCatalog {
         "pickupCodePresetPinduoduoHint" -> "驛站自取 / 快遞櫃"
         "pickupCodePresetPinduoduoParcels" -> "拼多多"
         "pickupCodePresetPinduoduoParcelsHint" -> "拼多多的包裹列表"
+        else -> null
+    }
+    private fun lookupzhHK8(key: String): String? = when (key) {
         "pickupCodePresetTaobao" -> "淘寶"
         "pickupCodePresetTaobaoHint" -> "菜鳥裹裹同款碼"
         "pickupCodePresetTaobaoParcels" -> "淘寶"
@@ -15176,9 +15334,6 @@ object ArbCatalog {
         "pickupCodeReasonTimeout" -> "系統沒有回應（逾時）"
         "pickupCodeReasonUnknown" -> "未知原因"
         "pickupCodeReasonUnsupported" -> "目前平台不支援"
-        else -> null
-    }
-    private fun lookupzhHK8(key: String): String? = when (key) {
         "pickupCodeSemanticsEntry" -> "{name}，{group}"
         "pickupCodeSemanticsNotInstalled" -> "未安裝對應應用"
         "pickupCodeTitle" -> "取件碼"
@@ -15273,6 +15428,7 @@ object ArbCatalog {
         "problemReportWriteFailed" -> "錄製寫入失敗，請檢查儲存空間"
         "profileCountLabel" -> "課表"
         "profileCountValue" -> "{count} 個"
+        "profileSchedule" -> "本課表作息"
         "promptCopiedHint" -> "提示詞已複制，去豆包發送截圖和提示詞"
         "qrTransferBlockCount" -> "資料塊數"
         "qrTransferBlockSize" -> "單塊大小"
@@ -15467,6 +15623,9 @@ object ArbCatalog {
         "scheduleQuickPresetHoursMinutes" -> "{hours} 小時 {minutes} 分"
         "scheduleQuickPresetHoursOnly" -> "{hours} 小時"
         "scheduleQuickPresetInterview" -> "面試"
+        else -> null
+    }
+    private fun lookupzhHK9(key: String): String? = when (key) {
         "scheduleQuickPresetLecture" -> "講座"
         "scheduleQuickPresetMeeting" -> "會議"
         "scheduleQuickPresetMinutesOnly" -> "{minutes} 分鐘"
@@ -15479,9 +15638,6 @@ object ArbCatalog {
         "scheduleReminderPermissionMissing" -> "通知權限未開啟，日程仍會儲存，但提醒可能無法送達"
         "scheduleReminderSectionTitle" -> "日程提醒"
         "scheduleRepeatDaily" -> "每天"
-        else -> null
-    }
-    private fun lookupzhHK9(key: String): String? = when (key) {
         "scheduleRepeatEndDateHint" -> "重複日程需要設定結束日期"
         "scheduleRepeatEndDateLabel" -> "重複結束日期"
         "scheduleRepeatNone" -> "不重複"
@@ -15502,6 +15658,20 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "即將到來"
         "scheduleUpdatedHint" -> "日程已更新"
         "scheduleWeeklyWithDay" -> "每週{day}"
+        "schemeAllSections" -> "查看全部節次"
+        "schemeBack" -> "返回上課時間"
+        "schemeChanged" -> "上課時間變動"
+        "schemeCurrentOnly" -> "僅修改目前課表"
+        "schemeNoChange" -> "目前課表仍用原來的時間"
+        "schemeRecheck" -> "課表或引用已變，請重新預覽"
+        "schemeReview" -> "確認上課時間"
+        "schemeSelect" -> "更換作息"
+        "schemeSeparateNote" -> "另存一份作息，其他引用仍用原範本"
+        "schemeSharedEdit" -> "一併修改原範本"
+        "schemeSharedNote" -> "修改原範本會影響以下引用"
+        "schemeTemplateOnly" -> "僅存為範本"
+        "schemeUnapplied" -> "範本已儲存，尚未套用"
+        "schemeUnchanged" -> "上課時間不變"
         "schoolBind" -> "綁定教務來源"
         "schoolBindHint" -> "將 {school} 綁定到 {profile}（開學日 {date}）。僅在能核對學期時檢查，確認後才更新。"
         "schoolChanged" -> "教務課表有變化，請在一般設定中確認"
@@ -15756,6 +15926,9 @@ object ArbCatalog {
         "smallBreakDurationMinutesLabel" -> "小課間時長 分鐘"
         "sortAction" -> "排序"
         "sortByAdded" -> "按加入次序"
+        else -> null
+    }
+    private fun lookupzhHK10(key: String): String? = when (key) {
         "sortByName" -> "按課程名稱"
         "sortBySchedule" -> "按上課時間"
         "spreadsheetFormatUnrecognized" -> "未識別表格格式，請使用輕嶼課表模板；也相容 WakeUp 等同列格式"
@@ -15782,9 +15955,6 @@ object ArbCatalog {
         "statisticsAchievementBuildingHopperName" -> "跨樓達人"
         "statisticsAchievementClassKingDescription" -> "某天 ≥ 6 節課"
         "statisticsAchievementClassKingDetail" -> "解鎖條件：某一天排課達到 6 節及以上。"
-        else -> null
-    }
-    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsAchievementClassKingName" -> "課王"
         "statisticsAchievementDetailConfirm" -> "知道了"
         "statisticsAchievementDone" -> "已達成"
@@ -16059,6 +16229,9 @@ object ArbCatalog {
         "themeManageSubtitle" -> "匯出、匯入和切換主題"
         "themeManageTitle" -> "主題管理"
         "themeModeDark" -> "深色模式"
+        else -> null
+    }
+    private fun lookupzhHK11(key: String): String? = when (key) {
         "themeModeLabel" -> "主題模式"
         "themeModeLight" -> "淺色模式"
         "themeModeSystem" -> "跟隨系統"
@@ -16085,18 +16258,15 @@ object ArbCatalog {
         "timeSchemeBlockedByLocationGroups" -> "綁定了它的地點組：{names}"
         "timeSchemeBlockedByOverrideCourses" -> "設咗做副時間範本嘅課程：{count} 門"
         "timeSchemeBlockedByProfiles" -> "作為主時間範本嘅課表：{names}"
-        else -> null
-    }
-    private fun lookupzhHK11(key: String): String? = when (key) {
         "timeSchemeBlockedDateRulesSubtitle" -> "需先改綁到別的模板才能刪除"
         "timeSchemeBlockedLocationGroupsSubtitle" -> "需先改綁到別的模板才能刪除"
         "timeSchemeBlockerListSeparator" -> "、"
         "timeSchemeBottomUsageMulti" -> "{first} 等 {count} 節課程"
         "timeSchemeCountBullet" -> "時間範本：{count} 套"
         "timeSchemeDeleteBlockedIntro" -> "仲有下面嘅地方用緊呢套範本，解除咗先可以刪除："
-        "timeSchemeEditorActiveAndCoursesHint" -> "目前課表和部分課程正在使用這套時間範本，保存後會同步更新所有相關課表和課程"
-        "timeSchemeEditorActiveHint" -> "目前課表正在使用這套時間範本，保存後會同步更新所有使用它的課表"
-        "timeSchemeEditorOverrideHint" -> "有課程正在把這套模板作為副時間模板使用，儲存後會同步更新所有引用課程"
+        "timeSchemeEditorActiveAndCoursesHint" -> "目前課表和部分課程正在使用，預覽時可選擇修改範圍"
+        "timeSchemeEditorActiveHint" -> "目前課表正在使用這套作息"
+        "timeSchemeEditorOverrideHint" -> "部分課程正在使用，修改原範本前請核對影響"
         "timeSchemeEntryTitle" -> "時間範本"
         "timeSchemeInUseMessage" -> "該範本正在被課表使用"
         "timeSchemeLabel" -> "時間模板"
@@ -16114,16 +16284,25 @@ object ArbCatalog {
         "timetableAppearanceSectionTitle" -> "課表外觀"
         "timetableBackToTodayShort" -> "今"
         "timetableBackgroundColorSectionTitle" -> "課表背景色"
+        "timetableCalendarSummary" -> "開學日 {date} · 第 1 節 {time}"
+        "timetableCarryTime" -> "沿用「{name}」的上課時間，第 1 節 {time}"
+        "timetableCopyNote" -> "副本保留課程、校曆和作息。修改副本不會改動原課表。"
+        "timetableCopySource" -> "複製自「{name}」"
+        "timetableCopyTitle" -> "複製課表"
         "timetableCourseSpacingNarrow" -> "窄"
         "timetableCourseSpacingWide" -> "寬"
+        "timetableCreateCopy" -> "建立副本"
+        "timetableCreateEmpty" -> "建立空課表"
+        "timetableLater" -> "稍後新增"
         "timetableManagement" -> "課表管理"
+        "timetableManual" -> "手動新增"
         "timetableNameHint" -> "例如：大二下"
         "timetableNameLabel" -> "課表名稱"
         "timetablePageSectionBackToWeek" -> "返回目前週次"
         "timetablePageSectionBackground" -> "背景"
         "timetablePageSectionDensity" -> "密度"
         "timetablePageSettingsTitle" -> "課表頁面"
-        "timetableProfileActiveBadge" -> "已啟用"
+        "timetableProfileActiveBadge" -> "正在使用"
         "timetableProfilesTitle" -> "課表管理"
         "timetableShareExportDayTitle" -> "第 {week} 週 · {weekday}"
         "timetableShareExportEmptyDay" -> "這天沒有課"
@@ -16133,6 +16312,7 @@ object ArbCatalog {
         "timetableShareText" -> "來自輕嶼課表的課表"
         "timetableTimeColumnWidthNarrow" -> "窄"
         "timetableTimeColumnWidthWide" -> "寬"
+        "timetableView" -> "查看課表"
         "todayTimetableTitle" -> "今日課表"
         "transferImportedProfileName" -> "匯入的課表"
         "transferImportedTimeSchemeName" -> "{name} 時間"
@@ -16313,7 +16493,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3222 条）──
+    // ── zh_TW（3258 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -16565,6 +16745,7 @@ object ArbCatalog {
         "bingWallpaperGalleryTitle" -> "Bing 每日桌布"
         "breakDurationMinutesLabel" -> "休息時長 分鐘"
         "breakOverrideInvalidMessage" -> "大課間規則要改：第幾節後填 1 以上的數字，時長填 0 以上的數字"
+        "builtInSchedule" -> "內建作息"
         "calendarWeekOption" -> "校曆第 {week} 週"
         "cancelAction" -> "取消"
         "categoryLabel" -> "類別"
@@ -16615,10 +16796,10 @@ object ArbCatalog {
         "cloudBackupDetailSummary" -> "內容"
         "cloudBackupDeviceLabelHint" -> "在備份列表中顯示的設備名稱，例如 我的手機"
         "cloudBackupDeviceLabelTitle" -> "裝置名稱"
-        "cloudBackupEmpty" -> "還沒有備份版本"
         else -> null
     }
     private fun lookupzhTW2(key: String): String? = when (key) {
+        "cloudBackupEmpty" -> "還沒有備份版本"
         "cloudBackupManualProtectedTitle" -> "手動備份永不過期"
         "cloudBackupMaxAgeOption" -> "{days} 天"
         "cloudBackupMaxAgeSubtitle" -> "超過後自動刪除過期備份"
@@ -16918,10 +17099,10 @@ object ArbCatalog {
         "courseNoteSessionLabel" -> "本節課備註"
         "courseNoteSessionPlaceholder" -> "例如：帶電腦、換教室、記得帶計算機……"
         "courseNoteSheetTitle" -> "課程備註"
-        "courseNoteTabThisSession" -> "本節課"
         else -> null
     }
     private fun lookupzhTW3(key: String): String? = when (key) {
+        "courseNoteTabThisSession" -> "本節課"
         "courseNoteTabWholeCourse" -> "課程簡介"
         "courseNoteTileSubtitleBoth" -> "課程簡介與本節課均有備註"
         "courseNoteTileSubtitleEmpty" -> "記錄攜帶物品或課堂提醒"
@@ -17221,10 +17402,10 @@ object ArbCatalog {
         "followMainSchemeCoursesSubtitle" -> "這些課程沒有單獨設定副時間模板，而是跟著所屬課表一起用這套範本"
         "followMainSchemeCoursesTitle" -> "跟隨主時間模板的課程"
         "fontModeHarmonyOS" -> "鴻蒙黑體"
-        "fontModeLabel" -> "字體選擇"
         else -> null
     }
     private fun lookupzhTW4(key: String): String? = when (key) {
+        "fontModeLabel" -> "字體選擇"
         "fontModeMiSans" -> "MiSans"
         "fontModeMonospace" -> "等寬體"
         "fontModeNotoSans" -> "Noto Sans"
@@ -17524,10 +17705,10 @@ object ArbCatalog {
         "hyperosShowcaseInputCardLabel" -> "卡片內輸入"
         "hyperosShowcaseInputHint" -> "請輸入內容"
         "hyperosShowcaseKitSubtitle" -> "mikcb 澎湃風格元件一覽"
-        "hyperosShowcaseNavHome" -> "首頁"
         else -> null
     }
     private fun lookupzhTW5(key: String): String? = when (key) {
+        "hyperosShowcaseNavHome" -> "首頁"
         "hyperosShowcaseNavRowDetails" -> "詳情"
         "hyperosShowcaseNavRowNoIconSubtitle" -> "沒有左側彩色圖示"
         "hyperosShowcaseNavRowWithIcon" -> "帶圖示"
@@ -17664,6 +17845,16 @@ object ArbCatalog {
         "importReplaceExistingGuidance" -> "日常更新建議優先選擇更新課表，保留本地獨有課程並合併新課程"
         "importReplaceExistingMessage" -> "匯入 {name} 時是否替換現有課程？此操作將同時清空自習等獨立日程。"
         "importReplaceExistingTitle" -> "匯入課程"
+        "importReviewBuiltIn" -> "正在使用內建作息，請核對時間"
+        "importReviewEditCalendar" -> "修改校曆"
+        "importReviewEditTime" -> "修改上課時間"
+        "importReviewEstimated" -> "節次不足，時間為推算值"
+        "importReviewFirst" -> "第一次上課"
+        "importReviewFixed" -> "這門課使用固定時間"
+        "importReviewPickDate" -> "請選擇並確認開學日期"
+        "importReviewSections" -> "展開全部節次"
+        "importReviewTitle" -> "核對課表"
+        "importReviewWeeks" -> "課程超出學期，請調整週數或週次"
         "importSemesterMappingNoShiftHint" -> "匯入後會直接把課表第 1 週當作校曆第 1 週"
         "importSemesterMappingShiftHint" -> "匯入後會把所有課程週次整體順延 {shiftedWeeks} 週，讓課表第 1 週落在校曆第 {calendarWeek} 週"
         "importSemesterStartDateSubtitle" -> "按這一天所在週作為校曆第 1 週"
@@ -17817,6 +18008,9 @@ object ArbCatalog {
         "liveDuringClassTimeTotal" -> "總時間"
         "liveDuringEndDisplayEntryTitle" -> "課中與下課提醒顯示"
         "liveExpandedDetailFieldLocation" -> "地點"
+        else -> null
+    }
+    private fun lookupzhTW6(key: String): String? = when (key) {
         "liveExpandedDetailFieldNext" -> "下節課"
         "liveExpandedDetailFieldNote" -> "備註"
         "liveExpandedDetailFieldProgress" -> "進度"
@@ -17828,9 +18022,6 @@ object ArbCatalog {
         "liveExpandedDetailGroupTitle" -> "展開詳情"
         "liveExpandedDetailHiddenCaption" -> "已隱藏"
         "liveExpandedDetailLineLocation" -> "地點：{value}"
-        else -> null
-    }
-    private fun lookupzhTW6(key: String): String? = when (key) {
         "liveExpandedDetailLineNext" -> "下一節：{value}"
         "liveExpandedDetailLineNote" -> "備註：{value}"
         "liveExpandedDetailLineProgressFinal" -> "整節下課：{value}"
@@ -18120,6 +18311,9 @@ object ArbCatalog {
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "超級島：開啟通知設定"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "超級島：開啟權限設定"
         "logCatPrivacyConsentUpdated" -> "應用程式日誌：隱私權政策"
+        else -> null
+    }
+    private fun lookupzhTW7(key: String): String? = when (key) {
         "logCatRenderFailed" -> "渲染失敗"
         "logCatRoutePopped" -> "路由：出棧"
         "logCatRoutePushed" -> "路由：入棧"
@@ -18131,9 +18325,6 @@ object ArbCatalog {
         "logCatTimetableLoadCurrentWeekFailed" -> "課表：載入週次失敗"
         "logCatTimetableLoadSettingsFailed" -> "課表：載入設定失敗"
         "logExportTitle" -> "輕嶼課表 - 應用程式日誌"
-        else -> null
-    }
-    private fun lookupzhTW7(key: String): String? = when (key) {
         "logFieldAccepted" -> "已同意"
         "logFieldAction" -> "操作"
         "logFieldAutoStartStatus" -> "自啟動狀態"
@@ -18423,6 +18614,9 @@ object ArbCatalog {
         "pickupCodePresetPinduoduoHint" -> "驛站自取 / 快遞櫃"
         "pickupCodePresetPinduoduoParcels" -> "拼多多"
         "pickupCodePresetPinduoduoParcelsHint" -> "拼多多的包裹列表"
+        else -> null
+    }
+    private fun lookupzhTW8(key: String): String? = when (key) {
         "pickupCodePresetTaobao" -> "淘寶"
         "pickupCodePresetTaobaoHint" -> "菜鳥裹裹同款碼"
         "pickupCodePresetTaobaoParcels" -> "淘寶"
@@ -18434,9 +18628,6 @@ object ArbCatalog {
         "pickupCodeReasonTimeout" -> "系統沒有回應（逾時）"
         "pickupCodeReasonUnknown" -> "未知原因"
         "pickupCodeReasonUnsupported" -> "目前平台不支援"
-        else -> null
-    }
-    private fun lookupzhTW8(key: String): String? = when (key) {
         "pickupCodeSemanticsEntry" -> "{name}，{group}"
         "pickupCodeSemanticsNotInstalled" -> "未安裝對應應用"
         "pickupCodeTitle" -> "取件碼"
@@ -18531,6 +18722,7 @@ object ArbCatalog {
         "problemReportWriteFailed" -> "錄製寫入失敗，請檢查儲存空間"
         "profileCountLabel" -> "課表"
         "profileCountValue" -> "{count} 個"
+        "profileSchedule" -> "本課表作息"
         "promptCopiedHint" -> "提示詞已複制，去豆包發送截圖和提示詞"
         "qrTransferBlockCount" -> "資料塊數"
         "qrTransferBlockSize" -> "單塊大小"
@@ -18725,6 +18917,9 @@ object ArbCatalog {
         "scheduleQuickPresetHoursMinutes" -> "{hours} 小時 {minutes} 分"
         "scheduleQuickPresetHoursOnly" -> "{hours} 小時"
         "scheduleQuickPresetInterview" -> "面試"
+        else -> null
+    }
+    private fun lookupzhTW9(key: String): String? = when (key) {
         "scheduleQuickPresetLecture" -> "講座"
         "scheduleQuickPresetMeeting" -> "會議"
         "scheduleQuickPresetMinutesOnly" -> "{minutes} 分鐘"
@@ -18737,9 +18932,6 @@ object ArbCatalog {
         "scheduleReminderPermissionMissing" -> "通知權限未開啟，行程仍會儲存，但提醒可能無法送達"
         "scheduleReminderSectionTitle" -> "行程提醒"
         "scheduleRepeatDaily" -> "每天"
-        else -> null
-    }
-    private fun lookupzhTW9(key: String): String? = when (key) {
         "scheduleRepeatEndDateHint" -> "重複行程需要設定結束日期"
         "scheduleRepeatEndDateLabel" -> "重複結束日期"
         "scheduleRepeatNone" -> "不重複"
@@ -18760,6 +18952,20 @@ object ArbCatalog {
         "scheduleUpcomingSection" -> "即將到來"
         "scheduleUpdatedHint" -> "日程已更新"
         "scheduleWeeklyWithDay" -> "每週{day}"
+        "schemeAllSections" -> "查看全部節次"
+        "schemeBack" -> "返回上課時間"
+        "schemeChanged" -> "上課時間變動"
+        "schemeCurrentOnly" -> "僅修改目前課表"
+        "schemeNoChange" -> "目前課表仍用原來的時間"
+        "schemeRecheck" -> "課表或引用已變，請重新預覽"
+        "schemeReview" -> "確認上課時間"
+        "schemeSelect" -> "更換作息"
+        "schemeSeparateNote" -> "另存一份作息，其他引用仍用原範本"
+        "schemeSharedEdit" -> "一併修改原範本"
+        "schemeSharedNote" -> "修改原範本會影響以下引用"
+        "schemeTemplateOnly" -> "僅存為範本"
+        "schemeUnapplied" -> "範本已儲存，尚未套用"
+        "schemeUnchanged" -> "上課時間不變"
         "schoolBind" -> "綁定教務來源"
         "schoolBindHint" -> "將 {school} 綁定到 {profile}（開學日 {date}）。僅在能核對學期時檢查，確認後才更新。"
         "schoolChanged" -> "教務課表有變化，請在一般設定中確認"
@@ -19014,6 +19220,9 @@ object ArbCatalog {
         "smallBreakDurationMinutesLabel" -> "小課間時長 分鐘"
         "sortAction" -> "排序"
         "sortByAdded" -> "依新增順序"
+        else -> null
+    }
+    private fun lookupzhTW10(key: String): String? = when (key) {
         "sortByName" -> "依課程名稱"
         "sortBySchedule" -> "依上課時間"
         "spreadsheetFormatUnrecognized" -> "未識別表格格式，請使用輕嶼課表模板；也相容 WakeUp 等同列格式"
@@ -19040,9 +19249,6 @@ object ArbCatalog {
         "statisticsAchievementBuildingHopperName" -> "跨樓達人"
         "statisticsAchievementClassKingDescription" -> "某天 ≥ 6 節課"
         "statisticsAchievementClassKingDetail" -> "解鎖條件：某一天排課達到 6 節及以上。"
-        else -> null
-    }
-    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsAchievementClassKingName" -> "課王"
         "statisticsAchievementDetailConfirm" -> "知道了"
         "statisticsAchievementDone" -> "已達成"
@@ -19317,6 +19523,9 @@ object ArbCatalog {
         "themeManageSubtitle" -> "匯出、匯入和切換主題"
         "themeManageTitle" -> "主題管理"
         "themeModeDark" -> "深色模式"
+        else -> null
+    }
+    private fun lookupzhTW11(key: String): String? = when (key) {
         "themeModeLabel" -> "主題模式"
         "themeModeLight" -> "淺色模式"
         "themeModeSystem" -> "跟隨系統"
@@ -19343,18 +19552,15 @@ object ArbCatalog {
         "timeSchemeBlockedByLocationGroups" -> "綁定了它的地點組：{names}"
         "timeSchemeBlockedByOverrideCourses" -> "設為副時間範本的課程：{count} 門"
         "timeSchemeBlockedByProfiles" -> "作為主時間範本的課表：{names}"
-        else -> null
-    }
-    private fun lookupzhTW11(key: String): String? = when (key) {
         "timeSchemeBlockedDateRulesSubtitle" -> "需先改綁到別的模板才能刪除"
         "timeSchemeBlockedLocationGroupsSubtitle" -> "需先改綁到別的模板才能刪除"
         "timeSchemeBlockerListSeparator" -> "、"
         "timeSchemeBottomUsageMulti" -> "{first} 等 {count} 節課程"
         "timeSchemeCountBullet" -> "時間範本：{count} 套"
         "timeSchemeDeleteBlockedIntro" -> "還有下面的地方在用這套範本，解除後才能刪除："
-        "timeSchemeEditorActiveAndCoursesHint" -> "目前課表和部分課程正在使用這套時間範本，保存後會同步更新所有相關課表和課程"
-        "timeSchemeEditorActiveHint" -> "目前課表正在使用這套時間範本，保存後會同步更新所有使用它的課表"
-        "timeSchemeEditorOverrideHint" -> "有課程正在把這套模板作為副時間模板使用，儲存後會同步更新所有引用課程"
+        "timeSchemeEditorActiveAndCoursesHint" -> "目前課表和部分課程正在使用，預覽時可選擇修改範圍"
+        "timeSchemeEditorActiveHint" -> "目前課表正在使用這套作息"
+        "timeSchemeEditorOverrideHint" -> "部分課程正在使用，修改原範本前請核對影響"
         "timeSchemeEntryTitle" -> "時間範本"
         "timeSchemeInUseMessage" -> "該範本正在被課表使用"
         "timeSchemeLabel" -> "時間模板"
@@ -19372,16 +19578,25 @@ object ArbCatalog {
         "timetableAppearanceSectionTitle" -> "課表外觀"
         "timetableBackToTodayShort" -> "今"
         "timetableBackgroundColorSectionTitle" -> "課表背景色"
+        "timetableCalendarSummary" -> "開學日 {date} · 第 1 節 {time}"
+        "timetableCarryTime" -> "沿用「{name}」的上課時間，第 1 節 {time}"
+        "timetableCopyNote" -> "副本保留課程、校曆和作息。修改副本不會改動原課表。"
+        "timetableCopySource" -> "複製自「{name}」"
+        "timetableCopyTitle" -> "複製課表"
         "timetableCourseSpacingNarrow" -> "窄"
         "timetableCourseSpacingWide" -> "寬"
+        "timetableCreateCopy" -> "建立副本"
+        "timetableCreateEmpty" -> "建立空課表"
+        "timetableLater" -> "稍後新增"
         "timetableManagement" -> "課表管理"
+        "timetableManual" -> "手動新增"
         "timetableNameHint" -> "例如：大二下"
         "timetableNameLabel" -> "課表名稱"
         "timetablePageSectionBackToWeek" -> "回到目前週次"
         "timetablePageSectionBackground" -> "背景"
         "timetablePageSectionDensity" -> "密度"
         "timetablePageSettingsTitle" -> "課表頁面"
-        "timetableProfileActiveBadge" -> "已啟用"
+        "timetableProfileActiveBadge" -> "正在使用"
         "timetableProfilesTitle" -> "課表管理"
         "timetableShareExportDayTitle" -> "第 {week} 週 · {weekday}"
         "timetableShareExportEmptyDay" -> "這天沒有課"
@@ -19391,6 +19606,7 @@ object ArbCatalog {
         "timetableShareText" -> "來自輕嶼課表的課表"
         "timetableTimeColumnWidthNarrow" -> "窄"
         "timetableTimeColumnWidthWide" -> "寬"
+        "timetableView" -> "查看課表"
         "todayTimetableTitle" -> "今日課表"
         "transferImportedProfileName" -> "匯入的課表"
         "transferImportedTimeSchemeName" -> "{name} 時間"

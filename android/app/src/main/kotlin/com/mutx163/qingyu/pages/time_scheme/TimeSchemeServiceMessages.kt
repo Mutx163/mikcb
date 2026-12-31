@@ -120,6 +120,7 @@ object TimeSchemeServiceMessages {
 
     private fun localizeCode(code: String, args: Map<String, String>): String? = when (code) {
         "time_scheme_not_found" -> timeSchemeNotFound.text
+        "time_scheme_usage_changed" -> TimeSchemeManagementStrings.saveFailed.text
         "time_scheme_sections_insufficient" -> timeSchemeSectionsInsufficient.filled(
             "startSection" to numberArg(args, "startSection"),
             "endSection" to numberArg(args, "endSection"),

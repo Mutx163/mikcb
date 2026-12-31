@@ -101,6 +101,20 @@ class TimetableProfilesControllerTest {
     }
 
     @Test
+    fun `返回放弃新建草稿后重开只有原课表`() {
+        val f = fixture(listOf(profile("p1", "秋季")))
+        val controller = TimetableProfilesController(f.repo)
+        val before = f.raw.rawSnapshot()
+        val draft = controller.prepareProfile("春季")
+
+        assertEquals("p1", draft.sourceProfileId)
+        assertEquals(before, f.raw.rawSnapshot())
+        val reopened = TimetableRepository(f.store).snapshot
+        assertEquals("p1", reopened.activeProfileId)
+        assertEquals(listOf("p1"), reopened.profiles.map { it.id })
+    }
+
+    @Test
     fun `新建空白名称回落未命名课表`() {
         val f = fixture(profiles = listOf(profile("p1")), activeId = "p1")
         val controller = TimetableProfilesController(f.repo, idFactory = { "p2" }, clock = { t0 })
@@ -340,10 +354,13 @@ class TimetableProfilesControllerTest {
         assertEquals(source.dayMoves, copy.dayMoves)
         assertEquals(listOf("c1"), copy.courses.map { it.id })
         val afterCopy = TimetableProfilesController(reopened, clock = { t0 })
+        assertTrue(afterCopy.renameProfile("p3", "春季修订") is TimetableProfileActionResult.Success)
         assertTrue(afterCopy.clearCourses("p3") is TimetableProfileActionResult.Success)
         assertTrue(afterCopy.switchProfile("p2") is TimetableProfileActionResult.Success)
         val active = TimetableRepository(f.store).snapshot
         assertEquals("p2", active.activeProfileId)
+        assertEquals("秋季", active.profiles.first { it.id == "p2" }.name)
+        assertEquals("春季修订", active.profiles.first { it.id == "p3" }.name)
         assertEquals(source.settings, active.settings)
         assertEquals(listOf("c1"), active.courses.map { it.id })
         assertEquals(source.dayMoves, active.profiles.first { it.id == "p2" }.dayMoves)

@@ -266,7 +266,7 @@ class TimeSchemeEditorModelTest {
         assertEquals(listOf("课表", "课程", "副时间模板"), header.chips.map { it.label })
         assertEquals(listOf("1 个", "3 节", "2 节"), header.chips.map { it.value })
         assertEquals(
-            "当前课表和部分课程正在使用这套时间模板，保存后会同步更新所有相关课表和课程",
+            "当前课表和部分课程在用，预览时可选择修改范围",
             header.impactHint,
         )
     }
