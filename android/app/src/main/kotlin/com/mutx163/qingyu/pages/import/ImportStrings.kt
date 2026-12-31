@@ -85,6 +85,16 @@ object ImportStrings {
     val saveFailed = ImportArbText("saveFailed", "保存失败")
 
     // ── 替换选择 / 学期对齐（pickImportSemesterConfig / askImportReplaceExisting）──
+    val importReviewTitle = ImportArbText("importReviewTitle", "核对课表")
+    val importReviewFirst = ImportArbText("importReviewFirst", "第一次上课")
+    val importReviewEditCalendar = ImportArbText("importReviewEditCalendar", "修改校历")
+    val importReviewSections = ImportArbText("importReviewSections", "展开全部节次")
+    val importReviewEditTime = ImportArbText("importReviewEditTime", "修改上课时间")
+    val importReviewEstimated = ImportArbText("importReviewEstimated", "节次不足，钟点为推算值")
+    val importReviewFixed = ImportArbText("importReviewFixed", "这门课使用固定时间")
+    val importReviewBuiltIn = ImportArbText("importReviewBuiltIn", "正在使用内置作息，请核对钟点")
+    val importReviewWeeks = ImportArbText("importReviewWeeks", "课程超出学期，请调整周数或周次")
+    val importReviewPickDate = ImportArbText("importReviewPickDate", "请选择并确认开学日期")
     val importReplaceExistingTitle = ImportArbText("importReplaceExistingTitle", "导入课程")
     val importReplaceExistingMessage = ImportArbText(
         "importReplaceExistingMessage",
@@ -227,6 +237,16 @@ object ImportStrings {
             importFileTooLarge,
             importNoCoursesRecognized,
             saveFailed,
+            importReviewTitle,
+            importReviewFirst,
+            importReviewEditCalendar,
+            importReviewSections,
+            importReviewEditTime,
+            importReviewEstimated,
+            importReviewFixed,
+            importReviewBuiltIn,
+            importReviewWeeks,
+            importReviewPickDate,
             importReplaceExistingTitle,
             importReplaceExistingMessage,
             importReplaceExistingGuidance,

@@ -29,6 +29,25 @@ class TimeSchemeQuickGeneratePreviewTest {
     )
 
     @Test
+    fun `跨时段重叠不能提交，改好后保留起始分钟和大课间`() {
+        val input = QuickGenerateInputText(
+            morningCount = "3", afternoonCount = "1", eveningCount = "0",
+            classDuration = "45", breakDuration = "10", breakRules = listOf("2" to "20"),
+            morningStartTime = "08:03", afternoonStartTime = "10:47",
+        )
+        assertEquals(
+            QuickGenerateParseResult.InvalidSchedule(
+                TimeSchemeServiceMessages.sectionStartBeforePreviousEnd.filled("sectionNumber", 4),
+            ),
+            TimeSchemeQuickGenerateInput.parse(input),
+        )
+        val fixed = input.copy(afternoonStartTime = "10:48")
+        val ready = TimeSchemeQuickGenerateInput.parse(fixed) as QuickGenerateParseResult.Ready
+        assertEquals(listOf("08:03", "08:58", "10:03", "10:48"), ready.preset.toSections().map { it.startTime })
+        assertTrue(ready.preset.previewSummary()!!.contains("11:33"))
+    }
+
+    @Test
     fun `预览句给出总节数与最后一节的结束时间`() {
         val summary = defaultPreset.previewSummary()
         assertNotNull("合法参数必须有预览", summary)

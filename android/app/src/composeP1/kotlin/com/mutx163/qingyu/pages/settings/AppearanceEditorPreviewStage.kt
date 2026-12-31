@@ -1,8 +1,16 @@
 package com.mutx163.qingyu.pages.settings
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,16 +22,144 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.components.QingyuPageCardMargin
+import com.mutx163.qingyu.components.QingyuPageList
+import com.mutx163.qingyu.components.QingyuPageScaffold
+import com.mutx163.qingyu.components.QingyuPageTheme
+import com.mutx163.qingyu.components.QingyuSectionGap
+import com.mutx163.qingyu.pages.about.AboutUpdatePageStrings
+import com.mutx163.qingyu.pages.guide.GuideSettingsMapping
+import com.mutx163.qingyu.pages.guide.GuideSettingsPatch
+import com.mutx163.qingyu.pages.guide.GuideSettingsSnapshot
+import com.mutx163.qingyu.pages.guide.GuideStrings
+import com.mutx163.qingyu.pages.guide.GuideThemeMode
 import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.icon.symbol.ListView
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.navBackStackOf
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
+import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+@Composable
+internal fun FirstRunAppearanceContent(
+    settings: GuideSettingsSnapshot,
+    seedColor: String,
+    onChange: (GuideSettingsPatch) -> Unit,
+    onSkip: () -> Unit,
+    onApply: () -> Unit,
+    preview: @Composable () -> Unit,
+) {
+    val config = LocalContext.current.resources.configuration
+    val dark = when (settings.themeMode) {
+        GuideThemeMode.SYSTEM -> (config.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        GuideThemeMode.LIGHT -> false
+        GuideThemeMode.DARK -> true
+    }
+    QingyuPageTheme(isDark = dark, seedColor = seedColor) {
+        QingyuPageScaffold(
+            title = GuideStrings.guidePersonalizePageTitle.text,
+            onBack = onSkip,
+            smallTopBar = true,
+            bottomBar = {
+                Row(
+                    Modifier.fillMaxWidth().navigationBarsPadding().padding(QingyuPageCardMargin),
+                    horizontalArrangement = Arrangement.spacedBy(QingyuSectionGap),
+                ) {
+                    Button(onClick = onSkip, modifier = Modifier.weight(1f)) {
+                        Text(AboutUpdatePageStrings.laterAction)
+                    }
+                    Button(
+                        onClick = onApply,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColorsPrimary(),
+                    ) {
+                        Text(SettingsStrings.themeApply.text, color = MiuixTheme.colorScheme.onPrimary)
+                    }
+                }
+            },
+        ) {
+            QingyuPageList(
+                innerPadding = innerPadding,
+                scrollBehavior = scrollBehavior,
+                horizontalPadding = QingyuPageCardMargin,
+                verticalArrangement = Arrangement.spacedBy(QingyuSectionGap),
+            ) {
+                item {
+                    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        val width = config.screenWidthDp.dp
+                        val height = config.screenHeightDp.dp
+                        val scale = minOf(maxWidth / width, 0.5f)
+                        QingyuCard(Modifier.size(width * scale, height * scale).clearAndSetSemantics {}) {
+                            Box(Modifier.consumeAllPointerEvents()) {
+                                ScaledFullScreenPage(scale, width, height, preview)
+                            }
+                        }
+                    }
+                }
+                item {
+                    QingyuCard {
+                        val seeds = GuideSettingsMapping.seedOptions()
+                        WindowDropdownPreference(
+                            title = GuideStrings.guidePersonalizeSeedColorTitle.text,
+                            items = seeds.map { it.label },
+                            selectedIndex = seeds.indexOfFirst { it.hex == settings.seedHex },
+                            onSelectedIndexChange = { onChange(GuideSettingsPatch.SeedColor(seeds[it].hex)) },
+                        )
+                        WindowDropdownPreference(
+                            title = GuideStrings.guidePersonalizeThemeModeTitle.text,
+                            items = listOf(
+                                GuideStrings.themeModeSystem.text,
+                                GuideStrings.themeModeLight.text,
+                                GuideStrings.themeModeDark.text,
+                            ),
+                            selectedIndex = settings.themeMode.ordinal,
+                            onSelectedIndexChange = { onChange(GuideSettingsPatch.ThemeMode(GuideThemeMode.entries[it])) },
+                        )
+                        WindowDropdownPreference(
+                            title = GuideStrings.frostedGlassModeLabel.text,
+                            items = listOf(
+                                GuideStrings.frostedGlassModeLiquid.text,
+                                GuideStrings.guidePersonalizeVisualEffectSolid.text,
+                            ),
+                            selectedIndex = listOf(false, true).indexOf(settings.materialSolid),
+                            onSelectedIndexChange = { onChange(GuideSettingsPatch.MaterialSolid(it == 1)) },
+                        )
+                        WindowDropdownPreference(
+                            title = GuideStrings.guidePersonalizeMenuStyleTitle.text,
+                            startAction = {
+                                val icon = when (settings.homeMenuGrid) {
+                                    true -> MiuixIcons.Symbol.GridView.toImageVector()
+                                    false -> MiuixIcons.Symbol.ListView.toImageVector()
+                                }
+                                Icon(imageVector = icon, contentDescription = null, tint = MiuixTheme.colorScheme.primary)
+                            },
+                            items = listOf(GuideStrings.homeMenuStyleList.text, GuideStrings.homeMenuStyleGrid.text),
+                            selectedIndex = listOf(false, true).indexOf(settings.homeMenuGrid),
+                            onSelectedIndexChange = { onChange(GuideSettingsPatch.HomeMenuGrid(it == 1)) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 /**
  * 外观编辑页**预览区**的舞台：把真首页按整屏 1:1 排版、整体缩进卡片；可**选**在卡片里

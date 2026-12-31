@@ -28,6 +28,27 @@ import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 class TimetableProfilesDialogGuardTest {
 
     @Test
+    fun `导入和手填只交出草稿 稍后添加才创建空表`() {
+        val page = SourceSlice.functionBody(pageSource(), "fun TimetableProfilesPage(")
+        val create = SourceSlice.between(page, "CreateProfileDialog(", "ProfileMoreActionsDialog(")
+        assertFalse("不能只确认名称就写入课表", "onCreateProfile(name)" in create.substringBefore("ProfileMethod.Later ->"))
+        assertTrue("必须先生成草稿", "prepareProfile(name)" in create)
+        assertTrue("返回只能关闭新建弹窗", "onDismiss = { showCreateDialog = false }" in create)
+        assertTrue("复制必须使用来源 ID 和确认的名称", "duplicateProfile(sourceId, name)" in create)
+        val pending = SourceSlice.between(create, "ProfileMethod.Import ->", "ProfileMethod.Later ->")
+        assertTrue("导入须交出草稿", "navigation.onImport(draft)" in pending)
+        assertTrue("手填须交出草稿", "navigation.onManual(draft)" in pending)
+        assertFalse("导入与手填不能提前写入", "createProfile(" in pending)
+        assertTrue("稍后添加须确认空表", "createProfile(draft)" in create.substringAfter("ProfileMethod.Later ->"))
+        val select = SourceSlice.functionBody(page, "fun selectProfile(")
+        assertTrue("查看当前档应直接返回课表", "if (profile.isActive) return onViewProfile()" in select)
+        assertTrue("切换须使用目标 ID", "switchProfile(profile.id)" in select)
+        val open = SourceSlice.functionBody(page, "fun openProfile(")
+        assertTrue("成功后应直接查看课表", "onViewProfile()" in open && "TimetableProfileActionResult.Success" in open)
+        assertFalse("切换不能进入首次使用", "FirstRun" in select + open)
+    }
+
+    @Test
     fun `五个弹层函数都必须被扫到`() {
         val source = pageSource()
         val blocks = EXPECTED_CONTAINERS.mapKeys { (marker, _) -> marker to functionBlock(source, marker) }
