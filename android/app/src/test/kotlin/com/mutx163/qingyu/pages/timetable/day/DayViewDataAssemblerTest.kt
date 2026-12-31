@@ -32,6 +32,27 @@ class DayViewDataAssemblerTest {
     private val now = today.atTime(9, 0)
 
     @Test
+    fun `停课保留在日程中但卡片与摘要都只标记正常上课的课程`() {
+        val suspended = course("a").copy(suspendedWeeks = listOf(3))
+        fun build(vararg courses: Course) = DayViewDataAssembler.build(
+            week = 3, dayOfWeek = 3, courses = courses.toList(),
+            settings = TimetableSettings.defaults(), currentWeek = 3, now = now,
+        )
+
+        val day = build(suspended)
+        val entry = day.agendaEntries.single() as DayAgendaEntry.CourseEntry
+        assertTrue(entry.isCurrentWeekCourse)
+        assertFalse(entry.isActiveThisWeek)
+        assertFalse(entry.isCurrentCourse)
+        assertFalse(day.summaryState.statusChips.any { it.kind == SummaryChipKind.ONGOING_COURSE })
+
+        val normal = course("b")
+        val mixed = build(suspended, normal)
+        val ongoing = mixed.summaryState.statusChips.single { it.kind == SummaryChipKind.ONGOING_COURSE }
+        assertTrue(ongoing.text.contains(normal.name))
+    }
+
+    @Test
     fun `没有开学日时按今天所在周兜底 日期与今天判定都要对`() {
         val settings = TimetableSettings(semesterWeekCount = 20, semesterStartDate = null)
 

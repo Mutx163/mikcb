@@ -33,6 +33,7 @@ sealed class DayAgendaEntry {
         override val startTime: String = course.startTime,
         override val endTime: String = course.endTime,
         override val id: String = course.id,
+        val isActiveThisWeek: Boolean = isCurrentWeekCourse,
     ) : DayAgendaEntry()
 
     /** 日程议程项（含跨天按 00:00 / 23:59 剪裁与实例标识） */

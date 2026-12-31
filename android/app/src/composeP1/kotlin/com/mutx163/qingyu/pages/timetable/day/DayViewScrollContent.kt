@@ -292,12 +292,14 @@ fun DayViewScrollContent(
                         val viewedWeek = summaryState.week
                         val progress by remember(
                             entry.id,
+                            entry.isActiveThisWeek,
                             entry.startTime,
                             entry.endTime,
                             progressMap,
                             currentMinuteOfDayProvider,
                         ) {
                             derivedStateOf {
+                                if (!entry.isActiveThisWeek) return@derivedStateOf null
                                 progressMap[entry.id] ?: currentMinuteOfDayProvider?.let { readMinute ->
                                     DayAgendaLogic.resolveProgress(
                                         startTime = entry.startTime,

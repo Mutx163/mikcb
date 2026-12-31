@@ -183,16 +183,18 @@ object DayViewDataAssembler {
 
         val courseEntries = taggedCourses.map { tagged ->
             val course = tagged.course
-            val isCurrent = course.isInWeek(week)
+            val isPartner = tagged.kind == CoupleCourseKind.PARTNER
+            val isActive = isPartner || course.isActiveInWeek(week)
             DayAgendaEntry.CourseEntry(
                 course = course,
-                isCurrentWeekCourse = isCurrent,
-                isPartnerCourse = tagged.kind == CoupleCourseKind.PARTNER,
+                isCurrentWeekCourse = course.isInWeek(week),
+                isActiveThisWeek = isActive,
+                isPartnerCourse = isPartner,
                 // 冲突表只按**我方**课表算（`conflictMap(courses, week)`），键是我方课程 id；
                 // TA 课不过这一步判定（Dart 的 TA 条目同样不读冲突表），否则 id 撞车会误挂角标。
-                isConflicting = tagged.kind != CoupleCourseKind.PARTNER &&
+                isConflicting = !isPartner &&
                     conflicts[course.id]?.isNotEmpty() == true,
-                isCurrentCourse = isToday && DayAgendaLogic.resolveProgress(
+                isCurrentCourse = isToday && isActive && DayAgendaLogic.resolveProgress(
                     startTime = course.startTime,
                     endTime = course.endTime,
                     currentMinutes = currentMinutes,
