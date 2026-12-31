@@ -1,0 +1,134 @@
+# 轻屿课表 · 首次使用、多课表与上课时间接力清单
+
+**唯一派工入口**　`docs/superpowers/plans/2026-12-31-timetable-onboarding.md`。适用于同一台电脑、同一 Git 工作区的多个会话。一次只接一项，做完交接，由用户派下一轮。不要派子代理、另开分支或另写进度表。
+
+> 给每个 Agent 的同一句话
+>
+> 读取 AGENTS.md 和 docs/superpowers/plans/2026-12-31-timetable-onboarding.md，按「自动认领」领取一个前置已完成的空闲任务。按任务卡实现、验证、限定路径提交并回填清单，完成后停止。已有认领就跳过，无可领任务就报告阻塞。不要碰其他人的改动。
+
+**验收依据**　[原画布 v4](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW) · [首次使用](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/welcome) · [新增第二套](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/profiles) · [上课时间](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/bells) · [交互原型](http://127.0.0.1:3425/a/weyrbuzwxyxn67ry6yakaw37lu/)。表中画框 ID 可替换链接末段。若无法访问原型，按下面的行为和验收样例执行。原型里的学校、日期、课程数和时间只作样例。
+
+**基线**　Android Kotlin / Compose / miuix，核对至 `320379b71`。保留[课表 P0](2026-12-31-timetable-p0.md) 的教务更新预览、撤销、分档检查与整天调课。复用当前仓库、导入器和作息计算，在本地完成。不要把原型的模拟数据或存储方式搬进产品。
+
+## 进度表
+
+首轮 **Q01–Q05 可同时开工**。此后逐项解锁，无需等整批。前置列是全部直接依赖，逗号表示都要完成。表中「待领」且无认领文件才算空闲。「完成」表示代码及本项本地验证完成，真机结果另记。末列回填格式为 `负责人 / 提交号 / 验证命令与结果 / 下游要用的实际接口或阻塞原因`。
+
+| 编号 | 前置 | 状态 | 交付 | 画框 ID | 交接记录 |
+| --- | --- | --- | --- | --- | --- |
+| Q01 | - | 待领 | 启动与返回规则 | welcome privacy | — |
+| Q02 | - | 待领 | 校历与首课日期计算 | adjust | — |
+| Q03 | - | 待领 | 实际钟点与影响预览 | fixed extra | — |
+| Q04 | - | 待领 | 新建、复制与切换数据 | duplicate | — |
+| Q05 | - | 待领 | 恢复备份与结果回传 | restore backup | — |
+| Q06 | Q01 | 待领 | 欢迎页与隐私入口 | welcome privacy | — |
+| Q07 | Q02,Q03 | 待领 | 共用核对页与草稿 | term verify manualdate | — |
+| Q08 | Q03,Q04 | 待领 | 作息保存与隔离 | shared saved | — |
+| Q09 | Q04 | 待领 | 管理与新建界面 | profiles chooser create duplicate | — |
+| Q10 | Q01,Q04 | 待领 | 首页空态与课前提醒 | empty home remind secondempty secondhome | — |
+| Q11 | Q01 | 待领 | 首次完成后的可选外观 | appearance | — |
+| Q12 | Q02 | 待领 | 独立修改校历 | settings adjust | — |
+| Q13 | Q03 | 待领 | 逐节与批量编辑 | edit quick newtime | — |
+| Q14 | Q01,Q07,Q08,Q13 | 待领 | 确认写入与新课表落盘 | second newtime secondcheck | — |
+| Q15 | Q14 | 待领 | 导入入口、表格与日历 | source secondsource mismatch | — |
+| Q16 | Q14 | 待领 | 教务网页日期去重 | school webdate webverify | — |
+| Q17 | Q14 | 待领 | 截图导入 | source term second | — |
+| Q18 | Q14 | 待领 | 手填首课与日常加课 | manual manualdate daily selector fixed | — |
+| Q19 | Q08,Q13 | 待领 | 上课时间与模板管理 | bells impact library switch shared saved | — |
+| Q20 | Q03,Q08 | 待领 | 校区、冬夏与课程例外 | place season course extra | — |
+| Q21 | Q05,Q06,Q09,Q10,Q11,Q12,Q15,Q16,Q17,Q18,Q19,Q20 | 待领 | 统一导航与真实入口联通 | welcome secondhome chooser | — |
+| Q22 | Q21 | 待领 | 独立复核与交付 | 全部 | — |
+
+## 自动认领
+
+先读根目录规则，跑 `git status --short` 和 `git log --oneline -5`。核对近期同主题提交，已有实现就复核补缺。用 PowerShell 7 在仓库根运行下段。占位文件写在本工作区 Git 元数据目录，不进提交。认领时无需改进度表。把输出的唯一代号带入交接记录，换会话不能冒领。
+
+~~~powershell
+$board = 'docs/superpowers/plans/2026-12-31-timetable-onboarding.md'
+$claims = git rev-parse --git-path qingyu-start-1231
+[void][IO.Directory]::CreateDirectory($claims)
+$owner = [guid]::NewGuid().ToString('N').Substring(0,12)
+$jobs = foreach ($line in Get-Content -LiteralPath $board -Encoding utf8) {
+    if ($line -match '^\| (Q\d{2}) \| ([Q0-9,\-]+) \| ([^| ]+) \|') {
+        [pscustomobject]@{ Id=$Matches[1]; Needs=$Matches[2]; State=$Matches[3] }
+    }
+}
+$done = @($jobs | Where-Object State -eq '完成' | ForEach-Object Id)
+$mine = foreach ($job in $jobs) {
+    if ($job.State -ne '待领') { continue }
+    if ($job.Needs -ne '-' -and ($job.Needs.Split(',') | Where-Object { $_ -notin $done })) { continue }
+    $path = Join-Path $claims ($job.Id + '.claim')
+    try { $stream = [IO.File]::Open($path, 'CreateNew', 'Write', 'None') }
+    catch [IO.IOException] { if (Test-Path -LiteralPath $path) { continue }; throw }
+    try { $stream.Write([Text.Encoding]::UTF8.GetBytes("$owner $(Get-Date -Format o)")) }
+    finally { $stream.Dispose() }
+    $job.Id
+    break
+}
+if ($mine) { "领到 $mine / $owner / $path" }
+if (-not $mine) { '暂无可领任务。检查前置、阻塞和现有认领。' }
+~~~
+
+- 领到后立刻重读本行、前置交接和目标文件 diff。状态已变或撞到别人的修改，释放自己的占位并避开该项，勿改别人的文件。检查占用用 `Get-ChildItem -LiteralPath $claims -Filter '*.claim'`。若会话异常退出，先查提交、未提交改动和原负责人交接，确认无人继续才接管，不按时间抢占。
+- **共享文件排队**。凡需改六份 `i18n/*.arb` 和生成目录、页面索引及其数据源，先用同样的 `CreateNew` 方式独占 `shared.claim`，再读最新文件，改、生成、检查、按路径提交后释放。锁被占用先做本项其他工作。不得把别人的索引变化混入提交。需要移除功能或迁移时按仓库要求同步原→现对照表。新增整页与索引须同一次提交。
+- **回填也排队**。业务提交完成后，独占 `board.claim`，重读最新版，只改本行状态和末列，完成时勾选对应任务卡。Q21、Q22 可同步填写文末验收证据，Q22 发现回归可重开受影响项。保留表格列数，单独按路径提交本文件，放开表锁，再释放自己任务的占位。用 `Remove-Item -LiteralPath` 只删内容匹配自己代号的文件。清单或共享文件锁均在操作结束时释放，不能在等待另一个锁时持有。
+- 卡住写「阻塞」，主动交接未完工作写「待续」，都记录已提交部分、失败证据、下一步和解除条件，释放自己的占位。条件满足后，接手者在表锁内改回「待领」再认领。避免孤立半成品。无可领项时只汇报，勿自行开新任务。
+
+## 共用约定与写入边界
+
+- 代码根为 `android/app/src/{main,composeP1,test}/kotlin/com/mutx163/qingyu/`。下文 `M` 指 main，`C` 指 composeP1，省略前缀的域名位于各自的 `pages/` 下，文件名省略 `.kt`。测试在 test 同域。每项只写名下文件和直接相关的测试、新增同域实现。其他文件只读。必须跨界时先在交接列写清受影响项和接口，协调为串行。
+- **按用户操作传递上下文**。Q01 定义首次、空表续填、已有课表导入、新建草稿和日常加课的去向。Q02 给出校历与日期依据，Q03 算真实时间，Q04 提供建表参数。Q07 组合核对草稿，Q14 接收确认结果并提交。各生产方在本行写出函数或类型及路径，消费方先读真实签名。沿用已有工程类型，禁止用课程数猜首启、用课表名识别目标或用今天冒充已确认日期。
+- **冲突文件**。`M/app/TimetableRepository` 如需变更仅按 Q04 → Q08 → Q14 顺序提交。Q09 只用 Q04 公开行为。Q13 不写 `C/app/TimeSchemeHost`，留给 Q19。Q15 独占 `C/import/ImportHosts`。Q21 独占 `M/pages/{PagesShellActivity,ShellPageIndex,ShellWiring,ShellRoute,shell/ShellPageCatalog}`。各页先提供可验证的输入、返回结果及兼容旧入口的调用方式，不抢改总导航，不留点了无反应的按钮。共用文案映射和共用测试若多人要写同样排队。
+- **完成一个任务**　先复现本项风险，对会改数据或流程的分支先用真实实现证明旧行为，再最小修改并复跑。仅界面变化按现有界面检查。遵守 AGENTS.md 的大改确认、miuix、文案、索引和 Git 规则。先报本项实际文件和预计行数，需确认的改动按用户授权范围做。应用与原型有差异时保留原有数据和既有入口能力，写明取舍。
+
+## 任务卡
+
+### 第一批可独立实施
+
+- [ ] **Q01 启动与返回规则**　写 M/guide 的 UserGuideModel、PrivacyConsentPreferences，按需调整 StartupFlowPreferences。先读 C/guide/FirstRunPrivacyGate 和 M/pages/PagesShellActivity。用明确的入口和返回目标承接导入、手填、恢复、稍后导入，区分同意隐私、已看指南和已成功添加课程。验 FirstRunPrivacyGateTest、UserGuideModelTest，覆盖未同意退出、写失败不放行、同意后返回重选不重复勾选、老用户直达首页、跳过后重启不拦截。交给 Q06、Q10、Q11 和 Q21。
+- [ ] **Q02 校历计算**　写 M/import/ImportSharedModel 中的 ImportWeekAlignment 及同域首课推算，复用 SemesterSettingsLogic 和现有教务周次换算。输入原始周次、开学日、总周数、顺延量和来源，区分网页已确认、文件提供、推算与缺失。输出调整后的周次、首个真实上课日和应补项。验 2026-09-07 开学、第 2 周周一为 09-14，顺延 1 周为 09-21，再次编辑不累加；单周、跨月、课程超周数、无课可预览。不得写盘。
+- [ ] **Q03 有效上课时间**　写 M/time_scheme 的预览计算和 TimeSchemeUsageIndexFactory，读取 M/core/TimeSchemeLogic、M/app/TimetableHostLogic 与现有日期规则。按目标课表、排课和实际日期输出起止时间、来源、变动范围、固定时间例外与缺少节次。不另写一套优先级。验内置作息、单条指定、同课程 ID 出现在副本、地点、冬夏、固定时间不变、节次不足标推算，不悄悄覆盖或截断。用 TimeSchemeUsageIndexFactoryTest 和同域回归。
+- [ ] **Q04 课表档案**　写 M/timetable/TimetableProfilesController、TimetableProfilesModel。现有 createProfile 会立即激活，只在确认时调用写入；生成新建参数不落盘。新表沿用来源实际作息，含未建模板的自定义节次，独立校历，不带走原课程或调课规则。复制走 duplicateProfile，保留源档内容及本机全局外观，支持确认名称。提供课程数、开学日、第一节时间。验 TimetableProfilesControllerTest，覆盖重名、空名、只读情侣档、非当前档复制、失败回滚和重载切换。保留重命名、删除与清空限制。
+- [ ] **Q05 恢复备份**　写 C/transfer/DataTransferHost、C/sync/CloudBackupDetailHost 相关恢复分支及对应模型。保留本地和现有云备份的范围确认，提供成功、取消、失败结果给 Q21。恢复成功沿用备份课程、校历、作息与调课规则，直达恢复后的课表，不再确认开学日或挑外观。验 DataTransferImportLogicTest、CloudBackupDetailWiringTest，取消选文件、损坏文件、恢复失败均不冒报成功，不改旧档。来源选择界面由 Q06 接。
+
+### 页面和数据能力
+
+- [ ] **Q06 欢迎与同意**　写 C/guide/{UserGuidePage,UserGuideHost,FirstRunPrivacyGate}。欢迎首屏可选导入、手填、恢复、稍后导入，按 Q01 续接所选操作。跳过导入仍需完成必要的隐私同意。保留政策阅读、拒绝退出、从设置重新查看指南和老用户迁移。验 FirstRunPrivacyWiringGuardTest，分别从四入口返回，不能自动跳到权限页或旧日期页。
+- [ ] **Q07 共用核对页**　写 M、C/import 下的核对模型和视图，复用 ImportFlowModel，勿改 ImportHosts。接入 Q02、Q03。展示目标名称、课程列表、首课日期/星期/周次/节次/钟点，校历可改、节次可展开。已选开学日只显示摘要和「修改校历」，缺失才就地补齐，手填复用同一规则。验展开折叠、改日再改作息、返回保留输入、取消不写盘、已有课表保留更新或覆盖选择。向 Q14 交付确认事件。
+- [ ] **Q08 作息保存范围**　写 M/app/TimetableRepository 的模板写入路径及 M/time_scheme 相关逻辑。核对 createTimeScheme、updateTimeScheme、applyTimeScheme 和导入更新的作用范围。「仅存为模板」不切换，改共用作息默认只改本表，明确选择共同修改才影响已列出的引用。验 TimetableRepositoryTimeSchemeTest、TimetableRepositoryImportTimeSchemeTest，保存后重读两表、取消和失败无残留，保留单条指定和地点规则。向 Q14、Q19 暴露真实写入方式。
+- [ ] **Q09 管理与新建**　写 C/timetable/TimetableProfilesPage 及同域新建界面。标出正在使用、课程数、开学日和第一节，区分查看、切换、复制。新建显示沿用谁的时间，导入或手填只交出草稿，「稍后添加」明确创建并切到新空表。对照 TimetableProfilesDialogGuardTest，验返回不建表、复制后改名不改原档、切换不重走首启。向 Q21 交付各入口事件。
+- [ ] **Q10 首页与提醒**　写 C/app/{TimetableHost,LiveDisplayHost}、C/timetable/TimetableWeekPage、C/live/ReminderTimingPage 相关分支。无课程时可导入、手填、查看上课时间，只有本周无课不能误报空课表。标题可进管理。有课后提醒可选，用户主动开启时才请求相应权限。验空表稍后补录、切换后刷新、首课 14:00 提前 10 分钟预览 13:50、拒绝仍可看课表。复用 ReminderTimingModelTest。
+- [ ] **Q11 外观**　写 C/app/AppearanceEditorHost、C/settings/AppearanceEditorPreviewStage 和首次使用的外观选择内容，复用 M/guide/GuideSettingsMapping。首次直接导入或手填成功后用刚保存的课表预览明暗、配色与菜单样式，提供跳过。返回或跳过不撤销课程、不误存试选外观。跳过导入、恢复、日常操作和第二套课表不再自动展示。验 GuideSettingsMappingTest、AppearanceEditorDataContractTest 与设置重进。
+- [ ] **Q12 课表设置**　写 C/app/SettingsSemesterHost、M/settings/SemesterSettingsLogic。保留单独修改开学日、周数与校准当前周的路径，标明作用课表，复用 Q02，区分修正校历和移动原始周次。验 SemesterSettingsLogicTest，开学前、周数缩短、切回另一表与取消更改，不重复平移课程。
+- [ ] **Q13 作息编辑器**　写 C/time_scheme/{TimeSchemeEditorPage,TimeSchemeQuickGenerateSheet}、M/time_scheme/{TimeSchemeEditorModel,TimeSchemeQuickGenerateInput}。同一编辑器支持逐节、分时段起始钟点、节数、时长、课间与大课间。向核对页返回调整后节次，独立编辑交给 Q19 预览。验 TimeSchemeQuickGeneratePreviewTest、TimeSchemeEditorOverlapPolicyTest，覆盖重叠、跨时段、删去已用节次、返回保留草稿、退出不写盘。
+
+### 写入与各入口接入
+
+- [ ] **Q14 确认写入**　写 M/import 共用确认逻辑及必要的 M/app/TimetableRepository 写入，组合 Q04、Q07、Q08、Q13。目标固定为已选档案 ID 或待建草稿，预览前不调用会切换档案的写入。首次、续填、第二套和已有档更新共用一次确认；复用原有事务、回滚和更新机制。日期、作息、课程和激活状态一致后才返回成功。验 ImportFlowModelTest 及真实仓库回读，覆盖重复确认、异步期间切档、写入失败、返回取消、08:00 → 08:30 只改新表。交付各来源如何传入草稿、提交与取消。
+- [ ] **Q15 导入来源与文件**　写 C/import/{ImportEntryPage,ImportHosts,IcsImportPage,SpreadsheetImportPage} 及 M/import 对应模型。按资料选择来源。已有档可先新建，已选新建时明确「导入至…」，不重复给新建或恢复。表格和日历进入 Q07/Q14，冲突可保留文件钟点或跟随课表。验 IcsImportModelTest、ImportEntrySignalLogicTest，覆盖 CSV/XLSX、日历 08:30 对作息 08:00、选文件取消、外部打开、原有配色与更新语义。
+- [ ] **Q16 教务网页**　写 C/import/warehouse/{WarehouseWebLoginHost,WarehouseCoursesImportDialogs,WarehouseSchoolAdaptersPage} 和 M/import/warehouse/WarehouseCoursesImportApply 相关路径。追踪 confirmCoursesImport、网页实际回传和已记录学期，传递日期来源与首课周。已确认直接进综合预览，未确认只补一次，默认今天或旧表日期不算确认。学校找不到可换来源。验 WarehouseCoursesImportApplyTest，覆盖有/无日期、改周次后不二次顺延、已有档的教务差异确认与撤销、取消不写入。
+- [ ] **Q17 截图**　写 C/import/warehouse/AiImageCourseImportHost、AiImageCourseImportPage 和 M/import/warehouse/AiImageImportApply。保留识别与纠错能力，将修正结果送入共用核对，缺失校历或节次时一次处理。验 AiImageImportApplyTest，识别失败可重选，取消或切档无写入，修正结果和最终课程一致，新表导入不覆盖旧表。
+- [ ] **Q18 手填和日常加课**　写 C/course/AddCoursePage、M/course/{AddCourseFormModel,AddCourseEntryTimeSchemeModel}。首课先填课程，缺校历才补，保存回正确档案；日常新增或编辑直接保存，沿用现有冲突处理。单条排课可自动或指定模板，固定时间改节次前说明影响。验 AddCourseFormModelTest、AddCourseEntryTimeSchemeModelTest，覆盖长按空格预填、返回重改、空表补课、第二套手填与编辑原课程。
+- [ ] **Q19 上课时间和模板**　写 C/app/TimeSchemeHost、C/time_scheme/TimeSchemeManagementPage、TimeSchemeManagementDialogs、M/time_scheme/TimeSchemeManagementModel。入口先展示当前作息，无模板也可查看、逐节改、批量设。模板库突出当前使用，预览实际受影响课程和例外，接 Q08 三种保存范围。保留分享与删除引用限制。验 TimeSchemeManagementModelTest、TimeSchemeWiringGuardTest，尤其「仅存为模板」两条返回路径都不应用，切换前后可核对。
+- [ ] **Q20 高级规则与详情**　写 C/time_scheme/LocationTimeMatchHost、LocationTimeMatchPage、C/app/ScheduleHost、C/schedule/ScheduleDateRulePage、C/course/CourseActionSheet 相关分支。显示地点命中、冬夏范围与切回日期、真实课程最终钟点和推算提示。复用现有规则及 Q03，勿改共用模板写入。验 LocationTimeMatchModelTest、ScheduleDateRuleAutoApplyHostTest，覆盖跨日边界、规则与单条指定并存、固定时间、详情和周视图一致。
+
+### 集成与独立复核
+
+- [ ] **Q21 导航联通**　独占上文总导航文件及 pages/shell 对应接线测试。沿用 FirstRunPrivacyGate → PagesShellActivity → ShellPageIndex 实际路径，检查 i.userGuide、i.startup、g1.importEntry、g3.restoreFile、f.backupList、c1.profiles、d1.addCourse、d3.timeSchemes 和提醒设置。把各项真实回调接回正确页面，包括系统返回、外部文件、首页快捷导入和原设置入口。保留迁移路径。验 DiagnosticsWiringGuardTest、RootEntryBackGuardTest、首启隐私接线和下表全路径，清除重复确认与重复跳转，记录尚待真机项。
+- [ ] **Q22 独立复核**　由未负责 Q21 的会话接手。逐项核对已提交代码、测试、44 帧和下表，用真实仓库重载验证隔离，查旧入口绕过、共用模板误写和权限提前申请。仅写本表及必要的跨域回归测试。发现问题写明复现、责任项和影响，将相应责任项与需重验的下游改为「待续」，复核项最后重验。未获授权的全局构建与真机分别留为未验，不得凭原型标注应用通过。
+
+## 每项验证与最终回填
+
+按实际改动域逐个运行，例如 `pwsh -File scripts/test-kotlin-module.ps1 -Module "pages/guide"`。可用域包括 `import`、`import/warehouse`、`timetable`、`course`、`settings`、`time_scheme`、`schedule`、`live`、`transfer`、`sync`、`shell`。界面变动按域跑 `pwsh -NoProfile -File scripts/compose-style-lint.ps1 -Domain guide`，替换为实际域。文案变动按根规则同步六语、生成和检查；改源码守卫须证明错误样本能被拦下。报告真的跑过的命令、失败原因和未覆盖部分。按路径提交前看 `git diff --cached --name-status`，提交后核对自身路径，无授权不推送、不跑全局任务、不碰设备。
+
+| 用户路径 | 应看到的结果 | 应用验证证据 |
+| --- | --- | --- |
+| 首启 → 稍后导入 → 同意 → 重开 → 补录 | 首页可用，没有虚构课程，不再强制引导。手填首课后日常加课不再问日期 | 未验 |
+| 首启 → 网页已确认日期 / 未确认日期 → 核对 → 外观 | 分别补问 0 次 / 1 次。日期、周次和钟点同屏可改，外观跳过不丢课，拒绝提醒照常可用 | 未验 |
+| 首次手填 / 截图 / 表格 / 日历 / 恢复 | 每种都到正确课表，日历可保留文件时间，恢复不再配置日期与外观 | 未验 |
+| 秋季 6 门 08:00 → 新建春季 5 门 08:30 → 切换 → 重开 | 两表课程、日期和作息各自保留。未确认退出或保存失败时只有秋季，名称重试不会多建 | 未验 |
+| 新建 → 手填 / 稍后添加 / 复制 → 修改 | 新空表停在新表，复制保留课程与校历，改副本不动来源，旧表日常加课正常 | 未验 |
+| 内置作息 → 预览 → 仅存 / 仅当前 / 共同修改 | 保存范围和实际变化一致，校区、冬夏、手选、固定时间、节次不足都可解释 | 未验 |
+| 老用户已有档 → 更新教务 → 撤销 → 切换 | 无首启拦截，原有差异预览、撤销、调课和外部入口可用，另一档内容不变 | 未验 |
+
+全局开发版编译、全局单测、真机走查分别记录。初始均未执行。
