@@ -54,7 +54,7 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180" />
     <link rel="preconnect" href="https://api.github.com" crossorigin />
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
-    <link rel="stylesheet" href="./home.css?v=20261231-canvas-full" />
+    <link rel="stylesheet" href="./home.css?v=20261231-modal-compact" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -481,9 +481,25 @@
         >
           ×
         </button>
-        <p class="release-label" data-i18n="modal.label">下载</p>
-        <h2 id="release-dialog-title" data-i18n="modal.title">最新版本</h2>
-        <div class="release-channel-label" id="release-channel-label" style="display: none;" data-i18n="modal.stable">正式版</div>
+        <div class="release-header">
+          <img
+            class="release-app-icon"
+            src="./app-icon.png"
+            width="54"
+            height="54"
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+          />
+          <div class="release-header-copy">
+            <p class="release-eyebrow">
+              <span class="release-label" data-i18n="modal.label">下载</span>
+              <span class="release-channel-label" id="release-channel-label" style="display: none;" data-i18n="modal.stable">正式版</span>
+            </p>
+            <h2 id="release-dialog-title" data-i18n="modal.title">最新版本</h2>
+            <p class="release-req" data-i18n="download.reqLine">Android 13+ · arm64-v8a</p>
+          </div>
+        </div>
         <div class="release-channel-switch" id="release-channel-switch" hidden>
           <button
             id="release-tab-stable"
@@ -506,9 +522,6 @@
             预发布版
           </button>
         </div>
-        <p class="release-description" id="release-description" aria-live="polite" data-i18n="modal.loading">
-          正在读取最新发行版信息...
-        </p>
         <dl class="release-meta">
           <div>
             <dt data-i18n="modal.metaChannel">版本类型</dt>
@@ -523,50 +536,57 @@
             <dd id="release-published-at" data-i18n="modal.reading">读取中</dd>
           </div>
         </dl>
+        <p class="release-description" id="release-description" aria-live="polite" data-i18n="modal.loading">
+          正在读取最新发行版信息...
+        </p>
         <div class="release-actions">
           <a
             id="release-mirror-download"
-            class="cta-btn cta-primary release-action-link"
+            class="release-btn release-btn-primary"
             href="https://github.com/Mutx163/mikcb/releases"
             target="_blank"
             rel="noreferrer"
-            data-i18n="modal.mirror"
           >
-            国内下载
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12m-5-4 5 5 5-5M5 21h14" />
+            </svg>
+            <span data-release-button-label data-i18n="modal.mirror">国内下载</span>
           </a>
-          <a
-            class="cta-btn cta-primary release-action-link"
-            href="https://www.pgyer.com/qingyu"
-            target="_blank"
-            rel="noreferrer"
-            data-i18n="modal.pgyer"
-          >
-            蒲公英下载
-          </a>
-          <a
-            id="release-github-download"
-            class="cta-btn cta-ghost release-action-link"
-            href="https://github.com/Mutx163/mikcb/releases"
-            target="_blank"
-            rel="noreferrer"
-            data-i18n="modal.github"
-          >
-            GitHub 下载
-          </a>
+          <div class="release-actions-row">
+            <a
+              class="release-btn release-btn-secondary"
+              href="https://www.pgyer.com/qingyu"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <span data-i18n="modal.pgyer">蒲公英下载</span>
+            </a>
+            <a
+              id="release-github-download"
+              class="release-btn release-btn-secondary"
+              href="https://github.com/Mutx163/mikcb/releases"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <span data-i18n="modal.github">GitHub 下载</span>
+            </a>
+          </div>
         </div>
-        <p class="release-download-note" data-i18n="modal.note">
-          国内下载会自动测速选最快镜像；蒲公英支持直接安装；需要原始包再用 GitHub 下载。
-        </p>
-        <div class="release-links">
-          <a
-            id="release-page-link"
-            href="https://github.com/Mutx163/mikcb/releases"
-            target="_blank"
-            rel="noreferrer"
-            data-i18n="modal.releasePage"
-          >
-            查看 Release 页面
-          </a>
+        <div class="release-foot">
+          <p class="release-download-note" data-i18n="modal.note">
+            国内下载会自动测速选最快镜像；蒲公英支持直接安装；需要原始包再用 GitHub 下载。
+          </p>
+          <div class="release-links">
+            <a
+              id="release-page-link"
+              href="https://github.com/Mutx163/mikcb/releases"
+              target="_blank"
+              rel="noreferrer"
+              data-i18n="modal.releasePage"
+            >
+              查看 Release 页面
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -595,7 +615,7 @@
     </div>
 
     <script src="./i18n.js"></script>
-    <script src="./script.js?v=20261231-canvas-full.3"></script>
+    <script src="./script.js?v=20261231-modal-compact"></script>
     <script src="./home.js"></script>
     <script>
       (function initCookieConsent() {

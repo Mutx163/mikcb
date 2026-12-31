@@ -1453,11 +1453,15 @@ function setMirrorButtonLoading(button, isLoading) {
     return;
   }
 
-  if (!button.dataset.originalLabel) {
-    button.dataset.originalLabel = button.textContent.trim();
+  const labelNode =
+    button.querySelector("[data-release-button-label]") || button;
+  if (isLoading) {
+    labelNode.dataset.idleLabel = labelNode.textContent.trim();
+    labelNode.textContent = t("js.preparing", "准备中...");
+  } else {
+    labelNode.textContent =
+      labelNode.dataset.idleLabel || t("modal.mirror", "国内下载");
   }
-
-  button.textContent = isLoading ? t("js.preparing", "准备中...") : button.dataset.originalLabel;
   button.setAttribute("aria-busy", isLoading ? "true" : "false");
   button.style.pointerEvents = isLoading ? "none" : "";
   button.style.opacity = isLoading ? "0.72" : "";
@@ -1501,6 +1505,7 @@ function renderReleaseData(channel = activeReleaseChannel) {
     releaseDialog.dataset.releaseChannel = channel;
   }
   releaseDescription.textContent = releaseData.description;
+  releaseDescription.title = releaseData.description;
   releaseChannel.textContent = releaseData.channelLabel;
   releaseVersion.textContent = releaseData.version;
   releasePublishedAt.textContent = releaseData.publishedAt;
