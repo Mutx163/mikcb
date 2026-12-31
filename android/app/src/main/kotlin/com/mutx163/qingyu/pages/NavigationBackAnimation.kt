@@ -3,7 +3,6 @@ package com.mutx163.qingyu.pages
 import android.os.SystemClock
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.runtime.Stable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.roundToInt
@@ -11,7 +10,6 @@ import top.yukonga.miuix.kmp.nav.runtime.NavProgrammaticEasing
 import top.yukonga.miuix.kmp.nav.transition.NavGesture
 import top.yukonga.miuix.kmp.nav.transition.NavMotion
 import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
-import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeEdge
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
@@ -77,41 +75,34 @@ class CardClickLock {
 }
 
 /**
- * 按档位构造 NavDisplay 的转场（对齐 XMillet `milletNavTransition`，并保留速度倍率缩放）：
- * `push` 始终走 Miuix 默认预设（叠加用户转场速度倍率），`pop` / `predictivePop` 按档位切换。
+ * 入场沿用 Miuix 默认效果。miuix-nav 从返回分支取时长和弹簧参数，因此先组合方向再调速。
  */
 fun qingyuNavTransition(
     mode: BackAnimationMode,
     exitDirection: BackExitDirection,
     speed: Double,
 ): NavTransition {
-    val push = NavTransitions.MiuixDefault.scaledToUserSpeed(speed)
-    return when (mode) {
+    val push = NavTransitions.MiuixDefault
+    val transition = when (mode) {
         BackAnimationMode.Miuix -> push
-        BackAnimationMode.None -> instantNavTransition(push)
+        BackAnimationMode.None -> return instantNavTransition(push)
         BackAnimationMode.Scale -> scaleNavTransition(push, exitDirection)
+    }
+    val clamped = speed.coerceIn(MIN_PAGE_TRANSITION_SPEED, MAX_PAGE_TRANSITION_SPEED)
+    val baseMotion = transition.motion
+    return object : NavTransition by transition {
+        override val motion = NavMotion(
+            commit = baseMotion.commit.scaledToUserSpeed(clamped),
+            cancel = baseMotion.cancel.scaledToUserSpeed(clamped),
+            programmatic = baseMotion.programmatic.scaledToUserSpeed(clamped),
+        )
     }
 }
 
-internal fun NavTransition.scaledToUserSpeed(speed: Double): NavTransition {
-    val clamped = speed.coerceIn(MIN_PAGE_TRANSITION_SPEED, MAX_PAGE_TRANSITION_SPEED)
-    val durationMillis = (OFFICIAL_PROGRAMMATIC_DURATION_MILLIS / clamped).roundToInt().coerceAtLeast(1)
-    val scaledMotion = NavMotion(
-        programmatic = NavSettleSpec.Tween(durationMillis, NavProgrammaticEasing),
-    )
-    val delegate = this
-    return object : NavTransition {
-        override fun Modifier.transformEntry(scope: NavTransitionScope): Modifier =
-            with(delegate) { this@transformEntry.transformEntry(scope) }
-
-        override val opaqueDepth: Float get() = delegate.opaqueDepth
-
-        override val dismissDirection: NavSwipeDirection get() = delegate.dismissDirection
-
-        override val motion: NavMotion get() = scaledMotion
-
-        override fun scrimFraction(scope: NavTransitionScope): Float = delegate.scrimFraction(scope)
-    }
+private fun NavSettleSpec.scaledToUserSpeed(speed: Double): NavSettleSpec = when (this) {
+    is NavSettleSpec.Tween -> copy(durationMillis = (durationMillis / speed).roundToInt())
+    // 弹簧频率与刚度的平方根成正比，保留原阻尼和松手速度。
+    is NavSettleSpec.Spring -> copy(stiffness = (stiffness * speed * speed).toFloat())
 }
 
 private fun instantNavTransition(push: NavTransition): NavTransition {
@@ -227,4 +218,3 @@ private const val SCALE_COMMIT_MILLIS_INT = 200
 private const val SCALE_EXIT_MIN_SCALE = 0.85f
 private const val MIN_PAGE_TRANSITION_SPEED = 0.5
 private const val MAX_PAGE_TRANSITION_SPEED = 2.5
-private const val OFFICIAL_PROGRAMMATIC_DURATION_MILLIS = 500
