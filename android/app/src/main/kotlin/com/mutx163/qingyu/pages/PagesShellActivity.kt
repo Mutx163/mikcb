@@ -770,11 +770,6 @@ private fun PagesShell(
             speed = wiring.pageTransitionSpeed,
         )
     }
-    val swipeDismiss = when {
-        !wiring.enableSwipeBack -> NavSwipeDirection.None
-        LocalLayoutDirection.current == LayoutDirection.Rtl -> NavSwipeDirection.RightToLeft
-        else -> NavSwipeDirection.LeftToRight
-    }
     val cornerClipMode = if (wiring.backAnimationMode == BackAnimationMode.Scale) {
         NavCornerClipMode.All
     } else {
@@ -1223,6 +1218,16 @@ private fun PagesShell(
             HomeDockNavModel.DEV_INDEX_ID -> "index"
             else -> rootPageIdFor(root.orEmpty()) ?: "unknown_page"
         }
+    }
+    // miuix 横滑直接弹栈，不经过编辑页的放弃确认和外观回滚。
+    val editorHandlesBack = when (visiblePage) {
+        "d1.addCourse", "b.appearanceEditor", "b.materialGeneral", "b.materialCourseCard", "b.backdropFlow" -> true
+        else -> false
+    }
+    val swipeDismiss = when {
+        !wiring.enableSwipeBack || editorHandlesBack -> NavSwipeDirection.None
+        LocalLayoutDirection.current == LayoutDirection.Rtl -> NavSwipeDirection.RightToLeft
+        else -> NavSwipeDirection.LeftToRight
     }
     LaunchedEffect(visiblePage) { reportWindow?.visible(visiblePage) }
     if (com.mutx163.qingyu.platform.ReportMonitor.active) {
