@@ -59,6 +59,11 @@ data class TimeSchemeEditorModel(
 ) {
 
     companion object {
+        fun forSections(sections: List<SectionTime>) = TimeSchemeEditorModel(
+            schemeId = "", name = "", sections = sections,
+            isActive = false, schemes = emptyList(), activeSchemeId = null,
+        )
+
         /**
          * 从仓储当前状态装配编辑器；[schemeId] 不在 [schemes] 里 → null。
          *
@@ -295,23 +300,32 @@ data class TimeSchemeEditorModel(
     fun withQuickGeneratePreset(preset: TimeSchemeQuickGeneratePreset): TimeSchemeEditorModel =
         copy(lastQuickGeneratePreset = preset)
 
-    /**
-     * 保存前的**快速反馈**校验：null = 可以提交，否则是**已本地化**的提示文案。
-     *
-     * 口径说明（已与 Lead 对齐）：Dart `_save` 本身没有前置校验，节次数 vs 已用最大
-     * 节次、落盘失败这类判定全在 service 层。这里只做两件同一真源的事：
-     * 名称必填（[TimeSchemeManagementStrings.nameRequired]）与
-     * [validateSectionTimes]（与仓储同一函数）。**不**重复实现「已用最大节次」那段，
-     * 否则同一判据会有两份，改一处就会漂移。
-     */
-    fun validateForSave(): String? {
+    private val usedThrough: Int get() = usage.courseReferences(schemeId).maxOfOrNull { it.endSection } ?: 0
+
+    fun validateForSave(requiredMaxSection: Int = usedThrough): String? {
         if (name.isBlank()) return TimeSchemeManagementStrings.nameRequired.text
+        return validateSections(requiredMaxSection)
+    }
+
+    fun confirmSections(requiredMaxSection: Int, onConfirm: (List<SectionTime>) -> Unit): String? {
+        validateSections(requiredMaxSection)?.let { return it }
+        onConfirm(sections)
+        return null
+    }
+
+    private fun validateSections(requiredMaxSection: Int): String? {
         val error = try {
             validateSectionTimes(sections)
         } catch (_: DartFormatException) {
             return TimeSchemeServiceMessages.invalidTimeFormat.text
         }
-        return error?.let { TimeSchemeServiceMessages.localize(it) }
+        if (error != null) return TimeSchemeServiceMessages.localize(error)
+        return usageHint(requiredMaxSection)
+    }
+
+    fun usageHint(requiredMaxSection: Int = usedThrough): String? {
+        if (sections.size >= requiredMaxSection) return null
+        return TimeSchemeServiceMessages.sectionCountBelowUsage.filled("requiredMaxSection", requiredMaxSection)
     }
 
     // ────────────────────────── 内部 ──────────────────────────
@@ -423,17 +437,21 @@ data class TimeSchemeQuickGeneratePreset(
      * payload（`code|k=v`），本地化是调用方（宿主）用 [TimeSchemeServiceMessages.localize]
      * 的事。这里私自本地化会把「谁负责给用户看字」这条边界搅浑。
      */
-    fun toSections(): List<SectionTime> = buildQuickSectionTimes(
-        morningCount = morningCount,
-        afternoonCount = afternoonCount,
-        eveningCount = eveningCount,
-        morningStartTime = morningStartTime,
-        afternoonStartTime = afternoonStartTime,
-        eveningStartTime = eveningStartTime,
-        classDurationMinutes = classDurationMinutes,
-        breakDurationMinutes = breakDurationMinutes,
-        breakOverrideRules = breakOverrideRules,
-    )
+    fun toSections(): List<SectionTime> = generatedSections
+
+    private val generatedSections by lazy {
+        buildQuickSectionTimes(
+            morningCount = morningCount,
+            afternoonCount = afternoonCount,
+            eveningCount = eveningCount,
+            morningStartTime = morningStartTime,
+            afternoonStartTime = afternoonStartTime,
+            eveningStartTime = eveningStartTime,
+            classDurationMinutes = classDurationMinutes,
+            breakDurationMinutes = breakDurationMinutes,
+            breakOverrideRules = breakOverrideRules,
+        )
+    }
 
     companion object {
         /** Dart `kDefaultTimeSchemeQuickGeneratePreset`（同文件 `:36-49`）逐字一致。 */
