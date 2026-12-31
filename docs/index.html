@@ -15,7 +15,7 @@
       content="轻屿课表,课表App,Android课表,大学课表,课表软件,教务系统导入,课表提醒,HyperOS超级岛,桌面小组件,课程提醒,时间模板,教务导入,免费课表,大学生课表工具,课程管理,上课提醒,课程导入,ics课表,情侣课表"
     />
     <meta name="author" content="Mutx163" />
-    <meta name="theme-color" content="#f2f2f2" />
+    <meta name="theme-color" content="#f6f8fb" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="轻屿课表" data-i18n-attr="content:brand.name" />
     <meta property="og:locale" content="zh_CN" />
@@ -54,7 +54,7 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180" />
     <link rel="preconnect" href="https://api.github.com" crossorigin />
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
-    <link rel="stylesheet" href="./home.css?v=20261231-modal-v2" />
+    <link rel="stylesheet" href="./home.css?v=20261231-release" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -164,7 +164,7 @@
               <span data-i18n="hero.titleGrad">装进超级岛</span>
             </h1>
             <p class="hero-subtitle" data-i18n="hero.subtitle">
-              从教务导入课表，下节几点上、在哪间教室，抬眼就知道。
+              从教务导入，下节课的时间地点一眼看清。
             </p>
             <div class="hero-cta">
               <button
@@ -193,19 +193,18 @@
           </div>
           <div class="hero-preview" id="preview">
             <div class="hero-preview-switch" role="group" aria-label="切换课表预览" data-i18n-attr="aria-label:hero.previewLabel">
-              <button type="button" aria-controls="preview-week" aria-pressed="true" data-i18n="hero.previewWeek">周课表</button>
-              <button type="button" aria-controls="preview-day" aria-pressed="false" data-i18n="hero.previewDay">日课表</button>
+              <button type="button" aria-controls="preview-week" aria-pressed="false" data-i18n="hero.previewWeek">周课表</button>
+              <button type="button" aria-controls="preview-day" aria-pressed="true" data-i18n="hero.previewDay">日课表</button>
             </div>
             <div class="hero-preview-image">
-              <img id="preview-week" src="./screenshots/hero-week.webp" width="1280" height="1760" alt="轻屿课表首页，第 8 周的周课表" data-i18n-attr="alt:hero.previewWeekAlt" fetchpriority="high" />
-              <img id="preview-day" src="./screenshots/hero-day.webp" width="1280" height="1760" alt="轻屿课表首页，10 月 26 日的日课表" data-i18n-attr="alt:hero.previewDayAlt" hidden />
+              <img id="preview-week" src="./screenshots/hero-week.webp" width="1280" height="1760" alt="轻屿课表首页，第 8 周的周课表" data-i18n-attr="alt:hero.previewWeekAlt" hidden />
+              <img id="preview-day" src="./screenshots/hero-day.webp" width="1280" height="1760" alt="轻屿课表首页，10 月 26 日的日课表" data-i18n-attr="alt:hero.previewDayAlt" fetchpriority="high" />
             </div>
           </div>
         </div>
       </section>
 
       <!-- ===================== 功能 ===================== -->
-      <!-- 对齐 Kettu 画布整站定稿：三张主卡 + 一行四项功能清单。 -->
       <section id="features" class="section section-features">
         <div class="section-shell">
           <div class="section-head reveal">
@@ -213,32 +212,34 @@
               <span data-i18n="features.title">上课这件事，</span><br />
               <span data-i18n="features.titleGrad">少翻几次手机。</span>
             </h2>
-            <p class="section-desc" data-i18n="features.desc">从导入课表到课前提醒，课程信息就在你习惯看的地方。</p>
           </div>
 
           <div class="feature-grid reveal">
             <article class="feature island-feature">
-              <div>
-                <h3 data-i18n="feature.island.title">下一节，显示在超级岛</h3>
-                <p data-i18n="feature.island.desc">课前、课中和临近下课，提醒跟着课程进度走。</p>
+              <h3 data-i18n="feature.island.title">下一节，显示在超级岛</h3>
+              <p data-i18n="feature.island.desc">上课前看倒计时，快下课时看还剩几分钟。</p>
+              <div class="island-preview">
+                <img src="./screenshots/03-super-island.webp" loading="lazy" alt="轻屿课表的超级岛实机界面" data-i18n-attr="alt:feature.island.alt" decoding="async" />
+              </div>
+              <div class="feature-links">
                 <a class="text-link" href="./hyperos-timetable.html">
                   <span data-i18n="link.islandGuide">了解超级岛</span>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
                 </a>
+                <small data-i18n="feature.island.hint">2.x 示例 · 需 HyperOS 3.0.300+</small>
               </div>
-              <figure>
-                <img src="./screenshots/03-super-island.webp" loading="lazy" alt="轻屿课表的超级岛实机界面" data-i18n-attr="alt:feature.island.alt" decoding="async" />
-                <figcaption data-i18n="feature.island.caption">2.x 实机截图</figcaption>
-              </figure>
-              <small class="requirement" data-i18n="feature.island.hint">需 HyperOS 3.0.300+</small>
+            </article>
+
+            <article class="feature widget-feature">
+              <h3 data-i18n="feature.system.title">桌面上看下节课</h3>
+              <p data-i18n="feature.system.desc">不用打开 App，解锁就能看。</p>
+              <img src="./screenshots/widget-today.png" loading="lazy" alt="桌面小组件" data-i18n-attr="alt:shots.w4" decoding="async" />
+              <small data-i18n="feature.system.caption">桌面小组件预览</small>
             </article>
 
             <article class="feature import-feature">
-              <span class="feature-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m-5-5 5 5 5-5M5 21h14" /></svg>
-              </span>
               <h3 data-i18n="feature.import.title">从教务导入</h3>
-              <p data-i18n="feature.import.desc">登录学校教务系统，同步课程。也支持 .ics、识图和表格导入。</p>
+              <p data-i18n="feature.import.desc">也支持识图、表格和 .ics 文件。</p>
               <a class="text-link" href="#schools">
                 <span data-i18n="feature.import.link">查询适配学校</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" /></svg>
@@ -246,51 +247,28 @@
             </article>
 
             <article class="feature couple-feature">
-              <span class="feature-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M8 3v4m8-4v4M4 10h16m-10 4h4" /></svg>
-              </span>
               <h3 data-i18n="feature.couple.title">两个人的课表</h3>
-              <p data-i18n="feature.couple.desc">把两张课表叠在一起，一眼找到都有空的时候。</p>
+              <p data-i18n="feature.couple.desc">两张课表叠在一起，找到共同空闲。</p>
               <div class="legend">
                 <span data-i18n="feature.couple.mine">我的课</span>
-                <span data-i18n="feature.couple.theirs">TA 的课</span>
                 <span data-i18n="feature.couple.free">共同空闲</span>
+                <span data-i18n="feature.couple.theirs">TA 的课</span>
               </div>
             </article>
           </div>
 
           <div class="feature-list reveal">
-            <article>
-              <h3 data-i18n="feature.system.title">桌面小组件</h3>
-              <p data-i18n="feature.system.desc">不用打开 App，桌面上就能看这一周的课。</p>
-            </article>
-            <article>
-              <h3 data-i18n="feature.lan.title">电脑上改课表</h3>
-              <p data-i18n="feature.lan.desc">在同一局域网用浏览器编辑，改动同步回手机。</p>
-            </article>
-            <article>
-              <h3 data-i18n="feature.bill.title">课程统计</h3>
-              <p data-i18n="feature.bill.desc">回顾一学期的课时分布、课程排名和成就徽章。</p>
-            </article>
-            <article>
-              <h3 data-i18n="feature.webdav.title">WebDAV 云同步</h3>
-              <p data-i18n="feature.webdav.desc">按需同步或恢复历史备份，日常使用无需注册。</p>
-            </article>
+            <span data-i18n="feature.lan.title">电脑上改课表</span>
+            <span data-i18n="feature.bill.title">课程统计</span>
+            <span data-i18n="feature.webdav.title">WebDAV 云同步</span>
           </div>
         </div>
       </section>
 
-      <!-- ===================== 界面实拍 ===================== -->
-      <!-- 三张实拍卡片（周课表 / 日课表 / 桌面小组件），点击进灯箱看原图。
-           容器带 data-shots-band，home.js 的灯箱点击委托挂在它上面。 -->
       <section id="shots" class="section section-shots">
-        <div class="section-shell">
-          <div class="section-head reveal">
-            <h2 id="gallery-title" data-i18n="shots.title">课表在手机上的样子</h2>
-            <p class="section-desc" data-i18n="shots.desc">下列为官网现有的 2.x 实机截图。首屏内容为示例课表。</p>
-          </div>
-
-          <div class="gallery reveal" data-shots-band role="list" aria-label="应用界面截图" data-i18n-attr="aria-label:shots.trackAria">
+        <details class="section-shell">
+          <summary data-i18n="shots.title">查看 2.x 实机截图</summary>
+          <div class="gallery" data-shots-band role="list" aria-label="应用界面截图" data-i18n-attr="aria-label:shots.trackAria">
             <button type="button" class="shot" role="listitem" data-shot-index="0">
               <span class="shot-frame">
                 <picture>
@@ -319,7 +297,7 @@
               <span class="shot-caption" data-i18n="shots.w4">桌面小组件</span>
             </button>
           </div>
-        </div>
+        </details>
       </section>
 
       <!-- ===================== 适配学校 ===================== -->
@@ -493,10 +471,6 @@
             decoding="async"
           />
           <div class="release-header-copy">
-            <p class="release-eyebrow">
-              <span class="release-label" data-i18n="modal.label">下载</span>
-              <span class="release-channel-label" id="release-channel-label" style="display: none;" data-i18n="modal.stable">正式版</span>
-            </p>
             <h2 id="release-dialog-title" data-i18n="modal.title">最新版本</h2>
             <p class="release-req" data-i18n="download.reqLine">Android 13+ · arm64-v8a</p>
           </div>
@@ -523,20 +497,10 @@
             预发布版
           </button>
         </div>
-        <dl class="release-meta">
-          <div>
-            <dt data-i18n="modal.metaChannel">版本类型</dt>
-            <dd id="release-channel" data-i18n="modal.stable">正式版</dd>
-          </div>
-          <div>
-            <dt data-i18n="modal.metaVersion">版本</dt>
-            <dd id="release-version" data-i18n="modal.reading">读取中</dd>
-          </div>
-          <div>
-            <dt data-i18n="modal.metaPublished">发布时间</dt>
-            <dd id="release-published-at" data-i18n="modal.reading">读取中</dd>
-          </div>
-        </dl>
+        <div class="release-edition">
+          <strong><span id="release-version" data-i18n="modal.reading">读取中</span> <span id="release-channel" data-i18n="modal.stable">正式版</span></strong>
+          <span id="release-published-at" data-i18n-attr="aria-label:modal.metaPublished"></span>
+        </div>
         </div>
         <div class="release-body">
         <p class="release-description" id="release-description" aria-live="polite" data-i18n="modal.loading">
@@ -576,9 +540,7 @@
           </div>
         </div>
         <div class="release-foot">
-          <p class="release-download-note" data-i18n="modal.note">
-            国内下载会自动测速选最快镜像；蒲公英支持直接安装；需要原始包再用 GitHub 下载。
-          </p>
+          <p class="release-download-note" role="status"></p>
           <div class="release-links">
             <a
               id="release-page-link"
@@ -587,7 +549,7 @@
               rel="noreferrer"
               data-i18n="modal.releasePage"
             >
-              查看 Release 页面
+              查看完整更新说明
             </a>
           </div>
         </div>
@@ -618,8 +580,8 @@
       </div>
     </div>
 
-    <script src="./i18n.js"></script>
-    <script src="./script.js?v=20261231-modal-compact"></script>
+    <script src="./i18n.js?v=20261231-release"></script>
+    <script src="./script.js?v=20261231-release"></script>
     <script src="./home.js"></script>
     <script>
       (function initCookieConsent() {
