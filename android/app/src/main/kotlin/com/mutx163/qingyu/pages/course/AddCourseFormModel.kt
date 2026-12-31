@@ -111,6 +111,7 @@ data class AddCourseScheduleEntryData(
         shortName: String? = null,
         description: String? = null,
         hasCustomTime: Boolean = false,
+        sharedCourse: Course? = originalCourse,
     ): Course {
         val sortedCustom = selectedCustomWeeks.sorted()
         val useCustom = weekSelectionMode == AddCourseWeekSelectionMode.CUSTOM && sortedCustom.isNotEmpty()
@@ -126,8 +127,8 @@ data class AddCourseScheduleEntryData(
             startTime = startTime,
             endTime = endTime,
             color = color,
-            textColor = originalCourse?.textColor,
-            credit = originalCourse?.credit.orEmpty(),
+            textColor = sharedCourse?.textColor,
+            credit = sharedCourse?.credit.orEmpty(),
             startWeek = if (useCustom) sortedCustom.first() else startWeek,
             endWeek = if (useCustom) sortedCustom.last() else endWeek,
             isOddWeek = if (useCustom) false else isOddWeek,
@@ -433,6 +434,7 @@ object AddCourseFormLogic {
         clockResolver: (AddCourseScheduleEntryData) -> AddCourseEntryClock,
     ): AddCourseSavePayload {
         val target = resolveSaveTarget(initialCourse, courseGroup)
+        val sharedCourse = initialCourse ?: courseGroup?.courses?.firstOrNull()
         val courses = entries.map { entry ->
             val clock = clockResolver(entry)
             entry.toCourse(
@@ -442,6 +444,7 @@ object AddCourseFormLogic {
                 startTime = clock.startTime,
                 endTime = clock.endTime,
                 hasCustomTime = clock.hasCustomTime,
+                sharedCourse = entry.originalCourse ?: sharedCourse,
                 shortName = shortName.ifEmpty { null },
                 description = description.ifEmpty { null },
             )

@@ -573,6 +573,26 @@ class AddCourseFormModelTest {
     }
 
     @Test
+    fun `替换全部排课后仍保留原课程的学分和文字颜色`() {
+        val course = testCourse().copy(credit = "3.5", textColor = "#123456")
+        val replacement = AddCourseFormLogic.nextEntryAfter(AddCourseScheduleEntryData.fromCourse(course))
+        val saved = AddCourseFormLogic.buildSavePayload(
+            initialCourse = null,
+            courseGroup = AddCourseGroupData(course.name, listOf(course)),
+            name = course.name,
+            shortName = "",
+            description = "",
+            color = course.color,
+            courseNature = course.courseNature,
+            entries = listOf(replacement),
+            clockResolver = { AddCourseEntryClock("08:00", "09:40") },
+        ).courses.single()
+        assertEquals(replacement.id, saved.id)
+        assertEquals("3.5", saved.credit)
+        assertEquals("#123456", saved.textColor)
+    }
+
+    @Test
     fun `短名称与简介空串落库为null`() {
         // Dart: _shortNameController.text.isEmpty ? null : text（isEmpty 判据，不 trim）
         val payload = AddCourseFormLogic.buildSavePayload(
