@@ -17,10 +17,10 @@
 | 编号 | 前置 | 状态 | 交付 | 画框 ID | 交接记录 |
 | --- | --- | --- | --- | --- | --- |
 | Q01 | - | 完成 | 启动与返回规则 | welcome privacy | 292fcac02bb7 / 6a04d6633 / `pwsh -File scripts/test-kotlin-module.ps1 -Module pages/guide` 82 项通过，真机未验 / M/guide/PrivacyConsentPreferences 的 `FirstRunPrivacyFlow.proceed`、`onWelcomeBack` 返回 `GuideTarget`。M/guide/UserGuideModel 用 `FirstRunChoice` 保留四选一，`TimetableEntry.onCancel` 决定返回处，写入成功才调 `afterSuccess(TimetableSuccess)`，仅 FirstRun + CoursesSaved 进外观。Q06、Q21 接新入口，旧指南保留。 |
-| Q02 | - | 待领 | 校历与首课日期计算 | adjust | — |
-| Q03 | - | 待领 | 实际钟点与影响预览 | fixed extra | — |
+| Q02 | - | 完成 | 校历与首课日期计算 | adjust | d8ab0fbf5e49 / cdb163b5c / `pwsh -File scripts/test-kotlin-module.ps1 -Module pages/import` 957 项通过，真机未验 / M/import/ImportSharedModel 的 `ImportWeekAlignment.Draft(originalCourses, semesterStart, semesterWeekCount, weekOffset).preview()` 返回 `courses、firstLesson、needs`。Q07、Q12 保留原课并用 copy 改参数，教务 weekOffset = firstCourseWeek - 1。SemesterStart 用本地日期时间，Inferred、Missing 待确认。与 SemesterSettingsLogic 共用 WeekCalculator，超周数返回 ReviewWeeks。 |
+| Q03 | - | 完成 | 实际钟点与影响预览 | fixed extra | 800e960bd75a / 0da6e6c3a / `pwsh -File scripts/test-kotlin-module.ps1 -Module pages/time_scheme` 229 项通过，真机未验 / M/time_scheme/TimeSchemePreview 的 `resolve(profile, course, date)` 返回钟点、来源、缺节与推算标记，固定时间保留，不能完整推算时 clock 为空。`impact(profile, proposed, proposedSettings)` 按实际课次返回前后结果和 clockChanged，校历缺失时日期为空。Q20 传入上次套用签名、教务规则 ID 和基础模板 ID 可预览到期切回。TimeSchemeUsageIndexFactory 按档案保留副本归属。 |
 | Q04 | - | 完成 | 新建、复制与切换数据 | duplicate | 9ae0b3e256e4 / 720ae69a4 / `pwsh -File scripts/test-kotlin-module.ps1 -Module pages/timetable` 575 项通过，同脚本 `-TestDir app -ExtraSources android/app/src/main/kotlin/com/mutx163/qingyu/pages/course/AddCourseEntryTimeSchemeModel.kt` 382 项通过，真机未验 / M/timetable/TimetableProfilesController 的 `prepareProfile(name)` 返回 `TimetableProfileDraft(id, name, sourceProfileId, settings)`，不写盘。同名按 ID 区分，确认空表才调 `createProfile(draft)`，复制用 `duplicateProfile(id, name)`，切换用 `switchProfile(id)`。`items()` 提供 courseCount、semesterStartDate、firstSectionStartTime。M/app/TimetableRepository 的 `replaceAllProfilesAndSettings` 支持 preferredEmbeddedSettings，失败回滚。 |
-| Q05 | - | 待领 | 恢复备份与结果回传 | restore backup | — |
+| Q05 | - | 完成 | 恢复备份与结果回传 | restore backup | 861f313e1c7f / 6a0e99aac / `pwsh -File scripts/test-kotlin-module.ps1 -Module pages/transfer` 378 项、`pages/sync` 420 项通过，`pwsh -NoProfile -File scripts/compose-style-lint.ps1 -Domain` 分别传 transfer、sync 均通过，真机未验 / Q21 仅在恢复入口给 C/transfer/DataTransferHost、C/sync/CloudBackupDetailHost 传 `onRestoreResult`。M/transfer/DataTransferImportLogic 的 `BackupRestoreResult.Success` 接 `entry.afterSuccess(TimetableSuccess.BackupRestored)` 直达首页，`Cancelled` 接 `entry.onCancel`，`Failed` 留页重试。普通传输和设置入口不传，保留撤销。 |
 | Q06 | Q01 | 待领 | 欢迎页与隐私入口 | welcome privacy | — |
 | Q07 | Q02,Q03 | 待领 | 共用核对页与草稿 | term verify manualdate | — |
 | Q08 | Q03,Q04 | 待领 | 作息保存与隔离 | shared saved | — |
@@ -86,10 +86,10 @@ if (-not $mine) { '暂无可领任务。检查前置、阻塞和现有认领。'
 ### 第一批可独立实施
 
 - [x] **Q01 启动与返回规则**　写 M/guide 的 UserGuideModel、PrivacyConsentPreferences，按需调整 StartupFlowPreferences。先读 C/guide/FirstRunPrivacyGate 和 M/pages/PagesShellActivity。用明确的入口和返回目标承接导入、手填、恢复、稍后导入，区分同意隐私、已看指南和已成功添加课程。验 FirstRunPrivacyGateTest、UserGuideModelTest，覆盖未同意退出、写失败不放行、同意后返回重选不重复勾选、老用户直达首页、跳过后重启不拦截。交给 Q06、Q10、Q11 和 Q21。
-- [ ] **Q02 校历计算**　写 M/import/ImportSharedModel 中的 ImportWeekAlignment 及同域首课推算，复用 SemesterSettingsLogic 和现有教务周次换算。输入原始周次、开学日、总周数、顺延量和来源，区分网页已确认、文件提供、推算与缺失。输出调整后的周次、首个真实上课日和应补项。验 2026-09-07 开学、第 2 周周一为 09-14，顺延 1 周为 09-21，再次编辑不累加；单周、跨月、课程超周数、无课可预览。不得写盘。
-- [ ] **Q03 有效上课时间**　写 M/time_scheme 的预览计算和 TimeSchemeUsageIndexFactory，读取 M/core/TimeSchemeLogic、M/app/TimetableHostLogic 与现有日期规则。按目标课表、排课和实际日期输出起止时间、来源、变动范围、固定时间例外与缺少节次。不另写一套优先级。验内置作息、单条指定、同课程 ID 出现在副本、地点、冬夏、固定时间不变、节次不足标推算，不悄悄覆盖或截断。用 TimeSchemeUsageIndexFactoryTest 和同域回归。
+- [x] **Q02 校历计算**　写 M/import/ImportSharedModel 中的 ImportWeekAlignment 及同域首课推算，复用 SemesterSettingsLogic 和现有教务周次换算。输入原始周次、开学日、总周数、顺延量和来源，区分网页已确认、文件提供、推算与缺失。输出调整后的周次、首个真实上课日和应补项。验 2026-09-07 开学、第 2 周周一为 09-14，顺延 1 周为 09-21，再次编辑不累加；单周、跨月、课程超周数、无课可预览。不得写盘。
+- [x] **Q03 有效上课时间**　写 M/time_scheme 的预览计算和 TimeSchemeUsageIndexFactory，读取 M/core/TimeSchemeLogic、M/app/TimetableHostLogic 与现有日期规则。按目标课表、排课和实际日期输出起止时间、来源、变动范围、固定时间例外与缺少节次。不另写一套优先级。验内置作息、单条指定、同课程 ID 出现在副本、地点、冬夏、固定时间不变、节次不足标推算，不悄悄覆盖或截断。用 TimeSchemeUsageIndexFactoryTest 和同域回归。
 - [x] **Q04 课表档案**　写 M/timetable/TimetableProfilesController、TimetableProfilesModel。现有 createProfile 会立即激活，只在确认时调用写入；生成新建参数不落盘。新表沿用来源实际作息，含未建模板的自定义节次，独立校历，不带走原课程或调课规则。复制走 duplicateProfile，保留源档内容及本机全局外观，支持确认名称。提供课程数、开学日、第一节时间。验 TimetableProfilesControllerTest，覆盖重名、空名、只读情侣档、非当前档复制、失败回滚和重载切换。保留重命名、删除与清空限制。
-- [ ] **Q05 恢复备份**　写 C/transfer/DataTransferHost、C/sync/CloudBackupDetailHost 相关恢复分支及对应模型。保留本地和现有云备份的范围确认，提供成功、取消、失败结果给 Q21。恢复成功沿用备份课程、校历、作息与调课规则，直达恢复后的课表，不再确认开学日或挑外观。验 DataTransferImportLogicTest、CloudBackupDetailWiringTest，取消选文件、损坏文件、恢复失败均不冒报成功，不改旧档。来源选择界面由 Q06 接。
+- [x] **Q05 恢复备份**　写 C/transfer/DataTransferHost、C/sync/CloudBackupDetailHost 相关恢复分支及对应模型。保留本地和现有云备份的范围确认，提供成功、取消、失败结果给 Q21。恢复成功沿用备份课程、校历、作息与调课规则，直达恢复后的课表，不再确认开学日或挑外观。验 DataTransferImportLogicTest、CloudBackupDetailWiringTest，取消选文件、损坏文件、恢复失败均不冒报成功，不改旧档。来源选择界面由 Q06 接。
 
 ### 页面和数据能力
 

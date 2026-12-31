@@ -2,11 +2,15 @@ package com.mutx163.qingyu.pages.import
 
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.SectionTime
+import com.mutx163.qingyu.pages.import.ImportWeekAlignment.Draft
+import com.mutx163.qingyu.pages.import.ImportWeekAlignment.Need
+import com.mutx163.qingyu.pages.import.ImportWeekAlignment.SemesterStart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 /**
  * 导入共享逻辑纯函数测试（P3-G1 · import_shared.dart）。
@@ -289,6 +293,61 @@ class ImportSharedModelTest {
     // ==========================================
 
     private val semesterStart = java.time.LocalDateTime.of(2026, 3, 2, 0, 0) // 周一
+
+    private val september = LocalDate.of(2026, 9, 7).atStartOfDay()
+    private val monday = course("c1", "数学", "李老师").copy(startWeek = 2)
+
+    @Test
+    fun `再次编辑同一顺延量仍为第三周`() {
+        val draft = Draft(listOf(monday), SemesterStart.WebConfirmed(september), 20)
+        assertEquals(LocalDate.of(2026, 9, 14), draft.preview().firstLesson?.date)
+        val shifted = draft.copy(weekOffset = 1)
+        assertEquals(LocalDate.of(2026, 9, 21), shifted.preview().firstLesson?.date)
+        val edited = shifted.copy(semesterWeekCount = 18).preview()
+        assertEquals(3, edited.courses.single().startWeek)
+        assertEquals(3, edited.firstLesson?.week)
+        assertTrue(edited.needs.isEmpty())
+        assertEquals(draft.preview(), shifted.copy(weekOffset = 0).preview())
+    }
+
+    @Test
+    fun `单周首课跨月并按星期和节次选最早的课`() {
+        val thursday = monday.copy(dayOfWeek = 4, isOddWeek = true)
+        val friday = thursday.copy(id = "c2", dayOfWeek = 5)
+        val later = thursday.copy(id = "c3", startSection = 3, endSection = 4)
+        val preview = Draft(listOf(friday, later, thursday), SemesterStart.FileProvided(september), 16, 1).preview()
+        assertEquals(LocalDate.of(2026, 10, 1), preview.firstLesson?.date)
+        assertEquals("c1", preview.firstLesson?.course?.id)
+        assertTrue(preview.courses.last().isEvenWeek)
+        assertTrue(preview.needs.isEmpty())
+    }
+
+    @Test
+    fun `停课随自定义周顺延且超周数不截断`() {
+        val course = monday.copy(customWeeks = listOf(2, 4, 30), suspendedWeeks = listOf(2))
+        val draft = Draft(listOf(course), SemesterStart.UserConfirmed(september), 30, 1)
+        val preview = draft.preview()
+        assertEquals(listOf(3, 5, 31), preview.courses.single().customWeeks)
+        assertEquals(listOf(3), preview.courses.single().suspendedWeeks)
+        assertEquals(5, preview.firstLesson?.week)
+        assertEquals(setOf(Need.ReviewWeeks), preview.needs)
+        val shortTerm = draft.copy(semesterWeekCount = 4).preview()
+        assertNull(shortTerm.firstLesson)
+        assertEquals(setOf(Need.ReviewWeeks), shortTerm.needs)
+    }
+
+    @Test
+    fun `推算日期可预览但仍待确认 缺日期不给默认值 无课不虚构首课`() {
+        val draft = Draft(listOf(monday), SemesterStart.Inferred(september), 20)
+        assertEquals(LocalDate.of(2026, 9, 14), draft.preview().firstLesson?.date)
+        assertEquals(setOf(Need.ConfirmStartDate), draft.preview().needs)
+        val missing = draft.copy(semesterStart = SemesterStart.Missing).preview()
+        assertNull(missing.firstLesson?.date)
+        assertEquals(setOf(Need.ConfirmStartDate), missing.needs)
+        val empty = Draft(emptyList(), SemesterStart.UserConfirmed(september), 20).preview()
+        assertNull(empty.firstLesson)
+        assertEquals(setOf(Need.AddCourses), empty.needs)
+    }
 
     @Test
     fun `inferFirstCourseWeek 按日历日跨周推算`() {

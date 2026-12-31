@@ -9,6 +9,7 @@ import com.mutx163.qingyu.sync.decodeSnapshotObject
 import com.mutx163.qingyu.sync.resolveManualPullConflictChoice
 import com.mutx163.qingyu.sync.resolveRemoteSnapshotPath
 import com.mutx163.qingyu.infra.ReportActionTrail
+import java.io.IOException
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.util.concurrent.CopyOnWriteArrayList
@@ -596,7 +597,15 @@ class CloudSyncController(
         // 顺序对齐 205 恢复：**先**把本机快照文件换成远端这份（镜像 downloadSnapshot 的落盘
         // 行为），**再**写回仓储课表，最后原子收口（撤销点 + 基线钉）。若在「被杀」点抛错：
         // 快照没写成功→课表也不动（test ②）；快照已写、课表没写回→重启重试补齐（test ①）。
-        snapshotStore.writeSnapshot(pending.bytes)
+        try {
+            snapshotStore.writeSnapshot(pending.bytes)
+        } catch (error: Exception) {
+            if (error !is IOException && error !is SecurityException) throw error
+            ReportActionTrail.action("restore", phase = "result", result = "failed", detail = error.javaClass.simpleName)
+            status = status.copy(lastErrorCode = "backup_restore_commit_failed")
+            notifyChanged()
+            return SyncResultKind.FAILED
+        }
         if (!applyDownloadedSnapshot(pending.bytes)) {
             ReportActionTrail.action("restore", phase = "result", result = "failed", detail = status.lastErrorCode)
             // 课表写回失败：本机快照已被换成远端，必须还原，避免「本地快照=远端」的假象。
