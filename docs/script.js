@@ -863,6 +863,7 @@ function buildMirrorUrl(originalUrl, prefix = defaultMirrorPrefix) {
 
 function cleanReleaseLine(line) {
   return String(line || "")
+    .replace(/^(?:>\s?)+/, "")
     .replace(/^[-*+]\s+/, "")
     .replace(/^#{1,6}\s+/, "")
     .replace(/`([^`]+)`/g, "$1")
