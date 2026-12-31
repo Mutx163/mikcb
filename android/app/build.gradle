@@ -1,6 +1,5 @@
 plugins {
     id "com.android.application"
-    id "kotlin-android"
     // 去 Flutter 化 P4-B（2026-11-07）：Flutter Gradle 插件已彻底移除，不再条件 apply。
     // Compose 编译器插件：自 2026-10-29 起 Compose 页面源码全部挂在 `main` 源集
     // （迁移期的 composeP1 / composeUi 两个 flavor 已删除），插件对所有变体生效。
@@ -156,7 +155,7 @@ android {
             // 那一页时才崩。活例：包根的 `ComposeP1Activity.kt` 当时就没被挂上（已删，见下）。
             // 改为整树挂载后，新增 `pages/<域>` 子目录无需再改本文件；源码目录里的非 Kotlin
             // 文件（如 `WIRING-NOTE.md`）不会被 Kotlin 源集收录。
-            kotlin.srcDirs += 'src/composeP1/kotlin'
+            kotlin.directories.add('src/composeP1/kotlin')
         }
 
         // 迁移期那个 `testComposeUi` 变体专属测试源集随 composeUi 变体一并删除（2026-10-29）。
@@ -184,8 +183,8 @@ android {
             // `proguard-rules.pro` 里的规则也全成了死配置（2026-11-09 实测产物对比）。
             // 这里写死，不再依赖任何插件或 AGP 默认值；bench 通过 initWith(release)
             // 继承这两项，继续保证「性能包与正式版同档」。
-            minifyEnabled true
-            shrinkResources true
+            minifyEnabled = true
+            shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             // 签名缺失不再于配置期抛错——配置期对所有 gradle 调用生效，会连带
             // CI 的 testProdDebugUnitTest 等纯 JVM 任务一起失败（CI 无
@@ -399,9 +398,6 @@ gradle.taskGraph.whenReady { graph ->
 // 编译目标改由顶层 `kotlin { compilerOptions }` 指定。
 kotlin {
     compilerOptions {
-        // 21：miuix-nav 的 inline entry 是 Java21 字节码。注意根 android/build.gradle 的
-        // subprojects 分支也把 :app 钉到 21（那里负责第三方子项目保持 17）；两处必须一致，
-        // 否则只改一处会静默退回 17 并再次报 INLINE_FROM_HIGHER_PLATFORM。
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
     }
 }
@@ -461,7 +457,7 @@ dependencies {
     implementation "top.yukonga.miuix.kmp:miuix-blur-android:$miuixVersion"
     // miuix-nav：官方导航运行时（NavDisplay + 返回栈 + 转场），页面跳转动画只能用它（不自研）。
     // 与 miuix-ui 同版本 0.9.5-rc06。其产物是 Java21 字节码、entry DSL 是 inline，
-    // 故 :app 的 Kotlin 目标必须是 21（见根 android/build.gradle 的 subprojects 特殊分支）。
+    // 故 :app 的 Kotlin 目标必须是 21。
     implementation "top.yukonga.miuix.kmp:miuix-nav-android:$miuixVersion"
     implementation 'androidx.navigationevent:navigationevent-compose:1.2.0'
     implementation 'org.lsposed.hiddenapibypass:hiddenapibypass:6.2'

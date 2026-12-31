@@ -16,20 +16,20 @@ import java.io.File
  * 活例：包根的 `ComposeP1Activity.kt` 一直没被挂上（2026-11-01 清理时发现并删除）。
  *
  * 现在 `build.gradle` 改为整树挂载 `src/composeP1/kotlin`，本守卫把这条不变量锁住：
- * 只要树里出现一个没被任何 `kotlin.srcDirs` 覆盖的 `.kt` 文件就失败——无论日后是
+ * 只要树里出现一个没被任何 `kotlin.directories` 覆盖的 `.kt` 文件就失败——无论日后是
  * 有人把整树挂载改回逐目录列表，还是新增了别的前缀。
  *
  * ## 判据
  *
- * - 从 `android/app/build.gradle` 源码文本里解析所有 `kotlin.srcDirs += 'src/composeP1/...'`；
+ * - 从 `android/app/build.gradle` 源码文本里解析所有 `kotlin.directories.add('src/composeP1/...')`；
  * - `src/composeP1/kotlin` 下的每个 `.kt` 文件，路径（相对 `android/app`）必须等于某个挂载项
- *   或以 `<挂载项>/` 开头（`srcDirs` 是递归的，父目录覆盖所有子目录）；
+ *   或以 `<挂载项>/` 开头（`directories` 是递归的，父目录覆盖所有子目录）；
  * - 顺带做一次「守卫不能空跑」自检：挂载项非空、源树里至少有 40 个 `.kt` 文件。
  */
 class ComposeSourceSetMountGuardTest {
 
     private val mountRegex =
-        Regex("""kotlin\.srcDirs\s*\+=\s*['"](src/composeP1/kotlin[^'"]*)['"]""")
+        Regex("""(?m)^\s*kotlin\.directories\.add\(\s*['"](src/composeP1/kotlin[^'"]*)['"]\s*\)""")
 
     @Test
     fun `composeP1 源树里的每个 Kotlin 文件都必须被 build_gradle 挂载`() {
@@ -63,11 +63,11 @@ class ComposeSourceSetMountGuardTest {
 
         assertTrue(
             buildString {
-                appendLine("以下 composeP1 源文件没有被 build.gradle 的 kotlin.srcDirs 挂载，")
+                appendLine("以下 composeP1 源文件没有被 build.gradle 的 kotlin.directories 挂载，")
                 appendLine("它们会被静默排除在编译之外（不报错、不进 APK、运行到那一页才崩）：")
                 missing.forEach { appendLine("  - android/app/$it") }
                 appendLine("修法：在 android/app/build.gradle 的 sourceSets.main 里挂上所在目录，")
-                appendLine("或直接整树挂载：kotlin.srcDirs += 'src/composeP1/kotlin'。")
+                appendLine("或直接整树挂载：kotlin.directories.add('src/composeP1/kotlin')。")
             },
             missing.isEmpty(),
         )

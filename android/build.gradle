@@ -2,9 +2,9 @@ allprojects {
     repositories {
         google()
         mavenCentral()
-        maven { url 'https://maven.aliyun.com/repository/google' }
-        maven { url 'https://maven.aliyun.com/repository/public' }
-        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+        maven { url = 'https://maven.aliyun.com/repository/google' }
+        maven { url = 'https://maven.aliyun.com/repository/public' }
+        maven { url = 'https://maven.aliyun.com/repository/gradle-plugin' }
     }
 }
 
@@ -25,24 +25,6 @@ subprojects { subproject ->
         def androidExt = subproject.extensions.getByName('android')
         if (androidExt.buildTypes.findByName('bench') == null) {
             androidExt.buildTypes.maybeCreate('bench')
-        }
-    }
-}
-
-// Kotlin 编译目标兜底：
-// KGP 未显式指定时会让 jvmTarget 跟随跑 Gradle 的 JVM；这里对应用了
-// kotlin-android 的子项目统一钉住，避免 Java/Kotlin target 不一致。
-// :app 需要 JVM21（miuix-nav 的 inline entry<T> 是 Java21 字节码），
-// 其余子项目保持 17，与 AGP 的 Java 17 baseline 一致。
-subprojects { subproject ->
-    subproject.plugins.withId('org.jetbrains.kotlin.android') {
-        subproject.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach { task ->
-            // 只把 :app 抬到 21；其余子项目继续钉 17，避免 Java/Kotlin target 不一致。
-            task.compilerOptions.jvmTarget.set(
-                subproject.name == 'app'
-                    ? org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
-                    : org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
-            )
         }
     }
 }
