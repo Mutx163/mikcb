@@ -2332,6 +2332,50 @@ body.home-page .download-box > .cta-btn {
   font-weight: 700;
 }
 
+.repo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.nav-links .repo-link svg {
+  margin-left: 3px;
+}
+
+.download-repo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 20px;
+  color: var(--text-soft);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.download-repo .repo-link {
+  min-height: 38px;
+  font-weight: 600;
+}
+
+.download-repo .repo-link:hover {
+  color: var(--blue);
+}
+
+.download-repo .star-link {
+  padding: 0 14px;
+  color: var(--blue);
+  background: var(--card-strong);
+  border-radius: 999px;
+}
+
+.download-repo .star-link:hover,
+.download-repo .star-link:focus-visible {
+  background: #d9e7ff;
+}
+
 body.home-page .download-note {
   max-width: 22em;
   margin: 0;

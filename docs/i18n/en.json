@@ -97,7 +97,7 @@
   "feature.open.title": "Free, ad-free, auditable",
   "feature.open.desc": "GPL-3.0 open source, no ads, no sign-up, data stored locally. Transparent code—issues and PRs welcome on GitHub.",
   "feature.open.link": "GitHub repository →",
-  "feature.open.starLink": "⭐ Give us a star →",
+  "feature.open.starLink": "Star on GitHub",
   "link.islandGuide": "Explore Super Island",
   "link.importGuide": "Timetable import guide →",
   "link.webdavGuide": "Learn about WebDAV sync →",
