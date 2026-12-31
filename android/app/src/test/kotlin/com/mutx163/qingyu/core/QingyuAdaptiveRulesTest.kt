@@ -166,6 +166,16 @@ class QingyuAdaptiveRulesTest {
     }
 
     @Test
+    fun `大字下侧栏展开前后都能放下设置与日历双栏`() {
+        for (width in listOf(1199f, 1200f, 1289f, 1290f)) {
+            val expanded = QingyuAdaptiveRules.shouldExpandNavigationRail(width, 1.25f)
+            assertEquals(width >= 1290f, expanded)
+            val contentWidth = width - (if (expanded) 240f else 80f)
+            assertEquals(500f, QingyuAdaptiveRules.settingsPaneWidthDp(contentWidth, 700f, 1.25f))
+        }
+    }
+
+    @Test
     fun `无 Rail 时内容区取值与窗口宽等价`() {
         // 紧凑档 / 用户关掉导航形态：railWidth = 0，与第 1 批的窗口宽判据完全一致。
         assertEquals(

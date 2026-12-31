@@ -78,7 +78,7 @@ fun rememberQingyuShellRailAdaptive(railEnabled: Boolean = true): QingyuShellRai
         val railVisible = railEnabled && QingyuAdaptiveRules.isWideScreen(widthDp, heightDp)
         QingyuShellRailAdaptive(
             railVisible = railVisible,
-            railExpanded = railVisible && QingyuAdaptiveRules.shouldExpandNavigationRail(widthDp),
+            railExpanded = railVisible && QingyuAdaptiveRules.shouldExpandNavigationRail(widthDp, density.fontScale),
         )
     }
 }

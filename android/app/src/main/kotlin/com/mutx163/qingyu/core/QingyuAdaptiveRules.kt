@@ -84,8 +84,10 @@ object QingyuAdaptiveRules {
      */
     const val EXPANDED_RAIL_MIN_WIDTH_DP = 1200f
 
-    /** Rail 是否用展开态：≥ 1200dp 展开，否则收起（80dp 图标条）。 */
-    fun shouldExpandNavigationRail(widthDp: Float): Boolean = widthDp >= EXPANDED_RAIL_MIN_WIDTH_DP
+    /** 展开后仍要给双栏留足宽度，避免大字号下拉宽窗口反而收起详情。 */
+    fun shouldExpandNavigationRail(widthDp: Float, fontScale: Float = 1f): Boolean =
+        widthDp >= EXPANDED_RAIL_MIN_WIDTH_DP &&
+            widthDp - 240f >= WIDE_MIN_WIDTH_DP * fontScale.coerceAtLeast(1f)
 
     /**
      * 壳层用：Rail 出现后，页面骨架的自适应按「内容区宽」（窗口宽 − Rail 宽）算——
