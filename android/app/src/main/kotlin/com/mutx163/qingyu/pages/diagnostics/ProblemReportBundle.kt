@@ -183,7 +183,7 @@ internal class ProblemReportBundle private constructor(
                 appendLine("Window dispatch does not prove a control responded. Missing results are unknown.")
                 val failedCount = actions.count { it.result == "failed" || it.event == "uncaught_exception" }
                 val stallCount = actions.count { it.event == "frame_stall" || (it.event == "lifecycle" && it.result == "main_unresponsive_1500ms") }
-                val pausedCount = actions.count { it.detail == "sensitive_paused" }
+                val pausedCount = actions.count { it.event == "data_gap" && it.result == "sensitive_paused" }
                 appendLine("summary: failed=$failedCount stalls=$stallCount sensitivePauseCount=$pausedCount unfinishedTouches=${unfinished.size}")
                 if (focus.isNotEmpty()) {
                     appendLine("--- Markers, errors and gaps ---")

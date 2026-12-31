@@ -22,6 +22,20 @@ import java.util.zip.ZipInputStream
 class ProblemReportBundleTest {
     @get:Rule val directory = TemporaryFolder()
 
+    @Test fun summaryCountsOnlyTransitionsIntoSensitivePages() {
+        AppLogStore.initialize(directory.root)
+        val file = AppLogStore.startReportRecording()!!
+        repeat(2) {
+            AppLogStore.setReportSensitivePaused(true)
+            AppLogStore.setReportSensitivePaused(false)
+        }
+        ReportActionTrail.dataGap("missing_callback")
+        AppLogStore.stopReportRecording()
+        val bundle = ProblemReportBundle.fromRecording(ReportRecording.completed(file.readText())!!, emptyList())
+        val timeline = bundle.files.single { it.name == "timeline.txt" }.text
+        assertTrue(timeline.contains("sensitivePauseCount=2 "))
+    }
+
     @Test fun completedRecordingPreservesFirstEntryAndInternalBlankLines() {
         val recording = checkNotNull(ReportRecording.completed(
             "recordingStartedAt=10\ntime=10\nmessage=first\n\n  continuation\n\n" +
