@@ -153,7 +153,7 @@ fun TimeSchemeManagementHost(
                 schemes = current.timeSchemes,
                 profiles = current.profiles,
                 locationGroups = current.locationTimeGroups,
-                dateRules = current.scheduleDateRules,
+                dateRules = repository.timeSchemeRuleReferences(current.scheduleDateRules),
             )
             buildManagementModel(current, usage)
         }
@@ -631,7 +631,7 @@ fun TimeSchemeEditorHost(
                 schemes = snapshot.timeSchemes,
                 profiles = snapshot.profiles,
                 locationGroups = snapshot.locationTimeGroups,
-                dateRules = snapshot.scheduleDateRules,
+                dateRules = repository.timeSchemeRuleReferences(snapshot.scheduleDateRules),
             )
         }
         usage = loaded

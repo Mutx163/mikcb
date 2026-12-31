@@ -103,6 +103,7 @@ class ScheduleDateRuleAutoApplyHostTest {
         val expired = lastDay.plusDays(1)
         ScheduleDateRuleAutoApplyHost.applyDue(repository, prefs, lastDay)
         assertEquals("14:30", repository.snapshot.courses.single().startTime)
+        assertEquals(false, repository.deleteTimeScheme(base.id))
         val summerProfile = repository.snapshot.profiles.single()
         val manual = repository.createTimeScheme("手动")
         val other = summerProfile.copy(
@@ -138,6 +139,10 @@ class ScheduleDateRuleAutoApplyHostTest {
         repository.applyTimeScheme(manual.id)
         ScheduleDateRuleAutoApplyHost.applyDue(repository, prefs, lastDay.plusDays(1))
         assertEquals(manual.id, repository.snapshot.settings.activeTimeSchemeId)
+        repository.updateScheduleDateRules(listOf(rule.copy(enabled = false)))
+        assertEquals(false, repository.deleteTimeScheme(base.id))
+        repository.updateScheduleDateRules(emptyList())
+        assertEquals(true, repository.deleteTimeScheme(base.id))
     }
 
     @Test

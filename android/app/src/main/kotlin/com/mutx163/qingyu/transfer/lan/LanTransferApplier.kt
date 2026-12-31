@@ -243,7 +243,7 @@ class LanTransferApplier(
                     schemeId = schemeId,
                     schemes = now.timeSchemes,
                     locationTimeGroups = now.locationTimeGroups,
-                    scheduleDateRules = now.scheduleDateRules,
+                    scheduleDateRules = repository.timeSchemeRuleReferences(now.scheduleDateRules),
                 )
             }
             val deletable = plan.timeSchemesToDelete - kept.toSet()

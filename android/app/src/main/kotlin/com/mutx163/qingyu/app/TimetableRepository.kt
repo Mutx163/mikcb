@@ -1547,6 +1547,14 @@ class TimetableRepository(
         return null
     }
 
+    /** 仅用于统计引用和拦截删除。教务区间还引用到期时要恢复的基础作息。 */
+    fun timeSchemeRuleReferences(rules: List<ScheduleDateRule>): List<ScheduleDateRule> {
+        val baseId = store.rawJson(TimetableStore.KEY_WAREHOUSE_COMBO_BASE_SCHEME_ID) ?: return rules
+        val importedIds = store.rawJson(TimetableStore.KEY_WAREHOUSE_COMBO_RULE_IDS)?.split(',') ?: return rules
+        val baseReferences = rules.filter { it.id in importedIds && it.timeSchemeId != baseId }
+        return rules + baseReferences.map { it.copy(timeSchemeId = baseId) }
+    }
+
     /**
      * 删一套模板：**被任何档案 / 课程 / 地点分组 / 日期规则引用时直接拒绝**
      * （返回 false、不落盘、不通知）；成功返回 true。
@@ -1566,7 +1574,7 @@ class TimetableRepository(
                 schemeId = schemeId,
                 locationTimeGroups = loadedLocationTimeGroups,
                 schemes = loadedTimeSchemes,
-                scheduleDateRules = loadedScheduleDateRules,
+                scheduleDateRules = timeSchemeRuleReferences(loadedScheduleDateRules),
             )
         ) {
             return false
