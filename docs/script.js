@@ -1164,7 +1164,10 @@ function renderReleaseTimeline(feed) {
   }
 
   const releases = Array.isArray(feed?.releases) ? feed.releases : [];
-  const visibleReleases = releases.filter(Boolean).slice(0, 6);
+  // 首页信息区（更新 + FAQ 两栏）只展示最新一条，完整时间线在 ./releases/；
+  // 其它页面不带 data-limit，仍默认 6 条。
+  const timelineLimit = Math.max(1, parseInt(releaseTimeline.dataset.limit || "6", 10) || 6);
+  const visibleReleases = releases.filter(Boolean).slice(0, timelineLimit);
   if (!visibleReleases.length) {
     releaseTimeline.innerHTML =
       '<article class="tl-item reveal is-visible" data-spotlight>' +

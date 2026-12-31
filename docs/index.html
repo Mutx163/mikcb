@@ -15,7 +15,7 @@
       content="轻屿课表,课表App,Android课表,大学课表,课表软件,教务系统导入,课表提醒,HyperOS超级岛,桌面小组件,课程提醒,时间模板,教务导入,免费课表,大学生课表工具,课程管理,上课提醒,课程导入,ics课表,情侣课表"
     />
     <meta name="author" content="Mutx163" />
-    <meta name="theme-color" content="#05070d" />
+    <meta name="theme-color" content="#f2f2f2" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="轻屿课表" data-i18n-attr="content:brand.name" />
     <meta property="og:locale" content="zh_CN" />
@@ -54,7 +54,7 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180" />
     <link rel="preconnect" href="https://api.github.com" crossorigin />
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
-    <link rel="stylesheet" href="./home.css" />
+    <link rel="stylesheet" href="./home.css?v=20261231-full" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -136,10 +136,8 @@
       }
     </script>
   </head>
-  <body>
-    <div class="sky" aria-hidden="true">
-      <div class="sky-grid"></div>
-    </div>
+  <body class="home-page">
+
 
     <header class="global-nav home-nav">
       <div class="nav-inner">
@@ -247,31 +245,117 @@
         </div>
       </section>
 
-      <!-- ===================== SHOTS（界面实拍） ===================== -->
-      <!-- 设计约束：obsidian-mono 减法风（见 .agents/notes/implemented/simplification/
-           2026-09-15-homepage-obsidian-mono-redesign.md）。只给图与一行小灰字：
-           不加标签页 / 计数器 / 光晕 / 渐变字，截图本身就是主角。 -->
+      <!-- ===================== 功能 ===================== -->
+      <!-- 设计：Kettu 画布 art_01MB3HAVN6P5W5ZN07PTYF7XEG（2026-12-31 定稿）
+           整页浅色卡片风。三张主卡（超级岛 / 教务导入 / 情侣课表）+ 一行四项功能清单。 -->
+      <section id="features" class="section section-features">
+        <div class="section-shell">
+          <div class="section-head reveal">
+            <h2>
+              <span data-i18n="features.title">不只是课表，</span><br />
+              <span data-i18n="features.titleGrad">是一整套系统体验。</span>
+            </h2>
+            <p class="section-desc" data-i18n="features.desc">
+              从超级岛到桌面小组件，从两个人的课表到一学期的账单——每个功能都为「少看一次手机、多懂一点今天」而存在。
+            </p>
+          </div>
+
+          <div class="feature-grid reveal">
+            <article class="feature island-feature">
+              <div class="feature-body">
+                <h3 data-i18n="feature.island.title">超级岛，替你盯着下一节课</h3>
+                <p data-i18n="feature.island.desc">
+                  课前预热、课中状态、下课承接，状态在超级岛上连续流转。静音、免打扰这类课前快捷操作，下课后还会自动恢复。
+                </p>
+                <a class="text-link" href="./hyperos-timetable.html" data-i18n="link.islandGuide">了解 HyperOS 超级岛课表 →</a>
+              </div>
+              <figure>
+                <img src="./screenshots/03-super-island.webp" loading="lazy" alt="超级岛" data-i18n-attr="alt:shots.w3" decoding="async" />
+                <figcaption data-i18n="shots.w3">超级岛</figcaption>
+              </figure>
+              <small class="requirement" data-i18n="feature.island.hint">需 HyperOS 3.0.300+</small>
+            </article>
+
+            <article class="feature import-feature">
+              <span class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m-5-5 5 5 5-5M5 21h14" /></svg>
+              </span>
+              <h3 data-i18n="feature.import.title">教务系统一键导入</h3>
+              <p data-i18n="feature.import.desc">
+                200+ 所高校支持网页登录直接同步课表；没适配的学校也能走 .ics、AI 识图或表格模板导入。
+              </p>
+              <div class="feature-links">
+                <a class="text-link" href="#schools" data-i18n="feature.import.link">查看已适配学校 →</a>
+                <a class="text-link" href="./course-import.html" data-i18n="link.importGuide">课表导入指南 →</a>
+              </div>
+            </article>
+
+            <article class="feature couple-feature">
+              <span class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M8 3v4m8-4v4M4 10h16m-10 4h4" /></svg>
+              </span>
+              <h3 data-i18n="feature.couple.title">情侣课表</h3>
+              <p data-i18n="feature.couple.desc">
+                把课表导出给 TA，绑定后首页一键叠加：我的课、TA 的课、一起上课、共同空闲，四色一眼分清。约饭时间不用再互相截图。
+              </p>
+              <div class="legend">
+                <span data-i18n="feature.couple.mine">我的课</span>
+                <span data-i18n="feature.couple.theirs">TA 的课</span>
+                <span data-i18n="feature.couple.together">一起上课</span>
+                <span data-i18n="feature.couple.free">共同空闲</span>
+              </div>
+            </article>
+          </div>
+
+          <div class="feature-list reveal">
+            <article>
+              <h3 data-i18n="feature.system.title">小组件 + 分阶段提醒</h3>
+              <p data-i18n="feature.system.desc">
+                桌面小组件常驻整周课表；提醒按课前、课中、下课前分阶段推进，是连续流程而不是一条孤立通知。
+              </p>
+            </article>
+            <article>
+              <h3 data-i18n="feature.lan.title">电脑上改课表</h3>
+              <p data-i18n="feature.lan.desc">
+                手机开启局域网服务，电脑浏览器直接编辑课表，改完即时同步回手机。大批量调课不再戳小屏幕。
+              </p>
+            </article>
+            <article>
+              <h3 data-i18n="feature.bill.title">课程统计</h3>
+              <p data-i18n="feature.bill.desc">
+                总览、成就徽章、数据故事、每日课时分布、课程排名——学期结束，把这份账单生成长图分享出去。
+              </p>
+            </article>
+            <article>
+              <h3 data-i18n="feature.webdav.title">WebDAV 云同步</h3>
+              <p data-i18n="feature.webdav.desc">
+                坚果云或自建服务，手机、平板之间同步课表与设置；云备份可查看历史版本、按条恢复或删除。
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== 界面实拍 ===================== -->
+      <!-- 三张实拍卡片（周课表 / 今日日程 / 小组件），点击进灯箱看原图。
+           容器带 data-shots-band，home.js 的灯箱点击委托挂在它上面。 -->
       <section id="shots" class="section section-shots">
         <div class="section-shell">
           <div class="section-head reveal">
-            <h2><span data-i18n="shots.title">实机截图，</span><span data-i18n="shots.titleGrad">一眼看懂。</span></h2>
+            <h2>
+              <span data-i18n="shots.title">实机截图，</span><span data-i18n="shots.titleGrad">一眼看懂。</span>
+            </h2>
             <p class="section-desc" data-i18n="shots.desc">
               周课表、超级岛、小组件与设置，全部来自运行中的 App。点击查看原图。
             </p>
-            <p class="shots-pending" data-i18n="shots.pendingNote">
-              当前截图来自 2.x（Flutter 版）实机；3.0 起界面已由 Compose 重写，新版截图待新包就绪后替换。
-            </p>
           </div>
-        </div>
 
-        <!-- 胶片带放在全宽容器里：两端随视口淡出，横向滚动浏览 -->
-        <div class="shots-band reveal" data-shots-band>
-          <div class="shots-track" role="list" aria-label="应用界面截图" data-i18n-attr="aria-label:shots.trackAria">
+          <div class="gallery reveal" data-shots-band role="list" aria-label="应用界面截图" data-i18n-attr="aria-label:shots.trackAria">
             <button type="button" class="shot" role="listitem" data-shot-index="0">
               <span class="shot-frame">
                 <picture>
                   <source srcset="./screenshots/01-week-timetable.webp" type="image/webp" />
-                  <img src="./screenshots/01-week-timetable.png" alt="周课表全景" loading="lazy" data-i18n-attr="alt:shots.w1" decoding="async" width="720" height="1559" />
+                  <img src="./screenshots/01-week-timetable.png" alt="周课表" loading="lazy" data-i18n-attr="alt:shots.w1" decoding="async" />
                 </picture>
               </span>
               <span class="shot-caption" data-i18n="shots.w1">周课表</span>
@@ -280,7 +364,7 @@
               <span class="shot-frame">
                 <picture>
                   <source srcset="./screenshots/02-day-agenda.webp" type="image/webp" />
-                  <img src="./screenshots/02-day-agenda.png" alt="今日日程" loading="lazy" data-i18n-attr="alt:shots.w2" decoding="async" width="720" height="1559" />
+                  <img src="./screenshots/02-day-agenda.png" alt="今日日程" loading="lazy" data-i18n-attr="alt:shots.w2" decoding="async" />
                 </picture>
               </span>
               <span class="shot-caption" data-i18n="shots.w2">今日日程</span>
@@ -288,376 +372,223 @@
             <button type="button" class="shot" role="listitem" data-shot-index="2">
               <span class="shot-frame">
                 <picture>
-                  <source srcset="./screenshots/03-super-island.webp" type="image/webp" />
-                  <img src="./screenshots/03-super-island.png" alt="超级岛联动" loading="lazy" data-i18n-attr="alt:shots.w3" decoding="async" width="720" height="1559" />
-                </picture>
-              </span>
-              <span class="shot-caption" data-i18n="shots.w3">超级岛</span>
-            </button>
-            <button type="button" class="shot" role="listitem" data-shot-index="3">
-              <span class="shot-frame">
-                <picture>
                   <source srcset="./screenshots/04-home-widgets.webp" type="image/webp" />
-                  <img src="./screenshots/04-home-widgets.png" alt="桌面小组件" loading="lazy" data-i18n-attr="alt:shots.w4" decoding="async" width="720" height="1559" />
+                  <img src="./screenshots/04-home-widgets.png" alt="小组件" loading="lazy" data-i18n-attr="alt:shots.w4" decoding="async" />
                 </picture>
               </span>
               <span class="shot-caption" data-i18n="shots.w4">小组件</span>
             </button>
-            <button type="button" class="shot" role="listitem" data-shot-index="4">
-              <span class="shot-frame">
-                <picture>
-                  <source srcset="./screenshots/05-weather-integration.webp" type="image/webp" />
-                  <img src="./screenshots/05-weather-integration.png" alt="天气与日程" loading="lazy" data-i18n-attr="alt:shots.w5" decoding="async" width="720" height="1559" />
-                </picture>
-              </span>
-              <span class="shot-caption" data-i18n="shots.w5">天气</span>
-            </button>
-            <button type="button" class="shot" role="listitem" data-shot-index="5">
-              <span class="shot-frame">
-                <picture>
-                  <source srcset="./screenshots/06-appearance-customization.webp" type="image/webp" />
-                  <img src="./screenshots/06-appearance-customization.png" alt="外观与配色" loading="lazy" data-i18n-attr="alt:shots.w6" decoding="async" width="720" height="1559" />
-                </picture>
-              </span>
-              <span class="shot-caption" data-i18n="shots.w6">外观</span>
-            </button>
-            <button type="button" class="shot" role="listitem" data-shot-index="6">
-              <span class="shot-frame">
-                <picture>
-                  <source srcset="./screenshots/07-timetable-settings.webp" type="image/webp" />
-                  <img src="./screenshots/07-timetable-settings.png" alt="课表设置" loading="lazy" data-i18n-attr="alt:shots.w7" decoding="async" width="720" height="1559" />
-                </picture>
-              </span>
-              <span class="shot-caption" data-i18n="shots.w7">课表设置</span>
-            </button>
-            <button type="button" class="shot" role="listitem" data-shot-index="7">
-              <span class="shot-frame">
-                <picture>
-                  <source srcset="./screenshots/08-about-app.webp" type="image/webp" />
-                  <img src="./screenshots/08-about-app.png" alt="关于软件" loading="lazy" data-i18n-attr="alt:shots.w8" decoding="async" width="720" height="1559" />
-                </picture>
-              </span>
-              <span class="shot-caption" data-i18n="shots.w8">关于</span>
-            </button>
           </div>
-        </div>
 
-        <!-- 进度拉杆：等比反映横向滚动进度，可点可拖（原生滚动条已隐藏） -->
-        <div class="shots-scrollbar reveal" data-shots-scrollbar aria-hidden="true">
-          <div class="shots-scrollbar-track">
-            <div class="shots-scrollbar-thumb" data-shots-thumb></div>
-          </div>
+          <p class="shots-note reveal" data-i18n="shots.pendingNote">
+            当前截图来自 2.x（Flutter 版）实机；3.0 起界面已由 Compose 重写，新版截图待新包就绪后替换。
+          </p>
         </div>
       </section>
 
-      <!-- ===================== FEATURES / BENTO ===================== -->
-      <section id="features" class="section">
-        <div class="section-shell">
-          <div class="section-head reveal">
-            <h2><span data-i18n="features.title">不只是课表，</span><span data-i18n="features.titleGrad">是一整套系统体验。</span></h2>
-            <p class="section-desc" data-i18n="features.desc">
-              从超级岛到桌面小组件，从两个人的课表到一学期的账单——每个功能都为「少看一次手机、多懂一点今天」而存在。
-            </p>
-          </div>
-
-          <div class="bento">
-            <article class="bento-card bento-lg reveal" data-spotlight>
-              <h3 data-i18n="feature.island.title">超级岛，替你盯着下一节课</h3>
-              <p data-i18n="feature.island.desc">
-                课前预热、课中状态、下课承接，状态在超级岛上连续流转。静音、免打扰这类课前快捷操作，下课后还会自动恢复。
-              </p>
-              <div class="island-demo">
-                <div class="island-demo-pill">
-                  <span class="island-dot"></span>
-                  <span data-i18n="feature.island.demo">数据结构 · C412</span>
-                  <b data-i18n="feature.island.demoTime">14:00 上课</b>
-                </div>
-                <div class="island-demo-hint" data-i18n="feature.island.hint">需 HyperOS 3.0.300+</div>
-               </div>
-               <a class="bento-link" href="./hyperos-timetable.html" data-i18n="link.islandGuide">了解 HyperOS 超级岛课表 →</a>
-            </article>
-
-            <article class="bento-card reveal" data-spotlight>
-              <h3 data-i18n="feature.couple.title">情侣课表</h3>
-              <p data-i18n="feature.couple.desc">
-                把课表导出给 TA，绑定后首页一键叠加：我的课、TA 的课、一起上课、共同空闲，四色一眼分清。约饭时间不用再互相截图。
-              </p>
-              <div class="couple-legend">
-                <span><i class="dot-blue"></i><span data-i18n="feature.couple.mine">我的课</span></span>
-                <span><i class="dot-violet"></i><span data-i18n="feature.couple.theirs">TA 的课</span></span>
-                <span><i class="dot-teal"></i><span data-i18n="feature.couple.together">一起上课</span></span>
-                <span><i class="dot-green"></i><span data-i18n="feature.couple.free">共同空闲</span></span>
-              </div>
-            </article>
-
-            <article class="bento-card reveal" data-spotlight>
-              <h3 data-i18n="feature.import.title">教务系统一键导入</h3>
-              <p data-i18n="feature.import.desc">
-                200+ 所高校支持网页登录直接同步课表；没适配的学校也能走 .ics、AI 识图或表格模板导入。
-              </p>
-              <div class="bento-links">
-                <a class="bento-link" href="#schools" data-i18n="feature.import.link">查看已适配学校 →</a>
-                <a class="bento-link" href="./course-import.html" data-i18n="link.importGuide">课表导入指南 →</a>
-              </div>
-            </article>
-
-            <article class="bento-card reveal" data-spotlight>
-              <h3 data-i18n="feature.webdav.title">WebDAV 云同步</h3>
-              <p data-i18n="feature.webdav.desc">
-                坚果云或自建服务，手机、平板之间同步课表与设置；云备份可查看历史版本、按条恢复或删除。
-              </p>
-              <a class="bento-link" href="./webdav-timetable-sync.html" data-i18n="link.webdavGuide">了解 WebDAV 课表同步 →</a>
-            </article>
-
-            <article class="bento-card reveal" data-spotlight>
-              <h3 data-i18n="feature.bill.title">课程统计</h3>
-              <p data-i18n="feature.bill.desc">
-                总览、成就徽章、数据故事、每日课时分布、课程排名——学期结束，把这份账单生成长图分享出去。
-              </p>
-            </article>
-
-            <article class="bento-card reveal" data-spotlight>
-              <h3 data-i18n="feature.system.title">小组件 + 分阶段提醒</h3>
-              <p data-i18n="feature.system.desc">
-                桌面小组件常驻整周课表；提醒按课前、课中、下课前分阶段推进，是连续流程而不是一条孤立通知。
-              </p>
-            </article>
-
-            <article class="bento-card reveal" data-spotlight>
-              <h3 data-i18n="feature.lan.title">电脑上改课表</h3>
-              <p data-i18n="feature.lan.desc">
-                手机开启局域网服务，电脑浏览器直接编辑课表，改完即时同步回手机。大批量调课不再戳小屏幕。
-              </p>
-            </article>
-
-            <article class="bento-card reveal" data-spotlight>
-              <h3 data-i18n="feature.open.title">免费、无广告、可审计</h3>
-              <p data-i18n="feature.open.desc">
-                GPL-3.0 开源，无广告、无需注册，数据本地存储。代码公开透明，欢迎来 GitHub 提 issue 或 PR。
-              </p>
-              <div class="bento-links">
-                <a
-                  class="bento-link"
-                  href="https://github.com/Mutx163/mikcb"
-                  target="_blank"
-                  rel="noreferrer"
-                  data-i18n="feature.open.link"
-                  >GitHub 仓库 →</a
-                >
-                <a
-                  class="bento-link bento-link-star"
-                  href="https://github.com/Mutx163/mikcb/stargazers"
-                  target="_blank"
-                  rel="noreferrer"
-                  data-i18n="feature.open.starLink"
-                  >⭐ 求个 star →</a
-                >
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===================== SCHOOLS ===================== -->
+      <!-- ===================== 适配学校 ===================== -->
       <section id="schools" class="section section-schools">
         <div class="section-shell">
-          <div class="schools-hero reveal">
-            <h2>
-              <span data-i18n="schools.title">已适配学校，</span><span data-i18n="schools.titleGrad">直接登录导课。</span>
-            </h2>
-            <p class="section-desc" data-i18n-html="schools.descHtml">
-              在 App 内选择「导入课程 → 教务系统导入」，学校在列表中就能通过网页登录同步课表。列表每天自动与
-              <a class="inline-link" href="https://github.com/Mutx163/qingyu_warehouse" target="_blank" rel="noreferrer">qingyu_warehouse</a>
-              同步更新。
-            </p>
-
-            <div class="section-link-actions" aria-label="学校与课表导入指南" data-i18n-attr="aria-label:schools.actionsAria">
-              <a class="cta-btn cta-ghost" href="./schools.html"><span data-i18n="schools.openFullList">查看完整学校名单</span> <span aria-hidden="true">→</span></a>
-              <a class="cta-btn cta-ghost" href="./course-import.html"><span data-i18n="schools.importWays">查看四种课表导入方式</span> <span aria-hidden="true">→</span></a>
-            </div>
-
-            <div class="schools-stats" aria-live="polite">
-              <div class="dm-card">
-                <strong id="schools-stat-count">—</strong>
-                <span data-i18n="schools.statSchools">所高校已适配</span>
-              </div>
-              <div class="dm-card">
-                <strong id="schools-stat-generic">—</strong>
-                <span data-i18n="schools.statGeneric">套通用教务适配</span>
-              </div>
-              <div class="dm-card">
-                <strong id="schools-stat-total">—</strong>
-                <span data-i18n="schools.statTotal">条导入入口</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="schools-panel reveal">
-            <div class="schools-toolbar">
-              <label class="schools-search-field">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
-                </svg>
-                <span class="visually-hidden" data-i18n="schools.searchAria">搜索学校</span>
-                <input id="schools-search" type="search" inputmode="search" autocomplete="off" placeholder="搜索学校名称…" data-i18n-placeholder="schools.searchPlaceholder" />
-              </label>
-              <label class="schools-toggle">
-                <input id="schools-show-generic" type="checkbox" />
-                <span data-i18n="schools.showGeneric">显示通用教务</span>
-              </label>
-            </div>
-
-            <div class="schools-layout">
-              <div class="schools-list-scroll">
-                <div id="schools-list" class="schools-list" aria-live="polite">
-                  <p class="schools-status" data-i18n="schools.loading">正在加载学校列表…</p>
+          <div class="schools-card reveal">
+            <div class="schools-copy">
+              <h2 id="schools-title">
+                <span data-i18n="schools.title">已适配学校，</span><br />
+                <span data-i18n="schools.titleGrad">直接登录导课。</span>
+              </h2>
+              <p class="section-desc" data-i18n-html="schools.descHtml">
+                在 App 内选择「导入课程 → 教务系统导入」，学校在列表中就能通过网页登录同步课表。列表每天自动与
+                <a class="inline-link" href="https://github.com/Mutx163/qingyu_warehouse" target="_blank" rel="noreferrer">qingyu_warehouse</a>
+                同步更新。
+              </p>
+              <div class="schools-stats" aria-live="polite">
+                <div class="dm-card">
+                  <strong id="schools-stat-count">—</strong>
+                  <span data-i18n="schools.statSchools">所高校已适配</span>
+                </div>
+                <div class="dm-card">
+                  <strong id="schools-stat-generic">—</strong>
+                  <span data-i18n="schools.statGeneric">套通用教务适配</span>
+                </div>
+                <div class="dm-card">
+                  <strong id="schools-stat-total">—</strong>
+                  <span data-i18n="schools.statTotal">条导入入口</span>
                 </div>
               </div>
-              <nav id="schools-index-bar" class="schools-index-bar" aria-label="字母索引" data-i18n-attr="aria-label:schools.indexAria" hidden></nav>
             </div>
 
-            <p id="schools-empty" class="schools-empty" hidden data-i18n-html="schools.emptyHtml">
-              没有找到匹配的学校。你可以改用 .ics 导入，或到
-              <a href="https://github.com/Mutx163/qingyu_warehouse/issues" target="_blank" rel="noreferrer">qingyu_warehouse</a>
-              提交适配需求。
-            </p>
+            <div class="school-panel">
+              <div class="schools-toolbar">
+                <label class="search-field">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+                  </svg>
+                  <span class="visually-hidden" data-i18n="schools.searchAria">搜索学校</span>
+                  <input id="schools-search" type="search" inputmode="search" autocomplete="off" placeholder="搜索学校名称…" data-i18n-placeholder="schools.searchPlaceholder" />
+                </label>
+                <label class="schools-toggle">
+                  <input id="schools-show-generic" type="checkbox" />
+                  <span data-i18n="schools.showGeneric">显示通用教务</span>
+                </label>
+              </div>
 
-            <p id="schools-updated" class="schools-updated"></p>
-          </div>
+              <div class="schools-layout">
+                <div class="schools-list-scroll">
+                  <div id="schools-list" class="schools-list" aria-live="polite">
+                    <p class="schools-status" data-i18n="schools.loading">正在加载学校列表…</p>
+                  </div>
+                </div>
+                <nav id="schools-index-bar" class="schools-index-bar" aria-label="字母索引" data-i18n-attr="aria-label:schools.indexAria" hidden></nav>
+              </div>
 
-          <div class="schools-foot-links reveal">
-            <a href="https://github.com/Mutx163/qingyu_warehouse/issues" target="_blank" rel="noreferrer" data-i18n="schools.feedback">缺少学校？去反馈 →</a>
+              <p id="schools-empty" class="schools-empty" hidden data-i18n-html="schools.emptyHtml">
+                没有找到匹配的学校。你可以改用 .ics 导入，或到
+                <a href="https://github.com/Mutx163/qingyu_warehouse/issues" target="_blank" rel="noreferrer">qingyu_warehouse</a>
+                提交适配需求。
+              </p>
+              <p id="schools-updated" class="schools-updated"></p>
+
+              <div class="school-panel-links">
+                <a class="text-link" href="./schools.html"><span data-i18n="schools.openFullList">查看完整学校名单</span> <span aria-hidden="true">→</span></a>
+                <a class="text-link" href="./course-import.html"><span data-i18n="schools.importWays">查看四种课表导入方式</span> <span aria-hidden="true">→</span></a>
+                <a class="text-link" href="https://github.com/Mutx163/qingyu_warehouse/issues" target="_blank" rel="noreferrer" data-i18n="schools.feedback">缺少学校？去反馈 →</a>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- ===================== CHANGELOG ===================== -->
-      <section id="changelog" class="section">
+      <!-- ===================== 更新 + 常见问题 ===================== -->
+      <section class="section section-info" aria-label="更新和常见问题">
         <div class="section-shell">
-          <div class="section-head reveal">
-            <h2><span data-i18n="changelog.title">最近更新，</span><span data-i18n="changelog.titleGrad">一直在变快变好。</span></h2>
-            <p class="section-desc" data-i18n-html="changelog.descHtml">
-              官网会自动同步最近版本的关键更新。完整日志见
-              <a class="inline-link" href="https://github.com/Mutx163/mikcb/releases" target="_blank" rel="noreferrer">GitHub Releases</a>。
-            </p>
-          </div>
+          <div class="info-section">
+            <section id="changelog" class="info-col reveal">
+              <h2><span data-i18n="changelog.title">最近更新，</span><span data-i18n="changelog.titleGrad">一直在变快变好。</span></h2>
+              <p class="info-desc" data-i18n-html="changelog.descHtml">
+                官网会自动同步最近版本的关键更新。完整日志见
+                <a class="inline-link" href="https://github.com/Mutx163/mikcb/releases" target="_blank" rel="noreferrer">GitHub Releases</a>。
+              </p>
 
-          <div class="timeline" id="release-timeline" aria-live="polite">
-            <article class="tl-item reveal" data-spotlight>
-              <div class="tl-node"><span class="tl-dot tl-dot-live"></span></div>
-              <div class="tl-card">
-                <header class="tl-head">
-                  <h3 data-i18n="changelog.loadingTitle">正在读取更新日志</h3>
-                  <span class="tl-badge" data-i18n="changelog.loadingBadge">自动同步</span>
-                </header>
-                <p class="tl-status" data-i18n="changelog.loadingStatus">稍等一下，官网会读取最新 Release 时间线。</p>
+              <div class="timeline" id="release-timeline" data-limit="1" aria-live="polite">
+                <article class="tl-item reveal">
+                  <div class="tl-node"><span class="tl-dot tl-dot-live"></span></div>
+                  <div class="tl-card">
+                    <header class="tl-head">
+                      <h3 data-i18n="changelog.loadingTitle">正在读取更新日志</h3>
+                      <span class="tl-badge" data-i18n="changelog.loadingBadge">自动同步</span>
+                    </header>
+                    <p class="tl-status" data-i18n="changelog.loadingStatus">稍等一下，官网会读取最新 Release 时间线。</p>
+                  </div>
+                </article>
               </div>
-            </article>
-          </div>
 
-          <div class="changelog-foot reveal" aria-label="更多版本信息" data-i18n-attr="aria-label:changelog.footAria">
-            <a class="changelog-foot-link" href="./releases/">
-              <span class="cfl-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M10 13H8"/><path d="M16 17H8"/><path d="M13 17H8" opacity=".7"/></svg>
-              </span>
-              <span class="cfl-text">
-                <strong data-i18n="changelog.footReleasesTitle">完整版本日志</strong>
-                <small data-i18n="changelog.footReleasesNote">更新归档 · 含历史版本详情</small>
-              </span>
-              <span class="cfl-arrow" aria-hidden="true">→</span>
-            </a>
-            <a class="changelog-foot-link" href="./android-timetable.html">
-              <span class="cfl-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>
-              </span>
-              <span class="cfl-text">
-                <strong data-i18n="changelog.footAndroidTitle">Android 课表能力</strong>
-                <small data-i18n="changelog.footAndroidNote">HyperOS / 小组件 / 同步</small>
-              </span>
-              <span class="cfl-arrow" aria-hidden="true">→</span>
-            </a>
+              <div class="changelog-foot reveal" aria-label="更多版本信息" data-i18n-attr="aria-label:changelog.footAria">
+                <a class="changelog-foot-link" href="./releases/">
+                  <span class="cfl-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="M10 13H8" /><path d="M16 17H8" /><path d="M13 17H8" opacity=".7" /></svg>
+                  </span>
+                  <span class="cfl-text">
+                    <strong data-i18n="changelog.footReleasesTitle">完整版本日志</strong>
+                    <small data-i18n="changelog.footReleasesNote">更新归档 · 含历史版本详情</small>
+                  </span>
+                  <span class="cfl-arrow" aria-hidden="true">→</span>
+                </a>
+                <a class="changelog-foot-link" href="./android-timetable.html">
+                  <span class="cfl-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M12 18h.01" /></svg>
+                  </span>
+                  <span class="cfl-text">
+                    <strong data-i18n="changelog.footAndroidTitle">Android 课表能力</strong>
+                    <small data-i18n="changelog.footAndroidNote">HyperOS / 小组件 / 同步</small>
+                  </span>
+                  <span class="cfl-arrow" aria-hidden="true">→</span>
+                </a>
+              </div>
+            </section>
+
+            <section id="faq" class="info-col reveal">
+              <h2 data-i18n="faq.title">你可能想知道的</h2>
+              <div class="faq-list">
+                <details class="faq-item">
+                  <summary><span data-i18n="faq.q1">轻屿课表怎么导入课表？</span><span class="faq-plus" aria-hidden="true"></span></summary>
+                  <div class="faq-answer" data-i18n-html="faq.a1Html">
+                    <p>支持四种导入方式：</p>
+                    <ol>
+                      <li><strong>教务系统导入</strong>：点击右上角菜单 → 导入课程 → 选择你的学校 → 登录教务系统自动同步</li>
+                      <li><strong>.ics 文件导入</strong>：支持 iCal (.ics) 格式，点击导入后选择手机中的 .ics 文件即可</li>
+                      <li><strong>识图导入</strong>：复制应用内提示词，把课表截图发给 AI 对话工具，再把返回结果粘贴回来导入</li>
+                      <li><strong>表格模板导入</strong>：下载官方 Excel / CSV 模板，填好后选择文件导入</li>
+                    </ol>
+                    <p>也可以直接点击课表空白处手动添加课程。</p>
+                  </div>
+                </details>
+                <details class="faq-item">
+                  <summary><span data-i18n="faq.q2">支持哪些学校的教务导入？</span><span class="faq-plus" aria-hidden="true"></span></summary>
+                  <div class="faq-answer" data-i18n-html="faq.a2Html">
+                    <p>
+                      目前已适配 200+ 所高校，完整列表见
+                      <a href="#schools">已适配学校列表</a>，持续扩展中。如果你的学校暂未适配，可以使用
+                      .ics 文件导入、识图导入或手动添加课程，也欢迎在
+                      <a href="https://github.com/Mutx163/qingyu_warehouse/issues" target="_blank" rel="noreferrer">qingyu_warehouse</a>
+                      提交你学校的适配需求。
+                    </p>
+                  </div>
+                </details>
+                <details class="faq-item">
+                  <summary><span data-i18n="faq.q3">轻屿课表是免费的吗？</span><span class="faq-plus" aria-hidden="true"></span></summary>
+                  <div class="faq-answer" data-i18n-html="faq.a3Html">
+                    <p>是的，轻屿课表完全免费，无广告，无需注册。开源项目，代码公开透明。</p>
+                  </div>
+                </details>
+                <details class="faq-item">
+                  <summary><span data-i18n="faq.q4">支持 iOS 或鸿蒙吗？</span><span class="faq-plus" aria-hidden="true"></span></summary>
+                  <div class="faq-answer" data-i18n-html="faq.a4Html">
+                    <p>目前仅支持 Android 系统，重点适配 HyperOS（小米/红米）。暂无 iOS 和鸿蒙版本计划。</p>
+                  </div>
+                </details>
+                <details class="faq-item">
+                  <summary><span data-i18n="faq.q5">我的手机为什么不支持超级岛？</span><span class="faq-plus" aria-hidden="true"></span></summary>
+                  <div class="faq-answer" data-i18n-html="faq.a5Html">
+                    <p>超级岛功能需要小米 HyperOS 3.0.300 及以上版本才能使用。请在「设置 → 我的设备」中检查系统版本，如果低于 3.0.300，请先升级系统。</p>
+                  </div>
+                </details>
+                <details class="faq-item">
+                  <summary><span data-i18n="faq.q6">课表数据会丢失吗？</span><span class="faq-plus" aria-hidden="true"></span></summary>
+                  <div class="faq-answer" data-i18n-html="faq.a6Html">
+                    <p>课表数据存储在本地，支持 WebDAV 云同步与完整备份导出恢复。建议定期备份，换机时可通过云同步或备份文件迁移。</p>
+                  </div>
+                </details>
+                <details class="faq-item">
+                  <summary><span data-i18n="faq.q7">怎么设置单双周？</span><span class="faq-plus" aria-hidden="true"></span></summary>
+                  <div class="faq-answer" data-i18n-html="faq.a7Html">
+                    <p>添加或编辑课程时，在「重复」选项中选择「单周」或「双周」即可。也支持自定义周次范围，灵活适配各种排课方式。</p>
+                  </div>
+                </details>
+              </div>
+            </section>
           </div>
         </div>
       </section>
 
-      <!-- ===================== FAQ ===================== -->
-      <section id="faq" class="section">
-        <div class="section-shell section-shell-narrow">
-          <div class="section-head reveal">
-            <h2 data-i18n="faq.title">你可能想知道的</h2>
-          </div>
-          <div class="faq-list reveal">
-            <details class="faq-item">
-              <summary><span data-i18n="faq.q1">轻屿课表怎么导入课表？</span><span class="faq-plus" aria-hidden="true"></span></summary>
-              <div class="faq-answer" data-i18n-html="faq.a1Html">
-                <p>支持四种导入方式：</p>
-                <ol>
-                  <li><strong>教务系统导入</strong>：点击右上角菜单 → 导入课程 → 选择你的学校 → 登录教务系统自动同步</li>
-                  <li><strong>.ics 文件导入</strong>：支持 iCal (.ics) 格式，点击导入后选择手机中的 .ics 文件即可</li>
-                  <li><strong>识图导入</strong>：复制应用内提示词，把课表截图发给 AI 对话工具，再把返回结果粘贴回来导入</li>
-                  <li><strong>表格模板导入</strong>：下载官方 Excel / CSV 模板，填好后选择文件导入</li>
-                </ol>
-                <p>也可以直接点击课表空白处手动添加课程。</p>
-              </div>
-            </details>
-            <details class="faq-item">
-              <summary><span data-i18n="faq.q2">支持哪些学校的教务导入？</span><span class="faq-plus" aria-hidden="true"></span></summary>
-              <div class="faq-answer" data-i18n-html="faq.a2Html">
-                <p>
-                  目前已适配 200+ 所高校，完整列表见
-                  <a href="#schools">已适配学校列表</a>，持续扩展中。如果你的学校暂未适配，可以使用
-                  .ics 文件导入、识图导入或手动添加课程，也欢迎在
-                  <a href="https://github.com/Mutx163/qingyu_warehouse/issues" target="_blank" rel="noreferrer">qingyu_warehouse</a>
-                  提交你学校的适配需求。
-                </p>
-              </div>
-            </details>
-            <details class="faq-item">
-              <summary><span data-i18n="faq.q3">轻屿课表是免费的吗？</span><span class="faq-plus" aria-hidden="true"></span></summary>
-              <div class="faq-answer" data-i18n-html="faq.a3Html">
-                <p>是的，轻屿课表完全免费，无广告，无需注册。开源项目，代码公开透明。</p>
-              </div>
-            </details>
-            <details class="faq-item">
-              <summary><span data-i18n="faq.q4">支持 iOS 或鸿蒙吗？</span><span class="faq-plus" aria-hidden="true"></span></summary>
-              <div class="faq-answer" data-i18n-html="faq.a4Html">
-                <p>目前仅支持 Android 系统，重点适配 HyperOS（小米/红米）。暂无 iOS 和鸿蒙版本计划。</p>
-              </div>
-            </details>
-            <details class="faq-item">
-              <summary><span data-i18n="faq.q5">我的手机为什么不支持超级岛？</span><span class="faq-plus" aria-hidden="true"></span></summary>
-              <div class="faq-answer" data-i18n-html="faq.a5Html">
-                <p>超级岛功能需要小米 HyperOS 3.0.300 及以上版本才能使用。请在「设置 → 我的设备」中检查系统版本，如果低于 3.0.300，请先升级系统。</p>
-              </div>
-            </details>
-            <details class="faq-item">
-              <summary><span data-i18n="faq.q6">课表数据会丢失吗？</span><span class="faq-plus" aria-hidden="true"></span></summary>
-              <div class="faq-answer" data-i18n-html="faq.a6Html">
-                <p>课表数据存储在本地，支持 WebDAV 云同步与完整备份导出恢复。建议定期备份，换机时可通过云同步或备份文件迁移。</p>
-              </div>
-            </details>
-            <details class="faq-item">
-              <summary><span data-i18n="faq.q7">怎么设置单双周？</span><span class="faq-plus" aria-hidden="true"></span></summary>
-              <div class="faq-answer" data-i18n-html="faq.a7Html">
-                <p>添加或编辑课程时，在「重复」选项中选择「单周」或「双周」即可。也支持自定义周次范围，灵活适配各种排课方式。</p>
-              </div>
-            </details>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===================== DOWNLOAD ===================== -->
+      <!-- ===================== 下载 ===================== -->
       <section id="download" class="section section-download">
         <div class="section-shell">
-          <div class="download-hero reveal" data-spotlight>
-            <h2>
-              <span data-i18n="download.title">下一节课的事，</span><br />
-              <span data-i18n="download.titleGrad">现在就交给它。</span>
-            </h2>
-            <p class="section-desc" data-i18n="download.desc">
-              国内下载会自动测速选择最快镜像，也可以随时切到 GitHub 原始包或蒲公英直装。
-            </p>
-            <div class="download-cta">
+          <div class="download-box reveal">
+            <div class="download-box-copy">
+              <img src="./app-icon.png" width="58" height="58" alt="轻屿课表图标" data-i18n-attr="alt:brand.iconAlt" decoding="async" />
+              <h2>
+                <span data-i18n="download.title">下一节课的事，</span><br />
+                <span data-i18n="download.titleGrad">现在就交给它。</span>
+              </h2>
+              <p data-i18n="download.desc">
+                国内下载会自动测速选择最快镜像，也可以随时切到 GitHub 原始包或蒲公英直装。
+              </p>
+              <p class="download-req">
+                <span data-i18n="download.reqValue">Android 13+</span>
+                <span aria-hidden="true">·</span>
+                <span data-i18n="download.routeValue">国内镜像自动测速</span>
+              </p>
+            </div>
+            <div class="download-box-cta">
               <button
                 class="cta-btn cta-primary cta-xl release-open-button"
                 type="button"
@@ -665,37 +596,37 @@
                 aria-controls="release-modal"
               >
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 3v12" /><path d="m6 11 6 6 6-6" /><path d="M5 21h14" />
+                  <path d="M12 3v13m-5-5 5 5 5-5M5 21h14" />
                 </svg>
                 <span data-i18n="download.cta">下载最新版本</span>
               </button>
               <p class="download-note" data-i18n="download.note">点开后可在正式版 / 预发布版之间切换，先看更新内容再下载。</p>
             </div>
+          </div>
 
-            <div class="download-meta">
-              <div class="dm-card">
-                <small data-i18n="download.reqLabel">系统要求</small>
-                <strong data-i18n="download.reqValue">Android 13+</strong>
-                <span data-i18n="download.reqMeta">arm64-v8a · 暂不提供 32 位与 x86 包</span>
-              </div>
-              <div class="dm-card">
-                <small data-i18n="download.routeLabel">下载线路</small>
-                <strong data-i18n="download.routeValue">国内镜像自动测速</strong>
-                <span data-i18n="download.routeMeta">镜像 / 蒲公英 / GitHub 三线路可选</span>
-              </div>
-              <div class="dm-card dm-card-wide">
-                <small data-i18n="download.latestLabel">最新正式版更新</small>
-                <ul class="dm-highlights" id="latest-stable-highlights">
-                  <li data-i18n="download.latestLoading">正在读取最近版本更新内容…</li>
-                </ul>
-              </div>
+          <div class="download-meta reveal">
+            <div class="dm-card">
+              <small data-i18n="download.reqLabel">系统要求</small>
+              <strong data-i18n="download.reqValue">Android 13+</strong>
+              <span data-i18n="download.reqMeta">arm64-v8a · 暂不提供 32 位与 x86 包</span>
             </div>
+            <div class="dm-card">
+              <small data-i18n="download.routeLabel">下载线路</small>
+              <strong data-i18n="download.routeValue">国内镜像自动测速</strong>
+              <span data-i18n="download.routeMeta">镜像 / 蒲公英 / GitHub 三线路可选</span>
+            </div>
+            <div class="dm-card dm-card-wide">
+              <small data-i18n="download.latestLabel">最新正式版更新</small>
+              <ul class="dm-highlights" id="latest-stable-highlights">
+                <li data-i18n="download.latestLoading">正在读取最近版本更新内容…</li>
+              </ul>
+            </div>
+          </div>
 
-            <div class="download-alt-links">
-              <a href="https://www.pgyer.com/qingyu" target="_blank" rel="noreferrer" data-i18n="download.pgyer">蒲公英下载</a>
-              <a href="https://github.com/Mutx163/mikcb/releases" target="_blank" rel="noreferrer" data-i18n="download.releases">GitHub Releases</a>
-              <a href="https://github.com/Mutx163/mikcb" target="_blank" rel="noreferrer" data-i18n="download.source">源代码</a>
-            </div>
+          <div class="download-alt-links reveal">
+            <a href="https://www.pgyer.com/qingyu" target="_blank" rel="noreferrer" data-i18n="download.pgyer">蒲公英下载</a>
+            <a href="https://github.com/Mutx163/mikcb/releases" target="_blank" rel="noreferrer" data-i18n="download.releases">GitHub Releases</a>
+            <a href="https://github.com/Mutx163/mikcb" target="_blank" rel="noreferrer" data-i18n="download.source">源代码</a>
           </div>
         </div>
       </section>
@@ -894,7 +825,7 @@
     </div>
 
     <script src="./i18n.js"></script>
-    <script src="./script.js"></script>
+    <script src="./script.js?v=20261231-full"></script>
     <script src="./home.js"></script>
     <script>
       (function initCookieConsent() {
