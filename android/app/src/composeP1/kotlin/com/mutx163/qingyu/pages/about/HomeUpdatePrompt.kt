@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -439,10 +440,11 @@ private fun HomeUpdatePromptDialog(
  * 叠一层从上到下渐浓的面板底色薄纱，保证底部按钮与文字在玻璃模糊层上依然清晰。
  */
 @Composable
-private fun DialogAuroraBackground() {
+private fun BoxScope.DialogAuroraBackground() {
     val colors = MiuixTheme.colorScheme
     Box(
         modifier = Modifier
+            .matchParentSize()
             .layout { measurable, constraints ->
                 // 外扩进弹窗的 16×20dp 内边距里，让子盒尺寸正好等于整块面板。
                 val dx = 16.dp.roundToPx()
