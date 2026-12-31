@@ -134,6 +134,25 @@ class TimetableRepositoryImportTimeSchemeTest {
     }
 
     @Test
+    fun `另一表仅单条指定原模板时导入也要隔离`() {
+        val raw = InMemoryKeyValueStore()
+        seedTwoProfilesSharing(raw)
+        val store = TimetableStore(raw)
+        val profiles = store.loadProfiles().profiles
+        val other = profiles.last().copy(
+            settings = TimetableSettings(sections = twoSections),
+            courses = listOf(course("c1", "体育").copy(timeSchemeIdOverride = "ts-1")),
+        )
+        store.saveProfiles(listOf(profiles.first(), other))
+        val repo = TimetableRepository(store)
+        val update = repo.updateTimeSchemeForImport("ts-1", "本表", threeSections)
+        val reopened = TimetableRepository(store).snapshot
+        assertNotNull((update as TimeSchemeImportUpdate.Applied).createdSchemeId)
+        assertEquals(twoSections, reopened.timeSchemes.first().sections)
+        assertEquals(other, reopened.profiles.last())
+    }
+
+    @Test
     fun `导入失败回滚配方 先恢复设置再删副本 回到导入前`() {
         val raw = InMemoryKeyValueStore()
         seedTwoProfilesSharing(raw)
@@ -156,7 +175,7 @@ class TimetableRepositoryImportTimeSchemeTest {
         assertEquals("ts-1", active.settings.activeTimeSchemeId)
         assertEquals(twoSections, active.settings.sections)
         // 盘上也干净：重开不会冒出孤儿副本。
-        assertEquals(1, TimetableRepository(TimetableStore(raw)).snapshot.timeSchemes.size)
+        assertEquals(before, TimetableRepository(TimetableStore(raw)).snapshot)
     }
 
     @Test
