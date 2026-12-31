@@ -16,6 +16,7 @@ import com.mutx163.qingyu.core.ScheduleItem
 import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.ServiceMessage
 import com.mutx163.qingyu.core.TimeScheme
+import com.mutx163.qingyu.core.TimeSchemeCourseUsageReference
 import com.mutx163.qingyu.core.TimeSchemeLogic
 import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.core.TimetableSettings
@@ -1109,9 +1110,7 @@ class TimetableRepository(
      *
      * Dart 侧是「先改内存、后写盘」，所以每个入口都要手写快照/补偿。本层的做法是
      * **先落盘、成功才改内存**，落盘抛错时内存与监听者都不动 —— 回滚语义天然成立。
-     * 唯一需要显式补偿的是 [updateTimeScheme]：它要写两个 key（作息表 + 档案），
-     * 第二笔失败时第一笔已落盘，必须把旧作息表写回去，否则「盘上新节次、内存旧节次」，
-     * 冷启动后用户被告知「没改成」的节次会自己生效（Dart 同处注释记的正是这个事故）。
+     * [updateTimeScheme] 用 [TimetableStore.runRestoreTransaction] 一起保护模板、档案和全局设置。
      *
      * ## 成功才通知
      *
@@ -1291,41 +1290,33 @@ class TimetableRepository(
     }
 
     private fun validateSchemeUsage(schemeId: String, sections: List<SectionTime>): String? {
-        val requiredMaxSection = TimeSchemeLogic.maxUsedSection(
+        val clockUsage = TimeSchemeLogic.maxSectionUsage(
             profiles = loadedProfiles,
             schemeId = schemeId,
-            profilesOverride = null,
             schemes = loadedTimeSchemes,
             locationTimeGroups = loadedLocationTimeGroups,
         )
-        if (sections.size < requiredMaxSection) {
-            val usage = TimeSchemeLogic.maxSectionUsage(
-                profiles = loadedProfiles,
-                schemeId = schemeId,
-                profilesOverride = null,
-                schemes = loadedTimeSchemes,
-                locationTimeGroups = loadedLocationTimeGroups,
-            )
-            if (usage != null) {
-                return ServiceMessage.encode(
-                    "section_count_below_usage_detail",
-                    linkedMapOf(
-                        "requiredMaxSection" to requiredMaxSection,
-                        "profileName" to usage.profileName,
-                        "courseName" to usage.course.name,
-                        "dayOfWeek" to usage.course.dayOfWeek,
-                        "startSection" to usage.course.startSection,
-                        "endSection" to usage.course.endSection,
-                        "usageType" to if (usage.usesOverride) "usage_type_override" else "usage_type_profile",
-                    ),
-                )
-            }
-            return ServiceMessage.encode(
-                "section_count_below_usage",
-                linkedMapOf("requiredMaxSection" to requiredMaxSection),
-            )
+        // 主模板决定周视图行数，使用其他模板取钟点的课也要占行。
+        val rowUsages = loadedProfiles.mapNotNull { profile ->
+            val settings = loadedSettings.takeIf { profile.id == loadedActiveProfileId } ?: profile.settings
+            if (settings.activeTimeSchemeId != schemeId) return@mapNotNull null
+            val last = profile.courses.maxByOrNull { it.endSection } ?: return@mapNotNull null
+            TimeSchemeCourseUsageReference(profile.name, last, usesOverride = false)
         }
-        return null
+        val usage = (listOfNotNull(clockUsage) + rowUsages).maxByOrNull { it.course.endSection } ?: return null
+        if (sections.size >= usage.course.endSection) return null
+        return ServiceMessage.encode(
+            "section_count_below_usage_detail",
+            linkedMapOf(
+                "requiredMaxSection" to usage.course.endSection,
+                "profileName" to usage.profileName,
+                "courseName" to usage.course.name,
+                "dayOfWeek" to usage.course.dayOfWeek,
+                "startSection" to usage.course.startSection,
+                "endSection" to usage.course.endSection,
+                "usageType" to if (usage.usesOverride) "usage_type_override" else "usage_type_profile",
+            ),
+        )
     }
 
     @Synchronized
@@ -1367,16 +1358,10 @@ class TimetableRepository(
             loadedSettings
         }
 
-        // 第一笔：作息表。
-        store.saveTimeSchemes(nextSchemes)
-        try {
-            // 第二笔：档案（含各档镜像设置）+ 全局设置。
+        store.runRestoreTransaction {
+            store.saveTimeSchemes(nextSchemes)
             store.saveProfiles(nextProfiles)
             if (nextSettings != loadedSettings) store.saveSettings(nextSettings)
-        } catch (error: Throwable) {
-            // 补偿：第一笔已经成功落盘，把旧作息表写回去。补偿失败不遮住原始错误。
-            runCatching { store.saveTimeSchemes(loadedTimeSchemes) }.onFailure(error::addSuppressed)
-            throw error
         }
 
         loadedTimeSchemes = nextSchemes
@@ -1723,6 +1708,7 @@ class TimetableRepository(
             course = course,
             schemes = loadedTimeSchemes,
             settings = loadedSettings,
+            locationTimeGroups = loadedLocationTimeGroups,
         )
 
     @Synchronized

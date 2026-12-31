@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.time_scheme
 
 import com.mutx163.qingyu.app.InMemoryKeyValueStore
+import com.mutx163.qingyu.app.KeyValueStore
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.core.Course
@@ -15,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
@@ -107,6 +109,67 @@ class TimetableRepositoryTimeSchemeTest {
     }
 
     // ───────────────────── update ─────────────────────
+
+    @Test
+    fun `新建课程按地点组保存钟点且手选模板优先`() {
+        val east = scheme("s2", listOf(SectionTime("09:00", "09:45")))
+        val store = seedStore("s1", schemes = listOf(scheme("s1"), east))
+        store.saveLocationTimeGroups(listOf(eastGroup))
+        val repo = TimetableRepository(store)
+        val course = repo.snapshot.courses.single().copy(
+            id = "east", name = "物理", location = "东区101", endSection = 1,
+            startTime = "09:00", endTime = "09:45",
+        )
+        repo.addCourse(course)
+        repo.addCourse(course.copy(id = "manual", name = "化学", timeSchemeIdOverride = "s1"))
+
+        val saved = TimetableRepository(store).snapshot.courses.associateBy { it.id }
+        assertEquals("09:00", saved.getValue("east").startTime)
+        assertEquals("09:45", saved.getValue("east").endTime)
+        assertEquals("08:00", saved.getValue("manual").startTime)
+    }
+
+    @Test
+    fun `主模板也要为手选副模板和地点组的课程保留课表行`() {
+        for (overrideId in listOf("s2", null)) {
+            val store = seedStore("s1", courseEndSection = 5)
+            val profile = store.loadProfiles().profiles.single()
+            val course = profile.courses.single().copy(location = "东区101", timeSchemeIdOverride = overrideId)
+            store.saveProfiles(listOf(profile.copy(courses = listOf(course))))
+            store.saveLocationTimeGroups(listOf(eastGroup))
+            val repo = TimetableRepository(store)
+
+            val code = repo.updateTimeScheme("s1", "夏季作息", SECTIONS_6.take(4))
+            assertTrue("override=$overrideId, code=$code", code?.contains("requiredMaxSection=5") == true)
+            assertEquals(SECTIONS_6, store.loadTimeSchemes().schemes.first().sections)
+            assertNull(repo.updateTimeScheme("s1", "夏季作息", SECTIONS_6.take(5)))
+        }
+    }
+
+    @Test
+    fun `更新模板时全局设置写入失败也恢复课表和课程`() {
+        val backing = InMemoryKeyValueStore()
+        val failing = object : KeyValueStore by backing {
+            var failNextSettings = false
+            override fun putString(key: String, value: String) {
+                if (failNextSettings && key == TimetableStore.KEY_SETTINGS) {
+                    failNextSettings = false
+                    error("settings write failed")
+                }
+                backing.putString(key, value)
+            }
+        }
+        val store = seedStore("s1", keyValue = failing)
+        val repo = TimetableRepository(store)
+        val before = backing.rawSnapshot()
+        failing.failNextSettings = true
+        val error = assertThrows(IllegalStateException::class.java) {
+            repo.updateTimeScheme("s1", "调整作息", SECTIONS_6.drop(1))
+        }
+        assertEquals("settings write failed", error.message)
+        assertEquals(before, backing.rawSnapshot())
+        assertEquals(SECTIONS_6, repo.snapshot.timeSchemes.first().sections)
+    }
 
     @Test
     fun `改节次同时更新设置与课程钟点`() {
@@ -299,8 +362,9 @@ class TimetableRepositoryTimeSchemeTest {
         activeSchemeId: String?,
         schemes: List<TimeScheme> = listOf(scheme("s1"), scheme("s2")),
         courseEndSection: Int = 2,
+        keyValue: KeyValueStore = InMemoryKeyValueStore(),
     ): TimetableStore {
-        val store = TimetableStore(InMemoryKeyValueStore())
+        val store = TimetableStore(keyValue)
         val settings = TimetableSettings.defaults().copy(activeTimeSchemeId = activeSchemeId)
         val profile = TimetableProfile(
             id = "p1",
@@ -336,6 +400,10 @@ class TimetableRepositoryTimeSchemeTest {
     }
 
     private companion object {
+        val eastGroup = LocationTimeGroup(
+            id = "east", name = "东区", timeSchemeId = "s2", keywords = listOf(LocationKeyword("东区")),
+        )
+
         /** 六节，够覆盖 `courseEndSection = 5` 那条边界测试。 */
         val SECTIONS_6 = listOf(
             SectionTime("08:00", "08:45"),
