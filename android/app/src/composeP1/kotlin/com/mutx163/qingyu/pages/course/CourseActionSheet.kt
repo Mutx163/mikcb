@@ -93,7 +93,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * Dart 是 `showMiuixBottomSheet`（底栏弹层）+ `ConstrainedBox(maxHeight = 屏高 * 0.8)` +
  * `SingleChildScrollView`。miuix 0.9.4 的官方对位件是 [OverlayBottomSheet]（高度自适应内容、
- * 不越状态栏），**它自身不带限高**，所以这里自己补：`heightIn(max = 屏高 * 0.8)` + 内部滚动。
+ * 不越状态栏），**它自身不带限高**，所以这里不再额外写 0.8 倍屏高，交给官方
+ * 「屏高 − 状态栏」兜底 + 套件内部滚动：内容没超屏时整张弹窗一次显示完，不会被
+ * 0.8 倍上限提前截出一截可滑区域；真的超出整屏时才滚动。
  *
  * ⚠️ 这里的滚动是**弹层内部滚动**，不是页面级滚动（规则 R2 的本意是页面主滚动必须走
  * `QingyuPageList`，弹层/抽屉内部短列表在规则文档 §二 明确豁免）。因此 `ScrollState`
@@ -182,10 +184,10 @@ fun CourseActionSheet(
         // endAction 三空」时整行标题位不画（2026-11-14 改库批次，`BottomSheetContentLayout` 的
         // `TitleAndActionsRow`），所以这里只剩 24dp 把手。改库前是 42dp
         //（24dp 把手 + 6+12dp 标题行）。内容顶部**不要再**补自己的间距。
-        // 限高 80% 屏高（Dart `:168-171`）+ 滚动 + 底部让出手势区，三件事都由套件给
-        //（见 `QingyuSheet` KDoc 的 S1 / S2；内容**不**自己滚动，所以 contentScrolls 走默认 false，
-        // 套件会把「系统手势区 + 16」垫在滚动内容末尾，而不是垫在视口外面）。
-        maxHeightFraction = SHEET_MAX_HEIGHT_FRACTION,
+        // 不限高到屏高 80%：套件默认交给窗口「屏高 − 状态栏」兜底，弹窗高度随内容走。
+        // 原先照 Dart 写死 0.8 × 屏高，内容只要略超出这条线，整张弹窗就能上下滑一截
+        //（屏幕上方明明还有空间），用户实报「内容居然可以上下滑动」。
+        // 仍由套件内部滚动：内容真的超过整屏可用高度时才滚动，不再人为提前触发。
         // 换课后滚回顶部（Dart `_selectCourse` `:146-150`）要操作**可见的那个**滚动状态，
         // 所以传进来；套件不传时会自己记一个，那就滚不动了。
         scrollState = scrollState,
@@ -356,9 +358,6 @@ fun CourseActionSheet(
 
 /** 弹层里当前开着哪个子弹层。 */
 private enum class CourseSheetStage { NONE, DELETE_SCOPE, DELETE_CONFIRM, SUSPEND_SCOPE, RESCHEDULE, NOTE, ALARM }
-
-/** Dart `MediaQuery.sizeOf(context).height * 0.8`（`:168-171`）。 */
-private const val SHEET_MAX_HEIGHT_FRACTION = 0.8f
 
 /** 头部课程图标块。 */
 private val HEADER_BADGE_SIZE = 44.dp
