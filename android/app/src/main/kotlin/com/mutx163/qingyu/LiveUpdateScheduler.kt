@@ -919,7 +919,7 @@ object LiveUpdateScheduler {
         val snapshot = repository.snapshot
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val json = LiveNativeSnapshotBuilder.buildJson(
-            courses = snapshot.courses,
+            courses = snapshot.scheduledCourses,
             settingsJson = repository.settingsJson(),
             currentWeek = snapshot.currentWeek,
             semesterStartMillis = LiveNativeSnapshotBuilder.semesterStartMillis(snapshot),
@@ -1835,11 +1835,11 @@ object LiveUpdateScheduler {
                 if (dateStr.isNotBlank()) holidayDates.add(dateStr)
             }
         }
-        val adjustedWorkdayDatesArray = json.optJSONArray("adjustedWorkdayDates")
         val adjustedWorkdayDates = mutableSetOf<String>()
-        if (adjustedWorkdayDatesArray != null) {
-            for (i in 0 until adjustedWorkdayDatesArray.length()) {
-                val dateStr = adjustedWorkdayDatesArray.optString(i)
+        for (key in listOf("adjustedWorkdayDates", "dayMoveDates")) {
+            val dates = json.optJSONArray(key) ?: continue
+            for (i in 0 until dates.length()) {
+                val dateStr = dates.optString(i)
                 if (dateStr.isNotBlank()) adjustedWorkdayDates.add(dateStr)
             }
         }

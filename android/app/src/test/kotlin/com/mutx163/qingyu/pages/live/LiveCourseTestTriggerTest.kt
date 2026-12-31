@@ -415,6 +415,17 @@ class LiveCourseTestTriggerTest {
     }
 
     @Test
+    fun makeupDateOverridesHolidayOnlyUntilCancelled() {
+        val move = com.mutx163.qingyu.core.DayMove(java.time.LocalDate.parse("2026-09-21"), java.time.LocalDate.parse("2026-10-03"))
+        val original = course("A")
+        val shifted = original.copy(dayMove = move, dayOfWeek = 6, customWeeks = listOf(4))
+        val saved = LiveNativeSnapshotBuilder.buildJson(listOf(shifted), emptyMap(), 3, null)
+        assertEquals(listOf("2026-10-03"), (MiniJson.tryParse(saved) as Map<*, *>)["dayMoveDates"])
+        val cancelled = LiveNativeSnapshotBuilder.buildJson(listOf(original), emptyMap(), 3, null, existingSnapshotJson = saved)
+        assertEquals(emptyList<String>(), (MiniJson.tryParse(cancelled) as Map<*, *>)["dayMoveDates"])
+    }
+
+    @Test
     fun snapshotBuilderOmitsSemesterStartWhenUnset() {
         val json = LiveNativeSnapshotBuilder.buildJson(
             courses = emptyList(),

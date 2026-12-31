@@ -891,6 +891,7 @@ async function previewTransferContent(content) {
       t('transferPreviewMeta', preview.transferId || '-', preview.channel || 'lan', preview.scope || '-'),
       ...formatDiff(t('mergePreview'), mergeDiff),
       ...formatDiff(t('overwritePreview'), overwriteDiff),
+      t('dayMoveTransferNotice'),
     ];
     pendingTransferContent = content;
     transferPreviewResult.textContent = lines.join('\n');

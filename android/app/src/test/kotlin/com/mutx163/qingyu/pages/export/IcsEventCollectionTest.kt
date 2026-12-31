@@ -322,6 +322,21 @@ class IcsEventCollectionTest {
     }
 
     @Test
+    fun makeupDayInsideRangeIsExportedEvenWhenHolidayAndOriginalOutside() {
+        val day = LocalDate.of(2026, 10, 3)
+        val move = com.mutx163.qingyu.core.DayMove(LocalDate.of(2026, 9, 21), day)
+        val course = Course("a", "数学", teacher = "张", location = "B", dayOfWeek = 6,
+            startSection = 1, endSection = 2, startTime = "09:00", endTime = "10:45",
+            customWeeks = listOf(4), dayMove = move)
+        val result = IcsEventCollection.collect(
+            source(courses = listOf(course), semesterStartDate = LocalDateTime.of(2026, 9, 7, 0, 0)),
+            setOf(IcsExportEventKind.COURSE), day, day, isHoliday = { true },
+        )
+        assertEquals(day.atTime(9, 0), result.events.single().start)
+        assertEquals(0, result.skippedHolidayCourses)
+    }
+
+    @Test
     fun holidayFilterOnlySkipsCourses_andCountsThem() {
         // 一门周一第 1-2 周都上的课；第 1 周那天标成假期 ⇒ 只少 1 节，考试不受影响。
         val course = Course(

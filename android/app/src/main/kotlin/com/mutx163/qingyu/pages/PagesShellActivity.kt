@@ -473,7 +473,7 @@ class PagesShellActivity : ComponentActivity() {
                     holidaySettings,
                     holidayRevision,
                     timetable.activeProfileId,
-                    timetable.courses,
+                    timetable.scheduledCourses,
                     timetable.currentWeek,
                     timetable.semesterStartEpochDay,
                     timetable.settings.semesterStartDate,

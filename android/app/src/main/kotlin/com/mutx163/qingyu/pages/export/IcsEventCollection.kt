@@ -95,7 +95,8 @@ object IcsEventCollection {
         if (kinds.contains(IcsExportEventKind.COURSE)) {
             val hideOn: ((LocalDateTime) -> Boolean)? =
                 if (skipHolidayCourses && isHoliday != null) {
-                    { dateTime -> isHoliday(dateTime.toLocalDate()) }
+                    val makeupDates = source.courses.mapNotNull { it.dayMove?.to }.toSet()
+                    fun(dateTime: LocalDateTime) = dateTime.toLocalDate() !in makeupDates && isHoliday(dateTime.toLocalDate())
                 } else {
                     null
                 }

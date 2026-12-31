@@ -102,7 +102,7 @@ object StatsWidgetSupport {
                 }
             }
             val computed = try {
-                WidgetStatsLogic.buildSnapshot(JSONObject(rawProfile))
+                WidgetStatsLogic.buildSnapshot(TodayWidgetSupport.widgetProfile(context, rawProfile))
             } catch (error: Exception) {
                 // 实时计算失败不再静默：至少留 debug 日志，否则桌面数值陈旧无从排查。
                 Log.d(TAG, "stats live compute failed, fall back to static snapshot", error)

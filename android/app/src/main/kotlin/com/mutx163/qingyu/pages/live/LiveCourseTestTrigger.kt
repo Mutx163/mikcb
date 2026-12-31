@@ -501,6 +501,7 @@ object LiveNativeSnapshotBuilder {
             ?: previous?.get("adjustedWorkdayDates") ?: emptyList<String>()
         root["holidayOverrideEnabled"] = !forSelfCheck && LenientJson.bool(settingsJson["holidayOverrideEnabled"]) == true
         root["enableHolidayMarking"] = !forSelfCheck && LenientJson.bool(settingsJson["enableHolidayMarking"]) != false
+        root["dayMoveDates"] = courses.mapNotNull { it.dayMove?.to?.toString() }.distinct()
         root["courses"] = courses.map { courseJson(it) }
         val settings = LinkedHashMap<String, Any?>(settingsJson)
         if (forSelfCheck) {

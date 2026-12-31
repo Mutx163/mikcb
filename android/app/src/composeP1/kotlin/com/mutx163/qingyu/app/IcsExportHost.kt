@@ -140,12 +140,12 @@ fun IcsExportHost(
     val effectiveOptions = options ?: derivedOptions
 
     // ── 3. 导出内容：选中档案的课程 / 考试 / 日程 ──
-    val selectedSource: IcsExportSource? = remember(snapshot.profiles, effectiveProfileId) {
+    val selectedSource: IcsExportSource? = remember(snapshot, effectiveProfileId) {
         snapshot.profiles.firstOrNull { it.id == effectiveProfileId }?.let { profile ->
             IcsExportSource(
                 profileId = profile.id,
                 profileName = profile.name,
-                courses = profile.courses,
+                courses = snapshot.scheduledCoursesFor(profile),
                 exams = profile.exams,
                 scheduleItems = profile.scheduleItems,
                 semesterStartDate = profile.settings.semesterStartDate,

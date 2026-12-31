@@ -12,6 +12,11 @@ import android.util.Log
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import com.mutx163.qingyu.app.TimetableStore
+import com.mutx163.qingyu.core.DayMoveSchedule
+import com.mutx163.qingyu.core.MiniJson
+import com.mutx163.qingyu.core.TimetableProfile
+import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
@@ -255,6 +260,7 @@ object TodayWidgetSupport {
                 if (couple != null) {
                     return couple
                 }
+                if (readActiveProfileJson(context)?.has("dayMoves") == true) return readSnapshot(context)
                 val couplePayload = HomeWidgetStorage.getWidgetSnapshotJson(context, appWidgetId)
                 if (couplePayload != null) {
                     try {
@@ -318,7 +324,7 @@ object TodayWidgetSupport {
         val holidayOverrideEnabled = settingsJson.optBoolean("holidayOverrideEnabled", false)
         // Prefer full holiday resolution from Flutter prefs. The legacy profile-level
         // isHoliday flag is only a same-day hint and is usually missing entirely.
-        val isHoliday = widgetResolveIsHoliday(
+        val isHoliday = profile.optJSONObject("dayMoveDates")?.has(todayDateStr) != true && (widgetResolveIsHoliday(
             entries = holidayEntries,
             dateStr = todayDateStr,
             enableHolidayMarking = enableHolidayMarking,
@@ -329,7 +335,7 @@ object TodayWidgetSupport {
             year = nowCalendar.get(Calendar.YEAR),
             month = nowCalendar.get(Calendar.MONTH) + 1,
             dayOfMonth = nowCalendar.get(Calendar.DAY_OF_MONTH),
-        )
+        ))
         val holidayName = if (isHoliday) {
             widgetResolveHolidayName(holidayEntries, todayDateStr)
         } else {
@@ -519,7 +525,7 @@ object TodayWidgetSupport {
                 dayOfMonth = tomorrowCal.get(Calendar.DAY_OF_MONTH),
             )
             val tomorrowHolidayEntries = loadHolidayEntriesForDate(context, tomorrowCal)
-            val isTomorrowHoliday = widgetResolveIsHoliday(
+            val isTomorrowHoliday = profile.optJSONObject("dayMoveDates")?.has(tomorrowDateStr) != true && widgetResolveIsHoliday(
                 entries = tomorrowHolidayEntries,
                 dateStr = tomorrowDateStr,
                 enableHolidayMarking = enableHolidayMarking,
@@ -657,6 +663,18 @@ object TodayWidgetSupport {
         val partnerShifted =
             parseSourceCourses(partnerProfile.optJSONArray("courses"))
                 .map { WidgetCoupleMergeLogic.shiftPartnerCourseToMyWeeks(it, binding.weekOffset) }
+        // TA 的补课日按合并后的教学周判断，双方开学日可能不同。
+        if (partnerProfile.has("dayMoves")) {
+            val dates = myProfile.optJSONObject("dayMoveDates") ?: JSONObject()
+            for (day in listOf(Calendar.getInstance().apply { timeInMillis = nowMillis }, tomorrowCal)) {
+                val weekday = calendarDayToWeekday(day.get(Calendar.DAY_OF_WEEK))
+                val week = dayWeeks.getValue(weekday)
+                if (partnerShifted.any { it.id.startsWith("day-move:") && it.dayOfWeek == weekday && it.isInWeek(week) }) {
+                    dates.put(widgetFormatDate(day.get(Calendar.YEAR), day.get(Calendar.MONTH) + 1, day.get(Calendar.DAY_OF_MONTH)), true)
+                }
+            }
+            myProfile.put("dayMoveDates", dates)
+        }
         val merged = WidgetCoupleMergeLogic.mergeCoupleCoursesForDays(
             mine = mine,
             partnerShifted = partnerShifted,
@@ -757,7 +775,7 @@ internal fun findNextRefreshAtMillis(
             month = nowCalendar.get(Calendar.MONTH) + 1,
             dayOfMonth = nowCalendar.get(Calendar.DAY_OF_MONTH),
         )
-        val isHoliday = widgetResolveIsHoliday(
+        val isHoliday = profile.optJSONObject("dayMoveDates")?.has(todayDateStr) != true && (widgetResolveIsHoliday(
             entries = loadHolidayEntriesForDate(context, nowCalendar),
             dateStr = todayDateStr,
             enableHolidayMarking = settingsJson.optBoolean("enableHolidayMarking", true),
@@ -768,7 +786,7 @@ internal fun findNextRefreshAtMillis(
             year = nowCalendar.get(Calendar.YEAR),
             month = nowCalendar.get(Calendar.MONTH) + 1,
             dayOfMonth = nowCalendar.get(Calendar.DAY_OF_MONTH),
-        )
+        ))
         // On a holiday there are no same-day course flip points, but still schedule
         // a midnight refresh so the widget can leave holiday mode the next day.
         if (isHoliday) {
@@ -1982,7 +2000,7 @@ internal fun findNextRefreshAtMillis(
     fun readActiveProfileJson(context: Context): JSONObject? {
         val raw = readActiveProfileRawJson(context) ?: return null
         return try {
-            JSONObject(raw)
+            widgetProfile(context, raw)
         } catch (_: Exception) {
             null
         }
@@ -1994,10 +2012,29 @@ internal fun findNextRefreshAtMillis(
         val profiles = cachedProfiles(context) ?: return null
         val entry = profiles.firstOrNull { it.id == profileId } ?: return null
         return try {
-            JSONObject(entry.raw)
+            widgetProfile(context, entry.raw)
         } catch (_: Exception) {
             null
         }
+    }
+
+    internal fun widgetProfile(context: Context, raw: String): JSONObject {
+        val json = JSONObject(raw)
+        if (!json.has("dayMoves")) return json
+        val profile = TimetableProfile.fromJsonString(raw)
+        val store = TimetableStore(PrefsKeyValueStore(context))
+        val courses = DayMoveSchedule(
+            profile.courses, profile.settings, profile.dayMoves, store.loadTimeSchemes().schemes,
+            store.loadScheduleDateRules(), store.loadLocationTimeGroups(),
+        ).resolve()
+        val dates = JSONObject()
+        for (course in courses) {
+            val move = course.dayMove ?: continue
+            dates.put(move.to.toString(), true)
+        }
+        json.put("dayMoveDates", dates)
+        json.put("courses", JSONArray(MiniJson.encode(courses.map { it.toJson() })))
+        return json
     }
 
     /**
