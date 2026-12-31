@@ -6,7 +6,7 @@
 
 - `push` 到任意分支或提 PR，会跑 `ci.yml` 的 JVM 单测门禁。
 - 只有推送 `v*` tag，才会触发 `android-build.yml` 构建正式 APK、创建或更新 GitHub Release，并同步 GitCode 镜像。
-- **预发布还是正式，唯一由 `android/version.properties` 的 `versionName` 是否含 `-` 决定；commit message 写什么都无效。**
+- **首次发布的渠道由 `android/version.properties` 的 `versionName` 是否含 `-` 决定。发布后在 GitHub Release 页面转正。**
 - tag 名必须和 `versionName` 配套，`android-build.yml` 会在出包前逐字校验（见第四节）。
 - 默认只升第 4 位（`2.0.4` → `2.0.4.1`）；不要因为本地草稿就升第 3 位。
 - 出包归维护者：`assemble*` / `bundle*` 与真机操作由人在 Windows 侧跑，agent 不跑。
@@ -22,19 +22,21 @@
 | [update-docs-releases.yml](../.github/workflows/update-docs-releases.yml) | Release 事件、每 6 小时、手动 | 扫全部 Release，重写 `docs/releases/latest.json` 与 `feed.json`，跳过小于 5 MB 的附件；并校验 `assets/docs/releases/` 更新日志镜像与 `docs/releases/v*.md` 一致 |
 | [sync-main-to-gitcode.yml](../.github/workflows/sync-main-to-gitcode.yml) | push 到 `main`、文档工作流结束、每天 | 把 `main` 同步到 GitCode 镜像仓库 |
 | [sync-release-channel-to-gitcode.yml](../.github/workflows/sync-release-channel-to-gitcode.yml) | Release 事件、手动 | 把预发布 / 正式状态同步到 GitCode 对应 Release |
+| [sync-release-to-pgyer.yml](../.github/workflows/sync-release-to-pgyer.yml) | Release 事件、Android Build 调用、手动 | 校验 GitHub 最新正式版的 ARM64 APK 并同步到蒲公英 |
 | [gitcode-backfill.yml](../.github/workflows/gitcode-backfill.yml) | 手动 | 把某个历史 tag 补同步到 GitCode（真 APK + 说明） |
 | [gradle-cache-warm.yml](../.github/workflows/gradle-cache-warm.yml) | Gradle 相关文件改动进 `main`、每周一 | 预热 Gradle 依赖缓存；tag 构建读到的就是这份缓存 |
 | [update-docs-schools.yml](../.github/workflows/update-docs-schools.yml) | 每天、手动 | 从 `qingyu_warehouse` 拉 `root_index.yaml` 生成 `docs/schools.json` |
 
-[android-build.yml](../.github/workflows/android-build.yml) 分五个 job：
+[android-build.yml](../.github/workflows/android-build.yml) 分六个 job：
 
 1. `Analyze and Test`：先看同 SHA 的 `ci.yml` 有没有 `main` 上的全绿记录，有就跳过单测（约 7～8 分钟省下来），没有才跑 `:app:testProdDebugUnitTest`。不管是否复用，发版元数据校验每次必跑；手动触发（`workflow_dispatch`）时 `inputs.tag` 填要校验的版本号（不带 `v`），留空则按 `GITHUB_REF_NAME` 推断。
-2. `Build and Publish Android APK`：只在 `refs/tags/v*` 上跑。读版本号 → 准备签名 → `:app:assembleProdRelease` → 选包 + 两道 5 MB 门禁 → 上传 artifact 与蒲公英 → 建或改 GitHub Release。
+2. `Build and Publish Android APK`：只在 `refs/tags/v*` 上跑。读版本号 → 准备签名 → `:app:assembleProdRelease` → 选包 + 两道 5 MB 门禁 → 上传 artifact → 建或改 GitHub Release。
 3. `Sync releases JSON to docs`：触发 `update-docs-releases.yml`。
 4. `Sync code to GitCode`：把 `main` 与全部 tag 同步到 GitCode 镜像。
 5. `Sync release to GitCode`：把本次 APK 挂成 GitCode Release 附件。
+6. `Sync stable release to Pgyer`：直接发布正式版时，在 GitHub Release 建好后同步到蒲公英。预发布跳过。
 
-后两个需要仓库变量 `GITCODE_USERNAME`，没配就整个 job 跳过，不会让发版失败。
+第 4、5 个任务需要仓库变量 `GITCODE_USERNAME`，没配就跳过。
 
 CNB 侧（[.cnb.yml](../.cnb.yml)）另有一条配合流水线：push / PR 跑 JVM 单测，`tag_push` 用密钥仓库里的签名出包。**当前不作为发布通道**：根组织的「云原生构建-CPU」配额自 2026-09-03 起耗尽，push / PR 流水线在 Prepare 阶段直接报错（`.cnb.yml:119-138`）。CNB 的 tag 流水线只按 tag 名取版本号，没有 GitHub 那三道校验，即使跑通也不作权威产物。代码镜像照推（`git push origin` 会同时推 GitHub 与 CNB），CNB 的 Release 失败不算发布失败。
 
@@ -174,7 +176,7 @@ versionCodeBase=150
 
 三位数版本也能预发布：`versionName=1.3.2-0` + tag `v1.3.2`。`-0` 只用来触发预发布判定，对外显示仍是 tag 里的 `1.3.2`。
 
-原地转正式：不换版本号、不重发，去 GitHub Release 页面把这条 Release 的 Pre-release 取消即可。`sync-release-channel-to-gitcode.yml` 会把状态同步到 GitCode，不用再去国内镜像手改一遍。
+原地转正式时，在 GitHub Release 页面取消 Pre-release 并保存。GitCode 会同步状态。蒲公英只接收 `v3.2.0` 之后的 GitHub 最新正式版，复用该版本已有的 APK。
 
 ## 六、发版前置检查
 
@@ -233,7 +235,7 @@ gh run watch <run-id> --exit-status
 gh run view <run-id> --json jobs --jq '.jobs[] | "\(.name) => \(.conclusion)"'
 ```
 
-预期五个 job 全绿（`GITCODE_USERNAME` 没配时后两个会显示跳过）。时长 15～30 分钟，无缓存更久。
+检查本次适用的任务是否通过。未配 `GITCODE_USERNAME` 时跳过 GitCode 任务，预发布跳过蒲公英任务。时长 15～30 分钟，无缓存更久。
 
 失败处置：
 
@@ -283,7 +285,7 @@ GitHub 侧需要这些东西（缺哪条，对应环节静默跳过或报错）�
 | Secret | `ANDROID_KEYSTORE_PASSWORD` | keystore 口令 |
 | Secret | `ANDROID_KEY_ALIAS` | 密钥别名 |
 | Secret | `ANDROID_KEY_PASSWORD` | 密钥口令 |
-| Secret | `PGYER_API_KEY` | 蒲公英上传（第二镜像，失败不阻塞） |
+| Secret | `PGYER_API_KEY` | 将 GitHub 最新正式版上传到蒲公英 |
 | Secret | `GITCODE_TOKEN` | GitCode 写权限令牌 |
 | Variable | `GITCODE_USERNAME` | GitCode 用户名，**同时当同步开关** |
 | Variable | `GITCODE_REPOSITORY`（可选） | GitCode 仓库路径与 GitHub 不同名时才要 |
@@ -291,7 +293,7 @@ GitHub 侧需要这些东西（缺哪条，对应环节静默跳过或报错）�
 - GitCode 仓库要先在网页端建好空仓库，推送不会自动创建。首次同步会把 `main` 全部历史与全部 tag 一起推过去。
 - GitCode Release 正文是发版说明全文 + 一行 `SHA-256:` 摘要（GitCode 没有附件摘要，应用内校验靠这一行）。不要手工改写这段摘要，包换了要重新发。
 - CNB 的签名密钥在独立密钥仓库 `Mutx163/qingyukb-keys` 的 `android-release.yml`（CNB 网页维护，禁止 clone / push），只在 `tag_push` 流水线注入。
-- 蒲公英是可选第二镜像，`continue-on-error`，它失败不影响 GitHub Release。
+- 蒲公英同步失败会在 Actions 标红，已经发布的 GitHub Release 保持原状。确认版本仍是 GitHub 最新正式版后，可按原 tag 重试。
 
 ## 十、更新日志写法
 
@@ -469,4 +471,6 @@ git push origin v1.1.11
 
 ### 预发布原地转正式
 
-GitHub Release 页面 → 编辑该版本 → 取消 Pre-release → 保存。不换版本号、不重推 tag，GitCode 由 `sync-release-channel-to-gitcode.yml` 自动跟上。
+在 GitHub Release 页面编辑该版本，取消 Pre-release。如果页面提供 Set as latest release，勾选后保存。保留原 tag 和附件，GitCode 会自动同步状态。蒲公英工作流只处理 GitHub 的最新正式版，校验 Release 附件的 SHA-256 后将同一份 ARM64 APK 同步到 [蒲公英下载页](https://www.pgyer.com/qingyu)。`v3.2.0` 及更早的版本跳过同步。
+
+若蒲公英同步失败，在 Actions 的 `Sync stable release to Pgyer` 手动运行时填入原 tag，或执行 `gh workflow run sync-release-to-pgyer.yml -f tag_name=v3.2.0.1`（将示例换成实际 tag）。工作流仍只同步 GitHub 最新正式版。

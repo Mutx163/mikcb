@@ -1,0 +1,153 @@
+name: Sync stable release to Pgyer
+
+on:
+  release:
+    types: [published, released, edited]
+  workflow_call:
+    inputs:
+      tag_name:
+        required: true
+        type: string
+    secrets:
+      PGYER_API_KEY:
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: '重试同步 GitHub 最新正式版，例如 v3.2.0.1'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.event_name != 'release' || (!github.event.release.prerelease && !github.event.release.draft)
+    concurrency:
+      group: pgyer-qingyu
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Verify GitHub APK and publish to pgyer.com/qingyu
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag_name || github.event.release.tag_name }}
+          PGYER_API_KEY: ${{ secrets.PGYER_API_KEY }}
+          PGYER_API: https://www.pgyer.com/apiv2/app
+          PACKAGE_NAME: com.mutx163.qingyu
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+([.][0-9]+)?$ ]]; then
+            echo "::error::Expected a version tag such as v3.2.0.1."
+            exit 1
+          fi
+          VERSION=${TAG#v}
+          if [[ "$VERSION" == 3.2.0 || "$(printf '%s\n' "$VERSION" 3.2.0 | sort -V | head -n 1)" == "$VERSION" ]]; then
+            echo "Skip $TAG. Pgyer automation starts after v3.2.0."
+            exit 0
+          fi
+
+          RELEASE_API="repos/$GITHUB_REPOSITORY/releases"
+          RELEASE=$(gh api "$RELEASE_API/latest")
+          if ! jq -e --arg tag "$TAG" '.tag_name == $tag and .draft == false and .prerelease == false' <<< "$RELEASE" >/dev/null; then
+            echo "Skip $TAG. Only the latest stable GitHub release is mirrored."
+            exit 0
+          fi
+
+          APK="mikcb-$VERSION-arm64-v8a.apk"
+          ASSET=$(jq -ce --arg apk "$APK" '
+            [.assets[] | select(.name == $apk and .state == "uploaded")]
+            | select(length == 1) | .[0]
+            | select(.size >= 5242880 and (.digest | strings | test("^sha256:[a-f0-9]{64}$")))
+          ' <<< "$RELEASE") || { echo "::error::No complete ARM64 APK with SHA-256 on $TAG."; exit 1; }
+          ASSET_ID=$(jq -r '.id' <<< "$ASSET")
+          SIZE=$(jq -r '.size' <<< "$ASSET")
+          DIGEST=$(jq -r '.digest | ltrimstr("sha256:")' <<< "$ASSET")
+          MARKER="GitHub APK SHA-256: $DIGEST"
+
+          if [[ -z "$PGYER_API_KEY" ]]; then
+            echo "::error::PGYER_API_KEY is missing."
+            exit 1
+          fi
+
+          pgyer_post() {
+            local endpoint=$1
+            shift
+            curl --fail --silent --show-error --max-time 30 "$PGYER_API/$endpoint" \
+              --data-urlencode "_api_key=$PGYER_API_KEY" "$@" |
+              jq -ce --arg endpoint "$endpoint" 'if .code == 0 then . else error("Pgyer " + $endpoint + " failed with code " + (.code | tostring)) end'
+          }
+
+          CURRENT=$(pgyer_post getByShortcut --data-urlencode buildShortcutUrl=qingyu)
+          if ! jq -e --arg package "$PACKAGE_NAME" '.data.buildIdentifier == $package' <<< "$CURRENT" >/dev/null; then
+            echo "::error::The Pgyer short link qingyu does not resolve to the Qingyu Android app."
+            exit 1
+          fi
+          if jq -e --arg version "$VERSION" --argjson size "$SIZE" --arg marker "$MARKER" '
+            .data | .buildVersion == $version and (.buildFileSize | tonumber) == $size
+            and ((.buildUpdateDescription // "") | contains($marker))
+          ' <<< "$CURRENT" >/dev/null; then
+            echo "$TAG is already live on Pgyer with the same APK."
+            exit 0
+          fi
+
+          cd "$RUNNER_TEMP"
+          gh api "$RELEASE_API/assets/$ASSET_ID" -H 'Accept: application/octet-stream' > "$APK"
+          printf '%s  %s\n' "$DIGEST" "$APK" | sha256sum --check
+
+          # 下载期间可能有新版转正。写入唯一的公开下载入口前再读一次最新版本。
+          LATEST_TAG=$(gh api "$RELEASE_API/latest" --jq .tag_name)
+          if [[ "$LATEST_TAG" != "$TAG" ]]; then
+            echo "Skip $TAG. $LATEST_TAG is now the latest stable GitHub release."
+            exit 0
+          fi
+
+          NOTES=$(jq -r '[.body // "" | split("\n")[] | select(startswith("- ")) | ltrimstr("- ") | rtrimstr("\r")] | join("\n")' <<< "$RELEASE")
+          printf -v DESCRIPTION '%s\n\n%s' "${NOTES:-$TAG}" "$MARKER"
+          TOKEN=$(pgyer_post getCOSToken --data-urlencode buildType=android --data-urlencode buildInstallType=1 \
+            --data-urlencode "buildUpdateDescription=$DESCRIPTION")
+          UPLOAD_KEY=$(jq -er '.data.key' <<< "$TOKEN")
+          HTTP_STATUS=$(curl --fail --silent --show-error --max-time 600 --proto '=https' \
+            --output /dev/null --write-out '%{http_code}' \
+            --form-string "key=$(jq -er '.data.params.key' <<< "$TOKEN")" \
+            --form-string "signature=$(jq -er '.data.params.signature' <<< "$TOKEN")" \
+            --form-string "x-cos-security-token=$(jq -er '.data.params["x-cos-security-token"]' <<< "$TOKEN")" \
+            --form-string "x-cos-meta-file-name=$APK" --form "file=@$APK" \
+            "$(jq -er '.data.endpoint' <<< "$TOKEN")")
+          if [[ "$HTTP_STATUS" != 204 ]]; then
+            echo "::error::Unexpected Pgyer upload status $HTTP_STATUS."
+            exit 1
+          fi
+
+          for attempt in {1..36}; do
+            BUILD=$(curl --fail --silent --show-error --max-time 15 --get "$PGYER_API/buildInfo" \
+              --data-urlencode "_api_key=$PGYER_API_KEY" --data-urlencode "buildKey=$UPLOAD_KEY")
+            CODE=$(jq -er '.code' <<< "$BUILD")
+            case "$CODE" in
+              0) break ;;
+              1246|1247) sleep 5 ;;
+              *) echo "::error::Pgyer buildInfo failed with code $CODE."; exit 1 ;;
+            esac
+          done
+          if [[ "$CODE" != 0 ]]; then
+            echo "::error::Pgyer is still processing the upload. Check its version list before retrying."
+            exit 1
+          fi
+          BUILD_KEY=$(jq -er --arg package "$PACKAGE_NAME" --arg version "$VERSION" --argjson size "$SIZE" '
+            .data | select(.buildIdentifier == $package and .buildVersion == $version and (.buildFileSize | tonumber) == $size)
+            | .buildKey | strings | select(length > 0)
+          ' <<< "$BUILD") || { echo "::error::Pgyer published build metadata does not match the APK."; exit 1; }
+
+          CURRENT=$(pgyer_post getByShortcut --data-urlencode buildShortcutUrl=qingyu)
+          if [[ "$(jq -r '.data.buildKey' <<< "$CURRENT")" != "$BUILD_KEY" ]]; then
+            pgyer_post setNewestVersion --data-urlencode "buildKey=$BUILD_KEY" >/dev/null
+            CURRENT=$(pgyer_post getByShortcut --data-urlencode buildShortcutUrl=qingyu)
+          fi
+          if [[ "$(jq -r '.data.buildKey' <<< "$CURRENT")" != "$BUILD_KEY" ]]; then
+            echo "::error::pgyer.com/qingyu is not serving the uploaded build."
+            exit 1
+          fi
+          echo "$TAG is live on https://www.pgyer.com/qingyu."
