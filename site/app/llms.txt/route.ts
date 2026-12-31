@@ -7,7 +7,7 @@ export const dynamic = 'force-static';
 /**
  * 输出 llms.txt —— 给 AI 抓取用的站点索引。
  *
- * `source.config.ts` 里已开启 `includeProcessedMarkdown`，
+ * `lib/source.ts` 里已开启 `includeProcessedMarkdown`，
  * Fumadocs 的 `llms()` 会直接基于页面树生成 Markdown 清单。
  */
 export function GET() {

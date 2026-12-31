@@ -36,7 +36,7 @@ pnpm --dir site build
 `next.config.mjs` 已开启 `output: 'export'`，构建结果写入 `site/out/`。产物特点：
 
 - 每个页面都有对应的 `.html` 与同名 `.txt`（纯文本，便于 AI agent 抓取）
-- 全文搜索索引在 `out/api/search/`，浏览器端计算，无需服务端
+- 全文搜索索引是 `out/api/search` 文件，浏览器下载后在本地搜索
 - 可直接丢到任意静态托管（Cloudflare Pages、Nginx、GitHub Pages 等）
 
 本地预览导出结果（**在仓库根目录执行**，不要留在 `site/` 里，否则会去找 `site/site/out`）：
@@ -47,7 +47,7 @@ npx serve site/out
 ```
 
 <Callout type="warn">
-  Cloudflare Pages 构建时必须设置环境变量 `NODE_VERSION=22`。Fumadocs 要求 Node ≥ 22，而 Pages 默认 Node 版本偏低，不设会直接构建失败。
+  在 Cloudflare Pages 设置 `NODE_VERSION=22`。使用 Node 22 时，Fumadocs MDX 16 至少需要 22.15.0，旧版本会导致构建失败。
 </Callout>
 
 ## 上线到 Cloudflare Pages
@@ -180,8 +180,8 @@ GET /docs/guide/quick-start/__next.docs.$oc$slug.__PAGE__.txt
 
 改这个站之前建议先读一遍，都是实际踩过的：
 
-1. **`fumadocs-mdx` 15 生成的 `.source/` 没有 `index.ts`**  
-   从 `@/.source/server` 导入，不要写 `@/.source`。
+1. **Fumadocs MDX 16 的文档集合在 `lib/source.ts` 中定义**
+   从 `@/lib/source` 导入 `source`，用 `await page.data.load()` 读取正文和目录。新版不再生成 `.source/server`。
 
 2. **MDX 里的裸 `<` 会被当成 JSX 标签**  
    例如版本区间 `>=3.12.2 <4.0.0`，`<4.0.0` 要用反引号包住，或改写为 `&lt;`。
@@ -190,7 +190,7 @@ GET /docs/guide/quick-start/__next.docs.$oc$slug.__PAGE__.txt
    已在根目录 `mdx-components.tsx` 手动注册；新增同类组件时同样要挂进去。
 
 4. **pnpm 11 默认不跑依赖的构建脚本**  
-   `esbuild` 等需要构建产物的包，已在 `pnpm-workspace.yaml` 的 `allowBuilds` 中放行。新增需要 postinstall 的依赖时同步更新该文件。
+   `pnpm-workspace.yaml` 的 `allowBuilds` 已放行 `unrs-resolver`。新增需要 postinstall 的依赖时同步更新该文件。
 
 5. **`.source/`、`.next/`、`out/` 不要提交**  
    已由 `site/.gitignore` 排除；`out/` 由 Cloudflare 在构建机上生成。
