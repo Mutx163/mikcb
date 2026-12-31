@@ -6,6 +6,7 @@ import com.mutx163.qingyu.infra.ReportCapture
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -49,6 +50,22 @@ class ReportScreenshotStoreTest {
         assertTrue(attachment.exists())
         record(500)
         assertFalse(attachment.exists())
+    }
+
+    @Test
+    fun refusesTheTwentyFirstScreenshotWithoutReplacingEvidence() {
+        AppLogStore.initialize(directory.root)
+        val recording = record(100)
+        val shots = (1..20).map { index ->
+            ReportScreenshotStore.writeJpeg(recording, "page") { output ->
+                output.write(index)
+                true
+            }!!
+        }
+        val extra = ReportScreenshotStore.writeJpeg(recording, "page") { throw AssertionError("unexpected encoding") }
+        assertNull(extra)
+        assertEquals(shots.toSet(), ReportScreenshotStore.listForRecording(recording).map { it.second }.toSet())
+        assertEquals(20, ReportCapture.screenshotDirectory(recording).listFiles()!!.size)
     }
 
     @Test

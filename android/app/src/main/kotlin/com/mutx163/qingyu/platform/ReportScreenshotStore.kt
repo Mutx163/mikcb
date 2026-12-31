@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import com.mutx163.qingyu.infra.ReportCapture
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.OutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -15,13 +16,25 @@ internal object ReportScreenshotStore {
     const val MAX_SCREENSHOTS: Int = 20
 
     fun saveJpeg(recording: File, bitmap: Bitmap, pageTag: String): File? {
-        val scaled = scaleDown(bitmap, MAX_EDGE_PX)
+        return writeJpeg(recording, pageTag) { output ->
+            val scaled = scaleDown(bitmap, MAX_EDGE_PX)
+            try {
+                scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, output)
+            } finally {
+                if (scaled !== bitmap) scaled.recycle()
+            }
+        }
+    }
+
+    @Synchronized
+    internal fun writeJpeg(recording: File, pageTag: String, encode: (OutputStream) -> Boolean): File? {
         return try {
+            if (listForRecording(recording).size >= MAX_SCREENSHOTS) return null
             val dir = ReportCapture.screenshotDirectory(recording).apply { mkdirs() }
             val safePage = pageTag.filter { it.isLetterOrDigit() || it == '_' || it == '.' }.take(30).ifEmpty { "page" }
             val temp = File.createTempFile("screenshot-$safePage-", ".tmp", dir)
             try {
-                val written = temp.outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+                val written = temp.outputStream().use(encode)
                 val file = File(dir, "${temp.nameWithoutExtension}.jpg")
                 file.takeIf { written && temp.renameTo(file) }
             } finally {
@@ -29,8 +42,6 @@ internal object ReportScreenshotStore {
             }
         } catch (_: Exception) {
             null
-        } finally {
-            if (scaled !== bitmap) scaled.recycle()
         }
     }
 

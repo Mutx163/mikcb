@@ -98,7 +98,10 @@ internal fun ProblemReportShotOverlayBox(
     var offsetY by remember { mutableFloatStateOf(with(density) { 200.dp.toPx() }) }
 
     LaunchedEffect(ReportMonitor.active) {
-        if (!ReportMonitor.active) shotCount = 0
+        val recording = ReportCapture.screenshotToken()?.recording
+        shotCount = if (recording == null) 0 else withContext(Dispatchers.IO) {
+            ReportScreenshotStore.listForRecording(recording).size
+        }
     }
 
     fun notifyScreenshotBlocked() {
@@ -111,9 +114,14 @@ internal fun ProblemReportShotOverlayBox(
         if (capturing || stopping) return
         val token = ReportCapture.screenshotToken() ?: return notifyScreenshotBlocked()
         capturing = true
-        overlayVisible = false
         scope.launch {
             try {
+                shotCount = withContext(Dispatchers.IO) { ReportScreenshotStore.listForRecording(token.recording).size }
+                if (shotCount >= ReportScreenshotStore.MAX_SCREENSHOTS) {
+                    snackbar.show(DiagnosticsStrings.problemReportShotLimit.filled("count" to shotCount.toString()))
+                    return@launch
+                }
+                overlayVisible = false
                 delay(90)
                 if (ReportCapture.screenshotToken() !== token) return@launch notifyScreenshotBlocked()
                 val file = captureWindowPixels(activity)?.let { bitmap ->
