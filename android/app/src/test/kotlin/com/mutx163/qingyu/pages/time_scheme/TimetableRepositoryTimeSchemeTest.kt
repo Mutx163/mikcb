@@ -147,7 +147,26 @@ class TimetableRepositoryTimeSchemeTest {
     }
 
     @Test
-    fun `更新模板时全局设置写入失败也恢复课表和课程`() {
+    fun `共用主模板时也要为另一张课表按地点匹配的课程保留行`() {
+        val store = seedStore("s1")
+        val active = store.loadProfiles().profiles.single()
+        val course = active.courses.single().copy(id = "c2", location = "东区101", endSection = 5)
+        val other = active.copy(id = "p2", name = "四年级", courses = listOf(course))
+        store.saveProfiles(listOf(active, other))
+        store.saveLocationTimeGroups(listOf(eastGroup))
+        val repo = TimetableRepository(store)
+
+        val code = repo.updateTimeScheme("s1", "夏季作息", SECTIONS_6.take(4))
+        assertTrue(code?.contains("profileName=四年级") == true)
+        assertNull(repo.updateTimeScheme("s1", "夏季作息", SECTIONS_6.drop(1)))
+        val saved = store.loadProfiles().profiles
+        assertEquals("08:55", saved.first().courses.single().startTime)
+        assertEquals("08:00", saved.last().courses.single().startTime)
+        assertEquals(SECTIONS_6.drop(1), saved.last().settings.sections)
+    }
+
+    @Test
+    fun `更新或套用模板时全局设置写入失败也恢复课表和课程`() {
         val backing = InMemoryKeyValueStore()
         val failing = object : KeyValueStore by backing {
             var failNextSettings = false
@@ -169,6 +188,12 @@ class TimetableRepositoryTimeSchemeTest {
         assertEquals("settings write failed", error.message)
         assertEquals(before, backing.rawSnapshot())
         assertEquals(SECTIONS_6, repo.snapshot.timeSchemes.first().sections)
+
+        failing.failNextSettings = true
+        assertThrows(IllegalStateException::class.java) { repo.applyTimeScheme("s2") }
+        assertEquals("s1", repo.snapshot.activeTimeSchemeId)
+        assertEquals("s1", TimetableRepository(store).snapshot.activeTimeSchemeId)
+        assertEquals(before, backing.rawSnapshot())
     }
 
     @Test

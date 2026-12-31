@@ -1666,10 +1666,12 @@ class TimetableRepository(
             lastUsedAt = LocalDateTime.now(),
         )
         val nextProfiles = upsertProfile(profile)
-        store.saveProfiles(nextProfiles)
-        store.saveActiveProfileId(profile.id)
-        store.saveSettings(settings)
-        store.saveCurrentWeek(week)
+        store.runRestoreTransaction {
+            store.saveProfiles(nextProfiles)
+            store.saveActiveProfileId(profile.id)
+            store.saveSettings(settings)
+            store.saveCurrentWeek(week)
+        }
         loadedProfiles = nextProfiles
         loadedActiveProfileId = profile.id
         loadedSettings = settings
