@@ -126,7 +126,7 @@ object AddCourseEntryTimeSchemeLogic {
             effectiveSchemeName = effective?.name,
             sectionCount = effective?.sections?.size ?: 0,
             clock = AddCourseEntryClock(clock.startTime, clock.endTime, clock.hasCustomTime),
-            clockHint = schemeSpan?.let { "${clock.startTime}-${clock.endTime}" },
+            clockHint = "${clock.startTime}-${clock.endTime}".takeIf { clock.hasCustomTime || schemeSpan != null },
             autoSource = source,
             autoGroupName = locationMatch?.groupName,
             autoSchemeName = autoScheme?.name,

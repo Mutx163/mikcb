@@ -1,5 +1,9 @@
 package com.mutx163.qingyu.pages.course
 
+import com.mutx163.qingyu.app.InMemoryKeyValueStore
+import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.app.TimetableSaveDispatcher
+import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseNature
 import com.mutx163.qingyu.core.CourseSessionNote
@@ -21,6 +25,31 @@ import org.junit.Test
 class AddCourseFormModelTest {
 
     private val availableWeeks20 = (1..20).toList()
+
+    @Test
+    fun `长按空格预填的单节课在日常保存后能原位编辑`() {
+        val raw = InMemoryKeyValueStore()
+        val repository = TimetableRepository(TimetableStore(raw))
+        val state = AddCourseFormLogic.buildInitialState(
+            initialWeek = 2, initialDayOfWeek = 3, initialStartSection = 5, initialEndSection = 5,
+        )
+        val payload = AddCourseFormLogic.buildSavePayload(
+            null, null, "高数", "", "", state.color, state.courseNature, state.entries,
+        ) { entry ->
+            AddCourseEntryTimeSchemeLogic.resolve(
+                emptyList(), repository.snapshot.settings, timeSchemeIdOverride = null,
+                location = entry.location, startSection = entry.startSection, endSection = entry.endSection,
+            ).clock
+        }
+        TimetableSaveDispatcher.applySave(repository, payload.targetGroupName, payload.courses)
+        val saved = TimetableRepository(TimetableStore(raw)).snapshot.courses.single()
+        assertEquals(listOf(2, 3, 5, 5), listOf(saved.startWeek, saved.dayOfWeek, saved.startSection, saved.endSection))
+        val edit = savePayload(saved.copy(location = "北楼"))
+        TimetableSaveDispatcher.applySave(repository, edit.targetGroupName, edit.courses)
+        val updated = TimetableRepository(TimetableStore(raw)).snapshot.courses.single()
+        assertEquals(saved.id, updated.id)
+        assertEquals("北楼", updated.location)
+    }
 
     private fun testCourse(
         id: String = "c1",

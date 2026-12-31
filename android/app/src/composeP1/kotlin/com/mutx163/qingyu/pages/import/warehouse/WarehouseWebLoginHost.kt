@@ -31,10 +31,14 @@ import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuPageCardMargin
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageScaffold
-import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.core.SectionTime
-import com.mutx163.qingyu.app.TimetableHostLogic
+import com.mutx163.qingyu.pages.import.ImportConfirmation
+import com.mutx163.qingyu.pages.import.ImportReviewConfirmation
+import com.mutx163.qingyu.pages.import.ImportReviewDraft
+import com.mutx163.qingyu.pages.import.ImportReviewMode
+import com.mutx163.qingyu.pages.import.ImportReviewPage
+import com.mutx163.qingyu.pages.timetable.TimetableProfileDraft
 import com.mutx163.qingyu.pages.import.ImportFlowModel
 import com.mutx163.qingyu.pages.import.ImportRandomColorStore
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeServiceMessages
@@ -55,7 +59,6 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import java.time.LocalDate
 import java.io.IOException
 import java.time.LocalDateTime
 import java.util.UUID
@@ -80,22 +83,16 @@ import java.util.UUID
  * | 真 WebView | [WarehouseWebLoginPage] → [WarehouseWebViewHost] |
  * | 加载进度 / 错误上屏 | [WarehouseWebLoginWebState]（错误文案优先取 ARB） |
  * | 「执行导入脚本」 | 拉脚本（[WarehouseRepositoryService.loadAdapterScript]，含 SHA-256 校验）→ 包桥接垫片 → 注入 |
- * | 脚本回传 `courses` | 三步确认（覆盖/更新 → 开学日/首周 → 节次不够时「自动补齐并导入」）→ 周次平移 + 随机配色 → [WarehouseCoursesImportApply] 收尾落盘 |
+ * | 脚本回传 `courses` | [ImportReviewPage] 核对原始周次、校历与作息，确认后由 [ImportConfirmation] 一次写入 |
  * | 网页 `toast` / `error` | 轻提示显示脚本原文（error 缺省兜底固定文案） |
  * | 网页 `confirm` / `prompt` / 单选 | [WarehouseBridgeDialogHost] 原生弹层（F32 收口），回传契约见模型层文件头 |
- * | 网页 `saveCourseConfig` | 字段表单 → 白名单字段落盘（[warehouseCourseConfigResolution]）→ `true`/`false` |
+ * | 网页 `saveCourseConfig` | 确认表单后暂存本轮校历，回复脚本并继续收课 |
  * | 网页 `savePresetTimeSlots` | 载荷是节次数组、无界面可弹：直接走写链路（[WarehousePresetTimeSlotsWriteBack]）→ 落盘成功 `true` / 失败 `false` |
  * | 桥接消息 | 已由页面过了 §6.2 门禁；这里按类型分发 |
  *
  * ## 诚实边界（别删）
  *
- * 1. **抓回来的课写当前档案前按需问三步**（覆盖/更新、开学日/首周，节次不够时再加
- *    「自动补齐并导入」，任一取消=中止导入，对齐 Dart `askImportReplaceExisting` /
- *    `pickImportSemesterConfig` / `ensureImportSectionCapacity`）；按用户确认的
- *    「课表第 1 周 = 校历第 N 周」平移周次（[warehouseShiftCoursesToFirstWeek]）、
- *    按偏好随机配色，再由 [WarehouseCoursesImportApply] 收尾落盘（周数不够自动扩、
- *    扩节失败一条不写）。与 Dart 的差异只剩：设置与课程是两次独立落盘，
- *    中间失败可能出现「设置已新、课程未动」。
+ * 1. 网页和回放都走综合核对，缺少日期才补选。更新检查仍走逐条差异确认。
  * 2. **`savePresetTimeSlots` 没有界面，但它不是「用户输入」型交互**：脚本的语义就是
  *    「存这套全局作息」，直接落盘并套用（解析 → 校验 → 仓储 createTimeScheme/updateTimeScheme
  *    + applyTimeScheme）；写链路失败回 `false` 并提示，不静默、也不画一个什么都不存的确认框。
@@ -139,34 +136,12 @@ private const val EXECUTION_TIMER_POLL_INTERVAL_MS = 250L
  */
 private const val EXECUTION_SLOW_NETWORK_REMAINING_MS = 10_000L
 
-/**
- * 一次待用户确认的脚本课程包（courses 写回前的两步确认期间持有）。
- *
- * `courses` 已过 [WarehouseCourseImportLogic.parse]（坏记录已剔除并计数），
- * 写回前还要问两步：覆盖还是更新（[WarehouseReplaceExistingDialog]）、
- * 开学日/首周（[WarehouseSemesterMappingSheet]）；计数留给完成提示的文案。
- */
-private class WarehouseCoursesImportSession(
-    val courses: List<Course>,
+private data class WarehouseCoursesImportSession(
+    val draft: ImportReviewDraft,
+    val randomColorsEnabled: Boolean,
     val receivedCount: Int,
     val droppedCount: Int,
     val weeksTrimmedCount: Int,
-)
-
-/**
- * 第二步确认后的落盘计划：课程已平移、已按偏好配色，只差用户对节次扩容的
- * 最后确认（节次够用时跳过第三步直接落盘）。计数留给完成/中断提示的文案。
- */
-private class WarehouseCoursesFinalizePlan(
-    val courses: List<Course>,
-    val replaceExisting: Boolean,
-    val preserveLocalColors: Boolean,
-    val startDate: LocalDate,
-    val receivedCount: Int,
-    val droppedCount: Int,
-    val weeksTrimmedCount: Int,
-    val requiredSectionCount: Int,
-    val currentSectionCount: Int,
 )
 
 /**
@@ -187,6 +162,8 @@ fun WarehouseWebLoginHost(
     repository: TimetableRepository? = null,
     fetch: WarehouseFetch,
     courseChecks: WarehouseChecks? = null,
+    targetId: String? = null,
+    newProfile: TimetableProfileDraft? = null,
 ) {
     val appSnackbar = LocalAppSnackbar.current
 
@@ -253,7 +230,19 @@ fun WarehouseWebLoginHost(
     // 同一份课程会被并发写两遍。
     var importWriting by remember { mutableStateOf(false) }
     var coursesSession by remember { mutableStateOf<WarehouseCoursesImportSession?>(null) }
-    var coursesFinalizePlan by remember { mutableStateOf<WarehouseCoursesFinalizePlan?>(null) }
+    val selectedId = remember(repository, targetId, newProfile) {
+        newProfile?.id ?: targetId ?: repository?.snapshot?.activeProfileId ?: TimetableRepository.DEFAULT_PROFILE_ID
+    }
+    var attempt by remember { mutableIntStateOf(0) }
+    val confirmation = remember(repository, selectedId, newProfile, attempt) {
+        repository?.let { ImportConfirmation(it, selectedId, newProfile) }
+    }
+    androidx.compose.runtime.DisposableEffect(confirmation) {
+        onDispose { confirmation?.cancel() }
+    }
+    var webConfig by remember { mutableStateOf<WarehouseCourseConfigResolution?>(null) }
+    var webFirstWeek by remember { mutableStateOf<Int?>(null) }
+    var coursesFinalizePlan by remember { mutableStateOf<ImportReviewConfirmation?>(null) }
     var courseParsing by remember { mutableStateOf(false) }
     var importPage by remember { mutableStateOf("") }
     var courseCheck by remember { mutableStateOf<WarehouseCourseCheck?>(null) }
@@ -1108,6 +1097,8 @@ fun WarehouseWebLoginHost(
             is WarehouseScriptExecutionPlan.Ready -> {
                 val check = if (checkOnly) WarehouseCourseCheck(requireNotNull(repository).snapshot) else null
                 courseCheck = check
+                webConfig = null
+                webFirstWeek = null
                 retryCourseCheck = checkOnly
                 isExecuting = true
                 session = session.withStage(WarehouseWebLoginStage.INJECTING_SCRIPT)
@@ -1434,24 +1425,12 @@ fun WarehouseWebLoginHost(
         }
     }
 
-    /** 第一步（覆盖/更新）是否还在问；false 且 [coursesSession] 非空 = 已进第二步。 */
-    var coursesAskReplace by remember { mutableStateOf(false) }
-
-    /** 用户在第一步的选择：true = 覆盖导入（替换），false = 更新课表（合并）。 */
-    var coursesReplaceExisting by remember { mutableStateOf(true) }
-
-    /** 第三步（节次补齐确认）是否在问。 */
-    var coursesAskExpansion by remember { mutableStateOf(false) }
-
-    // handleCoursesMessage 在 confirmCoursesImport 之后声明：回放旁路要直接调它落盘
-    // （Kotlin 局部函数没有前向引用，见宏方法块的同款注释）。
-
-    /** 两步确认任一步取消：中止整次导入（对齐旧版——不写回、提示、结束执行期）。 */
     fun cancelCoursesImport(interrupted: Boolean = false) {
+        if (importWriting) return
+        confirmation?.cancel()
+        attempt++
         coursesSession = null
-        coursesAskReplace = false
         coursesFinalizePlan = null
-        coursesAskExpansion = false
         // 第三步（节次补齐确认）取消落在「导入已中断」，与旧版 capacity 路径同文案。
         val message = if (interrupted) {
             WarehouseStrings.importInterruptedStatus.text
@@ -1473,12 +1452,13 @@ fun WarehouseWebLoginHost(
     }
 
     /** 完成提示（Done 文案口径与旧写回层一致，计数来自本次会话）。 */
-    fun doneMessagesFor(plan: WarehouseCoursesFinalizePlan, importedCount: Int): List<String> {
+    fun doneMessagesFor(plan: WarehouseCoursesImportSession, importedCount: Int): List<String> {
         val messages = mutableListOf<String>()
         messages.add(
             when {
                 importedCount == 0 -> WarehouseStrings.importNoCourseChanges.text
-                plan.replaceExisting -> WarehouseStrings.importOverwriteCount.filled("count", importedCount.toString())
+                !plan.draft.showImportChoice || plan.draft.replaceExisting ->
+                    WarehouseStrings.importOverwriteCount.filled("count", importedCount.toString())
                 else -> WarehouseStrings.importUpdatedCount.filled("count", importedCount.toString())
             },
         )
@@ -1498,11 +1478,12 @@ fun WarehouseWebLoginHost(
         return messages
     }
 
-    /** 第三步确认或无需扩节：落盘（扩节 + 学期设置 + 课程），失败提示并已回滚。 */
-    fun finalizeCoursesImport(plan: WarehouseCoursesFinalizePlan, expandSections: Boolean) {
+    fun finalizeCoursesImport(review: ImportReviewConfirmation) {
+        if (importWriting) return
         val repo = repository ?: return
+        val plan = coursesSession ?: return
+        val writer = confirmation ?: return
         coursesFinalizePlan = null
-        coursesAskExpansion = false
         // 课程已收齐、开始落盘：本轮脚本窗口到此结束（stage 回 LOADED，可再次导入）。
         endScriptWindow()
         // 脚本阶段到此为止：写盘有自己的成败收尾（Done / Failed 两个分支都在下面），
@@ -1515,19 +1496,19 @@ fun WarehouseWebLoginHost(
         scope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
-                    WarehouseCoursesImportApply.apply(
-                        repository = repo,
-                        request = WarehouseCoursesImportApply.Request(
-                            courses = plan.courses,
-                            semesterStartDate = plan.startDate,
-                            replaceExisting = plan.replaceExisting,
-                            preserveLocalColors = plan.preserveLocalColors,
-                            expandSections = expandSections,
-                        ),
-                    )
+                    WarehouseCoursesImportApply.apply(writer, review, plan.randomColorsEnabled)
                 }
                 when (result) {
                     is WarehouseCoursesImportApply.Result.Done -> {
+                        coursesSession = null
+                        attempt++
+                        if (macroState == WarehouseMacroActionState.RECORDING) {
+                            macroDialogResponses["replaceExisting"] = review.mode == ImportReviewMode.Replace
+                            macroDialogResponses["semesterConfig"] = mapOf(
+                                "startDate" to review.semesterStartDate.toLocalDate().toString(),
+                                "firstCourseWeek" to plan.draft.calendar.weekOffset + 1,
+                            )
+                        }
                         // 课程真的落库了才记「最近使用」（发布版 Dart:2504 同位：`addRecentSchool`
                         // 在 importedCount 判定之前）。点学校即记会把误点也顶进 ★ 分组；
                         // 这里不阻塞主流程（独立协程，写失败不改变导入结果）。
@@ -1612,8 +1593,13 @@ fun WarehouseWebLoginHost(
 
                     is WarehouseCoursesImportApply.Result.Failed -> {
                         // 服务码（如节次补不满）过本地化再展示；其余落固定文案。
-                        val text = result.serviceMessage
-                            ?.let { TimeSchemeServiceMessages.localize(it) }
+                        val targetChanged = result.serviceMessage == "import_target_changed"
+                        if (targetChanged || playbackWaitingForCourses) {
+                            coursesSession = null
+                            attempt++
+                        }
+                        val text = WarehouseStrings.schoolCheckStale.text.takeIf { targetChanged }
+                            ?: result.serviceMessage?.let { TimeSchemeServiceMessages.localize(it) }
                             ?: WarehouseStrings.importFailedStatus.text
                         Log.w(LOG_TAG, "courses import failed serviceMessage=${result.serviceMessage}")
                         // 写库失败 = 失败收尾：原因先落 FAILURE（服务码原样、脱敏在 buffer 入队时做）。
@@ -1642,61 +1628,13 @@ fun WarehouseWebLoginHost(
         }
     }
 
-    /** 第二步确认：平移 + 按偏好配色，然后视节次容量直接落盘或先进第三步确认。 */
-    fun confirmCoursesImport(startDate: LocalDate, firstCourseWeek: Int) {
-        val session = coursesSession ?: return
-        val repo = repository ?: return
-        val replaceExisting = coursesReplaceExisting
-        coursesSession = null
-        coursesAskReplace = false
-        // 录制态：把开学日/首周应答存进宏（N6 固定键 semesterConfig：ISO 日期 + 首周数）。
-        if (macroState == WarehouseMacroActionState.RECORDING) {
-            macroDialogResponses["semesterConfig"] = linkedMapOf<String, Any?>(
-                "startDate" to startDate.toString(),
-                "firstCourseWeek" to firstCourseWeek,
-            )
+    fun confirmCoursesImport(review: ImportReviewConfirmation) {
+        val draft = coursesSession?.draft ?: return
+        if (draft.requiredMaxSection > draft.sections.size) {
+            coursesFinalizePlan = review
+            return
         }
-        scope.launch {
-            val plan = withContext(Dispatchers.IO) {
-                // 随机配色（Dart coursesWithOptionalRandomColors）：开关关→原样；
-                // 开→按用户选的色板组给「同名同教师」派生同色。
-                val colorPrefs = ImportRandomColorStore(PrefsKeyValueStore(context)).snapshot()
-                val shifted = warehouseShiftCoursesToFirstWeek(session.courses, firstCourseWeek)
-                val colored = ImportFlowModel.coursesWithOptionalRandomColors(shifted, colorPrefs)
-                val preserveLocalColors = ImportFlowModel.shouldPreserveLocalColors(
-                    replaceExisting = replaceExisting,
-                    randomColorsEnabled = colorPrefs.enabled,
-                )
-                // 节次容量判据（Dart previewImportedCourseRequiredSectionCount）：
-                // 最大结束节号 vs 当前生效节次表（有主模板取模板）。
-                val snapshot = repo.snapshot
-                val currentSections = WarehouseCoursesImportApply.activeSections(
-                    snapshot.settings,
-                    TimetableHostLogic.resolveActiveTimeScheme(
-                        schemes = snapshot.timeSchemes,
-                        activeTimeSchemeId = snapshot.activeTimeSchemeId,
-                    )?.sections,
-                )
-                WarehouseCoursesFinalizePlan(
-                    courses = colored,
-                    replaceExisting = replaceExisting,
-                    preserveLocalColors = preserveLocalColors,
-                    startDate = startDate,
-                    receivedCount = session.receivedCount,
-                    droppedCount = session.droppedCount,
-                    weeksTrimmedCount = session.weeksTrimmedCount,
-                    requiredSectionCount = WarehouseCoursesImportApply.requiredSectionCount(colored),
-                    currentSectionCount = currentSections.size,
-                )
-            }
-            if (plan.requiredSectionCount > plan.currentSectionCount) {
-                // 第三步：节次不够，先问用户（旧版 ensureImportSectionCapacity 的确认框）。
-                coursesFinalizePlan = plan
-                coursesAskExpansion = true
-            } else {
-                finalizeCoursesImport(plan, expandSections = false)
-            }
-        }
+        finalizeCoursesImport(review)
     }
 
     fun handleCoursesMessage(raw: String) {
@@ -1714,10 +1652,8 @@ fun WarehouseWebLoginHost(
             finishPlaybackWaitingWithError(message)
             return
         }
-        val repo = repository
-        if (repo == null) {
-            // 壳没传仓储：不许假装导入成功（回放等课程时也要把覆盖层收掉）。
-            Log.w(LOG_TAG, "courses received but repository is not wired")
+        val writer = confirmation
+        if (writer == null) {
             WarehouseImportLogLifecycle.recordFailure("courses.repository-missing")
             WarehouseImportLogLifecycle.failIfOpen("repository-missing")
             val message = WarehouseStrings.importFailedStatus.text
@@ -1731,6 +1667,9 @@ fun WarehouseWebLoginHost(
             return
         }
         courseParsing = true
+        val recorded = playbackMacroRecord?.takeIf { isMacroReplaying() }?.dialogResponses
+        val config = webConfig
+        val firstWeek = webFirstWeek
         scope.launch {
             val parsed = withContext(Dispatchers.IO) {
                 val decoded = MiniJson.tryParse(payload)
@@ -1752,7 +1691,12 @@ fun WarehouseWebLoginHost(
                         WarehouseCourseImportLogic.SkipReason.PARTIAL_WEEKS -> trimmed += 1
                     }
                 }
-                Triple(courses, dropped, trimmed)
+                val colors = ImportRandomColorStore(PrefsKeyValueStore(context)).snapshot()
+                val draft = WarehouseCoursesImportApply.review(
+                    writer, ImportFlowModel.coursesWithOptionalRandomColors(courses, colors),
+                    config, firstWeek, recorded,
+                ) ?: return@withContext null
+                WarehouseCoursesImportSession(draft, colors.enabled, courses.size + dropped, dropped, trimmed)
             }
             courseParsing = false
             if (parsed == null) {
@@ -1765,8 +1709,8 @@ fun WarehouseWebLoginHost(
                 finishPlaybackWaitingWithError(message)
                 return@launch
             }
-            val (courses, dropped, trimmed) = parsed
-            if (courses.isEmpty()) {
+            val dropped = parsed.droppedCount
+            if (parsed.draft.calendar.originalCourses.isEmpty()) {
                 // 对齐旧版：解析后一门都没有 → 提示 + 丢弃计数，不进弹窗。
                 val message = WarehouseStrings.noImportableCoursesFromScript.text
                 WarehouseImportLogLifecycle.recordFailure(
@@ -1778,7 +1722,7 @@ fun WarehouseWebLoginHost(
                 if (dropped > 0) {
                     toasts.add(
                         WarehouseStrings.importCourseRecordsDropped.filled(
-                            "imported" to (courses.size + dropped).toString(),
+                            "imported" to parsed.receivedCount.toString(),
                             "dropped" to dropped.toString(),
                         ),
                     )
@@ -1787,45 +1731,8 @@ fun WarehouseWebLoginHost(
                 finishPlaybackWaitingWithError(message)
                 return@launch
             }
-            coursesSession = WarehouseCoursesImportSession(
-                courses = courses,
-                receivedCount = courses.size + dropped,
-                droppedCount = dropped,
-                weeksTrimmedCount = trimmed,
-            )
-            // 对齐旧版 `provider.courses.isEmpty ? true : ask…`：空表不问、直接替换，
-            // 进第二步（开学日/首周）。
-            val empty = withContext(Dispatchers.IO) { repo.snapshot.courses.isEmpty() }
-            // 回放旁路（N6 取用侧，Dart `recordedReplaceExisting` / `recordedSemesterConfig`）：
-            // 录过的答案直接用，不弹窗；**没录过的照常弹窗**（前台回放未记录时 Dart
-            // 也是照常问，不替用户编答案）。空课表恒按覆盖走（与旧版同一口径）。
-            val replayRecord = playbackMacroRecord
-            val replaying = replayRecord != null && isMacroReplaying()
-            val recordedReplace = if (replaying) {
-                replayRecord.dialogResponses["replaceExisting"] as? Boolean
-            } else {
-                null
-            }
-            val recordedSemester = if (replaying) {
-                replayRecord.dialogResponses["semesterConfig"] as? Map<*, *>
-            } else {
-                null
-            }
-            val recordedStartDate = (recordedSemester?.get("startDate") as? String)
-                ?.let { warehouseSemesterStartDate(it)?.toLocalDate() }
-            val recordedFirstWeek = (recordedSemester?.get("firstCourseWeek") as? Number)?.toInt()
-            if (empty || recordedReplace != null) {
-                coursesReplaceExisting = empty || recordedReplace == true
-                coursesAskReplace = false
-                if (recordedStartDate != null && recordedFirstWeek != null) {
-                    // 两步都有录制值：直接落盘，一次弹窗都不问。
-                    confirmCoursesImport(recordedStartDate, recordedFirstWeek)
-                }
-                // 只跳过了第一步（缺开学日录制值）：第二步照常弹（页面按
-                // coursesAskReplace=false 呈现开学日/首周确认）。
-            } else {
-                coursesAskReplace = true
-            }
+            cancelImportTimeout()
+            coursesSession = parsed
         }
     }
 
@@ -1851,15 +1758,9 @@ fun WarehouseWebLoginHost(
         )
     }
 
-    /**
-     * 保存配置确认：白名单字段（学期总周数 / 开学日）落盘，成功才回 `true`。
-     * 白名单与「非法值不覆盖用户设置」的判定都在模型层（[warehouseCourseConfigResolution]），
-     * 对齐 Dart `WarehouseCourseConfigLogic.resolve`。
-     */
+    /** 网页等待回复才继续发课。此处只接受表单，退出核对不改变原档。 */
     fun handleSaveConfig(action: WarehouseBridgeDialogUserAction.SaveConfig) {
-        val repo = repository
-        if (repo == null) {
-            // 壳没传仓储：配置没落盘，不能回 true 骗脚本（与降级回 false 同一口径）。
+        if (repository == null) {
             answerAndClose(warehouseBridgeSaveConfigAnswer(action.requestId, saved = false))
             showToasts(listOf(WarehouseStrings.saveFailed.text))
             return
@@ -1871,33 +1772,12 @@ fun WarehouseWebLoginHost(
         if (ignoredKeys.isNotEmpty()) {
             Log.i(LOG_TAG, "courseConfig received-but-unsupported keys=$ignoredKeys")
         }
-        if (!resolution.hasAnything) {
-            // 没有可落盘的合法字段：设置保持现值，对脚本按成功回话（对齐 Dart「hasAnything 才写」）。
-            answerAndClose(warehouseBridgeSaveConfigAnswer(action.requestId, saved = true))
-            return
-        }
-        scope.launch {
-            val saved = withContext(Dispatchers.IO) {
-                try {
-                    val before = repo.snapshot.settings
-                    // copy 语义对齐 Dart copyWith：脚本没下发的字段保持现值，不会被清空。
-                    repo.updateSettings(
-                        before.copy(
-                            semesterWeekCount = resolution.semesterWeekCount ?: before.semesterWeekCount,
-                            semesterStartDate = resolution.semesterStartDate ?: before.semesterStartDate,
-                        ),
-                    )
-                    true
-                } catch (error: Exception) {
-                    Log.w(LOG_TAG, "saveCourseConfig apply failed: ${error.javaClass.simpleName}")
-                    false
-                }
-            }
-            if (!saved) {
-                showToasts(listOf(WarehouseStrings.saveFailed.text))
-            }
-            answerAndClose(warehouseBridgeSaveConfigAnswer(action.requestId, saved = saved))
-        }
+        webConfig = resolution.copy(
+            semesterWeekCount = resolution.semesterWeekCount ?: webConfig?.semesterWeekCount,
+            semesterStartDate = resolution.semesterStartDate ?: webConfig?.semesterStartDate,
+        )
+        webFirstWeek = warehouseCourseConfigCoerceInt(action.values["firstCourseWeek"]) ?: webFirstWeek
+        answerAndClose(warehouseBridgeSaveConfigAnswer(action.requestId, saved = true))
     }
 
     fun answerRequest(requestId: String, jsonValue: String, kind: String) {
@@ -2271,7 +2151,7 @@ fun WarehouseWebLoginHost(
                         // 日志收尾有前提：complete 可能在课程写回**之前**到（saveImportedCourses
                         // 是 fire-and-forget）。还在等用户确认 / 正在写盘时这里不收尾，交给写库
                         // 结果回调；否则 write-back 的条目会落进下一只 auto run（N10 的同一个坑）。
-                        if (coursesSession == null && !importWriting) {
+                        if (coursesSession == null && !importWriting && !courseParsing) {
                             WarehouseImportLogLifecycle.endIfOpen("complete")
                         }
                         endScriptWindow()
@@ -2380,7 +2260,7 @@ fun WarehouseWebLoginHost(
                 pageNavigating = true
                 // 换文档 = 旧脚本上下文没了：这一轮按 page-navigation 收口（否则它永远 running）。
                 // 课程写回还挂着时先不收——结果随后会到，由写库结果回调收尾。
-                if (coursesSession == null && !importWriting) {
+                if (coursesSession == null && !importWriting && !courseParsing) {
                     WarehouseImportLogLifecycle.endIfOpen("page-navigation")
                 }
                 // 旧脚本窗口的执行预算必须一起停：否则计时在下一拍还会替新页面误报超时。
@@ -2531,8 +2411,6 @@ fun WarehouseWebLoginHost(
             },
         )
 
-        // courses 写回前的两步确认（对齐 Dart askImportReplaceExisting / pickImportSemesterConfig）：
-        // 常驻组合、show 由导入流程状态驱动；取消任一步 = 中止整次导入。
         courseUpdate?.let { update ->
             WarehouseSchoolCourseUpdateSheet(
                 update = update,
@@ -2560,42 +2438,20 @@ fun WarehouseWebLoginHost(
             )
         }
         val importSession = coursesSession
-        WarehouseReplaceExistingDialog(
-            show = importSession != null && coursesAskReplace,
-            courseCount = importSession?.courses?.size ?: 0,
-            onPick = { replaceExisting ->
-                // 录制态：把覆盖/更新的选择存进宏（N6 固定键 replaceExisting）。
-                if (macroState == WarehouseMacroActionState.RECORDING) {
-                    macroDialogResponses["replaceExisting"] = replaceExisting
-                }
-                coursesReplaceExisting = replaceExisting
-                coursesAskReplace = false
-            },
-            onCancel = { cancelCoursesImport() },
-        )
-        WarehouseSemesterMappingSheet(
-            show = importSession != null && !coursesAskReplace,
-            // 初值对齐旧版：现设开学日，没设过用今天（`provider.settings.semesterStartDate ?? DateTime.now()`）。
-            initialStartDate = remember(importSession) {
-                repository?.snapshot?.settings?.semesterStartDate?.toLocalDate() ?: LocalDate.now()
-            },
-            onConfirm = { startDate, firstCourseWeek ->
-                confirmCoursesImport(startDate, firstCourseWeek)
-            },
-            onDismiss = { cancelCoursesImport() },
-        )
-
-        // 第三步（按需）：节次表装不下导入课程时问「自动补齐并导入」；
-        // 取消落「导入已中断」（旧版 ensureImportSectionCapacity 的取消路径）。
+        if (importSession != null && !importWriting) {
+            ImportReviewPage(
+                draft = importSession.draft,
+                onDraftChange = { coursesSession = importSession.copy(draft = it) },
+                onBack = { cancelCoursesImport() },
+                onConfirm = ::confirmCoursesImport,
+            )
+        }
         val finalizePlan = coursesFinalizePlan
         WarehouseSectionExpansionDialog(
-            show = coursesAskExpansion && finalizePlan != null,
-            currentSectionCount = finalizePlan?.currentSectionCount ?: 0,
-            requiredSectionCount = finalizePlan?.requiredSectionCount ?: 0,
-            onConfirm = {
-                val plan = finalizePlan
-                if (plan != null) finalizeCoursesImport(plan, expandSections = true)
-            },
+            show = finalizePlan != null,
+            currentSectionCount = importSession?.draft?.sections?.size ?: 0,
+            requiredSectionCount = importSession?.draft?.requiredMaxSection ?: 0,
+            onConfirm = { finalizePlan?.let(::finalizeCoursesImport) },
             onCancel = { cancelCoursesImport(interrupted = true) },
         )
 
@@ -2612,7 +2468,7 @@ fun WarehouseWebLoginHost(
 
         // 回放过程覆盖层（P2 / N11）：常驻组合、内容按 uiState 渲染，hidden（null）不出内容。
         WarehouseMacroPlaybackOverlay(
-            uiState = playbackUiState,
+            uiState = playbackUiState.takeIf { importSession == null || importWriting },
             progress = playbackProgress,
             schoolName = school.name,
             adapterName = adapter.adapterName,

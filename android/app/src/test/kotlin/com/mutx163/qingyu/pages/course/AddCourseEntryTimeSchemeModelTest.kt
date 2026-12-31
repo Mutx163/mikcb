@@ -123,6 +123,11 @@ class AddCourseEntryTimeSchemeModelTest {
     @Test
     fun `pinned times survive fallback until a section changes`() {
         val pinned = twoSections.copy(hasCustomTime = true)
+        val info = AddCourseEntryTimeSchemeLogic.resolve(
+            schemes = emptyList(), settings = settings(null), timeSchemeIdOverride = null,
+            location = pinned.location, startSection = 1, endSection = 2, originalCourse = pinned,
+        )
+        assertEquals("07:00-07:50", info.clockHint)
         val unchanged = saved(pinned)
         assertEquals("07:00" to "07:50", unchanged.startTime to unchanged.endTime)
         assertTrue(unchanged.hasCustomTime)
