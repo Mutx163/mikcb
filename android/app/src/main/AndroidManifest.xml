@@ -130,6 +130,7 @@
          一起进云。规则内容与取舍见 res/xml/ 下两个文件的注释。 -->
     <application
         android:name=".UmengApplication"
+        android:enableOnBackInvokedCallback="@bool/enable_predictive_back"
         android:label="${appLabel}"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/QingyuWidgetTheme"
@@ -177,8 +178,7 @@
             android:theme="@style/ComposeShellTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize"
-            android:enableOnBackInvokedCallback="@bool/enable_predictive_back">
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

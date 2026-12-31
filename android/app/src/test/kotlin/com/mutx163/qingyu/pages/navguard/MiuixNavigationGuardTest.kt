@@ -4,12 +4,29 @@ import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import com.mutx163.qingyu.testutil.stripKotlinComments
 import com.mutx163.qingyu.testutil.assertSourceContains
 import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.w3c.dom.Element
 
 /** 路由转场只走 miuix；已审批的页内显隐不按路由转场拦截。 */
 class MiuixNavigationGuardTest {
+
+    @Test
+    fun `主页面继承应用级预测性返回开关`() {
+        val manifest = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+            .newDocumentBuilder().parse(File(repoRoot(), "android/app/src/main/AndroidManifest.xml"))
+        val android = "http://schemas.android.com/apk/res/android"
+        val flag = "enableOnBackInvokedCallback"
+        val app = manifest.getElementsByTagName("application").item(0) as Element
+        val activities = app.getElementsByTagName("activity")
+        val shell = (0 until activities.length).map { activities.item(it) as Element }
+            .single { it.getAttributeNS(android, "name") == ".pages.PagesShellActivity" }
+        assertFalse("主页面单独声明会覆盖运行时开关", shell.hasAttributeNS(android, flag))
+        assertEquals("@bool/enable_predictive_back", app.getAttributeNS(android, flag))
+    }
 
     @Test
     fun `禁用调用不能用限定名泛型换行或尾随块绕过`() {
