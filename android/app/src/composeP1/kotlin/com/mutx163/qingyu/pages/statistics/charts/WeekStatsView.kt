@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import com.mutx163.qingyu.pages.statistics.StatisticsPair
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,34 +88,41 @@ fun WeekStatsView(
             }
         }
 
-        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
-            StatisticsWeekSummary(view = summary, dark = dark, weekly = true, dateRange = dateRange)
-            DailyChartModel.weekSpec(stats.dailyStats)?.let { StatisticsBars(it, dark, weekly = true) }
-            Spacer(Modifier.height(22.dp))
-            StatisticsMetricsRow(
-                metrics = listOf(
-                    StatisticsMetricView(
-                        value = stats.busiestDay?.let(StatisticsStrings::weekdayFull) ?: "—",
-                        label = StatisticsStrings.storyBusiestDayTitle.text,
-                    ),
-                    StatisticsMetricView(
-                        StatisticsStrings.statisticsCourseTotal.filled("count", stats.totalCourses),
-                        StatisticsStrings.statisticsWeeklyCourses.text,
-                    ),
-                    StatisticsMetricView(
-                        StatisticsStrings.statisticsDays.filled("count", stats.dailyStats.count { it.sectionCount == 0 }),
-                        StatisticsStrings.statisticsWeekFreeDays.text,
-                    ),
-                ),
-                dark = dark,
-            )
-        }
+        StatisticsPair(
+            first = {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
+                    StatisticsWeekSummary(view = summary, dark = dark, weekly = true, dateRange = dateRange)
+                    DailyChartModel.weekSpec(stats.dailyStats)?.let { StatisticsBars(it, dark, weekly = true) }
+                    Spacer(Modifier.height(22.dp))
+                    StatisticsMetricsRow(
+                        metrics = listOf(
+                            StatisticsMetricView(
+                                value = stats.busiestDay?.let(StatisticsStrings::weekdayFull) ?: "—",
+                                label = StatisticsStrings.storyBusiestDayTitle.text,
+                            ),
+                            StatisticsMetricView(
+                                StatisticsStrings.statisticsCourseTotal.filled("count", stats.totalCourses),
+                                StatisticsStrings.statisticsWeeklyCourses.text,
+                            ),
+                            StatisticsMetricView(
+                                StatisticsStrings.statisticsDays.filled("count", stats.dailyStats.count { it.sectionCount == 0 }),
+                                StatisticsStrings.statisticsWeekFreeDays.text,
+                            ),
+                        ),
+                        dark = dark,
+                    )
+                }
+            },
+            second = {
+                Column(verticalArrangement = Arrangement.spacedBy(QingyuSectionGap)) {
+                    StatisticsNatureCard(CourseStatisticsLogic.buildNature(stats.natureStats), dark)
 
-        StatisticsNatureCard(CourseStatisticsLogic.buildNature(stats.natureStats), dark)
-
-        if (timeUtilization != null && !timeUtilization.isEmpty) {
-            TimeUtilizationCard(stats = timeUtilization, dark = dark, weekSections = stats.totalSections)
-        }
+                    if (timeUtilization != null && !timeUtilization.isEmpty) {
+                        TimeUtilizationCard(stats = timeUtilization, dark = dark, weekSections = stats.totalSections)
+                    }
+                }
+            },
+        )
 
         if (stats.courseStats.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

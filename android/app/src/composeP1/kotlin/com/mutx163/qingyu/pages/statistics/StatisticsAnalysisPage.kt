@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.components.settingsPaneWidth
 import com.mutx163.qingyu.components.QingyuEmptyState
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
@@ -98,46 +99,48 @@ fun StatisticsAnalysisPage(
     // 顶栏 / 返回键 / 折叠行为 / 页面主题桥统一走共享骨架（规则 R1）。
     // 骨架内部自己持有 ScrollBehavior 并交给下面的 QingyuPageList，
     // 所以本页不再需要 `QingyuPageTheme { Scaffold { TopAppBar } }` 那一套手写组合。
-    QingyuPageScaffold(title = viewState.title, onBack = onBack) {
-        if (!viewState.hasData) {
-            // 方案 C07：几何/字阶收进共享件（发布版 `statistics_analysis_screen.dart:57` 就是
-            // `HyperosEmptyState(icon: analytics_outlined, title, subtitle)`）。
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                QingyuEmptyState(
-                    icon = MiuixIcons.Symbol.Report.toImageVector(),
-                    title = viewState.emptyTitle,
-                    description = viewState.emptySubtitle,
-                )
-            }
-        } else {
-            // 官方页面骨架：LazyColumn + 滚动条 + 末端触感（见 QingyuPageList 注释）
-            QingyuPageList(
-                innerPadding = innerPadding,
-                scrollBehavior = scrollBehavior,
-                horizontalPadding = QingyuPageCardMargin,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        for (cell in viewState.cells) {
-                            when (cell) {
-                                is AnalysisCell.Gap -> Spacer(Modifier.height(8.dp))
-                                is AnalysisCell.Card -> AnalysisCard(
-                                    cell = cell,
-                                    viewState = viewState,
-                                    onOpenCourse = onOpenCourse,
-                                )
+    val cards = viewState.cells.filterIsInstance<AnalysisCell.Card>()
+    StatisticsWidth(cards.size == 2) {
+        QingyuPageScaffold(title = viewState.title, onBack = onBack) {
+            if (!viewState.hasData) {
+                // 方案 C07：几何/字阶收进共享件（发布版 `statistics_analysis_screen.dart:57` 就是
+                // `HyperosEmptyState(icon: analytics_outlined, title, subtitle)`）。
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    QingyuEmptyState(
+                        icon = MiuixIcons.Symbol.Report.toImageVector(),
+                        title = viewState.emptyTitle,
+                        description = viewState.emptySubtitle,
+                    )
+                }
+            } else {
+                // 官方页面骨架：LazyColumn + 滚动条 + 末端触感（见 QingyuPageList 注释）
+                QingyuPageList(
+                    innerPadding = innerPadding,
+                    scrollBehavior = scrollBehavior,
+                    horizontalPadding = QingyuPageCardMargin,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item {
+                        if (cards.size == 2 && settingsPaneWidth() != null) {
+                            StatisticsPair(
+                                first = { AnalysisCard(cards.first(), viewState, onOpenCourse) },
+                                second = { AnalysisCard(cards.last(), viewState, onOpenCourse) },
+                            )
+                            return@item
+                        }
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            for (cell in viewState.cells) {
+                                when (cell) {
+                                    is AnalysisCell.Gap -> Spacer(Modifier.height(8.dp))
+                                    is AnalysisCell.Card -> AnalysisCard(cell, viewState, onOpenCourse)
+                                }
                             }
                         }
-
                     }
                 }
             }

@@ -22,6 +22,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import com.mutx163.qingyu.components.QingyuLocalWindowAdaptive
+import com.mutx163.qingyu.components.rememberQingyuWindowAdaptive
+import com.mutx163.qingyu.components.settingsPaneWidth
+import com.mutx163.qingyu.core.QingyuAdaptiveRules
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -162,222 +167,258 @@ fun CourseStatisticsPage(
     // 顶栏 / 返回键 / 折叠行为 / 容器底色统一走共享骨架（规则 R1）。
     // Dart 原件 lib/screens/course_statistics_screen.dart:122 走 HyperosSubpage，
     // collapsibleLargeTitle 默认 true ⇒ 用骨架的默认变体（可折叠大标题）。
-    QingyuPageScaffold(
-        title = viewState.title,
-        onBack = onBack,
-        actions = {
-            if (viewState.showHeaderActions) {
-                IconButton(onClick = onOpenSettings) {
-                    Icon(
-                        imageVector = MiuixIcons.Symbol.Settings.toImageVector(),
-                        contentDescription = StatisticsStrings.statisticsSettingsTitle.text,
-                        tint = Color(QingyuTheme.actionIcon(dark)),
-                    )
-                }
-                if (onOpenShare != null) {
-                    IconButton(onClick = { if (!isExporting) onOpenShare.invoke() }) {
+    StatisticsWidth(viewState.hasData) {
+        QingyuPageScaffold(
+            title = viewState.title,
+            onBack = onBack,
+            actions = {
+                if (viewState.showHeaderActions) {
+                    IconButton(onClick = onOpenSettings) {
                         Icon(
-                            imageVector = MiuixIcons.Symbol.Share.toImageVector(),
-                            contentDescription = StatisticsStrings.statisticsShareLabel.text,
+                            imageVector = MiuixIcons.Symbol.Settings.toImageVector(),
+                            contentDescription = StatisticsStrings.statisticsSettingsTitle.text,
                             tint = Color(QingyuTheme.actionIcon(dark)),
                         )
                     }
+                    if (onOpenShare != null) {
+                        IconButton(onClick = { if (!isExporting) onOpenShare.invoke() }) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.Share.toImageVector(),
+                                contentDescription = StatisticsStrings.statisticsShareLabel.text,
+                                tint = Color(QingyuTheme.actionIcon(dark)),
+                            )
+                        }
+                    }
                 }
-            }
-        },
-    ) {
-        if (!viewState.hasData) {
-            // 空态自己不吃内边距，这里补一层，免得内容钻到顶栏底下。
-            // 方案 C09：发布版 `course_statistics_screen.dart:336-345` 走共享构件（17/14）。
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                QingyuEmptyState(
-                    icon = MiuixIcons.Symbol.Report.toImageVector(),
-                    title = viewState.emptyTitle,
-                    description = viewState.emptyHint,
-                )
-            }
-        } else {
-            // 官方页面骨架（规则 R2）：惰性列表 + 右侧滚动条 + 末端触感 + 顶栏折叠联动。
-            // 横向 12dp 是卡片外边距；卡内统一 16dp、分组标题也传 16dp 横向，
-            // 于是「卡片文字 / 分组标题」左缘都是 12+16=28（官方轴线）。
-            QingyuPageList(
-                innerPadding = innerPadding,
-                state = listState,
-                scrollBehavior = scrollBehavior,
-                modifier = Modifier.drawBehind {
-                    val radius = 405.dp.toPx()
-                    val alpha = if (dark) 0.13f else 0.24f
-                    drawRect(Brush.radialGradient(
-                        listOf(ChartPalette.Blue.copy(alpha), Color.Transparent),
-                        center = Offset(size.width * 0.12f, 47.dp.toPx()), radius = radius,
-                    ))
-                    drawRect(Brush.radialGradient(
-                        listOf(ChartPalette.Teal.copy(alpha), Color.Transparent),
-                        center = Offset(size.width * 0.95f, 0f), radius = radius * 0.92f,
-                    ))
-                },
-                horizontalPadding = QingyuPageCardMargin,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item(key = "tabs") {
-                    // Dart `course_statistics_screen.dart:194-207` 用 HyperosTabRow，
-                    // 默认 contour 样式 ⇒ 官方 `TabRowWithContour`（超椭圆轨道 +
-                    // 连续滑动指示器 + 「第几个/共几个」语义）。原先手拼 Box+clickable
-                    // 属于自研交互，热区也只有约 36dp。
-                    TabRowWithContour(
-                        tabs = viewState.tabs,
-                        selectedTabIndex = viewState.selectedTabIndex,
-                        onTabSelected = onTabSelected,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp),
+            },
+        ) {
+            if (!viewState.hasData) {
+                // 空态自己不吃内边距，这里补一层，免得内容钻到顶栏底下。
+                // 方案 C09：发布版 `course_statistics_screen.dart:336-345` 走共享构件（17/14）。
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    QingyuEmptyState(
+                        icon = MiuixIcons.Symbol.Report.toImageVector(),
+                        title = viewState.emptyTitle,
+                        description = viewState.emptyHint,
                     )
                 }
+            } else {
+                // 官方页面骨架（规则 R2）：惰性列表 + 右侧滚动条 + 末端触感 + 顶栏折叠联动。
+                // 横向 12dp 是卡片外边距；卡内统一 16dp、分组标题也传 16dp 横向，
+                // 于是「卡片文字 / 分组标题」左缘都是 12+16=28（官方轴线）。
+                QingyuPageList(
+                    innerPadding = innerPadding,
+                    state = listState,
+                    scrollBehavior = scrollBehavior,
+                    modifier = Modifier.drawBehind {
+                        val radius = 405.dp.toPx()
+                        val alpha = if (dark) 0.13f else 0.24f
+                        drawRect(Brush.radialGradient(
+                            listOf(ChartPalette.Blue.copy(alpha), Color.Transparent),
+                            center = Offset(size.width * 0.12f, 47.dp.toPx()), radius = radius,
+                        ))
+                        drawRect(Brush.radialGradient(
+                            listOf(ChartPalette.Teal.copy(alpha), Color.Transparent),
+                            center = Offset(size.width * 0.95f, 0f), radius = radius * 0.92f,
+                        ))
+                    },
+                    horizontalPadding = QingyuPageCardMargin,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item(key = "tabs") {
+                        // Dart `course_statistics_screen.dart:194-207` 用 HyperosTabRow，
+                        // 默认 contour 样式 ⇒ 官方 `TabRowWithContour`（超椭圆轨道 +
+                        // 连续滑动指示器 + 「第几个/共几个」语义）。原先手拼 Box+clickable
+                        // 属于自研交互，热区也只有约 36dp。
+                        TabRowWithContour(
+                            tabs = viewState.tabs,
+                            selectedTabIndex = viewState.selectedTabIndex,
+                            onTabSelected = onTabSelected,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp),
+                        )
+                    }
 
-                val semester = viewState.semester
-                if (viewState.selectedTabIndex == 0 && semester != null) {
-                    item(key = "semesterProgress") {
-                        SemesterProgressCard(view = semester.progress, metrics = semester.overview, dark = dark)
-                    }
-                    item(key = "weeklyComparison") {
-                        QingyuCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            cornerRadius = 23.dp,
-                            insideMargin = PaddingValues(horizontal = 20.dp, vertical = 19.dp),
-                        ) {
-                            StatisticsWeekSummary(view = semester.comparison, dark = dark)
+                    val semester = viewState.semester
+                    if (viewState.selectedTabIndex == 0 && semester != null) {
+                        item(key = "semesterProgress") {
+                            SemesterProgressCard(view = semester.progress, metrics = semester.overview, dark = dark)
                         }
-                    }
-                    item(key = "dailyDistribution") {
-                        val chart = semester.dailyChart
-                        val peak = chart?.bars?.indexOfFirst { it.emphasis == BarEmphasis.MAX } ?: -1
-                        QingyuCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 23.dp, insideMargin = PaddingValues(19.dp)) {
-                            StatisticsHeader(
-                                title = StatisticsStrings.statisticsDailyAverageTitle.text,
-                                icon = MiuixIcons.Symbol.Report.toImageVector(),
-                                trailing = if (peak < 0) null else StatisticsStrings.statisticsPeakDay.filled(
-                                    "day", StatisticsStrings.weekdayFull(peak + 1),
-                                ),
-                                trailingColor = Color(QingyuTheme.primary(dark = dark)),
+                        item(key = "weeklyComparison") {
+                            StatisticsPair(
+                                first = {
+                                    QingyuCard(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        cornerRadius = 23.dp,
+                                        insideMargin = PaddingValues(horizontal = 20.dp, vertical = 19.dp),
+                                    ) {
+                                        StatisticsWeekSummary(view = semester.comparison, dark = dark)
+                                    }
+                                },
+                                second = {
+                                    val chart = semester.dailyChart
+                                    val peak = chart?.bars?.indexOfFirst { it.emphasis == BarEmphasis.MAX } ?: -1
+                                    QingyuCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 23.dp, insideMargin = PaddingValues(19.dp)) {
+                                        StatisticsHeader(
+                                            title = StatisticsStrings.statisticsDailyAverageTitle.text,
+                                            icon = MiuixIcons.Symbol.Report.toImageVector(),
+                                            trailing = if (peak < 0) null else StatisticsStrings.statisticsPeakDay.filled(
+                                                "day", StatisticsStrings.weekdayFull(peak + 1),
+                                            ),
+                                            trailingColor = Color(QingyuTheme.primary(dark = dark)),
+                                        )
+                                        if (chart != null) StatisticsBars(chart, dark, weekly = false)
+                                        if (chart == null) Text(StatisticsStrings.statisticsNoData.text)
+                                    }
+                                },
                             )
-                            if (chart != null) StatisticsBars(chart, dark, weekly = false)
-                            if (chart == null) Text(StatisticsStrings.statisticsNoData.text)
                         }
-                    }
-                    if (semester.achievements.isNotEmpty()) {
-                        item(key = "achievements") {
-                            QingyuCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 23.dp) {
-                                Column(
-                                    Modifier.background(Brush.linearGradient(
-                                        listOf(ChartPalette.Blue.copy(alpha = 0.09f), Color.Transparent),
-                                    )).padding(horizontal = 12.dp, vertical = 19.dp),
-                                ) {
-                                    StatisticsHeader(
-                                        title = StatisticsStrings.statisticsMedals.text,
-                                        icon = MiuixIcons.Symbol.TopDownloads.toImageVector(),
-                                        modifier = Modifier.padding(horizontal = 8.dp),
-                                        trailing = StatisticsStrings.statisticsMedalUnlockedCount.filled(
-                                            "done" to semester.achievements.count { it.isUnlocked }.toString(),
-                                            "total" to semester.achievements.size.toString(),
-                                        ),
-                                    )
-                                    Spacer(Modifier.height(23.dp))
-                                    AchievementGrid(
-                                        achievements = semester.achievements,
+                        if (semester.achievements.isNotEmpty()) {
+                            item(key = "achievements") {
+                                QingyuCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 23.dp) {
+                                    Column(
+                                        Modifier.background(Brush.linearGradient(
+                                            listOf(ChartPalette.Blue.copy(alpha = 0.09f), Color.Transparent),
+                                        )).padding(horizontal = 12.dp, vertical = 19.dp),
+                                    ) {
+                                        StatisticsHeader(
+                                            title = StatisticsStrings.statisticsMedals.text,
+                                            icon = MiuixIcons.Symbol.TopDownloads.toImageVector(),
+                                            modifier = Modifier.padding(horizontal = 8.dp),
+                                            trailing = StatisticsStrings.statisticsMedalUnlockedCount.filled(
+                                                "done" to semester.achievements.count { it.isUnlocked }.toString(),
+                                                "total" to semester.achievements.size.toString(),
+                                            ),
+                                        )
+                                        Spacer(Modifier.height(23.dp))
+                                        AchievementGrid(
+                                            achievements = semester.achievements,
+                                            dark = dark,
+                                            selectedId = activeAchievementDetail?.id,
+                                            onPosition = { id, position -> medalOrigins[id] = position },
+                                            onAchievementClick = { activeAchievementDetail = it },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (semester.showStoriesSection) {
+                            item(key = "stories") {
+                                QingyuCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 23.dp, insideMargin = PaddingValues(19.dp)) {
+                                    StatisticsHeader(StatisticsStrings.statisticsStoriesTitle.text, MiuixIcons.Symbol.Notes.toImageVector())
+                                    StoryList(stories = semester.stories, dark = dark)
+                                }
+                            }
+                        }
+                        item(key = "natureRatio") {
+                            StatisticsPair(
+                                first = {
+                                    StatisticsNatureCard(view = semester.nature, dark = dark)
+                                },
+                                second = {
+                                    // 行内是官方 ArrowPreference（自带 16dp 内边距与按压反馈），
+                                    // 卡片只留 2dp 呼吸位，避免叠成 32dp。
+                                    SectionBlock(
+                                        title = StatisticsStrings.statisticsMoreTitle.text,
+                                        insideMargin = PaddingValues(vertical = 2.dp),
+                                    ) {
+                                        AnalysisEntryList(
+                                            entries = viewState.analysisEntries,
+                                            onOpenAnalysis = onOpenAnalysis,
+                                            onOpenSessions = onOpenSessions,
+                                            dark = dark,
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    } else {
+                        val week = viewState.week
+                        if (week != null) {
+                            item(key = "week") {
+                                val weeklyStats = week.weeklyStats
+                                val comparison = week.comparison
+                                if (weeklyStats != null && comparison != null) {
+                                    WeekStatsView(
+                                        stats = weeklyStats,
+                                        currentSemesterWeek = currentSelectableWeek,
+                                        comparison = comparison,
                                         dark = dark,
-                                        selectedId = activeAchievementDetail?.id,
-                                        onPosition = { id, position -> medalOrigins[id] = position },
-                                        onAchievementClick = { activeAchievementDetail = it },
+                                        timeUtilization = week.timeUtilization,
+                                        dateRange = week.dateRange,
+                                        onWeekSelectorClick = { showWeekPicker = true },
+                                        onBackToCurrentWeek = currentSelectableWeek?.let { week -> { onWeekChanged(week) } },
+                                    )
+                                } else {
+                                    WeekOverviewCard(
+                                        week = week,
+                                        currentWeek = viewState.currentWeek,
+                                        onWeekChanged = onWeekChanged,
+                                        dark = dark,
                                     )
                                 }
                             }
                         }
                     }
-                    if (semester.showStoriesSection) {
-                        item(key = "stories") {
-                            QingyuCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 23.dp, insideMargin = PaddingValues(19.dp)) {
-                                StatisticsHeader(StatisticsStrings.statisticsStoriesTitle.text, MiuixIcons.Symbol.Notes.toImageVector())
-                                StoryList(stories = semester.stories, dark = dark)
-                            }
-                        }
-                    }
-                    item(key = "natureRatio") {
-                        StatisticsNatureCard(view = semester.nature, dark = dark)
-                    }
-                    item(key = "more") {
-                        // 行内是官方 ArrowPreference（自带 16dp 内边距与按压反馈），
-                        // 卡片只留 2dp 呼吸位，避免叠成 32dp。
-                        SectionBlock(
-                            title = StatisticsStrings.statisticsMoreTitle.text,
-                            insideMargin = PaddingValues(vertical = 2.dp),
-                        ) {
-                            AnalysisEntryList(
-                                entries = viewState.analysisEntries,
-                                onOpenAnalysis = onOpenAnalysis,
-                                onOpenSessions = onOpenSessions,
-                                dark = dark,
-                            )
-                        }
-                    }
-                } else {
-                    val week = viewState.week
-                    if (week != null) {
-                        item(key = "week") {
-                            val weeklyStats = week.weeklyStats
-                            val comparison = week.comparison
-                            if (weeklyStats != null && comparison != null) {
-                                WeekStatsView(
-                                    stats = weeklyStats,
-                                    currentSemesterWeek = currentSelectableWeek,
-                                    comparison = comparison,
-                                    dark = dark,
-                                    timeUtilization = week.timeUtilization,
-                                    dateRange = week.dateRange,
-                                    onWeekSelectorClick = { showWeekPicker = true },
-                                    onBackToCurrentWeek = currentSelectableWeek?.let { week -> { onWeekChanged(week) } },
-                                )
-                            } else {
-                                WeekOverviewCard(
-                                    week = week,
-                                    currentWeek = viewState.currentWeek,
-                                    onWeekChanged = onWeekChanged,
-                                    dark = dark,
-                                )
-                            }
-                        }
-                    }
                 }
             }
-        }
 
-        activeAchievementDetail?.let { selected ->
-            AchievementMedalViewer(
-                achievement = selected,
-                origin = medalOrigins.getValue(selected.id),
-                achievements = viewState.semester?.achievements.orEmpty(),
-                onSelect = { activeAchievementDetail = it },
-                onDismiss = { activeAchievementDetail = null },
+            activeAchievementDetail?.let { selected ->
+                AchievementMedalViewer(
+                    achievement = selected,
+                    origin = medalOrigins.getValue(selected.id),
+                    achievements = viewState.semester?.achievements.orEmpty(),
+                    onSelect = { activeAchievementDetail = it },
+                    onDismiss = { activeAchievementDetail = null },
+                )
+            }
+
+            // 周次选择弹层：可选周 = 1..学期总周数（Dart `settings.availableWeeks` 同口径），
+            // 「回本周」由弹层内部按 currentSemesterWeek 自行显隐（TimetableWeekPage 同款接线）。
+            WeekSelectorSheet(
+                show = showWeekPicker,
+                availableWeeks = (1..viewState.semesterWeekCount).toList(),
+                visibleWeek = viewState.selectedWeek,
+                currentSemesterWeek = currentSelectableWeek,
+                onDismiss = { showWeekPicker = false },
+                onSelect = { week ->
+                    showWeekPicker = false
+                    if (week != viewState.selectedWeek) onWeekChanged(week)
+                },
             )
         }
+    }
+}
 
-        // 周次选择弹层：可选周 = 1..学期总周数（Dart `settings.availableWeeks` 同口径），
-        // 「回本周」由弹层内部按 currentSemesterWeek 自行显隐（TimetableWeekPage 同款接线）。
-        WeekSelectorSheet(
-            show = showWeekPicker,
-            availableWeeks = (1..viewState.semesterWeekCount).toList(),
-            visibleWeek = viewState.selectedWeek,
-            currentSemesterWeek = currentSelectableWeek,
-            onDismiss = { showWeekPicker = false },
-            onSelect = { week ->
-                showWeekPicker = false
-                if (week != viewState.selectedWeek) onWeekChanged(week)
-            },
-        )
+@Composable
+internal fun StatisticsWidth(hasPair: Boolean, content: @Composable () -> Unit) {
+    val window = rememberQingyuWindowAdaptive()
+    val pane = settingsPaneWidth()?.takeIf { hasPair }
+    val layout = when (pane) {
+        null -> window
+        else -> window.copy(maxContentWidth = QingyuAdaptiveRules.DEFAULT_MAX_CONTENT_WIDTH_DP.dp + pane)
+    }
+    CompositionLocalProvider(QingyuLocalWindowAdaptive provides layout, content = content)
+}
+
+@Composable
+internal fun StatisticsPair(first: @Composable () -> Unit, second: @Composable () -> Unit) {
+    if (settingsPaneWidth() == null) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            first()
+            second()
+        }
+        return
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.weight(1f)) { first() }
+        Box(Modifier.weight(1f)) { second() }
     }
 }
 
