@@ -2,6 +2,20 @@ package com.mutx163.qingyu.pages.diagnostics
 
 import java.net.URLEncoder
 
+internal class GitHubIssueDescription private constructor(
+    val title: String,
+    val actual: String,
+    val steps: String,
+    val expected: String,
+) {
+    companion object {
+        fun fromInput(title: String, actual: String, steps: String, expected: String): GitHubIssueDescription? {
+            if (title.isBlank() || actual.isBlank() || steps.isBlank() || expected.isBlank()) return null
+            return GitHubIssueDescription(title.trim(), actual.trim(), steps.trim(), expected.trim())
+        }
+    }
+}
+
 internal fun githubIssueDraftUrl(bundle: ProblemReportBundle, issuesUrl: String): String {
     val seconds = ((bundle.toMillis - bundle.fromMillis).coerceAtLeast(0L) / 1000L).toInt()
     val shots = bundle.attachments.size
@@ -14,26 +28,15 @@ internal fun githubIssueDraftUrl(bundle: ProblemReportBundle, issuesUrl: String)
         append(summaryLine)
         if (shots > 0) append(DiagnosticsStrings.problemReportIssueShots.filled("shots" to shots.toString()))
         append(" (").append(DiagnosticsStrings.problemReportIssueDuration.filled("seconds" to seconds.toString())).append(")")
+        if (pageHint != null) append('\n').append(pageHint)
     }
-    val fields = mutableMapOf(
+    val fields = mapOf(
         "template" to "bug_report.yml",
         "title" to "[Bug] ",
         "version" to bundle.environment.version.take(48),
         "device" to "${bundle.environment.model.take(72)} / Android SDK ${bundle.environment.sdk}",
         "logs" to logsLine,
     )
-    val stepsText = buildString {
-        if (bundle.stopReason == "exit_history") {
-            append(DiagnosticsStrings.problemReportIssueExitSteps)
-        } else {
-            append(DiagnosticsStrings.problemReportIssueRecordedSteps)
-        }
-        if (pageHint != null) append("\n").append(pageHint)
-    }
-    fields["steps"] = stepsText.take(400)
-    fields["actual"] = (pageHint ?: DiagnosticsStrings.problemReportIssueActualFallback.text).take(300)
-    fields["expected"] = DiagnosticsStrings.problemReportIssueExpected.text.take(200)
-
     val query = fields.entries.joinToString("&") { (key, value) ->
         "$key=${URLEncoder.encode(value, Charsets.UTF_8.name()).replace("+", "%20")}"
     }

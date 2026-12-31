@@ -32,35 +32,31 @@ internal object GitHubIssueSubmitter {
         return (map["html_url"] as? String)?.takeIf { it.startsWith("https://gist.github.com/") }
     }
 
-    fun buildIssueBody(bundle: ProblemReportBundle, gistUrl: String): String {
+    fun buildIssueBody(bundle: ProblemReportBundle, description: GitHubIssueDescription, gistUrl: String): String {
+        val s = DiagnosticsStrings
         val safeGist = gistUrl.takeIf { it.startsWith("https://gist.github.com/") && it.none(Char::isWhitespace) }.orEmpty()
         val seconds = ((bundle.toMillis - bundle.fromMillis).coerceAtLeast(0L) / 1000L).toInt()
-        val pageLine = bundle.lastPage?.let { DiagnosticsStrings.problemReportIssueLastPage.filled("page", it) }
-            ?: DiagnosticsStrings.problemReportIssueActualFallback.text
-        val steps = buildList {
-            add(
-                if (bundle.stopReason == "exit_history") DiagnosticsStrings.problemReportIssueExitSteps.text
-                else DiagnosticsStrings.problemReportIssueRecordedSteps.text,
-            )
-            if (bundle.lastPage != null) add(pageLine)
-            add("**Full report (logs, trail & metadata)**: $safeGist")
-        }.joinToString("\n")
-
         val bodyMarkdown = buildString {
-            append("### ").append(DiagnosticsStrings.problemReportIssueAutoSummaryTitle.text).append('\n')
-            append("**Version**: ").append(bundle.environment.version.take(48)).append('\n')
-            append("**Device**: ").append(bundle.environment.model.take(72)).append(" (Android SDK ").append(bundle.environment.sdk).append(")\n")
-            append("**Stats**: duration ").append(seconds).append("s · errors ").append(bundle.errorCount).append('\n')
+            append("### ").append(s.problemReportFormActual.text).append('\n').append(description.actual).append("\n\n")
+            append("### ").append(s.problemReportFormSteps.text).append('\n').append(description.steps).append("\n\n")
+            append("### ").append(s.problemReportFormExpected.text).append('\n').append(description.expected).append("\n\n")
+            append("### ").append(s.problemReportIssueAutoSummaryTitle.text).append('\n')
+            append(bundle.environment.version.take(48)).append(" · ")
+                .append(bundle.environment.model.take(72)).append(" · Android SDK ").append(bundle.environment.sdk).append("\n\n")
+            append(s.problemReportSummaryLine.filled(
+                "seconds" to seconds.toString(),
+                "shots" to bundle.attachments.size.toString(),
+                "errors" to bundle.errorCount.toString(),
+            )).append("\n\n")
+            bundle.lastPage?.let { append(s.problemReportIssueLastPage.filled("page", it)).append("\n\n") }
+            append(safeGist).append('\n')
             if (bundle.attachments.isNotEmpty()) {
-                append("**Note**: ").append(DiagnosticsStrings.problemReportIssueScreenshotsLocalNote.text).append('\n')
+                append('\n').append(s.problemReportIssueScreenshotsLocalNote.text).append('\n')
             }
-            append("\n### Steps\n").append(steps).append('\n')
-            append("\n### Expected\n").append(DiagnosticsStrings.problemReportIssueExpected.text).append('\n')
-            append("\n### Report\n").append(safeGist).append('\n')
         }
         return MiniJson.encode(
             mapOf(
-                "title" to ("[Bug] $pageLine").take(120),
+                "title" to description.title,
                 "body" to bodyMarkdown,
             ),
         )

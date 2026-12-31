@@ -25,11 +25,19 @@ class GitHubIssueSubmitterTest {
     }
 
     @Test fun issueBodyLinksGistAndParsesResponse() {
-        val rec = ReportRecording.recent("", 10, 20)
+        val rec = ReportRecording.recent("time=11\ncategory=report_action\npage=c1.week\n", 10, 20)
         val bundle = ProblemReportBundle.build(rec, ReportEnvironment("3.1.2", "Phone", 36), TimetableSettingsModel(), TimetableSettings())
         val gist = "https://gist.github.com/octocat/abc123"
-        val issueJson = GitHubIssueSubmitter.buildIssueBody(bundle, gist)
-        assertTrue(issueJson.contains(gist))
+        val description = requireNotNull(GitHubIssueDescription.fromInput(
+            "课表周次切换后不更新", "仍然显示上一周", "打开课表并切到下一周", "显示下一周的课程",
+        ))
+        val issue = MiniJson.tryParse(GitHubIssueSubmitter.buildIssueBody(bundle, description, gist)) as Map<*, *>
+        val body = issue["body"] as String
+        assertEquals(description.title, issue["title"])
+        val (userText, diagnostics) = body.split("### " + DiagnosticsStrings.problemReportIssueAutoSummaryTitle.text, limit = 2)
+        assertTrue(listOf(description.actual, description.steps, description.expected).all { it in userText })
+        assertTrue(gist in diagnostics)
+        assertTrue("c1.week" in diagnostics)
         assertEquals("https://gist.github.com/octocat/abc123", GitHubIssueSubmitter.parseGistHtmlUrl("""{"html_url":"https://gist.github.com/octocat/abc123"}"""))
         assertEquals("https://github.com/Mutx163/mikcb/issues/42", GitHubIssueSubmitter.parseIssueHtmlUrl("""{"html_url":"https://github.com/Mutx163/mikcb/issues/42"}"""))
         assertTrue(GitHubIssueSubmitter.tokenSettingsUrl().contains("scopes=gist"))

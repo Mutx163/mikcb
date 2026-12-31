@@ -6,15 +6,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * 诊断页（`lib/screens/settings/settings_diagnostics.dart`）结构测试。
- *
- * 期望值来源：Dart 源（单组四行的条件渲染）+ ARB（文案）。
- *
- * 这页最短，但有一条容易做错的：**后两行只在「诊断构建」变体里出现**
- * （`MemoryStatsService.isDiagnosticsBuild()`，:32-34 / :48），
- * 而且它是异步取的，所以还有一个「还没取到」的第三态。
- */
 class SettingsDiagnosticsPageTest {
 
     private fun page(data: DiagnosticsPageData = DiagnosticsPageData()) =
@@ -30,26 +21,24 @@ class SettingsDiagnosticsPageTest {
     }
 
     @Test
-    fun `整页只有一组 没有区块小标题也没有空档`() {
-        // settings_diagnostics.dart:54-90：一个 HyperosListGroup 直接挂在 HyperosListView 下
-        assertEquals(listOf("diagnostics.group.main"), page().topLevelIds())
-        assertTrue(page().flatten().none { it is SettingsLabel })
-        assertTrue(page().flatten().none { it is SettingsGap })
-        assertTrue(page().flatten().none { it is SettingsDescription })
-    }
-
-    @Test
-    fun `普通构建显示复现入口与常规日志`() {
-        // settings_diagnostics.dart:67 / :83 两个 `if (showMemoryStats)`
+    fun `普通构建将问题报告与日志分组`() {
+        val spec = page(DiagnosticsPageData(showMemoryStats = false))
+        assertEquals(listOf("diagnostics.group.reports", "diagnostics.group.logs"), spec.nodes.filterIsInstance<SettingsGroup>().map { it.id })
         assertEquals(
-            listOf("diagnostics.reportRecording", "diagnostics.problemReport", "diagnostics.appLogs", "diagnostics.recordDiagnostics"),
-            page(DiagnosticsPageData(showMemoryStats = false)).group("diagnostics.group.main").childRowIds(),
+            listOf("diagnostics.reportRecording", "diagnostics.problemReport"),
+            spec.group("diagnostics.group.reports").childRowIds(),
+        )
+        assertEquals(
+            listOf("diagnostics.appLogs", "diagnostics.recordDiagnostics"),
+            spec.group("diagnostics.group.logs").childRowIds(),
         )
     }
 
     @Test
     fun `有系统异常退出记录时显示入口且文案宽度合规`() {
-        val row = page(DiagnosticsPageData(hasExitHistory = true)).row(SettingsDiagnosticsPage.ROW_EXIT_HISTORY)
+        val spec = page(DiagnosticsPageData(hasExitHistory = true))
+        assertEquals(listOf(SettingsDiagnosticsPage.ROW_EXIT_HISTORY), spec.group("diagnostics.group.exit").childRowIds())
+        val row = spec.row(SettingsDiagnosticsPage.ROW_EXIT_HISTORY)
         assertEquals("上次异常退出", row.title)
         assertEquals("含 ANR 与系统崩溃记录", row.subtitle)
         assertEquals(SettingsAction.RUN_NOW, row.action)
@@ -59,8 +48,8 @@ class SettingsDiagnosticsPageTest {
     @Test
     fun `录制中时多一行标记问题时刻且关闭录制后消失`() {
         assertEquals(
-            listOf("diagnostics.reportRecording", "diagnostics.markProblem", "diagnostics.problemReport", "diagnostics.appLogs", "diagnostics.recordDiagnostics"),
-            page(DiagnosticsPageData(reportRecordingActive = true)).group("diagnostics.group.main").childRowIds(),
+            listOf("diagnostics.reportRecording", "diagnostics.markProblem", "diagnostics.problemReport"),
+            page(DiagnosticsPageData(reportRecordingActive = true)).group("diagnostics.group.reports").childRowIds(),
         )
         val row = page(DiagnosticsPageData(reportRecordingActive = true)).row(SettingsDiagnosticsPage.ROW_MARK_PROBLEM)
         assertEquals("标记问题时刻", row.title)
@@ -72,24 +61,17 @@ class SettingsDiagnosticsPageTest {
         // settings_diagnostics.dart:67-88
         assertEquals(
             listOf(
-                "diagnostics.reportRecording",
-                "diagnostics.problemReport",
-                "diagnostics.appLogs",
-                "diagnostics.recordDiagnostics",
                 "diagnostics.memoryStats",
                 "diagnostics.performanceSnapshot",
             ),
-            page(DiagnosticsPageData(showMemoryStats = true)).group("diagnostics.group.main").childRowIds(),
+            page(DiagnosticsPageData(showMemoryStats = true)).group("diagnostics.group.performance").childRowIds(),
         )
     }
 
     @Test
     fun `异步标志未取到时按普通构建渲染`() {
         // settings_diagnostics.dart:48 `snapshot.data == true`——拿不到就是 false
-        assertEquals(
-            listOf("diagnostics.reportRecording", "diagnostics.problemReport", "diagnostics.appLogs", "diagnostics.recordDiagnostics"),
-            page(DiagnosticsPageData(showMemoryStats = null)).group("diagnostics.group.main").childRowIds(),
-        )
+        assertEquals(page(DiagnosticsPageData(showMemoryStats = false)).topLevelIds(), page().topLevelIds())
     }
 
     @Test
@@ -132,12 +114,13 @@ class SettingsDiagnosticsPageTest {
     @Test
     fun `复现录制独立于常规日志并在录制时提供结束入口`() {
         val idle = page(DiagnosticsPageData(recordingEnabled = true))
-        assertEquals("录制复现步骤", idle.row("diagnostics.reportRecording").title)
+        assertEquals("录报告", idle.row("diagnostics.reportRecording").title)
+        assertEquals("报告列表", idle.row("diagnostics.problemReport").title)
         assertTrue(idle.row("diagnostics.problemReport").enabled)
 
         val active = page(DiagnosticsPageData(reportRecordingActive = true))
         val stop = active.row("diagnostics.reportRecording")
-        assertEquals("结束并报告", stop.title)
+        assertEquals("结束录制", stop.title)
         assertEquals(SettingsAction.RUN_NOW, stop.action)
         assertTrue(stop.enabled)
         assertEquals(SettingsAction.RUN_NOW, active.row("diagnostics.problemReport").action)

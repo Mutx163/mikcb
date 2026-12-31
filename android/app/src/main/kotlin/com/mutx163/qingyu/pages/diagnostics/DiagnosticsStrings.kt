@@ -15,14 +15,24 @@ typealias ArbText = com.mutx163.qingyu.app.ArbText
 
 object DiagnosticsStrings {
 
+    val problemReportTokenChecking = ArbText("problemReportTokenChecking", "正在验证…")
+    val problemReportFormTitle = ArbText("problemReportFormTitle", "问题标题")
+    val problemReportFormActual = ArbText("problemReportFormActual", "实际发生了什么")
+    val problemReportFormSteps = ArbText("problemReportFormSteps", "复现步骤")
+    val problemReportFormExpected = ArbText("problemReportFormExpected", "期望行为")
+    val problemReportFormNotice = ArbText("problemReportFormNotice", "确认后会上传脱敏诊断资料，并在 GitHub 公开发布你填写的内容。截图需在网页手动添加。")
+    val problemReportFormSubmit = ArbText("problemReportFormSubmit", "确认提交")
+    val problemReportGroupTitle = ArbText("problemReportGroupTitle", "问题报告")
+    val problemReportGroupRecording = ArbText("problemReportGroupRecording", "问题出现时点小旗。")
+    val problemReportGroupHint = ArbText("problemReportGroupHint", "复现问题时记录操作和日志，录完可先查看再提交。")
     val problemReportStarted = ArbText("problemReportStarted", "已开始录制。复现问题后，回到这里结束录制。")
     val problemReportStartFailed = ArbText("problemReportStartFailed", "无法开始录制")
     val problemReportReadFailed = ArbText("problemReportReadFailed", "无法生成报告")
     val problemReportPreview = ArbText("problemReportPreview", "报告预览")
     val problemReportMark = ArbText("problemReportMark", "标记问题时刻")
     val problemReportMarkHint = ArbText("problemReportMarkHint", "录制中，点按标记问题发生的时间")
-    val problemReportMarked = ArbText("problemReportMarked", "已标记问题时刻")
-    val problemReportStop = ArbText("problemReportStop", "结束并报告")
+    val problemReportMarked = ArbText("problemReportMarked", "问题发生的时刻已记入报告")
+    val problemReportStop = ArbText("problemReportStop", "结束录制")
     val problemReportShotButton = ArbText("problemReportShotButton", "截图")
     val problemReportShotCount = ArbText("problemReportShotCount", "已截图 {count} 张")
     val problemReportShotBlocked = ArbText("problemReportShotBlocked", "敏感页面不支持截图")
@@ -32,15 +42,23 @@ object DiagnosticsStrings {
     val problemReportExitSource = ArbText("problemReportExitSource", "系统异常退出记录已读取并脱敏。")
     val problemReportIssueShots = ArbText("problemReportIssueShots", "，截图 {shots} 张")
     val problemReportIssueDuration = ArbText("problemReportIssueDuration", "录制 {seconds} 秒")
-    val problemReportIssueExitSteps = ArbText("problemReportIssueExitSteps", "应用异常退出后，在诊断页导出了系统保存的异常退出记录。")
-    val problemReportIssueRecordedSteps = ArbText("problemReportIssueRecordedSteps", "开启录制后复现问题并结束录制（完整操作轨迹在报告文件中）。")
-    val problemReportIssueActualFallback = ArbText("problemReportIssueActualFallback", "功能表现异常，详见随附报告文件。")
-    val problemReportIssueExpected = ArbText("problemReportIssueExpected", "按预期正常使用功能。")
+    val problemReportGitHubBind = ArbText("problemReportGitHubBind", "绑定 GitHub 账号")
+    val problemReportGitHubUnbound = ArbText("problemReportGitHubUnbound", "网页填写（不自动上传）")
+    val problemReportTokenDialogTitle = ArbText("problemReportTokenDialogTitle", "绑定 GitHub 账号")
+    val problemReportTokenHint = ArbText("problemReportTokenHint", "粘贴你的 GitHub Token（只需公开仓库和 Gist 权限）")
+    val problemReportTokenCreate = ArbText("problemReportTokenCreate", "去 GitHub 生成 Token")
+    val problemReportTokenSave = ArbText("problemReportTokenSave", "保存授权")
+    val problemReportTokenCancel = ArbText("problemReportTokenCancel", "取消")
+    val problemReportTokenInvalid = ArbText("problemReportTokenInvalid", "Token 无效或已过期，请重新生成")
+    val problemReportTokenPrivacyNote = ArbText("problemReportTokenPrivacyNote", "Token 只保存在本机，用于以你的名义上传报告和创建 Issue。")
+    val problemReportSubmitting = ArbText("problemReportSubmitting", "正在上传报告并创建 Issue…")
+    val problemReportSubmitDone = ArbText("problemReportSubmitDone", "Issue 已创建")
+    val problemReportOpenCreated = ArbText("problemReportOpenCreated", "打开 Issue 页面")
+    val problemReportSubmitFailedAuth = ArbText("problemReportSubmitFailedAuth", "GitHub 授权已失效，请重新绑定 Token")
+    val problemReportSubmitFailedNet = ArbText("problemReportSubmitFailedNet", "上传失败，请检查网络后重试")
+    val problemReportIssueAutoSummaryTitle = ArbText("problemReportIssueAutoSummaryTitle", "诊断线索")
+    val problemReportIssueScreenshotsLocalNote = ArbText("problemReportIssueScreenshotsLocalNote", "截图附件未包含在自动上传中；如需提供请在下方补充或手动上传报告 ZIP。")
     val problemReportSummaryLine = ArbText("problemReportSummaryLine", "时长 {seconds} 秒，截图 {shots} 张，异常 {errors} 条")
-    val problemReportIssueDialogTitle = ArbText("problemReportIssueDialogTitle", "提交到 GitHub")
-    val problemReportIssueDialogBody = ArbText("problemReportIssueDialogBody", "GitHub 网页不能自动接收本地文件。跳转后版本、设备和摘要已填好，你需要补充一两句复现步骤，并在网页里手动上传报告文件（点「分享报告」可先把文件发到电脑）。")
-    val problemReportIssueGo = ArbText("problemReportIssueGo", "去 GitHub 填写")
-    val problemReportIssueCancel = ArbText("problemReportIssueCancel", "取消")
     val problemReportExitNone = ArbText("problemReportExitNone", "没有检测到可导出的系统异常退出记录。")
     val problemReportStopped = ArbText("problemReportStopped", "录制已停止，可在诊断页查看")
     val problemReportWriteFailed = ArbText("problemReportWriteFailed", "录制写入失败，请检查存储空间")
@@ -53,7 +71,7 @@ object DiagnosticsStrings {
     val problemReportSaved = ArbText("problemReportSaved", "已保存到设备")
     val problemReportExportFailed = ArbText("problemReportExportFailed", "无法导出报告 ZIP")
     val problemReportOpenIssue = ArbText("problemReportOpenIssue", "提交到 GitHub")
-    val problemReportIssueHint = ArbText("problemReportIssueHint", "版本、设备与摘要会自动填好，文件需在网页手动上传。")
+    val problemReportIssueHint = ArbText("problemReportIssueHint", "先填写问题，再确认提交。")
     val problemReportIssueOpenFailed = ArbText("problemReportIssueOpenFailed", "无法打开 GitHub 报告表单")
     val problemReportIssueSummary = ArbText("problemReportIssueSummary", "共 {count} 条日志，其中 {errors} 条错误。")
     val problemReportIssueLastPage = ArbText("problemReportIssueLastPage", "问题附近的页面：{page}")
@@ -148,6 +166,16 @@ object DiagnosticsStrings {
     /** 所有 ARB 文案清单，用于机械化单测逐字对拍。 */
     val allTexts: List<ArbText> by lazy {
         listOf(
+            problemReportTokenChecking,
+            problemReportFormTitle,
+            problemReportFormActual,
+            problemReportFormSteps,
+            problemReportFormExpected,
+            problemReportFormNotice,
+            problemReportFormSubmit,
+            problemReportGroupTitle,
+            problemReportGroupRecording,
+            problemReportGroupHint,
             problemReportStarted,
             problemReportStartFailed,
             problemReportReadFailed,
@@ -164,15 +192,23 @@ object DiagnosticsStrings {
             problemReportShotOverlayTitle,
             problemReportIssueShots,
             problemReportIssueDuration,
-            problemReportIssueExitSteps,
-            problemReportIssueRecordedSteps,
-            problemReportIssueActualFallback,
-            problemReportIssueExpected,
+            problemReportGitHubBind,
+            problemReportGitHubUnbound,
+            problemReportTokenDialogTitle,
+            problemReportTokenHint,
+            problemReportTokenCreate,
+            problemReportTokenSave,
+            problemReportTokenCancel,
+            problemReportTokenInvalid,
+            problemReportTokenPrivacyNote,
+            problemReportSubmitting,
+            problemReportSubmitDone,
+            problemReportOpenCreated,
+            problemReportSubmitFailedAuth,
+            problemReportSubmitFailedNet,
+            problemReportIssueAutoSummaryTitle,
+            problemReportIssueScreenshotsLocalNote,
             problemReportSummaryLine,
-            problemReportIssueDialogTitle,
-            problemReportIssueDialogBody,
-            problemReportIssueGo,
-            problemReportIssueCancel,
             problemReportExitSource,
             problemReportExitNone,
             problemReportStopped,

@@ -10,19 +10,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuSheet
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import com.mutx163.qingyu.platform.GitHubTokenStore
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal enum class ReportSubmitUiState { Idle, Submitting, Done, FailedAuth, FailedNetwork }
@@ -33,18 +32,23 @@ internal fun ProblemReportSheet(
     exporting: Boolean,
     submitState: ReportSubmitUiState,
     createdIssueUrl: String?,
-    onSubmitStateChange: (ReportSubmitUiState) -> Unit,
     onDismiss: () -> Unit,
     onShare: () -> Unit,
     onSave: () -> Unit,
     onOpenIssue: () -> Unit,
     onOpenUrl: (String) -> Unit,
     onTokenPage: () -> Unit,
-    onAutoSubmit: (String?) -> Unit,
+    onBindToken: (String, (Boolean) -> Unit) -> Unit,
+    onSubmit: (GitHubIssueDescription) -> Unit,
 ) {
     val s = DiagnosticsStrings
     val context = LocalContext.current
-    var confirmIssue by remember(bundle) { mutableStateOf(false) }
+    var editing by rememberSaveable(bundle.fromMillis, bundle.toMillis) { mutableStateOf(false) }
+    var title by rememberSaveable(bundle.fromMillis, bundle.toMillis) { mutableStateOf("") }
+    var actual by rememberSaveable(bundle.fromMillis, bundle.toMillis) { mutableStateOf("") }
+    var steps by rememberSaveable(bundle.fromMillis, bundle.toMillis) { mutableStateOf("") }
+    var expected by rememberSaveable(bundle.fromMillis, bundle.toMillis) { mutableStateOf("") }
+    var bound by remember(bundle) { mutableStateOf(GitHubTokenStore.token(context) != null) }
     var tokenDialog by remember(bundle) { mutableStateOf(false) }
     var tokenInput by remember(bundle) { mutableStateOf("") }
     var tokenError by remember(bundle) { mutableStateOf(false) }
@@ -55,16 +59,135 @@ internal fun ProblemReportSheet(
         "shots" to bundle.attachments.size.toString(),
         "errors" to bundle.errorCount.toString(),
     )
-    val busy = exporting || submitState == ReportSubmitUiState.Submitting
+    var binding by remember(bundle) { mutableStateOf(false) }
+    val submitting = submitState == ReportSubmitUiState.Submitting
+    val done = submitState == ReportSubmitUiState.Done
+    val busy = exporting || binding || submitting
+    val primaryButton = ButtonDefaults.buttonColors(
+        color = MiuixTheme.colorScheme.primary,
+        contentColor = MiuixTheme.colorScheme.onPrimary,
+    )
+
+    fun closeBinding() {
+        tokenInput = ""
+        tokenError = false
+        tokenDialog = false
+    }
 
     QingyuSheet(
         show = true,
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = s.problemReportPreview.text,
+        onDismissRequest = {
+            if (!busy) when {
+                tokenDialog -> closeBinding()
+                editing && !done -> editing = false
+                else -> onDismiss()
+            }
+        },
+        title = when {
+            tokenDialog -> s.problemReportTokenDialogTitle.text
+            editing && !done -> s.problemReportOpenIssue.text
+            else -> s.problemReportPreview.text
+        },
         maxHeightFraction = 0.82f,
         contentScrolls = false,
     ) {
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (tokenDialog) {
+                TextField(
+                    value = tokenInput,
+                    onValueChange = {
+                        tokenInput = it
+                        tokenError = false
+                    },
+                    label = s.problemReportTokenHint.text,
+                    useLabelAsPlaceholder = true,
+                    singleLine = true,
+                    enabled = !binding,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (tokenError) {
+                    Text(s.problemReportTokenInvalid.text, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.error)
+                }
+                Text(s.problemReportTokenPrivacyNote.text, style = MiuixTheme.textStyles.body2)
+                Button(onClick = onTokenPage, enabled = !binding, modifier = Modifier.fillMaxWidth()) {
+                    Text(s.problemReportTokenCreate.text, style = MiuixTheme.textStyles.button)
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = ::closeBinding, enabled = !binding, modifier = Modifier.weight(1f)) {
+                        Text(s.problemReportTokenCancel.text, style = MiuixTheme.textStyles.button)
+                    }
+                    Button(
+                        onClick = {
+                            binding = true
+                            onBindToken(tokenInput.trim()) { success ->
+                                binding = false
+                                tokenError = !success
+                                if (success) {
+                                    bound = true
+                                    closeBinding()
+                                }
+                            }
+                        },
+                        enabled = !binding && tokenInput.isNotBlank(),
+                        modifier = Modifier.weight(1f),
+                        colors = primaryButton,
+                    ) {
+                        Text(
+                            if (binding) s.problemReportTokenChecking.text else s.problemReportTokenSave.text,
+                            style = MiuixTheme.textStyles.button,
+                        )
+                    }
+                }
+                return@Column
+            }
+            if (editing && !done) {
+                val environment = bundle.environment
+                Text(
+                    listOf(environment.version, environment.model, "Android SDK " + environment.sdk).joinToString(" · "),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                ProblemReportField(title, { title = it.take(120) }, s.problemReportFormTitle.text, !busy, singleLine = true)
+                ProblemReportField(actual, { actual = it }, s.problemReportFormActual.text, !busy)
+                ProblemReportField(steps, { steps = it }, s.problemReportFormSteps.text, !busy)
+                ProblemReportField(expected, { expected = it }, s.problemReportFormExpected.text, !busy)
+                Text(
+                    s.problemReportFormNotice.text,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                val error = when (submitState) {
+                    ReportSubmitUiState.FailedAuth -> s.problemReportSubmitFailedAuth.text
+                    ReportSubmitUiState.FailedNetwork -> s.problemReportSubmitFailedNet.text
+                    else -> null
+                }
+                if (error != null) Text(error, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.error)
+                val description = GitHubIssueDescription.fromInput(title, actual, steps, expected)
+                val needsBinding = !bound || submitState == ReportSubmitUiState.FailedAuth
+                Button(
+                    onClick = {
+                        if (needsBinding) tokenDialog = true
+                        if (!needsBinding && description != null) onSubmit(description)
+                    },
+                    enabled = !busy && (needsBinding || description != null),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = primaryButton,
+                ) {
+                    Text(
+                        when {
+                            submitting -> s.problemReportSubmitting.text
+                            needsBinding -> s.problemReportGitHubBind.text
+                            else -> s.problemReportFormSubmit.text
+                        },
+                        style = MiuixTheme.textStyles.button,
+                    )
+                }
+                Button(onClick = onOpenIssue, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    Text(s.problemReportGitHubUnbound.text, style = MiuixTheme.textStyles.button)
+                }
+                return@Column
+            }
             val source = if (bundle.stopReason == "exit_history") s.problemReportExitSource else s.problemReportRecorded
             Text(text = source.text, style = MiuixTheme.textStyles.body2)
             Text(
@@ -80,20 +203,10 @@ internal fun ProblemReportSheet(
                 Text(text = s.problemReportSaveZip.text, style = MiuixTheme.textStyles.button)
             }
             Button(
-                onClick = {
-                    if (GitHubTokenStore.token(context) != null) {
-                        onSubmitStateChange(ReportSubmitUiState.Submitting)
-                        onAutoSubmit(null)
-                    } else {
-                        confirmIssue = true
-                    }
-                },
-                enabled = !busy,
+                onClick = { editing = true },
+                enabled = !busy && !done,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    color = MiuixTheme.colorScheme.primary,
-                    contentColor = MiuixTheme.colorScheme.onPrimary,
-                ),
+                colors = primaryButton,
             ) {
                 val label = when (submitState) {
                     ReportSubmitUiState.Submitting -> s.problemReportSubmitting.text
@@ -133,104 +246,24 @@ internal fun ProblemReportSheet(
             }
         }
     }
+}
 
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
-        show = confirmIssue,
-        title = s.problemReportIssueDialogTitle.text,
-        onDismissRequest = { confirmIssue = false },
-        insideMargin = DpSize(16.dp, 16.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                text = s.problemReportIssueDialogBody.text,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            Button(
-                onClick = {
-                    confirmIssue = false
-                    tokenDialog = true
-                },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    color = MiuixTheme.colorScheme.primary,
-                    contentColor = MiuixTheme.colorScheme.onPrimary,
-                ),
-            ) {
-                Text(text = s.problemReportGitHubBind.text, style = MiuixTheme.textStyles.button)
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        confirmIssue = false
-                        onOpenIssue()
-                    },
-                ) {
-                    Text(text = s.problemReportGitHubUnbound.text, style = MiuixTheme.textStyles.button)
-                }
-                Button(modifier = Modifier.weight(1f), onClick = { confirmIssue = false }) {
-                    Text(text = s.problemReportIssueCancel.text, style = MiuixTheme.textStyles.button)
-                }
-            }
-        }
-    }
-
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
-        show = tokenDialog,
-        title = s.problemReportTokenDialogTitle.text,
-        onDismissRequest = { tokenDialog = false },
-        insideMargin = DpSize(16.dp, 16.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextField(
-                value = tokenInput,
-                onValueChange = {
-                    tokenInput = it
-                    tokenError = false
-                },
-                label = s.problemReportTokenHint.text,
-                useLabelAsPlaceholder = true,
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (tokenError) {
-                Text(text = s.problemReportTokenInvalid.text, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.error)
-            }
-            Text(
-                text = s.problemReportTokenPrivacyNote.text,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            Button(onClick = onTokenPage, modifier = Modifier.fillMaxWidth()) {
-                Text(text = s.problemReportTokenCreate.text, style = MiuixTheme.textStyles.button)
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(modifier = Modifier.weight(1f), onClick = { tokenDialog = false }) {
-                    Text(text = s.problemReportTokenCancel.text, style = MiuixTheme.textStyles.button)
-                }
-                Button(
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        val trimmed = tokenInput.trim()
-                        if (trimmed.isEmpty()) {
-                            tokenError = true
-                            return@Button
-                        }
-                        tokenDialog = false
-                        onSubmitStateChange(ReportSubmitUiState.Submitting)
-                        onAutoSubmit(trimmed)
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        color = MiuixTheme.colorScheme.primary,
-                        contentColor = MiuixTheme.colorScheme.onPrimary,
-                    ),
-                ) {
-                    Text(text = s.problemReportTokenSave.text, style = MiuixTheme.textStyles.button)
-                }
-            }
-        }
-    }
+@Composable
+private fun ProblemReportField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    enabled: Boolean,
+    singleLine: Boolean = false,
+) {
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = label,
+        enabled = enabled,
+        singleLine = singleLine,
+        minLines = if (singleLine) 1 else 2,
+        maxLines = if (singleLine) 1 else 4,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }

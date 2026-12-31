@@ -2,6 +2,7 @@ package com.mutx163.qingyu.platform
 
 import android.content.Context
 import com.mutx163.qingyu.infra.ReportActionTrail
+import com.mutx163.qingyu.pages.diagnostics.GitHubIssueDescription
 import com.mutx163.qingyu.pages.diagnostics.GitHubIssueSubmitter
 import com.mutx163.qingyu.pages.diagnostics.ProblemReportBundle
 import okhttp3.MediaType.Companion.toMediaType
@@ -36,7 +37,7 @@ internal object GitHubIssueApi {
         data class Failure(val statusCode: Int?, val reason: String, val rawDetail: String? = null) : SubmitResult()
     }
 
-    fun submitReport(context: Context, bundle: ProblemReportBundle): SubmitResult {
+    fun submitReport(context: Context, bundle: ProblemReportBundle, description: GitHubIssueDescription): SubmitResult {
         val token = GitHubTokenStore.token(context)
         if (token.isNullOrBlank()) return SubmitResult.Failure(null, "unauthorized")
         val jsonType = "application/json; charset=utf-8".toMediaType()
@@ -69,7 +70,7 @@ internal object GitHubIssueApi {
                 url = issueUrlApi,
                 method = "POST",
                 headers = headers,
-                body = GitHubIssueSubmitter.buildIssueBody(bundle, gistUrl).toRequestBody(jsonType),
+                body = GitHubIssueSubmitter.buildIssueBody(bundle, description, gistUrl).toRequestBody(jsonType),
                 connectTimeoutMs = 15_000L,
                 readTimeoutMs = 30_000L,
             ),

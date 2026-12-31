@@ -4,6 +4,7 @@ import com.mutx163.qingyu.app.TimetableSettingsModel
 import com.mutx163.qingyu.core.TimetableSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.URI
@@ -26,18 +27,16 @@ class GitHubIssueDraftTest {
         val fields = uri.rawQuery.split('&').associate { item ->
             item.substringBefore('=') to URLDecoder.decode(item.substringAfter('='), "UTF-8")
         }
-        assertEquals(setOf("template", "title", "version", "device", "logs", "steps", "actual", "expected"), fields.keys)
+        assertEquals(setOf("template", "title", "version", "device", "logs"), fields.keys)
         assertEquals("bug_report.yml", fields["template"])
         assertEquals("1.2+beta", fields["version"])
         assertEquals("Phone & logs=other / Android SDK 36", fields["device"])
         assertTrue(fields.getValue("logs").contains(DiagnosticsStrings.problemReportIssueSummary.filled("count" to "2", "errors" to "1")))
-        assertTrue(fields.getValue("steps").contains("c1.week"))
-        assertTrue(fields.getValue("actual").isNotBlank())
-        assertTrue(fields.getValue("expected").isNotBlank())
+        assertTrue(fields.getValue("logs").contains("c1.week"))
         assertFalse(uri.toString().contains("log-must-stay-local"))
     }
 
-    @Test fun missingTrajectoryLeavesStepsBlankAndBoundsEncodedMetadata() {
+    @Test fun boundsEncodedMetadataWhenNoTrajectoryWasRecorded() {
         val bundle = ProblemReportBundle.build(
             ReportRecording.recent("", 10, 12),
             ReportEnvironment("版".repeat(400), "型".repeat(400), 36),
@@ -46,11 +45,15 @@ class GitHubIssueDraftTest {
         val url = githubIssueDraftUrl(bundle, issuesUrl)
         assertTrue(url.startsWith("$issuesUrl/new?template=bug_report.yml"))
         assertTrue(url.length < 2_000)
-        assertTrue(fieldsValue(url, "steps").isNotBlank())
     }
 
-    private fun fieldsValue(url: String, key: String): String {
-        val raw = url.substringAfter('?')
-        return raw.split('&').first { it.substringBefore('=') == key }.substringAfter('=')
+    @Test fun issueRequiresAllFourFieldsAndTrimsSurroundingSpace() {
+        assertNull(GitHubIssueDescription.fromInput(" ", "Actual", "Steps", "Expected"))
+        assertNull(GitHubIssueDescription.fromInput("Title", " ", "Steps", "Expected"))
+        assertNull(GitHubIssueDescription.fromInput("Title", "Actual", " ", "Expected"))
+        assertNull(GitHubIssueDescription.fromInput("Title", "Actual", "Steps", " "))
+
+        val description = requireNotNull(GitHubIssueDescription.fromInput(" Title ", " Actual ", " Steps ", " Expected "))
+        assertEquals(listOf("Title", "Actual", "Steps", "Expected"), listOf(description.title, description.actual, description.steps, description.expected))
     }
 }
