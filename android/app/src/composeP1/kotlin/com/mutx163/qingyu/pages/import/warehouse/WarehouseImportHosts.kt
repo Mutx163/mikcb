@@ -5,6 +5,13 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.util.Log
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import com.mutx163.qingyu.components.settingsPaneWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -486,64 +493,98 @@ fun WarehouseSchoolAdaptersHost(
         }
     }
 
-    WarehouseSchoolAdaptersPage(
-        school = school,
-        adapters = adapters,
-        // 宏映射真值（P2）：存过录制的适配器亮「快捷导入」按钮（回放引擎已接）。
-        macroMap = macroMap,
-        phase = phase,
-        // 失败卡的具体原因：码只进日志，页面出文案用 failure.issue（四档）。
-        failure = failure,
-        onBack = onBack,
-        onRefresh = { reloadToken += 1 },
-        onRetry = { reloadToken += 1 },
-        onImportAdapter = { adapter ->
-            // 「网页登录导入」= 去登录页（Dart 同名按钮的语义）。
-            // 首次导入（该适配器还没存过宏）自动开始录制——对齐 Dart
-            // `shouldAutoRecordWarehouseImport(forceRecord = false, hasExistingMacro)`。
-            val autoRecord = shouldAutoRecordWarehouseImport(
-                forceRecord = false,
-                hasExistingMacro = macroMap[adapter.id] ?: false,
-            )
-            state.adapter = adapter
-            state.autoRecordMacro = autoRecord
-            state.playbackMacro = null
-            // 目标页拿到的是新实例：选择必须经交接件带过去，否则登录页见 null 会退回选校页。
-            WarehouseImportHandoff.publish(school, adapter, autoRecordMacro = autoRecord)
-            onOpenPage(WarehouseRoutes.WEB_LOGIN)
-        },
-        onViewAdapterDetail = { adapter ->
-            state.adapter = adapter
-            WarehouseImportHandoff.publish(school, adapter)
-            onOpenPage(WarehouseRoutes.DETAIL)
-        },
-        onRecordAdapter = { adapter ->
-            // 「录制导入」（P1 起可用）：显式录制，无论有没有已存宏（Dart autoRecord: true 恒真）。
-            state.adapter = adapter
-            state.autoRecordMacro = true
-            state.playbackMacro = null
-            WarehouseImportHandoff.publish(school, adapter, autoRecordMacro = true)
-            onOpenPage(WarehouseRoutes.WEB_LOGIN)
-        },
-        onQuickImportAdapter = { adapter ->
-            // 「快捷导入」（P2 起可用）：读出该适配器的宏 → 进登录页自动回放。
-            scope.launch {
-                val record = withContext(Dispatchers.IO) {
-                    macroStore.getMacro(school.id, adapter.id)
-                }
-                if (record == null) {
-                    // 宏在列表加载后、点击前被删等边缘：给实话，不画空转。
-                    toastUnavailable(appSnackbar, "quick import: macro record missing")
-                } else {
-                    state.adapter = adapter
-                    state.autoRecordMacro = false
-                    state.playbackMacro = record
-                    WarehouseImportHandoff.publish(school, adapter, playbackMacro = record)
-                    onOpenPage(WarehouseRoutes.WEB_LOGIN)
+    val listWidth = settingsPaneWidth()
+    var detail by remember(school.id) { mutableStateOf<WarehouseAdapterEntry?>(null) }
+    val selected = detail
+    BackHandler(enabled = selected != null) { detail = null }
+    Row(Modifier.fillMaxSize()) {
+        if (selected == null || listWidth != null) {
+            val list = listWidth?.takeIf { selected != null }?.let { Modifier.width(it) } ?: Modifier.fillMaxSize()
+            Box(list) {
+                WarehouseSchoolAdaptersPage(
+                    school = school,
+                    adapters = adapters,
+                    // 宏映射真值（P2）：存过录制的适配器亮「快捷导入」按钮（回放引擎已接）。
+                    macroMap = macroMap,
+                    phase = phase,
+                    // 失败卡的具体原因：码只进日志，页面出文案用 failure.issue（四档）。
+                    failure = failure,
+                    onBack = onBack,
+                    onRefresh = { reloadToken += 1 },
+                    onRetry = { reloadToken += 1 },
+                    onImportAdapter = { adapter ->
+                        // 「网页登录导入」= 去登录页（Dart 同名按钮的语义）。
+                        // 首次导入（该适配器还没存过宏）自动开始录制——对齐 Dart
+                        // `shouldAutoRecordWarehouseImport(forceRecord = false, hasExistingMacro)`。
+                        val autoRecord = shouldAutoRecordWarehouseImport(
+                            forceRecord = false,
+                            hasExistingMacro = macroMap[adapter.id] ?: false,
+                        )
+                        state.adapter = adapter
+                        state.autoRecordMacro = autoRecord
+                        state.playbackMacro = null
+                        // 目标页拿到的是新实例：选择必须经交接件带过去，否则登录页见 null 会退回选校页。
+                        WarehouseImportHandoff.publish(school, adapter, autoRecordMacro = autoRecord)
+                        onOpenPage(WarehouseRoutes.WEB_LOGIN)
+                    },
+                    onViewAdapterDetail = view@{ adapter ->
+                        if (listWidth != null) {
+                            detail = adapter
+                            return@view
+                        }
+                        state.adapter = adapter
+                        WarehouseImportHandoff.publish(school, adapter)
+                        onOpenPage(WarehouseRoutes.DETAIL)
+                    },
+                    onRecordAdapter = { adapter ->
+                        // 「录制导入」（P1 起可用）：显式录制，无论有没有已存宏（Dart autoRecord: true 恒真）。
+                        state.adapter = adapter
+                        state.autoRecordMacro = true
+                        state.playbackMacro = null
+                        WarehouseImportHandoff.publish(school, adapter, autoRecordMacro = true)
+                        onOpenPage(WarehouseRoutes.WEB_LOGIN)
+                    },
+                    onQuickImportAdapter = { adapter ->
+                        // 「快捷导入」（P2 起可用）：读出该适配器的宏 → 进登录页自动回放。
+                        scope.launch {
+                            val record = withContext(Dispatchers.IO) {
+                                macroStore.getMacro(school.id, adapter.id)
+                            }
+                            if (record == null) {
+                                // 宏在列表加载后、点击前被删等边缘：给实话，不画空转。
+                                toastUnavailable(appSnackbar, "quick import: macro record missing")
+                            } else {
+                                state.adapter = adapter
+                                state.autoRecordMacro = false
+                                state.playbackMacro = record
+                                WarehouseImportHandoff.publish(school, adapter, playbackMacro = record)
+                                onOpenPage(WarehouseRoutes.WEB_LOGIN)
+                            }
+                        }
+                    },
+                )
+            }
+        }
+        if (selected != null) {
+            Box(Modifier.weight(1f)) {
+                key(selected.id) {
+                    val target = remember(school, selected) {
+                        WarehouseShellState().also {
+                            it.school = school
+                            it.adapter = selected
+                        }
+                    }
+                    WarehouseAdapterDetailHost(
+                        state = target,
+                        prefs = remember(context) { WarehouseImportPrefs(PrefsKeyValueStore(context)) },
+                        onBack = { detail = null },
+                        onOpenPage = onOpenPage,
+                        fetch = fetch,
+                    )
                 }
             }
-        },
-    )
+        }
+    }
 }
 
 /** `g2.adapterDetail`：适配器详情（真数据 + 真剪贴板 + 自定义地址落盘）。 */
@@ -559,7 +600,9 @@ fun WarehouseAdapterDetailHost(
 
     val context = LocalContext.current
     // 壳给每页的是独立实例：目标经交接件带过来（见 [WarehouseImportHandoff]）。
-    val handoff = remember { WarehouseImportHandoff.take() }
+    val handoff = remember {
+        if (state.adapter == null) WarehouseImportHandoff.take() else null
+    }
     val school = state.school ?: handoff?.school
     val adapter = state.adapter ?: handoff?.adapter
     if (school == null || adapter == null) {
