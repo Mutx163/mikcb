@@ -1598,9 +1598,10 @@ fun ShellPageContent(
             repository = wiring.timetable,
             onBack = onBack,
             onOpenEditor = { schemeId ->
-                // 编辑器是独立壳路由：id 走一次性意图，页面 id 走路由串（与其余子页同构）。
-                wiring.pendingTimeSchemeEditId = schemeId
-                onOpenPage("d3.timeSchemeEditor")
+                runListAction {
+                    wiring.pendingTimeSchemeEditId = schemeId
+                    onOpenPage("d3.timeSchemeEditor")
+                }
             },
             onOpenLocationEntry = { onOpenPage("d3.locationMatch") },
             onOpenDateRules = { onOpenPage("d2.dateRule") },
@@ -2612,6 +2613,7 @@ private val editorLists = mapOf(
     "d2.addSchedule" to "d2.scheduleList",
     "d2.addTask" to "d2.taskList",
     "d3.addExam" to "d3.examList",
+    "d3.timeSchemeEditor" to "d3.timeSchemes",
 )
 
 /** 编辑器始终占用同一组合位置，分屏收窄时只移除列表，保留输入和返回处理。 */

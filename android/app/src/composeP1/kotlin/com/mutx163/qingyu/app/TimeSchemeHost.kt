@@ -609,7 +609,8 @@ fun TimeSchemeEditorHost(
         onDispose { subscription.close() }
     }
 
-    val initialModel = remember(schemeId) {
+    // 左栏删除模板后退出编辑，其他模板变化时保留下方按 ID 记住的草稿。
+    val initialModel = remember(schemeId, snapshot.timeSchemes) {
         TimeSchemeEditorModel.from(
             schemes = snapshot.timeSchemes,
             activeSchemeId = snapshot.activeTimeSchemeId,
