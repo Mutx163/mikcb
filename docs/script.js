@@ -747,24 +747,24 @@ const trustStatsCacheTtlMs = 7 * 24 * 60 * 60 * 1000;
 // 同域静态统计：由 .github/workflows/update-site-stats.yml 定时抓取后写入，
 // 浏览器只请求 163366.xyz 自己的文件，不访问 api.github.com（国内常不通）。
 const siteStatsUrl = "./site-stats.json";
-const defaultMirrorPrefix = "https://ghfast.top/";
+const defaultMirrorPrefix = "https://gh-proxy.com/";
 const globalMirrorProbeKey = "mikcb-docs-fastest-mirror:__global__";
 function getMirrorCandidates() {
   return [
     {
-      key: "ghfast",
+      key: "ghproxy_com",
       label: t("js.defaultMirror", "默认镜像"),
-      prefix: "https://ghfast.top/",
+      prefix: "https://gh-proxy.com/",
     },
     {
-      key: "ghproxy_cn",
+      key: "ghproxy_net",
       label: t("js.backupMirror1", "备用镜像 1"),
-      prefix: "https://ghproxy.cn/",
+      prefix: "https://ghproxy.net/",
     },
     {
-      key: "gh_llkk",
+      key: "ghproxy_org",
       label: t("js.backupMirror2", "备用镜像 2"),
-      prefix: "https://gh.llkk.cc/",
+      prefix: "https://gh-proxy.org/",
     },
   ];
 }
@@ -1548,15 +1548,24 @@ async function probeMirrorCandidate(candidate, probeTarget) {
 
 function getCachedMirrorPrefix(cacheKey) {
   if (mirrorProbeCache.has(cacheKey)) {
-    return mirrorProbeCache.get(cacheKey);
+    const cachedPrefix = mirrorProbeCache.get(cacheKey);
+    if (mirrorCandidates.some((candidate) => candidate.prefix === cachedPrefix)) {
+      return cachedPrefix;
+    }
+    mirrorProbeCache.delete(cacheKey);
   }
 
   const cachedPrefix = window.sessionStorage?.getItem(cacheKey);
-  if (cachedPrefix) {
+  if (!cachedPrefix) {
+    return null;
+  }
+
+  if (mirrorCandidates.some((candidate) => candidate.prefix === cachedPrefix)) {
     mirrorProbeCache.set(cacheKey, cachedPrefix);
     return cachedPrefix;
   }
 
+  window.sessionStorage?.removeItem(cacheKey);
   return null;
 }
 
@@ -1610,20 +1619,17 @@ async function resolveBestMirrorPrefix(downloadUrl) {
 
   const cachedGlobalPrefix = getCachedMirrorPrefix(globalMirrorProbeKey);
   if (cachedGlobalPrefix) {
-    void resolveMirrorPrefix(cacheKey, normalizedDownloadUrl).catch(() => {});
+    setCachedMirrorPrefix(cacheKey, cachedGlobalPrefix);
     return cachedGlobalPrefix;
   }
 
-  const globalProbePromise = mirrorProbePromises.get(globalMirrorProbeKey);
-  if (globalProbePromise) {
-    const resolvedGlobalPrefix = await globalProbePromise.catch(() => null);
-    if (resolvedGlobalPrefix) {
-      void resolveMirrorPrefix(cacheKey, normalizedDownloadUrl).catch(() => {});
-      return resolvedGlobalPrefix;
-    }
-  }
-
-  return resolveMirrorPrefix(cacheKey, normalizedDownloadUrl);
+  // 测速只请求体积很小的 Releases 页面，避免探测时把整个 APK 拉一遍。
+  const resolvedPrefix = await resolveMirrorPrefix(
+    globalMirrorProbeKey,
+    fallbackReleasePage
+  ).catch(() => defaultMirrorPrefix);
+  setCachedMirrorPrefix(cacheKey, resolvedPrefix);
+  return resolvedPrefix;
 }
 
 function triggerDownload(url) {
@@ -1635,19 +1641,13 @@ function triggerDownload(url) {
     return;
   }
 
-  let transportFrame = document.getElementById("download-transport-frame");
-  if (!(transportFrame instanceof HTMLIFrameElement)) {
-    transportFrame = document.createElement("iframe");
-    transportFrame.id = "download-transport-frame";
-    transportFrame.hidden = true;
-    transportFrame.setAttribute("aria-hidden", "true");
-    document.body.appendChild(transportFrame);
-  }
-
-  transportFrame.src = "";
-  window.setTimeout(() => {
-    transportFrame.src = url;
-  }, 0);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.rel = "noopener noreferrer";
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
 }
 
 async function ensureReleaseDownloadUrl(channel = "stable") {
@@ -1678,6 +1678,13 @@ async function startMirrorDownload(button, channel = "stable") {
   try {
     updateMirrorPrewarmState(t("js.preparingDownload", "正在准备下载..."));
     targetUrl = (await ensureReleaseDownloadUrl(channel)) || fallbackReleasePage;
+    if (targetUrl === fallbackReleasePage) {
+      triggerDownload(fallbackReleasePage);
+      updateMirrorPrewarmState(
+        t("js.errorNote", "当前会直接尝试可用下载线路。")
+      );
+      return;
+    }
     updateMirrorPrewarmState(t("js.connectingRoute", "正在连接下载线路..."));
     const bestPrefix = await resolveBestMirrorPrefix(targetUrl);
     const finalUrl = buildMirrorUrl(targetUrl, bestPrefix);
@@ -1707,6 +1714,13 @@ async function startMirrorDownload(button, channel = "stable") {
     triggerDownload(finalUrl);
     updateMirrorPrewarmState(t("js.downloadStarted", "已开始下载，可切换 GitHub 原版。"));
   } catch (error) {
+    if (targetUrl === fallbackReleasePage) {
+      triggerDownload(fallbackReleasePage);
+      updateMirrorPrewarmState(
+        t("js.errorNote", "当前会直接尝试可用下载线路。")
+      );
+      return;
+    }
     const fallbackUrl = buildMirrorUrl(targetUrl, defaultMirrorPrefix);
     const mirrorCandidate = getMirrorCandidateByPrefix(defaultMirrorPrefix);
     trackStructuredEvent("mirror_resolution", {
