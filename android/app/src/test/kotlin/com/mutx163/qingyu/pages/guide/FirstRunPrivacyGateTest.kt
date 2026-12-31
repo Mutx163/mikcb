@@ -180,6 +180,41 @@ class FirstRunPrivacyGateTest {
     // ---------------------------------------------------------------- 写盘失败（B1 复核补）
 
     @Test
+    fun `指南先更新内存再写盘失败_重建页面仍需引导且保留已保存的同意`() {
+        val store = LateWriteFailure(PrivacyConsentPreferences.KEY_SEEN_USER_GUIDE)
+        assertEquals(GuideTarget.SaveFailed, store.confirmManual())
+
+        val recreated = PrivacyConsentPreferences(store)
+        assertTrue(recreated.hasAcceptedPrivacyPolicy())
+        assertFalse(recreated.isFirstRunComplete())
+    }
+
+    @Test
+    fun `指南先更新内存再写盘失败_返回和连续重试不能放行_恢复写入后才继续`() {
+        val store = LateWriteFailure(PrivacyConsentPreferences.KEY_SEEN_USER_GUIDE)
+        assertEquals(GuideTarget.SaveFailed, store.confirmManual())
+        assertEquals(
+            GuideTarget.SaveFailed,
+            FirstRunPrivacyFlow.onWelcomeBack(PrivacyConsentPreferences(store), StartupFlowPreferences(store)),
+        )
+        assertEquals(GuideTarget.SaveFailed, store.confirmManual())
+
+        store.writable = true
+        assertEquals(GuideTarget.Manual, store.confirmManual())
+        assertTrue(PrivacyConsentPreferences(store).isFirstRunComplete())
+    }
+
+    @Test
+    fun `同意先更新内存再写盘失败_不能把失败的勾选当成已同意`() {
+        val store = LateWriteFailure(PrivacyConsentPreferences.KEY_ACCEPTED_PRIVACY_POLICY)
+        assertEquals(GuideTarget.SaveFailed, store.confirmManual())
+        assertEquals(GuideTarget.SaveFailed, store.confirmManual())
+        val privacy = PrivacyConsentPreferences(store)
+        assertFalse(privacy.hasAcceptedPrivacyPolicy())
+        assertEquals(GuideTarget.Exit, FirstRunPrivacyFlow.onWelcomeBack(privacy, StartupFlowPreferences(store)))
+    }
+
+    @Test
     fun `同意写入抛异常_返回SaveFailed而不是崩`() {
         val store = FailingKeyValueStore(
             failOn = setOf(PrivacyConsentPreferences.KEY_ACCEPTED_PRIVACY_POLICY),
@@ -244,6 +279,28 @@ class FirstRunPrivacyGateTest {
     }
 
     // ---------------------------------------------------------------- 测试替身
+
+    /** SharedPreferences 的提交先修改共享内存。磁盘故障也会影响撤销写入。 */
+    private class LateWriteFailure(
+        private val failedKey: String,
+        private val memory: InMemoryKeyValueStore = InMemoryKeyValueStore(),
+    ) : KeyValueStore by memory {
+        var writable = false
+
+        fun confirmManual() = FirstRunPrivacyFlow.proceed(
+            FirstRunChoice.Manual, PrivacyConsentPreferences(this), StartupFlowPreferences(this), true,
+        )
+
+        override fun putBool(key: String, value: Boolean) {
+            memory.putBool(key, value)
+            if (!writable && key == failedKey) throw IOException("commit failed")
+        }
+
+        override fun remove(key: String) {
+            memory.remove(key)
+            if (!writable && key == failedKey) throw IOException("commit failed")
+        }
+    }
 
     /** 指定键的 `putBool` 直接抛 IOException（模拟磁盘满 / commit 失败）。 */
     private class FailingKeyValueStore(
