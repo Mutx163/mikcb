@@ -387,6 +387,34 @@ class LiveCourseTestTriggerTest {
     }
 
     @Test
+    fun productionRefreshReplacesOldCoursesAndSemesterWithoutLosingHolidayRules() {
+        val settings = mapOf("liveBeforeClassQuickAction" to "silent", "liveBeforeClassQuickActionAutoMinutes" to 5)
+        val empty = """{"courses":[],"holidayDates":["2027-01-01"],"adjustedWorkdayDates":["2027-01-02"]}"""
+        val imported = LiveNativeSnapshotBuilder.buildJson(
+            listOf(course("A")), settings, 2, 1_700_000_000_000L, existingSnapshotJson = empty,
+        )
+        val switched = LiveNativeSnapshotBuilder.buildJson(
+            listOf(course("B")), settings, 1, 1_800_000_000_000L, existingSnapshotJson = imported,
+        )
+        val deleted = LiveNativeSnapshotBuilder.buildJson(
+            emptyList(), settings, 1, null, existingSnapshotJson = switched,
+        )
+        fun courseIds(json: String) = ((MiniJson.tryParse(json) as Map<*, *>)["courses"] as List<*>)
+            .map { (it as Map<*, *>)["id"] }
+
+        assertEquals(listOf("A"), courseIds(imported))
+        assertEquals(listOf("B"), courseIds(switched))
+        assertTrue(courseIds(deleted).isEmpty())
+        assertFalse((MiniJson.tryParse(deleted) as Map<*, *>).containsKey("semesterStartMillis"))
+        val active = MiniJson.tryParse(switched) as Map<*, *>
+        assertEquals(1_800_000_000_000L, active["semesterStartMillis"])
+        assertEquals(1L, active["currentWeek"])
+        assertEquals(listOf("2027-01-01"), active["holidayDates"])
+        assertEquals(listOf("2027-01-02"), active["adjustedWorkdayDates"])
+        assertEquals(5L, (active["settings"] as Map<*, *>)["liveBeforeClassQuickActionAutoMinutes"])
+    }
+
+    @Test
     fun snapshotBuilderOmitsSemesterStartWhenUnset() {
         val json = LiveNativeSnapshotBuilder.buildJson(
             courses = emptyList(),

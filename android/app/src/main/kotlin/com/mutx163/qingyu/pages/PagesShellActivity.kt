@@ -88,7 +88,6 @@ import com.mutx163.qingyu.components.rememberAppSnackbarController
 import com.mutx163.qingyu.components.rememberQingyuShellRailAdaptive
 import com.mutx163.qingyu.app.TimetableHomeViewMode
 import com.mutx163.qingyu.pages.schedule.ScheduleDateRuleAutoApplyHost
-import com.mutx163.qingyu.pages.live.LiveSnapshotBuilder
 import com.mutx163.qingyu.pages.live.LiveSnapshotSyncRegistry
 import com.mutx163.qingyu.pages.live.LiveSnapshotSyncer
 import com.mutx163.qingyu.pages.guide.FirstRunPrivacyGate
@@ -373,6 +372,26 @@ class PagesShellActivity : ComponentActivity() {
                 PrivacyConsentPreferences(PrefsKeyValueStore(applicationContext))
             }
             var firstRunDone by remember { mutableStateOf(privacyPrefs.isFirstRunComplete()) }
+            if (firstRunDone) {
+                val repository = wiring.timetable
+                var timetable by remember(repository) { mutableStateOf(repository.snapshot) }
+                DisposableEffect(repository) {
+                    val subscription = repository.observe { timetable = it }
+                    onDispose { subscription.close() }
+                }
+                LaunchedEffect(
+                    repository,
+                    timetable.activeProfileId,
+                    timetable.courses,
+                    timetable.currentWeek,
+                    timetable.semesterStartEpochDay,
+                    timetable.settings.semesterStartDate,
+                ) {
+                    withContext(Dispatchers.IO) {
+                        LiveUpdateScheduler.syncTimetable(applicationContext, repository)
+                    }
+                }
+            }
             LaunchedEffect(firstRunDone) {
                 if (!firstRunDone) return@LaunchedEffect
                 // 友盟 `init` 只能在同意之后：`Application` 里只做了 `preInit`；
@@ -681,43 +700,13 @@ private fun appFontFamily(mode: AppFontMode): FontFamily? = when (mode) {
     AppFontMode.SONG_TI -> deviceFontFamily("Songti SC")
 }
 
-/**
- * 把「设置落盘 → 同步原生岛快照」的桥挂到进程级注册点。
- *
- * ## 怎么做
- *
- * 原生岛读的是 `LiveUpdateScheduler` 的 `snapshot_json`；本壳的显示设置页只写
- * `timetable_settings`。两者的「settings」子树本是一份数据（Dart
- * `buildLiveSnapshotSettingsJson` = `settings.toJson()` + 展开详情版本号），所以这里
- * **不重建整份快照**（那需要课程 / 当前周 / 节假日，壳不拥有），而是读既有快照、
- * 只替换 `settings` 子树（课程等原样保留），再交给 `LiveUpdateScheduler.syncSnapshot`。
- *
- * ## 边界（如实说明）
- *
- * 盘上还没有任何快照时（例如全新 dev 壳，原生侧从未被 Dart 同步过）**什么都不做**：
- * 凭空造一份没有课程的快照只会把岛打成「空课表」。快照的首次建立仍由 Dart 侧的
- * 课程同步负责；本桥负责的是「快照已存在时，设置改动也能传到岛」。
- *
- * prefs 名 / key 与 `LiveUpdateScheduler` 的私有常量同值（对方是 private，引用不到）。
- */
 private fun installLiveSnapshotSync(context: Context) {
     LiveSnapshotSyncRegistry.install(
         LiveSnapshotSyncer { settingsJson ->
-            val prefs = context.getSharedPreferences(LIVE_SCHEDULER_PREFS, Context.MODE_PRIVATE)
-            val existing = prefs.getString(LIVE_SNAPSHOT_KEY, null)
-            val merged = LiveSnapshotBuilder.withSettings(existing, settingsJson)
-            if (merged != null) {
-                runCatching { LiveUpdateScheduler.syncSnapshot(context, merged) }
-            }
+            runCatching { LiveUpdateScheduler.syncSettings(context, settingsJson) }
         },
     )
 }
-
-/** 与 `LiveUpdateScheduler.PREFS_NAME` 同值（对方 private）。 */
-private const val LIVE_SCHEDULER_PREFS = "live_update_scheduler"
-
-/** 与 `LiveUpdateScheduler.KEY_SNAPSHOT_JSON` 同值（对方 private）。 */
-private const val LIVE_SNAPSHOT_KEY = "snapshot_json"
 
 @Composable
 private fun PagesShell(

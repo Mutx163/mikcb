@@ -27,7 +27,6 @@ import com.mutx163.qingyu.widgetdata.WidgetDataClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -55,10 +54,7 @@ import java.time.ZoneId
  *
  * ## 快照从哪来
  *
- * 正式路径（生产刷新 / 取消后接管）里，`reschedule` 从原生快照选课。纯 Compose 壳
- * 没有 Dart 通道，盘上从来没有过带课程的快照——[productionRefresh] 用
- * [LiveNativeSnapshotBuilder] 从仓储现造一份再 `syncSnapshot`，这是壳自己的数据源
- * （`TimetableSnapshot`），不依赖任何 Dart 侧遗产。
+ * 试弹和自检前同步当前课表，结束后调度器从正式快照选课。自检预设只存在内存中。
  */
 class LiveTestTrigger(
     private val context: Context,
@@ -102,7 +98,7 @@ class LiveTestTrigger(
         val stage = if (forDuringEnd) LiveCourseTestStage.DURING_CLASS else LiveCourseTestStage.BEFORE_CLASS
 
         // 目标课程：优先当前/今天接下来最近的一门（与预览卡同一来源），空表走预设兜底。
-        val semesterStart = semesterStartOf(snapshot)
+        val semesterStart = LiveNativeSnapshotBuilder.semesterStartOf(snapshot)
         val calendarWeek = if (semesterStart != null) {
             WeekCalculator.calendarWeekForDate(now, semesterStart, snapshot.currentWeek)
         } else {
@@ -161,7 +157,7 @@ class LiveTestTrigger(
         // 双路暂停的 Kotlin 侧只剩原生一路（没有 Dart 30s tick）：会话终点前
         // 正式闹钟不得收岛或用真实课覆盖。失败路径必须回滚，否则正式调度被吊死。
         LiveUpdateScheduler.suspendScheduleTriggers(context, session.sessionEndMillis)
-        if (!LiveUpdateScheduler.hasScheduleSnapshot(context)) productionRefresh()
+        productionRefresh()
         val payload = buildSessionPayload(session, display)
         val dispatched = dispatchPayloadAwaitingNotification(payload)
         if (!dispatched) {
@@ -224,12 +220,11 @@ class LiveTestTrigger(
             courses = courses,
             settingsJson = settings,
             currentWeek = snapshot.currentWeek,
-            semesterStartMillis = semesterStartMillis(snapshot),
+            semesterStartMillis = LiveNativeSnapshotBuilder.semesterStartMillis(snapshot),
             forSelfCheck = true,
         )
         LiveCourseTestSessions.clear()
-        LiveUpdateScheduler.startSelfCheck(context, testJson, endMillis + correction * 1_000L)
-        if (!LiveUpdateScheduler.hasScheduleSnapshot(context)) productionRefresh()
+        LiveUpdateScheduler.startSelfCheck(context, testJson, endMillis + correction * 1_000L, repository)
         if (realEnd == null) return ProductionOutcome.STARTED_WITH_PRESET
         return ProductionOutcome.STARTED
     }
@@ -259,14 +254,7 @@ class LiveTestTrigger(
      * 对应 Dart `triggerLiveUpdateProductionRefresh` 的核心两步。
      */
     fun productionRefresh() {
-        val snapshot = repository.snapshot
-        val snapshotJson = LiveNativeSnapshotBuilder.buildJson(
-            courses = snapshot.courses,
-            settingsJson = settingsJson(),
-            currentWeek = snapshot.currentWeek,
-            semesterStartMillis = semesterStartMillis(snapshot),
-        )
-        LiveUpdateScheduler.syncSnapshot(context, snapshotJson)
+        LiveUpdateScheduler.syncTimetable(context, repository)
     }
 
     /** 等效按 Home：岛只在桌面/状态栏可见，试弹成功后自动退后台省用户手动按。 */
@@ -384,17 +372,9 @@ class LiveTestTrigger(
     @Volatile
     private var lastDispatchDetail: String? = null
 
-    /** 开学日双键口径（与 [LiveCurrentCourseSource.semesterStartOf] 同一套）。 */
-    private fun semesterStartOf(snapshot: TimetableSnapshot): LocalDateTime? =
-        snapshot.semesterStartEpochDay?.let { LocalDate.ofEpochDay(it).atStartOfDay() }
-            ?: snapshot.settings.semesterStartDate
-
-    private fun semesterStartMillis(snapshot: TimetableSnapshot): Long? =
-        semesterStartOf(snapshot)?.atZone(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
-
     /** 没设开学日时选课兜底用当前教学周（无学期日历可推，不编造）。 */
     private fun calendarWeekOrFallback(snapshot: TimetableSnapshot): Int {
-        val semesterStart = semesterStartOf(snapshot) ?: return snapshot.currentWeek
+        val semesterStart = LiveNativeSnapshotBuilder.semesterStartOf(snapshot) ?: return snapshot.currentWeek
         return WeekCalculator.calendarWeekForDate(
             LocalDateTime.now(),
             semesterStart,

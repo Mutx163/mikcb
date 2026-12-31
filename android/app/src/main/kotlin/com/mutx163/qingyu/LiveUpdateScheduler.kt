@@ -1,6 +1,9 @@
 package com.mutx163.qingyu
 
 import com.mutx163.qingyu.app.LiveUpdateStageLogic
+import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.pages.live.LiveNativeSnapshotBuilder
+import com.mutx163.qingyu.pages.live.LiveSnapshotBuilder
 import com.mutx163.qingyu.widgetdata.LiveTestingFixtureData
 import com.mutx163.qingyu.infra.AppLogStore
 import android.app.AlarmManager
@@ -890,17 +893,36 @@ object LiveUpdateScheduler {
 
     val selfCheckActive: Boolean get() = activeSelfCheck(System.currentTimeMillis()) != null
 
-    fun startSelfCheck(context: Context, snapshotJson: String, untilMillis: Long) {
+    fun startSelfCheck(context: Context, snapshotJson: String, untilMillis: Long, repository: TimetableRepository) {
         suspendScheduleTriggers(context, 0)
         testStartedAtMillis = System.currentTimeMillis()
         selfCheck = SelfCheck(parseSnapshot(JSONObject(snapshotJson)), untilMillis)
-        reschedule(context, allowImmediateStart = true, stopStaleSessions = true)
+        syncTimetable(context, repository)
     }
 
-    fun hasScheduleSnapshot(context: Context): Boolean =
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).contains(KEY_SNAPSHOT_JSON)
+    // 课表刷新与设置写回串行，避免旧课程在读改写之间覆盖刚同步的课表。
+    @Synchronized
+    fun syncTimetable(context: Context, repository: TimetableRepository) {
+        val snapshot = repository.snapshot
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val json = LiveNativeSnapshotBuilder.buildJson(
+            courses = snapshot.courses,
+            settingsJson = repository.settingsJson(),
+            currentWeek = snapshot.currentWeek,
+            semesterStartMillis = LiveNativeSnapshotBuilder.semesterStartMillis(snapshot),
+            existingSnapshotJson = prefs.getString(KEY_SNAPSHOT_JSON, null),
+        )
+        syncSnapshot(context, json)
+    }
 
-    fun syncSnapshot(context: Context, snapshotJson: String) {
+    @Synchronized
+    fun syncSettings(context: Context, settings: Map<String, Any?>) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val merged = LiveSnapshotBuilder.withSettings(prefs.getString(KEY_SNAPSHOT_JSON, null), settings) ?: return
+        syncSnapshot(context, merged)
+    }
+
+    private fun syncSnapshot(context: Context, snapshotJson: String) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_SNAPSHOT_JSON, snapshotJson)

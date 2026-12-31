@@ -1,9 +1,12 @@
 package com.mutx163.qingyu.pages.live
 
+import com.mutx163.qingyu.app.TimetableSnapshot
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.widgetdata.LiveTestingFixtureData
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 /**
  * 超级岛「试弹」触发管线的**纯逻辑层**（移植 `lib/services/live_testing_trigger.dart`）。
@@ -434,14 +437,9 @@ private fun parseClockMinutes(clock: String): Int? {
 /**
  * 组装原生调度快照（Dart `syncScheduleSnapshot` 的 Compose 壳对应物）。
  *
- * 为什么壳要自己造：正式路径（诊断页「触发某节」→ 生产刷新）里，原生
- * `LiveUpdateScheduler.reschedule` 从 `snapshot_json` 选课；纯 Compose 壳没有 Dart
- * 通道，盘上**从来没有过**带课程的快照——不补这一块，正式路径永远选不出课。
- *
  * 口径：结构与 Dart `syncScheduleSnapshot` 同名同义；课程 JSON 键名与原生解析器
  * （`LiveUpdateScheduler.kt:1735-1762`）逐字对齐，note 下发合并后的 [Course.liveNote]。
- * 节假日：壳的快照数据源（`TimetableSnapshot`）不拥有节假日数据，与预览
- * （`SnapshotLiveHost.isHoliday` 恒 false）同一边界——按「非假期」下发，不编造。
+ * 正式课表只更新仓储拥有的字段，保留已有的假期规则。自检快照与正式快照分开构造。
  */
 object LiveNativeSnapshotBuilder {
 
@@ -449,6 +447,13 @@ object LiveNativeSnapshotBuilder {
 
     /** 展开详情写法版本号，与 `LiveSnapshotBuilder.EXPANDED_DETAIL_SCHEMA_VERSION` 同值。 */
     const val EXPANDED_DETAIL_SCHEMA_VERSION = 1
+
+    fun semesterStartOf(snapshot: TimetableSnapshot): LocalDateTime? =
+        snapshot.semesterStartEpochDay?.let { LocalDate.ofEpochDay(it).atStartOfDay() }
+            ?: snapshot.settings.semesterStartDate
+
+    fun semesterStartMillis(snapshot: TimetableSnapshot): Long? =
+        semesterStartOf(snapshot)?.atZone(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
 
     /**
      * 组装快照 JSON。
@@ -463,16 +468,19 @@ object LiveNativeSnapshotBuilder {
         semesterStartMillis: Long?,
         endReminderLeadMillis: Long = 600_000L,
         forSelfCheck: Boolean = false,
+        existingSnapshotJson: String? = null,
     ): String {
+        val previous = existingSnapshotJson?.let { MiniJson.tryParse(it) as? Map<*, *> }
         val root = LinkedHashMap<String, Any?>()
         root["currentWeek"] = currentWeek
         if (semesterStartMillis != null) root["semesterStartMillis"] = semesterStartMillis
-        root["endReminderLeadMillis"] = endReminderLeadMillis
-        root["isHoliday"] = false
-        root["holidayDates"] = emptyList<String>()
-        root["adjustedWorkdayDates"] = emptyList<String>()
-        root["holidayOverrideEnabled"] = false
-        root["enableHolidayMarking"] = true
+        root["endReminderLeadMillis"] = previous?.get("endReminderLeadMillis") ?: endReminderLeadMillis
+        root["isHoliday"] = previous?.get("isHoliday") ?: false
+        previous?.get("isHolidayDate")?.let { root["isHolidayDate"] = it }
+        root["holidayDates"] = previous?.get("holidayDates") ?: emptyList<String>()
+        root["adjustedWorkdayDates"] = previous?.get("adjustedWorkdayDates") ?: emptyList<String>()
+        root["holidayOverrideEnabled"] = previous?.get("holidayOverrideEnabled") ?: false
+        root["enableHolidayMarking"] = settingsJson["enableHolidayMarking"] ?: previous?.get("enableHolidayMarking") ?: true
         root["courses"] = courses.map { courseJson(it) }
         val settings = LinkedHashMap<String, Any?>(settingsJson)
         if (forSelfCheck) {
