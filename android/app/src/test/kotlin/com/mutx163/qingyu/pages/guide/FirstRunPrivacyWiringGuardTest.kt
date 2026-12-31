@@ -35,6 +35,37 @@ import org.junit.Test
 class FirstRunPrivacyWiringGuardTest {
 
     @Test
+    fun `首启四个选择经隐私门续接原操作且返回可重选`() {
+        val page = readKotlinSourceNoStrings(FIRST_RUN_GATE.replace("FirstRunPrivacyGate", "UserGuidePage"))
+        val actions = page.substringAfter("private fun FirstRunActions(", "").substringBefore("@Composable")
+        val welcome = page.substringAfter("if (page == 0) {", "").substringBefore("return@HorizontalPager")
+        assertTrue("selectFirstRunChoice(FirstRunChoice.Later)" in welcome)
+        assertTrue("FirstRunActions(::selectFirstRunChoice)" in welcome)
+        for (choice in listOf(FirstRunChoice.Import, FirstRunChoice.Manual, FirstRunChoice.Restore)) {
+            assertTrue("首屏缺少 $choice", "onChoice(FirstRunChoice.$choice)" in actions)
+        }
+        assertTrue("pageCount = { pageCount }" in page && "onFirstRunChoice?.let { 2 } ?: TOTAL_GUIDE_PAGES" in page)
+        val select = page.substringAfter("fun selectFirstRunChoice(", "").substringBefore('}')
+        assertTrue("firstRunChoice = choice" in select && "proceed(choice, false)" in select)
+        assertTrue("onFirstRunChoice?.invoke(choice, checked)" in page)
+        assertTrue("if (target == GuideTarget.Privacy) goToPage(1)" in page)
+        assertTrue("proceed(firstRunChoice, privacyChecked)" in page)
+        val restore = page.substringAfter("if (target == GuideTarget.Restore) {", "").substringBefore('}')
+        assertTrue("goToPage(0)" in restore && "onRestoreBackup()" in restore)
+
+        val host = readKotlinSourceNoStrings(FIRST_RUN_GATE.replace("FirstRunPrivacyGate", "UserGuideHost"))
+        assertTrue("onFirstRunChoice = onFirstRunChoice" in host)
+        val gate = readKotlinSourceNormalized(FIRST_RUN_GATE)
+        assertTrue("if (!returnToWelcome && !FirstRunPrivacyFlow.needsGuide(accepted, seen))" in gate)
+        assertTrue("BackHandler(onBack = back)" in gate)
+        assertTrue("FirstRunPrivacyFlow.proceed(choice, privacy, startup, checked)" in gate)
+        assertTrue("FirstRunPrivacyFlow.onWelcomeBack(privacy, startup)" in gate)
+        assertTrue("""GuideTarget.Import -> onCompleted("g1.importEntry")""" in gate)
+        assertTrue("""GuideTarget.Manual -> onCompleted("d1.addCourse")""" in gate)
+        assertTrue("GuideTarget.Home -> onCompleted(null)" in gate)
+    }
+
+    @Test
     fun `本地恢复只在进入传输页时选一次文件且云端恢复打开备份列表`() {
         val guide = readKotlinSourceNormalized(FIRST_RUN_GATE.replace("FirstRunPrivacyGate", "UserGuideHost"))
         assertTrue("onRestoreBackup = { chooseRestore = true }" in guide)
