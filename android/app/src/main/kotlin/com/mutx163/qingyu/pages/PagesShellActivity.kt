@@ -106,6 +106,7 @@ import com.mutx163.qingyu.pages.shell.HomeGlassDock
 import com.mutx163.qingyu.pages.shell.ShellNavigationRail
 import com.mutx163.qingyu.pages.shell.homeDockVisible
 import com.mutx163.qingyu.pages.shell.localeTagFromRawSettingsJson
+import com.mutx163.qingyu.pages.shell.rememberDockToday
 import com.mutx163.qingyu.pages.shell.rememberHomeDockUsesBackdrop
 import com.mutx163.qingyu.pages.shell.rememberHomeFloatingInsets
 import kotlin.math.roundToInt
@@ -372,8 +373,18 @@ class PagesShellActivity : ComponentActivity() {
                 PrivacyConsentPreferences(PrefsKeyValueStore(applicationContext))
             }
             var firstRunDone by remember { mutableStateOf(privacyPrefs.isFirstRunComplete()) }
-            if (firstRunDone) {
+            val schedulePrefs = remember { PrefsKeyValueStore(applicationContext) }
+            var remindersInstalled by remember(wiring) { mutableStateOf(false) }
+            if (remindersInstalled) {
                 val repository = wiring.timetable
+                val today = rememberDockToday()
+                var rulesApplied by remember(repository, today) { mutableStateOf(false) }
+                LaunchedEffect(repository, today) {
+                    withContext(Dispatchers.IO) {
+                        ScheduleDateRuleAutoApplyHost.applyDue(repository, schedulePrefs)
+                    }
+                    rulesApplied = true
+                }
                 var timetable by remember(repository) { mutableStateOf(repository.snapshot) }
                 DisposableEffect(repository) {
                     val subscription = repository.observe { timetable = it }
@@ -381,12 +392,14 @@ class PagesShellActivity : ComponentActivity() {
                 }
                 LaunchedEffect(
                     repository,
+                    rulesApplied,
                     timetable.activeProfileId,
                     timetable.courses,
                     timetable.currentWeek,
                     timetable.semesterStartEpochDay,
                     timetable.settings.semesterStartDate,
                 ) {
+                    if (!rulesApplied) return@LaunchedEffect
                     withContext(Dispatchers.IO) {
                         LiveUpdateScheduler.syncTimetable(applicationContext, repository)
                     }
@@ -406,7 +419,6 @@ class PagesShellActivity : ComponentActivity() {
             }
             // 日程提醒 / 日期规则自动套用：仓储是纯 Kotlin，Android 侧的回调与端口在这里装上。
             // 日程提醒还会在每次增删改后由 `TimetableRepository.syncExamReminders()` 触发重排。
-            val schedulePrefs = remember { PrefsKeyValueStore(applicationContext) }
             LaunchedEffect(wiring) {
                 // 首启隐私门未过之前不跑启动副作用（天气初始化可能发网、提醒协调器会排
                 // AlarmManager）：在这里**等门打开**再执行一次，而不是把 firstRunDone 加进
@@ -423,7 +435,7 @@ class PagesShellActivity : ComponentActivity() {
                     // 考试提醒：考试 / 课程 / 日程增删改与冷启动、恢复备份后整表重排
                     //（对位上面日程提醒的安装；开机 / 换时区补排走 ExamReminderReceiver，无需在此装）。
                     ExamReminderCoordinator.install(applicationContext, wiring.timetable)
-                    ScheduleDateRuleAutoApplyHost.applyDue(wiring.timetable, schedulePrefs)
+                    remindersInstalled = true
                     // 天气：Dart 是 `ChangeNotifierProvider(create: (_) => WeatherProvider()..initialize())`
                     //（`lib/main.dart:492`）——**启动即读配置 + 补一次过期就刷**。
                     // 此前 Compose 侧唯一调用点是「设置 → 天气」页，于是冷启动到首页时

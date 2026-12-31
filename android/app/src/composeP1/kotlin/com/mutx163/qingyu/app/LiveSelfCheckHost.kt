@@ -181,6 +181,7 @@ private const val KEY_GENERATED_AT = "generatedAtMillis"
  */
 @Composable
 fun LiveSelfCheckHost(
+    timetableRepository: TimetableRepository,
     onOpenPage: (String) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -194,7 +195,6 @@ fun LiveSelfCheckHost(
     // 触发管线已在 Kotlin 侧（`pages/live` 的纯逻辑 + `LiveTestTrigger` 的 Context 宿主），
     // 本页只提供两个数据源：课表仓储（选课 / 正式刷新）与显示设置（岛样式）。
     // 「开始测试」在真实课表无课时注入自检预设课——只进原生快照，不写课表。
-    val timetableRepository = remember(context) { TimetableRepository(timetableStore) }
     val displayStore = remember(timetableStore) { LiveDisplayStore(timetableStore) }
     val testTrigger = remember(context, timetableRepository, timetableStore) {
         LiveTestTrigger(

@@ -671,6 +671,7 @@ fun ShellPageContent(
         // 每秒读一次 `LiveUpdateService.buildDebugStatus`（指纹去重，不变就不重建），
         // 三颗按钮分别落 `AppLogStore` 清空 / `h.log` 日志查看器 / 诚实不可用提示。
         "b.liveSelfCheck" -> LiveSelfCheckHost(
+            timetableRepository = wiring.timetable,
             // 宿主里跳的是壳的页面 id（`"h.log"`），不需要过 `shellPageIdForRoute` 转译。
             onOpenPage = onOpenPage,
             onBack = onBack,
@@ -2394,9 +2395,9 @@ fun ShellPageContent(
         // 2026-10-29 F01：这三条原先调**状态化重载**，`initialState` 恒为默认值、
         // 三个回调（勿扰权限 / 速览起停）全是空实现 ⇒ 显示设置改了不落盘、退出去就没了。
         // 现在换真宿主：读盘 → 渲染 → 写补丁（两档键组由宿主按 forDuringEnd 选）。
-        "j.live" -> LiveDisplayHost(forDuringEnd = false, onBack = onBack)
-        "j.displayBefore" -> LiveDisplayHost(forDuringEnd = false, onBack = onBack)
-        "j.displayDuring" -> LiveDisplayHost(forDuringEnd = true, onBack = onBack)
+        "j.live" -> LiveDisplayHost(wiring.timetable, forDuringEnd = false, onBack = onBack)
+        "j.displayBefore" -> LiveDisplayHost(wiring.timetable, forDuringEnd = false, onBack = onBack)
+        "j.displayDuring" -> LiveDisplayHost(wiring.timetable, forDuringEnd = true, onBack = onBack)
         // 2026-10-29 F01：原先 `onPersist` 是默认空实现 ⇒ 提醒时机改了不落盘。
         "j.reminderTiming" -> LiveReminderTimingHost(onBack = onBack)
         // 2026-10-28 补口：这一屏原先只有入口行没有落点（台账虚标三处之一）。

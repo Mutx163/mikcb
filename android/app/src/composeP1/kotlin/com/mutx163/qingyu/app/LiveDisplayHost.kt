@@ -78,6 +78,7 @@ import java.time.LocalDateTime
  */
 @Composable
 fun LiveDisplayHost(
+    timetableRepository: TimetableRepository,
     forDuringEnd: Boolean,
     onBack: () -> Unit,
 ) {
@@ -90,9 +91,6 @@ fun LiveDisplayHost(
 
     // 预览的真实课程来源：与课表页同一份仓储快照 + 同一条「当前课程」计算入口。
     // 本宿主不直接写课表，只用只读快照；仓储后续若有变更（别的页面改课）跟着刷新。
-    val timetableRepository = remember(context) {
-        TimetableRepository(TimetableStore(PrefsKeyValueStore(context)))
-    }
     var timetableSnapshot by remember(timetableRepository) {
         mutableStateOf(timetableRepository.snapshot)
     }

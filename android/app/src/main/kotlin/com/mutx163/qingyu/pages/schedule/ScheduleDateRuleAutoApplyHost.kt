@@ -89,7 +89,7 @@ class RepositoryScheduleDateRulePort(
  * 壳侧入口：到了日期规则的生效日就套用作息。
  *
  * 调用点（与 Dart `timetable_provider.dart` 对齐）：
- * - 冷启动首帧后一次；
+ * - 启动安装提醒后、跨日或隔夜回到前台时；
  * - 日期规则新增 / 修改 / 删除保存成功之后各一次。
  */
 object ScheduleDateRuleAutoApplyHost {
