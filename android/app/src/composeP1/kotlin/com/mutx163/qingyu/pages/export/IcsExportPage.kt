@@ -478,7 +478,7 @@ private const val ICS_DATE_LAST_YEAR = 2100
  * `firstDate: DateTime(1970)`。
  */
 @Composable
-private fun ExportDatePickerSheet(
+internal fun ExportDatePickerSheet(
     show: Boolean,
     title: String,
     initial: LocalDate,

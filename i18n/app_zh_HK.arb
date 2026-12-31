@@ -6245,5 +6245,19 @@
   "schoolChecking": "正在檢查教務課表",
   "schoolManual": "請手動匯入並綁定教務來源。需要登入或無法核對學期時，請在網頁中檢查。",
   "schoolChanged": "教務課表有變化，請在一般設定中確認",
-  "dayMoveReadOnly": "補課僅供查看，修改課程請先取消整天調課"
+  "dayMoveReadOnly": "補課僅供查看，修改課程請先取消整天調課",
+  "dayMoveTitle": "整天調課",
+  "dayMoveSource": "原上課日",
+  "dayMoveTarget": "補課日",
+  "dayMoveApply": "確認調課",
+  "dayMoveUndo": "取消調課",
+  "dayMoveImpact": "上課提醒跟隨調課日期。考試、任務和日程不變。已有鬧鐘請在時鐘裡調整，日曆請重新匯出或同步。",
+  "dayMoveOutside": "請先設定開學日，並選擇本學期內的兩個日期",
+  "dayMoveOverlap": "請選擇兩個不同且未參與調課的日期",
+  "dayMoveEmpty": "原上課日沒有可移動的課",
+  "dayMoveOccupied": "補課日已有課程，請換一天",
+  "dayMoveDayOff": "補課日已設為放假，請先取消放假",
+  "dayMoveSections": "補課日作息缺少所需節次，請先調整作息",
+  "dayMoveStale": "課表已變化，請重新預覽",
+  "dayMoveConflict": "補課日新增了課程，兩組課均已保留，可在整天調課中取消調課"
 }

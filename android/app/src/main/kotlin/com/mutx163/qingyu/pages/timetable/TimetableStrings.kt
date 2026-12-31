@@ -14,6 +14,20 @@ typealias ArbText = com.mutx163.qingyu.app.ArbText
 object TimetableStrings {
 
     // ── 课表档案管理 ──
+    val dayMoveTitle = ArbText("dayMoveTitle", "整天调课")
+    val dayMoveSource = ArbText("dayMoveSource", "原上课日")
+    val dayMoveTarget = ArbText("dayMoveTarget", "补课日")
+    val dayMoveApply = ArbText("dayMoveApply", "确认调课")
+    val dayMoveUndo = ArbText("dayMoveUndo", "取消调课")
+    val dayMoveImpact = ArbText("dayMoveImpact", "上课提醒跟随调课日期。考试、任务和日程不变。已有闹钟请在时钟里调整，日历请重新导出或同步。")
+    val dayMoveOutside = ArbText("dayMoveOutside", "请先设置开学日，并选择本学期内的两个日期")
+    val dayMoveOverlap = ArbText("dayMoveOverlap", "请选择两个不同且未参与调课的日期")
+    val dayMoveEmpty = ArbText("dayMoveEmpty", "原上课日没有可移动的课")
+    val dayMoveOccupied = ArbText("dayMoveOccupied", "补课日已有课程，请换一天")
+    val dayMoveDayOff = ArbText("dayMoveDayOff", "补课日已设为放假，请先取消放假")
+    val dayMoveSections = ArbText("dayMoveSections", "补课日作息缺少所需节次，请先调整作息")
+    val dayMoveStale = ArbText("dayMoveStale", "课表已变化，请重新预览")
+    val dayMoveConflict = ArbText("dayMoveConflict", "补课日新增了课程，两组课均已保留，可在整天调课中取消调课")
     val timetableProfilesTitle = ArbText("timetableProfilesTitle", "课表管理")
     val createTimetableTooltip = ArbText("createTimetableTooltip", "新建课表")
     val createTimetableTitle = ArbText("createTimetableTitle", "新建课表")
@@ -341,6 +355,20 @@ object TimetableStrings {
      */
     val arbTexts: List<ArbText> by lazy {
         listOf(
+            dayMoveTitle,
+            dayMoveSource,
+            dayMoveTarget,
+            dayMoveApply,
+            dayMoveUndo,
+            dayMoveImpact,
+            dayMoveOutside,
+            dayMoveOverlap,
+            dayMoveEmpty,
+            dayMoveOccupied,
+            dayMoveDayOff,
+            dayMoveSections,
+            dayMoveStale,
+            dayMoveConflict,
             timetableProfilesTitle,
             createTimetableTooltip,
             createTimetableTitle,

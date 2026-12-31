@@ -6245,5 +6245,19 @@
   "schoolChecking": "Checking school timetable",
   "schoolManual": "Import manually to link a source. If sign-in is required or the term cannot be verified, check on the school site.",
   "schoolChanged": "Timetable changes available in General settings",
-  "dayMoveReadOnly": "To edit this class, undo the day move first."
+  "dayMoveReadOnly": "To edit this class, undo the day move first.",
+  "dayMoveTitle": "Move classes",
+  "dayMoveSource": "Original date",
+  "dayMoveTarget": "New date",
+  "dayMoveApply": "Move classes",
+  "dayMoveUndo": "Undo move",
+  "dayMoveImpact": "Class reminders follow the new dates. Exams, tasks and events stay put. Adjust existing alarms in Clock and export or sync your calendar again.",
+  "dayMoveOutside": "Set the semester start and choose two dates in this semester.",
+  "dayMoveOverlap": "Choose two different dates not used in another move.",
+  "dayMoveEmpty": "No classes to move on the original date.",
+  "dayMoveOccupied": "There are classes on this date. Choose another day.",
+  "dayMoveDayOff": "Remove the custom day off before moving classes here.",
+  "dayMoveSections": "Add the missing periods to the new day's schedule first.",
+  "dayMoveStale": "The timetable changed. Preview it again.",
+  "dayMoveConflict": "New classes were added on the makeup date. Both sets are shown. Undo the move in Move classes."
 }

@@ -6443,5 +6443,19 @@
   "schoolChecking": "正在检查教务课表",
   "schoolManual": "请手动导入并绑定教务来源。需要登录或无法核对学期时，请在网页中检查。",
   "schoolChanged": "教务课表有变化，请在通用设置中确认",
-  "dayMoveReadOnly": "补课仅供查看，修改课程请先取消整天调课"
+  "dayMoveReadOnly": "补课仅供查看，修改课程请先取消整天调课",
+  "dayMoveTitle": "整天调课",
+  "dayMoveSource": "原上课日",
+  "dayMoveTarget": "补课日",
+  "dayMoveApply": "确认调课",
+  "dayMoveUndo": "取消调课",
+  "dayMoveImpact": "上课提醒跟随调课日期。考试、任务和日程不变。已有闹钟请在时钟里调整，日历请重新导出或同步。",
+  "dayMoveOutside": "请先设置开学日，并选择本学期内的两个日期",
+  "dayMoveOverlap": "请选择两个不同且未参与调课的日期",
+  "dayMoveEmpty": "原上课日没有可移动的课",
+  "dayMoveOccupied": "补课日已有课程，请换一天",
+  "dayMoveDayOff": "补课日已设为放假，请先取消放假",
+  "dayMoveSections": "补课日作息缺少所需节次，请先调整作息",
+  "dayMoveStale": "课表已变化，请重新预览",
+  "dayMoveConflict": "补课日新增了课程，两组课均已保留，可在整天调课中取消调课"
 }

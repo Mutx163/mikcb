@@ -514,6 +514,18 @@ fun TimetableHost(
     // （判据在 [TimetableHostLogic.shouldAppendShareTimetableEntry]，JVM 单测钉住；
     // 图标/文案走 [HomeNavIcons] 与底栏/全部功能页同一份解析，零新增文案）。
     // 追加位置在列表末尾：壳过滤时已丢掉它在用户排列里的原位，这里是补偿不是复刻。
+    var moveSource by remember(snapshot.activeProfileId) { mutableStateOf<LocalDate?>(null) }
+    moveSource?.let { date ->
+        DayMoveSheet(repository, snapshot, date, customHolidays, onDismiss = { moveSource = null })
+    }
+    val conflict = remember(snapshot) {
+        snapshot.dayMoves.firstOrNull { move ->
+            snapshot.daySchedule.preview(move, dayOff = false, existing = true).issue == com.mutx163.qingyu.core.DayMoveIssue.OCCUPIED
+        }
+    }
+    LaunchedEffect(conflict) {
+        if (!previewMode && conflict != null) appSnackbar.show("${conflict.to}  ${TimetableStrings.dayMoveConflict.text}")
+    }
     val menuItemsWithShare = remember(homeMenuItems, settingsModel?.homeGridMenuActions) {
         val wantsShare = TimetableHostLogic.shouldAppendShareTimetableEntry(
             itemIds = homeMenuItems.mapTo(mutableSetOf()) { it.id },
@@ -602,12 +614,24 @@ fun TimetableHost(
         homeTitleStyle = settingsModel?.homeTitleStyle ?: HomeTitleStyle.CLASSIC,
         // 菜单形态取自用户存档（Dart `homeMenuStyle`，:1489 默认 list）；壳没传就走默认。
         homeMenuStyle = settingsModel?.homeMenuStyle ?: HomeMenuStyle.LIST,
-        homeMenuItems = menuItemsWithShare,
+        homeMenuItems = if (previewMode) menuItemsWithShare else menuItemsWithShare + TimetableMenuItem(
+            "dayMove", TimetableStrings.dayMoveTitle.text, HomeNavIcons.iconOf("quickSwitchTimetable"),
+        ),
         // 顶栏菜单「分享课表图片」在宿主拦截（Dart timetable_screen.dart:966-968 同口径：
         // 分享要带「当前可见周」与周/日视图，只有首页这一层知道，不走壳的推页映射）。
         // 周视图分享仓储当前周（翻页落定时已写回，见 shareCurrentView 注释）；日视图
         // 分享正看着的那一天。条目可见性见 [menuItemsWithShare] 的补挂判据。
-        onHomeMenuSelect = { id ->
+        onHomeMenuSelect = menu@{ id ->
+            if (id == "dayMove") {
+                val today = LocalDate.now()
+                moveSource = when {
+                    monthMode -> monthSelectedDate?.toLocalDate()
+                    homeViewMode == TimetableHomeViewMode.DAY ->
+                        TimetableDateLogic.dateForWeekDay(semesterStart, selectedWeek, selectedDayOfWeek)
+                    else -> TimetableDateLogic.dateForWeekDay(semesterStart, currentWeek, today.dayOfWeek.value)
+                } ?: today
+                return@menu
+            }
             if (id == TimetableHostLogic.SHARE_TIMETABLE_MENU_ID) {
                 if (homeViewMode == TimetableHomeViewMode.DAY) {
                     shareCurrentView(selectedWeek, selectedDayOfWeek)
