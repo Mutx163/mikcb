@@ -1212,6 +1212,9 @@
   "semesterEndSet": "{date}結束",
   "semesterHomeAtWeek": "首頁已在第 {week} 週",
   "semesterHomeToWeek": "首頁回到第 {week} 週",
+  "semesterCalendarScope": "只修改「{name}」的校曆，課程週次不變。",
+  "semesterFirstLesson": "第一堂課：{course}，{date}（第 {week} 週）",
+  "semesterWeeksOutside": "部分課程超出學期週數，原排課會保留。",
   "semesterStartSet": "{date}開學",
   "@semesterStartSet": {
     "placeholders": {

@@ -250,6 +250,9 @@ object SettingsStringsExt2 {
     val semesterEndSet = ArbText("semesterEndSet", "{date}结束")
     val semesterHomeAtWeek = ArbText("semesterHomeAtWeek", "首页已在第 {week} 周")
     val semesterHomeToWeek = ArbText("semesterHomeToWeek", "首页回到第 {week} 周")
+    val semesterCalendarScope = ArbText("semesterCalendarScope", "只修改「{name}」的校历，课程周次不变。")
+    val semesterFirstLesson = ArbText("semesterFirstLesson", "首课：{course}，{date}（第 {week} 周）")
+    val semesterWeeksOutside = ArbText("semesterWeeksOutside", "部分课程超出学期周数，原排课会保留。")
     val settingsSemesterScreenTitle = ArbText("settingsSemesterScreenTitle", "学期设置")
     val setSemesterStartDateAction = ArbText("setSemesterStartDateAction", "设置开学日期")
     val semesterStartDateAction = ArbText("semesterStartDateAction", "开学日期")
@@ -301,6 +304,7 @@ object SettingsStringsExt2 {
         settingsAboutSectionTitle, aboutEntryTitle, diagnosticsEntryTitle, diagnosticsEntrySubtitle, developerSectionTitle, liveTestingFixtureEntryTitle,
         hyperosShowcaseEntryTitle, hyperosShowcaseEntrySubtitle, miuixShowcaseEntryTitle, miuixShowcaseEntrySubtitle, debugUiOverlayToggleTitle, debugUiOverlayOpenPanelTitle,
         semesterOverviewCurrentWeek, semesterStartUnset, semesterStartSet, semesterSetup, semesterNotStarted, semesterEnded,
+        semesterCalendarScope, semesterFirstLesson, semesterWeeksOutside,
         semesterEndSet, semesterHomeAtWeek, semesterHomeToWeek, settingsSemesterScreenTitle, setSemesterStartDateAction, semesterStartDateAction,
         semesterStartDateLabel, selectSemesterWeekCountTitle, semesterWeekCountAction, syncCurrentWeekAction, syncCurrentWeekNeedsStartDate, syncedCurrentWeekMessage,
         saveFailed,

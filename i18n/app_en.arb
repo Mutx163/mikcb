@@ -1330,6 +1330,9 @@
   "semesterEndSet": "Ended {date}",
   "semesterHomeAtWeek": "Home is on week {week}",
   "semesterHomeToWeek": "Go to week {week}",
+  "semesterCalendarScope": "Only the calendar for “{name}” changes. Course weeks stay the same.",
+  "semesterFirstLesson": "First class: {course} on {date} (week {week})",
+  "semesterWeeksOutside": "Some classes fall outside the term. They’ll stay on the timetable.",
   "semesterStartSet": "Starts {date}",
   "@semesterStartSet": {
     "placeholders": {

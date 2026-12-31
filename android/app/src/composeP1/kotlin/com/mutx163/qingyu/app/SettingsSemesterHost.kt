@@ -32,10 +32,13 @@ import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.core.MiniJson
+import com.mutx163.qingyu.pages.import.ImportWeekAlignment
+import com.mutx163.qingyu.pages.import.ImportWeekAlignment.SemesterStart
 import com.mutx163.qingyu.pages.live.LiveDisplayStore
 import com.mutx163.qingyu.pages.settings.SettingsTimetableHubLogic
 import com.mutx163.qingyu.pages.settings.SemesterSettingsLogic
 import com.mutx163.qingyu.pages.settings.SettingsAction
+import com.mutx163.qingyu.pages.settings.SettingsLabel
 import com.mutx163.qingyu.pages.settings.SettingsNodeView
 import com.mutx163.qingyu.pages.settings.SettingsPageScreen
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt1
@@ -44,6 +47,7 @@ import com.mutx163.qingyu.pages.settings.SettingsTimetablePage
 import com.mutx163.qingyu.pages.shell.rememberDockToday
 import com.mutx163.qingyu.pages.sync.CouplePartnerPort
 import com.mutx163.qingyu.pages.task.TaskStrings
+import com.mutx163.qingyu.pages.transfer.TransferStrings
 import com.mutx163.qingyu.platform.CouplePartnerPortImpl
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.sync.WebdavSyncConfig
@@ -71,8 +75,7 @@ import java.time.LocalDateTime
  * 1. **真数据**：从 [TimetableRepository] 快照读 `currentWeek` / `semesterWeekCount` /
  *    `semesterStartDate`，并订阅变更（改完立刻能看到行尾跟着变）；
  * 2. **真动作**：第一行弹日期滚轮、第二行弹周数滚轮、第三行同步当前周；
- * 3. **真落盘**：`repository.updateSettings(...)`（合并写，只覆盖设置里 core 4 键）
- *    + `repository.setCurrentWeek(...)`，语义逐条对齐 Dart `_SemesterSettingsScreen`。
+ * 3. **真落盘**：校历和当前周一起保存，课程周次保持不变。
  *
  * ## 与 Dart 的三条行为对齐（都在 [SemesterSettingsLogic] 里，有 JVM 单测）
  *
@@ -123,70 +126,43 @@ private fun SemesterSettingsContent(
 ) {
     val appSnackbar = LocalAppSnackbar.current
 
-    var showDateSheet by remember { mutableStateOf(false) }
-    var showWeekSheet by remember { mutableStateOf(false) }
+    val profileId = snapshot.activeProfileId
+    var showDateSheet by remember(profileId) { mutableStateOf(false) }
+    var showWeekSheet by remember(profileId) { mutableStateOf(false) }
+    val profileName = TimetableHostLogic.resolveProfileName(snapshot.profiles, profileId)
+    val scope = TransferStrings.currentTimetableBullet.withArguments("name", profileName)
+    val draft = ImportWeekAlignment.Draft(
+        originalCourses = snapshot.courses,
+        semesterStart = snapshot.settings.semesterStartDate?.let { SemesterStart.UserConfirmed(it) }
+            ?: SemesterStart.Missing,
+        semesterWeekCount = snapshot.settings.semesterWeekCount,
+    )
 
     fun notify(message: String) {
         appSnackbar.show(message)
     }
 
-    /**
-     * 「同步当前周」（Dart `_syncCurrentWeekWithSemesterStartImpl`）。
-     *
-     * 没开学日期直接返回：页面上那一行本来就是禁用态（`semesterSpec` 给了 `enabled = false`），
-     * 这里再兜一次是为了防止将来渲染层改动把禁用态弄丢。
-     */
-    fun syncCurrentWeek(showTip: Boolean) {
-        // ⚠️ 读写一律取 `repository.snapshot`（内存现值），**不要**取上面那个 compose state：
-        // 后者要等 observe 回调触发重组后才更新，改完日期紧接着同步时会读到**旧日期**，
-        // 算出来的周次就差一整段。仓储的 snapshot 是现算的（`loadedSettings` + 当前周），
-        // `updateSettings` 又先改内存再通知，所以这里拿到的必然是刚写进去的那份。
-        val settings = repository.snapshot.settings
-        val start = settings.semesterStartDate ?: return
-        val week = SemesterSettingsLogic.weekForNow(
-            now = LocalDateTime.now(),
-            semesterStart = start,
-            semesterWeekCount = settings.semesterWeekCount,
-        )
-        val ok = runCatching { repository.setCurrentWeek(week) }.isSuccess
-        if (!ok) {
+    fun syncCurrentWeek() {
+        val current = repository.snapshot
+        if (current.activeProfileId != profileId) return
+        val start = current.settings.semesterStartDate ?: return
+        val week = SemesterSettingsLogic.weekForNow(LocalDateTime.now(), start, current.settings.semesterWeekCount)
+        if (runCatching { repository.setCurrentWeek(week) }.isFailure) {
             notify(SettingsStringsExt2.saveFailed.text)
             return
         }
-        if (showTip) {
-            notify(SettingsStringsExt2.syncedCurrentWeekMessage.filled("week", week.toString()))
-        }
+        notify(SettingsStringsExt2.syncedCurrentWeekMessage.filled("week", week))
     }
 
-    /** 选完开学日期：落盘 → 按新日期对齐当前周 → 提示（Dart `:772-803`）。 */
-    fun applyStartDate(date: LocalDate) {
-        val settings = repository.snapshot.settings
-        val next = settings.copy(semesterStartDate = SemesterSettingsLogic.startDateTime(date))
-        if (runCatching { repository.updateSettings(next) }.isFailure) {
+    fun applyCalendar(date: LocalDate? = null, count: Int? = null) {
+        if (count == snapshot.settings.semesterWeekCount) return
+        val week = runCatching { SemesterSettingsLogic.saveCalendar(repository, profileId, date, count) }
+            .getOrNull()
+        if (week == null) {
             notify(SettingsStringsExt2.saveFailed.text)
             return
         }
-        // ⚠️ 顺序不能反：先落盘再同步，同步要用**新**日期算周次。
-        syncCurrentWeek(showTip = true)
-    }
-
-    /** 选完学期周数：与当前值相同 ⇒ 什么都不做；改小后当前周回拨且**不**提示（Dart `:826-861`）。 */
-    fun applyWeekCount(count: Int) {
-        val settings = repository.snapshot.settings
-        if (count == settings.semesterWeekCount) return
-        if (runCatching { repository.updateSettings(settings.copy(semesterWeekCount = count)) }.isFailure) {
-            notify(SettingsStringsExt2.saveFailed.text)
-            return
-        }
-        // 用刚写进去的周数判断（同样取仓储现值，别取还没重组的 compose state）。
-        SemesterSettingsLogic.weekToFollowAfterWeekCountChange(
-            currentWeek = repository.snapshot.currentWeek,
-            newWeekCount = count,
-        )?.let { week ->
-            if (runCatching { repository.setCurrentWeek(week) }.isFailure) {
-                notify(SettingsStringsExt2.saveFailed.text)
-            }
-        }
+        if (date != null) notify(SettingsStringsExt2.syncedCurrentWeekMessage.filled("week", week))
     }
 
     val state = SemesterSettingsLogic.stateOf(
@@ -203,7 +179,7 @@ private fun SemesterSettingsContent(
             }
 
             SettingsAction.RUN_NOW -> {
-                if (rowId == SemesterSettingsLogic.ROW_SYNC_WEEK) syncCurrentWeek(showTip = true)
+                if (rowId == SemesterSettingsLogic.ROW_SYNC_WEEK) syncCurrentWeek()
             }
 
             SettingsAction.NAVIGATE -> target?.let(onNavigate)
@@ -213,8 +189,13 @@ private fun SemesterSettingsContent(
         }
     }
 
+    val targetWeek = snapshot.settings.semesterStartDate?.let {
+        SemesterSettingsLogic.weekForNow(today.atStartOfDay(), it, state.semesterWeekCount)
+    }
+    val spec = SettingsTimetablePage.semesterSpec(state, targetWeek)
+    val nodes = listOf(SettingsLabel("timetable.semester.profile", scope.key, scope.text)) + spec.nodes
     if (sheetVisible == null) {
-        SettingsPageScreen(spec = SettingsTimetablePage.semesterSpec(state), onBack = onBack, onAction = onAction)
+        SettingsPageScreen(spec = spec.copy(nodes = nodes), onBack = onBack, onAction = onAction)
     }
     if (sheetVisible != null) {
         QingyuSheet(
@@ -222,10 +203,7 @@ private fun SemesterSettingsContent(
             title = SettingsStringsExt2.settingsSemesterScreenTitle.text,
             onDismissRequest = onBack,
         ) {
-            val targetWeek = snapshot.settings.semesterStartDate?.let {
-                SemesterSettingsLogic.weekForNow(today.atStartOfDay(), it, state.semesterWeekCount)
-            }
-            SettingsTimetablePage.semesterSpec(state, targetWeek).nodes.forEach { node ->
+            nodes.forEach { node ->
                 SettingsNodeView(node, onAction, rowInset = 0.dp)
             }
             Spacer(Modifier.height(16.dp))
@@ -241,25 +219,51 @@ private fun SemesterSettingsContent(
 
     SemesterStartDateSheet(
         show = showDateSheet,
+        draft = draft,
+        profileName = profileName,
         initial = SemesterSettingsLogic.pickerInitialDate(
             startDate = snapshot.settings.semesterStartDate?.toLocalDate(),
             today = today,
         ),
         onConfirm = { date ->
             showDateSheet = false
-            applyStartDate(date)
+            applyCalendar(date = date)
         },
         onDismiss = { showDateSheet = false },
     )
 
     SemesterWeekCountSheet(
         show = showWeekSheet,
-        initial = SemesterSettingsLogic.pickerInitialWeekCount(snapshot.settings.semesterWeekCount),
+        draft = draft,
+        profileName = profileName,
         onConfirm = { count ->
             showWeekSheet = false
-            applyWeekCount(count)
+            applyCalendar(count = count)
         },
         onDismiss = { showWeekSheet = false },
+    )
+}
+
+@Composable
+private fun SemesterCalendarPreview(profileName: String, draft: ImportWeekAlignment.Draft) {
+    val preview = remember(draft) { draft.preview() }
+    val lesson = preview.firstLesson
+    Text(
+        text = buildString {
+            append(SettingsStringsExt2.semesterCalendarScope.filled("name", profileName))
+            if (lesson?.date != null) {
+                appendLine()
+                append(SettingsStringsExt2.semesterFirstLesson.filled(
+                    "course" to lesson.course.name, "date" to lesson.date.toString(), "week" to lesson.week.toString(),
+                ))
+            }
+            if (ImportWeekAlignment.Need.ReviewWeeks in preview.needs) {
+                appendLine()
+                append(SettingsStringsExt2.semesterWeeksOutside.text)
+            }
+        },
+        style = MiuixTheme.textStyles.footnote1,
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
     )
 }
 
@@ -273,6 +277,8 @@ private fun SemesterSettingsContent(
 @Composable
 private fun SemesterStartDateSheet(
     show: Boolean,
+    draft: ImportWeekAlignment.Draft,
+    profileName: String,
     initial: LocalDate,
     onConfirm: (LocalDate) -> Unit,
     onDismiss: () -> Unit,
@@ -331,6 +337,8 @@ private fun SemesterStartDateSheet(
                     modifier = Modifier.weight(1f),
                 )
             }
+            val date = LocalDate.of(year, month, safeDay)
+            SemesterCalendarPreview(profileName, draft.copy(semesterStart = SemesterStart.UserConfirmed(date.atStartOfDay())))
             Spacer(modifier = Modifier.height(16.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -351,7 +359,7 @@ private fun SemesterStartDateSheet(
                 }
                 Button(
                     modifier = Modifier.weight(1f),
-                    onClick = { onConfirm(LocalDate.of(year, month, safeDay)) },
+                    onClick = { onConfirm(date) },
                     // 弹层的主出口（不是取消）⇒ 强调色。默认 `buttonColors()` 是灰的
                     // `secondaryVariant`，读起来像禁用（Dart 用 `HyperosButtonVariant.primary`）。
                     colors = ButtonDefaults.buttonColorsPrimary(),
@@ -372,12 +380,15 @@ private fun SemesterStartDateSheet(
 @Composable
 private fun SemesterWeekCountSheet(
     show: Boolean,
-    initial: Int,
+    draft: ImportWeekAlignment.Draft,
+    profileName: String,
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
-    var count by remember(show, initial) { mutableIntStateOf(initial) }
+    var count by remember(show, draft.semesterWeekCount) {
+        mutableIntStateOf(SemesterSettingsLogic.pickerInitialWeekCount(draft.semesterWeekCount))
+    }
 
     QingyuSheet(
         show = show,
@@ -404,6 +415,7 @@ private fun SemesterWeekCountSheet(
                     .fillMaxWidth()
                     .height(220.dp),
             )
+            SemesterCalendarPreview(profileName, draft.copy(semesterWeekCount = count))
             Spacer(modifier = Modifier.height(16.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),

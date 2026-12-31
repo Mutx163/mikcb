@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3219 条）──
+    // ── en（3222 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2528,8 +2528,10 @@ object ArbCatalog {
         "selectTimeTitle" -> "Select Time"
         "selectWeekTitle" -> "Select week"
         "selectedWeeksSummary" -> "{count} weeks selected: Week {weeks}"
+        "semesterCalendarScope" -> "Only the calendar for “{name}” changes. Course weeks stay the same."
         "semesterEndSet" -> "Ended {date}"
         "semesterEnded" -> "Semester ended"
+        "semesterFirstLesson" -> "First class: {course} on {date} (week {week})"
         "semesterHomeAtWeek" -> "Home is on week {week}"
         "semesterHomeToWeek" -> "Go to week {week}"
         "semesterNotStarted" -> "Not started"
@@ -2542,6 +2544,7 @@ object ArbCatalog {
         "semesterStartUnset" -> "Semester start date not set"
         "semesterStartUnsetBullet" -> "Semester start date: not set"
         "semesterWeekCountAction" -> "{count} weeks"
+        "semesterWeeksOutside" -> "Some classes fall outside the term. They’ll stay on the timetable."
         "sendFailedWithError" -> "Failed to send: {error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks cannot be empty."
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek must be between 1 and 7."
@@ -2747,12 +2750,12 @@ object ArbCatalog {
         "statisticsAchievementBuildingHopperName" -> "Building Hopper"
         "statisticsAchievementClassKingDescription" -> "6+ classes in one day"
         "statisticsAchievementClassKingDetail" -> "Unlock: have 6 or more sections scheduled in a single day."
-        "statisticsAchievementClassKingName" -> "Class King"
-        "statisticsAchievementDetailConfirm" -> "Got it"
-        "statisticsAchievementDone" -> "Unlocked"
         else -> null
     }
     private fun lookupen10(key: String): String? = when (key) {
+        "statisticsAchievementClassKingName" -> "Class King"
+        "statisticsAchievementDetailConfirm" -> "Got it"
+        "statisticsAchievementDone" -> "Unlocked"
         "statisticsAchievementEarlyBirdDescription" -> "Has a class at 8:00 AM"
         "statisticsAchievementEarlyBirdDetail" -> "Unlock: have a class that starts at 08:00 or earlier."
         "statisticsAchievementEarlyBirdName" -> "Early Bird"
@@ -3050,12 +3053,12 @@ object ArbCatalog {
         "timeSchemeBlockedByLocationGroups" -> "Location groups bound to it: {names}"
         "timeSchemeBlockedByOverrideCourses" -> "Courses using it as their override scheme: {count}"
         "timeSchemeBlockedByProfiles" -> "Timetables using it as their main scheme: {names}"
-        "timeSchemeBlockedDateRulesSubtitle" -> "Rebind it to another scheme"
-        "timeSchemeBlockedLocationGroupsSubtitle" -> "Rebind it to another scheme"
-        "timeSchemeBlockerListSeparator" -> ", "
         else -> null
     }
     private fun lookupen11(key: String): String? = when (key) {
+        "timeSchemeBlockedDateRulesSubtitle" -> "Rebind it to another scheme"
+        "timeSchemeBlockedLocationGroupsSubtitle" -> "Rebind it to another scheme"
+        "timeSchemeBlockerListSeparator" -> ", "
         "timeSchemeBottomUsageMulti" -> "{first} and {count} course entries"
         "timeSchemeCountBullet" -> "Time schemes: {count}"
         "timeSchemeDeleteBlockedIntro" -> "These still point at this scheme. Clear them first, then it can be deleted:"
@@ -3278,7 +3281,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3219 条）──
+    // ── ja（3222 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5783,8 +5786,10 @@ object ArbCatalog {
         "selectTimeTitle" -> "時間を選択"
         "selectWeekTitle" -> "週次を選択"
         "selectedWeeksSummary" -> "{count}週選択：第{weeks}週"
+        "semesterCalendarScope" -> "「{name}」の学期日程だけを変更します。授業の週は変わりません。"
         "semesterEndSet" -> "{date}終了"
         "semesterEnded" -> "学期終了"
+        "semesterFirstLesson" -> "最初の授業：{course}、{date}（第{week}週）"
         "semesterHomeAtWeek" -> "ホームは第{week}週"
         "semesterHomeToWeek" -> "第{week}週に戻す"
         "semesterNotStarted" -> "学期開始前"
@@ -5797,6 +5802,7 @@ object ArbCatalog {
         "semesterStartUnset" -> "学期開始日未設定"
         "semesterStartUnsetBullet" -> "学期開始日：未設定"
         "semesterWeekCountAction" -> "{count}週"
+        "semesterWeeksOutside" -> "学期の範囲を超える授業も時間割に残ります。"
         "sendFailedWithError" -> "送信失敗：{error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks を空にできません。"
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek は 1～7 で指定してください。"
@@ -6002,12 +6008,12 @@ object ArbCatalog {
         "statisticsAchievementBuildingHopperName" -> "校舎ハンター"
         "statisticsAchievementClassKingDescription" -> "1日6コマ以上"
         "statisticsAchievementClassKingDetail" -> "解除条件：1日に6コマ以上の授業があること。"
-        "statisticsAchievementClassKingName" -> "授業王"
-        "statisticsAchievementDetailConfirm" -> "わかった"
-        "statisticsAchievementDone" -> "達成済み"
         else -> null
     }
     private fun lookupja10(key: String): String? = when (key) {
+        "statisticsAchievementClassKingName" -> "授業王"
+        "statisticsAchievementDetailConfirm" -> "わかった"
+        "statisticsAchievementDone" -> "達成済み"
         "statisticsAchievementEarlyBirdDescription" -> "8:00の授業あり"
         "statisticsAchievementEarlyBirdDetail" -> "解除条件：08:00 以前に始まる授業があること。"
         "statisticsAchievementEarlyBirdName" -> "早八戦士"
@@ -6305,12 +6311,12 @@ object ArbCatalog {
         "timeSchemeBlockedByLocationGroups" -> "結び付いている場所グループ：{names}"
         "timeSchemeBlockedByOverrideCourses" -> "サブテンプレートに設定した授業：{count} 件"
         "timeSchemeBlockedByProfiles" -> "メインテンプレートにしている時間割：{names}"
-        "timeSchemeBlockedDateRulesSubtitle" -> "先に別テンプレートへ変更が必要"
-        "timeSchemeBlockedLocationGroupsSubtitle" -> "先に別テンプレートへ変更が必要"
-        "timeSchemeBlockerListSeparator" -> "、"
         else -> null
     }
     private fun lookupja11(key: String): String? = when (key) {
+        "timeSchemeBlockedDateRulesSubtitle" -> "先に別テンプレートへ変更が必要"
+        "timeSchemeBlockedLocationGroupsSubtitle" -> "先に別テンプレートへ変更が必要"
+        "timeSchemeBlockerListSeparator" -> "、"
         "timeSchemeBottomUsageMulti" -> "{first}など{count}件の授業"
         "timeSchemeCountBullet" -> "テンプレート：{count}セット"
         "timeSchemeDeleteBlockedIntro" -> "下記がまだこのテンプレートを使っています。解除後に削除できます："
@@ -6533,7 +6539,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3219 条）──
+    // ── ko（3222 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -9038,8 +9044,10 @@ object ArbCatalog {
         "selectTimeTitle" -> "시간 선택"
         "selectWeekTitle" -> "주차 선택"
         "selectedWeeksSummary" -> "{count}주 선택: 제{weeks}주"
+        "semesterCalendarScope" -> "‘{name}’의 학사 일정만 변경해요. 수업 주차는 그대로 유지돼요."
         "semesterEndSet" -> "{date} 종강"
         "semesterEnded" -> "학기 종료"
+        "semesterFirstLesson" -> "첫 수업: {course}, {date}({week}주차)"
         "semesterHomeAtWeek" -> "홈은 {week}주차"
         "semesterHomeToWeek" -> "{week}주차로 이동"
         "semesterNotStarted" -> "개강 전"
@@ -9052,6 +9060,7 @@ object ArbCatalog {
         "semesterStartUnset" -> "학기 시작일 미설정"
         "semesterStartUnsetBullet" -> "학기 시작일: 미설정"
         "semesterWeekCountAction" -> "{count}주"
+        "semesterWeeksOutside" -> "학기 범위를 벗어나는 수업도 시간표에 그대로 남아요."
         "sendFailedWithError" -> "전송 실패: {error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks는 비어 있을 수 없습니다."
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek는 1부터 7까지여야 합니다."
@@ -9257,12 +9266,12 @@ object ArbCatalog {
         "statisticsAchievementBuildingHopperName" -> "건물 탐험가"
         "statisticsAchievementClassKingDescription" -> "하루 6교시 이상"
         "statisticsAchievementClassKingDetail" -> "해제 조건: 하루에 6교시 이상 수업이 있어야 해요."
-        "statisticsAchievementClassKingName" -> "수업왕"
-        "statisticsAchievementDetailConfirm" -> "알겠어요"
-        "statisticsAchievementDone" -> "달성 완료"
         else -> null
     }
     private fun lookupko10(key: String): String? = when (key) {
+        "statisticsAchievementClassKingName" -> "수업왕"
+        "statisticsAchievementDetailConfirm" -> "알겠어요"
+        "statisticsAchievementDone" -> "달성 완료"
         "statisticsAchievementEarlyBirdDescription" -> "8:00 수업 있음"
         "statisticsAchievementEarlyBirdDetail" -> "해제 조건: 08:00 이전에 시작하는 수업이 있어야 해요."
         "statisticsAchievementEarlyBirdName" -> "얼리버드"
@@ -9560,12 +9569,12 @@ object ArbCatalog {
         "timeSchemeBlockedByLocationGroups" -> "이 템플릿에 연결된 장소 그룹: {names}"
         "timeSchemeBlockedByOverrideCourses" -> "서브 템플릿으로 지정한 수업: {count}개"
         "timeSchemeBlockedByProfiles" -> "메인 템플릿으로 쓰는 시간표: {names}"
-        "timeSchemeBlockedDateRulesSubtitle" -> "다른 템플릿으로 먼저 바꿔야 삭제"
-        "timeSchemeBlockedLocationGroupsSubtitle" -> "다른 템플릿으로 먼저 바꿔야 삭제"
-        "timeSchemeBlockerListSeparator" -> ", "
         else -> null
     }
     private fun lookupko11(key: String): String? = when (key) {
+        "timeSchemeBlockedDateRulesSubtitle" -> "다른 템플릿으로 먼저 바꿔야 삭제"
+        "timeSchemeBlockedLocationGroupsSubtitle" -> "다른 템플릿으로 먼저 바꿔야 삭제"
+        "timeSchemeBlockerListSeparator" -> ", "
         "timeSchemeBottomUsageMulti" -> "{first} 외 {count}건 수업"
         "timeSchemeCountBullet" -> "시간 템플릿: {count}세트"
         "timeSchemeDeleteBlockedIntro" -> "아래 항목들이 이 템플릿을 사용 중입니다. 해제해야 삭제할 수 있습니다:"
@@ -9788,7 +9797,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3219 条）──
+    // ── zh（3222 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -12293,8 +12302,10 @@ object ArbCatalog {
         "selectTimeTitle" -> "选择时间"
         "selectWeekTitle" -> "选择周次"
         "selectedWeeksSummary" -> "已选 {count} 周：第 {weeks} 周"
+        "semesterCalendarScope" -> "只修改「{name}」的校历，课程周次不变。"
         "semesterEndSet" -> "{date}结束"
         "semesterEnded" -> "学期已结束"
+        "semesterFirstLesson" -> "首课：{course}，{date}（第 {week} 周）"
         "semesterHomeAtWeek" -> "首页已在第 {week} 周"
         "semesterHomeToWeek" -> "首页回到第 {week} 周"
         "semesterNotStarted" -> "尚未开学"
@@ -12307,6 +12318,7 @@ object ArbCatalog {
         "semesterStartUnset" -> "未设置开学日期"
         "semesterStartUnsetBullet" -> "开学日期：未设置"
         "semesterWeekCountAction" -> "{count} 周"
+        "semesterWeeksOutside" -> "部分课程超出学期周数，原排课会保留。"
         "sendFailedWithError" -> "发送失败：{error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks 不能为空"
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek 必须是 1～7"
@@ -12512,12 +12524,12 @@ object ArbCatalog {
         "statisticsAchievementBuildingHopperName" -> "跨楼达人"
         "statisticsAchievementClassKingDescription" -> "某天 ≥ 6 节课"
         "statisticsAchievementClassKingDetail" -> "解锁条件：某一天排课达到 6 节及以上。"
-        "statisticsAchievementClassKingName" -> "课王"
-        "statisticsAchievementDetailConfirm" -> "知道了"
-        "statisticsAchievementDone" -> "已达成"
         else -> null
     }
     private fun lookupzh10(key: String): String? = when (key) {
+        "statisticsAchievementClassKingName" -> "课王"
+        "statisticsAchievementDetailConfirm" -> "知道了"
+        "statisticsAchievementDone" -> "已达成"
         "statisticsAchievementEarlyBirdDescription" -> "有 8:00 的课，真棒"
         "statisticsAchievementEarlyBirdDetail" -> "解锁条件：课表中有 08:00 或更早开始的课程。"
         "statisticsAchievementEarlyBirdName" -> "早八战士"
@@ -12815,12 +12827,12 @@ object ArbCatalog {
         "timeSchemeBlockedByLocationGroups" -> "绑定了它的地点组：{names}"
         "timeSchemeBlockedByOverrideCourses" -> "把它设为副时间模板的课程：{count} 门"
         "timeSchemeBlockedByProfiles" -> "作为主时间模板的课表：{names}"
-        "timeSchemeBlockedDateRulesSubtitle" -> "需先改绑到别的模板才能删除"
-        "timeSchemeBlockedLocationGroupsSubtitle" -> "需先改绑到别的模板才能删除"
-        "timeSchemeBlockerListSeparator" -> "、"
         else -> null
     }
     private fun lookupzh11(key: String): String? = when (key) {
+        "timeSchemeBlockedDateRulesSubtitle" -> "需先改绑到别的模板才能删除"
+        "timeSchemeBlockedLocationGroupsSubtitle" -> "需先改绑到别的模板才能删除"
+        "timeSchemeBlockerListSeparator" -> "、"
         "timeSchemeBottomUsageMulti" -> "{first} 等 {count} 节课程"
         "timeSchemeCountBullet" -> "时间模板：{count} 套"
         "timeSchemeDeleteBlockedIntro" -> "还有下面的地方在用这套模板，解除后才能删除："
@@ -13043,7 +13055,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3219 条）──
+    // ── zh_HK（3222 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -15548,8 +15560,10 @@ object ArbCatalog {
         "selectTimeTitle" -> "選擇時間"
         "selectWeekTitle" -> "選擇週次"
         "selectedWeeksSummary" -> "已選 {count} 週：第{weeks}週"
+        "semesterCalendarScope" -> "只修改「{name}」的校曆，課程週次不變。"
         "semesterEndSet" -> "{date}結束"
         "semesterEnded" -> "學期已結束"
+        "semesterFirstLesson" -> "第一堂課：{course}，{date}（第 {week} 週）"
         "semesterHomeAtWeek" -> "首頁已在第 {week} 週"
         "semesterHomeToWeek" -> "首頁回到第 {week} 週"
         "semesterNotStarted" -> "尚未開學"
@@ -15562,6 +15576,7 @@ object ArbCatalog {
         "semesterStartUnset" -> "未設定開學日期"
         "semesterStartUnsetBullet" -> "開學日期：未設定"
         "semesterWeekCountAction" -> "{count} 週"
+        "semesterWeeksOutside" -> "部分課程超出學期週數，原有課堂安排會保留。"
         "sendFailedWithError" -> "發送失敗：{error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks cannot be empty."
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek must be between 1 and 7."
@@ -15767,12 +15782,12 @@ object ArbCatalog {
         "statisticsAchievementBuildingHopperName" -> "跨樓達人"
         "statisticsAchievementClassKingDescription" -> "某天 ≥ 6 節課"
         "statisticsAchievementClassKingDetail" -> "解鎖條件：某一天排課達到 6 節及以上。"
-        "statisticsAchievementClassKingName" -> "課王"
-        "statisticsAchievementDetailConfirm" -> "知道了"
-        "statisticsAchievementDone" -> "已達成"
         else -> null
     }
     private fun lookupzhHK10(key: String): String? = when (key) {
+        "statisticsAchievementClassKingName" -> "課王"
+        "statisticsAchievementDetailConfirm" -> "知道了"
+        "statisticsAchievementDone" -> "已達成"
         "statisticsAchievementEarlyBirdDescription" -> "有 8:00 的課，真棒！"
         "statisticsAchievementEarlyBirdDetail" -> "解鎖條件：課表中有 08:00 或更早開始的課程。"
         "statisticsAchievementEarlyBirdName" -> "早八戰士"
@@ -16070,12 +16085,12 @@ object ArbCatalog {
         "timeSchemeBlockedByLocationGroups" -> "綁定了它的地點組：{names}"
         "timeSchemeBlockedByOverrideCourses" -> "設咗做副時間範本嘅課程：{count} 門"
         "timeSchemeBlockedByProfiles" -> "作為主時間範本嘅課表：{names}"
-        "timeSchemeBlockedDateRulesSubtitle" -> "需先改綁到別的模板才能刪除"
-        "timeSchemeBlockedLocationGroupsSubtitle" -> "需先改綁到別的模板才能刪除"
-        "timeSchemeBlockerListSeparator" -> "、"
         else -> null
     }
     private fun lookupzhHK11(key: String): String? = when (key) {
+        "timeSchemeBlockedDateRulesSubtitle" -> "需先改綁到別的模板才能刪除"
+        "timeSchemeBlockedLocationGroupsSubtitle" -> "需先改綁到別的模板才能刪除"
+        "timeSchemeBlockerListSeparator" -> "、"
         "timeSchemeBottomUsageMulti" -> "{first} 等 {count} 節課程"
         "timeSchemeCountBullet" -> "時間範本：{count} 套"
         "timeSchemeDeleteBlockedIntro" -> "仲有下面嘅地方用緊呢套範本，解除咗先可以刪除："
@@ -16298,7 +16313,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3219 条）──
+    // ── zh_TW（3222 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -18803,8 +18818,10 @@ object ArbCatalog {
         "selectTimeTitle" -> "選擇時間"
         "selectWeekTitle" -> "選擇週次"
         "selectedWeeksSummary" -> "已選 {count} 週：第{weeks}週"
+        "semesterCalendarScope" -> "只修改「{name}」的校曆，課程週次不變。"
         "semesterEndSet" -> "{date}結束"
         "semesterEnded" -> "學期已結束"
+        "semesterFirstLesson" -> "第一堂課：{course}，{date}（第 {week} 週）"
         "semesterHomeAtWeek" -> "首頁已在第 {week} 週"
         "semesterHomeToWeek" -> "首頁回到第 {week} 週"
         "semesterNotStarted" -> "尚未開學"
@@ -18817,6 +18834,7 @@ object ArbCatalog {
         "semesterStartUnset" -> "未設定開學日期"
         "semesterStartUnsetBullet" -> "開學日期：未設定"
         "semesterWeekCountAction" -> "{count} 週"
+        "semesterWeeksOutside" -> "部分課程超出學期週數，原排課會保留。"
         "sendFailedWithError" -> "發送失敗：{error}"
         "serviceMsgAiCourseCustomWeeksEmpty" -> "courses[{index}].customWeeks cannot be empty."
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek must be between 1 and 7."
@@ -19022,12 +19040,12 @@ object ArbCatalog {
         "statisticsAchievementBuildingHopperName" -> "跨樓達人"
         "statisticsAchievementClassKingDescription" -> "某天 ≥ 6 節課"
         "statisticsAchievementClassKingDetail" -> "解鎖條件：某一天排課達到 6 節及以上。"
-        "statisticsAchievementClassKingName" -> "課王"
-        "statisticsAchievementDetailConfirm" -> "知道了"
-        "statisticsAchievementDone" -> "已達成"
         else -> null
     }
     private fun lookupzhTW10(key: String): String? = when (key) {
+        "statisticsAchievementClassKingName" -> "課王"
+        "statisticsAchievementDetailConfirm" -> "知道了"
+        "statisticsAchievementDone" -> "已達成"
         "statisticsAchievementEarlyBirdDescription" -> "有 8:00 的課，真棒！"
         "statisticsAchievementEarlyBirdDetail" -> "解鎖條件：課表中有 08:00 或更早開始的課程。"
         "statisticsAchievementEarlyBirdName" -> "早八戰士"
@@ -19325,12 +19343,12 @@ object ArbCatalog {
         "timeSchemeBlockedByLocationGroups" -> "綁定了它的地點組：{names}"
         "timeSchemeBlockedByOverrideCourses" -> "設為副時間範本的課程：{count} 門"
         "timeSchemeBlockedByProfiles" -> "作為主時間範本的課表：{names}"
-        "timeSchemeBlockedDateRulesSubtitle" -> "需先改綁到別的模板才能刪除"
-        "timeSchemeBlockedLocationGroupsSubtitle" -> "需先改綁到別的模板才能刪除"
-        "timeSchemeBlockerListSeparator" -> "、"
         else -> null
     }
     private fun lookupzhTW11(key: String): String? = when (key) {
+        "timeSchemeBlockedDateRulesSubtitle" -> "需先改綁到別的模板才能刪除"
+        "timeSchemeBlockedLocationGroupsSubtitle" -> "需先改綁到別的模板才能刪除"
+        "timeSchemeBlockerListSeparator" -> "、"
         "timeSchemeBottomUsageMulti" -> "{first} 等 {count} 節課程"
         "timeSchemeCountBullet" -> "時間範本：{count} 套"
         "timeSchemeDeleteBlockedIntro" -> "還有下面的地方在用這套範本，解除後才能刪除："

@@ -1,5 +1,10 @@
 package com.mutx163.qingyu.pages.settings
 
+import com.mutx163.qingyu.app.InMemoryKeyValueStore
+import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.app.TimetableStore
+import com.mutx163.qingyu.core.Course
+import com.mutx163.qingyu.core.TimetableProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -22,6 +27,72 @@ import java.time.LocalDateTime
  * ```
  */
 class SemesterSettingsLogicTest {
+
+    @Test
+    fun `缩短后重开再延长学期仍保留回拨周和原排课`() {
+        val store = TimetableStore(InMemoryKeyValueStore())
+        val repo = TimetableRepository(store)
+        val start = dateTime("2026-09-07")
+        val course = Course(
+            id = "c", name = "数学", teacher = "", location = "", dayOfWeek = 1,
+            startSection = 1, endSection = 2, startTime = "08:00", endTime = "09:40",
+            startWeek = 2, endWeek = 16, suspendedWeeks = listOf(4),
+        )
+        val autumn = TimetableProfile(
+            id = "a", name = "课表", courses = listOf(course), currentWeek = 14,
+            createdAt = start, lastUsedAt = start,
+        )
+        val spring = autumn.copy(id = "b")
+        repo.replaceAllProfilesAndSettings(listOf(autumn, spring), autumn.id, autumn.settings, 14)
+        SemesterSettingsLogic.saveCalendar(repo, autumn.id, weekCount = 8)
+        val reopened = TimetableRepository(store)
+        assertEquals(8, reopened.snapshot.settings.semesterWeekCount)
+        SemesterSettingsLogic.saveCalendar(reopened, autumn.id, weekCount = 20)
+        assertEquals(8, reopened.snapshot.currentWeek)
+        SemesterSettingsLogic.saveCalendar(reopened, autumn.id, start.toLocalDate(), now = start.minusDays(7))
+        assertEquals(1, reopened.snapshot.currentWeek)
+        SemesterSettingsLogic.saveCalendar(reopened, autumn.id, start.plusWeeks(1).toLocalDate(), now = start.plusWeeks(2))
+        assertEquals(2, reopened.snapshot.currentWeek)
+        assertEquals(listOf(course), reopened.snapshot.courses)
+        assertEquals(spring, reopened.snapshot.profiles.last())
+    }
+
+    @Test
+    fun `同名切档后旧选择器不能修改新档且取消选择不写盘`() {
+        val raw = InMemoryKeyValueStore()
+        val repo = TimetableRepository(TimetableStore(raw))
+        val start = dateTime("2026-09-07")
+        val autumn = TimetableProfile(
+            id = "a", name = "课表", currentWeek = 1, createdAt = start, lastUsedAt = start,
+        )
+        val spring = autumn.copy(id = "b")
+        repo.replaceAllProfilesAndSettings(listOf(autumn, spring), autumn.id, autumn.settings, 1)
+        val target = repo.snapshot.activeProfileId
+        val before = raw.rawSnapshot()
+        val date = SemesterSettingsLogic.pickerInitialDate(null, start.toLocalDate())
+        assertEquals(before, raw.rawSnapshot())
+        repo.replaceAllProfilesAndSettings(repo.snapshot.profiles, spring.id, spring.settings, 1)
+        val switched = raw.rawSnapshot()
+        assertNull(SemesterSettingsLogic.saveCalendar(repo, target, date))
+        assertNull(SemesterSettingsLogic.saveCalendar(repo, target, weekCount = 8))
+        assertEquals(switched, raw.rawSnapshot())
+        SemesterSettingsLogic.saveCalendar(repo, spring.id, date, now = start)
+        repo.replaceAllProfilesAndSettings(repo.snapshot.profiles, autumn.id, autumn.settings, 1)
+        val reopened = TimetableRepository(TimetableStore(raw)).snapshot
+        assertNull(reopened.settings.semesterStartDate)
+        assertEquals(start, reopened.profiles.last().settings.semesterStartDate)
+    }
+
+    @Test
+    fun `空课表首次修改校历后重开仍有日期和当前周`() {
+        val store = TimetableStore(InMemoryKeyValueStore())
+        val repo = TimetableRepository(store)
+        val start = dateTime("2026-09-07")
+        SemesterSettingsLogic.saveCalendar(repo, repo.snapshot.activeProfileId, start.toLocalDate(), now = start.plusWeeks(1))
+        val reopened = TimetableRepository(store).snapshot
+        assertEquals(start, reopened.profiles.single().settings.semesterStartDate)
+        assertEquals(2, reopened.currentWeek)
+    }
 
     private fun dateTime(text: String): LocalDateTime = LocalDateTime.parse("${text}T00:00")
 

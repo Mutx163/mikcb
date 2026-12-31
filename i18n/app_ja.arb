@@ -1213,6 +1213,9 @@
   "semesterEndSet": "{date}終了",
   "semesterHomeAtWeek": "ホームは第{week}週",
   "semesterHomeToWeek": "第{week}週に戻す",
+  "semesterCalendarScope": "「{name}」の学期日程だけを変更します。授業の週は変わりません。",
+  "semesterFirstLesson": "最初の授業：{course}、{date}（第{week}週）",
+  "semesterWeeksOutside": "学期の範囲を超える授業も時間割に残ります。",
   "semesterStartSet": "{date}開始",
   "@semesterStartSet": {
     "placeholders": {
