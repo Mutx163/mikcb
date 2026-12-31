@@ -123,7 +123,7 @@ fun TimeSchemeDraftEditor(
  * | `_TimeSchemeEditorScreen` 类本身 `:1227-1258`（持有 `name` 文本 + `sections` 列表 + 上一个快捷生成 preset） | **本层不持有状态**，全部由 [TimeSchemeEditorModel] 给出，改动通过回调上报（`onNameChange` / `onAddSection` / …）。这是与 Dart 最大的结构差异：Dart 是 StatefulWidget 自己 `setState`，Compose 侧把「状态」与「渲染」分给模型层和本文件 |
  * | `build` `:1261-1397` 的页面本体（`HyperosSubpage` 顶栏 + 两张 `HyperosControlCard`） | [QingyuPageScaffold] 顶栏 + 两张 [QingyuCard] |
  * | 卡一「模板名称」`:1284-1339`（输入框 / 状态徽标 / 三个计数 chip / 影响提示 / 引用预览） | [NameCard] |
- * | 卡二「节次时间」`:1341-1393`（副标题 / 四个按钮 / 每节一行） | [SectionsCard] |
+ * | 卡二「节次时间」`:1341-1393`（副标题 / 三个按钮 / 每节一行） | [SectionsCard] |
  * | `_editSectionTime` `:1399-1457`（开始 → 结束**两跳**时间选择器 + 跨天判定 + 整表校验） | **不在本文件**：本层只从行点击里把「点了第几节」上报给宿主（`onPickSectionTime(index)`）。两跳、`isSectionTimeSpanValid` 的跨天判定、`24:00` 哨兵的保留都归宿主串（契约 §3 明写「页面只报点了第几节」），单节落地判据在模型层的 `withSectionTime` |
  * | `_addSection` / `_removeSection` / `_resetSections` `:1459-1480` | 三个回调；**判据不在本层**：按钮是否置灰取模型层的 `canAdd` / `canRemove`（Dart 是当场算 `canAppendSection(_sections)`） |
  * | `_save` `:1588-1618`（落盘 + 校验码提示 + 成功才 pop） | `onSave` 一个回调。**故意不在此处判可点**：Dart 的保存按钮永远可点，校验失败由落盘那一步返回提示码再弹 toast；这里照同口径交给宿主，不静默禁用 |
@@ -144,9 +144,9 @@ fun TimeSchemeDraftEditor(
  * ## 界面上没有的文案，本层不编
  *
  * 屏上每一句都来自 [TimeSchemeManagementStrings]（名称/徽标/三个 chip 的 label 与 value/两句影响提示/
- * 副标题/四个按钮/保存/「第 {section} 节」），与 `lib/l10n/app_zh.arb` 逐字对拍过。
+ * 副标题/三个按钮/保存/「第 {section} 节」），与 `lib/l10n/app_zh.arb` 逐字对拍过。
  *
- * @param model 已算好的编辑器状态（名称、节次行、顶部信息区、四个按钮的置灰判据）
+ * @param model 已算好的编辑器状态（名称、节次行、顶部信息区、三个按钮的置灰判据）
  * @param onBack 返回
  * @param onNameChange 名称输入框每次改动
  * @param onSave 右上「保存」：**永远可点**，校验与提示由宿主/`validateForSave()` 给
@@ -194,6 +194,15 @@ fun TimeSchemeEditorPage(
             horizontalPadding = QingyuPageCardMargin,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item(key = "quickGenerate") {
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onOpenQuickGenerate,
+                    colors = ButtonDefaults.buttonColorsPrimary(),
+                ) {
+                    Text(model.sheet.quickGenerateLabel)
+                }
+            }
             if (onNameChange != null) {
                 item(key = "name") {
                     NameCard(model = model, onNameChange = onNameChange)
@@ -206,7 +215,6 @@ fun TimeSchemeEditorPage(
                     onAddSection = onAddSection,
                     onRemoveLastSection = onRemoveLastSection,
                     onResetSections = onResetSections,
-                    onOpenQuickGenerate = onOpenQuickGenerate,
                     sectionHint = sectionHint ?: model.usageHint(),
                     showTemplateInfo = onNameChange != null,
                 )
@@ -231,7 +239,10 @@ private fun NameCard(
     val header = model.header
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        QingyuSectionTitle(text = TimeSchemeManagementStrings.timeSchemeNameLabel.text)
+        QingyuSectionTitle(
+            text = TimeSchemeManagementStrings.timeSchemeNameLabel.text,
+            insideMargin = PaddingValues(horizontal = 16.dp),
+        )
         Spacer(Modifier.height(8.dp))
         QingyuCard(
             modifier = Modifier.fillMaxWidth(),
@@ -302,7 +313,7 @@ private fun NameCard(
 }
 
 /**
- * 卡二「节次时间」（Dart `:1341-1393`）：副标题 + 四个按钮 + 每节一行。
+ * 卡二「节次时间」（Dart `:1341-1393`）：副标题 + 三个按钮 + 每节一行。
  *
  * 内边距分两层，照 Dart 的 `HyperosControlCard` 骨架：
  *
@@ -321,7 +332,6 @@ private fun SectionsCard(
     onAddSection: () -> Unit,
     onRemoveLastSection: () -> Unit,
     onResetSections: () -> Unit,
-    onOpenQuickGenerate: () -> Unit,
     sectionHint: String? = null,
 ) {
     val dark = isSystemInDarkTheme()
@@ -329,7 +339,7 @@ private fun SectionsCard(
 
     Column(modifier = Modifier.fillMaxWidth()) {
         if (showTemplateInfo) {
-            QingyuSectionTitle(text = sheet.sectionTimesTitle)
+            QingyuSectionTitle(text = sheet.sectionTimesTitle, insideMargin = PaddingValues(horizontal = 16.dp))
             Spacer(Modifier.height(8.dp))
         }
         QingyuCard(
@@ -350,18 +360,11 @@ private fun SectionsCard(
                     )
                     Spacer(Modifier.height(12.dp))
                 }
-                // Dart `Wrap(spacing: 8, runSpacing: 8)` 里四个 `HyperosButton(variant: secondary)`。
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    // 快捷生成：永远可点（Dart 没给它置灰条件）。
-                    SectionActionButton(
-                        label = sheet.quickGenerateLabel,
-                        enabled = true,
-                        onClick = onOpenQuickGenerate,
-                    )
                     // 新增一节：`canAppendSection(_sections) ? _addSection : null`。
                     SectionActionButton(
                         label = sheet.addSectionLabel,
@@ -392,8 +395,8 @@ private fun SectionsCard(
                         // Dart `details: '${start} - ${end}'`（连字符两侧各一空格），见文件头偏差 3。
                         Text(
                             text = "${row.startTime} - ${row.endTime}",
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                            style = MiuixTheme.textStyles.body1,
+                            color = MiuixTheme.colorScheme.onSurface,
                         )
                     },
                     // 点这一行 → 宿主弹「开始 → 结束」两跳时间选择器（单节落地判据在模型层）。
@@ -441,7 +444,7 @@ private fun SectionTimeBadge() {
 }
 
 /**
- * 卡里的四个次要按钮。官方 `Button` 的次要色（`buttonColors()`）+ `enabled`，
+ * 卡里的三个次要按钮。官方 `Button` 的次要色（`buttonColors()`）+ `enabled`，
  * 与 Dart `HyperosButton(variant: HyperosButtonVariant.secondary, onPressed: null)` 的置灰同义。
  */
 @Composable
@@ -571,7 +574,7 @@ private fun TimeSchemeEditorPagePreviewDark() {
 }
 
 @Suppress("unused")
-@Preview(name = "4 大字号 1.3", showBackground = true, widthDp = 400, heightDp = 900)
+@Preview(name = "4 窄屏大字号 1.3", showBackground = true, widthDp = 320, heightDp = 900)
 @Composable
 private fun TimeSchemeEditorPagePreviewLargeText() {
     PreviewTimeSchemeEditorPage(model = previewEditorModel(inUse = true), textScale = 1.3f)

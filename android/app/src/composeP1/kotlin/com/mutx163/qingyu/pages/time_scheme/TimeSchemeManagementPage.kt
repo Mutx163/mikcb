@@ -8,6 +8,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,7 +33,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuCard
@@ -46,6 +49,7 @@ import com.mutx163.qingyu.components.QingyuSectionGap
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
+import com.mutx163.qingyu.core.parseClockMinutesOrNull
 import com.mutx163.qingyu.theme.QingyuIconColors
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Button
@@ -53,6 +57,7 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Location
@@ -76,10 +81,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * ## 与 Dart 的已知差异（诚实清单）
  *
- * - **卡片图标**：Dart 两态用 `Icons.schedule_rounded` / `Icons.access_time_rounded`
- *   两个几乎同形的时钟字；miuix 0.9.4 的官方扩展图标里只有一个时钟位（`Timer`），
- *   所以两态靠颜色区分（使用中 teal / 未使用 blue，与 Dart 的 `HyperosIconColors` 同值），
- *   字形共用 `Timer`。不新造字形。
  * - **入口行图标**：地点用官方 `Location`（= Dart `place_outlined`）；日期规则用官方
  *   `Months`（月历），因为 miuix 没有 `event_available`（带勾选的日历）那一款。
  * - **图标与标题的间距**：官方 `ArrowPreference` 的 `startAction` 与文字固定 8dp，
@@ -147,42 +148,18 @@ fun TimeSchemeManagementPage(
                         TimeSchemeLoadingState()
                     }
                 } else {
+                    val rows = model.rows
+                    val otherSchemes = rows.filterNot { it.isActive }
                     item(key = "currentSchedule") {
-                        var expanded by remember { mutableStateOf(false) }
-                        QingyuCard(modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                text = "${model.profileName} · ${model.currentName}",
-                                modifier = Modifier.padding(16.dp),
-                                style = MiuixTheme.textStyles.title3,
-                            )
-                            val count = model.currentSections.size.takeIf { expanded } ?: 3
-                            model.currentSections.take(count).forEachIndexed { index, section ->
-                                val row = model.sectionRow(index, section)
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                                    Text(row.label, modifier = Modifier.weight(1f), style = MiuixTheme.textStyles.body2)
-                                    Text(row.rangeText, style = MiuixTheme.textStyles.body2)
-                                }
-                            }
-                            if (model.currentSections.size > count) {
-                                ArrowPreference(
-                                    title = TimeSchemeManagementStrings.schemeAllSections.text,
-                                    onClick = { expanded = true },
-                                )
-                            }
-                            ArrowPreference(
-                                title = TimeSchemeManagementStrings.editSectionsAction.text,
-                                summary = TimeSchemeManagementStrings.quickGenerateAction.text,
-                                onClick = { onEditSections(model.current?.id.orEmpty()) },
-                            )
+                        CurrentSchedule(model, rows.firstOrNull { it.isActive }, onOpenMenu, onEditSections)
+                    }
+                    if (model.isEmpty || otherSchemes.isNotEmpty()) {
+                        item(key = "timeSchemeSectionTitle") {
+                            val title = TimeSchemeManagementStrings.timeSchemeEntryTitle.takeIf { model.isEmpty }
+                                ?: TimeSchemeManagementStrings.schemeOthers
+                            QingyuSectionTitle(text = title.text, insideMargin = PaddingValues(horizontal = 16.dp))
                         }
                     }
-                    item(key = "timeSchemeSectionTitle") {
-                        QingyuSectionTitle(
-                            text = TimeSchemeManagementStrings.timeSchemeEntryTitle.text,
-                            insideMargin = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 0.dp),
-                        )
-                    }
-
                     if (model.isEmpty) {
                         item(key = "timeSchemeEmptyState") {
                             QingyuCard(modifier = Modifier.fillMaxWidth()) {
@@ -190,7 +167,7 @@ fun TimeSchemeManagementPage(
                             }
                         }
                     }
-                    items(items = model.rows, key = { row -> row.scheme.id }) { row ->
+                    items(items = otherSchemes, key = { row -> row.scheme.id }) { row ->
                         SchemeCard(
                             row = row,
                             onOpenMenu = { anchor -> onOpenMenu(row.scheme.id, anchor) },
@@ -198,11 +175,84 @@ fun TimeSchemeManagementPage(
                             onEditSections = { onEditSections(row.scheme.id) },
                         )
                     }
+                    item(key = "timeSchemeRuleTitle") {
+                        QingyuSectionTitle(
+                            text = TimeSchemeManagementStrings.schemeAutoSwitch.text,
+                            insideMargin = PaddingValues(horizontal = 16.dp),
+                        )
+                    }
                     item(key = "timeSchemeEntries") {
                         EntryCard(model, onOpenLocationEntry, onOpenDateRules)
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CurrentSchedule(
+    model: TimeSchemeManagementModel,
+    active: TimeSchemeRow?,
+    onOpenMenu: (String, Rect?) -> Unit,
+    onEditSections: (String) -> Unit,
+) {
+    val strings = TimeSchemeManagementStrings
+    val sections = model.currentSections
+    var expanded by remember(sections) { mutableStateOf(false) }
+    val summary = remember(sections) {
+        // 保留前两节，按开课钟点补齐各时段，节号始终取原下标。
+        val boundaries = listOf(12 * 60, 18 * 60)
+        val periods = mutableSetOf<Int>()
+        sections.indices.filter { index ->
+            val start = parseClockMinutesOrNull(sections[index].startTime) ?: return@filter index < 2
+            val period = boundaries.count { start >= it }
+            periods.add(period) || index < 2
+        }
+    }
+    QingyuCard(Modifier.fillMaxWidth(), insideMargin = QingyuCardDefaults.ContentInsideMargin) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(model.profileName, style = MiuixTheme.textStyles.title2)
+                Text(
+                    "${strings.usingNow.text} · ${model.currentName}",
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.primary,
+                )
+            }
+            if (active != null) SchemeMenuButton { onOpenMenu(active.scheme.id, it) }
+        }
+        if (active != null) {
+            Text(
+                active.summary,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColorsPrimary(),
+            onClick = { onEditSections(model.current?.id.orEmpty()) },
+        ) {
+            Text("${strings.editSectionsAction.text} · ${strings.quickGenerateAction.text}", textAlign = TextAlign.Center)
+        }
+        Spacer(Modifier.height(8.dp))
+        sections.forEachIndexed { index, section ->
+            if (!expanded && index !in summary) return@forEachIndexed
+            val row = model.sectionRow(index, section)
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(row.label, modifier = Modifier.weight(1f), style = MiuixTheme.textStyles.body2)
+                val clockStyle = MiuixTheme.textStyles.title2.takeIf { index == 0 } ?: MiuixTheme.textStyles.title4
+                Text(row.rangeText, style = clockStyle)
+            }
+        }
+        if (sections.size > summary.size) {
+            val label = strings.schemeCollapse.takeIf { expanded } ?: strings.schemeAllSections
+            TextButton(text = label.text, modifier = Modifier.fillMaxWidth(), onClick = { expanded = !expanded })
         }
     }
 }
@@ -268,12 +318,24 @@ private fun EntryCard(
     }
 }
 
-/**
- * 一张模板卡（Dart `_buildSchemeCard`，:450-560）。
- *
- * 自上而下：图标徽标 + 名称 + 概要 + 右上「更多」→ 首节起止 →（使用中才有的）
- * 「正在使用」→ 底部一行两个按钮。
- */
+@Composable
+private fun SchemeMenuButton(onOpenMenu: (Rect?) -> Unit) {
+    val dark = isSystemInDarkTheme()
+    var menuAnchor by remember { mutableStateOf<Rect?>(null) }
+    IconButton(
+        modifier = Modifier.onGloballyPositioned { menuAnchor = it.boundsInWindow() },
+        onClick = { onOpenMenu(menuAnchor) },
+    ) {
+        Icon(
+            imageVector = MiuixIcons.Symbol.More.toImageVector(),
+            contentDescription = TimeSchemeManagementStrings.moreActionsTooltip.text,
+            tint = Color(QingyuTheme.actionIcon(dark)),
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SchemeCard(
     row: TimeSchemeRow,
@@ -284,9 +346,6 @@ private fun SchemeCard(
     val dark = isSystemInDarkTheme()
     val primaryText = Color(QingyuTheme.primaryText(dark))
     val secondaryText = Color(QingyuTheme.secondaryText(dark))
-    // Dart：使用中 teal / 否则 blue（HyperosIconColors 同值 token）。
-    val badgeAccent = if (row.isActive) Color(QingyuIconColors.TEAL) else Color(QingyuIconColors.BLUE)
-
     // 首节起止（Dart :516-522）：
     //   0 节 → '-'（占位符，坏数据也能渲染）
     //   1 节 → 该节 displayText
@@ -306,74 +365,36 @@ private fun SchemeCard(
         insideMargin = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LeadingIconBadge(icon = MiuixIcons.Symbol.Timer.toImageVector(), accent = badgeAccent)
+            LeadingIconBadge(icon = MiuixIcons.Symbol.Timer.toImageVector(), accent = Color(QingyuIconColors.BLUE))
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = row.title,
                     style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.MEDIUM),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     color = primaryText,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                // 概要：Dart 只有一行（`maxLines: 1` + ellipsis）
-                Text(
-                    text = row.summary,
-                    style = MiuixTheme.textStyles.footnote1,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = secondaryText,
-                )
+                Text(sectionLine, style = MiuixTheme.textStyles.title4)
             }
-            // 量一下按钮的窗口矩形再打开菜单：发布版 `HyperosAnchorMenuPopup` 就锚在它下面。
-            var menuAnchor by remember { mutableStateOf<Rect?>(null) }
-            IconButton(
-                modifier = Modifier.onGloballyPositioned { menuAnchor = it.boundsInWindow() },
-                onClick = { onOpenMenu(menuAnchor) },
-            ) {
-                Icon(
-                    imageVector = MiuixIcons.Symbol.More.toImageVector(),
-                    contentDescription = TimeSchemeManagementStrings.moreActionsTooltip.text,
-                    tint = Color(QingyuTheme.actionIcon(dark)),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            SchemeMenuButton(onOpenMenu)
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = sectionLine,
-            style = MiuixTheme.textStyles.footnote1,
-            color = secondaryText,
-        )
-
-        if (row.isActive) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = TimeSchemeManagementStrings.usingNow.text,
-                style = MiuixTheme.textStyles.footnote1,
-                color = Color(QingyuTheme.primary(dark = dark)),
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // 左：使用中显示「正在使用」且禁用；否则「应用到当前课表」可点。
+        Spacer(Modifier.height(8.dp))
+        Text(row.summary, style = MiuixTheme.textStyles.footnote1, color = secondaryText)
+        Spacer(Modifier.height(12.dp))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             SecondaryButton(
-                label = if (row.isActive) {
-                    TimeSchemeManagementStrings.usingNow.text
-                } else {
-                    TimeSchemeManagementStrings.applyToCurrentTimetable.text
-                },
-                enabled = !row.isActive,
+                label = TimeSchemeManagementStrings.applyToCurrentTimetable.text,
                 onClick = onApply,
                 modifier = Modifier.weight(1f),
             )
-            Spacer(modifier = Modifier.width(8.dp))
             SecondaryButton(
                 label = TimeSchemeManagementStrings.editSectionsAction.text,
                 onClick = onEditSections,
+                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -413,19 +434,16 @@ private fun TrailingDetailText(text: String) {
 
 /**
  * Dart `HyperosButtonVariant.secondary` 的对应物：浅底 + 主色文字（与导入页同款取法）。
- * 禁用态由官方 `Button(enabled = false)` 自己压暗，不手改颜色。
  */
 @Composable
 private fun SecondaryButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
 ) {
     Button(
         onClick = onClick,
         modifier = modifier,
-        enabled = enabled,
         // 对齐 Flutter `HyperosButtonVariant.secondary`（非磨砂面板）：底色 `secondary`、
         // 字色 `onSecondaryVariant`、禁用用各自的 disabled 档。原来自定义的
         // surfaceVariant 底与卡片底太接近，读起来像纯文字、不像按钮。
@@ -436,11 +454,7 @@ private fun SecondaryButton(
             disabledContentColor = MiuixTheme.colorScheme.disabledOnSecondaryVariant,
         ),
     ) {
-        Text(
-            text = label,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Text(text = label, textAlign = TextAlign.Center)
     }
 }
 
@@ -468,17 +482,18 @@ private fun previewSectionMaps(count: Int): List<Map<String, String>> {
         "10:00" to "10:45",
         "10:55" to "11:40",
         "14:00" to "14:45",
+        "19:00" to "19:45",
     )
     return template.take(count).map { (start, end) -> mapOf("startTime" to start, "endTime" to end) }
 }
 
-/** 预览用模板清单：一套 5 节、一套 4 节、一套没有节次（触发卡片上的「-」占位）。 */
+/** 预览用模板清单：一套 6 节、一套 4 节、一套没有节次（触发卡片上的「-」占位）。 */
 private fun previewManagedSchemes(): List<com.mutx163.qingyu.core.TimeScheme> = listOf(
     com.mutx163.qingyu.core.TimeScheme.fromJson(
         mapOf(
             "id" to "scheme-winter",
             "name" to "秋冬作息",
-            "sections" to previewSectionMaps(5),
+            "sections" to previewSectionMaps(6),
         ),
     ),
     com.mutx163.qingyu.core.TimeScheme.fromJson(
@@ -500,6 +515,7 @@ private fun previewManagedSchemes(): List<com.mutx163.qingyu.core.TimeScheme> = 
 /** 预览用模型：[empty] = 一套模板都没有（空态）；否则三套模板 + 使用中标记。 */
 private fun previewManagementModel(empty: Boolean = false): TimeSchemeManagementModel =
     TimeSchemeManagementModel(
+        profileName = com.mutx163.qingyu.app.TimetableRepository.DEFAULT_PROFILE_NAME,
         schemes = if (empty) emptyList() else previewManagedSchemes(),
         activeSchemeId = if (empty) null else "scheme-winter",
         locationGroupCount = if (empty) 0 else 3,
@@ -559,7 +575,7 @@ private fun TimeSchemeManagementPagePreviewDark() {
 }
 
 @Suppress("unused")
-@Preview(name = "5 大字号 1.3", showBackground = true, widthDp = 400, heightDp = 900)
+@Preview(name = "5 窄屏大字号 1.3", showBackground = true, widthDp = 320, heightDp = 900)
 @Composable
 private fun TimeSchemeManagementPagePreviewLargeText() {
     PreviewTimeSchemeManagementPage(model = previewManagementModel(), textScale = 1.3f)
