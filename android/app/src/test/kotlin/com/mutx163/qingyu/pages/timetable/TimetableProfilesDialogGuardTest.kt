@@ -17,8 +17,8 @@ import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
  * 确认按钮全是默认灰底，危险动作只有红字没有红底；弹层没有官方返回键 / 遮罩行为。
  * 现在：
  *
- * - 新建 / 重命名 / 清空确认 / 删除确认 → 官方 `OverlayDialog`（单边 16dp）；
- * - 更多操作 → `QingyuSheet`（Dart 是 `HyperosSheet` 底部弹层，不是居中 Dialog）。
+ * - 重命名 / 清空确认 / 删除确认 → 官方 `GlassDialog`（单边 16dp）；
+ * - 新建与复制 / 更多操作 → `QingyuSheet`，表单滚动时保留底部操作。
  *
  * ## 为什么读源码文本
  *
@@ -76,7 +76,20 @@ class TimetableProfilesDialogGuardTest {
     }
 
     @Test
-    fun `四个确认编辑弹窗走 OverlayDialog 且单边 16dp`() {
+    fun `新建与复制只滚动表单 确认和取消留在面板底部`() {
+        val block = functionBlock(pageSource(), CREATE)
+        assertTrue("面板要响应返回和遮罩", "onDismissRequest = onDismiss" in block)
+        assertTrue("面板不能再嵌套整页滚动", "contentScrolls = true" in block)
+        val form = SourceSlice.functionBody(block, ".verticalScroll(formScroll)")
+        assertTrue("名称和添加方式须可滚动", "TextField(" in form && "RadioButtonPreference(" in form)
+        val footer = block.substringAfter(form)
+        assertTrue("操作区要避开系统栏", "bottom = bottomInset" in footer)
+        assertTrue("取消必须留在表单外", "onClick = onDismiss" in footer)
+        assertTrue("确认必须留在表单外", "onConfirm(nameInput.trim(), method)" in footer)
+    }
+
+    @Test
+    fun `三个确认编辑弹窗走 GlassDialog 且单边 16dp`() {
         OVERLAY_FUNCTIONS.forEach { marker ->
             val block = functionBlock(pageSource(), marker)
             assertTrue(
@@ -277,11 +290,11 @@ class TimetableProfilesDialogGuardTest {
         const val DELETE = "private fun DeleteProfileConfirmDialog("
         const val MORE_ACTIONS = "private fun ProfileMoreActionsDialog("
 
-        val OVERLAY_FUNCTIONS = listOf(CREATE, RENAME, CLEAR, DELETE)
+        val OVERLAY_FUNCTIONS = listOf(RENAME, CLEAR, DELETE)
 
         /** 函数标记 → 它必须使用的容器。 */
         val EXPECTED_CONTAINERS = mapOf(
-            CREATE to "GlassDialog(",
+            CREATE to "QingyuSheet(",
             RENAME to "GlassDialog(",
             CLEAR to "GlassDialog(",
             DELETE to "GlassDialog(",

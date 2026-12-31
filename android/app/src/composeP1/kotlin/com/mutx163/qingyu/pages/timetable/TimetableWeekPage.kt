@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -66,6 +68,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -78,6 +82,9 @@ import com.mutx163.qingyu.app.HomeMenuStyle
 import com.mutx163.qingyu.app.HomeTitleStyle
 import com.mutx163.qingyu.app.TimetableHomeViewMode
 import com.mutx163.qingyu.components.BackToTodayFab
+import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.components.QingyuWeightDelta
+import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.components.FAB_SHADOW_REACH_DP
 import com.mutx163.qingyu.components.glass.rememberCombinedBackdrop
 import com.mutx163.qingyu.components.rememberQingyuWindowAdaptive
@@ -112,7 +119,12 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
@@ -479,7 +491,7 @@ fun TimetableWeekPage(
     // 只存 ScrollState（每页几十字节），页数上限就是总周数，不会无界增长。
     // 走 [WeekScrollStatesSaver]：切深色模式这类 Activity 重建后位置也能恢复（只存偏移量，
     // ScrollState 实例重建——它不是 Bundle 可存类型，身上的动画/手势状态本来也不该跨重建）。
-    val weekScrollStates = rememberSaveable(saver = WeekScrollStatesSaver) {
+    val weekScrollStates = rememberSaveable(emptyTimetable, saver = WeekScrollStatesSaver) {
         mutableMapOf<Int, ScrollState>()
     }
 
@@ -674,9 +686,6 @@ fun TimetableWeekPage(
         wasDayMode = dayMode
     }
 
-    val accentColor = Color(QingyuTheme.primary(dark = dark))
-    val textColor = Color(QingyuTheme.primaryText(dark))
-    val subTextColor = Color(QingyuTheme.secondaryText(dark))
     val scaffoldBg = Color(QingyuTheme.scaffoldBackground(dark))
 
     // ── 首页顶栏玻璃带（2026-11-01）──
@@ -956,42 +965,12 @@ fun TimetableWeekPage(
                             onMenuSelect = onHomeMenuSelect,
                             backdrop = bandGlassSource.takeIf { bandBlurActive },
                         )
-                        if (!dayMode && !monthMode) {
-                            if (emptyTimetable) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Text(
-                                        text = listOf(profileName, TimetableStrings.dayViewEmptyTitle.text)
-                                            .filter { it.isNotBlank() }.joinToString(" · "),
-                                        color = textColor,
-                                        maxLines = 1,
-                                    )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Button(
-                                            onClick = { onEmptyAction("importCourses") },
-                                            modifier = Modifier.weight(1f),
-                                            colors = ButtonDefaults.buttonColorsPrimary(),
-                                        ) {
-                                            Text(TimetableStrings.homeMenuImportTitle.text)
-                                        }
-                                        Button(onClick = { onEmptyAction("addCourse:course") }, modifier = Modifier.weight(1f)) {
-                                            Text(TimetableStrings.addCourseTitle.text)
-                                        }
-                                        Button(onClick = { onHomeMenuSelect("timeSchemes") }, modifier = Modifier.weight(1f)) {
-                                            Text(TimeSchemeManagementStrings.sectionTimesTitle.text)
-                                        }
-                                    }
-                                }
-                            }
-                            if (!emptyTimetable && onOpenReminder != null) {
-                                Button(
-                                    onClick = onOpenReminder,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                                ) {
-                                    Text(ReminderTimingStrings.beforeClassReminderTitle.text)
-                                }
+                        if (!dayMode && !monthMode && !emptyTimetable && onOpenReminder != null) {
+                            Button(
+                                onClick = onOpenReminder,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                            ) {
+                                Text(ReminderTimingStrings.beforeClassReminderTitle.text)
                             }
                         }
                     }
@@ -1197,6 +1176,15 @@ fun TimetableWeekPage(
                     val scrollState = weekScrollStates.getOrPut(page + 1) { ScrollState(0) }
                     WeekPageContent(
                         pageWeek = page + 1,
+                        emptyContent = {
+                            if (emptyTimetable) {
+                                EmptyTimetableActions(
+                                    profileName = profileName.takeUnless { homeTitleStyle == HomeTitleStyle.BRAND }.orEmpty(),
+                                    onEmptyAction = onEmptyAction,
+                                    onTimeSchemes = { onHomeMenuSelect("timeSchemes") },
+                                )
+                            }
+                        },
                         scrollState = scrollState,
                         semesterStart = semesterStart,
                         reminderKeys = reminderKeys,
@@ -1525,6 +1513,64 @@ fun TimetableWeekPage(
     )
 }
 
+@Composable
+private fun EmptyTimetableActions(
+    profileName: String,
+    onEmptyAction: (String) -> Unit,
+    onTimeSchemes: () -> Unit,
+) {
+    QingyuCard(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        insideMargin = PaddingValues(16.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                imageVector = MiuixIcons.Symbol.GridView.toImageVector(),
+                contentDescription = null,
+                modifier = Modifier.size(40.dp),
+                tint = MiuixTheme.colorScheme.primary,
+            )
+            Text(
+                text = TimetableStrings.dayViewEmptyTitle.text,
+                style = MiuixTheme.textStyles.main.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+            )
+            if (profileName.isNotBlank()) {
+                Text(
+                    text = profileName,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Button(
+                onClick = { onEmptyAction("importCourses") },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColorsPrimary(),
+            ) {
+                Text(TimetableStrings.importTimetableTitle.text)
+            }
+            Button(onClick = { onEmptyAction("addCourse:course") }, modifier = Modifier.fillMaxWidth()) {
+                Text(TimetableStrings.timetableManual.text)
+            }
+            Button(
+                onClick = onTimeSchemes,
+                colors = ButtonDefaults.buttonColors(
+                    color = Color.Transparent,
+                    contentColor = MiuixTheme.colorScheme.primary,
+                ),
+            ) {
+                Text(TimeSchemeManagementStrings.liveExpandedDetailFieldTime.text)
+            }
+        }
+    }
+}
+
 /**
  * pager 里的一周：可纵向滚动的时间列 + 网格。
  *
@@ -1601,6 +1647,7 @@ private fun WeekPageContent(
      * 0 = 不留缝（预览 / 带子不画玻璃时）。
      */
     topSeamDp: Dp = 0.dp,
+    emptyContent: (@Composable () -> Unit)? = null,
     /** 内容层外壳（缓存图层挂在这里，见 pager 调用处的说明）。 */
     modifier: Modifier = Modifier,
 ) {
@@ -1679,6 +1726,7 @@ private fun WeekPageContent(
                     Spacer(modifier = Modifier.height(topSeamDp))
                 }
             }
+            emptyContent?.invoke()
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2040,4 +2088,12 @@ private fun TimetableWeekPagePreviewDark() {
 @Composable
 private fun TimetableWeekPagePreviewLargeText() {
     PreviewTimetableWeekPage(textScale = 1.3f)
+}
+
+@Preview(widthDp = 320, heightDp = 720)
+@Composable
+private fun PreviewEmptyTimetable() {
+    QingyuPageTheme(isDark = true, textScale = 1.3f) {
+        TimetableWeekPage(emptyTimetable = true, profileName = "Spring semester · Campus A")
+    }
 }
