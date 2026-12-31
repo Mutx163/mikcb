@@ -1,9 +1,18 @@
 package com.mutx163.qingyu.pages.import
 
+import com.mutx163.qingyu.app.InMemoryKeyValueStore
+import com.mutx163.qingyu.app.KeyValueStore
+import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.core.Course
+import com.mutx163.qingyu.core.SectionTime
+import com.mutx163.qingyu.core.TimeScheme
+import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.pages.import.warehouse.SemesterWeekUplift
 import com.mutx163.qingyu.transfer.MAX_ALLOWED_SEMESTER_WEEK_COUNT
+import com.mutx163.qingyu.pages.timetable.TimetableProfileDraft
+import java.time.LocalDateTime
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -323,5 +332,126 @@ class ImportFlowModelTest {
             SemesterWeekUplift.nextSemesterWeekCount(20, listOf(course("a", endWeek = 40))),
             ImportFlowModel.nextSemesterWeekCount(20, listOf(course("a", endWeek = 40))),
         )
+    }
+
+    private val importDay = LocalDateTime.of(2026, 9, 7, 0, 0)
+    private val importClock = { importDay.plusWeeks(1) }
+    private val oldSections = listOf(SectionTime("08:00", "08:45"), SectionTime("08:55", "09:40"))
+    private val newSections = listOf(SectionTime("08:30", "09:15"), SectionTime("09:25", "10:10"))
+
+    private fun confirmation(
+        id: String,
+        mode: ImportReviewMode = ImportReviewMode.Replace,
+        sections: List<SectionTime>? = null,
+    ) = ImportReviewConfirmation(
+        id, importDay, 16, listOf(course("incoming").copy(startWeek = 2)), sections, mode,
+    )
+
+    private fun seedImportProfiles(raw: KeyValueStore) {
+        val store = TimetableStore(raw)
+        val settings = TimetableSettings(sections = oldSections, activeTimeSchemeId = "shared")
+        store.saveTimeSchemes(listOf(TimeScheme("shared", "原作息", oldSections, importDay, importDay)))
+        store.saveProfiles(listOf(
+            TimetableProfile(
+                "old", "原课表", courses = listOf(course("local")), settings = settings,
+                currentWeek = 1, createdAt = importDay, lastUsedAt = importDay,
+            ),
+            TimetableProfile("other", "另一套", settings = settings, currentWeek = 1, createdAt = importDay, lastUsedAt = importDay),
+        ))
+        store.saveActiveProfileId("old")
+        store.saveSettings(settings)
+        store.saveCurrentWeek(1)
+    }
+
+    @Test
+    fun `首启手填只写一次并保留已对齐周次`() {
+        val raw = InMemoryKeyValueStore()
+        val repository = TimetableRepository(TimetableStore(raw))
+        val id = TimetableRepository.DEFAULT_PROFILE_ID
+        val session = ImportConfirmation(repository, id, clock = importClock)
+        val confirmed = confirmation(id, ImportReviewMode.Manual)
+        assertTrue(session.baseline.profiles.isEmpty())
+        assertEquals(id, session.target?.id)
+        assertEquals(ImportConfirmation.Result.Applied(id, 1), session.confirm(confirmed))
+        val after = raw.rawSnapshot()
+        assertSame(ImportConfirmation.Result.Unavailable, session.confirm(confirmed))
+        assertEquals(after, raw.rawSnapshot())
+        val read = TimetableRepository(TimetableStore(raw)).snapshot
+        assertEquals(id, read.activeProfileId)
+        assertEquals(1, read.profiles.size)
+        assertEquals(importDay, read.settings.semesterStartDate)
+        assertEquals(2, read.currentWeek)
+        assertEquals(2L, read.profiles.single().currentWeek)
+        assertEquals(2, read.courses.single().startWeek)
+    }
+
+    @Test
+    fun `来源等待时切走再切回也拒绝旧确认`() {
+        val raw = InMemoryKeyValueStore()
+        seedImportProfiles(raw)
+        val repository = TimetableRepository(TimetableStore(raw))
+        val session = ImportConfirmation(repository, "old", clock = importClock)
+        val baseline = session.baseline
+        repository.replaceAllProfilesAndSettings(baseline.profiles, "other", baseline.settings)
+        repository.replaceAllProfilesAndSettings(baseline.profiles, "old", baseline.settings)
+        val afterSwitch = raw.rawSnapshot()
+        assertEquals(ImportConfirmation.Result.Rejected("import_target_changed"), session.confirm(confirmation("old")))
+        assertEquals(afterSwitch, raw.rawSnapshot())
+        assertEquals("local", TimetableRepository(TimetableStore(raw)).snapshot.courses.single().id)
+    }
+
+    @Test
+    fun `预览新表和取消不落盘`() {
+        val raw = InMemoryKeyValueStore()
+        seedImportProfiles(raw)
+        val repository = TimetableRepository(TimetableStore(raw))
+        val before = raw.rawSnapshot()
+        val draft = TimetableProfileDraft("new", "第二套", "old", repository.snapshot.settings)
+        val session = ImportConfirmation(repository, draft.id, draft, importClock)
+        assertEquals("第二套", session.target?.name)
+        assertEquals(before, raw.rawSnapshot())
+        assertTrue(session.cancel())
+        assertSame(ImportConfirmation.Result.Unavailable, session.confirm(confirmation(draft.id, sections = newSections)))
+        assertEquals(before, raw.rawSnapshot())
+    }
+
+    @Test
+    fun `最后一笔写入失败会回滚并能重试 新旧课表钟点各自保留`() {
+        val raw = InMemoryKeyValueStore()
+        seedImportProfiles(raw)
+        val failOnce = object : KeyValueStore by raw {
+            private var fail = true
+            override fun putInt(key: String, value: Int) {
+                if (key == TimetableStore.KEY_CURRENT_WEEK && fail) {
+                    fail = false
+                    throw IllegalStateException("current week write failed")
+                }
+                raw.putInt(key, value)
+            }
+        }
+        val store = TimetableStore(failOnce)
+        val repository = TimetableRepository(store)
+        val before = store.captureRestoreKeysSnapshot()
+        val original = repository.snapshot.profiles.first { it.id == "old" }
+        val draft = TimetableProfileDraft("new", "第二套", original.id, original.settings)
+        val session = ImportConfirmation(repository, draft.id, draft, importClock)
+        val confirmed = confirmation(draft.id, sections = newSections)
+        val failed = session.confirm(confirmed) as ImportConfirmation.Result.Failed
+        assertEquals("current week write failed", failed.error.message)
+        assertEquals(before, store.captureRestoreKeysSnapshot())
+        assertEquals(session.baseline, repository.snapshot)
+        assertEquals(original, TimetableRepository(TimetableStore(raw)).snapshot.profiles.first { it.id == "old" })
+
+        assertEquals(ImportConfirmation.Result.Applied(draft.id, 1), session.confirm(confirmed))
+        val read = TimetableRepository(TimetableStore(raw)).snapshot
+        assertEquals(draft.id, read.activeProfileId)
+        assertEquals(3, read.profiles.size)
+        assertEquals(original, read.profiles.first { it.id == "old" })
+        assertEquals("08:00", read.profiles.first { it.id == "old" }.courses.single().startTime)
+        assertEquals("08:30", read.courses.single().startTime)
+        assertEquals(importDay, read.settings.semesterStartDate)
+        assertEquals(newSections, read.settings.sections)
+        assertEquals(oldSections, read.timeSchemes.first { it.id == "shared" }.sections)
+        assertEquals(newSections, read.timeSchemes.single { it.id == read.activeTimeSchemeId }.sections)
     }
 }

@@ -23,7 +23,9 @@ import com.mutx163.qingyu.core.TimeSchemeCourseUsageReference
 import com.mutx163.qingyu.core.TimeSchemeLogic
 import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.core.TimetableSettings
+import com.mutx163.qingyu.core.WeekCalculator
 import com.mutx163.qingyu.core.clampCurrentWeekToSettings
+import com.mutx163.qingyu.core.validSectionClockSpan
 import com.mutx163.qingyu.core.validateSectionTimes
 import com.mutx163.qingyu.course.TimetableCoursePort
 import com.mutx163.qingyu.course.TimetableCourseService
@@ -32,6 +34,7 @@ import com.mutx163.qingyu.transfer.SchoolCourseApply
 import com.mutx163.qingyu.transfer.SchoolCourseChange
 import com.mutx163.qingyu.transfer.SchoolCourseUndo
 import com.mutx163.qingyu.transfer.SchoolCourseUpdate
+import com.mutx163.qingyu.transfer.buildExpandedSections
 import java.time.LocalDateTime
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
@@ -844,6 +847,7 @@ class TimetableRepository(
         settings: TimetableSettings,
         currentWeek: Int?,
         preferredEmbeddedSettings: Map<String, Map<String, *>>,
+        timeSchemes: List<TimeScheme>? = null,
     ) {
         // 周次非空：先把新设置下的钳制结果同步进活动档案（Dart `_persistActiveProfileState`
         // 的一致性口径），再与其余 key 一起落盘。悬空 id 回落第一份，与 [reload] 读侧一致。
@@ -863,11 +867,14 @@ class TimetableRepository(
         store.runRestoreTransaction {
             // 先从切换前的活动档初始化本机偏好，避免旧档的镜像成为全局设置。
             if (activeProfileId != loadedActiveProfileId) store.loadSettingsJson()
+            if (timeSchemes != null) store.saveTimeSchemes(timeSchemes)
             store.saveProfiles(nextProfiles, preferredEmbeddedSettings)
             store.saveActiveProfileId(activeProfileId)
             store.saveSettings(settings)
             if (clampedWeek != null) store.saveCurrentWeek(clampedWeek)
         }
+        if (activeProfileId != activeProfile.id) courseImportGeneration++
+        if (timeSchemes != null) loadedTimeSchemes = timeSchemes
         loadedSettings = settings
         loadedProfiles = nextProfiles
         loadedActiveProfileId = activeProfileId
@@ -1443,17 +1450,7 @@ class TimetableRepository(
         val current = loadedSettings.activeTimeSchemeId == schemeId
         if (forImport && !current) return TimeSchemeImportUpdate.Rejected("time_scheme_usage_changed")
 
-        // 只排除本表的主模板绑定，单条指定、地点和日期规则仍引用原模板。
-        val shared = confirmedShared == null && TimeSchemeLogic.isSchemeInUse(
-            profiles = loadedProfiles.map { profile ->
-                if (profile.id != loadedActiveProfileId) return@map profile
-                profile.copy(settings = loadedSettings.copy(activeTimeSchemeId = null))
-            },
-            schemeId = schemeId,
-            schemes = loadedTimeSchemes,
-            locationTimeGroups = loadedLocationTimeGroups,
-            scheduleDateRules = timeSchemeRuleReferences(loadedScheduleDateRules),
-        )
+        val shared = confirmedShared == null && isTimeSchemeShared(schemeId, activeProfile.id, loadedProfiles)
         val original = loadedTimeSchemes[index]
         if (shared && original.name == name.trim() && original.sections == sections) {
             return TimeSchemeImportUpdate.Applied(createdSchemeId = null)
@@ -1563,6 +1560,91 @@ class TimetableRepository(
             scheduleDateRules = loadedScheduleDateRules,
         )
         persistActiveProfileContent(nextCourses, nextSettings, schemes)
+        return null
+    }
+
+    /** 只排除目标档的主模板绑定，保留课程指定、地点和日期规则的引用。 */
+    private fun isTimeSchemeShared(schemeId: String, targetId: String, profiles: List<TimetableProfile>): Boolean =
+        TimeSchemeLogic.isSchemeInUse(
+            profiles = profiles.map { profile ->
+                if (profile.id != targetId) return@map profile
+                profile.copy(settings = profile.settings.copy(activeTimeSchemeId = null))
+            },
+            schemeId = schemeId,
+            schemes = loadedTimeSchemes,
+            locationTimeGroups = loadedLocationTimeGroups,
+            scheduleDateRules = timeSchemeRuleReferences(loadedScheduleDateRules),
+        )
+
+    /** 确认写入前固定目标，档案、作息、校历和激活状态一次提交。 */
+    internal fun commitCourseImport(
+        baseline: TimetableSnapshot,
+        targetId: String,
+        draft: TimetableProfile?,
+        editedSections: List<SectionTime>?,
+        prepare: (TimetableProfile) -> TimetableProfile,
+        onCommitted: () -> Unit,
+    ): String? {
+        synchronized(this) {
+            if (baseline.courseImportGeneration != courseImportGeneration) return "import_target_changed"
+            val active = activeProfile
+            val existing = loadedProfiles.firstOrNull { it.id == targetId }
+            val virtual = active.takeIf { it.id == targetId }?.copy(settings = loadedSettings)
+            if (draft != null && existing != null) return "import_target_changed"
+            val target = draft ?: virtual ?: existing ?: return "import_target_changed"
+            if (target.isPartnerImported) return "import_target_changed"
+            val profile = prepare(target)
+            val original = TimeSchemeLogic.getSchemeById(loadedTimeSchemes, profile.settings.activeTimeSchemeId)
+            val baseSections = original?.sections ?: profile.settings.sections
+            val requestedSections = editedSections ?: baseSections
+            val scheduled = profile.courses.filterNot { it.hasCustomTime }
+            val required = scheduled.maxOfOrNull { it.endSection } ?: 0
+            val sections = requestedSections.takeIf { it.size >= required }
+                ?: buildExpandedSections(requestedSections, required)
+            if (sections.size < required) {
+                return ServiceMessage.encode("section_count_below_usage", mapOf("requiredMaxSection" to required))
+            }
+            val now = profile.lastUsedAt
+            val profiles = upsertProfile(profile)
+            val updatedScheme = original?.takeIf { sections != baseSections }?.let { scheme ->
+                if (!isTimeSchemeShared(scheme.id, targetId, profiles)) {
+                    return@let scheme.copy(sections = sections, updatedAt = now)
+                }
+                TimeScheme(UUID.randomUUID().toString(), scheme.name + IMPORT_TIME_SCHEME_SUPPLEMENT_SUFFIX, sections, now, now)
+            }
+            val schemes = updatedScheme?.let { updated ->
+                if (updated.id != original.id) return@let loadedTimeSchemes + updated
+                loadedTimeSchemes.map { it.takeUnless { it.id == updated.id } ?: updated }
+            } ?: loadedTimeSchemes
+            val settings = profile.settings.copy(sections = sections, activeTimeSchemeId = updatedScheme?.id ?: original?.id)
+            for (course in scheduled) {
+                val effective = TimeSchemeLogic.resolveCourseTimeScheme(
+                    schemes, settings, course, locationTimeGroups = loadedLocationTimeGroups,
+                )
+                val clock = validSectionClockSpan(effective?.sections, course.startSection, course.endSection)
+                    ?: validSectionClockSpan(sections, course.startSection, course.endSection)
+                if (clock == null) return ServiceMessage.encode(
+                    "section_count_below_usage", mapOf("requiredMaxSection" to course.endSection),
+                )
+            }
+            val courses = TimeSchemeLogic.syncCoursesWithEffectiveTimeSchemes(
+                profile.courses, schemes, settings, loadedLocationTimeGroups, loadedScheduleDateRules,
+            )
+            val week = WeekCalculator.calendarWeekForDate(now, settings.semesterStartDate, profile.currentWeek.toInt())
+            val nextProfiles = profiles.map {
+                if (it.id != targetId) return@map it
+                profile.copy(settings = settings, courses = courses)
+            }
+            replaceAllProfilesAndSettingsLocked(
+                nextProfiles, targetId, settings, week, emptyMap(), schemes.takeIf { updatedScheme != null },
+            )
+            courseImportGeneration++
+            schoolCourseUndo.remove(targetId)
+            currentLiveCourseId = null
+        }
+        onCommitted()
+        drainPendingNotify()
+        syncExamReminders()
         return null
     }
 
