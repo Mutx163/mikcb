@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
+import com.mutx163.qingyu.testutil.assertSourceLacks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -358,11 +359,14 @@ class WarehouseBridgeDialogTest {
     private val applySource: String by lazy { readSource("main", "WarehouseCoursesImportApply.kt") }
 
     @Test
-    fun `courses 写回前必须问两步并按用户选择平移写回`() {
+    fun `网页校历只在综合核对确认后写入且不再弹第二次日期框`() {
+        val save = blockAfter(hostSource, "fun handleSaveConfig(")
+        assertSourceLacks(save, "repo.updateSettings(", "网页确认校历后取消仍会改档")
+        assertSourceLacks(hostSource, "WarehouseSemesterMappingSheet(", "网页日期重复确认")
+        assertSourceLacks(hostSource, "warehouseShiftCoursesToFirstWeek(", "综合核对后重复顺延")
         assertTrue("必须持有待确认课程包状态", hostSource.contains("coursesSession"))
-        assertTrue("必须问覆盖还是更新", hostSource.contains("WarehouseReplaceExistingDialog("))
-        assertTrue("必须确认开学日与首周", hostSource.contains("WarehouseSemesterMappingSheet("))
-        assertTrue("写回前必须按首周平移", hostSource.contains("warehouseShiftCoursesToFirstWeek("))
+        assertTrue("导入与回放都要核对", hostSource.contains("ImportReviewPage("))
+        assertTrue("核对后按目标确认", applySource.contains("confirmation.confirm("))
         assertTrue(
             "收尾落盘必须走 WarehouseCoursesImportApply（扩节与失败回滚在模型层收口）",
             hostSource.contains("WarehouseCoursesImportApply.apply("),
