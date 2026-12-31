@@ -27,7 +27,7 @@ import kotlin.math.roundToLong
  * | 启动期帧的归属名 | `:177` | [BOOT_PAGE] = "boot" |
  * | 短访问并入前一页 | `:195` | [DEFAULT_MIN_DWELL_US] = 150000µs |
  * | 预算只收紧不放宽 | `:248-254` | `min(实测, 上报)` |
- * | 等效帧率用「间隔数」 | `:87-88` | `(frames-1)÷span` |
+ * | 等效帧率用「间隔数」 | `:87-88` | 各段帧间隔数之和 ÷ 各段跨度之和 |
  * | 0 帧页面不进排行 | `:306-310` | 过滤 |
  * | 排行同分按出现顺序 | `:333-354` | janky↓ / frames↓ / 首次出现↑ |
  *
@@ -52,8 +52,9 @@ data class PerfPageSample(
     val frames: Long,
     /** 其中 `build + raster > 预算 × 1.25` 的帧数。 */
     val jankyFrames: Long,
-    /** 有帧的墙钟跨度之和（微秒）：只算这一页自己有帧的时间。 */
+    /** 各次访问内的帧间隔总时长（微秒）。 */
     val spanUs: Long,
+    val frameIntervals: Long,
     /** 「进入这一页 → 这一页第一帧」的延迟（微秒）；没出过帧的页面不会出现在报表里。 */
     val firstFrameLatencyUs: Long?,
     val worstBuildUs: Long,
@@ -70,15 +71,9 @@ data class PerfPageSample(
     val jankyRatio: Double
         get() = if (frames == 0L) 0.0 else jankyFrames.toDouble() / frames.toDouble()
 
-    /**
-     * 等效帧率：`(帧数 - 1) ÷ 跨度`。
-     *
-     * 分子必须是**间隔数**：n 帧只覆盖 n-1 个间隔，用帧数会把 60Hz 的稳定喂帧读成 72fps。
-     * 跨度不足 1ms 或帧数 < 2 时给 null（引擎一次投递多帧时分子分母都不可信）。
-     */
+    /** 每次访问的第一帧都没有前一帧，不能跨访问多算一个间隔。 */
     val fps: Double?
-        get() = if (frames < 2 || spanUs < 1000) null
-        else (frames - 1) * 1_000_000.0 / spanUs.toDouble()
+        get() = if (spanUs < 1000) null else frameIntervals * 1_000_000.0 / spanUs
 
     /**
      * 谁把这一页拖过预算：最差帧里 build / raster 占 1.3 倍以上才算单边。
@@ -223,14 +218,16 @@ class PerfPageLedger(
     /**
      * 收一帧。时刻由账本自己的时钟取（与 [beginPage] 同源，偏移才可比）。
      *
-     * [vsyncUs] 是**引擎给的该帧 vsync 时刻**（单调时间轴），只用来估面板节奏；
-     * 不传等于这一帧没有该样本。
+     * [vsyncUs] 用于帧去重和间隔计算。首帧延迟仍用与 [beginPage] 同源的时钟。
      */
     fun ingest(buildUs: Long, rasterUs: Long, vsyncUs: Long? = null) {
+        val previous = lastVsyncUs
+        if (vsyncUs != null && previous != null && vsyncUs <= previous) return
         sampleVsyncPeriod(vsyncUs)
         framesAll++
         seg.ingest(
             atUs = nowUs(),
+            vsyncUs = vsyncUs,
             buildUs = buildUs,
             rasterUs = rasterUs,
             janky = buildUs + rasterUs > jankyThresholdUs,
@@ -377,6 +374,7 @@ class PerfPageLedger(
         frames = agg.frames,
         jankyFrames = agg.jankyFrames,
         spanUs = agg.spanUs,
+        frameIntervals = agg.frameIntervals,
         firstFrameLatencyUs = agg.firstFrameLatencyUs,
         worstBuildUs = agg.worstBuildUs,
         worstRasterUs = agg.worstRasterUs,
@@ -427,6 +425,7 @@ class PerfPageLedger(
         var frames: Long = 0
         var jankyFrames: Long = 0
         var spanUs: Long = 0
+        var frameIntervals: Long = 0
         var firstFrameLatencyUs: Long? = null
         var worstBuildUs: Long = 0
         var worstRasterUs: Long = 0
@@ -440,6 +439,7 @@ class PerfPageLedger(
             it.frames = frames
             it.jankyFrames = jankyFrames
             it.spanUs = spanUs
+            it.frameIntervals = frameIntervals
             it.firstFrameLatencyUs = firstFrameLatencyUs
             it.worstBuildUs = worstBuildUs
             it.worstRasterUs = worstRasterUs
@@ -460,22 +460,24 @@ class PerfPageLedger(
     ) {
         var frames: Long = 0
         var jankyFrames: Long = 0
-        var firstFrameUs: Long = 0
-        var lastFrameUs: Long = 0
+        private var lastFrameUs: Long = 0
+        private var lastVsyncUs: Long? = null
+        private var spanUs: Long = 0
         var firstFrameLatencyUs: Long? = null
         var worstBuildUs: Long = 0
         var worstRasterUs: Long = 0
         var sumBuildUs: Long = 0
         var sumRasterUs: Long = 0
 
-        fun ingest(atUs: Long, buildUs: Long, rasterUs: Long, janky: Boolean) {
-            if (frames == 0L) {
-                firstFrameUs = atUs
-                lastFrameUs = atUs
-                firstFrameLatencyUs = atUs - startUs
-            } else {
-                lastFrameUs = atUs
+        fun ingest(atUs: Long, vsyncUs: Long?, buildUs: Long, rasterUs: Long, janky: Boolean) {
+            if (frames == 0L) firstFrameLatencyUs = atUs - startUs
+            if (frames > 0) {
+                val previous = lastVsyncUs
+                // 两种时钟起点不同，缺少刷新时间时只能对两次回调作差。
+                spanUs += if (vsyncUs != null && previous != null) vsyncUs - previous else atUs - lastFrameUs
             }
+            lastFrameUs = atUs
+            lastVsyncUs = vsyncUs
             frames++
             if (janky) jankyFrames++
             sumBuildUs += buildUs
@@ -496,7 +498,8 @@ class PerfPageLedger(
             agg.sumRasterUs += sumRasterUs
             if (worstBuildUs > agg.worstBuildUs) agg.worstBuildUs = worstBuildUs
             if (worstRasterUs > agg.worstRasterUs) agg.worstRasterUs = worstRasterUs
-            agg.spanUs += lastFrameUs - firstFrameUs
+            agg.spanUs += spanUs
+            agg.frameIntervals += frames - 1
             if (agg.firstFrameLatencyUs == null) agg.firstFrameLatencyUs = firstFrameLatencyUs
             val cpuEnd = cost.cpuMicros
             val cpuBegin = cpuStart

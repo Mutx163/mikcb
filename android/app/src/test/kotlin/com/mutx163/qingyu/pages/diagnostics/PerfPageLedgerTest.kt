@@ -79,6 +79,41 @@ class PerfPageLedgerTest {
     }
 
     @Test
+    fun `同一刷新只计一次且批量回调按刷新时间算帧率`() {
+        val clock = FakeClock(10_000_000)
+        val book = ledger(clock, rateHz = 120.0)
+        book.beginPage("week")
+        clock.nowUs += 30_000
+        for (vsync in listOf(100_000L, 100_000L, 108_333L, 116_667L)) {
+            book.ingest(12_000, 0, vsync)
+        }
+        val row = book.rankedBy().single()
+        assertEquals(3L, row.frames)
+        assertEquals(3L, row.jankyFrames)
+        assertEquals(3L, book.totalFrames)
+        assertEquals(30_000L, row.firstFrameLatencyUs)
+        assertEquals(16_667L, row.spanUs)
+        assertEquals("120.0", row.toJson()["fps"])
+    }
+
+    @Test
+    fun `同一页分两次访问只累计各自的帧间隔`() {
+        val clock = FakeClock()
+        val book = ledger(clock)
+        repeat(2) {
+            book.beginPage("statistics")
+            book.ingest(1_000, 0)
+            clock.nowUs += 16_667
+            book.ingest(1_000, 0)
+            clock.nowUs += 200_000
+            book.sealSegment()
+        }
+        val row = book.rankedBy().single()
+        assertEquals(4L, row.frames)
+        assertEquals("60.0", row.toJson()["fps"])
+    }
+
+    @Test
     fun `等效帧率用间隔数而不是帧数`() {
         val clock = FakeClock()
         val book = ledger(clock = clock)
