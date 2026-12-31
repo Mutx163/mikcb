@@ -15,6 +15,8 @@ import com.mutx163.qingyu.components.QingyuPageCardMargin
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionTitle
+import com.mutx163.qingyu.pages.timetable.TimetableStrings
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Community
 import top.yukonga.miuix.kmp.icon.symbol.Favorites
@@ -53,6 +55,8 @@ fun ImportEntryPage(
     onToggleRandomColors: (Boolean) -> Unit,
     onPickColorGroup: () -> Unit,
     onOpenDestination: (ImportEntryDestination) -> Unit,
+    targetName: String? = null,
+    onNewProfile: (() -> Unit)? = null,
 ) {
     ImportPageScaffold(
         title = ImportStrings.courseImportTitle.text,
@@ -67,7 +71,18 @@ fun ImportEntryPage(
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // ── 选择导入方式 ──
+            targetName?.let { name ->
+                item(key = "target") {
+                    QingyuSectionTitle(ImportStrings.importFileTarget.filled("name", name))
+                }
+            }
+            onNewProfile?.let { create ->
+                item(key = "new_profile") {
+                    QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
+                        ArrowPreference(title = TimetableStrings.createTimetableTitle.text, onClick = create)
+                    }
+                }
+            }
             item(key = "method_label") {
                 // 分组标题走官方 SmallTitle（自带 28dp 左缘 + 上下 8dp），
                 // 与「Card 12 + 行内 16」对齐；组的呼吸交给列表的 12dp 间距，不再额外加 top。

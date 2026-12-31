@@ -1,6 +1,12 @@
 package com.mutx163.qingyu.pages.import
 
+import com.mutx163.qingyu.app.InMemoryKeyValueStore
+import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.core.TimetableSettings
+import com.mutx163.qingyu.pages.time_scheme.TimeSchemePreview
+import com.mutx163.qingyu.pages.timetable.TimetableProfileDraft
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,6 +28,31 @@ class SpreadsheetImportModelTest {
     private fun csv(vararg lines: String): ByteArray = lines.joinToString("\r\n").toByteArray(Charsets.UTF_8)
 
     private val wakeupHeader = "课程名称,星期,开始节数,结束节数,老师,地点,周数"
+
+    @Test
+    fun `新表只固定明确填写且冲突的时间 取消核对不建表`() {
+        val raw = InMemoryKeyValueStore()
+        val repository = TimetableRepository(TimetableStore(raw))
+        val profile = TimetableProfileDraft("spring", "春季", null, settings)
+        val session = ImportConfirmation(repository, profile.id, profile)
+        val bytes = csv(
+            "课程名,星期,开始节,结束节,上课周,开始时间,结束时间",
+            "高数,1,1,1,2,08:30,09:15",
+            "英语,2,1,1,2,08:00,08:45",
+            "体育,3,1,1,2,,09:15",
+        )
+        val parsed = SpreadsheetImportModel.parseBytes(bytes, "spring.csv", settings)
+        val review = FileImportReview(requireNotNull(session.target), TimeSchemePreview(session.baseline), parsed.courses)
+        assertEquals("高数", review.differences.single().course.name)
+        assertTrue(review.draft.showCalendar)
+        val dated = review.draft.withStartDate(LocalDate.of(2026, 9, 7))
+        val selected = review.chooseTime(dated, true)
+        assertEquals(LocalDate.of(2026, 9, 14), selected.alignment.firstLesson?.date)
+        assertEquals(listOf(true, false, false), selected.alignment.courses.map { it.hasCustomTime })
+        assertTrue(session.cancel())
+        assertEquals(ImportConfirmation.Result.Unavailable, session.confirm(requireNotNull(selected.confirmation())))
+        assertTrue(TimetableRepository(TimetableStore(raw)).snapshot.profiles.isEmpty())
+    }
 
     // ==========================================
     // 1. 空文件（定向反例）

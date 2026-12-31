@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuPageCardMargin
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageTheme
+import com.mutx163.qingyu.components.QingyuSectionTitle
 
 /**
  * ICS 日历导入页 · Compose 渲染层（P3-G1）。
@@ -23,6 +24,7 @@ import com.mutx163.qingyu.components.QingyuPageTheme
 data class IcsImportViewState(
     /** 正在读文件 / 走导入链：按钮换 loading 形态并禁点（Dart `_isImporting`）。 */
     val isImporting: Boolean = false,
+    val targetName: String? = null,
 )
 
 @Composable
@@ -58,6 +60,11 @@ fun IcsImportPage(
             // 顶部的「标题→正文」8dp 由骨架的 innerPadding.top 已经让出来，不要重复加。
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
+            viewState.targetName?.let { name ->
+                item(key = "target") {
+                    QingyuSectionTitle(ImportStrings.importFileTarget.filled("name", name))
+                }
+            }
             item(key = "guide") {
                 ImportGuidePanel(
                     scenarioIntro = ImportStrings.icsScenarioIntro.text,

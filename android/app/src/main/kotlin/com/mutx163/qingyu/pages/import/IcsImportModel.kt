@@ -4,6 +4,7 @@ import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.DartTime
 import com.mutx163.qingyu.core.FormatException
 import com.mutx163.qingyu.core.WeekCalculator
+import com.mutx163.qingyu.core.isClockSpanValid
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -304,6 +305,8 @@ object IcsImportModel {
         val isOddWeek = isBiweekly && startWeek % 2 != 0
         val isEvenWeek = isBiweekly && startWeek % 2 == 0
 
+        val startTime = formatTime(startDateTime)
+        val endTime = formatTime(endDateTime)
         return Course(
             id = "ics-${DartTime.toEpochMillis(startDateTime)}-$index",
             name = cleanSummary(summary),
@@ -320,8 +323,9 @@ object IcsImportModel {
             dayOfWeek = startDateTime.dayOfWeek.value,
             startSection = startSection,
             endSection = endSection,
-            startTime = formatTime(startDateTime),
-            endTime = formatTime(endDateTime),
+            startTime = startTime,
+            endTime = endTime,
+            hasCustomTime = isClockSpanValid(startTime, endTime),
             startWeek = startWeek,
             endWeek = endWeek,
             isOddWeek = isOddWeek,

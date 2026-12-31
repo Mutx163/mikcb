@@ -7,7 +7,7 @@ com/mutx163/qingyu/pages/shell/ShellPageCatalog.kt:115
 com/mutx163/qingyu/pages/guide/MoreFeaturesModel.kt:101
 com/mutx163/qingyu/pages/weather/WeatherCityPickerModel.kt:81
 com/mutx163/qingyu/pages/guide/UserGuideModel.kt:80
-com/mutx163/qingyu/pages/import/SpreadsheetImportModel.kt:71
+com/mutx163/qingyu/pages/import/SpreadsheetImportModel.kt:68
 com/mutx163/qingyu/pages/showcase/MiuixShowcaseModel.kt:59
 com/mutx163/qingyu/pages/time_scheme/LocationBuildingClusterModel.kt:58
 com/mutx163/qingyu/pages/diagnostics/PerformanceSettingsSnapshot.kt:55

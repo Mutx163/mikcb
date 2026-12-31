@@ -6,6 +6,7 @@ import com.mutx163.qingyu.core.FormatException
 import com.mutx163.qingyu.core.ServiceMessage
 import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.core.WeekExpressionParsing
+import com.mutx163.qingyu.core.isClockSpanValid
 import java.util.Locale
 import java.util.UUID
 
@@ -494,22 +495,10 @@ object SpreadsheetImportModel {
             throw FormatException("weeks_range_required")
         }
 
-        val startTime = if (columns.hasColumn("开始时间", emptyList())) {
-            normalizeTimeOrDefault(
-                columns.cell(row, "开始时间", emptyList()),
-                timeFromSection(settings, startSection, isStart = true),
-            )
-        } else {
-            timeFromSection(settings, startSection, isStart = true)
-        }
-        val endTime = if (columns.hasColumn("结束时间", emptyList())) {
-            normalizeTimeOrDefault(
-                columns.cell(row, "结束时间", emptyList()),
-                timeFromSection(settings, endSection, isStart = false),
-            )
-        } else {
-            timeFromSection(settings, endSection, isStart = false)
-        }
+        val fileStart = tryParseClockTime(columns.cell(row, "开始时间", emptyList()), allowEndOfDay = false)
+        val fileEnd = tryParseClockTime(columns.cell(row, "结束时间", emptyList()), allowEndOfDay = true)
+        val startTime = fileStart ?: timeFromSection(settings, startSection, isStart = true)
+        val endTime = fileEnd ?: timeFromSection(settings, endSection, isStart = false)
 
         val color = if (columns.hasColumn("颜色", emptyList())) {
             normalizeColor(columns.cell(row, "颜色", emptyList()))
@@ -568,6 +557,7 @@ object SpreadsheetImportModel {
             endSection = endSection,
             startTime = startTime,
             endTime = endTime,
+            hasCustomTime = fileStart != null && fileEnd != null && isClockSpanValid(fileStart, fileEnd),
             color = color,
             startWeek = startWeek,
             endWeek = endWeek,
@@ -609,16 +599,6 @@ object SpreadsheetImportModel {
         }
         val sectionInfo = settings.sections[section - 1]
         return if (isStart) sectionInfo.startTime else sectionInfo.endTime
-    }
-
-    /** `''`/`无`/`-` 回落节次表时间；其余必须解得出 `HH:mm`，解不出也回落。 */
-    private fun normalizeTimeOrDefault(raw: String, fallback: String): String {
-        val trimmed = raw.trim()
-        if (trimmed.isEmpty() || trimmed == "无" || trimmed == "-") {
-            return fallback
-        }
-        val parsed = tryParseClockTime(trimmed, allowEndOfDay = true)
-        return parsed ?: fallback
     }
 
     /**

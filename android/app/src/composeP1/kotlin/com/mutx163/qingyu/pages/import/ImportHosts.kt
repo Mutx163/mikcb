@@ -2,9 +2,12 @@ package com.mutx163.qingyu.pages.import
 
 import com.mutx163.qingyu.infra.ReportActionTrail as Trail
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -17,28 +20,30 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.mutx163.qingyu.app.TimetableHostLogic
 import com.mutx163.qingyu.app.TimetableRepository
-import com.mutx163.qingyu.app.TimetableSnapshot
 import com.mutx163.qingyu.components.LocalAppSnackbar
-import com.mutx163.qingyu.core.Course
-import com.mutx163.qingyu.core.FormatException
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
+import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.TimeSchemeLogic
 import com.mutx163.qingyu.core.TimetableSettings
-import com.mutx163.qingyu.core.WeekCalculator
 import com.mutx163.qingyu.pages.ShellExternalEntryHub
 import com.mutx163.qingyu.pages.import.warehouse.ImportCompletionCounter
 import com.mutx163.qingyu.pages.shell.ShellExternalEntry
+import com.mutx163.qingyu.pages.time_scheme.TimeSchemePreview
+import com.mutx163.qingyu.pages.timetable.TimetableProfileDraft
 import com.mutx163.qingyu.platform.AndroidImportDocumentReader
 import com.mutx163.qingyu.platform.AndroidImportTemplateSharer
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDateTime
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDialog
 
 /**
  * 导入三页（`g1.importEntry` / `g1.icsImport` / `g1.spreadsheetImport`）的**真宿主**。
@@ -59,9 +64,7 @@ import java.time.LocalDateTime
  * | 四个导入方式导航行 | 壳的 `onOpenPage`（IES→`g1.icsImport`、表格→`g1.spreadsheetImport`、识图→`g2.aiImageImport`、教务→`g2.schoolAdapters`） |
  * | 选择 .ics / 表格文件 | SAF `OpenDocument`（MIME 候选见 [ImportFlowModel]）→ **限长读**（20 MB，超限报「文件太大」） |
  * | 解析 | ICS→[IcsImportModel]；表格 csv→[SpreadsheetImportModel.parseBytes]、xlsx→[XlsxSheetDecoder] + [SpreadsheetImportModel.parseRows] |
- * | 预览确认 | [ImportPreviewDialog]（识别到几门 / 开学日 / 第 1 周对应校历第几周 / 覆盖还是更新）——**确认前一字节都不落盘** |
- * | 节次不足 | [ImportCapacityDialog] → 补节写时间模板（有主模板时写模板，否则写设置），失败回滚 |
- * | 落盘 | `updateSettings`（开学日 + 学期总周数只升不降）+ `replaceActiveProfileContent`（课程）+ 重算当前周 |
+ * | 核对与写入 | [ImportReviewPage] 核对校历与节次，[ImportConfirmation] 一次提交到选定档案 |
  * | 下载模板 | [ImportTemplateModel] 正文 → `cacheDir/transfer-share/` → FileProvider → 系统分享面板 |
  *
  * ## 为什么写在 Compose 层而不是模型层
@@ -86,6 +89,8 @@ import java.time.LocalDateTime
 fun ImportEntryHost(
     onBack: () -> Unit,
     onOpenPage: (String) -> Unit,
+    newProfile: TimetableProfileDraft? = null,
+    onNewProfile: (() -> Unit)? = null,
 ) {
     val appSnackbar = LocalAppSnackbar.current
 
@@ -168,6 +173,8 @@ fun ImportEntryHost(
 
     Box(modifier = Modifier.fillMaxSize()) {
         ImportEntryPage(
+            targetName = newProfile?.name,
+            onNewProfile = onNewProfile.takeIf { newProfile == null },
             viewState = ImportEntryViewState(
                 randomColorsEnabled = prefs?.enabled ?: false,
                 randomColorGroupId = prefs?.groupId ?: ImportRandomColorStore.DEFAULT_GROUP_ID,
@@ -242,517 +249,271 @@ object ImportShellBridge {
     }
 }
 
-/** ICS 导入页宿主（`g1.icsImport`）。 */
 @Composable
 fun IcsImportHost(
     repository: TimetableRepository,
     onBack: () -> Unit,
+    confirmation: ImportConfirmation? = null,
+    onImported: (String) -> Unit = {
+        ImportShellBridge.markImported()
+        onBack()
+    },
 ) {
-    val appSnackbar = LocalAppSnackbar.current
-
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val reader = remember(context) { AndroidImportDocumentReader(context) }
-    val colorStore = remember(context) { ImportRandomColorStore(PrefsKeyValueStore(context)) }
-
-    var isImporting by remember { mutableStateOf(false) }
-    var colorPrefs by remember { mutableStateOf<ImportRandomColorPrefs?>(null) }
-    var pending by remember { mutableStateOf<PendingImport?>(null) }
-    var capacity by remember { mutableStateOf<CapacityRequest?>(null) }
-
-    LaunchedEffect(Unit) {
-        colorPrefs = withContext(Dispatchers.IO) { colorStore.snapshot() }
-    }
-    // 外部「打开方式 / 分享」带进来的 .ics（R1 补口 2026-11-02）：跳板已限长读好，
-    // 这里与 SAF 读到字节走同一条「解析 → 预览确认」链，不落盘、不再读一遍 URI。
-    LaunchedEffect(Unit) {
-        val payload = ShellExternalEntryHub.consumeImport("ics")
-            as? ShellExternalEntry.ImportPayload.Ics
-            ?: return@LaunchedEffect
-        // Dart 用 `utf8.decode(allowMalformed: true)`：坏字节变 U+FFFD，不整份失败。
-        val parsed = runCatching { IcsImportModel.parseWakeUpSchedule(payload.text) }.getOrNull()
-        if (parsed == null || parsed.courses.isEmpty()) {
-            appSnackbar.show(ImportStrings.importNoCoursesRecognized.text)
-            return@LaunchedEffect
-        }
-        val snapshot = repository.snapshot
-        val defaultStart = snapshot.settings.semesterStartDate ?: parsed.semesterStart
-        pending = PendingImport(
-            courses = parsed.courses,
-            semesterStartDate = defaultStart,
-            firstCourseWeek = ImportWeekAlignment.inferFirstCourseWeek(
-                semesterStartDate = defaultStart,
-                firstCourseDate = parsed.semesterStart,
-            ),
-        )
-    }
-
-    fun showToast(message: String) {
-        appSnackbar.show(message)
-    }
-
-    fun runImport(request: ApplyRequest, expandSections: Boolean) {
-        if (isImporting) {
-            Trail.action("import", phase = "result", result = "already_running")
-            return
-        }
-        val op = Trail.currentOperation() ?: Trail.nextOperation()
-        Trail.action("import", phase = "start", result = "observed", operation = op)
-        isImporting = true
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                Trail.during(op) { applyImport(repository, request, expandSections) }
-            }
-            val outcome = when {
-                result !is ApplyResult.Done -> "failed"
-                result.importedCount == 0 -> "empty"
-                else -> "applied"
-            }
-            Trail.action("import", phase = "result", result = outcome, operation = op)
-            isImporting = false
-            showToast(result.message)
-            if (result is ApplyResult.Done && result.importedCount > 0) {
-                ImportShellBridge.markImported()
-                onBack()
-            }
-        }
-    }
-
-    val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        // 用户取消选文件：Dart 不提示、直接返回（`ics_course_import_screen.dart:108`）。
-        Trail.action("import_picker", phase = "result", result = if (uri == null) "cancelled" else "selected")
-        if (uri == null) return@rememberLauncherForActivityResult
-        isImporting = true
-        scope.launch {
-            val read = withContext(Dispatchers.IO) {
-                reader.read(uri, IcsImportModel.MAX_FILE_BYTES.toLong())
-            }
-            isImporting = false
-            when (read) {
-                is AndroidImportDocumentReader.Result.TooLarge -> showToast(
-                    ImportStrings.importFileTooLarge.filled(
-                        "size",
-                        ImportFlowModel.formatSizeLimit(IcsImportModel.MAX_FILE_BYTES),
-                    ),
-                )
-
-                is AndroidImportDocumentReader.Result.ReadFailed ->
-                    showToast(ImportStrings.importFileReadFailed.text)
-
-                is AndroidImportDocumentReader.Result.Bytes -> {
-                    // Dart 用 `utf8.decode(allowMalformed: true)`：坏字节变 U+FFFD，不整份失败。
-                    val text = String(read.bytes, Charsets.UTF_8)
-                    val parsed = runCatching { IcsImportModel.parseWakeUpSchedule(text) }.getOrNull()
-                    if (parsed == null || parsed.courses.isEmpty()) {
-                        showToast(ImportStrings.importNoCoursesRecognized.text)
-                        return@launch
-                    }
-                    val snapshot = repository.snapshot
-                    val defaultStart = snapshot.settings.semesterStartDate ?: parsed.semesterStart
-                    pending = PendingImport(
-                        courses = parsed.courses,
-                        semesterStartDate = defaultStart,
-                        firstCourseWeek = ImportWeekAlignment.inferFirstCourseWeek(
-                            semesterStartDate = defaultStart,
-                            firstCourseDate = parsed.semesterStart,
-                        ),
-                    )
-                }
-            }
-        }
-    }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        IcsImportPage(
-            viewState = IcsImportViewState(isImporting = isImporting),
-            onBack = onBack,
-            onChooseFile = {
-                if (!isImporting) launcher.launch(ImportFlowModel.ICS_MIME_TYPES.toTypedArray())
-            },
-        )
-
-        val snapshot = repository.snapshot
-        val current = pending
-        ImportPreviewDialog(
-            show = current != null,
-            importLabel = ImportStrings.icsImportTitle.text,
-            courseCount = current?.courses?.size ?: 0,
-            semesterStartDate = current?.semesterStartDate,
-            initialFirstCourseWeek = current?.firstCourseWeek ?: 1,
-            lastAllowedWeek = snapshot.settings.semesterWeekCount,
-            hasExistingCourses = snapshot.courses.isNotEmpty(),
-            onCancel = { pending = null },
-            onConfirm = { choice ->
-                val parsed = pending ?: return@ImportPreviewDialog
-                pending = null
-                val prefs = colorPrefs ?: colorStore.snapshot()
-                // Dart 顺序：周次对齐（按用户确认的「第 1 周对应校历第几周」）→ 随机配色 → 落盘。
-                val aligned = ImportWeekAlignment.shiftCoursesToSemesterWeeks(
-                    courses = parsed.courses,
-                    firstCourseWeek = choice.firstCourseWeek,
-                )
-                val request = ApplyRequest(
-                    courses = ImportFlowModel.coursesWithOptionalRandomColors(aligned, prefs),
-                    semesterStartDate = choice.semesterStartDate,
-                    replaceExisting = choice.replaceExisting,
-                    preserveLocalColors = ImportFlowModel.shouldPreserveLocalColors(
-                        replaceExisting = choice.replaceExisting,
-                        randomColorsEnabled = prefs.enabled,
-                    ),
-                )
-                requestCapacityOrImport(
-                    snapshot = repository.snapshot,
-                    request = request,
-                    onNeedsCapacity = { current0, required ->
-                        capacity = CapacityRequest(
-                            request = request,
-                            currentSectionCount = current0,
-                            requiredSectionCount = required,
-                        )
-                    },
-                    onReady = { runImport(request, expandSections = false) },
-                )
-            },
-        )
-
-        val cap = capacity
-        ImportCapacityDialog(
-            show = cap != null,
-            currentSectionCount = cap?.currentSectionCount ?: 0,
-            requiredSectionCount = cap?.requiredSectionCount ?: 0,
-            onCancel = { capacity = null },
-            onAutoFill = {
-                val request = capacity?.request
-                capacity = null
-                if (request != null) runImport(request, expandSections = true)
-            },
-        )
-    }
+    FileImportHost(repository, confirmation, isIcs = true, onBack = onBack, onImported = onImported)
 }
 
-/** 表格导入页宿主（`g1.spreadsheetImport`）。 */
 @Composable
 fun SpreadsheetImportHost(
     repository: TimetableRepository,
     onBack: () -> Unit,
+    confirmation: ImportConfirmation? = null,
+    onImported: (String) -> Unit = {
+        ImportShellBridge.markImported()
+        onBack()
+    },
 ) {
-    val appSnackbar = LocalAppSnackbar.current
+    FileImportHost(repository, confirmation, isIcs = false, onBack = onBack, onImported = onImported)
+}
 
+@Composable
+private fun FileImportHost(
+    repository: TimetableRepository,
+    confirmation: ImportConfirmation?,
+    isIcs: Boolean,
+    onBack: () -> Unit,
+    onImported: (String) -> Unit,
+) {
+    val session = remember(repository, confirmation) {
+        confirmation ?: ImportConfirmation(
+            repository, repository.snapshot.activeProfileId ?: TimetableRepository.DEFAULT_PROFILE_ID,
+        )
+    }
+    val snackbar = LocalAppSnackbar.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val reader = remember(context) { AndroidImportDocumentReader(context) }
-    val colorStore = remember(context) { ImportRandomColorStore(PrefsKeyValueStore(context)) }
-    val sharer = remember(context) { AndroidImportTemplateSharer(context) }
-
-    var isImporting by remember { mutableStateOf(false) }
-    var isSharingTemplate by remember { mutableStateOf(false) }
-    var colorPrefs by remember { mutableStateOf<ImportRandomColorPrefs?>(null) }
-    var pending by remember { mutableStateOf<PendingImport?>(null) }
-    var warnings by remember { mutableStateOf<List<String>>(emptyList()) }
-    var showWarnings by remember { mutableStateOf(false) }
-    var capacity by remember { mutableStateOf<CapacityRequest?>(null) }
-
-    LaunchedEffect(Unit) {
-        colorPrefs = withContext(Dispatchers.IO) { colorStore.snapshot() }
+    var busy by remember(session) { mutableStateOf(false) }
+    var review by remember(session) { mutableStateOf<FileImportReview?>(null) }
+    val target = session.target
+    if (target == null) {
+        LaunchedEffect(session) {
+            snackbar.show(ImportStrings.importFileTargetChanged.text)
+            session.cancel()
+            onBack()
+        }
+        return
     }
-    // 外部「打开方式 / 分享」带进来的表格文件（R1 补口 2026-11-02）：跳板已把字节读好，
-    // csv 编码探测 / xlsx 容器解码走与 SAF 完全相同的 parseSpreadsheet 链。
-    LaunchedEffect(Unit) {
-        val payload = ShellExternalEntryHub.consumeImport("spreadsheet")
-            as? ShellExternalEntry.ImportPayload.Spreadsheet
-            ?: return@LaunchedEffect
-        val settings = repository.snapshot.settings
-        val parsed = runCatching {
-            withContext(Dispatchers.IO) { parseSpreadsheet(payload.bytes, payload.fileName, settings) }
-        }.getOrElse { error ->
-            // 解析失败要说清原因（格式不识别 / 编码不识别 / xlsx 容器读不出来），与 SAF 同口径。
-            val code = (error as? FormatException)?.message
-            appSnackbar.show(ImportServiceMessages.localize(code ?: error.message))
-            return@LaunchedEffect
-        }
-        if (parsed.courses.isEmpty()) {
-            appSnackbar.show(ImportStrings.importNoCoursesRecognized.text)
-            return@LaunchedEffect
-        }
-        // 提醒先看，再确认导入（Dart `_executeSpreadsheetImport` 同顺序）。
-        warnings = parsed.warnings.map(ImportServiceMessages::localize)
-        pending = if (warnings.isNotEmpty()) {
-            showWarnings = true
-            PendingImport(
-                courses = parsed.courses,
-                semesterStartDate = null,
-                firstCourseWeek = 1,
-                warningCount = warnings.size,
-            )
-        } else {
-            PendingImport(
-                courses = parsed.courses,
-                semesterStartDate = null,
-                firstCourseWeek = 1,
-            )
-        }
+    val times = remember(session) { TimeSchemePreview(session.baseline) }
+    val kind = when (isIcs) {
+        true -> "ics"
+        false -> "spreadsheet"
+    }
+    val limit = when (isIcs) {
+        true -> IcsImportModel.MAX_FILE_BYTES
+        false -> SpreadsheetImportModel.MAX_FILE_BYTES
     }
 
-    fun showToast(message: String) {
-        appSnackbar.show(message)
-    }
-
-    fun runImport(request: ApplyRequest, expandSections: Boolean) {
-        if (isImporting) {
-            Trail.action("import", phase = "result", result = "already_running")
+    suspend fun open(parse: () -> FileImportReview) {
+        busy = true
+        val result = withContext(Dispatchers.IO) { runCatching(parse) }
+        busy = false
+        val file = result.getOrElse { error ->
+            snackbar.show(ImportServiceMessages.localize(error.message))
             return
         }
+        if (file.draft.calendar.originalCourses.isEmpty()) {
+            snackbar.show(ImportStrings.importNoCoursesRecognized.text)
+            return
+        }
+        review = file
+    }
+
+    fun calendar(text: String): FileImportReview {
+        val parsed = IcsImportModel.parseWakeUpSchedule(text)
+        return FileImportReview(target, times, parsed.courses, parsed.semesterStart)
+    }
+    fun spreadsheet(bytes: ByteArray, name: String): FileImportReview {
+        val settings = target.settings
+        val sections = TimeSchemeLogic.getSchemeById(
+            session.baseline.timeSchemes, settings.activeTimeSchemeId,
+        )?.sections ?: settings.sections
+        val parsed = parseSpreadsheet(bytes, name, settings.copy(sections = sections))
+        return FileImportReview(target, times, parsed.courses, warnings = parsed.warnings)
+    }
+    LaunchedEffect(session) {
+        val payload = ShellExternalEntryHub.consumeImport(kind)
+        if (payload is ShellExternalEntry.ImportPayload.Ics) open { calendar(payload.text) }
+        if (payload is ShellExternalEntry.ImportPayload.Spreadsheet) open { spreadsheet(payload.bytes, payload.fileName) }
+    }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) {
+            Trail.action("import_picker", phase = "result", result = "cancelled")
+            return@rememberLauncherForActivityResult
+        }
+        Trail.action("import_picker", phase = "result", result = "selected")
+        busy = true
+        scope.launch {
+            val read = withContext(Dispatchers.IO) { reader.read(uri, limit.toLong()) }
+            busy = false
+            when (read) {
+                is AndroidImportDocumentReader.Result.TooLarge -> snackbar.show(
+                    ImportStrings.importFileTooLarge.filled("size", ImportFlowModel.formatSizeLimit(limit)),
+                )
+                is AndroidImportDocumentReader.Result.ReadFailed -> snackbar.show(ImportStrings.importFileReadFailed.text)
+                is AndroidImportDocumentReader.Result.Bytes -> open {
+                    when (isIcs) {
+                        true -> calendar(String(read.bytes, Charsets.UTF_8))
+                        false -> spreadsheet(read.bytes, read.fileName.orEmpty())
+                    }
+                }
+            }
+        }
+    }
+    val file = review
+    if (file != null) {
+        FileReviewHost(file, session, onBack = { review = null }, onImported = onImported)
+        return
+    }
+    fun leave() {
+        session.cancel()
+        onBack()
+    }
+    BackHandler(onBack = ::leave)
+    if (isIcs) {
+        IcsImportPage(
+            viewState = IcsImportViewState(busy, target.name),
+            onBack = ::leave,
+            onChooseFile = { launcher.launch(ImportFlowModel.ICS_MIME_TYPES.toTypedArray()) },
+        )
+        return
+    }
+    val sharer = remember(context) { AndroidImportTemplateSharer(context) }
+    var sharing by remember { mutableStateOf(false) }
+    SpreadsheetImportPage(
+        viewState = SpreadsheetImportViewState(busy, sharing, target.name),
+        onBack = ::leave,
+        onDownloadTemplate = {
+            sharing = true
+            scope.launch {
+                val outcome = withContext(Dispatchers.IO) {
+                    sharer.shareTemplate(ImportStrings.downloadSpreadsheetTemplateAction.text)
+                }
+                sharing = false
+                if (outcome is AndroidImportTemplateSharer.Outcome.Failed) snackbar.show(ImportStrings.saveFailed.text)
+            }
+        },
+        onChooseFile = { launcher.launch(ImportFlowModel.SPREADSHEET_MIME_TYPES.toTypedArray()) },
+    )
+}
+
+@Composable
+private fun FileReviewHost(
+    file: FileImportReview,
+    session: ImportConfirmation,
+    onBack: () -> Unit,
+    onImported: (String) -> Unit,
+) {
+    val snackbar = LocalAppSnackbar.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var draft by remember(file) { mutableStateOf(file.draft) }
+    var warnings by remember(file) { mutableStateOf(file.warnings.isNotEmpty()) }
+    var choosing by remember(file) { mutableStateOf(file.differences.isNotEmpty()) }
+    var capacity by remember { mutableStateOf<ImportReviewConfirmation?>(null) }
+    var saving by remember { mutableStateOf(false) }
+
+    fun save(event: ImportReviewConfirmation) {
+        if (saving) return
+        saving = true
         val op = Trail.currentOperation() ?: Trail.nextOperation()
         Trail.action("import", phase = "start", result = "observed", operation = op)
-        isImporting = true
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                Trail.during(op) { applyImport(repository, request, expandSections) }
+                val prefs = ImportRandomColorStore(PrefsKeyValueStore(context)).snapshot()
+                val colored = ImportFlowModel.coursesWithOptionalRandomColors(event.courses, prefs)
+                Trail.during(op) { session.confirm(event.copy(courses = colored), prefs.enabled) }
             }
-            val outcome = when {
-                result !is ApplyResult.Done -> "failed"
-                result.importedCount == 0 -> "empty"
-                else -> "applied"
+            saving = false
+            val outcome = when (result) {
+                is ImportConfirmation.Result.Applied -> "empty".takeIf { result.importedCount == 0 } ?: "applied"
+                is ImportConfirmation.Result.Rejected, is ImportConfirmation.Result.Failed -> "failed"
+                ImportConfirmation.Result.Unavailable -> "already_running"
             }
             Trail.action("import", phase = "result", result = outcome, operation = op)
-            isImporting = false
-            showToast(result.message)
-            if (result is ApplyResult.Done && result.importedCount > 0) {
-                ImportShellBridge.markImported()
-                onBack()
+            when (result) {
+                is ImportConfirmation.Result.Applied -> {
+                    snackbar.show(ImportSharedModel.buildImportResultMessage(
+                        result.importedCount, event.mode == ImportReviewMode.Replace, file.warnings.size,
+                    ))
+                    onImported(result.profileId)
+                }
+                is ImportConfirmation.Result.Rejected -> snackbar.show(ImportStrings.importFileTargetChanged.text)
+                is ImportConfirmation.Result.Failed -> snackbar.show(ImportStrings.saveFailed.text)
+                ImportConfirmation.Result.Unavailable -> Unit
             }
         }
     }
 
-    val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        Trail.action("import_picker", phase = "result", result = if (uri == null) "cancelled" else "selected")
-        if (uri == null) return@rememberLauncherForActivityResult
-        isImporting = true
-        scope.launch {
-            val read = withContext(Dispatchers.IO) {
-                reader.read(uri, SpreadsheetImportModel.MAX_FILE_BYTES.toLong())
+    ImportReviewPage(
+        draft = draft,
+        onDraftChange = { draft = it },
+        onBack = {
+            if (saving) return@ImportReviewPage
+            if (file.differences.isEmpty() || choosing) return@ImportReviewPage onBack()
+            choosing = true
+        },
+        onConfirm = { event ->
+            when (ImportFlowModel.needsSectionExpansion(draft.sections, draft.requiredMaxSection)) {
+                true -> capacity = event
+                false -> save(event)
             }
-            isImporting = false
-            when (read) {
-                is AndroidImportDocumentReader.Result.TooLarge -> showToast(
-                    ImportStrings.importFileTooLarge.filled(
-                        "size",
-                        ImportFlowModel.formatSizeLimit(SpreadsheetImportModel.MAX_FILE_BYTES),
-                    ),
-                )
-
-                is AndroidImportDocumentReader.Result.ReadFailed ->
-                    showToast(ImportStrings.importFileReadFailed.text)
-
-                is AndroidImportDocumentReader.Result.Bytes -> {
-                    val settings = repository.snapshot.settings
-                    val fileName = read.fileName ?: ImportStrings.spreadsheetImportTitle.text
-                    val parsed = runCatching {
-                        withContext(Dispatchers.IO) { parseSpreadsheet(read.bytes, fileName, settings) }
-                    }.getOrElse { error ->
-                        // 解析失败要说清原因：格式不识别 / 编码不识别 / xlsx 容器读不出来，
-                        // 都是服务层码，交给 ImportServiceMessages 出人话（Dart 同口径）。
-                        val code = (error as? FormatException)?.message
-                        showToast(ImportServiceMessages.localize(code ?: error.message))
-                        return@launch
-                    }
-                    if (parsed.courses.isEmpty()) {
-                        showToast(ImportStrings.importNoCoursesRecognized.text)
-                        return@launch
-                    }
-                    // 提醒先看，再确认导入（Dart `_executeSpreadsheetImport` 同顺序）。
-                    warnings = parsed.warnings.map(ImportServiceMessages::localize)
-                    if (warnings.isNotEmpty()) {
-                        showWarnings = true
-                        pending = PendingImport(
-                            courses = parsed.courses,
-                            semesterStartDate = null,
-                            firstCourseWeek = 1,
-                            warningCount = warnings.size,
-                        )
-                    } else {
-                        pending = PendingImport(
-                            courses = parsed.courses,
-                            semesterStartDate = null,
-                            firstCourseWeek = 1,
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        SpreadsheetImportPage(
-            viewState = SpreadsheetImportViewState(
-                isImporting = isImporting,
-                isSharingTemplate = isSharingTemplate,
-            ),
-            onBack = onBack,
-            onDownloadTemplate = {
-                if (!isSharingTemplate && !isImporting) {
-                    isSharingTemplate = true
-                    scope.launch {
-                        val outcome = withContext(Dispatchers.IO) {
-                            sharer.shareTemplate(ImportStrings.downloadSpreadsheetTemplateAction.text)
-                        }
-                        isSharingTemplate = false
-                        // 分享面板拉起后不再提示（成功由面板本身体现）；只有写盘/拉起失败才说话。
-                        if (outcome is AndroidImportTemplateSharer.Outcome.Failed) {
-                            showToast(ImportStrings.saveFailed.text)
-                        }
-                    }
-                }
-            },
-            onChooseFile = {
-                if (!isImporting) {
-                    launcher.launch(ImportFlowModel.SPREADSHEET_MIME_TYPES.toTypedArray())
-                }
-            },
-        )
-
-        // 提醒对话框：只展示「哪一行、哪个字段」，点「继续导入」后才进预览确认。
-        ImportSpreadsheetWarningsDialog(
-            show = showWarnings,
-            warnings = warnings,
-            onContinue = { showWarnings = false },
-            onDismiss = {
-                showWarnings = false
-                pending = null
-            },
-        )
-
-        val snapshot = repository.snapshot
-        val current = pending
-        ImportPreviewDialog(
-            show = current != null && !showWarnings,
-            importLabel = ImportStrings.spreadsheetImportTitle.text,
-            courseCount = current?.courses?.size ?: 0,
-            // 表格导入没有学期映射环节（周次直接来自表里的周次列），Dart 同口径。
-            semesterStartDate = null,
-            initialFirstCourseWeek = 1,
-            lastAllowedWeek = snapshot.settings.semesterWeekCount,
-            hasExistingCourses = snapshot.courses.isNotEmpty(),
-            onCancel = { pending = null },
-            onConfirm = { choice ->
-                val parsed = pending ?: return@ImportPreviewDialog
-                pending = null
-                val prefs = colorPrefs ?: colorStore.snapshot()
-                val request = ApplyRequest(
-                    courses = ImportFlowModel.coursesWithOptionalRandomColors(parsed.courses, prefs),
-                    semesterStartDate = null,
-                    replaceExisting = choice.replaceExisting,
-                    preserveLocalColors = ImportFlowModel.shouldPreserveLocalColors(
-                        replaceExisting = choice.replaceExisting,
-                        randomColorsEnabled = prefs.enabled,
-                    ),
-                    warningCount = parsed.warningCount,
-                )
-                requestCapacityOrImport(
-                    snapshot = repository.snapshot,
-                    request = request,
-                    onNeedsCapacity = { current0, required ->
-                        capacity = CapacityRequest(
-                            request = request,
-                            currentSectionCount = current0,
-                            requiredSectionCount = required,
-                        )
-                    },
-                    onReady = { runImport(request, expandSections = false) },
-                )
-            },
-        )
-
-        val cap = capacity
-        ImportCapacityDialog(
-            show = cap != null,
-            currentSectionCount = cap?.currentSectionCount ?: 0,
-            requiredSectionCount = cap?.requiredSectionCount ?: 0,
-            onCancel = { capacity = null },
-            onAutoFill = {
-                val request = capacity?.request
-                capacity = null
-                if (request != null) runImport(request, expandSections = true)
-            },
-        )
-    }
-}
-
-// ==========================================================================
-// 纯逻辑部分（本文件私有；判断本身都在 ImportFlowModel / 模型层）
-// ==========================================================================
-
-/** 一次待确认的导入（预览卡消费它）。 */
-private data class PendingImport(
-    val courses: List<Course>,
-    /** ICS 才有；表格导入为 null。 */
-    val semesterStartDate: LocalDateTime?,
-    val firstCourseWeek: Int,
-    val warningCount: Int = 0,
-)
-
-/** 待落盘请求（预览确认后构造，容量补齐前后共用同一份）。 */
-private data class ApplyRequest(
-    val courses: List<Course>,
-    val semesterStartDate: LocalDateTime?,
-    val replaceExisting: Boolean,
-    val preserveLocalColors: Boolean,
-    val warningCount: Int = 0,
-)
-
-/** 待用户拍板的「节次不够」。 */
-private data class CapacityRequest(
-    val request: ApplyRequest,
-    val currentSectionCount: Int,
-    val requiredSectionCount: Int,
-)
-
-/** 落盘结果（Toast 文案 + 是否算「导入了东西」）。 */
-private sealed interface ApplyResult {
-    val message: String
-
-    data class Done(override val message: String, val importedCount: Int) : ApplyResult
-
-    data class Failed(override val message: String) : ApplyResult
-}
-
-/**
- * 节次检查：够用就直接导入，不够就交给宿主弹「自动补齐并导入」。
- *
- * 判据全部来自 [ImportFlowModel]（最终课程表要用到第几节 / 现有几节 / 要不要补）。
- */
-private fun requestCapacityOrImport(
-    snapshot: TimetableSnapshot,
-    request: ApplyRequest,
-    onNeedsCapacity: (current: Int, required: Int) -> Unit,
-    onReady: () -> Unit,
-) {
-    val currentSections = activeSections(snapshot).size
-    val required = ImportFlowModel.requiredSectionCount(
-        ImportFlowModel.planApply(
-            existingCourses = snapshot.courses,
-            importedCourses = request.courses,
-            replaceExisting = request.replaceExisting,
-            preserveLocalColors = request.preserveLocalColors,
-        ).courses,
+        },
     )
-    if (ImportFlowModel.needsSectionExpansion(activeSections(snapshot), required)) {
-        onNeedsCapacity(currentSections, required)
-    } else {
-        onReady()
+    ImportSpreadsheetWarningsDialog(
+        show = warnings,
+        warnings = remember(file) { file.warnings.map(ImportServiceMessages::localize) },
+        onContinue = { warnings = false },
+        onDismiss = onBack,
+    )
+    file.differences.firstOrNull()?.let { difference ->
+        fun choose(keep: Boolean) {
+            draft = file.chooseTime(draft, keep)
+            choosing = false
+        }
+        GlassDialog(
+            backdrop = LocalQingyuPageBackdrop.current,
+            insideMargin = DpSize(16.dp, 16.dp),
+            show = choosing && !warnings,
+            title = ImportStrings.importFileMismatch.filled("count", file.differences.size),
+            onDismissRequest = onBack,
+        ) {
+            val course = difference.course
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(course.name)
+                ImportActionButton(
+                    ImportStrings.importKeepFileTime.text + " · " + SectionTime(course.startTime, course.endTime).displayText,
+                    onClick = { choose(true) },
+                )
+                val scheduled = difference.scheduled?.displayText ?: ImportStrings.importReviewEstimated.text
+                ImportActionButton(
+                    ImportStrings.importFollowTimetable.text + " · " + scheduled,
+                    onClick = { choose(false) },
+                    secondary = true,
+                )
+            }
+        }
     }
+    ImportCapacityDialog(
+        show = capacity != null,
+        currentSectionCount = draft.sections.size,
+        requiredSectionCount = draft.requiredMaxSection,
+        onCancel = { capacity = null },
+        onAutoFill = {
+            capacity?.let(::save)
+            capacity = null
+        },
+    )
 }
-
-/** 当前生效的节次表：有主时间模板就取模板，否则取设置里的（与课表页判据同源）。 */
-private fun activeSections(snapshot: TimetableSnapshot) =
-    TimetableHostLogic.resolveActiveTimeScheme(
-        schemes = snapshot.timeSchemes,
-        activeTimeSchemeId = snapshot.activeTimeSchemeId,
-    )?.sections ?: snapshot.settings.sections
 
 /** csv 走模型自带的编码探测；xlsx 先解容器再走同一条 `parseRows`。 */
 private fun parseSpreadsheet(
@@ -768,120 +529,4 @@ private fun parseSpreadsheet(
         )
     }
     return SpreadsheetImportModel.parseBytes(bytes, fileName, settings)
-}
-
-/**
- * 真正落盘（Dart `provider.importParsedCourses` 的 Kotlin 侧等价物）。
- *
- * 顺序与 Dart 一致：**先确认节次够（必要时当场补表并落盘）→ 写学期设置（总周数只升不降、
- * 开学日）→ 按生效模板同步课程钟点后写课程 → 重算当前周、清实时卡片**。
- * 任一步抛错就把已改的设置/节次回滚回去——「导入失败但作息被改了」是最难解释的状态。
- *
- * 课程写入走 `replaceActiveProfileContent`（一次落盘 + 一次通知），作业与考试原样带上，
- * 与 `DataTransferHost.applyImport` 同一口径（这两块本批不动）。
- */
-private fun applyImport(
-    repository: TimetableRepository,
-    request: ApplyRequest,
-    expandSections: Boolean,
-): ApplyResult {
-    val before = repository.snapshot
-    val plan = ImportFlowModel.planApply(
-        existingCourses = before.courses,
-        importedCourses = request.courses,
-        replaceExisting = request.replaceExisting,
-        preserveLocalColors = request.preserveLocalColors,
-    )
-    val currentSections = activeSections(before)
-    val required = ImportFlowModel.requiredSectionCount(plan.courses)
-    val scheme = TimetableHostLogic.resolveActiveTimeScheme(before.timeSchemes, before.activeTimeSchemeId)
-    val needsExpansion = expandSections &&
-        ImportFlowModel.needsSectionExpansion(currentSections, required)
-    return try {
-        if (needsExpansion) {
-            val nextSections = ImportFlowModel.sectionsForImport(currentSections, required)
-            if (scheme != null) {
-                // 有主模板时页面读的是模板节次，写设置里的节次表不会生效。
-                val error = repository.updateTimeScheme(scheme.id, scheme.name, nextSections)
-                if (error != null) {
-                    return ApplyResult.Failed(ImportStrings.saveFailed.text)
-                }
-            } else {
-                repository.updateSettings(before.settings.copy(sections = nextSections))
-            }
-        }
-        // Dart `importParsedCourses`：学期总周数按合并后课程的最大周次**只升不降**落盘；
-        // 开学日若有变化一并在同一次设置写入里提交（模板路径已先改写节次镜像，这里重取快照）。
-        val baseSettings = repository.snapshot.settings
-        val nextSettings = baseSettings.copy(
-            semesterStartDate = request.semesterStartDate ?: baseSettings.semesterStartDate,
-            semesterWeekCount = ImportFlowModel.nextSemesterWeekCount(
-                baseSettings.semesterWeekCount,
-                plan.courses,
-            ),
-        )
-        if (nextSettings != baseSettings) {
-            repository.updateSettings(nextSettings)
-        }
-        // Dart 写入前会按生效时间模板重新绑定课程节次（`syncCoursesWithEffectiveTimeSchemes`），
-        // 补过节的模板也在这时生效。
-        val syncedCourses = TimeSchemeLogic.syncCoursesWithEffectiveTimeSchemes(
-            source = plan.courses,
-            schemes = repository.snapshot.timeSchemes,
-            settings = repository.snapshot.settings,
-            locationTimeGroups = repository.snapshot.locationTimeGroups,
-            scheduleDateRules = repository.snapshot.scheduleDateRules,
-        )
-        repository.replaceActiveProfileContent(
-            courses = syncedCourses,
-            tasks = repository.tasks,
-            exams = repository.exams,
-        )
-        // Dart：给了开学日就按今天重算当前周；课程写成功后再落，失败不留半张课表。
-        request.semesterStartDate?.let {
-            runCatching {
-                val settings = repository.snapshot.settings
-                repository.setCurrentWeek(
-                    WeekCalculator.weekForDate(
-                        date = LocalDateTime.now(),
-                        semesterStart = settings.semesterStartDate,
-                        semesterWeekCount = settings.semesterWeekCount,
-                        fallback = before.currentWeek,
-                    ),
-                )
-            }
-        }
-        // Dart：导入后清掉「正在上课」实时卡片，等下一轮按新课表重算。
-        runCatching { repository.clearCurrentLiveCourseId() }
-        ApplyResult.Done(
-            message = ImportSharedModel.buildImportResultMessage(
-                importedCount = plan.importedCount,
-                replaceExisting = plan.replaceExisting,
-                warningCount = request.warningCount,
-            ),
-            importedCount = plan.importedCount,
-        )
-    } catch (error: Exception) {
-        // 回滚：课程、设置（含开学日与节次表）、主模板节次都恢复成导入前的样子。
-        // 2026-11-05 数据安全修复：replaceActiveProfileContent 是两笔写（profiles + active id），
-        // saveProfiles 成功、saveActiveProfileId 抛时**课程已经落盘**——此前只回滚设置，
-        // 盘上留下「新课表 + 旧设置」的半套状态，还报成失败（用户重导又来一遍）。
-        // 顺序：先恢复课程本体（saveProfiles 会按当前盘上内嵌 settings 合并，随后
-        // settings 回滚把 core 键也修正），再恢复设置与节次表；逐条 runCatching，
-        // 不让回滚失败遮原始错误。
-        runCatching {
-            val beforeActive = before.profiles.firstOrNull { it.id == before.activeProfileId }
-                ?: before.profiles.firstOrNull()
-            repository.replaceActiveProfileContent(
-                courses = before.courses,
-                tasks = beforeActive?.tasks.orEmpty(),
-                exams = beforeActive?.exams.orEmpty(),
-            )
-        }
-        runCatching { repository.updateSettings(before.settings) }
-        if (needsExpansion && scheme != null) {
-            runCatching { repository.updateTimeScheme(scheme.id, scheme.name, scheme.sections) }
-        }
-        ApplyResult.Failed(ImportStrings.saveFailed.text)
-    }
 }

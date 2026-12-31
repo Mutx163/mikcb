@@ -1,5 +1,9 @@
 package com.mutx163.qingyu.pages.import
 
+import com.mutx163.qingyu.app.InMemoryKeyValueStore
+import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.app.TimetableStore
+import com.mutx163.qingyu.pages.time_scheme.TimeSchemePreview
 import com.mutx163.qingyu.testutil.readKotlinSourceNormalized
 import java.io.File
 import java.time.LocalDateTime
@@ -54,6 +58,30 @@ class IcsImportModelTest {
     }
 
     private fun parse(content: String) = IcsImportModel.parseWakeUpSchedule(content, now = fixedNow)
+
+    @Test
+    fun `日历保留文件钟点时重读仍为八点半 跟随课表则八点`() {
+        val parsed = parse(calendar(event(description = "第 1-1 节", dtStart = "20260302T083000", dtEnd = "20260302T091500")))
+        for ((keep, expected) in listOf(true to "08:30", false to "08:00")) {
+            val raw = InMemoryKeyValueStore()
+            val repository = TimetableRepository(TimetableStore(raw))
+            val id = TimetableRepository.DEFAULT_PROFILE_ID
+            val session = ImportConfirmation(repository, id)
+            val review = FileImportReview(
+                requireNotNull(session.target), TimeSchemePreview(session.baseline), parsed.courses, parsed.semesterStart,
+            )
+            assertEquals("08:00", review.differences.single().scheduled?.startTime)
+            assertTrue(review.draft.showCalendar)
+            val dated = review.draft.withStartDate(parsed.semesterStart.toLocalDate())
+            val selected = review.chooseTime(dated, keep)
+            assertEquals(expected, selected.firstTime?.clock?.startTime)
+            assertEquals(ImportConfirmation.Result.Applied(id, 1), session.confirm(requireNotNull(selected.confirmation())))
+            val read = TimetableRepository(TimetableStore(raw)).snapshot
+            assertEquals(expected, read.courses.single().startTime)
+            assertEquals(keep, read.courses.single().hasCustomTime)
+            assertEquals("08:00", read.settings.sections.first().startTime)
+        }
+    }
 
     // ==========================================
     // 1. 空文件 / 无事件内容

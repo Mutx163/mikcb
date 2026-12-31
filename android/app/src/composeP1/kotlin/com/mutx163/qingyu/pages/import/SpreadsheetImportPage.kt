@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuPageCardMargin
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageTheme
+import com.mutx163.qingyu.components.QingyuSectionTitle
 
 /**
  * 表格导入页 · Compose 渲染层（P3-G1）。
@@ -26,6 +27,7 @@ data class SpreadsheetImportViewState(
     val isImporting: Boolean = false,
     /** 模板分享进行中：下载模板按钮换 loading 形态并禁点（Dart `_isSharingTemplate`）。 */
     val isSharingTemplate: Boolean = false,
+    val targetName: String? = null,
 )
 
 @Composable
@@ -44,7 +46,7 @@ fun SpreadsheetImportPage(
                 onClick = onDownloadTemplate,
                 secondary = true,
                 loading = viewState.isSharingTemplate,
-                enabled = !viewState.isSharingTemplate,
+                enabled = !viewState.isSharingTemplate && !viewState.isImporting,
             )
             Spacer(modifier = Modifier.height(10.dp))
             ImportActionButton(
@@ -68,6 +70,11 @@ fun SpreadsheetImportPage(
             // 底部 24dp 与 ICS 页同口径（发布版 `HyperosTokens.listPadding` 的 bottom）。
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
+            viewState.targetName?.let { name ->
+                item(key = "target") {
+                    QingyuSectionTitle(ImportStrings.importFileTarget.filled("name", name))
+                }
+            }
             item(key = "guide") {
                 ImportGuidePanel(
                     scenarioIntro = ImportStrings.spreadsheetScenarioIntro.text,

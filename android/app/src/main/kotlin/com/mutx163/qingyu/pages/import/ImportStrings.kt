@@ -19,15 +19,15 @@ object ImportStrings {
 
     // ── 导入入口页 (CourseImportScreen) ──
     val courseImportTitle = ImportArbText("courseImportTitle", "导入课程")
-    val chooseImportMethodTitle = ImportArbText("chooseImportMethodTitle", "选择导入方式")
+    val chooseImportMethodTitle = ImportArbText("chooseImportMethodTitle", "你有哪些资料？")
     val importMethodIcsTitle = ImportArbText("importMethodIcsTitle", ".ics 日历导入")
-    val importMethodIcsSubtitle = ImportArbText("importMethodIcsSubtitle", "从其他课表应用导出的日历文件")
+    val importMethodIcsSubtitle = ImportArbText("importMethodIcsSubtitle", "其他课表导出的 .ics 文件")
     val importMethodAiTitle = ImportArbText("importMethodAiTitle", "识图导入")
-    val importMethodAiSubtitle = ImportArbText("importMethodAiSubtitle", "从课表截图识别并导入")
+    val importMethodAiSubtitle = ImportArbText("importMethodAiSubtitle", "相册里的课表截图")
     val importMethodWarehouseTitle = ImportArbText("importMethodWarehouseTitle", "教务系统导入")
-    val importMethodWarehouseSubtitle = ImportArbText("importMethodWarehouseSubtitle", "登录学校教务系统导入")
+    val importMethodWarehouseSubtitle = ImportArbText("importMethodWarehouseSubtitle", "学校教务网站上的课表")
     val importMethodSpreadsheetTitle = ImportArbText("importMethodSpreadsheetTitle", "表格导入")
-    val importMethodSpreadsheetSubtitle = ImportArbText("importMethodSpreadsheetSubtitle", "填写 Excel / CSV 模板后导入")
+    val importMethodSpreadsheetSubtitle = ImportArbText("importMethodSpreadsheetSubtitle", "Excel 或 CSV 课表文件")
 
     // ── 随机配色开关（import_random_color_toggle.dart）──
     val importOptionsTitle = ImportArbText("importOptionsTitle", "导入选项")
@@ -95,6 +95,11 @@ object ImportStrings {
     val importReviewBuiltIn = ImportArbText("importReviewBuiltIn", "正在使用内置作息，请核对钟点")
     val importReviewWeeks = ImportArbText("importReviewWeeks", "课程超出学期，请调整周数或周次")
     val importReviewPickDate = ImportArbText("importReviewPickDate", "请选择并确认开学日期")
+    val importFileTarget = ImportArbText("importFileTarget", "导入至{name}")
+    val importFileMismatch = ImportArbText("importFileMismatch", "有 {count} 条上课时间不同")
+    val importKeepFileTime = ImportArbText("importKeepFileTime", "保留文件时间")
+    val importFollowTimetable = ImportArbText("importFollowTimetable", "跟随课表")
+    val importFileTargetChanged = ImportArbText("importFileTargetChanged", "课表或作息已变化，请重新导入")
     val importReplaceExistingTitle = ImportArbText("importReplaceExistingTitle", "导入课程")
     val importReplaceExistingMessage = ImportArbText(
         "importReplaceExistingMessage",
@@ -247,6 +252,11 @@ object ImportStrings {
             importReviewBuiltIn,
             importReviewWeeks,
             importReviewPickDate,
+            importFileTarget,
+            importFileMismatch,
+            importKeepFileTime,
+            importFollowTimetable,
+            importFileTargetChanged,
             importReplaceExistingTitle,
             importReplaceExistingMessage,
             importReplaceExistingGuidance,

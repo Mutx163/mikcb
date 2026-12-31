@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3265 条）──
+    // ── en（3270 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -280,7 +280,7 @@ object ArbCatalog {
         "cancelAction" -> "Cancel"
         "categoryLabel" -> "Category"
         "chooseIcsFileAction" -> "Choose .ics File"
-        "chooseImportMethodTitle" -> "Choose Import Method"
+        "chooseImportMethodTitle" -> "What do you have?"
         "chooseSpreadsheetFileAction" -> "Choose spreadsheet file"
         "classAlarmActionLabel" -> "Set alarm for this class"
         "classAlarmAddedToast" -> "Handed to the system clock"
@@ -1353,20 +1353,25 @@ object ArbCatalog {
         "importFailedInvalidFile" -> "Import failed. Please check whether the file is valid."
         "importFailedStatus" -> "Import failed"
         "importFailedWithError" -> "Import failed: {error}"
+        "importFileMismatch" -> "Time differences ({count})"
         "importFileReadFailed" -> "Unable to read the selected file"
+        "importFileTarget" -> "Import into {name}"
+        "importFileTargetChanged" -> "The timetable or class times changed. Import again."
         "importFileTooLarge" -> "Selected file is too large (limit {size}). Please choose a smaller file."
         "importFirstCourseWeekMappingLabel" -> "Timetable week 1 maps to calendar week"
         "importFirstCourseWeekMappingSubtitle" -> "If the first school week has no classes, choose week 2; if the first two weeks are empty, choose week 3."
         "importFlowFinished" -> "Import flow finished"
+        "importFollowTimetable" -> "Use timetable"
         "importFromFileAction" -> "Import from file"
         "importInterruptedStatus" -> "Import interrupted"
-        "importMethodAiSubtitle" -> "From screenshots"
+        "importKeepFileTime" -> "Keep file times"
+        "importMethodAiSubtitle" -> "A screenshot of your timetable"
         "importMethodAiTitle" -> "Image Import"
-        "importMethodIcsSubtitle" -> "Calendar files from apps"
+        "importMethodIcsSubtitle" -> "An .ics file from another app"
         "importMethodIcsTitle" -> "Import .ics file"
-        "importMethodSpreadsheetSubtitle" -> "From an Excel/CSV template"
+        "importMethodSpreadsheetSubtitle" -> "An Excel or CSV file"
         "importMethodSpreadsheetTitle" -> "Spreadsheet Import"
-        "importMethodWarehouseSubtitle" -> "Sign in to your school system"
+        "importMethodWarehouseSubtitle" -> "A timetable on your school portal"
         "importMethodWarehouseTitle" -> "School system"
         "importNoCourseChanges" -> "There are no new or updated courses to import"
         "importNoCoursesRecognized" -> "No importable courses were recognized"
@@ -1533,14 +1538,14 @@ object ArbCatalog {
         "liveDisplaySummaryCourseName" -> "Course name"
         "liveDisplaySummaryLeftLabelImage" -> "Icon"
         "liveDisplaySummaryLocation" -> "Location"
+        else -> null
+    }
+    private fun lookupen6(key: String): String? = when (key) {
         "liveDisplaySummaryMinimal" -> "Minimal display"
         "liveDisplaySummaryMore" -> "{first}, {count} items"
         "liveDisplaySummaryShortName" -> "Short name"
         "liveDisplaySummaryStageText" -> "Stage text"
         "liveDoNotDisturbAccessUnavailable" -> "This device has no Do Not Disturb access page. Please grant it manually in system settings."
-        else -> null
-    }
-    private fun lookupen6(key: String): String? = when (key) {
         "liveDuringClassTimeNearest" -> "Nearest time"
         "liveDuringClassTimeTotal" -> "Total time"
         "liveDuringEndDisplayEntryTitle" -> "During Class and Before End Display"
@@ -1836,14 +1841,14 @@ object ArbCatalog {
         "logCatLiveUpdateTestSelectionReady" -> "live island: test selection ready"
         "logCatLiveUpdateTestStarted" -> "live island: test started"
         "logCatLiveUpdateTestStarting" -> "live island: test starting"
+        else -> null
+    }
+    private fun lookupen7(key: String): String? = when (key) {
         "logCatLiveUpdateTestSuspendSync" -> "live island: test suspend sync"
         "logCatMiuiLiveHideFromRecentsFailed" -> "live island: hide from recents failed"
         "logCatMiuiLiveInitializeFailed" -> "live island: initialize failed"
         "logCatMiuiLiveOpenAccessibilitySettingsFailed" -> "live island: open accessibility settings failed"
         "logCatMiuiLiveOpenAutostartSettingsFailed" -> "live island: open autostart settings failed"
-        else -> null
-    }
-    private fun lookupen7(key: String): String? = when (key) {
         "logCatMiuiLiveOpenBatterySettingsFailed" -> "live island: open battery settings failed"
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "live island: open notification settings failed"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "live island: open promoted settings failed"
@@ -2139,14 +2144,14 @@ object ArbCatalog {
         "pickupCodeOpenedAppToast" -> "{name} has no public deep link, so the app was opened instead — look for the page inside it."
         "pickupCodeParcelsSectionTitle" -> "Check parcels"
         "pickupCodePresetCainiao" -> "Cainiao"
+        else -> null
+    }
+    private fun lookupen8(key: String): String? = when (key) {
         "pickupCodePresetCainiaoHint" -> "Station lockers / pickup"
         "pickupCodePresetDouyinParcels" -> "Douyin"
         "pickupCodePresetDouyinParcelsHint" -> "Douyin parcel list"
         "pickupCodePresetJdParcels" -> "JD"
         "pickupCodePresetJdParcelsHint" -> "JD parcel list"
-        else -> null
-    }
-    private fun lookupen8(key: String): String? = when (key) {
         "pickupCodePresetPinduoduo" -> "Pinduoduo"
         "pickupCodePresetPinduoduoHint" -> "Station lockers / pickup"
         "pickupCodePresetPinduoduoParcels" -> "Pinduoduo"
@@ -2442,14 +2447,14 @@ object ArbCatalog {
         "scheduleOccurrenceEditHint" -> "You are editing one occurrence of this recurring schedule"
         "scheduleOngoingLabel" -> "Ongoing"
         "schedulePastSection" -> "Past"
+        else -> null
+    }
+    private fun lookupen9(key: String): String? = when (key) {
         "schedulePausedSection" -> "Paused"
         "scheduleQuickPresetClinic" -> "Clinic"
         "scheduleQuickPresetCommute" -> "Commute"
         "scheduleQuickPresetDefense" -> "Defense"
         "scheduleQuickPresetDining" -> "Meal"
-        else -> null
-    }
-    private fun lookupen9(key: String): String? = when (key) {
         "scheduleQuickPresetGroupMeeting" -> "Seminar"
         "scheduleQuickPresetHoursMinutes" -> "{hours} hr {minutes} min"
         "scheduleQuickPresetHoursOnly" -> "{hours} hr"
@@ -2745,14 +2750,14 @@ object ArbCatalog {
         "settingsTimetableSectionTitle" -> "Timetable"
         "settingsTitle" -> "Timetable Settings"
         "shareTimeSchemeAction" -> "Share"
+        else -> null
+    }
+    private fun lookupen10(key: String): String? = when (key) {
         "shareTimeSchemeTitle" -> "Share Time Template"
         "shareTimeSchemeViaQr" -> "Share via QR Code"
         "shareTimeSchemeViaSystem" -> "Share as File"
         "shortNamePrefix" -> "Short name: {value}"
         "showCountdownTitle" -> "Show Countdown"
-        else -> null
-    }
-    private fun lookupen10(key: String): String? = when (key) {
         "showCourseNameTitle" -> "Show Course Name"
         "showLocationTitle" -> "Show Location"
         "showStageTextInactiveHint" -> "No effect while countdown is on"
@@ -3048,14 +3053,14 @@ object ArbCatalog {
         "themeChanged" -> "Switched to {themeName}"
         "themeCurrentTheme" -> "Current Theme"
         "themeDelete" -> "Delete"
+        else -> null
+    }
+    private fun lookupen11(key: String): String? = when (key) {
         "themeDeleteConfirmMessage" -> "Are you sure you want to delete theme \"{name}\"?"
         "themeDiscardAndApply" -> "Discard & Apply"
         "themeDuplicate" -> "Duplicate"
         "themeDuplicateCopyName" -> "{name} (copy)"
         "themeExport" -> "Export Theme"
-        else -> null
-    }
-    private fun lookupen11(key: String): String? = when (key) {
         "themeExportSuccess" -> "Theme copied to clipboard"
         "themeImport" -> "Import Theme"
         "themeImportFailed" -> "Clipboard content format error"
@@ -3324,7 +3329,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3265 条）──
+    // ── ja（3270 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -3581,7 +3586,7 @@ object ArbCatalog {
         "cancelAction" -> "キャンセル"
         "categoryLabel" -> "カテゴリ"
         "chooseIcsFileAction" -> ".icsファイルを選択"
-        "chooseImportMethodTitle" -> "インポート方法を選択"
+        "chooseImportMethodTitle" -> "お持ちの資料は？"
         "chooseSpreadsheetFileAction" -> "表ファイルを選択"
         "classAlarmActionLabel" -> "この授業のアラームを設定"
         "classAlarmAddedToast" -> "システム時計に渡しました"
@@ -4654,20 +4659,25 @@ object ArbCatalog {
         "importFailedInvalidFile" -> "インポート失敗、ファイルが有効か確認してください"
         "importFailedStatus" -> "インポート失敗"
         "importFailedWithError" -> "インポート失敗：{error}"
+        "importFileMismatch" -> "授業時間が異なる項目が {count} 件あります"
         "importFileReadFailed" -> "選択したファイルを読み込めません"
+        "importFileTarget" -> "{name} に読み込む"
+        "importFileTargetChanged" -> "時間割または授業時間が変わりました。もう一度読み込んでください。"
         "importFileTooLarge" -> "選択したファイルが大きすぎます（上限 {size}）。より小さいファイルを選択してください。"
         "importFirstCourseWeekMappingLabel" -> "時間割の第1週＝校暦の何週目"
         "importFirstCourseWeekMappingSubtitle" -> "学校の第1週に授業がなければ第2週、最初の2週が空なら第3週"
         "importFlowFinished" -> "インポートフロー完了"
+        "importFollowTimetable" -> "時間割に合わせる"
         "importFromFileAction" -> "ファイルからインポート"
         "importInterruptedStatus" -> "インポート中断"
-        "importMethodAiSubtitle" -> "時間割のスクリーンショットから認識"
+        "importKeepFileTime" -> "ファイルの時刻を維持"
+        "importMethodAiSubtitle" -> "時間割のスクリーンショット"
         "importMethodAiTitle" -> "画像認識インポート"
-        "importMethodIcsSubtitle" -> "他アプリのカレンダー"
+        "importMethodIcsSubtitle" -> "他のアプリの .ics ファイル"
         "importMethodIcsTitle" -> ".icsを読み込む"
-        "importMethodSpreadsheetSubtitle" -> "Excel / CSV テンプレートから取込"
+        "importMethodSpreadsheetSubtitle" -> "Excel または CSV の時間割"
         "importMethodSpreadsheetTitle" -> "表インポート"
-        "importMethodWarehouseSubtitle" -> "教務システムにログインして取込"
+        "importMethodWarehouseSubtitle" -> "学校の教務サイトの時間割"
         "importMethodWarehouseTitle" -> "教務システムインポート"
         "importNoCourseChanges" -> "新規追加または更新が必要な授業なし"
         "importNoCoursesRecognized" -> "インポート可能な授業が認識されませんでした"
@@ -4834,14 +4844,14 @@ object ArbCatalog {
         "liveDisplaySummaryCourseName" -> "授業名"
         "liveDisplaySummaryLeftLabelImage" -> "アイコン"
         "liveDisplaySummaryLocation" -> "場所"
+        else -> null
+    }
+    private fun lookupja6(key: String): String? = when (key) {
         "liveDisplaySummaryMinimal" -> "最小表示"
         "liveDisplaySummaryMore" -> "{first}ほか{count}項目"
         "liveDisplaySummaryShortName" -> "略称"
         "liveDisplaySummaryStageText" -> "ステージテキスト"
         "liveDoNotDisturbAccessUnavailable" -> "この端末にはおやすみモードの権限設定画面がありません。システム設定から手動で許可してください。"
-        else -> null
-    }
-    private fun lookupja6(key: String): String? = when (key) {
         "liveDuringClassTimeNearest" -> "次の区切りまで"
         "liveDuringClassTimeTotal" -> "授業終了まで"
         "liveDuringEndDisplayEntryTitle" -> "授業中と終了リマインダー表示"
@@ -5137,14 +5147,14 @@ object ArbCatalog {
         "logCatLiveUpdateTestSelectionReady" -> "スーパーアイランドのテスト：授業を選択済み"
         "logCatLiveUpdateTestStarted" -> "スーパーアイランドのテスト：開始済み"
         "logCatLiveUpdateTestStarting" -> "スーパーアイランドのテスト：開始中"
+        else -> null
+    }
+    private fun lookupja7(key: String): String? = when (key) {
         "logCatLiveUpdateTestSuspendSync" -> "スーパーアイランドのテスト：同期を一時停止"
         "logCatMiuiLiveHideFromRecentsFailed" -> "スーパーアイランド：最近使ったアプリ一覧からの非表示に失敗"
         "logCatMiuiLiveInitializeFailed" -> "スーパーアイランド：初期化失敗"
         "logCatMiuiLiveOpenAccessibilitySettingsFailed" -> "スーパーアイランド：ユーザー補助の設定を開けません"
         "logCatMiuiLiveOpenAutostartSettingsFailed" -> "スーパーアイランド：自動起動設定を開けません"
-        else -> null
-    }
-    private fun lookupja7(key: String): String? = when (key) {
         "logCatMiuiLiveOpenBatterySettingsFailed" -> "スーパーアイランド：バッテリー最適化の設定を開けません"
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "スーパーアイランド：通知設定を開けません"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "スーパーアイランド：権限設定を開けません"
@@ -5440,14 +5450,14 @@ object ArbCatalog {
         "pickupCodeOpenedAppToast" -> "「{name}」には公開された直行ページがないため、アプリを開きました。アプリ内でご確認ください。"
         "pickupCodeParcelsSectionTitle" -> "荷物を確認"
         "pickupCodePresetCainiao" -> "Cainiao"
+        else -> null
+    }
+    private fun lookupja8(key: String): String? = when (key) {
         "pickupCodePresetCainiaoHint" -> "駅前ロッカー / 受取"
         "pickupCodePresetDouyinParcels" -> "Douyin"
         "pickupCodePresetDouyinParcelsHint" -> "Douyin の荷物一覧"
         "pickupCodePresetJdParcels" -> "JD"
         "pickupCodePresetJdParcelsHint" -> "JD の荷物一覧"
-        else -> null
-    }
-    private fun lookupja8(key: String): String? = when (key) {
         "pickupCodePresetPinduoduo" -> "Pinduoduo"
         "pickupCodePresetPinduoduoHint" -> "駅前ロッカー / 受取"
         "pickupCodePresetPinduoduoParcels" -> "Pinduoduo"
@@ -5743,14 +5753,14 @@ object ArbCatalog {
         "scheduleOccurrenceEditHint" -> "繰り返し予定の1回分を編集しています"
         "scheduleOngoingLabel" -> "進行中"
         "schedulePastSection" -> "終了"
+        else -> null
+    }
+    private fun lookupja9(key: String): String? = when (key) {
         "schedulePausedSection" -> "一時停止中"
         "scheduleQuickPresetClinic" -> "通院"
         "scheduleQuickPresetCommute" -> "移動"
         "scheduleQuickPresetDefense" -> "発表会"
         "scheduleQuickPresetDining" -> "食事"
-        else -> null
-    }
-    private fun lookupja9(key: String): String? = when (key) {
         "scheduleQuickPresetGroupMeeting" -> "ゼミ"
         "scheduleQuickPresetHoursMinutes" -> "{hours} 時間 {minutes} 分"
         "scheduleQuickPresetHoursOnly" -> "{hours} 時間"
@@ -6046,14 +6056,14 @@ object ArbCatalog {
         "settingsTimetableSectionTitle" -> "時間割"
         "settingsTitle" -> "時間割設定"
         "shareTimeSchemeAction" -> "共有"
+        else -> null
+    }
+    private fun lookupja10(key: String): String? = when (key) {
         "shareTimeSchemeTitle" -> "時間テンプレートを共有"
         "shareTimeSchemeViaQr" -> "QRコードで共有"
         "shareTimeSchemeViaSystem" -> "ファイルとして共有"
         "shortNamePrefix" -> "略称：{value}"
         "showCountdownTitle" -> "カウントダウンを表示"
-        else -> null
-    }
-    private fun lookupja10(key: String): String? = when (key) {
         "showCourseNameTitle" -> "授業名を表示"
         "showLocationTitle" -> "場所を表示"
         "showStageTextInactiveHint" -> "カウントダウン中は無効"
@@ -6349,14 +6359,14 @@ object ArbCatalog {
         "themeChanged" -> "{themeName} に切り替えました"
         "themeCurrentTheme" -> "現在のテーマ"
         "themeDelete" -> "削除"
+        else -> null
+    }
+    private fun lookupja11(key: String): String? = when (key) {
         "themeDeleteConfirmMessage" -> "テーマ「{name}」を削除してもよろしいですか？"
         "themeDiscardAndApply" -> "破棄して適用"
         "themeDuplicate" -> "複製"
         "themeDuplicateCopyName" -> "{name} のコピー"
         "themeExport" -> "テーマをエクスポート"
-        else -> null
-    }
-    private fun lookupja11(key: String): String? = when (key) {
         "themeExportSuccess" -> "テーマをクリップボードにコピーしました"
         "themeImport" -> "テーマをインポート"
         "themeImportFailed" -> "クリップボードの内容の形式が正しくありません"
@@ -6625,7 +6635,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3265 条）──
+    // ── ko（3270 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -6882,7 +6892,7 @@ object ArbCatalog {
         "cancelAction" -> "취소"
         "categoryLabel" -> "카테고리"
         "chooseIcsFileAction" -> ".ics 파일 선택"
-        "chooseImportMethodTitle" -> "가져오기 방법 선택"
+        "chooseImportMethodTitle" -> "어떤 자료가 있나요?"
         "chooseSpreadsheetFileAction" -> "표 파일 선택"
         "classAlarmActionLabel" -> "이 수업 알람 설정"
         "classAlarmAddedToast" -> "시계 앱으로 전달했습니다"
@@ -7955,20 +7965,25 @@ object ArbCatalog {
         "importFailedInvalidFile" -> "가져오기 실패, 파일이 유효한지 확인하세요"
         "importFailedStatus" -> "가져오기 실패"
         "importFailedWithError" -> "가져오기 실패: {error}"
+        "importFileMismatch" -> "수업 시간이 다른 항목 {count}개"
         "importFileReadFailed" -> "선택한 파일을 읽을 수 없습니다"
+        "importFileTarget" -> "{name}에 가져오기"
+        "importFileTargetChanged" -> "시간표나 수업 시간이 변경됐어요. 다시 가져오세요."
         "importFileTooLarge" -> "선택한 파일이 너무 큽니다(한도 {size}). 더 작은 파일을 선택해 주세요."
         "importFirstCourseWeekMappingLabel" -> "시간표 1주차 = 학사력 몇 주"
         "importFirstCourseWeekMappingSubtitle" -> "학교 1주차에 수업이 없으면 2주차, 첫 2주가 비어 있으면 3주차"
         "importFlowFinished" -> "가져오기 프로세스 완료"
+        "importFollowTimetable" -> "시간표 따르기"
         "importFromFileAction" -> "파일에서 가져오기"
         "importInterruptedStatus" -> "가져오기 중단됨"
-        "importMethodAiSubtitle" -> "스크린샷에서 인식해 가져오기"
+        "importKeepFileTime" -> "파일 시간 유지"
+        "importMethodAiSubtitle" -> "시간표 스크린샷"
         "importMethodAiTitle" -> "이미지 인식 가져오기"
-        "importMethodIcsSubtitle" -> "다른 앱의 캘린더 파일"
+        "importMethodIcsSubtitle" -> "다른 앱에서 내보낸 .ics 파일"
         "importMethodIcsTitle" -> ".ics 캘린더 가져오기"
-        "importMethodSpreadsheetSubtitle" -> "Excel/CSV 양식으로 가져오기"
+        "importMethodSpreadsheetSubtitle" -> "Excel 또는 CSV 시간표 파일"
         "importMethodSpreadsheetTitle" -> "표 가져오기"
-        "importMethodWarehouseSubtitle" -> "교무 시스템 로그인 후 가져오기"
+        "importMethodWarehouseSubtitle" -> "학교 포털의 시간표"
         "importMethodWarehouseTitle" -> "교무 시스템 가져오기"
         "importNoCourseChanges" -> "추가 또는 업데이트할 수업이 없습니다"
         "importNoCoursesRecognized" -> "가져올 수 있는 수업이 인식되지 않았습니다"
@@ -8135,14 +8150,14 @@ object ArbCatalog {
         "liveDisplaySummaryCourseName" -> "수업명"
         "liveDisplaySummaryLeftLabelImage" -> "아이콘"
         "liveDisplaySummaryLocation" -> "장소"
+        else -> null
+    }
+    private fun lookupko6(key: String): String? = when (key) {
         "liveDisplaySummaryMinimal" -> "최소 표시"
         "liveDisplaySummaryMore" -> "{first} 외 {count}개"
         "liveDisplaySummaryShortName" -> "약칭"
         "liveDisplaySummaryStageText" -> "스테이지 텍스트"
         "liveDoNotDisturbAccessUnavailable" -> "이 기기에는 방해 금지 권한 설정 화면이 없습니다. 시스템 설정에서 직접 허용해 주세요."
-        else -> null
-    }
-    private fun lookupko6(key: String): String? = when (key) {
         "liveDuringClassTimeNearest" -> "가장 가까운 시간"
         "liveDuringClassTimeTotal" -> "전체 시간"
         "liveDuringEndDisplayEntryTitle" -> "수업 중과 종료 알림 표시"
@@ -8438,14 +8453,14 @@ object ArbCatalog {
         "logCatLiveUpdateTestSelectionReady" -> "슈퍼아일랜드 테스트: 강의 선택 완료"
         "logCatLiveUpdateTestStarted" -> "슈퍼아일랜드 테스트: 시작 완료"
         "logCatLiveUpdateTestStarting" -> "슈퍼아일랜드 테스트: 시작 중"
+        else -> null
+    }
+    private fun lookupko7(key: String): String? = when (key) {
         "logCatLiveUpdateTestSuspendSync" -> "슈퍼아일랜드 테스트: 동기화 일시 중단"
         "logCatMiuiLiveHideFromRecentsFailed" -> "슈퍼아일랜드: 최근 작업에서 숨기기 실패"
         "logCatMiuiLiveInitializeFailed" -> "슈퍼아일랜드: 초기화 실패"
         "logCatMiuiLiveOpenAccessibilitySettingsFailed" -> "슈퍼아일랜드: 접근성 설정 열기 실패"
         "logCatMiuiLiveOpenAutostartSettingsFailed" -> "슈퍼아일랜드: 자동 시작 설정 열기 실패"
-        else -> null
-    }
-    private fun lookupko7(key: String): String? = when (key) {
         "logCatMiuiLiveOpenBatterySettingsFailed" -> "슈퍼아일랜드: 배터리 최적화 설정 열기 실패"
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "슈퍼아일랜드: 알림 설정 열기 실패"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "슈퍼아일랜드: 포커스 알림 권한 설정 열기 실패"
@@ -8741,14 +8756,14 @@ object ArbCatalog {
         "pickupCodeOpenedAppToast" -> "{name}에는 공개된 바로가기 페이지가 없어 앱만 열었습니다. 앱 안에서 확인해 주세요."
         "pickupCodeParcelsSectionTitle" -> "택배 확인"
         "pickupCodePresetCainiao" -> "Cainiao"
+        else -> null
+    }
+    private fun lookupko8(key: String): String? = when (key) {
         "pickupCodePresetCainiaoHint" -> "무인택배함 / 수령"
         "pickupCodePresetDouyinParcels" -> "Douyin"
         "pickupCodePresetDouyinParcelsHint" -> "Douyin 택배 목록"
         "pickupCodePresetJdParcels" -> "JD"
         "pickupCodePresetJdParcelsHint" -> "JD 택배 목록"
-        else -> null
-    }
-    private fun lookupko8(key: String): String? = when (key) {
         "pickupCodePresetPinduoduo" -> "Pinduoduo"
         "pickupCodePresetPinduoduoHint" -> "무인택배함 / 수령"
         "pickupCodePresetPinduoduoParcels" -> "Pinduoduo"
@@ -9044,14 +9059,14 @@ object ArbCatalog {
         "scheduleOccurrenceEditHint" -> "반복 일정의 한 항목을 편집하고 있습니다"
         "scheduleOngoingLabel" -> "진행 중"
         "schedulePastSection" -> "지난 일정"
+        else -> null
+    }
+    private fun lookupko9(key: String): String? = when (key) {
         "schedulePausedSection" -> "일시 중지"
         "scheduleQuickPresetClinic" -> "진료"
         "scheduleQuickPresetCommute" -> "이동"
         "scheduleQuickPresetDefense" -> "발표"
         "scheduleQuickPresetDining" -> "식사"
-        else -> null
-    }
-    private fun lookupko9(key: String): String? = when (key) {
         "scheduleQuickPresetGroupMeeting" -> "세미나"
         "scheduleQuickPresetHoursMinutes" -> "{hours}시간 {minutes}분"
         "scheduleQuickPresetHoursOnly" -> "{hours}시간"
@@ -9347,14 +9362,14 @@ object ArbCatalog {
         "settingsTimetableSectionTitle" -> "시간표"
         "settingsTitle" -> "시간표 설정"
         "shareTimeSchemeAction" -> "공유"
+        else -> null
+    }
+    private fun lookupko10(key: String): String? = when (key) {
         "shareTimeSchemeTitle" -> "시간 템플릿 공유"
         "shareTimeSchemeViaQr" -> "QR 코드로 공유"
         "shareTimeSchemeViaSystem" -> "파일로 공유"
         "shortNamePrefix" -> "약칭: {value}"
         "showCountdownTitle" -> "카운트다운 표시"
-        else -> null
-    }
-    private fun lookupko10(key: String): String? = when (key) {
         "showCourseNameTitle" -> "수업명 표시"
         "showLocationTitle" -> "장소 표시"
         "showStageTextInactiveHint" -> "카운트다운이 켜져 있으면 적용되지 않습니다"
@@ -9650,14 +9665,14 @@ object ArbCatalog {
         "themeChanged" -> "{themeName}로 전환되었습니다"
         "themeCurrentTheme" -> "현재 테마"
         "themeDelete" -> "삭제"
+        else -> null
+    }
+    private fun lookupko11(key: String): String? = when (key) {
         "themeDeleteConfirmMessage" -> "테마 \"{name}\"을(를) 삭제하시겠습니까?"
         "themeDiscardAndApply" -> "버리고 적용"
         "themeDuplicate" -> "복사"
         "themeDuplicateCopyName" -> "{name} 복사본"
         "themeExport" -> "테마 내보내기"
-        else -> null
-    }
-    private fun lookupko11(key: String): String? = when (key) {
         "themeExportSuccess" -> "테마가 클립보드에 복사되었습니다"
         "themeImport" -> "테마 가져오기"
         "themeImportFailed" -> "클립보드 내용 형식 오류"
@@ -9926,7 +9941,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3265 条）──
+    // ── zh（3270 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -10183,7 +10198,7 @@ object ArbCatalog {
         "cancelAction" -> "取消"
         "categoryLabel" -> "类别"
         "chooseIcsFileAction" -> "选择 .ics 文件"
-        "chooseImportMethodTitle" -> "选择导入方式"
+        "chooseImportMethodTitle" -> "你有哪些资料？"
         "chooseSpreadsheetFileAction" -> "选择表格文件"
         "classAlarmActionLabel" -> "设这节课的闹钟"
         "classAlarmAddedToast" -> "已交给系统时钟处理"
@@ -11256,20 +11271,25 @@ object ArbCatalog {
         "importFailedInvalidFile" -> "导入失败，请确认文件有效"
         "importFailedStatus" -> "导入失败"
         "importFailedWithError" -> "导入失败：{error}"
+        "importFileMismatch" -> "有 {count} 条上课时间不同"
         "importFileReadFailed" -> "无法读取所选文件"
+        "importFileTarget" -> "导入至{name}"
+        "importFileTargetChanged" -> "课表或作息已变化，请重新导入"
         "importFileTooLarge" -> "文件超出大小上限 {size}，请选择较小的文件"
         "importFirstCourseWeekMappingLabel" -> "课表第 1 周对应校历第几周"
         "importFirstCourseWeekMappingSubtitle" -> "如果学校第一周没课，就选第 2 周；前两周都没课就选第 3 周"
         "importFlowFinished" -> "导入流程已完成"
+        "importFollowTimetable" -> "跟随课表"
         "importFromFileAction" -> "从文件导入"
         "importInterruptedStatus" -> "导入已中断"
-        "importMethodAiSubtitle" -> "从课表截图识别并导入"
+        "importKeepFileTime" -> "保留文件时间"
+        "importMethodAiSubtitle" -> "相册里的课表截图"
         "importMethodAiTitle" -> "识图导入"
-        "importMethodIcsSubtitle" -> "从其他课表应用导出的日历文件"
+        "importMethodIcsSubtitle" -> "其他课表导出的 .ics 文件"
         "importMethodIcsTitle" -> ".ics 日历导入"
-        "importMethodSpreadsheetSubtitle" -> "填写 Excel / CSV 模板后导入"
+        "importMethodSpreadsheetSubtitle" -> "Excel 或 CSV 课表文件"
         "importMethodSpreadsheetTitle" -> "表格导入"
-        "importMethodWarehouseSubtitle" -> "登录学校教务系统导入"
+        "importMethodWarehouseSubtitle" -> "学校教务网站上的课表"
         "importMethodWarehouseTitle" -> "教务系统导入"
         "importNoCourseChanges" -> "没有需要新增或更新的课程"
         "importNoCoursesRecognized" -> "未识别到可导入课程"
@@ -11436,14 +11456,14 @@ object ArbCatalog {
         "liveDisplaySummaryCourseName" -> "课程名"
         "liveDisplaySummaryLeftLabelImage" -> "图标"
         "liveDisplaySummaryLocation" -> "地点"
+        else -> null
+    }
+    private fun lookupzh6(key: String): String? = when (key) {
         "liveDisplaySummaryMinimal" -> "最简显示"
         "liveDisplaySummaryMore" -> "{first} 等 {count} 项"
         "liveDisplaySummaryShortName" -> "简称"
         "liveDisplaySummaryStageText" -> "阶段文字"
         "liveDoNotDisturbAccessUnavailable" -> "这台设备没有勿扰权限设置页，请到系统设置里手动授权"
-        else -> null
-    }
-    private fun lookupzh6(key: String): String? = when (key) {
         "liveDuringClassTimeNearest" -> "最近时间"
         "liveDuringClassTimeTotal" -> "总时间"
         "liveDuringEndDisplayEntryTitle" -> "课中与下课提醒显示"
@@ -11739,14 +11759,14 @@ object ArbCatalog {
         "logCatLiveUpdateTestSelectionReady" -> "超级岛测试：已选课程"
         "logCatLiveUpdateTestStarted" -> "超级岛测试：已启动"
         "logCatLiveUpdateTestStarting" -> "超级岛测试：启动中"
+        else -> null
+    }
+    private fun lookupzh7(key: String): String? = when (key) {
         "logCatLiveUpdateTestSuspendSync" -> "超级岛测试：暂停同步"
         "logCatMiuiLiveHideFromRecentsFailed" -> "超级岛：隐藏最近任务"
         "logCatMiuiLiveInitializeFailed" -> "超级岛：初始化失败"
         "logCatMiuiLiveOpenAccessibilitySettingsFailed" -> "超级岛：打开无障碍设置"
         "logCatMiuiLiveOpenAutostartSettingsFailed" -> "超级岛：打开自启动设置"
-        else -> null
-    }
-    private fun lookupzh7(key: String): String? = when (key) {
         "logCatMiuiLiveOpenBatterySettingsFailed" -> "超级岛：打开电池优化"
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "超级岛：打开通知设置"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "超级岛：打开权限设置"
@@ -12042,14 +12062,14 @@ object ArbCatalog {
         "pickupCodeOpenedAppToast" -> "「{name}」没有公开的直达页，已打开对应 App，请在 App 内查看"
         "pickupCodeParcelsSectionTitle" -> "查待取快递"
         "pickupCodePresetCainiao" -> "菜鸟"
+        else -> null
+    }
+    private fun lookupzh8(key: String): String? = when (key) {
         "pickupCodePresetCainiaoHint" -> "驿站自提 / 快递柜"
         "pickupCodePresetDouyinParcels" -> "抖音"
         "pickupCodePresetDouyinParcelsHint" -> "抖音的包裹列表"
         "pickupCodePresetJdParcels" -> "京东"
         "pickupCodePresetJdParcelsHint" -> "京东的包裹列表"
-        else -> null
-    }
-    private fun lookupzh8(key: String): String? = when (key) {
         "pickupCodePresetPinduoduo" -> "拼多多"
         "pickupCodePresetPinduoduoHint" -> "驿站自提 / 快递柜"
         "pickupCodePresetPinduoduoParcels" -> "拼多多"
@@ -12345,14 +12365,14 @@ object ArbCatalog {
         "scheduleOccurrenceEditHint" -> "你正在编辑这条重复日程的一次实例"
         "scheduleOngoingLabel" -> "进行中"
         "schedulePastSection" -> "已过期"
+        else -> null
+    }
+    private fun lookupzh9(key: String): String? = when (key) {
         "schedulePausedSection" -> "已暂停"
         "scheduleQuickPresetClinic" -> "就诊"
         "scheduleQuickPresetCommute" -> "出行"
         "scheduleQuickPresetDefense" -> "答辩"
         "scheduleQuickPresetDining" -> "聚餐"
-        else -> null
-    }
-    private fun lookupzh9(key: String): String? = when (key) {
         "scheduleQuickPresetGroupMeeting" -> "组会"
         "scheduleQuickPresetHoursMinutes" -> "{hours} 小时 {minutes} 分"
         "scheduleQuickPresetHoursOnly" -> "{hours} 小时"
@@ -12648,14 +12668,14 @@ object ArbCatalog {
         "settingsTimetableSectionTitle" -> "课表"
         "settingsTitle" -> "课表设置"
         "shareTimeSchemeAction" -> "分享"
+        else -> null
+    }
+    private fun lookupzh10(key: String): String? = when (key) {
         "shareTimeSchemeTitle" -> "分享时间模板"
         "shareTimeSchemeViaQr" -> "二维码分享"
         "shareTimeSchemeViaSystem" -> "系统分享文件"
         "shortNamePrefix" -> "简称：{value}"
         "showCountdownTitle" -> "显示倒计时"
-        else -> null
-    }
-    private fun lookupzh10(key: String): String? = when (key) {
         "showCourseNameTitle" -> "显示课程名"
         "showLocationTitle" -> "显示地点"
         "showStageTextInactiveHint" -> "倒计时开启时不生效"
@@ -12951,14 +12971,14 @@ object ArbCatalog {
         "themeChanged" -> "已切换到 {themeName}"
         "themeCurrentTheme" -> "当前主题"
         "themeDelete" -> "删除"
+        else -> null
+    }
+    private fun lookupzh11(key: String): String? = when (key) {
         "themeDeleteConfirmMessage" -> "确定删除主题 {name}？"
         "themeDiscardAndApply" -> "放弃并应用"
         "themeDuplicate" -> "复制"
         "themeDuplicateCopyName" -> "{name} 副本"
         "themeExport" -> "导出主题"
-        else -> null
-    }
-    private fun lookupzh11(key: String): String? = when (key) {
         "themeExportSuccess" -> "主题已复制到剪贴板"
         "themeImport" -> "导入主题"
         "themeImportFailed" -> "剪贴板内容格式错误"
@@ -13227,7 +13247,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3265 条）──
+    // ── zh_HK（3270 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -13484,7 +13504,7 @@ object ArbCatalog {
         "cancelAction" -> "取消"
         "categoryLabel" -> "類別"
         "chooseIcsFileAction" -> "選擇 .ics 檔案"
-        "chooseImportMethodTitle" -> "選擇匯入方式"
+        "chooseImportMethodTitle" -> "你有哪些資料？"
         "chooseSpreadsheetFileAction" -> "選擇表格檔案"
         "classAlarmActionLabel" -> "設這節課的鬧鐘"
         "classAlarmAddedToast" -> "已交給系統時鐘處理"
@@ -14557,20 +14577,25 @@ object ArbCatalog {
         "importFailedInvalidFile" -> "匯入失敗，請確認檔案有效"
         "importFailedStatus" -> "匯入失敗"
         "importFailedWithError" -> "匯入失敗：{error}"
+        "importFileMismatch" -> "有 {count} 筆上課時間不同"
         "importFileReadFailed" -> "無法讀取所選文件"
+        "importFileTarget" -> "匯入至{name}"
+        "importFileTargetChanged" -> "課表或作息已變更，請重新匯入"
         "importFileTooLarge" -> "文件超出大小上限 {size}，請選擇較小的文件"
         "importFirstCourseWeekMappingLabel" -> "課表第 1 週對應校曆第幾週"
         "importFirstCourseWeekMappingSubtitle" -> "如果學校第一週沒課，就選第 2 週；前兩週都沒課就選第 3 週"
         "importFlowFinished" -> "匯入流程已完成"
+        "importFollowTimetable" -> "跟隨課表"
         "importFromFileAction" -> "從文件匯入"
         "importInterruptedStatus" -> "匯入已中斷"
-        "importMethodAiSubtitle" -> "從課表截圖識別並匯入"
+        "importKeepFileTime" -> "保留檔案時間"
+        "importMethodAiSubtitle" -> "相簿裡的課表截圖"
         "importMethodAiTitle" -> "識圖匯入"
-        "importMethodIcsSubtitle" -> "從其他課表應用匯出的日歷檔案"
+        "importMethodIcsSubtitle" -> "其他課表匯出的 .ics 檔案"
         "importMethodIcsTitle" -> ".ics 日歷匯入"
-        "importMethodSpreadsheetSubtitle" -> "填寫 Excel / CSV 模板後匯入"
+        "importMethodSpreadsheetSubtitle" -> "Excel 或 CSV 課表檔案"
         "importMethodSpreadsheetTitle" -> "表格匯入"
-        "importMethodWarehouseSubtitle" -> "登入學校教務系統匯入"
+        "importMethodWarehouseSubtitle" -> "學校教務網站上的課表"
         "importMethodWarehouseTitle" -> "教務系統匯入"
         "importNoCourseChanges" -> "沒有需要新增或更新的課程"
         "importNoCoursesRecognized" -> "未識別到可匯入課程"
@@ -14737,14 +14762,14 @@ object ArbCatalog {
         "liveDisplaySummaryCourseName" -> "課程名"
         "liveDisplaySummaryLeftLabelImage" -> "圖示"
         "liveDisplaySummaryLocation" -> "地點"
+        else -> null
+    }
+    private fun lookupzhHK6(key: String): String? = when (key) {
         "liveDisplaySummaryMinimal" -> "最簡顯示"
         "liveDisplaySummaryMore" -> "{first}等{count}項"
         "liveDisplaySummaryShortName" -> "簡稱"
         "liveDisplaySummaryStageText" -> "階段文字"
         "liveDoNotDisturbAccessUnavailable" -> "這台裝置沒有勿擾權限設定頁，請到系統設定裡手動授權"
-        else -> null
-    }
-    private fun lookupzhHK6(key: String): String? = when (key) {
         "liveDuringClassTimeNearest" -> "最近時間"
         "liveDuringClassTimeTotal" -> "總時間"
         "liveDuringEndDisplayEntryTitle" -> "課中與下課提醒顯示"
@@ -15040,14 +15065,14 @@ object ArbCatalog {
         "logCatLiveUpdateTestSelectionReady" -> "超級島測試：已選課程"
         "logCatLiveUpdateTestStarted" -> "超級島測試：已啟動"
         "logCatLiveUpdateTestStarting" -> "超級島測試：啟動中"
+        else -> null
+    }
+    private fun lookupzhHK7(key: String): String? = when (key) {
         "logCatLiveUpdateTestSuspendSync" -> "超級島測試：暫停同步"
         "logCatMiuiLiveHideFromRecentsFailed" -> "超級島：隱藏最近任務"
         "logCatMiuiLiveInitializeFailed" -> "超級島：初始化失敗"
         "logCatMiuiLiveOpenAccessibilitySettingsFailed" -> "超級島：打開無障礙設置"
         "logCatMiuiLiveOpenAutostartSettingsFailed" -> "超級島：打開自啟動設置"
-        else -> null
-    }
-    private fun lookupzhHK7(key: String): String? = when (key) {
         "logCatMiuiLiveOpenBatterySettingsFailed" -> "超級島：打開電池優化"
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "超級島：打開通知設置"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "超級島：打開權限設置"
@@ -15343,14 +15368,14 @@ object ArbCatalog {
         "pickupCodeOpenedAppToast" -> "「{name}」沒有公開的直達頁，已開啟對應 App，請在 App 內查看"
         "pickupCodeParcelsSectionTitle" -> "查待取快遞"
         "pickupCodePresetCainiao" -> "菜鳥"
+        else -> null
+    }
+    private fun lookupzhHK8(key: String): String? = when (key) {
         "pickupCodePresetCainiaoHint" -> "驛站自取 / 快遞櫃"
         "pickupCodePresetDouyinParcels" -> "抖音"
         "pickupCodePresetDouyinParcelsHint" -> "抖音的包裹列表"
         "pickupCodePresetJdParcels" -> "京東"
         "pickupCodePresetJdParcelsHint" -> "京東的包裹列表"
-        else -> null
-    }
-    private fun lookupzhHK8(key: String): String? = when (key) {
         "pickupCodePresetPinduoduo" -> "拼多多"
         "pickupCodePresetPinduoduoHint" -> "驛站自取 / 快遞櫃"
         "pickupCodePresetPinduoduoParcels" -> "拼多多"
@@ -15646,14 +15671,14 @@ object ArbCatalog {
         "scheduleOccurrenceEditHint" -> "你正在編輯這條重複日程的一次實例"
         "scheduleOngoingLabel" -> "進行中"
         "schedulePastSection" -> "已過期"
+        else -> null
+    }
+    private fun lookupzhHK9(key: String): String? = when (key) {
         "schedulePausedSection" -> "已暫停"
         "scheduleQuickPresetClinic" -> "就診"
         "scheduleQuickPresetCommute" -> "出行"
         "scheduleQuickPresetDefense" -> "答辯"
         "scheduleQuickPresetDining" -> "聚餐"
-        else -> null
-    }
-    private fun lookupzhHK9(key: String): String? = when (key) {
         "scheduleQuickPresetGroupMeeting" -> "組會"
         "scheduleQuickPresetHoursMinutes" -> "{hours} 小時 {minutes} 分"
         "scheduleQuickPresetHoursOnly" -> "{hours} 小時"
@@ -15949,14 +15974,14 @@ object ArbCatalog {
         "settingsTimetableSectionTitle" -> "課表"
         "settingsTitle" -> "課表設定"
         "shareTimeSchemeAction" -> "分享"
+        else -> null
+    }
+    private fun lookupzhHK10(key: String): String? = when (key) {
         "shareTimeSchemeTitle" -> "分享時間範本"
         "shareTimeSchemeViaQr" -> "二維碼分享"
         "shareTimeSchemeViaSystem" -> "系統分享檔案"
         "shortNamePrefix" -> "簡稱：{value}"
         "showCountdownTitle" -> "顯示倒計時"
-        else -> null
-    }
-    private fun lookupzhHK10(key: String): String? = when (key) {
         "showCourseNameTitle" -> "顯示課程名"
         "showLocationTitle" -> "顯示地點"
         "showStageTextInactiveHint" -> "倒計時開啟時不生效"
@@ -16252,14 +16277,14 @@ object ArbCatalog {
         "themeChanged" -> "已切換到 {themeName}"
         "themeCurrentTheme" -> "當前主題"
         "themeDelete" -> "刪除"
+        else -> null
+    }
+    private fun lookupzhHK11(key: String): String? = when (key) {
         "themeDeleteConfirmMessage" -> "確定刪除主題 {name}？"
         "themeDiscardAndApply" -> "放棄並套用"
         "themeDuplicate" -> "複製"
         "themeDuplicateCopyName" -> "{name} 副本"
         "themeExport" -> "匯出主題"
-        else -> null
-    }
-    private fun lookupzhHK11(key: String): String? = when (key) {
         "themeExportSuccess" -> "主題已複製到剪貼簿"
         "themeImport" -> "匯入主題"
         "themeImportFailed" -> "剪貼簿內容格式錯誤"
@@ -16528,7 +16553,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3265 条）──
+    // ── zh_TW（3270 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -16785,7 +16810,7 @@ object ArbCatalog {
         "cancelAction" -> "取消"
         "categoryLabel" -> "類別"
         "chooseIcsFileAction" -> "選擇 .ics 檔案"
-        "chooseImportMethodTitle" -> "選擇匯入方式"
+        "chooseImportMethodTitle" -> "你有哪些資料？"
         "chooseSpreadsheetFileAction" -> "選擇表格檔案"
         "classAlarmActionLabel" -> "設這節課的鬧鐘"
         "classAlarmAddedToast" -> "已交給系統時鐘處理"
@@ -17858,20 +17883,25 @@ object ArbCatalog {
         "importFailedInvalidFile" -> "匯入失敗，請確認檔案有效"
         "importFailedStatus" -> "匯入失敗"
         "importFailedWithError" -> "匯入失敗：{error}"
+        "importFileMismatch" -> "有 {count} 筆上課時間不同"
         "importFileReadFailed" -> "無法讀取所選檔案"
+        "importFileTarget" -> "匯入至{name}"
+        "importFileTargetChanged" -> "課表或作息已變更，請重新匯入"
         "importFileTooLarge" -> "文件超出大小上限 {size}，請選擇較小的文件"
         "importFirstCourseWeekMappingLabel" -> "課表第 1 週對應校曆第幾週"
         "importFirstCourseWeekMappingSubtitle" -> "如果學校第一週沒課，就選第 2 週；前兩週都沒課就選第 3 週"
         "importFlowFinished" -> "匯入流程已完成"
+        "importFollowTimetable" -> "跟隨課表"
         "importFromFileAction" -> "從檔案匯入"
         "importInterruptedStatus" -> "匯入已中斷"
-        "importMethodAiSubtitle" -> "從課表截圖識別並匯入"
+        "importKeepFileTime" -> "保留檔案時間"
+        "importMethodAiSubtitle" -> "相簿裡的課表截圖"
         "importMethodAiTitle" -> "識圖匯入"
-        "importMethodIcsSubtitle" -> "從其他課表應用匯出的日歷檔案"
+        "importMethodIcsSubtitle" -> "其他課表匯出的 .ics 檔案"
         "importMethodIcsTitle" -> ".ics 日歷匯入"
-        "importMethodSpreadsheetSubtitle" -> "填寫 Excel / CSV 模板後匯入"
+        "importMethodSpreadsheetSubtitle" -> "Excel 或 CSV 課表檔案"
         "importMethodSpreadsheetTitle" -> "表格匯入"
-        "importMethodWarehouseSubtitle" -> "登入學校教務系統匯入"
+        "importMethodWarehouseSubtitle" -> "學校教務網站上的課表"
         "importMethodWarehouseTitle" -> "教務系統匯入"
         "importNoCourseChanges" -> "沒有需要新增或更新的課程"
         "importNoCoursesRecognized" -> "未識別到可匯入課程"
@@ -18038,14 +18068,14 @@ object ArbCatalog {
         "liveDisplaySummaryCourseName" -> "課程名"
         "liveDisplaySummaryLeftLabelImage" -> "圖示"
         "liveDisplaySummaryLocation" -> "地點"
+        else -> null
+    }
+    private fun lookupzhTW6(key: String): String? = when (key) {
         "liveDisplaySummaryMinimal" -> "最簡顯示"
         "liveDisplaySummaryMore" -> "{first}等{count}項"
         "liveDisplaySummaryShortName" -> "簡稱"
         "liveDisplaySummaryStageText" -> "階段文字"
         "liveDoNotDisturbAccessUnavailable" -> "這台裝置沒有勿擾權限設定頁，請到系統設定裡手動授權"
-        else -> null
-    }
-    private fun lookupzhTW6(key: String): String? = when (key) {
         "liveDuringClassTimeNearest" -> "最近時間"
         "liveDuringClassTimeTotal" -> "總時間"
         "liveDuringEndDisplayEntryTitle" -> "課中與下課提醒顯示"
@@ -18341,14 +18371,14 @@ object ArbCatalog {
         "logCatLiveUpdateTestSelectionReady" -> "超級島測試：已選課程"
         "logCatLiveUpdateTestStarted" -> "超級島測試：已啟動"
         "logCatLiveUpdateTestStarting" -> "超級島測試：啟動中"
+        else -> null
+    }
+    private fun lookupzhTW7(key: String): String? = when (key) {
         "logCatLiveUpdateTestSuspendSync" -> "超級島測試：暫停同步"
         "logCatMiuiLiveHideFromRecentsFailed" -> "超級島：隱藏最近任務"
         "logCatMiuiLiveInitializeFailed" -> "超級島：初始化失敗"
         "logCatMiuiLiveOpenAccessibilitySettingsFailed" -> "超級島：開啟無障礙設定"
         "logCatMiuiLiveOpenAutostartSettingsFailed" -> "超級島：開啟自動啟動設定"
-        else -> null
-    }
-    private fun lookupzhTW7(key: String): String? = when (key) {
         "logCatMiuiLiveOpenBatterySettingsFailed" -> "超級島：開啟電池最佳化"
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "超級島：開啟通知設定"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "超級島：開啟權限設定"
@@ -18644,14 +18674,14 @@ object ArbCatalog {
         "pickupCodeOpenedAppToast" -> "「{name}」沒有公開的直達頁，已開啟對應 App，請在 App 內查看"
         "pickupCodeParcelsSectionTitle" -> "查待取快遞"
         "pickupCodePresetCainiao" -> "菜鳥"
+        else -> null
+    }
+    private fun lookupzhTW8(key: String): String? = when (key) {
         "pickupCodePresetCainiaoHint" -> "驛站自取 / 快遞櫃"
         "pickupCodePresetDouyinParcels" -> "抖音"
         "pickupCodePresetDouyinParcelsHint" -> "抖音的包裹列表"
         "pickupCodePresetJdParcels" -> "京東"
         "pickupCodePresetJdParcelsHint" -> "京東的包裹列表"
-        else -> null
-    }
-    private fun lookupzhTW8(key: String): String? = when (key) {
         "pickupCodePresetPinduoduo" -> "拼多多"
         "pickupCodePresetPinduoduoHint" -> "驛站自取 / 快遞櫃"
         "pickupCodePresetPinduoduoParcels" -> "拼多多"
@@ -18947,14 +18977,14 @@ object ArbCatalog {
         "scheduleOccurrenceEditHint" -> "你正在編輯這條重複行程的一次實例"
         "scheduleOngoingLabel" -> "進行中"
         "schedulePastSection" -> "已過期"
+        else -> null
+    }
+    private fun lookupzhTW9(key: String): String? = when (key) {
         "schedulePausedSection" -> "已暫停"
         "scheduleQuickPresetClinic" -> "就診"
         "scheduleQuickPresetCommute" -> "出行"
         "scheduleQuickPresetDefense" -> "答辯"
         "scheduleQuickPresetDining" -> "聚餐"
-        else -> null
-    }
-    private fun lookupzhTW9(key: String): String? = when (key) {
         "scheduleQuickPresetGroupMeeting" -> "組會"
         "scheduleQuickPresetHoursMinutes" -> "{hours} 小時 {minutes} 分"
         "scheduleQuickPresetHoursOnly" -> "{hours} 小時"
@@ -19250,14 +19280,14 @@ object ArbCatalog {
         "settingsTimetableSectionTitle" -> "課表"
         "settingsTitle" -> "課表設定"
         "shareTimeSchemeAction" -> "分享"
+        else -> null
+    }
+    private fun lookupzhTW10(key: String): String? = when (key) {
         "shareTimeSchemeTitle" -> "分享時間範本"
         "shareTimeSchemeViaQr" -> "二維碼分享"
         "shareTimeSchemeViaSystem" -> "系統分享檔案"
         "shortNamePrefix" -> "簡稱：{value}"
         "showCountdownTitle" -> "顯示倒計時"
-        else -> null
-    }
-    private fun lookupzhTW10(key: String): String? = when (key) {
         "showCourseNameTitle" -> "顯示課程名"
         "showLocationTitle" -> "顯示地點"
         "showStageTextInactiveHint" -> "倒計時開啟時不生效"
@@ -19553,14 +19583,14 @@ object ArbCatalog {
         "themeChanged" -> "已切換到 {themeName}"
         "themeCurrentTheme" -> "當前主題"
         "themeDelete" -> "刪除"
+        else -> null
+    }
+    private fun lookupzhTW11(key: String): String? = when (key) {
         "themeDeleteConfirmMessage" -> "確定刪除主題 {name}？"
         "themeDiscardAndApply" -> "放棄並套用"
         "themeDuplicate" -> "複製"
         "themeDuplicateCopyName" -> "{name} 副本"
         "themeExport" -> "匯出主題"
-        else -> null
-    }
-    private fun lookupzhTW11(key: String): String? = when (key) {
         "themeExportSuccess" -> "主題已複製到剪貼簿"
         "themeImport" -> "匯入主題"
         "themeImportFailed" -> "剪貼簿內容格式錯誤"
