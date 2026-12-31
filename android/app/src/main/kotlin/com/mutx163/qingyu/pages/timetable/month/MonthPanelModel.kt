@@ -606,6 +606,7 @@ object MonthPanelModel {
         handleHeightDp: Double = 0.0,
         topPaddingDp: Double = 0.0,
         rowCount: Int = MonthCollapse.MAX_ROWS,
+        panelBelow: Boolean = true,
     ): MonthPanelLayout = layoutExact(
         progress = progress,
         availableHeightDp = availableHeightDp,
@@ -619,6 +620,7 @@ object MonthPanelModel {
         handleHeightDp = handleHeightDp,
         topPaddingDp = topPaddingDp,
         rowCount = rowCount.toDouble(),
+        panelBelow = panelBelow,
     )
 
     /**
@@ -640,6 +642,7 @@ object MonthPanelModel {
         handleHeightDp: Double,
         topPaddingDp: Double,
         rowCount: Double,
+        panelBelow: Boolean = true,
     ): MonthPanelLayout {
         // 端点归整：停靠态（含浮点残差 / 快拖到边界）一律按 0 或 1 算，见 [dockedProgress]。
         // 拖拽中的中间值原样透传，跟手感不变。
@@ -656,10 +659,11 @@ object MonthPanelModel {
         // minRowHeight **不参与**这里的下限钳制：屏幕矮到连 rows × minRowHeight 都
         // 放不下时，宁可格子比「可读下限」还矮，也不能让网格溢出（溢出 = 底部内容
         // 被裁掉且控制台报错）。真机矮屏（横屏 / 分屏）会走这条路。
+        val reservedHeight = if (panelBelow) MonthCollapse.PANEL_MIN_HEIGHT else 0.0
         val gridSpaceForRows = max(
             0.0,
             availableHeightDp - topPaddingDp - handleHeightDp - headerHeightDp -
-                MonthCollapse.PANEL_MIN_HEIGHT,
+                reservedHeight,
         )
         val squareRowHeight = MonthMetrics.gridRowHeight(
             availableWidthDp,
@@ -683,7 +687,7 @@ object MonthPanelModel {
         // 那一行，否则网格本身没意义。
         val gridHeightCap = max(
             topPaddingDp + headerHeightDp + rowHeight,
-            availableHeightDp - handleHeightDp - MonthCollapse.PANEL_MIN_HEIGHT,
+            availableHeightDp - handleHeightDp - reservedHeight,
         )
         val normalHeight = min(rawGridHeight, gridHeightCap)
         val extra = (availableHeightDp - handleHeightDp - normalHeight).coerceAtLeast(0.0) *

@@ -420,6 +420,18 @@ class MonthPanelModelTest {
     }
 
     @Test
+    fun wideCalendarUsesHeightAboveTheHandleForAllSixRows() {
+        val layout = MonthPanelModel.layout(
+            progress = 1.0, availableHeightDp = 420.0, availableWidthDp = 580.0,
+            headerHeightDp = 28.0, weekLabelWidthDp = 40.0,
+            minRowHeightDp = 40.0, maxRowHeightDp = 78.0,
+            keptRow = 0, handleHeightDp = 32.0, rowCount = 6, panelBelow = false,
+        )
+        assertEquals(60.0, layout.rowHeight, 1e-6)
+        assertEquals(388.0, layout.gridHeight, 1e-6)
+    }
+
+    @Test
     fun `矮屏宁可格子矮也不让面板消失`() {
         // 800×600 的横屏/分屏正是 Dart 侧实测「panelHeight = 0」的场景。
         val layout = MonthPanelModel.layout(

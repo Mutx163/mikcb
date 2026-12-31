@@ -10,6 +10,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.TargetedFlingBehavior
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import com.mutx163.qingyu.components.settingsPaneWidth
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -362,7 +364,8 @@ fun MonthViewPage(
     val weekStart = selectedDate.minusDays(selectedDate.dayOfWeek.value - 1L).takeIf { weekly }
     val todayDate = today.toLocalDate()
     val flingBehavior = PagerDefaults.flingBehavior(pagerState, snapAnimationSpec = PagerNavigationSpringSpec)
-    val navigation = remember(pagerState, flingBehavior, weekStart, todayDate, scroll, grid, selectedDate) {
+    val sideWidth = settingsPaneWidth()
+    val navigation = remember(pagerState, flingBehavior, weekStart, todayDate, scroll, grid, selectedDate, sideWidth) {
         val day = grid.days.firstOrNull { it.date == selectedDate && it.weekInSemester }
         MonthNavigation(
             pager = pagerState,
@@ -370,7 +373,8 @@ fun MonthViewPage(
             showToday = selectedDate.toLocalDate() != todayDate,
             weekIndex = day?.weekIndex?.toInt(),
             busyDayCount = grid.busyDayCount,
-            gestures = Modifier.pagerGestureOverride(pagerState, flingBehavior).monthScroll(scroll),
+            gestures = Modifier.pagerGestureOverride(pagerState, flingBehavior)
+                .then(if (sideWidth == null) Modifier.monthScroll(scroll) else Modifier),
             shift = ::shiftPage,
             today = { selectDay(todayDate.atStartOfDay()) },
         )
@@ -399,6 +403,7 @@ fun MonthViewPage(
     // （c1.week 的第三种页内态）直接把它铺在宿主顶栏下方，不再自己搭壳。
     val renderBody: @Composable (Dp) -> Unit = { bottomInset ->
         MonthViewBody(
+            sideWidth = sideWidth,
             grid = grid,
             gridForPage = gridForPage,
             pagerState = pagerState,
@@ -559,6 +564,7 @@ private const val GRID_CACHE_PAGES = 5
 /** 页面主体：把「版面账」与「两半内容」放在同一个有界宽高里算。 */
 @Composable
 private fun MonthViewBody(
+    sideWidth: Dp?,
     grid: MonthGrid,
     gridForPage: (Int) -> MonthGrid,
     pagerState: PagerState,
@@ -595,7 +601,7 @@ private fun MonthViewBody(
         modifier = Modifier.fillMaxSize().then(bandRecordModifier)
             .padding(top = 6.dp, bottom = bottomInset),
     ) {
-        val availableWidthDp = maxWidth.value.toDouble()
+        val availableWidthDp = (maxWidth - (sideWidth ?: 0.dp)).value.toDouble()
         val availableHeightDp = maxHeight.value.toDouble()
         val weekNumberColumnVisible = showWeekNumbers && grid.hasSemester
         val headerHeight = MonthGridMetrics.HEADER_HEIGHT
@@ -618,6 +624,7 @@ private fun MonthViewBody(
                 progress = progress,
                 availableHeightDp = availableHeightDp,
                 availableWidthDp = availableWidthDp,
+                panelBelow = sideWidth == null,
                 headerHeightDp = headerHeight,
                 weekLabelWidthDp = MonthGridMetrics.WEEK_LABEL_WIDTH,
                 minRowHeightDp = MonthGridMetrics.MIN_ROW_HEIGHT,
@@ -637,6 +644,7 @@ private fun MonthViewBody(
             progress = progress,
             availableHeightDp = availableHeightDp,
             availableWidthDp = availableWidthDp,
+            panelBelow = sideWidth == null,
             headerHeightDp = headerHeight,
             weekLabelWidthDp = MonthGridMetrics.WEEK_LABEL_WIDTH,
             minRowHeightDp = MonthGridMetrics.MIN_ROW_HEIGHT,
@@ -657,7 +665,7 @@ private fun MonthViewBody(
         // 键里带 `gridForPage`（随 dataRevision 换新）：数据变了以后旧闭包还攥着旧的网格缓存表，
         // 同一页会在新旧两张表里各建一次网格。
         val cardLayout by remember(
-            availableHeightDp, availableWidthDp, keptRow, weekNumberColumnVisible,
+            availableHeightDp, availableWidthDp, sideWidth, keptRow, weekNumberColumnVisible,
             gridForPage, headerHeight, cardChrome, pagerState, grid,
         ) {
             derivedStateOf {
@@ -677,11 +685,9 @@ private fun MonthViewBody(
             scroll.collapseDistance = MonthPanelModel.dragExtent(month.rowHeight, rows)
             scroll.fullscreenDistance = month.panelHeight
         }
-        Column(modifier = Modifier.fillMaxSize()) {
+        val calendar: @Composable (Modifier) -> Unit = { calendarModifier ->
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = MonthMetrics.CARD_INSET.dp),
+                modifier = calendarModifier.padding(horizontal = MonthMetrics.CARD_INSET.dp),
             ) {
                 MonthCalendarCard(
                     // 卡高 = 表格窗口高 + 卡内非表格开销。两个量都在**测量阶段**才读进度
@@ -729,6 +735,7 @@ private fun MonthViewBody(
                             val pageLayout by remember(
                                 availableHeightDp,
                                 availableWidthDp,
+                                sideWidth,
                                 pageKeptRow,
                                 pageRows,
                                 weekNumberColumnVisible,
@@ -770,7 +777,8 @@ private fun MonthViewBody(
                     }
                 }
             }
-
+        }
+        val panel: @Composable (Modifier) -> Unit = { panelModifier ->
             MonthPanelContent(
                 scroll = scroll,
                 grid = grid,
@@ -781,10 +789,19 @@ private fun MonthViewBody(
                 onDaySelect = onDayTap,
                 onOpenAgendaRow = onOpenAgendaRow,
                 onAddCourse = onAddCourse,
-                modifier = Modifier.weight(1f, fill = false).padding(
-                    horizontal = MonthMetrics.CARD_INSET.dp,
-                ).padding(top = MonthMetrics.ITEM_GAP.dp),
+                modifier = panelModifier.padding(horizontal = MonthMetrics.CARD_INSET.dp),
             )
+        }
+        if (sideWidth != null) {
+            Row(Modifier.fillMaxSize()) {
+                calendar(Modifier.weight(1f))
+                panel(Modifier.width(sideWidth))
+            }
+            return@BoxWithConstraints
+        }
+        Column(Modifier.fillMaxSize()) {
+            calendar(Modifier.fillMaxWidth())
+            panel(Modifier.weight(1f, fill = false).padding(top = MonthMetrics.ITEM_GAP.dp))
         }
     }
 }

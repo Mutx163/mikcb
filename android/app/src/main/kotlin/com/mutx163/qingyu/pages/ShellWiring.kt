@@ -1473,7 +1473,15 @@ fun TimetableWithCourseActions(
         val paneWidth = width?.dp?.takeIf { weekCourses.isNotEmpty() || course != null }
         Row(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f)) {
-                val grid = if (paneWidth == null) adaptive else adaptive.copy(maxContentWidth = null)
+                val companionWidth = QingyuAdaptiveRules.settingsPaneWidthDp(
+                    maxWidth.value, maxHeight.value, LocalDensity.current.fontScale,
+                )
+                val grid = when {
+                    paneWidth != null -> adaptive.copy(maxContentWidth = null)
+                    wiring.homeViewMode != TimetableHomeViewMode.WEEK && companionWidth != null ->
+                        adaptive.copy(maxContentWidth = (QingyuAdaptiveRules.DEFAULT_MAX_CONTENT_WIDTH_DP + companionWidth).dp)
+                    else -> adaptive
+                }
                 CompositionLocalProvider(QingyuLocalWindowAdaptive provides grid) { timetable() }
             }
             CourseActionSheet(

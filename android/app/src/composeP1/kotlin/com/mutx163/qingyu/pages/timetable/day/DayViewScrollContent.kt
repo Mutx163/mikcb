@@ -1,6 +1,12 @@
 package com.mutx163.qingyu.pages.timetable.day
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListScope
+import com.mutx163.qingyu.components.QingyuPageList
+import com.mutx163.qingyu.components.settingsPaneWidth
+import com.mutx163.qingyu.core.QingyuAdaptiveRules
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -170,7 +176,76 @@ fun DayViewScrollContent(
     // 同一个弹簧、同样的速度衰减）。内容真的超过一屏时，上滑就是滚内容、到边界才拉伸，
     // 这也是正确行为。因此下面不再有「补白 / 内容高探测 / 松手回顶」的状态与副作用。
 
+    val sideWidth = settingsPaneWidth()?.takeIf { agendaEntries.isNotEmpty() }
+    val summaryAndTasks: LazyListScope.() -> Unit = {
+        // ── 全天概览卡（普通条目，不吸顶）──
+        // 2026-11-08 用户口径：下拉时概览卡与课卡一起动，上滑却被钉住、只让下面的卡
+        // 一段段穿过去——同一屏两种手势两种行为，读作「很奇怪」。改成普通条目后上下
+        // 都是整体滚动，手势方向不再决定「谁在动」。
+        //
+        // 代价：上滑以后当天概览卡会跟着滚出屏幕（吸顶原本就是为让它常驻）。
+        // 键名保留 `day-summary-sticky-header`：它是这一条的保存状态身份，改名会让
+        // 已经记住的滚动位置失效。
+        //
+        // 12dp 的下内边距是概览卡与议程列表之间的呼吸间距。
+        item(key = "day-summary-sticky-header") {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    // 量的是**含 12dp 呼吸间距**的整条（修饰符在 `padding` 之前，报的是外层尺寸），
+                    // 空态块按它反推剩余高。
+                    .onSizeChanged { summaryHeightPx = it.height }
+                    .padding(bottom = 12.dp),
+            ) {
+                DayViewSummaryCard(
+                    state = summaryState,
+                    onClose = onCloseToWeekView,
+                    material = material,
+                    glassBackdrop = glassBackdrop,
+                    wallpaperLuminance = summaryWallpaperLuminance,
+                    weekdayFontColorHex = summaryWeekdayFontColorHex,
+                    weekdayFontColorDefaultHex = summaryWeekdayFontDefaultHex,
+                    // 情侣叠加时的「共同空闲」模块：数据源由首页周视图经
+                    // `LocalDayViewSharedFree` 交下来（没绑定 / 没开叠加 = null ⇒ 不画）。
+                    // 这一天是哪天只有这里知道，所以在这里按 (周次, 星期) 取快照。
+                    sharedFree = dayOfWeek?.let { day ->
+                        LocalDayViewSharedFree.current?.uiFor(
+                            week = summaryState.week,
+                            dayOfWeek = day,
+                            isToday = summaryState.isToday,
+                        )
+                    },
+                    modifier = summaryModifier,
+                )
+            }
+        }
+
+        // ── 全天待办带（有任务时展示，折叠或展开） ──
+        if (taskBandData != null && taskBandData.isNotEmpty) {
+            item(key = "day-task-band-item") {
+                DayViewTaskBandCard(
+                    data = taskBandData,
+                    onToggleTask = onToggleTask,
+                    onEditTask = onOpenTask,
+                    onViewAllOverdue = onViewAllOverdue,
+                    courseResolver = courseResolver,
+                    material = material,
+                    glassBackdrop = glassBackdrop,
+                    wallpaperLuminance = wallpaperLuminance,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+        }
+    }
     Box(modifier = modifier.fillMaxSize()) {
+        if (sideWidth != null) {
+            QingyuPageList(
+                innerPadding = PaddingValues(top = topUnderlap + DAY_VIEW_TOP_SEAM_DP.dp, bottom = bottomInset),
+                modifier = Modifier.width(sideWidth).align(Alignment.TopEnd),
+                horizontalPadding = 14.dp,
+                content = summaryAndTasks,
+            )
+        }
         // ── 空态：**固定层**，不随列表滚动（2026-11-09）──
         if (flatDay) {
             Box(
@@ -200,6 +275,9 @@ fun DayViewScrollContent(
             state = lazyListState,
             // `modifier` 已经挂在外层 Box 上，这里不能再用一次（padding 之类会被算两遍）。
             modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(end = sideWidth ?: 0.dp)
+                .widthIn(max = QingyuAdaptiveRules.DEFAULT_MAX_CONTENT_WIDTH_DP.dp)
                 .fillMaxSize()
                 .scrollEndHaptic()
                 .overScrollVertical(),
@@ -221,64 +299,7 @@ fun DayViewScrollContent(
                 Spacer(modifier = Modifier.height(DAY_VIEW_TOP_SEAM_DP.dp))
             }
 
-            // ── 全天概览卡（普通条目，不吸顶）──
-            // 2026-11-08 用户口径：下拉时概览卡与课卡一起动，上滑却被钉住、只让下面的卡
-            // 一段段穿过去——同一屏两种手势两种行为，读作「很奇怪」。改成普通条目后上下
-            // 都是整体滚动，手势方向不再决定「谁在动」。
-            //
-            // 代价：上滑以后当天概览卡会跟着滚出屏幕（吸顶原本就是为让它常驻）。
-            // 键名保留 `day-summary-sticky-header`：它是这一条的保存状态身份，改名会让
-            // 已经记住的滚动位置失效。
-            //
-            // 12dp 的下内边距是概览卡与议程列表之间的呼吸间距。
-            item(key = "day-summary-sticky-header") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        // 量的是**含 12dp 呼吸间距**的整条（修饰符在 `padding` 之前，报的是外层尺寸），
-                        // 空态块按它反推剩余高。
-                        .onSizeChanged { summaryHeightPx = it.height }
-                        .padding(bottom = 12.dp),
-                ) {
-                    DayViewSummaryCard(
-                        state = summaryState,
-                        onClose = onCloseToWeekView,
-                        material = material,
-                        glassBackdrop = glassBackdrop,
-                        wallpaperLuminance = summaryWallpaperLuminance,
-                        weekdayFontColorHex = summaryWeekdayFontColorHex,
-                        weekdayFontColorDefaultHex = summaryWeekdayFontDefaultHex,
-                        // 情侣叠加时的「共同空闲」模块：数据源由首页周视图经
-                        // `LocalDayViewSharedFree` 交下来（没绑定 / 没开叠加 = null ⇒ 不画）。
-                        // 这一天是哪天只有这里知道，所以在这里按 (周次, 星期) 取快照。
-                        sharedFree = dayOfWeek?.let { day ->
-                            LocalDayViewSharedFree.current?.uiFor(
-                                week = summaryState.week,
-                                dayOfWeek = day,
-                                isToday = summaryState.isToday,
-                            )
-                        },
-                        modifier = summaryModifier,
-                    )
-                }
-            }
-
-            // ── 全天待办带（有任务时展示，折叠或展开） ──
-            if (taskBandData != null && taskBandData.isNotEmpty) {
-                item(key = "day-task-band-item") {
-                    DayViewTaskBandCard(
-                        data = taskBandData,
-                        onToggleTask = onToggleTask,
-                        onEditTask = onOpenTask,
-                        onViewAllOverdue = onViewAllOverdue,
-                        courseResolver = courseResolver,
-                        material = material,
-                        glassBackdrop = glassBackdrop,
-                        wallpaperLuminance = wallpaperLuminance,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-            }
+            if (sideWidth == null) summaryAndTasks()
 
             // ── 议程列表（各卡片按时间稳定排序） ──
             items(
