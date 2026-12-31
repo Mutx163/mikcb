@@ -31,6 +31,20 @@ class TimetableSnapshotBridgeTest {
 
     private val t0: LocalDateTime = LocalDateTime.of(2026, 9, 1, 8, 0)
 
+    @Test
+    fun dayMovesRoundTripWithTheirOwnProfile() {
+        val first = profileJson("p1", "主课表", emptyMap())
+        val second = profileJson("p2", "另一张课表", emptyMap())
+        val move = mapOf("from" to "2026-09-21", "to" to "2026-10-03")
+        val source = fixture(listOf(first + ("dayMoves" to listOf(move)), second))
+        val target = fixture(listOf(first))
+        val result = TimetableSnapshotBridge.applySnapshot(target.repository, buildBytes(source.repository))
+        assertTrue(result is SnapshotApplyResult.Applied)
+        val restored = TimetableRepository(TimetableStore(target.raw)).snapshot
+        assertEquals(move, restored.dayMoves.single().toJson())
+        assertTrue(restored.profiles.single { it.id == "p2" }.dayMoves.isEmpty())
+    }
+
     // ---------- 断言 ①：备份内嵌优先落盘 ----------
 
     @Test
