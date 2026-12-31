@@ -122,6 +122,7 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Alarm
 import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -954,6 +955,16 @@ fun TimetableWeekPage(
                     if (!previewMode) {
                         // 状态栏区域留白：带子画到屏幕最顶，内容仍停在状态栏下面。
                         Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding()))
+                        val reminderId = "beforeClassReminder"
+                        val reminder = onOpenReminder?.takeUnless { emptyTimetable || dayMode || monthMode }
+                        val menuItems = when (reminder != null) {
+                            true -> homeMenuItems + TimetableMenuItem(
+                                reminderId,
+                                ReminderTimingStrings.beforeClassReminderTitle.text,
+                                MiuixIcons.Symbol.Alarm.toImageVector(),
+                            )
+                            false -> homeMenuItems
+                        }
                         TimetableTopBar(
                             brand = homeTitleStyle == HomeTitleStyle.BRAND,
                             inkPolarity = chromeInk,
@@ -961,18 +972,13 @@ fun TimetableWeekPage(
                             onTitleClick = onSwitchProfileClick,
                             monthNavigation = monthNavigation.value.takeIf { toMode == TimetableHomeViewMode.MONTH },
                             homeMenuStyle = homeMenuStyle,
-                            menuItems = homeMenuItems,
-                            onMenuSelect = onHomeMenuSelect,
+                            menuItems = menuItems,
+                            onMenuSelect = select@{ id ->
+                                if (id == reminderId && reminder != null) return@select reminder()
+                                onHomeMenuSelect(id)
+                            },
                             backdrop = bandGlassSource.takeIf { bandBlurActive },
                         )
-                        if (!dayMode && !monthMode && !emptyTimetable && onOpenReminder != null) {
-                            Button(
-                                onClick = onOpenReminder,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                            ) {
-                                Text(ReminderTimingStrings.beforeClassReminderTitle.text)
-                            }
-                        }
                     }
                     // 标题和菜单固定，只有下面的日期信息随正文横移。
                     val headerHeight = WeekdayHeaderMetrics.HEIGHT_DP.dp + WeekdayHeaderMetrics.DIVIDER_DP.dp
