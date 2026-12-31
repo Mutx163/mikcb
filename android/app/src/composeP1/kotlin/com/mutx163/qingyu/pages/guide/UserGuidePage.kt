@@ -404,10 +404,13 @@ private fun FirstRunActions(onChoice: (FirstRunChoice) -> Unit) {
             }
             Button(
                 onClick = { onChoice(FirstRunChoice.Restore) },
+                minHeight = 48.dp,
+                insideMargin = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                 colors = ButtonDefaults.buttonColors(color = Color.Transparent),
             ) {
                 Text(
                     GuideStrings.restoreBackupTitle.text,
+                    style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                 )
