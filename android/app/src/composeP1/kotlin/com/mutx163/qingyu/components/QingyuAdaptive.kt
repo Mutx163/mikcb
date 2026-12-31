@@ -19,7 +19,15 @@ import com.mutx163.qingyu.core.QingyuAdaptiveRules
 data class QingyuWindowAdaptive(
     val isWideScreen: Boolean,
     val maxContentWidth: Dp?,
+    val widthDp: Float,
+    val heightDp: Float,
 )
+
+@Composable
+fun settingsPaneWidth(): Dp? {
+    val area = rememberQingyuWindowAdaptive()
+    return QingyuAdaptiveRules.settingsPaneWidthDp(area.widthDp, area.heightDp, LocalDensity.current.fontScale)?.dp
+}
 
 /** 按导航栏旁实际分配的空间判断页面布局。独立预览没有宿主注入时用窗口尺寸。 */
 val QingyuLocalWindowAdaptive = staticCompositionLocalOf<QingyuWindowAdaptive?> { null }
@@ -44,6 +52,8 @@ fun rememberQingyuWindowAdaptive(): QingyuWindowAdaptive {
 /** 由一组 dp 尺寸换算页面自适应取值（限宽列 = 640dp 或不限）。 */
 internal fun qingyuAdaptiveFor(widthDp: Float, heightDp: Float): QingyuWindowAdaptive =
     QingyuWindowAdaptive(
+        widthDp = widthDp,
+        heightDp = heightDp,
         isWideScreen = QingyuAdaptiveRules.isWideScreen(widthDp, heightDp),
         maxContentWidth = if (QingyuAdaptiveRules.shouldLimitContentWidth(widthDp)) {
             QingyuAdaptiveRules.DEFAULT_MAX_CONTENT_WIDTH_DP.dp

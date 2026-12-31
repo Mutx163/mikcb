@@ -68,6 +68,13 @@ object QingyuAdaptiveRules {
         return details.takeIf { availableWidth >= minGrid + details }
     }
 
+    /** 分类或调节栏至少 400dp，另一栏留 440dp。矮窗仍用单栏，避免编辑面板被上下操作区挤没。 */
+    fun settingsPaneWidthDp(widthDp: Float, heightDp: Float, fontScale: Float): Float? {
+        val scale = fontScale.coerceAtLeast(1f)
+        if (widthDp < WIDE_MIN_WIDTH_DP * scale || heightDp < 420f * scale) return null
+        return 400f * scale
+    }
+
     /** 内容列是否限宽居中：中宽与宽档都限（640dp），紧凑档保持通栏（现状）。 */
     fun shouldLimitContentWidth(widthDp: Float): Boolean = widthDp >= MEDIUM_WIDE_MIN_WIDTH_DP
 

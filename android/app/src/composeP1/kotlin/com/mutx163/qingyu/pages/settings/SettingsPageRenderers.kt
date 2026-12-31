@@ -26,12 +26,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -74,6 +76,9 @@ import com.mutx163.qingyu.components.QingyuLoadingSlot
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageScaffold
 import com.mutx163.qingyu.components.QingyuPageTheme
+import com.mutx163.qingyu.components.settingsPaneWidth
+import com.mutx163.qingyu.components.rememberQingyuWindowAdaptive
+import com.mutx163.qingyu.core.QingyuAdaptiveRules
 import com.mutx163.qingyu.components.QingyuSliderPreference
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
@@ -281,8 +286,11 @@ fun SettingsPageScreen(
     } else {
         { SettingsNodeView(node = footer, onAction = onAction) }
     }
+    val controlsWidth = if (preview != null) settingsPaneWidth() else null
+    val wideScreen = rememberQingyuWindowAdaptive().isWideScreen
     QingyuPageScaffold(
         title = spec.title,
+        maxContentWidth = controlsWidth?.plus(QingyuAdaptiveRules.DEFAULT_MAX_CONTENT_WIDTH_DP.dp),
         onBack = onBack ?: {},
         smallTopBar = !spec.collapsibleLargeTitle,
         actions = {
@@ -302,31 +310,30 @@ fun SettingsPageScreen(
         },
         bottomBar = footerSlot,
     ) {
-        // 两页（课程卡片 / 课表页面）是「上方预览 + 下方设置列表」的 4:6 分栏；
-        // 其余设置页没有预览，列表就是整页。
+        // 两个槽位在窗口缩放时保持原位，保留预览里的日视图和设置列表滚动位置。
         val previewSlot = preview
         val previewFlex = spec.previewFlex
         val contentFlex = spec.contentFlex
         if (previewSlot != null && previewFlex != null && contentFlex != null) {
-            // 预览与列表都用 weight 拿**固定**高度：列表段因此得到一个有界的视口，
-            // 长内容能正常滚动；预览段固定在顶部，不随列表滚走。
-            Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(previewFlex.toFloat()),
-                ) {
+            val previewFraction = previewFlex.toFloat() / (previewFlex + contentFlex)
+            Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                val previewArea = when (controlsWidth) {
+                    null -> Modifier.fillMaxWidth().fillMaxHeight(previewFraction)
+                    else -> Modifier.fillMaxSize().padding(end = controlsWidth)
+                }
+                Box(modifier = previewArea) {
                     previewSlot()
                 }
                 QingyuPageList(
                     innerPadding = PaddingValues(0.dp),
-                    modifier = Modifier
-                        .weight(contentFlex.toFloat())
-                        .fillMaxWidth(),
+                    modifier = when (controlsWidth) {
+                        null -> Modifier.align(Alignment.BottomCenter).fillMaxHeight(1f - previewFraction).fillMaxWidth()
+                        else -> Modifier.align(Alignment.CenterEnd).width(controlsWidth).fillMaxHeight()
+                    },
                     // 顶栏折叠联动按顶栏形态分流（判据见 settingsListAttachesTopBarSync）：
                     // 小顶栏页挂了连接器会把向上滚动全部吞进「永不结束的幻影折叠」，列表滚不动。
                     scrollBehavior = scrollBehavior.takeIf {
-                        settingsListAttachesTopBarSync(spec.collapsibleLargeTitle)
+                        !wideScreen && settingsListAttachesTopBarSync(spec.collapsibleLargeTitle)
                     },
                     // 顶部同样补 4dp：这两页（课程卡片 / 课表页面）虽然上面有预览区，
                     // 列表本身仍按发布版 `HyperosTokens.listPadding = (16, 4, 16, 24)`
@@ -350,7 +357,7 @@ fun SettingsPageScreen(
             QingyuPageList(
                 innerPadding = innerPadding,
                 scrollBehavior = scrollBehavior.takeIf {
-                    settingsListAttachesTopBarSync(spec.collapsibleLargeTitle)
+                    !wideScreen && settingsListAttachesTopBarSync(spec.collapsibleLargeTitle)
                 },
                 // 顶部 4dp：发布版 `HyperosTokens.listPadding = (16, 4, 16, 24)`
                 // （`hyperos_miuix_spec.dart:88`）——每个设置页的首个小标题/白卡都从

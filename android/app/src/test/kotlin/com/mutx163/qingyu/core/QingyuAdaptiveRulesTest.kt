@@ -150,6 +150,15 @@ class QingyuAdaptiveRulesTest {
     }
 
     @Test
+    fun `设置双栏为大字和矮窗保留操作空间`() {
+        assertEquals(400f, QingyuAdaptiveRules.settingsPaneWidthDp(840f, 420f, 1f))
+        assertEquals(null, QingyuAdaptiveRules.settingsPaneWidthDp(839f, 600f, 1f))
+        assertEquals(null, QingyuAdaptiveRules.settingsPaneWidthDp(1100f, 419f, 1f))
+        assertEquals(null, QingyuAdaptiveRules.settingsPaneWidthDp(960f, 700f, 1.25f))
+        assertEquals(500f, QingyuAdaptiveRules.settingsPaneWidthDp(1050f, 700f, 1.25f))
+    }
+
+    @Test
     fun `Rail 展开阈值 1200`() {
         assertFalse(QingyuAdaptiveRules.shouldExpandNavigationRail(1199.9f))
         assertTrue(QingyuAdaptiveRules.shouldExpandNavigationRail(1200f))

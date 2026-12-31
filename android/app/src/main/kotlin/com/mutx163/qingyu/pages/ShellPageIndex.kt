@@ -23,11 +23,15 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import com.mutx163.qingyu.components.LocalQingyuPageIsRootEntry
+import com.mutx163.qingyu.components.settingsPaneWidth
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.KeepAliveAccessibilityStatus
@@ -423,15 +429,46 @@ fun ShellPageContent(
         // （原来喂空构造 state ⇒ 永远「第 1 周 / 共 20 周 / 未设置」，与子页真相矛盾）。
         // 2026-11-01 F25：其余五行（课表名 / 时间模板 / 节假日 / 天气 / 情侣）也接上真值，
         // 详见 `SettingsTimetableHubLogic`。
-        "b.settingsHome" -> SettingsTimetableHubHost(
-            repository = wiring.timetable,
-            onBack = onBack,
-            onNavigate = { route -> shellPageIdForRoute(route)?.let(onOpenPage) },
-            // 2026-11-01 F25：下面三个入参决定那几个摘要行说不说真话。
-            // 以前只传仓储，于是课表名/时间模板/节假日/天气/情侣五行全是构造默认值。
-            settingsStore = wiring.settingsModel,
-            weather = weatherProvider,
-        )
+        "b.settingsHome" -> {
+            val categoryWidth = settingsPaneWidth()
+            var detail by rememberSaveable { mutableStateOf("b.general") }
+            Row(Modifier.fillMaxSize()) {
+                Box(if (categoryWidth == null) Modifier.fillMaxSize() else Modifier.width(categoryWidth)) {
+                    SettingsTimetableHubHost(
+                        repository = wiring.timetable,
+                        onBack = onBack,
+                        onNavigate = navigate@{ route ->
+                            val id = shellPageIdForRoute(route) ?: return@navigate
+                            // 有独立预览、编辑流程或跨页结果的入口仍由外层导航打开。
+                            if (categoryWidth == null) return@navigate onOpenPage(id)
+                            when (id) {
+                                "b.general", "b.appearance", "b.homeNavigation", "b.weather",
+                                "b.live", "b.homeWidget", "b.holiday" -> detail = id
+                                else -> onOpenPage(id)
+                            }
+                        },
+                        settingsStore = wiring.settingsModel,
+                        weather = weatherProvider,
+                    )
+                }
+                if (categoryWidth != null) {
+                    Box(Modifier.weight(1f)) {
+                        CompositionLocalProvider(LocalQingyuPageIsRootEntry provides true) {
+                            key(detail) {
+                                ShellPageContent(
+                                    pageId = detail,
+                                    onBack = onBack,
+                                    onBackToRoot = onBackToRoot,
+                                    wiring = wiring,
+                                    onOpenPage = onOpenPage,
+                                    onSettingsChanged = onSettingsChanged,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
         // 2026-10-29 学期设置接真宿主：原先用**空构造 state** 渲染，三行永远长成
         // 「设置开学日期 / 20 周 / 同步当前周(禁用)」，而 SHEET / RUN_NOW 在壳里没有落点
         // ⇒ 用户点了没反应，也永远看不到自己真实的开学日期。宿主见 `SettingsSemesterHost`。
