@@ -2,7 +2,11 @@
 
 **唯一派工入口**　`docs/superpowers/plans/2026-12-31-timetable-onboarding.md`。适用于同一台电脑、同一 Git 工作区的多个会话。一次只接一项，做完交接，由用户派下一轮。不要派子代理、另开分支或另写进度表。
 
-> 给每个 Agent 的同一句话
+> **本轮 UI 精修派工口令，原样发给 4 个会话**
+>
+> 读 AGENTS.md 和 docs/superpowers/plans/2026-12-31-timetable-onboarding.md。只接 UI 精修，运行「自动认领」时把脚本里的 `$queue = 'Q'` 临时改成 `$queue = 'V'`，不改文件。领一组并行做完，按本组画框精修、验证、提交、回填。目标 30–60 分钟，保留原有行为，缺实图标明未验。不要接 Q 任务或另派会话。
+
+> **原功能派工口令，继续用于 Q 系列**
 >
 > 读取 AGENTS.md 和 docs/superpowers/plans/2026-12-31-timetable-onboarding.md，按「自动认领」领取一个前置已完成的空闲任务。按任务卡实现、验证、限定路径提交并回填清单，完成后停止。已有认领就跳过，无可领任务就报告阻塞。不要碰其他人的改动。
 
@@ -12,7 +16,7 @@
 
 ## 进度表
 
-首轮 **Q01–Q05 可同时开工**。此后逐项解锁，无需等整批。前置列是全部直接依赖，逗号表示都要完成。表中「待领」且无认领文件才算空闲。「完成」表示代码及本项本地验证完成，真机结果另记。末列回填格式为 `负责人 / 提交号 / 验证命令与结果 / 下游要用的实际接口或阻塞原因`。
+**本轮只派 V01–V04，四组同时开始，各自负责开发到验收。** Q01–Q22 保留功能开发历史，Q21 导航和 Q22 功能复核照常推进。两组进度分开统计。前置列各项都完成后可领。「待领」且无认领文件才算空闲。「完成」表示代码及本项本地验证完成，视觉、真机结果另记。末列写 `负责人 / 提交号 / 验证命令与结果 / 证据或交接`。
 
 | 编号 | 前置 | 状态 | 交付 | 画框 ID | 交接记录 |
 | --- | --- | --- | --- | --- | --- |
@@ -38,6 +42,10 @@
 | Q20 | Q03,Q08 | 完成 | 校区、冬夏与课程例外 | place season course extra | e6f980eb8b6a / ec58a36fe / `pwsh -File scripts/test-kotlin-module.ps1 -Module pages/time_scheme` 238 项、同脚本 `pages/schedule` 74 项、`pages/course` 285 项通过，三域 `pwsh -NoProfile -File scripts/compose-style-lint.ps1 -Domain`、六语目录和文案检查通过，真机未验 / Q21 在 ShellPageIndex 的 LocationTimeMatchHost 和 ShellWiring 的 CourseActionSheet 各传 `snapshot = snapshot`，接入当前档真实排课与钟点来源。未传时只显示命中地点和原详情。日期规则页已接结束次日提示，手建规则不自动切回。预览走 `snapshot.previewWithRules(prefs).activeCourseTime(course, date)`，未写模板。 |
 | Q21 | Q05,Q06,Q09,Q10,Q11,Q12,Q15,Q16,Q17,Q18,Q19,Q20 | 待领 | 统一导航与真实入口联通 | welcome secondhome chooser | — |
 | Q22 | Q21 | 待领 | 独立复核与交付 | 全部 | — |
+| V01 | Q06,Q11 | 待领 | 欢迎与个性化 | welcome privacy appearance | — |
+| V02 | Q07,Q15,Q16,Q17,Q18 | 待领 | 导入与核对 | source secondsource term webverify verify manualdate second secondcheck mismatch | — |
+| V03 | Q09,Q10 | 待领 | 空课表与多课表 | empty secondempty profiles chooser create duplicate | — |
+| V04 | Q13,Q19,Q20 | 待领 | 上课时间与模板 | bells quick library impact switch shared saved | — |
 
 ## 自动认领
 
@@ -45,16 +53,18 @@
 
 ~~~powershell
 $board = 'docs/superpowers/plans/2026-12-31-timetable-onboarding.md'
-$claims = git rev-parse --git-path qingyu-start-1231
+$queue = 'Q'
+$claims = Join-Path (git rev-parse --path-format=absolute --git-common-dir) 'qingyu-start-1231'
 [void][IO.Directory]::CreateDirectory($claims)
 $owner = [guid]::NewGuid().ToString('N').Substring(0,12)
 $jobs = foreach ($line in Get-Content -LiteralPath $board -Encoding utf8) {
-    if ($line -match '^\| (Q\d{2}) \| ([Q0-9,\-]+) \| ([^| ]+) \|') {
+    if ($line -match '^\| ([QV]\d{2}) \| ([QV0-9,\-]+) \| ([^| ]+) \|') {
         [pscustomobject]@{ Id=$Matches[1]; Needs=$Matches[2]; State=$Matches[3] }
     }
 }
 $done = @($jobs | Where-Object State -eq '完成' | ForEach-Object Id)
 $mine = foreach ($job in $jobs) {
+    if (-not $job.Id.StartsWith($queue)) { continue }
     if ($job.State -ne '待领') { continue }
     if ($job.Needs -ne '-' -and ($job.Needs.Split(',') | Where-Object { $_ -notin $done })) { continue }
     $path = Join-Path $claims ($job.Id + '.claim')
@@ -73,6 +83,25 @@ if (-not $mine) { '暂无可领任务。检查前置、阻塞和现有认领。'
 - **共享文件排队**。凡需改六份 `i18n/*.arb` 和生成目录、页面索引及其数据源，先用同样的 `CreateNew` 方式独占 `shared.claim`，再读最新文件，改、生成、检查、按路径提交后释放。锁被占用先做本项其他工作。不得把别人的索引变化混入提交。需要移除功能或迁移时按仓库要求同步原→现对照表。新增整页与索引须同一次提交。
 - **回填也排队**。业务提交完成后，独占 `board.claim`，重读最新版，只改本行状态和末列，完成时勾选对应任务卡。Q21、Q22 可同步填写文末验收证据，Q22 发现回归可重开受影响项。保留表格列数，单独按路径提交本文件，放开表锁，再释放自己任务的占位。用 `Remove-Item -LiteralPath` 只删内容匹配自己代号的文件。清单或共享文件锁均在操作结束时释放，不能在等待另一个锁时持有。
 - 卡住写「阻塞」，主动交接未完工作写「待续」，都记录已提交部分、失败证据、下一步和解除条件，释放自己的占位。条件满足后，接手者在表锁内改回「待领」再认领。避免孤立半成品。无可领项时只汇报，勿自行开新任务。
+
+若调度方已分配独立工作目录，开工先对照主线进度。所有会话共用上面的认领目录。分支提交后由集成人按最新主线合入本组改动、回填对应行再释放认领，避免分支旧清单覆盖其他组。沿用当前工作区的会话按上文常规流程办理。
+
+## 本轮 UI 精修 · 四组并行
+
+从四组具备开工条件起计时，目标 30–60 分钟。前 5 分钟确认画框、文件和差异。第 5–30 分钟优先做好每组首屏，高风险状态随改随测。第 30–45 分钟补齐深色、小屏和大字，分组提交。余下时间用合入后的版本交叉检查和修正。提前达标即可交付，超时写清剩余问题，不能靠省略验收赶进度。
+
+**共同标准**　每屏有一个最明确的操作。统一沿用项目标题、卡片边距、字体和主题色。优先用 miuix 原生组件，保留原有手势、返回、保存和无障碍语义。只改下列 C 目录里的界面及直接相关的测试，不改公共组件、存储、总导航、导入算法或回调签名。需要文案或索引时按上文串行提交，先做其他布局。估算为界面改动行数，动手前按实际范围执行仓库确认规则。
+
+- [ ] **V01 欢迎与个性化**　写 `guide/UserGuidePage`、`settings/AppearanceEditorPreviewStage` 首启部分，约 100–180 行。[欢迎](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/welcome)保留品牌图标和留白，使用主题浅色衬底，突出导入，手填、恢复和稍后导入有清晰层次。隐私同意仍必经。[外观](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/appearance)放大首个有课周的可读区域，课名和配色可辨。直接展示可选色和选中标识，明暗、材质、菜单用可见选项替代四行下拉。切换即时预览，跳过不保存试选。核验 guide、settings，复看指南和设置内完整编辑器不受影响。
+- [ ] **V02 导入与核对**　写 `import/ImportEntryPage`、`import/ImportReviewPage`，约 100–180 行。[导入](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/source)保留四种资料的图标和分组，目标课表名明确，配色降为次要选项。[核对](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/term)让首课起止钟点最醒目，课名和教室分列，日期、星期、周次、节次作辅助信息。课程清单按需展开，底部确认操作清楚显示数量或更新范围。已选日期只给摘要与修改入口，缺失、固定、推算和覆盖风险不能折叠隐藏。核验 import，覆盖网页已选日期、文件时间冲突、手填首课及第二套课表。
+- [ ] **V03 空课表与多课表**　写 `timetable/TimetableWeekPage` 空态和 `timetable/TimetableProfilesPage`，约 150–250 行。[空课表](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/empty)用图标、短标题、上下排列的导入和手填按钮，保留上课时间次入口。本周无课仍能翻周。[管理](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/chooser)用底色和文字标明当前，课程数、开学日、第一节对齐，复制与切换区分主次。[新建](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/create)用原生整页或可滚动大面板分开名称、沿用作息和三种添加方式，说明更改只影响新表。核验 timetable，键盘打开仍可确认和取消，复制、只读档和长名称均可用。
+- [ ] **V04 上课时间与模板**　写 `time_scheme/TimeSchemeManagementPage`、`TimeSchemeEditorPage`、必要时同域 `TimeSchemeManagementDialogs`，约 120–220 行。[上课时间](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/bells)突出当前课表和真实钟点，摘要覆盖实际存在的上午、下午、晚间，保留展开全部。让批量设置容易找到，沿用原编辑入口，逐节编辑仍可达。[模板](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/library)分开当前、其他作息和自动切换，删除重复的「正在使用」禁用按钮。核验 time_scheme，检查无模板、仅存、仅改当前、共同修改、校区及冬夏例外，影响范围确认前可见。
+
+### 视觉交付标准
+
+1. 每组对照链接中的画框，在正常浅色屏检查首屏主次，再用深色、窄屏与 1.3 倍字体检查长名称、按钮、遮挡和滚动。重点看时间能否一眼读出、当前课表能否一眼认出、下一步是否明显。不能用颜色作为唯一标记。
+2. 各组并行跑本域样式检查与相关模块验证，复用前置行记录的额外源码参数。每组回填至少一处前后差异、实际渲染证据位置和未验项。优先用已有 Compose 渲染预览或用户提供的应用截图。没有实图写「视觉待验」，不能用画布、源码检查或测试数代替视觉通过。不得自行操作用户设备。
+3. V01 与 V02、V03 与 V04 两两互看对方首屏，发现问题由原组修复，复看结果记在各自末列。无需新增验收会话。合入后沿用 Q22 的首次导入和新增第二套路径走查。Q22 若已先完成，只补验受影响路径。四组证据齐全、互查通过、无未解决的遮挡或错误引导，才可报视觉验收通过。
 
 ## 共用约定与写入边界
 
