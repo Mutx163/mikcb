@@ -498,8 +498,22 @@ button {
 }
 
 .nav-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 10px 20px;
   font-size: 0.9rem;
+}
+
+.nav-cta-icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
 }
 
 .nav-toggle {
@@ -1048,6 +1062,27 @@ body.home-page .text-link:hover {
   text-underline-offset: 3px;
 }
 
+body.home-page .text-link svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+body.home-page .feature-icon svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* ---------- 版面骨架 ---------- */
 
 body.home-page .section {
@@ -1337,13 +1372,34 @@ body.home-page .schools-copy {
 }
 
 body.home-page .schools-copy h2 {
-  margin-bottom: 14px;
+  margin: 0;
 }
 
-body.home-page .schools-copy .section-desc {
-  margin: 0;
+body.home-page .schools-copy > p {
+  max-width: 28em;
+  margin: 14px 0;
+  color: var(--text-soft);
   font-size: 15px;
   line-height: 1.75;
+}
+
+body.home-page .school-results {
+  min-height: 143px;
+  margin-bottom: 8px;
+}
+
+body.home-page .school-results div {
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+body.home-page .school-results p {
+  margin: 0;
+  padding: 10px 6px;
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 body.home-page .schools-stats {
@@ -1616,7 +1672,7 @@ body.home-page .info-col {
 }
 
 body.home-page .info-col > h2 {
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   font-size: clamp(26px, 3vw, 37px);
   font-weight: 800;
   line-height: 1.2;
@@ -1627,6 +1683,42 @@ body.home-page .info-col .info-desc {
   margin: 0 0 16px;
   color: var(--text-soft);
   font-size: 14.5px;
+  line-height: 1.7;
+}
+
+/* 更新卡片：版本徽标 + 标题 + 摘要 + 日志链接，对齐画布 update-card。 */
+
+body.home-page .update-card {
+  display: block;
+  padding: 23px;
+  border-radius: var(--radius-xl);
+  background: #fff;
+}
+
+body.home-page .update-card .version {
+  display: inline-block;
+  margin-bottom: 12px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: #ebf2fe;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 720;
+  line-height: 1.4;
+}
+
+body.home-page .update-card h3 {
+  margin: 0 0 10px;
+  font-size: clamp(19px, 2vw, 27px);
+  font-weight: 780;
+  line-height: 1.4;
+  letter-spacing: -0.035em;
+}
+
+body.home-page .update-card p {
+  margin: 0 0 14px;
+  color: var(--text-soft);
+  font-size: 14px;
   line-height: 1.7;
 }
 
@@ -2011,6 +2103,14 @@ body.home-page .download-box-cta .cta-btn {
   font-weight: 700;
 }
 
+body.home-page .download-box > .cta-btn {
+  flex: none;
+  min-height: 52px;
+  padding: 14px 28px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
 body.home-page .download-note {
   max-width: 22em;
   margin: 0;
@@ -2100,7 +2200,7 @@ body.home-page .download-alt-links a:hover {
   color: var(--blue);
 }
 
-/* ---------- 页脚（浅色） ---------- */
+/* ---------- 页脚（浅色，对齐画布：品牌 + 四个链接） ---------- */
 
 body.home-page .site-footer {
   margin: 0;
@@ -2112,18 +2212,21 @@ body.home-page .site-footer {
 
 body.home-page .footer-inner {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 28px;
+  gap: 20px;
   width: min(calc(100% - 96px), var(--content-width));
-  padding: 35px 0 8px;
+  padding: 35px 0;
   border: 0;
 }
 
 body.home-page .footer-brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 10px;
+  color: var(--text);
+  font-weight: 780;
+  white-space: nowrap;
 }
 
 body.home-page .footer-brand img {
@@ -2133,53 +2236,25 @@ body.home-page .footer-brand img {
 }
 
 body.home-page .footer-brand strong {
-  display: block;
-  color: var(--text);
   font-size: 15px;
   font-weight: 780;
 }
 
-body.home-page .footer-brand small {
-  display: block;
-  color: var(--text-soft);
-  font-size: 12px;
-}
-
-body.home-page .footer-cols {
+body.home-page .footer-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 24px 56px;
-}
-
-body.home-page .footer-col {
-  display: grid;
-  gap: 8px;
-  align-content: start;
-}
-
-body.home-page .footer-col small {
-  color: var(--text-faint);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-body.home-page .footer-col a {
+  align-items: center;
+  gap: 10px 23px;
   color: var(--text-soft);
-  font-size: 13.5px;
+  font-size: 14px;
+}
+
+body.home-page .footer-nav a {
   transition: color 0.2s;
 }
 
-body.home-page .footer-col a:hover {
+body.home-page .footer-nav a:hover {
   color: var(--blue);
-}
-
-body.home-page .footer-copy {
-  width: min(calc(100% - 96px), var(--content-width));
-  margin: 0 auto;
-  padding: 18px 0 30px;
-  color: var(--text-faint);
-  font-size: 12px;
 }
 
 /* ---------- 下载弹窗（浅色，保留 script.js 挂载点） ---------- */
@@ -2614,7 +2689,7 @@ body.home-page .cookie-btn-ghost:hover {
   }
 
   body.home-page .footer-inner {
-    padding-top: 24px;
+    padding: 24px 0;
   }
 
   body.home-page .footer-copy {

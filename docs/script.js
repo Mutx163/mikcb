@@ -1164,80 +1164,54 @@ function renderReleaseTimeline(feed) {
   }
 
   const releases = Array.isArray(feed?.releases) ? feed.releases : [];
-  // 首页信息区（更新 + FAQ 两栏）只展示最新一条，完整时间线在 ./releases/；
-  // 其它页面不带 data-limit，仍默认 6 条。
+  // 首页信息区（更新 + 常见问题两栏）只展示最新一条，样式对齐画布单张 update-card；
+  // 若将来其它页面复用，也只取 data-limit 范围内的最新一条卡片。
   const timelineLimit = Math.max(1, parseInt(releaseTimeline.dataset.limit || "6", 10) || 6);
   const visibleReleases = releases.filter(Boolean).slice(0, timelineLimit);
+  const changelogLink =
+    '<a class="text-link" href="https://docs.163366.xyz/docs/guide/changelog/">' +
+    escapeHtml(t("changelog.viewLog", "查看更新日志")) +
+    ' <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>';
+
   if (!visibleReleases.length) {
     releaseTimeline.innerHTML =
-      '<article class="tl-item reveal is-visible" data-spotlight>' +
-      '<div class="tl-node"><span class="tl-dot tl-dot-live"></span></div>' +
-      '<div class="tl-card"><header class="tl-head"><h3>' +
+      '<h3>' +
       escapeHtml(t("js.timelineEmptyTitle", "暂时无法读取更新日志")) +
       '</h3>' +
-      '<span class="tl-badge">' +
-      escapeHtml(t("js.timelineEmptyBadge", "稍后重试")) +
-      '</span></header>' +
-      '<p class="tl-status">' +
+      '<p>' +
       escapeHtml(t("js.timelineEmptyStatus", "可以先打开 GitHub Releases 查看完整更新内容。")) +
-      '</p></div></article>';
+      '</p>' +
+      changelogLink;
     return;
   }
 
-  releaseTimeline.innerHTML = visibleReleases
-    .map((release, index) => {
-      const version = normalizeVersion(release.version || release.tagName || release.title);
-      const dateLabel = formatReleaseDate(release.publishedAt);
-      const showSourceReleaseText = isChineseUiLocale();
-      const changes =
-        showSourceReleaseText && Array.isArray(release.highlights)
-          ? release.highlights.slice(0, 5)
-          : [];
-      const isLatest = index === 0;
-      const isMajor = /^2\.0$/.test(version);
-      const channelLabel = release.prerelease ? t("js.channelPrerelease", "预发布") : t("js.channelStable", "正式版");
-      const badgeClass = isLatest
-        ? "tl-badge-new"
-        : release.prerelease
-          ? "tl-badge-feature"
-          : isMajor
-            ? "tl-badge-major"
-            : "";
-      const dotClass = isLatest ? "tl-dot-live" : isMajor ? "tl-dot-major" : "";
-      const cardClass = isMajor ? " tl-card-major" : "";
-      const badgeText = isLatest ? t("js.timelineLatest", "最新 · {channel}", { channel: channelLabel }) : channelLabel;
-      const listHtml = changes.length
-        ? changes
-            .map((item) => {
-              const type = normalizeChangeType(item.type);
-              return `<li><i class="chip ${type.className}">${type.label}</i>${escapeHtml(
-                stripRepeatedChangePrefix(item.text, type.label)
-              )}</li>`;
-            })
-            .join("")
-        : `<li><i class="chip chip-opt">${escapeHtml(t("js.chipUpdate", "更新"))}</i>${escapeHtml(
-            showSourceReleaseText
-              ? release.description || t("js.timelineMore", "查看 Release 页面了解更多")
-              : t(
-                  "js.releaseNotesSourceLanguage",
-                  "完整版本说明目前以简体中文发布，可前往 Release 页面查看。"
-                )
-          )}</li>`;
-
-      return (
-        '<article class="tl-item reveal is-visible" data-spotlight>' +
-        `<div class="tl-node"><span class="tl-dot ${dotClass}"></span></div>` +
-        `<div class="tl-card${cardClass}">` +
-        '<header class="tl-head">' +
-        `<h3>v${escapeHtml(version)}</h3>` +
-        `<span class="tl-badge ${badgeClass}">${escapeHtml(badgeText)}</span>` +
-        (dateLabel ? `<time>${escapeHtml(dateLabel)}</time>` : "") +
-        "</header>" +
-        `<ul class="tl-list">${listHtml}</ul>` +
-        "</div></article>"
+  const release = visibleReleases[0];
+  const version = normalizeVersion(release.version || release.tagName || release.title);
+  const showSourceReleaseText = isChineseUiLocale();
+  const keyPoints = Array.isArray(release.keyPoints) ? release.keyPoints.filter(Boolean) : [];
+  const title = showSourceReleaseText
+    ? keyPoints[0] || release.description || `v${version}`
+    : `v${version}`;
+  const detail = showSourceReleaseText
+    ? release.highlights?.[0]?.text ||
+      release.description ||
+      t("js.timelineMore", "查看 Release 页面了解更多")
+    : t(
+        "js.releaseNotesSourceLanguage",
+        "完整版本说明目前以简体中文发布，可前往 Release 页面查看。"
       );
-    })
-    .join("");
+
+  releaseTimeline.innerHTML =
+    '<span class="version">v' +
+    escapeHtml(version) +
+    "</span>" +
+    "<h3>" +
+    escapeHtml(title) +
+    "</h3>" +
+    "<p>" +
+    escapeHtml(detail) +
+    "</p>" +
+    changelogLink;
 }
 
 let releaseTimelineFeedPromise;
@@ -2150,224 +2124,84 @@ document.addEventListener("keydown", (event) => {
 });
 
 function initSchoolsPage() {
-  const listEl = document.getElementById("schools-list");
-  if (!listEl) {
+  const resultsEl = document.getElementById("school-results");
+  if (!resultsEl) {
     return;
   }
-
-  const emptyEl = document.getElementById("schools-empty");
-  const updatedEl = document.getElementById("schools-updated");
-  const indexBarEl = document.getElementById("schools-index-bar");
-  const scrollEl = listEl.closest(".schools-list-scroll");
-  const searchEl = document.getElementById("schools-search");
-  const genericToggleEl = document.getElementById("schools-show-generic");
-  const statCountEl = document.getElementById("schools-stat-count");
-  const statGenericEl = document.getElementById("schools-stat-generic");
-  const statTotalEl = document.getElementById("schools-stat-total");
+  const searchEl = document.getElementById("school-search");
+  const totalEl = document.getElementById("school-total");
+  const MAX_RESULTS = 4;
 
   let allSchools = [];
+  let loaded = false;
 
-  function escapeHtml(value) {
-    return String(value)
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;");
+  function renderTotal() {
+    if (!totalEl) {
+      return;
+    }
+    if (schoolsCounts && Number.isFinite(schoolsCounts.schools) && schoolsCounts.schools > 0) {
+      totalEl.textContent = t("schools.totalCount", "{count} 所高校已适配教务导入。", {
+        count: schoolsCounts.schools,
+      });
+      return;
+    }
+    totalEl.textContent = t("schools.totalPrompt", "搜一搜学校名称，看看能否从教务系统导入。");
   }
 
-  function formatUpdatedAt(value) {
-    if (!value) {
-      return "";
+  function renderResults() {
+    if (!loaded) {
+      return;
     }
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
-      return "";
-    }
-    return date.toLocaleString(currentUiLocale(), {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZoneName: "short",
-    });
-  }
-
-  function filterSchools() {
-    const keyword = searchEl.value.trim().toLowerCase();
-    const showGeneric = genericToggleEl.checked;
-
-    return allSchools.filter((school) => {
-      if (!showGeneric && school.category === "generic") {
+    const keyword = searchEl ? searchEl.value.trim().toLowerCase() : "";
+    const matched = allSchools.filter((school) => {
+      if (!school || school.category !== "school") {
         return false;
       }
-      if (!keyword) {
-        return true;
-      }
-      return (
-        school.name.toLowerCase().includes(keyword) ||
-        school.id.toLowerCase().includes(keyword) ||
-        String(school.initial || "").toLowerCase() === keyword
-      );
+      return !keyword || String(school.name || "").toLowerCase().includes(keyword);
     });
-  }
-
-  function renderSchoolRow(school) {
-    const initial = escapeHtml(school.initial || "?");
-    const name = escapeHtml(school.name);
-    const subtitle =
-      school.category === "generic"
-        ? t("schools.rowGeneric", "通用教务适配")
-        : t("schools.rowSchool", "网页登录导入");
-
-    return (
-      '<article class="feature-item compact">' +
-      "<small>" +
-      initial +
-      "</small>" +
-      "<strong>" +
-      name +
-      "</strong>" +
-      "<p>" +
-      subtitle +
-      "</p>" +
-      "</article>"
-    );
-  }
-
-  function renderGroup(title, schools, anchorId) {
-    if (!schools.length) {
-      return "";
-    }
-    const idAttr = anchorId
-      ? ' id="schools-group-' + escapeHtml(anchorId) + '"'
-      : "";
-    return (
-      '<section class="schools-group"' +
-      idAttr +
-      ">" +
-      '<p class="section-label">' +
-      escapeHtml(title) +
-      "</p>" +
-      '<div class="feature-stack">' +
-      schools.map(renderSchoolRow).join("") +
-      "</div>" +
-      "</section>"
-    );
-  }
-
-  function renderList() {
-    const filtered = filterSchools();
-    const isSearching = searchEl.value.trim().length > 0;
-    const generic = filtered.filter((item) => item.category === "generic");
-    const schools = filtered.filter((item) => item.category !== "generic");
-
-    if (!filtered.length) {
-      listEl.innerHTML = "";
-      emptyEl.hidden = false;
-      indexBarEl.hidden = true;
-      indexBarEl.innerHTML = "";
+    if (!matched.length) {
+      resultsEl.innerHTML =
+        "<p>" +
+        escapeHtml(t("schools.emptyResult", "没有找到匹配的学校，可以试试其他导入方式。")) +
+        "</p>";
       return;
     }
-
-    emptyEl.hidden = true;
-
-    const groups = new Map();
-    schools.forEach((school) => {
-      const tag = school.initial || "#";
-      if (!groups.has(tag)) {
-        groups.set(tag, []);
-      }
-      groups.get(tag).push(school);
-    });
-
-    const sections = [];
-    if (generic.length) {
-      sections.push(renderGroup(t("schools.genericGroup", "通用教务"), generic, "generic"));
-    }
-
-    [...groups.keys()]
-      .sort((left, right) => left.localeCompare(right, currentUiLocale()))
-      .forEach((tag) => {
-        sections.push(renderGroup(tag, groups.get(tag), tag));
-      });
-
-    listEl.innerHTML = sections.join("");
-
-    if (isSearching || groups.size === 0) {
-      indexBarEl.hidden = true;
-      indexBarEl.innerHTML = "";
-      return;
-    }
-
-    const tags = [...groups.keys()].sort((left, right) =>
-      left.localeCompare(right, currentUiLocale())
-    );
-    indexBarEl.hidden = false;
-    indexBarEl.innerHTML = tags
-      .map(
-        (tag) =>
-          '<a href="#schools-group-' +
-          encodeURIComponent(tag) +
-          '">' +
-          escapeHtml(tag) +
-          "</a>"
-      )
+    resultsEl.innerHTML = matched
+      .slice(0, MAX_RESULTS)
+      .map((school) => "<div>" + escapeHtml(school.name) + "</div>")
       .join("");
   }
 
-  function updateStats(counts) {
-    statCountEl.textContent = String(counts?.schools ?? "—");
-    statGenericEl.textContent = String(counts?.generic ?? "—");
-    statTotalEl.textContent = String(counts?.total ?? "—");
+  function renderAll() {
+    renderTotal();
+    renderResults();
   }
 
   async function loadSchools() {
     try {
       const payload = await loadSchoolsData();
       allSchools = Array.isArray(payload?.schools) ? payload.schools : [];
-      updateStats(payload?.counts);
-
-      const updatedLabel = formatUpdatedAt(payload?.updatedAt);
-      updatedEl.textContent = updatedLabel
-          ? t("schools.updatedAt", "列表更新于 {time}", { time: updatedLabel })
-          : "";
-
-      renderList();
+      if (!schoolsCounts && payload?.counts) {
+        publishSchoolCounts(payload.counts);
+      }
+      loaded = true;
+      renderAll();
     } catch (error) {
-      listEl.innerHTML =
-        '<p class="schools-status">' +
-        t("schools.loadError", "无法加载学校列表，请稍后刷新页面。") +
-        "</p>";
-      updatedEl.textContent = "";
+      loaded = false;
+      resultsEl.innerHTML = "";
+      if (totalEl) {
+        totalEl.textContent = t("schools.loadError", "学校名单暂时无法加载，请查看完整名单。");
+      }
     }
   }
 
-  searchEl.addEventListener("input", renderList);
-  genericToggleEl.addEventListener("change", renderList);
-  indexBarEl.addEventListener("click", (event) => {
-    const link = event.target instanceof Element
-      ? event.target.closest("a[href^='#schools-group-']")
-      : null;
-    if (!link || !scrollEl) {
-      return;
-    }
-    const target = document.getElementById(link.getAttribute("href").slice(1));
-    if (!target) {
-      return;
-    }
-    event.preventDefault();
-    const targetTop =
-      target.getBoundingClientRect().top - scrollEl.getBoundingClientRect().top + scrollEl.scrollTop;
-    scrollEl.scrollTo({
-      top: targetTop,
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
-    });
-  });
-  window.__mikcbRerenderSchools = renderList;
-  loadSchools();
+  if (searchEl) {
+    searchEl.addEventListener("input", renderResults);
+  }
+
+  window.__mikcbRerenderSchools = renderAll;
+  renderTotal();
+  void loadSchools();
 }
 
 initSchoolsPage();
