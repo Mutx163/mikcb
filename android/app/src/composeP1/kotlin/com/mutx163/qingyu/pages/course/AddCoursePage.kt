@@ -63,6 +63,13 @@ import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseNature
 import com.mutx163.qingyu.core.TimeScheme
+import com.mutx163.qingyu.pages.import.ImportConfirmation
+import com.mutx163.qingyu.pages.import.ImportReviewDraft
+import com.mutx163.qingyu.pages.import.ImportReviewPage
+import com.mutx163.qingyu.pages.import.ImportStrings
+import com.mutx163.qingyu.pages.import.ImportWeekAlignment
+import com.mutx163.qingyu.pages.import.ImportWeekAlignment.SemesterStart
+import com.mutx163.qingyu.pages.time_scheme.TimeSchemePreview
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
@@ -182,13 +189,19 @@ fun AddCoursePage(
     /** 编辑态删除（组名/单课名由壳层按入口上下文决定）。 */
     onDelete: () -> Unit = {},
     draft: CourseDraftState = remember { CourseDraftState() },
+    /** 仅首启、空表续填和新建课表由入口传入同一次确认。 */
+    manualConfirmation: ImportConfirmation? = null,
+    onManualSaved: (String) -> Unit = { onBack() },
 ) {
     val appSnackbar = LocalAppSnackbar.current
 
     val dark = isSystemInDarkTheme()
     val groupData = courseGroup?.let { AddCourseGroupData(name = it.name, courses = it.courses) }
     val isEditing = !AddCourseFormLogic.isCreatingNewCourse(initialCourse, groupData)
-    val initialState = remember(initialCourse, courseGroup, initialWeek, initialDayOfWeek, initialStartSection, initialEndSection) {
+    val manual = manualConfirmation.takeUnless { isEditing }
+    var review by remember(manual) { mutableStateOf<ImportReviewDraft?>(null) }
+    var reviewing by remember(manual) { mutableStateOf(false) }
+    val initialState = remember(manual, initialCourse, courseGroup, initialWeek, initialDayOfWeek, initialStartSection, initialEndSection) {
         AddCourseFormLogic.buildInitialState(
             initialWeek = initialWeek ?: 1,
             initialDayOfWeek = initialDayOfWeek ?: 1,
@@ -296,18 +309,64 @@ fun AddCoursePage(
             entries = entries,
             clockResolver = clockResolver,
         )
-        if (onSave(payload)) draft.dirty = false
+        if (manual == null) {
+            if (onSave(payload)) draft.dirty = false
+            return
+        }
+        val target = manual.target ?: return appSnackbar.show(AddCourseStrings.saveFailed.text)
+        val previous = review
+        review = previous?.copy(
+            calendar = previous.calendar.copy(originalCourses = payload.courses),
+            editingCalendar = false,
+        )
+            ?: ImportReviewDraft(
+                target = target,
+                calendar = ImportWeekAlignment.Draft(
+                    originalCourses = payload.courses,
+                    semesterStart = target.settings.semesterStartDate?.let(SemesterStart::UserConfirmed)
+                        ?: SemesterStart.Missing,
+                    semesterWeekCount = target.settings.semesterWeekCount,
+                ),
+                times = TimeSchemePreview(manual.baseline),
+                manual = true,
+            )
+        reviewing = true
     }
 
     fun requestBack() {
-        draft.requestLeave(onBack)
+        draft.requestLeave {
+            manual?.cancel()
+            onBack()
+        }
+    }
+
+    if (reviewing && manual != null && !confirmDiscard) {
+        ImportReviewPage(
+            draft = requireNotNull(review),
+            onDraftChange = { review = it },
+            onBack = { reviewing = false },
+            onConfirm = { event ->
+                when (val result = manual.confirm(event)) {
+                    is ImportConfirmation.Result.Applied -> {
+                        draft.dirty = false
+                        onManualSaved(result.profileId)
+                    }
+                    is ImportConfirmation.Result.Rejected,
+                    is ImportConfirmation.Result.Failed -> appSnackbar.show(AddCourseStrings.saveFailed.text)
+                    ImportConfirmation.Result.Unavailable -> Unit
+                }
+            },
+        )
+        return
     }
 
     // 系统返回手势与顶栏返回键同一判据：改过内容先问一句（Dart PopScope）。
-    BackHandler(enabled = draft.dirty && weekDraft == null && pendingRemoval == null) {
+    BackHandler(enabled = (draft.dirty || manual != null) && weekDraft == null && pendingRemoval == null) {
         requestBack()
     }
 
+    val weekCount = review?.calendar?.semesterWeekCount ?: manual?.target?.settings?.semesterWeekCount
+    val formWeeks = remember(weekCount, availableWeeks) { weekCount?.let { (1..it).toList() } ?: availableWeeks }
     val pageTitle = if (isEditing) AddCourseStrings.editCourseTitle.text else AddCourseStrings.addCourseTitle.text
 
     // 页面骨架走共享件（R1）：折叠大标题、顶栏玻璃、返回键与动作键的玻璃圆底、
@@ -577,9 +636,10 @@ fun AddCoursePage(
                             }
                         },
                         modifier = Modifier.padding(horizontal = QingyuPageCardMargin),
-                        availableWeeks = availableWeeks,
-                        globalSectionCount = globalSectionCount,
+                        availableWeeks = formWeeks,
+                        globalSectionCount = review?.sections?.size ?: globalSectionCount,
                         entrySchemeSectionCount = entrySchemeSectionCount,
+                        clockResolver = clockResolver,
                         onDayOfWeekChange = { day -> updateEntry(index) { it.copy(dayOfWeek = day) } },
                         onSectionsChange = { draft -> updateEntry(index) { draft } },
                         onOpenTeacherPicker = {
@@ -631,7 +691,7 @@ fun AddCoursePage(
     AddCourseWeekPickerDialog(
         draftOrNull = weekDraft,
         show = weekDraft != null && weekDraftEntryId != null,
-        availableWeeks = availableWeeks,
+        availableWeeks = formWeeks,
         dark = dark,
         onDraftChange = { weekDraft = it },
         onDismiss = {
@@ -845,6 +905,7 @@ private fun AddCourseEntryFields(
     availableWeeks: List<Int>,
     globalSectionCount: Int,
     entrySchemeSectionCount: (AddCourseScheduleEntryData, String) -> Int?,
+    clockResolver: (AddCourseScheduleEntryData) -> AddCourseEntryClock,
     onDayOfWeekChange: (Int) -> Unit,
     onSectionsChange: (AddCourseScheduleEntryData) -> Unit,
     /** 点「教师」行：由页面统一开「已有教师」弹层（弹层状态在页级，不为此拆第二份）。 */
@@ -900,7 +961,7 @@ private fun AddCourseEntryFields(
                     (position + 1).takeIf { it in 1..7 }?.let(onDayOfWeekChange)
                 },
             )
-            AddCourseSectionField(entry, sectionNumbers, onSectionsChange)
+            AddCourseSectionField(entry, sectionNumbers, clockResolver, onSectionsChange)
             // 「哪些周上」行：官方 ArrowPreference，摘要仍走保存校验同一口径。
             ArrowPreference(
                 title = AddCourseStrings.scheduleEntryWeeksSectionTitle.text,
@@ -961,6 +1022,7 @@ private fun AddCourseEntryFields(
 private fun AddCourseSectionField(
     entry: AddCourseScheduleEntryData,
     sectionNumbers: List<Int>,
+    clockResolver: (AddCourseScheduleEntryData) -> AddCourseEntryClock,
     onConfirm: (AddCourseScheduleEntryData) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -976,6 +1038,12 @@ private fun AddCourseSectionField(
     AddCourseWheelSheet(
         show = open,
         title = AddCourseStrings.editSectionsAction.text,
+        summary = entry.originalCourse?.takeIf { open && it.hasCustomTime }?.let { original ->
+            val fixed = "${ImportStrings.importReviewFixed.text} · ${original.startTime}-${original.endTime}"
+            val proposed = clockResolver(draft)
+            if (proposed.hasCustomTime) return@let fixed
+            "$fixed\n→ ${AddCourseStrings.timeSchemeLabel.text} · ${proposed.startTime}-${proposed.endTime}"
+        },
         onDismiss = { open = false },
         onConfirm = {
             open = false
@@ -1354,6 +1422,7 @@ private fun AddCourseWheelSheet(
     title: String,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
+    summary: String? = null,
     wheels: @Composable RowScope.() -> Unit,
 ) {
     QingyuSheet(
@@ -1368,6 +1437,7 @@ private fun AddCourseWheelSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
         ) {
+            summary?.let { Text(it, style = MiuixTheme.textStyles.body2) }
             Row(modifier = Modifier.fillMaxWidth(), content = wheels)
             Spacer(modifier = Modifier.height(16.dp))
             Row(
@@ -1636,6 +1706,7 @@ private fun entryTimeSchemeValue(
     info: AddCourseEntryTimeSchemeInfo?,
     activeTimeSchemeName: String?,
 ): String {
+    if (info?.clock?.hasCustomTime == true) return "${info.clockHint} · ${ImportStrings.importReviewFixed.text}"
     val name = if (info == null) {
         AddCourseStrings.followCurrentTimetableWithName
             .filled("name", activeTimeSchemeName.orEmpty())
