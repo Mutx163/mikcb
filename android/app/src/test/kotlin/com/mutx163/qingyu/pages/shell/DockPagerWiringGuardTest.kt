@@ -87,7 +87,7 @@ class DockPagerWiringGuardTest {
     }
 
     @Test
-    fun `底栏切换动画必须由点击作用域直接启动且预组合相邻页`() {
+    fun `底栏切换动画必须由点击作用域直接启动`() {
         val activity = codeOnly(source(ACTIVITY))
         assertTrue(
             "壳里没有点击作用域内的滑动启动器（animateDockPagerTo + pagerAnimScope.launch）：" +
@@ -95,12 +95,7 @@ class DockPagerWiringGuardTest {
                 "点底栏会先顿一帧再滑（用户 2026-11-03 报的起步顿挫）",
             dockPagerStartsOnTap(activity),
         )
-        assertTrue(
-            "HorizontalPager 没配 beyondViewportPageCount = 1：相邻页不预组合时，" +
-                "目标页在滑动第一帧才组合，重页首帧掉帧同样是起步一顿",
-            activity.contains("beyondViewportPageCount = 1"),
-        )
-        // 反向探针 1：动画触发改回状态驱动（LaunchedEffect），判据必须红。
+        // 反向探针：动画触发改回状态驱动（LaunchedEffect），判据必须红。
         val effectDriven = activity.replace(
             "fun animateDockPagerTo(", "fun XanimateDockPagerTo(",
         )
@@ -108,12 +103,21 @@ class DockPagerWiringGuardTest {
             "咬合探针失效：启动器被摘掉后判据仍为真",
             dockPagerStartsOnTap(effectDriven),
         )
-        // 反向探针 2：预组合去掉，判据必须红。
-        val noPrecompose = activity.replace("beyondViewportPageCount = 1", "beyondViewportPageCount = 0")
-        assertFalse(
-            "咬合探针失效：预组合改 0 后判据仍为真",
-            noPrecompose.contains("beyondViewportPageCount = 1"),
+    }
+
+    @Test
+    fun `首页首帧提交后才预组合两侧各一页`() {
+        val activity = codeOnly(source(ACTIVITY))
+        assertTrue(preloadsAfterDockFrame(activity))
+        val regressions = listOf(
+            "mutableIntStateOf(0)" to "mutableIntStateOf(1)",
+            "observer.registerFrameCommitCallback(preload)" to "preload.run()",
+            "dockPreloadPages = 1" to "dockPreloadPages = 0",
+            "beyondViewportPageCount = dockPreloadPages" to "beyondViewportPageCount = 0",
         )
+        for ((original, broken) in regressions) {
+            assertFalse("未拦截 $broken", preloadsAfterDockFrame(activity.replace(original, broken)))
+        }
     }
 
     @Test
@@ -161,6 +165,16 @@ class DockPagerWiringGuardTest {
         text.contains("fun animateDockPagerTo(") &&
             text.contains("pagerAnimScope.launch") &&
             !text.contains("LaunchedEffect(currentRootId")
+
+    private fun preloadsAfterDockFrame(text: String): Boolean {
+        val dock = branchOf(text, "entry<ShellRoute.Dock>")
+        val shell = text.substringBefore("entry<ShellRoute.Dock>")
+        return shell.contains("var dockPreloadPages by remember { mutableIntStateOf(0) }") &&
+            dock.contains("if (dockPreloadPages == 0)") &&
+            dock.contains("val preload = Runnable { dockPreloadPages = 1 }") &&
+            dock.contains("observer.registerFrameCommitCallback(preload)") &&
+            dock.contains("beyondViewportPageCount = dockPreloadPages")
+    }
 
     // ------------------------------------------------------------------ 定位
 

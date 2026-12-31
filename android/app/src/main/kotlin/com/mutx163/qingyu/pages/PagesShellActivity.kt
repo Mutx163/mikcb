@@ -41,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -920,6 +921,8 @@ private fun PagesShell(
     ) {
         dockPageIds.size
     }
+    // 跟随 pagerState 保留，子页返回时无需重新等待首帧。
+    var dockPreloadPages by remember { mutableIntStateOf(0) }
     // 接线 E（2026-11-12）：外层主屏 Pager 正在滑行时，页内周/日/月切换当帧落定，
     // 不再叠加一段页内动画（否则「滑行中又抖一下」）。惰性默认 false：不接也不改变现有行为，
     // 详见 `ShellWiring.homePagerScrolling` 的注释。
@@ -1574,16 +1577,23 @@ private fun PagesShell(
                                         },
                                     ),
                             ) {
+                                // 首页首帧提交后立即预组合两侧各一页，切页不用等目标页现建。
+                                if (dockPreloadPages == 0) {
+                                    val view = LocalView.current
+                                    DisposableEffect(view) {
+                                        val observer = view.viewTreeObserver
+                                        val preload = Runnable { dockPreloadPages = 1 }
+                                        observer.registerFrameCommitCallback(preload)
+                                        onDispose {
+                                            if (observer.isAlive) observer.unregisterFrameCommitCallback(preload)
+                                        }
+                                    }
+                                }
                                 HorizontalPager(
                                     state = pagerState,
                                     modifier = Modifier.fillMaxSize(),
                                     userScrollEnabled = false,
-                                    // 预组合相邻 1 页（2026-11-03 起步顿挫修）：默认 0 时目标页
-                                    // 在滑动第一帧才进入组合窗口，重页（课表/统计）首帧组合掉帧
-                                    // 就是「起步一顿」的另一半成因。代价（如实）：
-                                    // ① 冷启动首帧多组合 1 个相邻页（一次性，页在视口外不绘制）；
-                                    // ② 常驻组合数 = 当前页 ± 1（内存多一份相邻页的组合树）。
-                                    beyondViewportPageCount = 1,
+                                    beyondViewportPageCount = dockPreloadPages,
                                     // 按条目 id 做稳定 key：默认用下标做 key，底栏排列或当前页变化时相邻页会因下标错位被卸载重挂，
                                     // 返回主屏时整棵课表视图（含月份标题、展开态、周翻页协程）就会重建闪一下。
                                     key = { pageIndex -> dockPageIds[pageIndex] },
