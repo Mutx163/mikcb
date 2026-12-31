@@ -2,6 +2,7 @@ package com.mutx163.qingyu.pages.import.warehouse
 
 import com.mutx163.qingyu.app.KeyValueStore
 import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.calendar.ScheduleDateRuleLogic
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.core.ScheduleDateRule
@@ -51,7 +52,7 @@ fun warehouseComboScheduleRequest(raw: String?): WarehouseComboScheduleRequest? 
 }
 
 /** 本方法上次导入的 `ScheduleDateRule.id` 列表（逗号分隔）在 prefs 里的键。 */
-const val WAREHOUSE_COMBO_RULE_IDS_PREF_KEY: String = "warehouse_combo_schedule_rule_ids"
+const val WAREHOUSE_COMBO_RULE_IDS_PREF_KEY: String = TimetableStore.KEY_WAREHOUSE_COMBO_RULE_IDS
 
 /** 与 `ScheduleDateRuleAutoApplyHost.KEY_LAST_APPLIED_SIGNATURE` 同一个落盘键（L0 源码守卫对拍）。 */
 const val WAREHOUSE_DATE_RULE_SIGNATURE_PREF_KEY: String = "schedule_date_rule_last_applied_signature"
@@ -110,6 +111,7 @@ object WarehouseComboScheduleWriteBack {
         if (baseSections.isEmpty()) return PayloadResult.MissingBaseSections
         val decoded = MiniJson.tryParse(payload) as? Map<*, *> ?: return PayloadResult.InvalidFormat
         val rawSchedules = decoded["publicSchedules"] as? List<*> ?: return PayloadResult.InvalidFormat
+        val baseId = baseSchemeId ?: repository.snapshot.timeSchemes.firstOrNull { it.name == baseSchemeName }?.id
 
         val previousIds = (prefs.getString(WAREHOUSE_COMBO_RULE_IDS_PREF_KEY) ?: "")
             .split(",")
@@ -124,13 +126,12 @@ object WarehouseComboScheduleWriteBack {
                     repository.updateScheduleDateRules(kept)
                 }
                 prefs.remove(WAREHOUSE_COMBO_RULE_IDS_PREF_KEY)
+                prefs.remove(TimetableStore.KEY_WAREHOUSE_COMBO_BASE_SCHEME_ID)
                 prefs.remove(WAREHOUSE_DATE_RULE_SIGNATURE_PREF_KEY)
-                val targetId = baseSchemeId
-                    ?: repository.snapshot.timeSchemes.firstOrNull { it.name == baseSchemeName }?.id
-                if (targetId != null) {
-                    val applyErr = repository.applyTimeScheme(targetId)
+                if (baseId != null) {
+                    val applyErr = repository.applyTimeScheme(baseId)
                     if (applyErr != null) return PayloadResult.Failed(applyErr)
-                    return PayloadResult.Applied(emptyList(), ruleCount = 0, activeSchemeId = targetId)
+                    return PayloadResult.Applied(emptyList(), ruleCount = 0, activeSchemeId = baseId)
                 }
                 return PayloadResult.Applied(
                     emptyList(),
@@ -171,10 +172,18 @@ object WarehouseComboScheduleWriteBack {
                 parsedList.add(ParsedSchedule(label, startDate, endDate, merged))
             }
 
+            if (baseId == null) return PayloadResult.Failed("warehouse_combo_schedule_no_active_scheme")
+            val labelCounts = parsedList.groupingBy { it.label }.eachCount()
+            val schedulesByName = parsedList.associateBy { item ->
+                val name = "$baseSchemeName - ${item.label}"
+                if (labelCounts[item.label] == 1) return@associateBy name
+                "$name (${item.startDate} ~ ${item.endDate})"
+            }
+            if (schedulesByName.size != parsedList.size) return PayloadResult.InvalidFormat
+
             val newSchemeIds = mutableListOf<String>()
             val newRules = mutableListOf<ScheduleDateRule>()
-            for (item in parsedList) {
-                val fullName = "$baseSchemeName - ${item.label}"
+            for ((fullName, item) in schedulesByName) {
                 val existing = repository.snapshot.timeSchemes.firstOrNull { it.name == fullName }
                 val schemeId = if (existing == null) {
                     repository.createTimeScheme(
@@ -206,18 +215,15 @@ object WarehouseComboScheduleWriteBack {
             }
             repository.updateScheduleDateRules(keptRules + newRules)
             prefs.putString(WAREHOUSE_COMBO_RULE_IDS_PREF_KEY, newRules.joinToString(",") { it.id })
+            prefs.putString(TimetableStore.KEY_WAREHOUSE_COMBO_BASE_SCHEME_ID, baseId)
 
             // 套用与全局日期规则口径一致的当前方案：今天命中本组合规则用对应模板，
             // 不在任何区间则用基础作息（上游 comboBaseSlots 回落语义）。
             val snapshotNow = repository.snapshot
             val globalMatched = ScheduleDateRuleLogic.match(now, snapshotNow.scheduleDateRules)
-            val matchedSchemeUsable = globalMatched != null &&
-                snapshotNow.timeSchemes.any { it.id == globalMatched.timeSchemeId }
-            val targetSchemeId = when {
-                globalMatched != null && matchedSchemeUsable -> globalMatched.timeSchemeId
-                baseSchemeId != null -> baseSchemeId
-                else -> snapshotNow.timeSchemes.firstOrNull { it.name == baseSchemeName }?.id
-            } ?: return PayloadResult.Failed("warehouse_combo_schedule_no_active_scheme")
+            val targetSchemeId = globalMatched?.timeSchemeId?.takeIf { id ->
+                snapshotNow.timeSchemes.any { it.id == id }
+            } ?: baseId
 
             val applyError = repository.applyTimeScheme(targetSchemeId)
             if (applyError != null) return PayloadResult.Failed(applyError)

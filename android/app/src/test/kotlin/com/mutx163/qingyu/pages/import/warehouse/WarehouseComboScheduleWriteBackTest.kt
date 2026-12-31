@@ -129,6 +129,25 @@ class WarehouseComboScheduleWriteBackTest {
     }
 
     @Test
+    fun `同名区间使用各自的铃点且重复导入不增加模板`() {
+        val env = Env()
+        val (sections, baseId) = env.seedBase()
+        val payload = comboPayload.replace("冬令时", "夏令时")
+        for ((month, startTime) in listOf(6 to "14:30", 11 to "14:00")) {
+            val result = WarehouseComboScheduleWriteBack.applyPayload(
+                env.repo, payload, sections, baseId, baseSchemeName, env.prefs,
+                now = LocalDateTime.of(2026, month, 1, 9, 0),
+            )
+            assertTrue(result is WarehouseComboScheduleWriteBack.PayloadResult.Applied)
+            val snapshot = env.repo.snapshot
+            assertEquals(startTime, snapshot.settings.sections[2].startTime)
+            assertEquals(3, snapshot.timeSchemes.size)
+            assertEquals(2, snapshot.scheduleDateRules.map { it.timeSchemeId }.distinct().size)
+            assertEquals(baseId, env.prefs.getString("warehouse_combo_base_scheme_id"))
+        }
+    }
+
+    @Test
     fun `超出骨架节次编号被忽略 下午稀疏覆盖自动补齐上午`() {
         val env = Env()
         val (baseSections, baseId) = env.seedBase()
@@ -226,6 +245,7 @@ class WarehouseComboScheduleWriteBackTest {
         assertEquals(listOf("user-rule-1"), env.repo.snapshot.scheduleDateRules.map { it.id })
         assertEquals(baseId, env.repo.snapshot.settings.activeTimeSchemeId)
         assertEquals(null, env.prefs.getString(WAREHOUSE_COMBO_RULE_IDS_PREF_KEY))
+        assertEquals(null, env.prefs.getString("warehouse_combo_base_scheme_id"))
     }
 
     @Test

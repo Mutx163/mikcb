@@ -2,14 +2,17 @@ package com.mutx163.qingyu.pages.schedule
 
 import com.mutx163.qingyu.app.KeyValueStore
 import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.calendar.ScheduleDateRuleAutoApply
 import com.mutx163.qingyu.calendar.ScheduleDateRuleAutoApplyPort
 import com.mutx163.qingyu.calendar.ScheduleDateRuleApplyResult
 import com.mutx163.qingyu.calendar.ScheduleDateRuleApplyOutcome
+import com.mutx163.qingyu.calendar.ScheduleDateRuleLogic
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.LocationTimeGroup
 import com.mutx163.qingyu.core.ScheduleDateRule
 import com.mutx163.qingyu.core.TimeScheme
+import com.mutx163.qingyu.core.TimeSchemeLogic
 import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.core.TimetableSettings
 import java.io.IOException
@@ -101,10 +104,49 @@ object ScheduleDateRuleAutoApplyHost {
         onPersistError: (IOException) -> Unit = {},
     ): ScheduleDateRuleApplyResult {
         return try {
-            ScheduleDateRuleAutoApply.applyDue(
-                port = RepositoryScheduleDateRulePort(repository, prefs),
-                now = now,
-            )
+            val port = RepositoryScheduleDateRulePort(repository, prefs)
+            val result = ScheduleDateRuleAutoApply.applyDue(port, now)
+            if (result.outcome != ScheduleDateRuleApplyOutcome.NotDue) return result
+
+            // 手建规则只在开始时套用。仅还原上次实际命中且已经结束的教务组合区间。
+            val signature = port.scheduleDateRuleLastAppliedSignature ?: return result
+            val baseId = prefs.getString(TimetableStore.KEY_WAREHOUSE_COMBO_BASE_SCHEME_ID) ?: return result
+            val importedIds = prefs.getString(TimetableStore.KEY_WAREHOUSE_COMBO_RULE_IDS)?.split(',') ?: return result
+            val snapshot = repository.snapshot
+            val expired = snapshot.scheduleDateRules.firstOrNull {
+                it.enabled && it.id in importedIds && ScheduleDateRuleLogic.appliedSignature(it) == signature &&
+                    it.endDate < now.toLocalDate().toString()
+            } ?: return result
+            val affected = snapshot.profiles.filter { it.settings.activeTimeSchemeId == expired.timeSchemeId }
+            if (affected.isEmpty()) {
+                port.scheduleDateRuleLastAppliedSignature = null
+                return result
+            }
+            val base = snapshot.timeSchemes.firstOrNull { it.id == baseId }
+                ?: return ScheduleDateRuleApplyResult(ScheduleDateRuleApplyOutcome.SchemeMissing)
+            val required = affected.maxOf { profile -> profile.courses.maxOfOrNull { it.endSection } ?: 0 }
+            if (required > base.sections.size) {
+                return ScheduleDateRuleApplyResult(ScheduleDateRuleApplyOutcome.SectionOverflow, required, base.sections.size)
+            }
+            val profiles = snapshot.profiles.map { profile ->
+                if (profile.settings.activeTimeSchemeId != expired.timeSchemeId) return@map profile
+                val settings = profile.settings.copy(activeTimeSchemeId = baseId, sections = base.sections)
+                profile.copy(
+                    settings = settings,
+                    courses = TimeSchemeLogic.syncCoursesWithEffectiveTimeSchemes(
+                        source = profile.courses,
+                        schemes = snapshot.timeSchemes,
+                        settings = settings,
+                        locationTimeGroups = snapshot.locationTimeGroups,
+                        scheduleDateRules = snapshot.scheduleDateRules,
+                    ),
+                )
+            }
+            val active = profiles.first { it.id == snapshot.activeProfileId }
+            repository.replaceAllProfilesAndSettings(profiles, active.id, active.settings)
+            port.clearCurrentLiveCourseId()
+            port.scheduleDateRuleLastAppliedSignature = null
+            ScheduleDateRuleApplyResult(ScheduleDateRuleApplyOutcome.Applied)
         } catch (error: IOException) {
             // 落盘失败（磁盘满）：不能让冷启动 LaunchedEffect / 规则保存后的后台协程炸掉
             // （两处调用点都不在本文件的写作用域内，只能在共同入口兜）。

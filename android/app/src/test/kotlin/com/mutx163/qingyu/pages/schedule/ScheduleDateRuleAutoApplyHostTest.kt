@@ -5,7 +5,9 @@ import com.mutx163.qingyu.app.KeyValueStore
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.calendar.ScheduleDateRuleApplyOutcome
+import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.ScheduleDateRule
+import com.mutx163.qingyu.core.SectionTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.IOException
@@ -14,8 +16,8 @@ import java.time.LocalDateTime
 /**
  * [ScheduleDateRuleAutoApplyHost] 宿主层单测（纯 JVM，存储走 [InMemoryKeyValueStore] 替身）。
  *
- * 只钉宿主自己加的两件事：签名键的读写契约（含与 Dart 的键名冻结）、
- * 「落盘失败吞成 NotDue 并回调 onPersistError」。到点判定 / 批量套用的纯逻辑
+ * 覆盖宿主的签名键读写、组合区间结束后的恢复，以及落盘失败回调。
+ * 到点判定 / 批量套用的纯逻辑
  * 在 `calendar/ScheduleDateRuleAutoApply` 已有单测，这里不重复。
  */
 class ScheduleDateRuleAutoApplyHostTest {
@@ -81,6 +83,61 @@ class ScheduleDateRuleAutoApplyHostTest {
             false,
             prefs.contains(ScheduleDateRuleAutoApplyHost.KEY_LAST_APPLIED_SIGNATURE),
         )
+    }
+
+    @Test
+    fun `组合区间结束后重启只恢复仍使用该作息的课表且不重复恢复`() {
+        val prefs = InMemoryKeyValueStore()
+        val repository = TimetableRepository(TimetableStore(prefs))
+        val base = repository.createTimeScheme("基础", listOf(SectionTime("14:00", "14:45")), true)
+        val summer = repository.createTimeScheme("夏季", listOf(SectionTime("14:30", "15:15")))
+        repository.addCourse(Course(
+            id = "physics", name = "大学物理", teacher = "李", location = "A101",
+            dayOfWeek = 1, startSection = 1, endSection = 1, startTime = "14:00", endTime = "14:45",
+        ))
+        val rule = ScheduleDateRule("summer", "夏季", summer.id, "2026-05-01", "2026-09-30")
+        repository.updateScheduleDateRules(listOf(rule))
+        prefs.putString("warehouse_combo_schedule_rule_ids", rule.id)
+        prefs.putString("warehouse_combo_base_scheme_id", base.id)
+        val lastDay = LocalDateTime.of(2026, 9, 30, 10, 0)
+        val expired = lastDay.plusDays(1)
+        ScheduleDateRuleAutoApplyHost.applyDue(repository, prefs, lastDay)
+        assertEquals("14:30", repository.snapshot.courses.single().startTime)
+        val summerProfile = repository.snapshot.profiles.single()
+        val manual = repository.createTimeScheme("手动")
+        val other = summerProfile.copy(
+            id = "other",
+            settings = summerProfile.settings.copy(activeTimeSchemeId = manual.id),
+        )
+        repository.replaceAllProfilesAndSettings(listOf(summerProfile, other), summerProfile.id, summerProfile.settings)
+        val reopened = TimetableRepository(TimetableStore(prefs))
+        val restored = ScheduleDateRuleAutoApplyHost.applyDue(reopened, prefs, expired)
+        assertEquals(ScheduleDateRuleApplyOutcome.Applied, restored.outcome)
+        assertEquals(base.id, reopened.snapshot.settings.activeTimeSchemeId)
+        assertEquals(manual.id, reopened.snapshot.profiles.single { it.id == "other" }.settings.activeTimeSchemeId)
+        assertEquals("14:00", reopened.snapshot.courses.single().startTime)
+        reopened.applyTimeScheme(summer.id)
+        val repeated = ScheduleDateRuleAutoApplyHost.applyDue(reopened, prefs, expired)
+        assertEquals(ScheduleDateRuleApplyOutcome.NotDue, repeated.outcome)
+        assertEquals(summer.id, reopened.snapshot.settings.activeTimeSchemeId)
+    }
+
+    @Test
+    fun `导入作息到期不覆盖手动切换的模板`() {
+        val prefs = InMemoryKeyValueStore()
+        val repository = TimetableRepository(TimetableStore(prefs))
+        val base = repository.createTimeScheme("基础")
+        val summer = repository.createTimeScheme("夏季")
+        val manual = repository.createTimeScheme("手动")
+        val rule = ScheduleDateRule("summer", "夏季", summer.id, "2026-05-01", "2026-09-30")
+        repository.updateScheduleDateRules(listOf(rule))
+        prefs.putString("warehouse_combo_schedule_rule_ids", rule.id)
+        prefs.putString("warehouse_combo_base_scheme_id", base.id)
+        val lastDay = LocalDateTime.of(2026, 9, 30, 10, 0)
+        ScheduleDateRuleAutoApplyHost.applyDue(repository, prefs, lastDay)
+        repository.applyTimeScheme(manual.id)
+        ScheduleDateRuleAutoApplyHost.applyDue(repository, prefs, lastDay.plusDays(1))
+        assertEquals(manual.id, repository.snapshot.settings.activeTimeSchemeId)
     }
 
     @Test

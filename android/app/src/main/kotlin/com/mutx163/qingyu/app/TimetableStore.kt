@@ -1067,6 +1067,8 @@ class TimetableStore(
         const val KEY_CURRENT_WEEK = "current_week"
         const val KEY_TIME_SCHEMES = "time_schemes"
         const val KEY_SCHEDULE_DATE_RULES = "schedule_date_rules"
+        const val KEY_WAREHOUSE_COMBO_RULE_IDS = "warehouse_combo_schedule_rule_ids"
+        const val KEY_WAREHOUSE_COMBO_BASE_SCHEME_ID = "warehouse_combo_base_scheme_id"
         const val KEY_LOCATION_TIME_GROUPS = "location_time_groups"
         const val KEY_TEACHER_RECORDS = "teacher_records"
         const val KEY_LOCATION_RECORDS = "location_records"
