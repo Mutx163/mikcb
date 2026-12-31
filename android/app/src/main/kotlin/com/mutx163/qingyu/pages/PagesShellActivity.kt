@@ -157,6 +157,12 @@ internal val LocalShellNavEffects = compositionLocalOf { NavDisplayEffects.Defau
 internal val LocalShellSwipeDismiss = compositionLocalOf { NavSwipeDirection.None }
 internal val LocalNestedBackStacks = compositionLocalOf<SnapshotStateMap<NavKey, NavBackStack>?> { null }
 
+internal fun PageNavTransition.effectsForDisplay(effects: NavDisplayEffects): NavDisplayEffects = when {
+    effects.cornerClipMode == NavCornerClipMode.All && !returning ->
+        effects.copy(cornerClipMode = NavCornerClipMode.Leading, backdropColor = Color.Unspecified)
+    else -> effects
+}
+
 /**
  * Compose 迁移 · 页面壳（dev 变体的入口 Activity，包名带 `.ui` 后缀，与正式版并存）。
  *
@@ -1057,13 +1063,12 @@ private fun PagesShell(
     val pushSeq = remember { java.util.concurrent.atomic.AtomicLong(0L) }
     val reportWindow = com.mutx163.qingyu.platform.LocalReportWindow.current
 
-    fun popPage(source: String = "unspecified") {
-        if (backStack.size <= 1) {
+    fun popPage(source: String, expectedTop: NavKey?) {
+        if (backStack.size <= 1 || backStack.last() != expectedTop) {
             ReportActionTrail.navigationPop(result = "unhandled", detail = source)
             return
         }
-        val page = (backStack.lastOrNull() as? ShellRoute.Page)?.id
-            ?: (backStack.lastOrNull() as? ShellRoute.ZoomPage)?.id
+        val page = (expectedTop as? ShellRoute.Page)?.id ?: (expectedTop as? ShellRoute.ZoomPage)?.id
         backStack.removeLastOrNull()
         reportWindow?.markNavigationWindow()
         ReportActionTrail.navigationPop(page, detail = source)
@@ -1444,7 +1449,7 @@ private fun PagesShell(
         onBackCancelled = {
             ReportActionTrail.action("predictive_back", phase = "gesture", result = "cancelled")
         },
-        onBackCompleted = { popPage("predictive_back") },
+        onBackCompleted = { popPage("predictive_back", topRoute) },
     )
     BackHandler(enabled = atRoot && currentRootId != homeRootId && homeRootPageIndex != null) {
         // 只切栈底条目 + Pager 滑回首页根；不调 switchHomeViewMode，避免把日/月档写成 WEEK。
@@ -1571,10 +1576,10 @@ private fun PagesShell(
                     ) {
                     NavDisplay(
                         backStack = backStack,
-                        onBack = { popPage("nav_back") },
+                        onBack = { popPage("nav_back", topRoute) },
                         // 对齐 XMillet：push 沿用官方默认（叠加用户倍率），pop/predictivePop 按档位切换。
                         transition = pageTransition,
-                        effects = navEffects,
+                        effects = pageTransition.effectsForDisplay(navEffects),
                         modifier = Modifier.fillMaxSize(),
                     ) {
                 // 栈底：主屏 = **页面内容 + 玻璃坞**。坞由这一层自己画（2026-11-01 搬层），
@@ -1723,8 +1728,7 @@ private fun PagesShell(
                 // 它**盖住**栈底条目（含坞）—— 与 Dart 推入路由页同口径。
                 // 注入 false：推入的二级/更深页保留返回箭头（设置 → 关于 → 更新这类）。
                 entry<ShellRoute.Page>(swipeDismiss = pageSwipe) { route ->
-                    pageTransition.BindTop(backStack)
-                    ReleaseClickLockOnArrival(route, wiring.cardClickLock)
+                    pageTransition.BindTop(backStack, wiring.cardClickLock)
                     DisposableEffect(route.id, route.pushToken) {
                         onDispose {
                             ReportActionTrail.action(
@@ -1739,7 +1743,7 @@ private fun PagesShell(
                     CompositionLocalProvider(LocalQingyuPageIsRootEntry provides false) {
                         ShellPageContent(
                             pageId = route.id,
-                            onBack = { popPage("page_back") },
+                            onBack = { popPage("page_back", route) },
                             // 导入成功后的「自动回首页」：弹到栈底（Dock），再归位到课表周视图。
                             // 只弹栈会落在用户进导入前停留的底栏格（统计/设置等），不是课表首页。
                             onBackToRoot = {
@@ -1757,8 +1761,7 @@ private fun PagesShell(
                 // 页面自己从整屏缩进预览卡（`AppearanceEditorScreen` 的入场）。
                 // 不写自研转场：这里只是**不插一脚**，几何全在页面内部。
                 entry<ShellRoute.ZoomPage>(transition = InstantSwap, swipeDismiss = swipeDismiss) { route ->
-                    pageTransition.BindTop(backStack)
-                    ReleaseClickLockOnArrival(route, wiring.cardClickLock)
+                    pageTransition.BindTop(backStack, wiring.cardClickLock)
                     DisposableEffect(route.id, route.pushToken) {
                         onDispose {
                             ReportActionTrail.action(
@@ -1774,7 +1777,7 @@ private fun PagesShell(
                     CompositionLocalProvider(LocalQingyuPageIsRootEntry provides false) {
                         ShellPageContent(
                             pageId = route.id,
-                            onBack = { popPage("zoom_back") },
+                            onBack = { popPage("zoom_back", route) },
                             wiring = wiring,
                             onOpenPage = { target -> openPage(target) },
                             onSettingsChanged = onReloadSettings,
@@ -1851,16 +1854,6 @@ private fun rootItemIdForView(mode: TimetableHomeViewMode): String = when (mode)
     // 月视图也是 `c1.week` 的页内态：冷启动落在周宿主，由 `homeViewMode` 决定
     // `TimetableWithCourseActions` 渲染月内容。
     TimetableHomeViewMode.MONTH -> ROOT_WEEK
-}
-
-@Composable
-private fun ReleaseClickLockOnArrival(route: ShellRoute, lock: CardClickLock) {
-    val scope = top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope.current
-    LaunchedEffect(route, scope) {
-        // 首帧可能尚未启动动画，需同时确认当前页已到顶。
-        snapshotFlow { !scope.isRunning && scope.relativeDepth == 0f }.first { it }
-        lock.release(route)
-    }
 }
 
 /**

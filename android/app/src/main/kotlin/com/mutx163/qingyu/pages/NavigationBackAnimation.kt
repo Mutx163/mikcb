@@ -2,14 +2,19 @@ package com.mutx163.qingyu.pages
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.core.NavBackStack
 import top.yukonga.miuix.kmp.nav.core.NavKey
@@ -88,15 +93,35 @@ internal class PageNavTransition(
     private val gesture: NavMotion,
 ) : NavTransition by visuals {
     private var scope by mutableStateOf<NavTransitionScope?>(null)
+    private var entering by mutableStateOf(false)
+    val returning by derivedStateOf {
+        val current = scope
+        !entering && current != null && current.isRunning &&
+            (current.gesture != null || current.change is NavChange.Pop || current.change is NavChange.MultiPop)
+    }
 
     // 同一个 NavDisplay 的各层共享实时 change 和 gesture，嵌套导航须单独绑定。
     fun forNestedDisplay() = PageNavTransition(visuals, push, pop, gesture)
 
     @Composable
-    fun BindTop(backStack: NavBackStack) {
+    fun BindTop(backStack: NavBackStack, lock: CardClickLock? = null) {
         val current = LocalNavTransitionScope.current
-        if (current.entryKey == backStack.last()) SideEffect { scope = current }
+        val top = backStack.last()
+        if (current.entryKey != top) return
+        SideEffect { scope = current }
+        LaunchedEffect(this, current, top) {
+            // 未到顶就返回时，保留入场轨迹，直到重新露出的页面到位。取消手势也等回到原位。
+            if (current.relativeDepth < 0f && (current.change is NavChange.Push || current.change is NavChange.MultiPush)) {
+                entering = true
+            }
+            snapshotFlow { !current.isRunning && current.relativeDepth == 0f }.first { it }
+            entering = false
+            lock?.release(top)
+        }
     }
+
+    override fun Modifier.transformEntry(scope: NavTransitionScope): Modifier =
+        with(if (entering) NavTransitions.MiuixDefault else visuals) { transformEntry(scope) }
 
     override val motion: NavMotion
         get() = when {

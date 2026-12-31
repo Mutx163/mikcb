@@ -35,6 +35,7 @@ import com.mutx163.qingyu.pages.LocalNestedBackStacks
 import com.mutx163.qingyu.pages.LocalShellNavEffects
 import com.mutx163.qingyu.pages.LocalShellSwipeDismiss
 import com.mutx163.qingyu.pages.LocalShellTransition
+import com.mutx163.qingyu.pages.effectsForDisplay
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt2
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.platform.QingyuHttp
@@ -235,16 +236,20 @@ fun AboutUpdateHostPage(
             onDispose { stacks.remove(host) }
         }
     }
+    val top = backStack.last()
     NavDisplay(
         backStack = backStack,
+        onBack = {
+            if (top != UpdateOverview && backStack.last() == top) backStack.removeLastOrNull()
+        },
         modifier = Modifier.fillMaxSize(),
         transition = transition,
-        effects = LocalShellNavEffects.current,
+        effects = transition.effectsForDisplay(LocalShellNavEffects.current),
     ) {
         entry<UpdateOverview> {
             transition.BindTop(backStack)
             AboutUpdatePage(
-                onBack = onBack,
+                onBack = { if (backStack.last() == UpdateOverview) onBack() },
                 packageInfoAvailable = packageInfo != null,
                 checking = checking,
                 result = result,
