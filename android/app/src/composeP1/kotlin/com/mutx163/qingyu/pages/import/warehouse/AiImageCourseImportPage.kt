@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import com.mutx163.qingyu.components.QingyuPageScaffold
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
+import com.mutx163.qingyu.pages.import.ImportStrings
 import com.mutx163.qingyu.pages.import.parseImportAccentHex
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -71,12 +73,15 @@ private const val AI_PREVIEW_COURSE_LIMIT = 6
 fun AiImageCourseImportPage(
     onBack: () -> Unit = {},
     isImporting: Boolean = false,
+    input: MutableState<String> = remember { mutableStateOf("") },
+    previewingActiveProfile: Boolean = true,
     onCopyPrompt: () -> Unit = {},
     onShowPromptSheet: () -> Unit = {},
     onPasteFromClipboard: () -> String = { "" },
     onConfirmImport: (AiCourseImportParseResult) -> Unit = {},
 ) {
-    var rawJsonInput by remember { mutableStateOf("") }
+    var rawJsonInput by input
+    val previewLimit = AI_PREVIEW_COURSE_LIMIT.takeIf { previewingActiveProfile } ?: Int.MAX_VALUE
     var parseResult by remember { mutableStateOf<AiCourseImportParseResult?>(null) }
     var parseError by remember { mutableStateOf<String?>(null) }
 
@@ -135,7 +140,12 @@ fun AiImageCourseImportPage(
                             parseResult?.let { onConfirmImport(it) }
                         },
                         modifier = Modifier.weight(1f),
-                        content = { Text(text = if (isImporting) "导入中..." else WarehouseStrings.confirmImportAction.text) },
+                        content = {
+                            Text(text = when (isImporting) {
+                                true -> "导入中..."
+                                false -> ImportStrings.importReviewTitle.text
+                            })
+                        },
                         enabled = !isImporting
                     )
                 }
@@ -408,10 +418,8 @@ fun AiImageCourseImportPage(
                     }
                 }
 
-                // 对齐 Flutter v2.1.4.1 `ai_image_course_import_screen.dart:740-753`：
-                // 预览只列**前 6 门**，超过 6 门在列表下方补一句「其余 N 条将在导入后写入」，
-                // 不能把 8 门全铺出来（那样既没有余量提示，也比发布版多铺两门）。
-                items(res.courses.take(AI_PREVIEW_COURSE_LIMIT)) { course ->
+                // 余量提示指向当前课表，导入其他目标时直接列全。
+                items(res.courses.take(previewLimit)) { course ->
                     QingyuCard(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -435,12 +443,12 @@ fun AiImageCourseImportPage(
                 }
 
                 // 「还有 N 门」余量提示（Dart `:748-755`）：只有超过预览上限才出现。
-                if (res.courses.size > AI_PREVIEW_COURSE_LIMIT) {
+                if (res.courses.size > previewLimit) {
                     item(key = "parse_remaining") {
                         Text(
                             text = WarehouseStrings.aiPreviewRemainingCourses.filled(
                                 "count",
-                                (res.courses.size - AI_PREVIEW_COURSE_LIMIT).toString(),
+                                (res.courses.size - previewLimit).toString(),
                             ),
                             style = MiuixTheme.textStyles.footnote1,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
