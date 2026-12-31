@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.app
 
 import com.mutx163.qingyu.infra.ReportActionTrail as Trail
+import com.mutx163.qingyu.calendar.ScheduleDateRuleAutoApply
 
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseTask
@@ -849,6 +850,8 @@ class TimetableRepository(
         // 一笔抛错会把磁盘留在半新半旧（如 profiles 新、settings 旧），内存却保持旧值
         // ——盘上状态从此对不上任何一致性口径。现在按快照回滚已写键再上抛。
         store.runRestoreTransaction {
+            // 覆盖档案前先从旧档案初始化本机全局偏好，避免改用备份里的主题和语言。
+            store.loadSettingsJson()
             store.saveProfiles(profiles, preferredEmbeddedSettings)
             store.saveActiveProfileId(resolvedActiveId)
             store.saveSettings(restoredSettings)
@@ -1284,10 +1287,7 @@ class TimetableRepository(
         return result
     }
 
-    @Synchronized
-    private fun updateTimeSchemeLocked(schemeId: String, name: String, sections: List<SectionTime>): String? {
-        validateSectionTimes(sections)?.let { return it }
-
+    private fun validateSchemeUsage(schemeId: String, sections: List<SectionTime>): String? {
         val requiredMaxSection = TimeSchemeLogic.maxUsedSection(
             profiles = loadedProfiles,
             schemeId = schemeId,
@@ -1295,8 +1295,7 @@ class TimetableRepository(
             schemes = loadedTimeSchemes,
             locationTimeGroups = loadedLocationTimeGroups,
         )
-        val index = loadedTimeSchemes.indexOfFirst { it.id == schemeId }
-        if (index >= 0 && requiredMaxSection > 0 && sections.size < requiredMaxSection) {
+        if (sections.size < requiredMaxSection) {
             val usage = TimeSchemeLogic.maxSectionUsage(
                 profiles = loadedProfiles,
                 schemeId = schemeId,
@@ -1323,7 +1322,15 @@ class TimetableRepository(
                 linkedMapOf("requiredMaxSection" to requiredMaxSection),
             )
         }
+        return null
+    }
+
+    @Synchronized
+    private fun updateTimeSchemeLocked(schemeId: String, name: String, sections: List<SectionTime>): String? {
+        validateSectionTimes(sections)?.let { return it }
+        val index = loadedTimeSchemes.indexOfFirst { it.id == schemeId }
         if (index < 0) return "time_scheme_not_found"
+        validateSchemeUsage(schemeId, sections)?.let { return it }
 
         val updated = loadedTimeSchemes[index].copy(
             name = name.trim(),
@@ -1548,6 +1555,66 @@ class TimetableRepository(
             scheduleDateRules = loadedScheduleDateRules,
         )
         persistActiveProfileContent(courses = nextCourses, settings = nextSettings)
+        return null
+    }
+
+    /** 教务组合的模板、档案、规则和生效记录全部成功后才对外可见。 */
+    fun applyImportedSchedule(
+        templates: List<TimeScheme>,
+        rules: List<ScheduleDateRule>,
+        targetId: String?,
+        previousSchemeIds: Set<String>,
+        allProfiles: Boolean,
+        writeRuleState: () -> Unit,
+    ): String? {
+        synchronized(this) {
+            val schemes = loadedTimeSchemes.associateByTo(linkedMapOf()) { it.id }
+            for (template in templates) {
+                if (template.id in schemes) validateSchemeUsage(template.id, template.sections)?.let { return it }
+                schemes[template.id] = template
+            }
+            val nextSchemes = schemes.values.toList()
+            val activeId = activeProfile.id
+            val target = targetId?.let { schemes[it] ?: return "time_scheme_not_found" }
+            // 空档和解绑只收回上次的组合，保留其他课表手选的方案。
+            fun affected(profile: TimetableProfile) = allProfiles || profile.id == activeId ||
+                profile.settings.activeTimeSchemeId in previousSchemeIds
+            val profiles = loadedProfiles.ifEmpty { listOf(activeProfile) }
+            val required = profiles.filter(::affected).maxOf { it.courses.maxOfOrNull { course -> course.endSection } ?: 0 }
+            if (target != null && required > target.sectionCount) {
+                return ServiceMessage.encode("section_count_below_usage", linkedMapOf("requiredMaxSection" to required))
+            }
+            val nextProfiles = profiles.map { profile ->
+                if (target != null && affected(profile)) {
+                    return@map ScheduleDateRuleAutoApply.applyToProfile(profile, target, nextSchemes, loadedLocationTimeGroups, rules)
+                }
+                if (templates.isEmpty()) return@map profile
+                // 手选方案保持不变，课程自己的模板和地点分组仍可能引用本次更新的时段。
+                val settings = templates.firstOrNull { it.id == profile.settings.activeTimeSchemeId }
+                    ?.let { profile.settings.copy(sections = it.sections) } ?: profile.settings
+                profile.copy(settings = settings, courses = TimeSchemeLogic.syncCoursesWithEffectiveTimeSchemes(
+                    profile.courses, nextSchemes, settings, loadedLocationTimeGroups, rules,
+                ))
+            }
+            val active = nextProfiles.first { it.id == activeId }
+            store.runRestoreTransaction {
+                store.saveTimeSchemes(nextSchemes)
+                store.saveProfiles(nextProfiles)
+                store.saveActiveProfileId(activeId)
+                store.saveSettings(active.settings)
+                store.saveScheduleDateRules(rules)
+                writeRuleState()
+            }
+            loadedTimeSchemes = nextSchemes
+            loadedProfiles = nextProfiles
+            loadedActiveProfileId = activeId
+            loadedSettings = active.settings
+            loadedScheduleDateRules = rules
+            currentLiveCourseId = null
+            pendingNotify = true
+        }
+        drainPendingNotify()
+        syncExamReminders()
         return null
     }
 

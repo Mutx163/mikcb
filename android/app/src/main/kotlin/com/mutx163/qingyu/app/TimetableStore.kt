@@ -864,14 +864,13 @@ class TimetableStore(
      * 云恢复整块替换所涉键组的**落盘前快照**（原始字节级，供失败回滚）。
      *
      * `null` 值统一表示「盘上没有这个键」：回滚时对应键会被**移除**（而不是写成空串），
-     * 与「恢复前没有这份数据」的原状严格一致。settings 是读侧视图（含全局 44 键覆盖），
-     * 回滚时按差量 patch 还原（快照里没有的键显式写 null = 删除）。
+     * 内嵌设置已随 profiles 保存，顶层镜像需独立保留原值，读取快照时不触发全局偏好迁移。
      */
     data class RestoreKeysSnapshot(
         val profilesRaw: String?,
         val profilesSchemaVersion: Int?,
         val activeProfileId: String?,
-        val settingsJson: Map<String, Any?>,
+        val settingsRaw: String?,
         val currentWeek: Int?,
         val timeSchemesRaw: String?,
         val scheduleDateRulesRaw: String?,
@@ -887,7 +886,7 @@ class TimetableStore(
             if (store.contains(KEY_PROFILES_SCHEMA_VERSION)) store.getInt(KEY_PROFILES_SCHEMA_VERSION, 0) else null,
         activeProfileId =
             if (store.contains(KEY_ACTIVE_PROFILE_ID)) store.getString(KEY_ACTIVE_PROFILE_ID) else null,
-        settingsJson = loadSettingsJson(),
+        settingsRaw = store.getString(KEY_SETTINGS),
         currentWeek = if (store.contains(KEY_CURRENT_WEEK)) store.getInt(KEY_CURRENT_WEEK, 0) else null,
         timeSchemesRaw = store.getString(KEY_TIME_SCHEMES),
         scheduleDateRulesRaw = store.getString(KEY_SCHEDULE_DATE_RULES),
@@ -898,9 +897,7 @@ class TimetableStore(
     /**
      * 按快照**逐键写回原值**（键不存在 = 移除）。
      *
-     * 顺序刻意是「profiles 原始串在前、settings 差量在后」：settings 回滚走
-     * [saveSettingsPatch]，会把 core 键**合并进当前档案内嵌**——先恢复 profiles 原始串、
-     * 再打 settings 补丁，最终 = 旧 profiles + 旧 core 键，两层都不多不少。
+     * 恢复 profiles 后，读侧已返回旧课时，不能再靠读侧差量判断顶层镜像是否需要回滚。
      * 单键失败不中断其余键（回滚原则是能救多少救多少），最后把首个失败原样上抛，
      * 由调用方决定怎么上报（不静默吞）。
      */
@@ -927,17 +924,7 @@ class TimetableStore(
                 ?.let { store.putString(KEY_ACTIVE_PROFILE_ID, it) }
                 ?: store.remove(KEY_ACTIVE_PROFILE_ID)
         }
-        step {
-            val patch = LinkedHashMap<String, Any?>()
-            val current = loadSettingsJson()
-            for (key in current.keys) {
-                if (!snapshot.settingsJson.containsKey(key)) patch[key] = null
-            }
-            for ((key, value) in snapshot.settingsJson) {
-                if (current[key] != value) patch[key] = value
-            }
-            if (patch.isNotEmpty()) saveSettingsPatch(patch)
-        }
+        step { snapshot.settingsRaw?.let { store.putString(KEY_SETTINGS, it) } ?: store.remove(KEY_SETTINGS) }
         step { snapshot.currentWeek?.let { store.putInt(KEY_CURRENT_WEEK, it) } ?: store.remove(KEY_CURRENT_WEEK) }
         step { snapshot.timeSchemesRaw?.let { store.putString(KEY_TIME_SCHEMES, it) } ?: store.remove(KEY_TIME_SCHEMES) }
         step {

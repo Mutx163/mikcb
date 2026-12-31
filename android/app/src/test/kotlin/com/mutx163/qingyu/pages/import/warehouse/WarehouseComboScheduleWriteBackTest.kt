@@ -1,11 +1,13 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import com.mutx163.qingyu.app.InMemoryKeyValueStore
+import com.mutx163.qingyu.app.KeyValueStore
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.calendar.ScheduleDateRuleLogic
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.ScheduleDateRule
+import com.mutx163.qingyu.core.SectionTime
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -60,6 +62,68 @@ class WarehouseComboScheduleWriteBackTest {
             }
         ]
     }""".trimIndent()
+
+    @Test
+    fun rejectedRepeatImportDoesNotChangeTemplatesOrOtherProfiles() {
+        val raw = InMemoryKeyValueStore()
+        val repo = TimetableRepository(TimetableStore(raw))
+        val now = LocalDateTime.of(2026, 6, 1, 9, 0)
+        val base = WarehousePresetTimeSlotsWriteBack.applyPayload(repo, basePayload, baseSchemeName)
+            as WarehousePresetTimeSlotsWriteBack.PayloadResult.Applied
+        repo.addCourse(Course(
+            id = "physics", name = "物理", teacher = "李", location = "A101", dayOfWeek = 3,
+            startSection = 3, endSection = 3, startTime = "14:00", endTime = "14:45",
+        ))
+        val first = repo.snapshot.profiles.single()
+        repo.replaceAllProfilesAndSettings(listOf(first, first.copy(id = "second")), first.id, first.settings)
+        fun import(payload: String) = WarehouseComboScheduleWriteBack.applyPayload(
+            repo, payload, base.sections, base.schemeId, baseSchemeName, raw, now,
+        )
+        assertTrue(import(comboPayload) is WarehouseComboScheduleWriteBack.PayloadResult.Applied)
+        val extended = repo.createTimeScheme("五节课", base.sections + SectionTime("16:00", "16:45"))
+        val third = first.copy(
+            id = "third", settings = first.settings.copy(activeTimeSchemeId = extended.id, sections = extended.sections),
+            courses = listOf(first.courses.single().copy(startSection = 5, endSection = 5, startTime = "16:00", endTime = "16:45")),
+        )
+        repo.replaceAllProfilesAndSettings(repo.snapshot.profiles + third, first.id, repo.snapshot.settings)
+        WarehousePresetTimeSlotsWriteBack.applyPayload(repo, basePayload, baseSchemeName)
+        val before = repo.snapshot
+        val disk = raw.rawSnapshot()
+        var notifications = 0
+        repo.observe { notifications++ }
+        val result = import(comboPayload.replace("14:30", "14:40"))
+        assertTrue(result is WarehouseComboScheduleWriteBack.PayloadResult.Failed)
+        val reopened = TimetableRepository(TimetableStore(raw))
+        assertEquals(listOf("14:00", "14:30", "16:00"), reopened.snapshot.profiles.map { it.courses.single().startTime })
+        assertEquals(before, repo.snapshot)
+        assertEquals(disk, raw.rawSnapshot())
+        assertEquals(0, notifications)
+    }
+
+    @Test
+    fun failedSignatureWriteRollsBackEntireCombo() {
+        val raw = InMemoryKeyValueStore()
+        val failing = object : KeyValueStore by raw {
+            override fun putString(key: String, value: String) {
+                if (key == TimetableStore.KEY_DATE_RULE_SIGNATURE) throw java.io.IOException("signature")
+                raw.putString(key, value)
+            }
+        }
+        val repo = TimetableRepository(TimetableStore(failing))
+        val base = WarehousePresetTimeSlotsWriteBack.applyPayload(repo, basePayload, baseSchemeName)
+            as WarehousePresetTimeSlotsWriteBack.PayloadResult.Applied
+        val before = repo.snapshot
+        val disk = raw.rawSnapshot()
+        var notifications = 0
+        repo.observe { notifications++ }
+        val result = WarehouseComboScheduleWriteBack.applyPayload(
+            repo, comboPayload, base.sections, base.schemeId, baseSchemeName, failing, LocalDateTime.of(2026, 6, 1, 9, 0),
+        )
+        assertTrue(result is WarehouseComboScheduleWriteBack.PayloadResult.Failed)
+        assertEquals(before, repo.snapshot)
+        assertEquals(disk, raw.rawSnapshot())
+        assertEquals(0, notifications)
+    }
 
     @Test
     fun `请求解包透传字段且拦截不可信 requestId`() {
