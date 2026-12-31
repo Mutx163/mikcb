@@ -108,8 +108,9 @@ private fun NavSettleSpec.scaledToUserSpeed(speed: Double): NavSettleSpec = when
 private fun instantNavTransition(push: NavTransition): NavTransition {
     // 程序化返回（返回箭头 / 返回键）也必须 1ms 完成：沿用 push 的 500ms 会让页面纹丝不动地多挡半秒再闪切。
     val instantSpec = NavSettleSpec.Tween(durationMillis = 1, easing = NavProgrammaticEasing)
+    // 入场中途返回时 miuix-nav 只接受 commit 弹簧，否则会改用默认的慢弹簧。
     val instantMotion = NavMotion(
-        commit = instantSpec,
+        commit = NavSettleSpec.Spring(stiffness = INSTANT_COMMIT_STIFFNESS),
         cancel = instantSpec,
         programmatic = instantSpec,
     )
@@ -130,11 +131,10 @@ private fun scaleNavTransition(
     push: NavTransition,
     exitDirection: BackExitDirection,
 ): NavTransition {
-    val scaleExitSpec = NavSettleSpec.Tween(durationMillis = SCALE_COMMIT_MILLIS_INT, easing = FastOutSlowInEasing)
     val scaleExitMotion = NavMotion(
-        commit = scaleExitSpec,
+        commit = NavSettleSpec.Spring(stiffness = SCALE_COMMIT_STIFFNESS),
         cancel = NavSettleSpec.Spring(stiffness = 1500f),
-        programmatic = scaleExitSpec,
+        programmatic = NavSettleSpec.Tween(durationMillis = SCALE_COMMIT_MILLIS_INT, easing = FastOutSlowInEasing),
     )
     val pop = navGraphicsTransition(
         opaqueDepth = 1f,
@@ -215,6 +215,9 @@ private fun snapTranslationToPixelEdge(
 }
 
 private const val SCALE_COMMIT_MILLIS_INT = 200
+// 按 miuix-nav 0.9.5-rc06 的 0.0025 可见阈值，临界阻尼从静止走一页分别约 200ms 和 1ms。
+private const val SCALE_COMMIT_STIFFNESS = 1680f
+private const val INSTANT_COMMIT_STIFFNESS = 36_000_000f
 private const val SCALE_EXIT_MIN_SCALE = 0.85f
 private const val MIN_PAGE_TRANSITION_SPEED = 0.5
 private const val MAX_PAGE_TRANSITION_SPEED = 2.5
