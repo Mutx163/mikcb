@@ -126,6 +126,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Weeks
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
@@ -565,19 +566,13 @@ private fun SettingsRowView(
 
         MiuixRowComponent.SLIDER -> SliderRow(row = row, onAction = onAction)
 
-        MiuixRowComponent.DROPDOWN -> GlassDropdownPreference(
-            backdrop = LocalQingyuPageBackdrop.current,
-            items = row.options.map { it.label },
-            selectedIndex = row.options.indexOfFirst { it.id == row.selectedOptionId },
-            title = row.title,
-            summary = row.subtitle,
-            enabled = row.enabled,
-            startAction = if (icon != null) {
-                { SettingsLeadingBadge(icon) }
-            } else {
-                null
-            },
-            onSelectedIndexChange = { index ->
+        MiuixRowComponent.DROPDOWN -> {
+            val items = row.options.map { it.label }
+            val selected = row.options.indexOfFirst { it.id == row.selectedOptionId }
+            val leading: (@Composable () -> Unit)? = icon?.let { badge ->
+                { SettingsLeadingBadge(badge) }
+            }
+            val select: (Int) -> Unit = { index ->
                 val option = row.options.getOrNull(index)
                 Trail.action("dropdown", phase = "select", result = "selected", detail = safeRowToken(option?.id ?: row.id))
                 onAction(
@@ -585,8 +580,31 @@ private fun SettingsRowView(
                     option?.id ?: row.actionTarget,
                     row.id,
                 )
-            },
-        )
+            }
+            // 切换缩放档会同时改变导航裁剪和退出方向行，让菜单在独立窗口退场，避免反复采样变化中的页面。
+            if (row.id == SettingsGeneralPage.ROW_BACK_ANIMATION) {
+                WindowDropdownPreference(
+                    items = items,
+                    selectedIndex = selected,
+                    title = row.title,
+                    summary = row.subtitle,
+                    enabled = row.enabled,
+                    startAction = leading,
+                    onSelectedIndexChange = select,
+                )
+                return
+            }
+            GlassDropdownPreference(
+                backdrop = LocalQingyuPageBackdrop.current,
+                items = items,
+                selectedIndex = selected,
+                title = row.title,
+                summary = row.subtitle,
+                enabled = row.enabled,
+                startAction = leading,
+                onSelectedIndexChange = select,
+            )
+        }
 
         // 单选项有两种形态，靠 `options` 的条数区分：
         // * 一条 = 本仓设置族的常规写法「一选项一行」（`SettingsAppearancePage` 那批），

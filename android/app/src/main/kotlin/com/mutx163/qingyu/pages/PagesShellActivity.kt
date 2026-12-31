@@ -891,32 +891,6 @@ private fun PagesShell(
     val systemHaptics = LocalHapticFeedback.current
     val shellHaptics: HapticFeedback =
         if (wiring.enableHaptics) systemHaptics else NoopHapticFeedback
-    val pageTransition = remember(
-        wiring.backAnimationMode,
-        wiring.backExitDirection,
-        wiring.pageTransitionSpeed,
-    ) {
-        qingyuNavTransition(
-            mode = wiring.backAnimationMode,
-            exitDirection = wiring.backExitDirection,
-            speed = wiring.pageTransitionSpeed,
-        )
-    }
-    val cornerClipMode = if (wiring.backAnimationMode == BackAnimationMode.Scale) {
-        NavCornerClipMode.All
-    } else {
-        NavCornerClipMode.Leading
-    }
-    val navEffects = NavDisplayEffects(
-        cornerClipRadius = if (shellRail.railVisible) 0.dp else rememberNavSystemCornerRadius(),
-        cornerClipMode = cornerClipMode,
-        // 缩放档四个角都会露出导航宿主底层：铺上主题页底色，避免露出窗口黑底、落定后圆角消失时四角跳亮。
-        backdropColor = if (wiring.backAnimationMode == BackAnimationMode.Scale) {
-            Color(QingyuTheme.scaffoldBackground(dark = isSystemInDarkTheme()))
-        } else {
-            Color.Unspecified
-        },
-    )
 
     // 页面层用 miuix-nav 的返回栈（推页/返回的转场仍由它负责，不自研）。栈底是
     // [ShellRoute.Dock]（主屏，无参数）；打开一页 push 一层、返回 pop 一层。
@@ -1554,6 +1528,26 @@ private fun PagesShell(
                     CompositionLocalProvider(
                         QingyuLocalWindowAdaptive provides qingyuAdaptiveFor(maxWidth.value, maxHeight.value),
                     ) {
+                    // 在导航内容内读取偏好，切换档位时不重算外层侧栏、底栏和课表入口。
+                    val mode = wiring.backAnimationMode
+                    val direction = wiring.backExitDirection
+                    val speed = wiring.pageTransitionSpeed
+                    val pageTransition = remember(mode, direction, speed) {
+                        qingyuNavTransition(mode, direction, speed)
+                    }
+                    val radius = if (shellRail.railVisible) 0.dp else rememberNavSystemCornerRadius()
+                    val scale = mode == BackAnimationMode.Scale
+                    val navBackdropColor = when {
+                        scale -> Color(QingyuTheme.scaffoldBackground(dark = isSystemInDarkTheme()))
+                        else -> Color.Unspecified
+                    }
+                    val navEffects = remember(radius, scale, navBackdropColor) {
+                        NavDisplayEffects(
+                            cornerClipRadius = radius,
+                            cornerClipMode = if (scale) NavCornerClipMode.All else NavCornerClipMode.Leading,
+                            backdropColor = navBackdropColor,
+                        )
+                    }
                     NavDisplay(
                         backStack = backStack,
                         onBack = { popPage("nav_back") },
