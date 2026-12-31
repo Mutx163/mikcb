@@ -609,71 +609,51 @@ fun TimeSchemeEditorHost(
         onDispose { subscription.close() }
     }
 
-    val context = LocalContext.current
-    // 2026-11-10（A2）：编辑页**首帧不同步算引用索引**。
-    //
-    // 原先这里是 `remember(snapshot) { factory.build(...) }`：它在**组合期、主线程**跑
-    // 「档案 × 课程 × 关键词」的全量扫描，用户点完「新建 → 确定」后页面迟迟不出来、
-    // 进来那一下也顿（正则还每次新建，见 `LocationTimeMatchLogic` 的常量注释）。
-    // 现在首帧先给 EMPTY（卡片上的用量计数短暂为 0），后台算完再 `withUsage` 换进来。
-    var usage by remember(schemeId) { mutableStateOf(TimeSchemeUsageIndex.EMPTY) }
-    // T-02（2026-11-11 评审三）：键必须把引用索引**实际消费**的四份快照都包进来。
-    // 工厂读 `locationGroups` / `dateRules`（见下方实参），但旧键只有 schemes/profiles ⇒
-    // 用户改了「地点作息匹配」分组或「日期作息规则」时，本页的用量与引用预览不重建，
-    // 页面上就停在旧数字上（列表页 `:148` 用整份 snapshot 做键，是同一对照口径）。
+    val initialModel = remember(schemeId) {
+        TimeSchemeEditorModel.from(
+            schemes = snapshot.timeSchemes,
+            activeSchemeId = snapshot.activeTimeSchemeId,
+            usage = TimeSchemeUsageIndex.EMPTY,
+            usageReady = false,
+            schemeId = schemeId,
+        )
+    }
+    if (initialModel == null) {
+        LaunchedEffect(schemeId) { onBack() }
+        return
+    }
+    var model by remember(schemeId) { mutableStateOf(initialModel) }
+
+    // 引用统计完成后再显示计数，保留等待期间编辑的名称和节次。
     LaunchedEffect(
         schemeId,
+        snapshot.activeTimeSchemeId,
         snapshot.timeSchemes,
         snapshot.profiles,
         snapshot.locationTimeGroups,
         snapshot.scheduleDateRules,
     ) {
-        val loaded = withContext(Dispatchers.Default) {
+        val source = snapshot
+        val usage = withContext(Dispatchers.Default) {
             TimeSchemeUsageIndexFactory.build(
-                schemes = snapshot.timeSchemes,
-                profiles = snapshot.profiles,
-                locationGroups = snapshot.locationTimeGroups,
-                dateRules = repository.timeSchemeRuleReferences(snapshot.scheduleDateRules),
+                schemes = source.timeSchemes,
+                profiles = source.profiles,
+                locationGroups = source.locationTimeGroups,
+                dateRules = repository.timeSchemeRuleReferences(source.scheduleDateRules),
             )
         }
-        usage = loaded
-    }
-
-    // 只初始化一次：`schemeId` 变了（换一套模板）才重建，仓储通知不重建。
-    var model by remember(schemeId) {
-        mutableStateOf(
-            TimeSchemeEditorModel.from(
-                schemes = repository.snapshot.timeSchemes,
-                activeSchemeId = repository.snapshot.activeTimeSchemeId,
-                usage = TimeSchemeUsageIndex.EMPTY,
-                usageReady = false,
-                schemeId = schemeId,
-            ),
-        )
-    }
-
-    // 派生输入刷新（不动 name/sections）。
-    LaunchedEffect(usage, snapshot.activeTimeSchemeId, snapshot.timeSchemes) {
-        model = model?.withUsage(usage, snapshot.timeSchemes, snapshot.activeTimeSchemeId)
-    }
-
-    val current = model
-    if (current == null) {
-        // 打开时这套模板已经不在了（别处删掉 / 备份恢复换了一份）：没有可编辑对象就退回，
-        // 不要渲染一个空壳页面。用 effect 里回调，避免在组合期直接触发导航。
-        LaunchedEffect(schemeId) { onBack() }
-        return
+        model = model.withUsage(usage, source.timeSchemes, source.activeTimeSchemeId)
     }
 
     fun toast(message: String) {
         appSnackbar.show(message)
     }
 
-    var pickPhase by remember { mutableStateOf<SectionPickPhase>(SectionPickPhase.None) }
-    var quickGenerateVisible by remember { mutableStateOf(false) }
+    var pickPhase by remember(schemeId) { mutableStateOf<SectionPickPhase>(SectionPickPhase.None) }
+    var quickGenerateVisible by remember(schemeId) { mutableStateOf(false) }
     // 编辑期的**非阻塞**提示（2026-11-10 用户口径）：重叠不再拦编辑，只在这一行里说清楚；
     // 真正的硬校验在 `onSave` → `validateForSave()`。
-    var sectionHint by remember(schemeId) { mutableStateOf(current.overlapHint()) }
+    var sectionHint by remember(schemeId) { mutableStateOf(model.overlapHint()) }
 
     fun updateSections(next: TimeSchemeEditorModel, hint: String? = next.overlapHint()) {
         model = next
@@ -681,11 +661,12 @@ fun TimeSchemeEditorHost(
     }
 
     TimeSchemeEditorPage(
-        model = current,
+        model = model,
         sectionHint = sectionHint,
         onBack = onBack,
-        onNameChange = { value -> model = model?.withName(value) },
+        onNameChange = { value -> model = model.withName(value) },
         onSave = {
+            val current = model
             val validation = current.validateForSave()
             if (validation != null) {
                 toast(validation)
@@ -707,24 +688,24 @@ fun TimeSchemeEditorHost(
             }
         },
         onPickSectionTime = { index ->
-            val stored = current.sections.getOrNull(index) ?: return@TimeSchemeEditorPage
+            val stored = model.sections.getOrNull(index) ?: return@TimeSchemeEditorPage
             pickPhase = SectionPickPhase.Start(index, stored)
         },
-        onAddSection = { updateSections(current.addSection()) },
-        onRemoveLastSection = { updateSections(current.removeLastSection()) },
-        onResetSections = { updateSections(current.resetSections()) },
+        onAddSection = { updateSections(model.addSection()) },
+        onRemoveLastSection = { updateSections(model.removeLastSection()) },
+        onResetSections = { updateSections(model.resetSections()) },
         onOpenQuickGenerate = { quickGenerateVisible = true },
     )
 
     TimeSchemeQuickGenerateSheet(
         visible = quickGenerateVisible,
-        initialPreset = current.lastQuickGeneratePreset,
+        initialPreset = model.lastQuickGeneratePreset,
         onDismiss = { quickGenerateVisible = false },
         onConfirm = { preset ->
             quickGenerateVisible = false
             runCatching { preset.toSections() }
                 .onSuccess { sections ->
-                    updateSections(current.withSections(sections).withQuickGeneratePreset(preset))
+                    updateSections(model.withSections(sections).withQuickGeneratePreset(preset))
                 }
                 .onFailure { error ->
                     // `buildQuickSectionTimes` 抛的是 DartFormatException（消息就是服务消息码）。
@@ -765,7 +746,7 @@ fun TimeSchemeEditorHost(
                 storedEndTime = phase.section.endTime,
                 pickedEndTime = pickedEnd,
             )
-            val outcome = current.withSectionTime(phase.index, phase.start, end)
+            val outcome = model.withSectionTime(phase.index, phase.start, end)
             updateSections(outcome.model, outcome.message)
         },
     )
