@@ -21,7 +21,7 @@ android/app/src/main/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseM
 android/app/src/main/kotlin/com/mutx163/qingyu/pages/sync/TimetableSnapshotBridge.kt|1|快照恢复读侧逐条宽松解析，坏条目丢弃
 android/app/src/main/kotlin/com/mutx163/qingyu/pages/timetable/month/MonthHolidayDataLoader.kt|1|节假日是装饰信息，失败落空态或保留旧值
 android/app/src/main/kotlin/com/mutx163/qingyu/platform/guide/GuidePermissionProbe.kt|7|权限能力探测，抛错即视为不支持该能力
-android/app/src/main/kotlin/com/mutx163/qingyu/platform/PerfProbe.kt|3|性能探针失败静默空操作（正式包按设计关闭）
+android/app/src/main/kotlin/com/mutx163/qingyu/platform/PerfProbe.kt|1|导出完成后的旧文件清理失败不影响导出结果
 android/app/src/main/kotlin/com/mutx163/qingyu/sync/WebdavHttpTransport.kt|1|socket 关闭失败，这条连接本来就要丢弃
 android/app/src/main/kotlin/com/mutx163/qingyu/sync/WebdavRequests.kt|1|XML 解析器可选 feature 不支持时继续解析本地可信文本
 android/app/src/main/kotlin/com/mutx163/qingyu/TodayWidgetSupport.kt|4|桌面小组件刷新尽力而为，系统可能随时限流，失败由下次刷新补
