@@ -33,62 +33,36 @@ internal class ReportWindow(private val activity: Activity) {
     private var lastTouchEndedAtMs = 0L
     private var initialDay: Int? = null
     private var dayScrolling = false
-    private var lastStall = 0L
-    private var navWindowUntilMs = 0L
-    private var suppressedStalls = 0
-    private var suppressedWorstMs = 0L
-    private val flushStallSummary = Runnable { flushSuppressedStalls() }
-    private val frameListener = Window.OnFrameMetricsAvailableListener { _, metrics, dropped ->
-        val totalMs = (metrics.getMetric(FrameMetrics.TOTAL_DURATION) / 1_000_000L).coerceAtLeast(0L)
-        val now = android.os.SystemClock.uptimeMillis()
-        val inNavWindow = now <= navWindowUntilMs
-        val thresholdMs = if (inNavWindow) 50L else 150L
-        if (totalMs < thresholdMs) return@OnFrameMetricsAvailableListener
-        if (now - lastStall < 1000L) {
-            suppressedStalls++
-            if (totalMs > suppressedWorstMs) suppressedWorstMs = totalMs
-            return@OnFrameMetricsAvailableListener
-        }
-        flushSuppressedStalls()
-        lastStall = now
-        val uiMs = ((metrics.getMetric(FrameMetrics.ANIMATION_DURATION).coerceAtLeast(0L) +
-            metrics.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION).coerceAtLeast(0L) +
-            metrics.getMetric(FrameMetrics.DRAW_DURATION).coerceAtLeast(0L)) / 1_000_000L)
-        val gpuMs = ((metrics.getMetric(FrameMetrics.SYNC_DURATION).coerceAtLeast(0L) +
-            metrics.getMetric(FrameMetrics.COMMAND_ISSUE_DURATION).coerceAtLeast(0L)) / 1_000_000L)
-        val swapMs = (metrics.getMetric(FrameMetrics.SWAP_BUFFERS_DURATION).coerceAtLeast(0L) / 1_000_000L)
-        val bucket = when {
-            totalMs >= 700L -> "over_700ms"
-            totalMs >= 150L -> "over_150ms"
-            else -> "nav_over_50ms"
-        }
-        val detail = "total_${totalMs}ms.ui_${uiMs}ms.gpu_${gpuMs}ms.swap_${swapMs}ms.nav_${if (inNavWindow) 1 else 0}"
-        Trail.frameStall(bucket, detail)
-        if (dropped > 0) Trail.dataGap("frame_metrics_dropped")
-        handler.postDelayed(flushStallSummary, 1000L)
-    }
-
-    private fun flushSuppressedStalls() {
-        handler.removeCallbacks(flushStallSummary)
-        if (suppressedStalls <= 0) return
-        val count = suppressedStalls
-        val worst = suppressedWorstMs
-        suppressedStalls = 0
-        suppressedWorstMs = 0L
-        Trail.action("frame_stall_summary", page, "window", "count_$count", "worst_${worst}ms")
-    }
-
     fun markNavigationWindow() {
-        navWindowUntilMs = android.os.SystemClock.uptimeMillis() + 1_000L
+        ReportSceneMonitor.frames?.markNavigation()
     }
 
     @Composable fun ObserveFrames() {
         if (!ReportMonitor.active) return
-        DisposableEffect(this) {
-            activity.window.addOnFrameMetricsAvailableListener(frameListener, handler)
+        val frames = ReportSceneMonitor.frames ?: return
+        DisposableEffect(this, frames) {
+            frames.beginPage(page)
+            val worker = android.os.HandlerThread("report-frames").apply { start() }
+            val listener = Window.OnFrameMetricsAvailableListener { _, metrics, dropped ->
+                if (ReportSceneMonitor.frames !== frames) return@OnFrameMetricsAvailableListener
+                fun micros(id: Int) = metrics.getMetric(id).coerceAtLeast(0L) / 1_000L
+                val total = micros(FrameMetrics.TOTAL_DURATION)
+                val ui = micros(FrameMetrics.ANIMATION_DURATION) + micros(FrameMetrics.LAYOUT_MEASURE_DURATION) +
+                    micros(FrameMetrics.DRAW_DURATION)
+                val gpu = micros(FrameMetrics.SYNC_DURATION) + micros(FrameMetrics.COMMAND_ISSUE_DURATION)
+                val swap = micros(FrameMetrics.SWAP_BUFFERS_DURATION)
+                val vsync = micros(FrameMetrics.INTENDED_VSYNC_TIMESTAMP).takeIf { it > 0 }
+                if (dropped > 0) Trail.dataGap("frame_metrics_dropped", "count_$dropped")
+                val bucket = frames.record(total, ui, gpu + swap, vsync, dropped)
+                    ?: return@OnFrameMetricsAvailableListener
+                val detail = "total_${total / 1000}ms.ui_${ui / 1000}ms.gpu_${gpu / 1000}ms." +
+                    "swap_${swap / 1000}ms.nav_${if (frames.inNavigation()) 1 else 0}"
+                Trail.frameStall(bucket, detail)
+            }
+            activity.window.addOnFrameMetricsAvailableListener(listener, Handler(worker.looper))
             onDispose {
-                flushSuppressedStalls()
-                activity.window.removeOnFrameMetricsAvailableListener(frameListener)
+                activity.window.removeOnFrameMetricsAvailableListener(listener)
+                worker.quitSafely()
                 operation = null
                 handler.removeCallbacksAndMessages(null)
             }
@@ -102,6 +76,7 @@ internal class ReportWindow(private val activity: Activity) {
         AppLogStore.setReportSensitivePaused(page in SENSITIVE_PAUSE_PAGES)
         if (changed) {
             markNavigationWindow()
+            ReportSceneMonitor.frames?.beginPage(page)
             Trail.pageVisible(page)
         }
     }

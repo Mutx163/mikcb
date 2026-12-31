@@ -364,44 +364,28 @@ class ShellWiring(context: Context) {
         if (enablePredictiveBack == enabled) return
         enablePredictiveBack = enabled
         navBackPrefs.enablePredictiveBack = enabled
-        com.mutx163.qingyu.infra.ReportActionTrail.action(
-            "nav_back_pref",
-            phase = "change",
-            result = "predictive_$enabled",
-        )
+        com.mutx163.qingyu.infra.ReportActionTrail.navigationPreference("predictive_$enabled")
     }
 
     fun updateEnableSwipeBack(enabled: Boolean) {
         if (enableSwipeBack == enabled) return
         enableSwipeBack = enabled
         navBackPrefs.enableSwipeBack = enabled
-        com.mutx163.qingyu.infra.ReportActionTrail.action(
-            "nav_back_pref",
-            phase = "change",
-            result = "swipe_$enabled",
-        )
+        com.mutx163.qingyu.infra.ReportActionTrail.navigationPreference("swipe_$enabled")
     }
 
     fun updateBackAnimationMode(mode: BackAnimationMode) {
         if (backAnimationMode == mode) return
         backAnimationMode = mode
         navBackPrefs.backAnimationMode = mode
-        com.mutx163.qingyu.infra.ReportActionTrail.action(
-            "nav_back_pref",
-            phase = "change",
-            result = "mode_${mode.name.lowercase()}",
-        )
+        com.mutx163.qingyu.infra.ReportActionTrail.navigationPreference("mode_${mode.name.lowercase()}")
     }
 
     fun updateBackExitDirection(direction: BackExitDirection) {
         if (backExitDirection == direction) return
         backExitDirection = direction
         navBackPrefs.backExitDirection = direction
-        com.mutx163.qingyu.infra.ReportActionTrail.action(
-            "nav_back_pref",
-            phase = "change",
-            result = "dir_${direction.name.lowercase()}",
-        )
+        com.mutx163.qingyu.infra.ReportActionTrail.navigationPreference("dir_${direction.name.lowercase()}")
     }
 
     // ── 首页课表的「周 / 日」展开态（2026-11-02）────────────────────────────

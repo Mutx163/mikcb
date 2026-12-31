@@ -53,7 +53,12 @@ internal object ReportActionTrail {
         if (marked) ReportCapture.captureScene("marker")
         return marked
     }
-    fun dataGap(reason: String) = record("data_gap", result = reason)
+    fun dataGap(reason: String, detail: String? = null) = record("data_gap", result = reason, detail = detail)
+
+    fun navigationPreference(result: String) {
+        action("nav_back_pref", phase = "change", result = result)
+        ReportCapture.captureScene("navigation")
+    }
 
     // 与 ShellPageCatalog 同步（ReportPageWhitelistGuardTest 对照防漏）+ 壳内页与外部入口 id。
     private val pages: Set<String> = setOf(

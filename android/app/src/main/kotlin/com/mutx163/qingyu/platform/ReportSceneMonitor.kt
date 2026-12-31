@@ -12,6 +12,9 @@ import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import com.mutx163.qingyu.BuildConfig
 import com.mutx163.qingyu.HomeWidgetStorage
@@ -24,6 +27,7 @@ import com.mutx163.qingyu.infra.ReportActionTrail
 import com.mutx163.qingyu.infra.ReportCapture
 import com.mutx163.qingyu.pages.NavigationBackPrefs
 import com.mutx163.qingyu.pages.ShellWiring
+import com.mutx163.qingyu.pages.diagnostics.ReportFrameStats
 import com.mutx163.qingyu.pages.diagnostics.ReportRecording
 import com.mutx163.qingyu.pages.diagnostics.ReportSceneWriter
 import com.mutx163.qingyu.pages.diagnostics.ReportScenes
@@ -38,6 +42,8 @@ internal object ReportSceneMonitor {
     @Volatile private var source: ShellWiring? = null
     private var current: File? = null
     private var writer: ReportSceneWriter? = null
+    var frames by mutableStateOf<ReportFrameStats?>(null)
+        private set
 
     @Composable
     fun Bind(wiring: ShellWiring) {
@@ -68,8 +74,13 @@ internal object ReportSceneMonitor {
 
     fun record(app: Application, file: File, event: String) {
         application = app
+        if (event == "start") {
+            frames = ReportFrameStats(ReportSystemMonitor.resolveRefreshRateHz(app).toDouble())
+        }
+        if (event == "navigation") frames?.markNavigation()
         val wiring = source
         enqueue(file, event, wiring, wiring?.takeUnless { event == "discard_pending" }?.timetable?.snapshot)
+        if (event == "stop" || event == "discard_pending") frames = null
     }
 
     private fun enqueue(file: File, event: String, wiring: ShellWiring?, snapshot: TimetableSnapshot?) {
@@ -78,10 +89,16 @@ internal object ReportSceneMonitor {
         val week = wiring?.homeSelectedWeek
         val day = wiring?.homeSelectedDayOfWeek
         val view = wiring?.homeViewMode?.name
+        val recordingFrames = frames
+        // 必须在入队时取值，快速连续选择时后台读偏好只会看到最后一次。
+        val mode = wiring?.backAnimationMode
+        val direction = wiring?.backExitDirection
+        val predictive = wiring?.enablePredictiveBack
+        val swipe = wiring?.enableSwipeBack
         io.execute {
             if (event == "start") {
                 current = file
-                writer = ReportSceneWriter(file, now)
+                writer = ReportSceneWriter(file, now, recordingFrames)
             }
             if (current != file) return@execute
             val session = writer ?: return@execute
@@ -107,10 +124,10 @@ internal object ReportSceneMonitor {
                     "homeBandGlassMaterial" to model?.homeBandGlassMaterial,
                     "usesWallpaper" to !model?.homePageWallpaperPath.isNullOrEmpty(),
                     "usesBackgroundImage" to !model?.homePageBackgroundImagePath.isNullOrEmpty(),
-                    "backAnimationMode" to navigation.backAnimationMode.name.lowercase(),
-                    "backExitDirection" to navigation.backExitDirection.name.lowercase(),
-                    "enablePredictiveBack" to navigation.enablePredictiveBack,
-                    "enableSwipeBack" to navigation.enableSwipeBack,
+                    "backAnimationMode" to (mode ?: navigation.backAnimationMode).name.lowercase(),
+                    "backExitDirection" to (direction ?: navigation.backExitDirection).name.lowercase(),
+                    "enablePredictiveBack" to (predictive ?: navigation.enablePredictiveBack),
+                    "enableSwipeBack" to (swipe ?: navigation.enableSwipeBack),
                     "runtimeShaderSupported" to top.yukonga.miuix.kmp.material.isRuntimeShaderSupported(),
                 )
                 session.capture(event, now, page, Build.MODEL, settings, system(application), snapshot,

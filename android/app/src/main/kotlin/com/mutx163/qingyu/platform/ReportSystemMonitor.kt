@@ -59,7 +59,7 @@ internal object ReportSystemMonitor {
         )
     }
 
-    private fun resolveRefreshRateHz(context: Context): Float = runCatching {
+    fun resolveRefreshRateHz(context: Context): Float = runCatching {
         val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
         dm?.getDisplay(Display.DEFAULT_DISPLAY)?.refreshRate ?: -1f
     }.getOrDefault(-1f)

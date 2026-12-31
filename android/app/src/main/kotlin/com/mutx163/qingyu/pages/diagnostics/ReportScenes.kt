@@ -76,8 +76,50 @@ internal data class ReportScenes(
     }
 }
 
+/** 每次问题录制独享，不启用常驻性能探针。窗口重建时仍累计到本次录制。 */
+internal class ReportFrameStats(refreshRateHz: Double) {
+    private val ledger = PerfPageLedger(
+        nowUs = { System.nanoTime() / 1_000L },
+        readCost = { PerfCostReading(null, null) },
+        refreshRateHz = { refreshRateHz },
+        minDwellUs = 0L,
+        supportedRefreshRatesHz = listOf(refreshRateHz),
+    )
+    private var droppedMetrics = 0L
+    private var worstTotalUs = 0L
+    @Volatile private var navigationUntil = 0L
+
+    fun markNavigation() {
+        navigationUntil = System.nanoTime() + 1_000_000_000L
+    }
+
+    @Synchronized fun beginPage(page: String) = ledger.beginPage(page)
+
+    @Synchronized fun record(
+        totalUs: Long, buildUs: Long, rasterUs: Long, vsyncUs: Long?, dropped: Int,
+    ): String? {
+        droppedMetrics += dropped
+        worstTotalUs = maxOf(worstTotalUs, totalUs)
+        val build = if (buildUs + rasterUs == 0L) totalUs else buildUs
+        ledger.ingest(build, rasterUs, vsyncUs)
+        return when {
+            totalUs >= 700_000 -> "over_700ms"
+            totalUs >= 150_000 -> "over_150ms"
+            totalUs >= 50_000 && inNavigation() -> "nav_over_50ms"
+            else -> null
+        }
+    }
+
+    fun inNavigation() = System.nanoTime() <= navigationUntil
+
+    @Synchronized fun reportText(): String = buildString {
+        appendLine("[recording] frames=${ledger.totalFrames} frameMetricsDropped=$droppedMetrics worstTotalUs=$worstTotalUs")
+        append(ledger.formatTextReport())
+    }
+}
+
 /** Serialized on the recording IO thread. The recording's attachment directory shares its retention policy. */
-internal class ReportSceneWriter(recording: File, startedAt: Long) {
+internal class ReportSceneWriter(recording: File, startedAt: Long, private val frames: ReportFrameStats? = null) {
     private val directory = ReportCapture.screenshotDirectory(recording)
     private val environment = File(directory, "environment.jsonl")
     private val index = File(directory, "timetable.jsonl")
@@ -114,9 +156,13 @@ internal class ReportSceneWriter(recording: File, startedAt: Long) {
         }
         environment.appendText(MiniJson.encode(row) + "\n")
         previous = settings
-        if (event == "stop" && PerfProbeCore.isInstalled) {
+        if (event == "stop" && (frames != null || PerfProbeCore.isInstalled)) {
+            val report = buildString {
+                frames?.let { append(it.reportText()) }
+                if (PerfProbeCore.isInstalled) append(PerfProbeCore.reportText())
+            }
             val temporary = File(directory, "perf-report.txt.tmp")
-            temporary.writeText(ReportRedactor.redact(PerfProbeCore.reportText()))
+            temporary.writeText(ReportRedactor.redact(report))
             Files.move(temporary.toPath(), File(directory, "perf-report.txt").toPath(), StandardCopyOption.ATOMIC_MOVE)
         }
         if (snapshot == null) return

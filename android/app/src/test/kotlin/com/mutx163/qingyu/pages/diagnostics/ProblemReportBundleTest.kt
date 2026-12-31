@@ -303,6 +303,51 @@ class ProblemReportBundleTest {
         assertFalse(perf.contains("private-token"))
     }
 
+    @Test fun recordingKeepsFrameMetricsWithoutGlobalProbe() {
+        val file = directory.newFile()
+        val frames = ReportFrameStats(120.0)
+        val writer = ReportSceneWriter(file, 10, frames)
+        frames.beginPage("c1.week")
+        assertEquals(null, frames.record(6_000, 3_000, 500, 10_000, 2))
+        frames.beginPage("b.general")
+        frames.markNavigation()
+        assertEquals("nav_over_50ms", frames.record(50_000, 40_000, 3_000, 20_000, 1))
+        assertEquals("nav_over_50ms", frames.record(70_000, 59_000, 2_000, 70_000, 3))
+        writer.capture("stop", 20, "b.general", "Phone", emptyMap(), emptyMap(), null, emptyMap(), null, null)
+        val recording = ReportRecording(10, 20, "manual", emptyList(), scenes = ReportScenes.read(file))
+        val report = ProblemReportBundle.fromRecording(recording, emptyList()).files.associate { it.name to it.text }
+        assertEquals(true, (MiniJson.tryParse(report.getValue("report.json")) as Map<*, *>)["hasPerfReport"])
+        val perf = report.getValue("perf-report.txt")
+        assertTrue(perf.contains("frames=3 frameMetricsDropped=6 worstTotalUs=70000"))
+        assertTrue(perf.contains("page=c1.week frames=1"))
+        assertTrue(perf.contains("page=b.general frames=2"))
+        assertTrue(ReportFrameStats(120.0).reportText().contains("frames=0 frameMetricsDropped=0"))
+    }
+
+    @Test fun navigationChangesCaptureEachSelectionUnlessPaused() {
+        AppLogStore.initialize(directory.root)
+        val file = AppLogStore.startReportRecording()!!
+        val events = mutableListOf<String>()
+        val previous = ReportCapture.onScene
+        ReportCapture.onScene = { _, event -> events.add(event) }
+        try {
+            for (mode in listOf("scale", "none", "miuix")) {
+                ReportActionTrail.navigationPreference("mode_$mode")
+            }
+            assertEquals(List(3) { "navigation" }, events)
+            ReportCapture.setSensitivePaused(true)
+            ReportActionTrail.navigationPreference("swipe_false")
+            assertEquals(3, events.size)
+            ReportCapture.setSensitivePaused(false)
+            ReportActionTrail.dataGap("frame_metrics_dropped", "count_4")
+        } finally {
+            ReportCapture.onScene = previous
+            AppLogStore.stopReportRecording()
+        }
+        val actions = ReportActionTrail.collect(ReportRecording.completed(file.readText())!!.entries)
+        assertEquals("count_4", actions.single { it.result == "frame_metrics_dropped" }.detail)
+    }
+
     @Test fun reopeningRecordingKeepsTheRedactedPerformanceReportFromStop() {
         val file = directory.newFile()
         val writer = ReportSceneWriter(file, 10)
