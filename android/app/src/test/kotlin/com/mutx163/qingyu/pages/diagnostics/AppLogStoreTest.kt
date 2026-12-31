@@ -5,6 +5,7 @@ import com.mutx163.qingyu.infra.APP_LOG_HEADER_TITLE
 import com.mutx163.qingyu.infra.AppLogStore
 import com.mutx163.qingyu.infra.NATIVE_DIAGNOSTICS_FILE_NAME
 import com.mutx163.qingyu.infra.ReportActionTrail
+import com.mutx163.qingyu.infra.ReportCapture
 import com.mutx163.qingyu.infra.appLogMaxBytes
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -221,8 +222,43 @@ class AppLogStoreTest {
         val recovered = ReportRecording.completed(file.readText())!!
         assertEquals("interrupted", recovered.stopReason)
         assertEquals("first event", recovered.entries.last().message)
-        assertNull(AppLogStore.latestReportRecording(start + 86_400_000L))
-        assertFalse(file.exists())
+        // 保留最近 10 次录制，单条报告不会因超过 24 小时而被删除。
+        assertTrue(file.exists())
+        assertEquals(file, AppLogStore.latestReportRecording())
+    }
+
+    @Test
+    fun keepsUpToTenMostRecentRecordings() {
+        val base = System.currentTimeMillis()
+        val files = (0 until 12).map { index ->
+            val f = AppLogStore.startReportRecording(base + index)!!
+            assertTrue(AppLogStore.appendReportRecordingPayload("time=${base + index}\nmessage=event-$index\n"))
+            AppLogStore.stopReportRecording()
+            f
+        }
+        val kept = AppLogStore.recentReportRecordings()
+        assertEquals(10, kept.size)
+        assertEquals(files.drop(2).reversed(), kept)
+        assertFalse(files[0].exists())
+        assertFalse(files[1].exists())
+    }
+
+    @Test
+    fun clockRollbackKeepsNewRecordingHeaderWhenHistoryIsFull() {
+        val start = System.currentTimeMillis()
+        repeat(10) {
+            AppLogStore.startReportRecording(start + it + 1)!!
+            AppLogStore.stopReportRecording()
+        }
+        val file = AppLogStore.startReportRecording(start)!!
+        assertTrue(AppLogStore.appendReportRecordingPayload("time=$start\nmessage=after rollback\n"))
+        AppLogStore.stopReportRecording()
+        val kept = AppLogStore.recentReportRecordings()
+        assertEquals(10, kept.size)
+        assertTrue(file in kept)
+        val recording = ReportRecording.completed(file.readText())!!
+        assertEquals(start, recording.fromMillis)
+        assertEquals("after rollback", recording.entries.last().message)
     }
 
     @Test
@@ -257,6 +293,24 @@ class AppLogStoreTest {
         assertEquals("A", ReportRecording.completed(next.readText())!!.entries.last().message)
         assertFalse(logFile().exists())
         assertFalse(nativeFile().exists())
+    }
+
+    @Test
+    fun screenshotsExpireOnSensitivePageOrRecordingChange() {
+        val start = System.currentTimeMillis() - 100
+        AppLogStore.startReportRecording(start)
+        val initial = ReportCapture.screenshotToken()!!
+        assertTrue(initial === ReportCapture.screenshotToken())
+        AppLogStore.setReportSensitivePaused(true)
+        assertNull(ReportCapture.screenshotToken())
+        AppLogStore.setReportSensitivePaused(false)
+        val resumed = ReportCapture.screenshotToken()!!
+        assertTrue(initial !== resumed)
+        AppLogStore.stopReportRecording()
+        assertNull(ReportCapture.screenshotToken())
+        AppLogStore.startReportRecording(start + 1)
+        assertTrue(resumed !== ReportCapture.screenshotToken()!!)
+        AppLogStore.stopReportRecording()
     }
 
     @Test

@@ -205,7 +205,9 @@ object AppLogStore {
 
     fun startReportRecording(nowMillis: Long = System.currentTimeMillis()): File? = ReportCapture.start(nowMillis)
 
-    fun latestReportRecording(nowMillis: Long = System.currentTimeMillis()): File? = ReportCapture.latest(nowMillis)
+    fun latestReportRecording(): File? = ReportCapture.latest()
+
+    fun recentReportRecordings(): List<File> = ReportCapture.listRecent()
 
     fun stopReportRecording(): File? = ReportCapture.stop("manual")
 

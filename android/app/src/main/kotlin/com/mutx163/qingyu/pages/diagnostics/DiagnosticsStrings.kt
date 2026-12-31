@@ -25,7 +25,7 @@ object DiagnosticsStrings {
     val problemReportGroupTitle = ArbText("problemReportGroupTitle", "问题报告")
     val problemReportGroupRecording = ArbText("problemReportGroupRecording", "问题出现时点小旗。")
     val problemReportGroupHint = ArbText("problemReportGroupHint", "复现问题时记录操作和日志，录完可先查看再提交。")
-    val problemReportStarted = ArbText("problemReportStarted", "已开始录制。复现问题后，回到这里结束录制。")
+    val problemReportStarted = ArbText("problemReportStarted", "已开始录制。左边截图，问题出现时点中间的小旗，右边结束录制。")
     val problemReportStartFailed = ArbText("problemReportStartFailed", "无法开始录制")
     val problemReportReadFailed = ArbText("problemReportReadFailed", "无法生成报告")
     val problemReportPreview = ArbText("problemReportPreview", "报告预览")
@@ -33,12 +33,12 @@ object DiagnosticsStrings {
     val problemReportMarkHint = ArbText("problemReportMarkHint", "录制中，点按标记问题发生的时间")
     val problemReportMarked = ArbText("problemReportMarked", "问题发生的时刻已记入报告")
     val problemReportStop = ArbText("problemReportStop", "结束录制")
+    val problemReportContinueRecording = ArbText("problemReportContinueRecording", "继续录制")
+    val problemReportStopAndCreateReport = ArbText("problemReportStopAndCreateReport", "结束并生成报告")
     val problemReportShotButton = ArbText("problemReportShotButton", "截图")
-    val problemReportShotCount = ArbText("problemReportShotCount", "已截图 {count} 张")
     val problemReportShotBlocked = ArbText("problemReportShotBlocked", "敏感页面不支持截图")
     val problemReportShotSaved = ArbText("problemReportShotSaved", "截图已加入报告")
     val problemReportShotFailed = ArbText("problemReportShotFailed", "截图失败，请重试")
-    val problemReportShotOverlayTitle = ArbText("problemReportShotOverlayTitle", "正在录制")
     val problemReportExitSource = ArbText("problemReportExitSource", "系统异常退出记录已读取并脱敏。")
     val problemReportIssueShots = ArbText("problemReportIssueShots", "，截图 {shots} 张")
     val problemReportIssueDuration = ArbText("problemReportIssueDuration", "录制 {seconds} 秒")
@@ -60,6 +60,7 @@ object DiagnosticsStrings {
     val problemReportIssuePending = ArbText("problemReportIssuePending", "报告已上传，尚未确认 Issue 是否创建。请先在 GitHub 查看，避免重复提交。")
     val problemReportIssueAutoSummaryTitle = ArbText("problemReportIssueAutoSummaryTitle", "诊断线索")
     val problemReportIssueScreenshotsLocalNote = ArbText("problemReportIssueScreenshotsLocalNote", "截图附件未包含在自动上传中；如需提供请在下方补充或手动上传报告 ZIP。")
+    val problemReportNoShotHint = ArbText("problemReportNoShotHint", "未包含截图：如反馈闪动、黑角或错位，建议补截图或录屏。")
     val problemReportSummaryLine = ArbText("problemReportSummaryLine", "时长 {seconds} 秒，截图 {shots} 张，异常 {errors} 条")
     val problemReportExitNone = ArbText("problemReportExitNone", "没有检测到可导出的系统异常退出记录。")
     val problemReportStopped = ArbText("problemReportStopped", "录制已停止，可在诊断页查看")
@@ -186,12 +187,12 @@ object DiagnosticsStrings {
             problemReportMarkHint,
             problemReportMarked,
             problemReportStop,
+            problemReportContinueRecording,
+            problemReportStopAndCreateReport,
             problemReportShotButton,
-            problemReportShotCount,
             problemReportShotBlocked,
             problemReportShotSaved,
             problemReportShotFailed,
-            problemReportShotOverlayTitle,
             problemReportIssueShots,
             problemReportIssueDuration,
             problemReportGitHubBind,
@@ -212,6 +213,7 @@ object DiagnosticsStrings {
             problemReportIssuePending,
             problemReportIssueAutoSummaryTitle,
             problemReportIssueScreenshotsLocalNote,
+            problemReportNoShotHint,
             problemReportSummaryLine,
             problemReportExitSource,
             problemReportExitNone,

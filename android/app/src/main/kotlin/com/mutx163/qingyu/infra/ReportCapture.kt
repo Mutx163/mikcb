@@ -5,6 +5,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.Base64
+import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
@@ -16,12 +17,14 @@ internal fun reportToken(value: String): String =
 internal object ReportCapture {
     private const val MAX_PENDING = 512
     private const val MAX_EVENT_CHARS = 8192
-    private const val RETENTION_MILLIS = 86_400_000L
-    private val name = Regex("report-recording-([0-9]+)[.]log")
+    const val MAX_RECORDINGS = 10
+    private val name = Regex("report-recording-([0-9]+)(?:-[a-f0-9-]+)?[.]log")
     private val io = Any()
     private val worker = Executors.newSingleThreadScheduledExecutor { task ->
         Thread(task, "report-writer").apply { isDaemon = true }
     }
+
+    class ScreenshotToken(val recording: File)
 
     private class Session(val file: File, val start: Long, val nano: Long = System.nanoTime()) {
         val pending = ArrayDeque<String>()
@@ -32,6 +35,7 @@ internal object ReportCapture {
         var writer: ScheduledFuture<*>? = null
         var checkpointDropped = 0L
         @Volatile var stopRequested = false
+        @Volatile var screenshotToken = ScreenshotToken(file)
     }
 
     @Volatile private var current: Session? = null
@@ -46,8 +50,8 @@ internal object ReportCapture {
         directory = dir
         mainThread = applicationThread
         appVersion = version
-        recent(System.currentTimeMillis()).forEach { (_, file) ->
-            if (file.length() == 0L) file.delete()
+        recent().forEach { file ->
+            if (file.length() == 0L) deleteRecording(file)
         }
         dir.listFiles()?.filter { it.name.endsWith(".tmp") && name.matches(it.name.removeSuffix(".tmp")) }
             ?.forEach { it.delete() }
@@ -57,7 +61,7 @@ internal object ReportCapture {
         if (!AppLogStore.hasRecordingConsent()) return null
         current?.let { session -> return session.file.takeUnless { session.stopRequested } }
         val dir = directory ?: return null
-        val file = File(dir, "report-recording-$now.log")
+        val file = File(dir, "report-recording-$now-${UUID.randomUUID()}.log")
         try {
             if (!file.createNewFile()) return null
             file.writeText("recordingStartedAt=$now\nrecordingFormat=2\n")
@@ -65,8 +69,7 @@ internal object ReportCapture {
             file.delete()
             return null
         }
-        recent(now).filterNot { it.second == file }.sortedByDescending { it.first }.drop(1)
-            .forEach { it.second.delete() }
+        recent(active = file)
         val session = Session(file, now)
         current = session
         onStateChange?.invoke("started")
@@ -79,11 +82,19 @@ internal object ReportCapture {
 
     fun isSensitivePaused(): Boolean = sensitivePaused && isActive()
 
+    fun screenshotToken(): ScreenshotToken? {
+        val session = current ?: return null
+        if (session.stopRequested || sensitivePaused || !AppLogStore.hasRecordingConsent()) return null
+        return session.screenshotToken
+    }
+
     /** 敏感页（登录 / 密码弹窗等）只暂停触摸与自由文本日志，页面跳转、网络结果与教务已脱敏日志继续记录。 */
     fun setSensitivePaused(paused: Boolean) {
         val wasPaused = sensitivePaused
         sensitivePaused = paused && isActive()
         if (wasPaused != sensitivePaused) {
+            // 即使取图完成前已退出敏感页，也不能继续使用进入前的截图请求。
+            if (sensitivePaused) current?.let { it.screenshotToken = ScreenshotToken(it.file) }
             ReportActionTrail.dataGap(if (sensitivePaused) "sensitive_paused" else "sensitive_resumed")
         }
     }
@@ -116,9 +127,14 @@ internal object ReportCapture {
         }
     }
 
-    fun latest(now: Long): File? = synchronized(io) {
+    fun listRecent(): List<File> = synchronized(io) {
+        if (!AppLogStore.hasRecordingConsent()) return emptyList()
+        recent().filter { it.length() > 0 }
+    }
+
+    fun latest(): File? = synchronized(io) {
         if (!AppLogStore.hasRecordingConsent()) return null
-        recent(now).filter { it.second != current?.file && it.second.length() > 0 }.maxByOrNull { it.first }?.second
+        recent().firstOrNull { it.length() > 0 }
     }
 
     fun stop(reason: String): File? = synchronized(io) {
@@ -148,11 +164,28 @@ internal object ReportCapture {
         }
     }
 
-    private fun recent(now: Long): List<Pair<Long, File>> = directory?.listFiles().orEmpty().mapNotNull { file ->
-        val start = name.matchEntire(file.name)?.groupValues?.get(1)?.toLongOrNull() ?: return@mapNotNull null
-        if (file == current?.file || now - start < RETENTION_MILLIS) return@mapNotNull start to file
-        file.delete()
-        null
+    fun screenshotDirectory(recording: File) = File(recording.parentFile, "${recording.name}.shots")
+
+    private fun deleteRecording(file: File) {
+        if (file.delete()) screenshotDirectory(file).deleteRecursively()
+    }
+
+    private fun recent(active: File? = current?.file): List<File> {
+        val dir = directory ?: return emptyList()
+        val all = dir.listFiles().orEmpty().mapNotNull { file ->
+            if (file == active) return@mapNotNull null
+            val start = name.matchEntire(file.name)?.groupValues?.get(1)?.toLongOrNull() ?: return@mapNotNull null
+            start to file
+        }.sortedByDescending { it.first }
+        val limit = if (active == null) MAX_RECORDINGS else MAX_RECORDINGS - 1
+        all.drop(limit).forEach { deleteRecording(it.second) }
+        val retained = all.take(limit)
+        // 旧版共用截图目录，无法确认归属，不随报告发送。最后一条旧录制淘汰时一并清理。
+        val legacyShots = File(dir.parentFile, "report_screenshots")
+        if (legacyShots.isDirectory && retained.none { (start, file) -> file.name == "report-recording-$start.log" }) {
+            legacyShots.deleteRecursively()
+        }
+        return retained.map { it.second }
     }
 
     private fun writeBatch(session: Session) {

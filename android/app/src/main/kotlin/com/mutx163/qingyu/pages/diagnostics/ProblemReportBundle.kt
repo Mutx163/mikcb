@@ -5,6 +5,7 @@ import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.infra.DiagnosticsLogLevel
 import com.mutx163.qingyu.infra.InfraJson
 import com.mutx163.qingyu.infra.ReportRedactor
+import com.mutx163.qingyu.infra.ReportAction
 import com.mutx163.qingyu.infra.ReportActionTrail
 import java.io.File
 import java.io.IOException
@@ -12,7 +13,12 @@ import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-internal data class ReportEnvironment(val version: String, val model: String, val sdk: Int)
+internal data class ReportEnvironment(
+    val version: String,
+    val model: String,
+    val sdk: Int,
+    val buildType: String = "unknown",
+)
 
 internal data class ReportFile(val name: String, val text: String)
 
@@ -76,18 +82,64 @@ internal class ProblemReportBundle private constructor(
             }
         }
 
+        fun fromRecording(
+            recording: ReportRecording,
+            screenshots: List<Pair<String, ByteArray>>,
+        ): ProblemReportBundle {
+            val actions = ReportActionTrail.collect(recording.entries)
+            fun result(name: String) = actions.firstOrNull { it.gesture == name }?.result
+            val environment = ReportEnvironment(
+                version = recording.entries.firstOrNull { it.category == "report_environment" }
+                    ?.fields?.get("version") ?: "unknown",
+                model = "unknown",
+                sdk = result("sys_sdkInt")?.toIntOrNull()
+                    ?: result("environment")?.removePrefix("sdk_")?.toIntOrNull() ?: -1,
+                buildType = result("sys_buildType") ?: result("render_env") ?: "unknown",
+            )
+            val settings = buildMap {
+                result("settings")?.let { put("homeViewMode", it) }
+                result("nav_back_prefs")?.let { put("backAnimationMode", it) }
+            }
+            return assemble(recording, environment, actions, screenshots, settings, perfReportText = null)
+        }
+
         fun build(
             recording: ReportRecording,
             environment: ReportEnvironment,
             model: TimetableSettingsModel,
             core: TimetableSettings,
             screenshots: List<Pair<String, ByteArray>> = emptyList(),
+            extraSettings: Map<String, Any?> = emptyMap(),
+            perfReportText: String? = null,
+        ): ProblemReportBundle {
+            val settingsMap = linkedMapOf<String, Any?>(
+                "semesterWeekCount" to core.semesterWeekCount,
+                "hasSemesterStartDate" to (core.semesterStartDate != null),
+                "sectionCount" to core.sections.size,
+                "classReminderCount" to core.classReminders.size,
+                "hideWeekends" to model.timetableHideWeekends,
+                "homeViewMode" to model.timetableHomeViewMode.name,
+                "liveLocalLogEnabled" to model.liveEnableLocalDiagnostics,
+            )
+            // extraSettings 直接并入 settings.json，不经过文本脱敏；只允许放构建类型、开关、枚举等非隐私字段，
+            // 不要加入账号、路径或自由文本。
+            settingsMap.putAll(extraSettings)
+            return assemble(recording, environment, ReportActionTrail.collect(recording.entries), screenshots, settingsMap, perfReportText)
+        }
+
+        private fun assemble(
+            recording: ReportRecording,
+            environment: ReportEnvironment,
+            actions: List<ReportAction>,
+            screenshots: List<Pair<String, ByteArray>>,
+            settingsMap: Map<String, Any?>,
+            perfReportText: String?,
         ): ProblemReportBundle {
             val safeEnvironment = environment.copy(
                 version = ReportRedactor.redact(environment.version),
                 model = ReportRedactor.redact(environment.model),
+                buildType = ReportRedactor.redact(environment.buildType),
             )
-            val actions = ReportActionTrail.collect(recording.entries)
             val logs = recording.entries.filterNot(ReportActionTrail::isAction)
             val finished = actions.filter { it.event == "touch_end" || it.event == "touch_cancel" }
                 .mapNotNullTo(mutableSetOf()) { it.operation }
@@ -140,9 +192,11 @@ internal class ProblemReportBundle private constructor(
                 appendLine("--- Timeline ---")
                 timeline.forEach { appendLine(it) }
             }
-            val files = listOf(
-                ReportFile("report.json", InfraJson.encode(linkedMapOf(
+            val hasPerfReport = !perfReportText.isNullOrBlank()
+            val files = buildList {
+                add(ReportFile("report.json", InfraJson.encode(linkedMapOf(
                     "version" to safeEnvironment.version,
+                    "buildType" to safeEnvironment.buildType,
                     "model" to safeEnvironment.model,
                     "androidSdk" to safeEnvironment.sdk,
                     "fromMillis" to recording.fromMillis,
@@ -152,6 +206,7 @@ internal class ProblemReportBundle private constructor(
                     "totalEntries" to recording.entries.size,
                     "errorEntries" to errors,
                     "screenshotCount" to screenshots.size,
+                    "hasPerfReport" to hasPerfReport,
                     "lastPage" to lastPage,
                     "timelineEntries" to timeline.size,
                     "actionEntries" to actions.size,
@@ -162,19 +217,11 @@ internal class ProblemReportBundle private constructor(
                     "dataObservation" to if (partial) "partial" else "observed",
                     "recordingDropped" to recording.droppedCount,
                     "recordingTruncated" to recording.truncatedCount,
-                ))),
-                ReportFile("timeline.txt", ReportRedactor.redact(overview)),
-                ReportFile("settings.json", InfraJson.encode(linkedMapOf(
-                    "semesterWeekCount" to core.semesterWeekCount,
-                    "hasSemesterStartDate" to (core.semesterStartDate != null),
-                    "sectionCount" to core.sections.size,
-                    "classReminderCount" to core.classReminders.size,
-                    "hideWeekends" to model.timetableHideWeekends,
-                    "homeViewMode" to model.timetableHomeViewMode.name,
-                    "liveLocalLogEnabled" to model.liveEnableLocalDiagnostics,
-                ))),
-                ReportFile("recording.log", safeLogs.joinToString("\n\n")),
-                ReportFile("actions.json", InfraJson.encode(actions.map {
+                ))))
+                add(ReportFile("timeline.txt", ReportRedactor.redact(overview)))
+                add(ReportFile("settings.json", InfraJson.encode(settingsMap)))
+                add(ReportFile("recording.log", safeLogs.joinToString("\n\n")))
+                add(ReportFile("actions.json", InfraJson.encode(actions.map {
                     linkedMapOf(
                         "timeMillis" to it.timeMillis,
                         "event" to it.event,
@@ -187,8 +234,11 @@ internal class ProblemReportBundle private constructor(
                         "thread" to it.thread,
                         "operation" to it.operation,
                     )
-                })),
-            )
+                })))
+                if (!perfReportText.isNullOrBlank()) {
+                    add(ReportFile("perf-report.txt", ReportRedactor.redact(perfReportText)))
+                }
+            }
             return ProblemReportBundle(
                 safeEnvironment, recording.fromMillis, recording.toMillis, recording.stopReason,
                 recording.entries.size, errors, lastPage, files,

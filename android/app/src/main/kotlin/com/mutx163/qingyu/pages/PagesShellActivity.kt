@@ -457,34 +457,45 @@ class PagesShellActivity : ComponentActivity() {
                 val snackbarDockRelief = rememberHomeFloatingInsets(settingsModel).contentBottom
                 Box(modifier = Modifier.fillMaxSize()) {
                     reportWindow.ObserveFrames()
-                    CompositionLocalProvider(LocalAppSnackbar provides snackbar, com.mutx163.qingyu.platform.LocalReportWindow provides reportWindow) {
-                        com.mutx163.qingyu.app.ProblemReportShotOverlayBox(activity = this@PagesShellActivity) {
-                        // 语言切走的是「重组」而不是「重建壳」：`ArbText.text` 每次取值都会读
-                        // `AppLocaleUiBridge` 的 revision state，语言一变，正在显示的文案自动重组；
-                        // 返回栈、滚动位置、表单草稿都保留（不会弹回首页）。
-                        if (firstRunDone) {
-                            PagesShell(
-                                wiring = wiring,
-                                settingsModel = settingsModel,
-                                onReloadSettings = {
-                                    settingsModel = it
-                                    AppLocaleRuntime.set(it.appLocaleTag)
-                                },
-                            )
-                        } else {
-                            FirstRunPrivacyGate(
-                                wiring = wiring,
-                                onCompleted = { routePageId ->
-                                    firstRunDone = true
-                                    // 指南里的「导入 / 恢复 / 课程总览」入口：首启门完成后把目标页
-                                    // 交给壳的进程级落点通道（`ShellExternalEntryEffect` 消费；
-                                    // 壳还没挂载时 post 不会丢）。
-                                    if (routePageId != null) {
-                                        ShellExternalEntryHub.post(routePageId, null)
-                                    }
-                                },
-                            )
-                        }
+                    CompositionLocalProvider(
+                        LocalAppSnackbar provides snackbar,
+                        com.mutx163.qingyu.platform.LocalReportWindow provides reportWindow,
+                    ) {
+                        CompositionLocalProvider(
+                            LocalProblemReportSave provides rememberProblemReportSave(),
+                        ) {
+                            com.mutx163.qingyu.app.ProblemReportShotOverlayBox(
+                                activity = this@PagesShellActivity,
+                                model = settingsModel,
+                                coreSettings = { wiring.timetable.snapshot.settings },
+                            ) {
+                                // 语言切走的是「重组」而不是「重建壳」：`ArbText.text` 每次取值都会读
+                                // `AppLocaleUiBridge` 的 revision state，语言一变，正在显示的文案自动重组；
+                                // 返回栈、滚动位置、表单草稿都保留（不会弹回首页）。
+                                if (firstRunDone) {
+                                    PagesShell(
+                                        wiring = wiring,
+                                        settingsModel = settingsModel,
+                                        onReloadSettings = {
+                                            settingsModel = it
+                                            AppLocaleRuntime.set(it.appLocaleTag)
+                                        },
+                                    )
+                                } else {
+                                    FirstRunPrivacyGate(
+                                        wiring = wiring,
+                                        onCompleted = { routePageId ->
+                                            firstRunDone = true
+                                            // 指南里的「导入 / 恢复 / 课程总览」入口：首启门完成后把目标页
+                                            // 交给壳的进程级落点通道（`ShellExternalEntryEffect` 消费；
+                                            // 壳还没挂载时 post 不会丢）。
+                                            if (routePageId != null) {
+                                                ShellExternalEntryHub.post(routePageId, null)
+                                            }
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
                     AppSnackbarHost(
@@ -1346,7 +1357,6 @@ private fun PagesShell(
     // 无 Rail 时注入值与按窗口宽自算等价，手机竖屏行为不变。
     CompositionLocalProvider(
         LocalHapticFeedback provides shellHaptics,
-        LocalProblemReportSave provides rememberProblemReportSave(),
         QingyuLocalWindowAdaptive provides shellRail.contentAdaptive,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {

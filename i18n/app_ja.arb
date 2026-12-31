@@ -6001,6 +6001,8 @@
   "problemReportStart": "レポートを記録",
   "problemReportStartHint": "再現時の操作を記録",
   "problemReportStop": "記録を終了",
+  "problemReportContinueRecording": "記録を続ける",
+  "problemReportStopAndCreateReport": "記録を終了して報告書を作成",
   "problemReportRecording": "記録中（最長30分）",
   "problemReportListTitle": "レポート一覧",
   "problemReportTokenChecking": "確認中…",
@@ -6016,7 +6018,7 @@
   "problemReportGroupTitle": "問題レポート",
   "problemReportGroupRecording": "問題が起きたら旗をタップしてください。",
   "problemReportGroupHint": "問題を再現しながら操作とログを記録し、送信前に確認できます。",
-  "problemReportStarted": "記録を開始しました。問題を再現したら、ここに戻って記録を終了してください。",
+  "problemReportStarted": "記録を開始しました。左はスクリーンショット、中央の旗は問題発生時の目印、右は記録終了です。",
   "problemReportStartFailed": "記録を開始できませんでした",
   "problemReportReadFailed": "報告書を作成できませんでした",
   "problemReportPreview": "報告書のプレビュー",
@@ -6043,11 +6045,9 @@
   "problemReportExitNone": "書き出せるシステム終了記録がありません。",
   "problemReportExitSource": "システム異常終了の記録を読み込みました。個人情報は除去済みです。",
   "problemReportShotButton": "スクリーンショット",
-  "problemReportShotCount": "スクリーンショット {count} 枚",
   "problemReportShotBlocked": "この画面では撮影できません",
   "problemReportShotSaved": "スクリーンショットを追加しました",
   "problemReportShotFailed": "撮影に失敗しました。再試行してください。",
-  "problemReportShotOverlayTitle": "記録中",
   "problemReportIssueShots": "、画像 {shots} 枚",
   "problemReportIssueDuration": "記録 {seconds}秒",
   "problemReportSummaryLine": "{seconds}秒の記録 · 画像 {shots}枚 · エラー {errors}件",
@@ -6069,5 +6069,6 @@
   "problemReportSubmitFailedNet": "アップロードに失敗しました。通信環境を確認して再試行してください。",
   "problemReportIssuePending": "レポートはアップロード済みです。Issue が作成されたか確認できませんでした。再送信の前に GitHub を確認してください。",
   "problemReportIssueAutoSummaryTitle": "診断情報",
-  "problemReportIssueScreenshotsLocalNote": "スクリーンショットは自動アップロードに含まれません。必要な場合は手動でレポート ZIP を添付してください。"
+  "problemReportIssueScreenshotsLocalNote": "スクリーンショットは自動アップロードに含まれません。必要な場合は手動でレポート ZIP を添付してください。",
+  "problemReportNoShotHint": "スクリーンショット未添付です。ちらつきや表示崩れは画像か動画の添付が有効です。"
 }

@@ -6,17 +6,23 @@ import android.graphics.Canvas
 import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
-import android.view.View
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,150 +30,326 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.infra.AppLogStore
 import com.mutx163.qingyu.infra.ReportActionTrail
+import com.mutx163.qingyu.infra.ReportCapture
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsStrings
+import com.mutx163.qingyu.pages.diagnostics.ProblemReportBundle
+import com.mutx163.qingyu.pages.diagnostics.ReportRecording
 import com.mutx163.qingyu.platform.ReportMonitor
 import com.mutx163.qingyu.platform.ReportScreenshotStore
+import java.io.IOException
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
-import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AddMarker
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Photos
+import top.yukonga.miuix.kmp.icon.symbol.Recording
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 主动录制期间挂在 App 内壳层右上角的截图小窗（不申请 SYSTEM_ALERT_WINDOW，不盖其它 App）。
- * 点「截图」先隐藏小窗、等两帧后截窗口像素（PixelCopy，兼容毛玻璃），压成 JPEG 存进报告截图目录，
- * 结束录制时自动打进报告 ZIP。敏感页拒绝截图。
+ * 主动录制期间挂在 App 内壳层上的极简半透明悬浮胶囊（不申请 SYSTEM_ALERT_WINDOW，不盖其它 App）。
+ * - 任意位置拖放，截图隐藏再恢复后保留原位置与截图数，尺寸变化时自动约束在屏幕内；
+ * - 单行操作：红点（含截图计数）+ 截图 + 小旗 + 结束；点「结束」切换为「取消 / 确认」，
+ *   确认后结束录制并弹出分享/保存/上传报告弹窗。
  */
 @Composable
 internal fun ProblemReportShotOverlayBox(
     activity: Activity,
+    model: TimetableSettingsModel,
+    coreSettings: () -> TimetableSettings,
     content: @Composable () -> Unit,
 ) {
-    val overlayVisible = remember { mutableStateOf(true) }
-    Box(modifier = Modifier) {
+    val context = LocalContext.current
+    val snackbar = LocalAppSnackbar.current
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    var overlayVisible by remember { mutableStateOf(true) }
+    var preview by remember { mutableStateOf<ProblemReportBundle?>(null) }
+    var capturing by remember { mutableStateOf(false) }
+    var stopping by remember { mutableStateOf(false) }
+    var shotCount by remember { mutableIntStateOf(0) }
+    var containerSize by remember { mutableStateOf(IntSize.Zero) }
+    var cardSize by remember { mutableStateOf(IntSize.Zero) }
+    var offsetX by remember { mutableFloatStateOf(with(density) { 8.dp.toPx() }) }
+    var offsetY by remember { mutableFloatStateOf(with(density) { 200.dp.toPx() }) }
+
+    LaunchedEffect(ReportMonitor.active) {
+        if (!ReportMonitor.active) shotCount = 0
+    }
+
+    fun notifyScreenshotBlocked() {
+        if (!AppLogStore.isReportSensitivePaused()) return
+        snackbar.show(DiagnosticsStrings.problemReportShotBlocked.text)
+        ReportActionTrail.action("screenshot", phase = "capture", result = "blocked", detail = "sensitive")
+    }
+
+    fun captureScreenshot() {
+        if (capturing || stopping) return
+        val token = ReportCapture.screenshotToken() ?: return notifyScreenshotBlocked()
+        capturing = true
+        overlayVisible = false
+        scope.launch {
+            try {
+                delay(90)
+                if (ReportCapture.screenshotToken() !== token) return@launch notifyScreenshotBlocked()
+                val file = captureWindowPixels(activity)?.let { bitmap ->
+                    val page = ReportActionTrail.visiblePage()
+                    try {
+                        withContext(Dispatchers.IO) {
+                            if (ReportCapture.screenshotToken() !== token) return@withContext null
+                            ReportScreenshotStore.saveJpeg(token.recording, bitmap, page)
+                        }
+                    } finally {
+                        bitmap.recycle()
+                    }
+                }
+                if (ReportCapture.screenshotToken() !== token) {
+                    if (file == null) notifyScreenshotBlocked()
+                    return@launch
+                }
+                if (file == null) {
+                    ReportActionTrail.action("screenshot", phase = "capture", result = "failed")
+                    snackbar.show(DiagnosticsStrings.problemReportShotFailed.text)
+                    return@launch
+                }
+                shotCount++
+                ReportActionTrail.action("screenshot", phase = "capture", result = "saved", detail = "count_$shotCount")
+                snackbar.show(DiagnosticsStrings.problemReportShotSaved.text)
+            } finally {
+                overlayVisible = true
+                capturing = false
+            }
+        }
+    }
+
+    // 结束录制与打包必须跑在 Box 级协程作用域里：一旦 stopReportRecording 把 ReportMonitor.active
+    // 置为 false，内层悬浮胶囊会立刻卸载；若用卡片自己的 scope 会被取消，导致报告弹窗永远弹不出来。
+    fun stopAndShowReport() {
+        if (stopping) return
+        stopping = true
+        scope.launch {
+            try {
+                val report = withContext(Dispatchers.IO) {
+                    val stopped = AppLogStore.stopReportRecording()
+                    val file = stopped ?: AppLogStore.latestReportRecording() ?: return@withContext null
+                    val recording = ReportRecording.completed(file.readText()) ?: throw IOException("Invalid recording")
+                    val shotBytes = ReportScreenshotStore.listForRecording(file)
+                        .map { (zipName, f) -> zipName to f.readBytes() }
+                    if (stopped == null) return@withContext ProblemReportBundle.fromRecording(recording, shotBytes)
+                    buildProblemReportBundle(
+                        context = context,
+                        recording = recording,
+                        model = model,
+                        coreSettings = coreSettings(),
+                        screenshots = shotBytes,
+                    )
+                }
+                if (report == null) {
+                    snackbar.show(DiagnosticsStrings.problemReportNone.text)
+                } else {
+                    preview = report
+                }
+            } catch (_: SecurityException) {
+                snackbar.show(DiagnosticsStrings.problemReportReadFailed.text)
+            } catch (_: IOException) {
+                snackbar.show(DiagnosticsStrings.problemReportReadFailed.text)
+            } finally {
+                stopping = false
+            }
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .onSizeChanged { containerSize = it },
+    ) {
         content()
-        if (ReportMonitor.active && overlayVisible.value) {
+        if (ReportMonitor.active && overlayVisible) {
+            val maxX = (containerSize.width - cardSize.width).coerceAtLeast(0).toFloat()
+            val maxY = (containerSize.height - cardSize.height).coerceAtLeast(0).toFloat()
             ProblemReportShotOverlayCard(
-                activity = activity,
-                onOverlayVisibleChange = { show -> overlayVisible.value = show },
+                shotCount = shotCount,
+                busy = capturing || stopping,
+                onCaptureShot = ::captureScreenshot,
+                onMarkProblem = {
+                    if (ReportActionTrail.markProblem()) snackbar.show(DiagnosticsStrings.problemReportMarked.text)
+                },
+                onStopAndReport = ::stopAndShowReport,
+                modifier = Modifier
+                    .offset {
+                        IntOffset(
+                            x = offsetX.coerceIn(0f, maxX).roundToInt(),
+                            y = offsetY.coerceIn(0f, maxY).roundToInt(),
+                        )
+                    }
+                    .onSizeChanged { cardSize = it }
+                    .pointerInput(containerSize, cardSize) {
+                        detectDragGestures { change, dragAmount ->
+                            change.consume()
+                            val boundX = (containerSize.width - cardSize.width).coerceAtLeast(0).toFloat()
+                            val boundY = (containerSize.height - cardSize.height).coerceAtLeast(0).toFloat()
+                            offsetX = (offsetX + dragAmount.x).coerceIn(0f, boundX)
+                            offsetY = (offsetY + dragAmount.y).coerceIn(0f, boundY)
+                        }
+                    },
             )
+        }
+        val bundle = preview
+        if (bundle != null) {
+            // 悬浮窗位于 PagesShell 的根 Scaffold 之外；仅在展示报告弹窗时补一层透明 Scaffold 托管弹层。
+            Scaffold(
+                containerColor = Color.Transparent,
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            ) { _ ->
+                ProblemReportBundleSheet(
+                    bundle = bundle,
+                    onDismiss = { preview = null },
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun ProblemReportShotOverlayCard(
-    activity: Activity,
-    onOverlayVisibleChange: (Boolean) -> Unit,
+    shotCount: Int,
+    busy: Boolean,
+    onCaptureShot: () -> Unit,
+    onMarkProblem: () -> Unit,
+    onStopAndReport: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val snackbar = LocalAppSnackbar.current
-    val scope = rememberCoroutineScope()
-    var shotCount by remember { mutableIntStateOf(0) }
-    var capturing by remember { mutableStateOf(false) }
+    var confirmStop by remember { mutableStateOf(false) }
+    val pillShape = RoundedCornerShape(18.dp)
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 200.dp, start = 8.dp),
-        horizontalAlignment = Alignment.Start,
+    QingyuCard(
+        modifier = modifier.border(
+            width = 0.5.dp,
+            color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.14f),
+            shape = pillShape,
+        ),
+        cornerRadius = 18.dp,
+        colors = CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.52f),
+            contentColor = MiuixTheme.colorScheme.onSurface,
+        ),
     ) {
-        Box(modifier = Modifier.width(152.dp)) {
-            QingyuCard {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+        Row(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .padding(start = 4.dp, end = if (shotCount > 0) 2.dp else 4.dp)
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(MiuixTheme.colorScheme.error),
+            )
+            if (shotCount > 0 && !confirmStop) {
+                Text(
+                    text = shotCount.toString(),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(end = 2.dp),
+                )
+            }
+            if (confirmStop) {
+                IconButton(
+                    onClick = { confirmStop = false },
+                    enabled = !busy,
+                    modifier = Modifier.size(30.dp),
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = DiagnosticsStrings.problemReportShotOverlayTitle.text,
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = DiagnosticsStrings.problemReportShotCount.filled("count" to shotCount.toString()),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(6.dp))
-                    IconButton(
-                        onClick = {
-                            if (capturing) return@IconButton
-                            if (ReportActionTrail.markProblem()) {
-                                snackbar.show(DiagnosticsStrings.problemReportMarked.text)
-                            }
-                        },
-                        enabled = !capturing,
-                        modifier = Modifier.size(32.dp),
-                    ) {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.AddMarker.toImageVector(),
-                            contentDescription = DiagnosticsStrings.problemReportMark.text,
-                            tint = MiuixTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    Button(
-                        onClick = {
-                            if (capturing) return@Button
-                            if (AppLogStore.isReportSensitivePaused()) {
-                                snackbar.show(DiagnosticsStrings.problemReportShotBlocked.text)
-                                ReportActionTrail.action("screenshot", phase = "capture", result = "blocked", detail = "sensitive")
-                                return@Button
-                            }
-                            capturing = true
-                            onOverlayVisibleChange(false)
-                            scope.launch {
-                                try {
-                                    delay(90)
-                                    val bitmap = captureWindowPixels(activity)
-                                    if (bitmap == null) {
-                                        snackbar.show(DiagnosticsStrings.problemReportShotFailed.text)
-                                        ReportActionTrail.action("screenshot", phase = "capture", result = "failed")
-                                    } else {
-                                        val ts = System.currentTimeMillis()
-                                        val page = ReportActionTrail.visiblePage()
-                                        val file = withContext(Dispatchers.IO) {
-                                            ReportScreenshotStore.saveJpeg(
-                                                ReportScreenshotStore.directory(context), bitmap, ts, page,
-                                            )
-                                        }
-                                        bitmap.recycle()
-                                        if (file != null) {
-                                            shotCount++
-                                            ReportActionTrail.action("screenshot", phase = "capture", result = "saved", detail = "count_$shotCount")
-                                            snackbar.show(DiagnosticsStrings.problemReportShotSaved.text)
-                                        } else {
-                                            ReportActionTrail.action("screenshot", phase = "capture", result = "failed")
-                                            snackbar.show(DiagnosticsStrings.problemReportShotFailed.text)
-                                        }
-                                    }
-                                } finally {
-                                    onOverlayVisibleChange(true)
-                                    capturing = false
-                                }
-                            }
-                        },
-                        enabled = !capturing,
-                    ) {
-                        Text(text = DiagnosticsStrings.problemReportShotButton.text, style = MiuixTheme.textStyles.body2)
-                    }
+                    Icon(
+                        imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
+                        contentDescription = DiagnosticsStrings.problemReportContinueRecording.text,
+                        tint = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                IconButton(
+                    onClick = {
+                        if (busy) return@IconButton
+                        confirmStop = false
+                        onStopAndReport()
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.size(30.dp),
+                ) {
+                    Icon(
+                        imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
+                        contentDescription = DiagnosticsStrings.problemReportStopAndCreateReport.text,
+                        tint = MiuixTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            } else {
+                IconButton(
+                    onClick = {
+                        if (busy) return@IconButton
+                        confirmStop = false
+                        onCaptureShot()
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.size(30.dp),
+                ) {
+                    Icon(
+                        imageVector = MiuixIcons.Symbol.Photos.toImageVector(),
+                        contentDescription = DiagnosticsStrings.problemReportShotButton.text,
+                        tint = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                IconButton(
+                    onClick = onMarkProblem,
+                    enabled = !busy,
+                    modifier = Modifier.size(30.dp),
+                ) {
+                    Icon(
+                        imageVector = MiuixIcons.Symbol.AddMarker.toImageVector(),
+                        contentDescription = DiagnosticsStrings.problemReportMark.text,
+                        tint = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                IconButton(
+                    onClick = {
+                        if (!busy) confirmStop = true
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.size(30.dp),
+                ) {
+                    Icon(
+                        imageVector = MiuixIcons.Symbol.Recording.toImageVector(),
+                        contentDescription = DiagnosticsStrings.problemReportStop.text,
+                        tint = MiuixTheme.colorScheme.error,
+                        modifier = Modifier.size(16.dp),
+                    )
                 }
             }
         }

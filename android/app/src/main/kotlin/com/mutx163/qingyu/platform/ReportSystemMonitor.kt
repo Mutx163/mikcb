@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.hardware.display.DisplayManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -12,6 +13,9 @@ import android.os.Build
 import android.os.Environment
 import android.os.PowerManager
 import android.os.StatFs
+import android.provider.Settings
+import android.view.Display
+import com.mutx163.qingyu.BuildConfig
 import com.mutx163.qingyu.infra.AppLogStore
 import com.mutx163.qingyu.infra.ReportActionTrail
 import java.util.Locale
@@ -33,7 +37,12 @@ internal object ReportSystemMonitor {
         val netType = networkTypeOf(cm)
         val freeStorageMb = runCatching { StatFs(Environment.getDataDirectory().absolutePath).availableBytes / (1024 * 1024) }.getOrDefault(-1L)
         val dm = context.resources.displayMetrics
+        val refreshRateHz = resolveRefreshRateHz(context)
+        val animatorScale = runCatching {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        }.getOrDefault(-1f)
         return linkedMapOf(
+            "buildType" to BuildConfig.BUILD_TYPE,
             "networkType" to netType,
             "powerSaveMode" to powerSaving.toString(),
             "batteryOptIgnored" to batteryOptIgnored.toString(),
@@ -41,11 +50,18 @@ internal object ReportSystemMonitor {
             "freeStorageMb" to freeStorageMb.toString(),
             "densityDpi" to dm.densityDpi.toString(),
             "screenDp" to "${(dm.widthPixels / dm.density).toInt()}x${(dm.heightPixels / dm.density).toInt()}",
+            "refreshRateHz" to if (refreshRateHz > 0f) String.format(Locale.US, "%.1f", refreshRateHz) else "unknown",
+            "animatorScale" to if (animatorScale >= 0f) String.format(Locale.US, "%.2f", animatorScale) else "unknown",
             "timezone" to TimeZone.getDefault().id.replace('/', '_').filter { it.isLetterOrDigit() || it == '_' || it == '+' || it == '-' }.take(32),
             "localeLanguage" to Locale.getDefault().language.take(8),
             "sdkInt" to Build.VERSION.SDK_INT.toString(),
         )
     }
+
+    private fun resolveRefreshRateHz(context: Context): Float = runCatching {
+        val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+        dm?.getDisplay(Display.DEFAULT_DISPLAY)?.refreshRate ?: -1f
+    }.getOrDefault(-1f)
 
     fun start(context: Context) {
         if (networkCallback != null) return

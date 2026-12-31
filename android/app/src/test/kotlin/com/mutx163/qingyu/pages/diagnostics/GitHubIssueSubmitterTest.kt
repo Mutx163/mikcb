@@ -33,6 +33,21 @@ class GitHubIssueSubmitterTest {
         assertFalse(json.contains("screenshots/01.jpg"))
     }
 
+    @Test fun gistIncludesRedactedPerfReport() {
+        val rec = ReportRecording.recent("time=10\nlevel=info\nmessage=hello", 10, 20)
+        val bundle = ProblemReportBundle.build(
+            rec, ReportEnvironment("3.1.2", "Phone", 36), TimetableSettingsModel(), TimetableSettings(),
+            perfReportText = "[perf-probe] janky=2/10\ntoken=private-token\n",
+        )
+        val json = GitHubIssueSubmitter.buildGistBody(bundle)
+        val files = (MiniJson.tryParse(json) as Map<*, *>)["files"] as Map<*, *>
+        assertTrue("perf-report.txt" in files.keys)
+        val perf = (files["perf-report.txt"] as Map<*, *>)["content"] as String
+        assertTrue("janky=2/10" in perf)
+        assertFalse(perf.contains("private-token"))
+        assertTrue("token=***" in perf)
+    }
+
     @Test fun issueBodyLinksGistAndParsesResponse() {
         val rec = ReportRecording.recent("time=11\ncategory=report_action\npage=c1.week\n", 10, 20)
         val bundle = ProblemReportBundle.build(rec, ReportEnvironment("3.1.2", "Phone", 36), TimetableSettingsModel(), TimetableSettings())

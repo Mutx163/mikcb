@@ -1,11 +1,16 @@
 package com.mutx163.qingyu.app
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -18,11 +23,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.BuildConfig
 import com.mutx163.qingyu.components.LocalAppSnackbar
+import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.components.QingyuSheet
+import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.infra.AppLogStore
+import com.mutx163.qingyu.infra.DiagnosticsLogLevel
 import com.mutx163.qingyu.infra.ReportActionTrail
 import com.mutx163.qingyu.platform.IcsShareResultReceiver
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsStrings
 import com.mutx163.qingyu.pages.diagnostics.ProblemReportBundle
+import com.mutx163.qingyu.pages.settings.SettingsStringsExt3
 import com.mutx163.qingyu.pages.diagnostics.ProblemReportSheet
 import com.mutx163.qingyu.pages.diagnostics.ReportSubmitUiState
 import com.mutx163.qingyu.pages.diagnostics.ReportEnvironment
@@ -32,12 +42,21 @@ import com.mutx163.qingyu.pages.feedback.FeedbackContact
 import com.mutx163.qingyu.pages.diagnostics.GitHubIssueSubmitter
 import com.mutx163.qingyu.platform.GitHubIssueApi
 import com.mutx163.qingyu.platform.GitHubTokenStore
+import com.mutx163.qingyu.platform.ReportScreenshotStore
+import java.io.File
 import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal val LocalProblemReportSave = compositionLocalOf<((ProblemReportBundle) -> Unit)?> { null }
 
@@ -120,14 +139,10 @@ internal fun ProblemReportHost(
     val context = LocalContext.current
     val snackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
-    val save = LocalProblemReportSave.current
-    val share = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (IcsShareResultReceiver.take() == null) snackbar.show(DiagnosticsStrings.problemReportShareUnknown.text)
-    }
     var active by remember { mutableStateOf<Boolean?>(null) }
     var busy by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<ProblemReportBundle?>(null) }
-    var exporting by remember { mutableStateOf(false) }
+    var recentList by remember { mutableStateOf<List<SavedReportSummary>?>(null) }
     var hasExitHistory by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -160,6 +175,19 @@ internal fun ProblemReportHost(
                             detail = "orientation_${config.orientation}.font_${config.fontScale}.notifications_$granted")
                         ReportActionTrail.action("settings", phase = "snapshot", result = model.timetableHomeViewMode.name,
                             detail = "diagnostics_${model.liveEnableLocalDiagnostics}.hide_weekends_${model.timetableHideWeekends}")
+                        val navPrefs = com.mutx163.qingyu.pages.NavigationBackPrefs(context)
+                        ReportActionTrail.action(
+                            "nav_back_prefs",
+                            phase = "snapshot",
+                            result = navPrefs.backAnimationMode.name.lowercase(),
+                            detail = "dir_${navPrefs.backExitDirection.name.lowercase()}.predictive_${navPrefs.enablePredictiveBack}.swipe_${navPrefs.enableSwipeBack}",
+                        )
+                        ReportActionTrail.action(
+                            "render_env",
+                            phase = "snapshot",
+                            result = BuildConfig.BUILD_TYPE,
+                            detail = "form_${model.homeNavigationForm.value}.liquid_${model.liquidGlassDockEnabled}.band_${model.homeBandGlassMaterial}.shader_${top.yukonga.miuix.kmp.material.isRuntimeShaderSupported()}",
+                        )
                     }
                     snackbar.show(
                         if (started) DiagnosticsStrings.problemReportStarted.text
@@ -168,30 +196,49 @@ internal fun ProblemReportHost(
                     return@launch
                 }
 
-                val report = withContext(Dispatchers.IO) {
-                    val file = if (toggleRecording) {
-                        AppLogStore.stopReportRecording() ?: AppLogStore.latestReportRecording()
-                    } else {
-                        AppLogStore.latestReportRecording()
+                if (!toggleRecording) {
+                    val items = withContext(Dispatchers.IO) {
+                        AppLogStore.recentReportRecordings().mapNotNull { file ->
+                            val recording = runCatching { ReportRecording.completed(file.readText()) }.getOrNull()
+                                ?: return@mapNotNull null
+                            val shots = ReportScreenshotStore.listForRecording(file).size
+                            SavedReportSummary(
+                                file = file,
+                                fromMillis = recording.fromMillis,
+                                toMillis = recording.toMillis,
+                                errorCount = recording.entries.count { it.level == DiagnosticsLogLevel.ERROR },
+                                shotCount = shots,
+                            )
+                        }
                     }
-                    if (file == null) return@withContext null
+                    if (items.isEmpty()) {
+                        snackbar.show(DiagnosticsStrings.problemReportNone.text)
+                    } else {
+                        recentList = items
+                    }
+                    return@launch
+                }
+
+                val report = withContext(Dispatchers.IO) {
+                    val stopped = AppLogStore.stopReportRecording()
+                    val file = stopped ?: AppLogStore.latestReportRecording() ?: return@withContext null
                     val recording = ReportRecording.completed(file.readText()) ?: throw IOException("Invalid recording")
-                    val shotDir = com.mutx163.qingyu.platform.ReportScreenshotStore.directory(context)
-                    val shotBytes = com.mutx163.qingyu.platform.ReportScreenshotStore
-                        .listInWindow(shotDir, recording.fromMillis, recording.toMillis)
+                    val shotBytes = ReportScreenshotStore.listForRecording(file)
                         .map { (zipName, f) -> zipName to f.readBytes() }
-                    com.mutx163.qingyu.platform.ReportScreenshotStore.pruneOld(shotDir, recording.fromMillis)
-                    ProblemReportBundle.build(
-                        recording,
-                        ReportEnvironment(BuildConfig.VERSION_NAME, Build.MODEL, Build.VERSION.SDK_INT),
-                        model,
-                        coreStore.loadSettings(),
+                    if (stopped == null) return@withContext ProblemReportBundle.fromRecording(recording, shotBytes)
+                    buildProblemReportBundle(
+                        context = context,
+                        recording = recording,
+                        model = model,
+                        coreSettings = coreStore.loadSettings(),
                         screenshots = shotBytes,
                     )
                 }
-                if (toggleRecording) active = false
+                active = false
                 if (report == null) snackbar.show(DiagnosticsStrings.problemReportNone.text)
                 preview = report
+            } catch (_: SecurityException) {
+                snackbar.show(DiagnosticsStrings.problemReportReadFailed.text)
             } catch (_: IOException) {
                 snackbar.show(DiagnosticsStrings.problemReportReadFailed.text)
             } finally {
@@ -210,11 +257,11 @@ internal fun ProblemReportHost(
                         appLogsText = AppLogStore.readMergedText(),
                         nowMs = System.currentTimeMillis(),
                     )?.let { recording ->
-                        ProblemReportBundle.build(
-                            recording,
-                            ReportEnvironment(BuildConfig.VERSION_NAME, Build.MODEL, Build.VERSION.SDK_INT),
-                            model,
-                            coreStore.loadSettings(),
+                        buildProblemReportBundle(
+                            context = context,
+                            recording = recording,
+                            model = model,
+                            coreSettings = coreStore.loadSettings(),
                         )
                     }
                 }
@@ -228,10 +275,150 @@ internal fun ProblemReportHost(
         }
     })
 
-    var submitState by remember(preview) { mutableStateOf(ReportSubmitUiState.Idle) }
-    var createdIssueUrl by remember(preview) { mutableStateOf<String?>(null) }
+    val savedList = recentList
+    if (savedList != null) {
+        RecentReportsSheet(
+            items = savedList,
+            onDismiss = { recentList = null },
+            onSelect = { item ->
+                if (busy) return@RecentReportsSheet
+                busy = true
+                scope.launch {
+                    try {
+                        val report = withContext(Dispatchers.IO) {
+                            val recording = ReportRecording.completed(item.file.readText())
+                                ?: throw IOException("Invalid recording")
+                            val shotBytes = ReportScreenshotStore.listForRecording(item.file)
+                                .map { (zipName, f) -> zipName to f.readBytes() }
+                            ProblemReportBundle.fromRecording(recording, shotBytes)
+                        }
+                        recentList = null
+                        preview = report
+                    } catch (_: IOException) {
+                        snackbar.show(DiagnosticsStrings.problemReportReadFailed.text)
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+        )
+    }
 
     val bundle = preview ?: return
+    ProblemReportBundleSheet(bundle = bundle, onDismiss = { preview = null })
+}
+
+private data class SavedReportSummary(
+    val file: File,
+    val fromMillis: Long,
+    val toMillis: Long,
+    val errorCount: Int,
+    val shotCount: Int,
+)
+
+@Composable
+private fun RecentReportsSheet(
+    items: List<SavedReportSummary>,
+    onDismiss: () -> Unit,
+    onSelect: (SavedReportSummary) -> Unit,
+) {
+    val formatter = remember { SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US) }
+    QingyuSheet(
+        show = true,
+        onDismissRequest = onDismiss,
+        title = SettingsStringsExt3.problemReportListTitle.text,
+        maxHeightFraction = 0.72f,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items.forEach { item ->
+                val seconds = ((item.toMillis - item.fromMillis).coerceAtLeast(0L) / 1000L).toInt()
+                val summary = DiagnosticsStrings.problemReportSummaryLine.filled(
+                    "seconds" to seconds.toString(),
+                    "shots" to item.shotCount.toString(),
+                    "errors" to item.errorCount.toString(),
+                )
+                QingyuCard(
+                    onClick = { onSelect(item) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = formatter.format(Date(item.fromMillis)),
+                            style = MiuixTheme.textStyles.body1,
+                            color = MiuixTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = summary,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+internal fun buildProblemReportBundle(
+    context: Context,
+    recording: ReportRecording,
+    model: TimetableSettingsModel,
+    coreSettings: TimetableSettings,
+    screenshots: List<Pair<String, ByteArray>> = emptyList(),
+): ProblemReportBundle {
+    val navPrefs = com.mutx163.qingyu.pages.NavigationBackPrefs(context)
+    // 这里写入 settings.json 的字段不经过文本脱敏，只能放构建类型、开关、枚举等非隐私值。
+    val extraSettings = linkedMapOf<String, Any?>(
+        "buildType" to BuildConfig.BUILD_TYPE,
+        "homeNavigationForm" to model.homeNavigationForm.value,
+        "liquidGlassDockEnabled" to model.liquidGlassDockEnabled,
+        "homeBandGlassMaterial" to model.homeBandGlassMaterial,
+        "runtimeShaderSupported" to top.yukonga.miuix.kmp.material.isRuntimeShaderSupported(),
+        "backAnimationMode" to navPrefs.backAnimationMode.name.lowercase(),
+        "backExitDirection" to navPrefs.backExitDirection.name.lowercase(),
+        "enablePredictiveBack" to navPrefs.enablePredictiveBack,
+        "enableSwipeBack" to navPrefs.enableSwipeBack,
+    )
+    val perfReportText = if (com.mutx163.qingyu.platform.PerfProbe.isInstalled) {
+        com.mutx163.qingyu.platform.PerfProbe.reportText()
+    } else {
+        null
+    }
+    return ProblemReportBundle.build(
+        recording,
+        ReportEnvironment(BuildConfig.VERSION_NAME, Build.MODEL, Build.VERSION.SDK_INT, BuildConfig.BUILD_TYPE),
+        model,
+        coreSettings,
+        screenshots = screenshots,
+        extraSettings = extraSettings,
+        perfReportText = perfReportText,
+    )
+}
+
+@Composable
+internal fun ProblemReportBundleSheet(
+    bundle: ProblemReportBundle,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val snackbar = LocalAppSnackbar.current
+    val scope = rememberCoroutineScope()
+    val save = LocalProblemReportSave.current
+    val share = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (IcsShareResultReceiver.take() == null) snackbar.show(DiagnosticsStrings.problemReportShareUnknown.text)
+    }
+    var exporting by remember(bundle) { mutableStateOf(false) }
+    var submitState by remember(bundle) { mutableStateOf(ReportSubmitUiState.Idle) }
+    var createdIssueUrl by remember(bundle) { mutableStateOf<String?>(null) }
+
     var pendingGist by remember(bundle) { mutableStateOf<GitHubIssueSubmitter.UploadedGist?>(null) }
     ProblemReportSheet(
         bundle = bundle,
@@ -239,7 +426,7 @@ internal fun ProblemReportHost(
         submitState = submitState,
         createdIssueUrl = createdIssueUrl,
         reportUploaded = pendingGist != null,
-        onDismiss = { preview = null },
+        onDismiss = onDismiss,
         onShare = {
             exporting = true
             scope.launch {

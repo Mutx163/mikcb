@@ -203,8 +203,16 @@ internal fun ProblemReportSheet(
                 text = summary,
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(bottom = 6.dp),
+                modifier = Modifier.padding(bottom = if (bundle.attachments.isEmpty() && bundle.stopReason != "exit_history") 0.dp else 6.dp),
             )
+            if (bundle.attachments.isEmpty() && bundle.stopReason != "exit_history") {
+                Text(
+                    text = s.problemReportNoShotHint.text,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
+            }
             Button(onClick = onShare, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                 Text(text = s.problemReportShareZip.text, style = MiuixTheme.textStyles.button)
             }

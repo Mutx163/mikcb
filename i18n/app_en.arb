@@ -6148,6 +6148,8 @@
   "problemReportStart": "Record report",
   "problemReportStartHint": "Capture actions while reproducing the issue",
   "problemReportStop": "Stop recording",
+  "problemReportContinueRecording": "Keep recording",
+  "problemReportStopAndCreateReport": "Stop and create report",
   "problemReportRecording": "Recording for up to 30 minutes",
   "problemReportListTitle": "Report list",
   "problemReportTokenChecking": "Checking…",
@@ -6163,7 +6165,7 @@
   "problemReportGroupTitle": "Problem reports",
   "problemReportGroupRecording": "Tap the flag when the problem occurs.",
   "problemReportGroupHint": "Capture actions and logs as you reproduce the issue, then review the report before submitting.",
-  "problemReportStarted": "Recording started. Reproduce the issue, then return here to stop.",
+  "problemReportStarted": "Recording started. Left takes a screenshot, the middle flag marks when the problem happens, and right stops recording.",
   "problemReportStartFailed": "Could not start recording",
   "problemReportReadFailed": "Could not create the report",
   "problemReportPreview": "Report preview",
@@ -6190,11 +6192,9 @@
   "problemReportExitNone": "No exportable system exit records were found.",
   "problemReportExitSource": "System exit record ready. Sensitive data is removed.",
   "problemReportShotButton": "Screenshot",
-  "problemReportShotCount": "{count} screenshots added",
   "problemReportShotBlocked": "Screenshots are off on this page",
   "problemReportShotSaved": "Screenshot added to report",
   "problemReportShotFailed": "Screenshot failed. Try again.",
-  "problemReportShotOverlayTitle": "Recording",
   "problemReportIssueShots": ", {shots} screenshots",
   "problemReportIssueDuration": "recorded {seconds}s",
   "problemReportSummaryLine": "{seconds}s recorded · {shots} screenshots · {errors} errors",
@@ -6216,5 +6216,6 @@
   "problemReportSubmitFailedNet": "Upload failed. Check network and try again.",
   "problemReportIssuePending": "Report uploaded. We could not confirm whether the issue was created. Check GitHub before submitting again.",
   "problemReportIssueAutoSummaryTitle": "Diagnostic details",
-  "problemReportIssueScreenshotsLocalNote": "Screenshots are not uploaded automatically. Mention or attach the report ZIP manually if needed."
+  "problemReportIssueScreenshotsLocalNote": "Screenshots are not uploaded automatically. Mention or attach the report ZIP manually if needed.",
+  "problemReportNoShotHint": "No screenshots attached. For flicker, black corners, or layout issues, consider adding one."
 }

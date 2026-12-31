@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.platform
 
 import android.graphics.Bitmap
+import com.mutx163.qingyu.infra.ReportCapture
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.text.SimpleDateFormat
@@ -13,27 +14,19 @@ internal object ReportScreenshotStore {
     const val JPEG_QUALITY: Int = 80
     const val MAX_SCREENSHOTS: Int = 20
 
-    fun directory(context: android.content.Context): File =
-        File(context.filesDir, "report_screenshots")
-
-    /** 清理不属于当前时间窗的旧截图目录/文件，避免长期占盘。 */
-    fun pruneOld(directory: File, keepSinceMs: Long, nowMs: Long = System.currentTimeMillis()) {
-        if (!directory.isDirectory) return
-        directory.listFiles()?.forEach { file ->
-            if (file.lastModified() < nowMs - 24 * 3600_000L || file.lastModified() < keepSinceMs) {
-                file.delete()
-            }
-        }
-    }
-
-    fun saveJpeg(directory: File, bitmap: Bitmap, capturedAtMs: Long, pageTag: String): File? {
+    fun saveJpeg(recording: File, bitmap: Bitmap, pageTag: String): File? {
         val scaled = scaleDown(bitmap, MAX_EDGE_PX)
         return try {
-            val dir = File(directory, capturedAtMs.toString()).apply { mkdirs() }
+            val dir = ReportCapture.screenshotDirectory(recording).apply { mkdirs() }
             val safePage = pageTag.filter { it.isLetterOrDigit() || it == '_' || it == '.' }.take(30).ifEmpty { "page" }
-            val file = File(dir, "screenshot-${safePage}-$capturedAtMs.jpg")
-            file.outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
-            file
+            val temp = File.createTempFile("screenshot-$safePage-", ".tmp", dir)
+            try {
+                val written = temp.outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+                val file = File(dir, "${temp.nameWithoutExtension}.jpg")
+                file.takeIf { written && temp.renameTo(file) }
+            } finally {
+                temp.delete()
+            }
         } catch (_: Exception) {
             null
         } finally {
@@ -41,18 +34,14 @@ internal object ReportScreenshotStore {
         }
     }
 
-    fun listInWindow(directory: File, fromMs: Long, toMs: Long): List<Pair<String, File>> {
-        if (!directory.isDirectory) return emptyList()
+    fun listForRecording(recording: File): List<Pair<String, File>> {
+        val directory = ReportCapture.screenshotDirectory(recording)
         val stamp = SimpleDateFormat("HHmmss", Locale.US)
-        return directory.listFiles().orEmpty()
-            .filter { it.isDirectory && (it.name.toLongOrNull() ?: 0L) in fromMs..toMs }
-            .sortedBy { it.name }
-            .flatMap { sub ->
-                sub.listFiles { f -> f.isFile && f.name.endsWith(".jpg") }?.sortedBy { it.name }.orEmpty()
-            }
+        return directory.listFiles { file -> file.isFile && file.name.endsWith(".jpg") }.orEmpty()
+            .sortedWith(compareBy<File> { it.lastModified() }.thenBy { it.name })
             .takeLast(MAX_SCREENSHOTS)
             .mapIndexed { index, file ->
-                val ts = file.lastModified().takeIf { it > 0L } ?: file.nameWithoutExtension.substringAfterLast('-').toLongOrNull() ?: 0L
+                val ts = file.lastModified()
                 val tag = file.nameWithoutExtension.removePrefix("screenshot-").substringBeforeLast('-')
                 "screenshots/${(index + 1).toString().padStart(2, '0')}-${tag}-${stamp.format(Date(ts))}.jpg" to file
             }

@@ -6346,6 +6346,8 @@
   "problemReportStart": "录报告",
   "problemReportStartHint": "复现问题时记录操作",
   "problemReportStop": "结束录制",
+  "problemReportContinueRecording": "继续录制",
+  "problemReportStopAndCreateReport": "结束并生成报告",
   "problemReportRecording": "录制中，最长 30 分钟",
   "problemReportListTitle": "报告列表",
   "problemReportTokenChecking": "正在验证…",
@@ -6361,7 +6363,7 @@
   "problemReportGroupTitle": "问题报告",
   "problemReportGroupRecording": "问题出现时点小旗。",
   "problemReportGroupHint": "复现问题时记录操作和日志，录完可先查看再提交。",
-  "problemReportStarted": "已开始录制。复现问题后，回到这里结束录制。",
+  "problemReportStarted": "已开始录制。左边截图，问题出现时点中间的小旗，右边结束录制。",
   "problemReportStartFailed": "无法开始录制",
   "problemReportReadFailed": "无法生成报告",
   "problemReportPreview": "报告预览",
@@ -6388,11 +6390,9 @@
   "problemReportExitNone": "没有检测到可导出的系统异常退出记录。",
   "problemReportExitSource": "系统异常退出记录已读取并脱敏。",
   "problemReportShotButton": "截图",
-  "problemReportShotCount": "已截图 {count} 张",
   "problemReportShotBlocked": "敏感页面不支持截图",
   "problemReportShotSaved": "截图已加入报告",
   "problemReportShotFailed": "截图失败，请重试",
-  "problemReportShotOverlayTitle": "正在录制",
   "problemReportIssueShots": "，截图 {shots} 张",
   "problemReportIssueDuration": "录制 {seconds} 秒",
   "problemReportSummaryLine": "时长 {seconds} 秒，截图 {shots} 张，异常 {errors} 条",
@@ -6414,5 +6414,6 @@
   "problemReportSubmitFailedNet": "上传失败，请检查网络后重试",
   "problemReportIssuePending": "报告已上传，尚未确认 Issue 是否创建。请先在 GitHub 查看，避免重复提交。",
   "problemReportIssueAutoSummaryTitle": "诊断线索",
-  "problemReportIssueScreenshotsLocalNote": "截图附件未包含在自动上传中；如需提供请在下方补充或手动上传报告 ZIP。"
+  "problemReportIssueScreenshotsLocalNote": "截图附件未包含在自动上传中；如需提供请在下方补充或手动上传报告 ZIP。",
+  "problemReportNoShotHint": "未包含截图：如反馈闪动、黑角或错位，建议补截图或录屏。"
 }

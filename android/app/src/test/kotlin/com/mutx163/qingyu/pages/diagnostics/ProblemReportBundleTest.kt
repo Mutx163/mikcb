@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.diagnostics
 
 import com.mutx163.qingyu.app.TimetableSettingsModel
+import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.infra.AppLogStore
 import com.mutx163.qingyu.infra.ReportRedactor
@@ -241,5 +242,75 @@ class ProblemReportBundleTest {
         assertTrue(recordingText.contains("Foo.kt:1"))
         assertFalse(recordingText.contains("super-secret"))
         assertFalse(recordingText.contains("Math 101"))
+    }
+
+    @Test fun extraSettingsBuildTypeAndPerfReportArePackedAndRedacted() {
+        AppLogStore.initialize(directory.root)
+        AppLogStore.configureGates({ true }, { false })
+        val file = AppLogStore.startReportRecording(System.currentTimeMillis() + 60_000)!!
+        ReportActionTrail.navigationPush("b.general", detail = "page")
+        ReportActionTrail.frameStall("nav_over_50ms", "total_68ms.ui_42ms.gpu_19ms.swap_7ms.nav_1")
+        ReportActionTrail.navigationPop("b.general", detail = "predictive_back")
+        AppLogStore.stopReportRecording()
+        val recording = ReportRecording.completed(file.readText())!!
+        val bundle = ProblemReportBundle.build(
+            recording,
+            ReportEnvironment("3.1.2", "Phone", 36, buildType = "debug"),
+            TimetableSettingsModel(),
+            TimetableSettings(),
+            extraSettings = linkedMapOf(
+                "backAnimationMode" to "scale",
+                "enablePredictiveBack" to true,
+            ),
+            perfReportText = "[perf-probe] page=c1.week janky=2/10 token=private-token\n",
+        )
+        val byName = bundle.files.associate { it.name to it.text }
+        assertTrue(byName.getValue("report.json").contains("\"buildType\":\"debug\""))
+        assertTrue(byName.getValue("report.json").contains("\"hasPerfReport\":true"))
+        assertTrue(byName.getValue("settings.json").contains("\"backAnimationMode\":\"scale\""))
+        assertTrue(byName.getValue("settings.json").contains("\"enablePredictiveBack\":true"))
+        assertTrue(byName.getValue("actions.json").contains("total_68ms.ui_42ms.gpu_19ms.swap_7ms.nav_1"))
+        assertTrue(byName.getValue("actions.json").contains("predictive_back"))
+        val perf = byName.getValue("perf-report.txt")
+        assertTrue(perf.contains("janky=2/10"))
+        assertFalse(perf.contains("private-token"))
+    }
+
+    @Test fun reopeningRecordingOnlyUsesItsOwnEnvironmentAndSnapshots() {
+        AppLogStore.initialize(directory.root, "3.1.2")
+        val file = AppLogStore.startReportRecording()!!
+        ReportActionTrail.action("sys_sdkInt", phase = "state", result = "34")
+        ReportActionTrail.action("sys_buildType", phase = "state", result = "release")
+        ReportActionTrail.action("settings", phase = "snapshot", result = "WEEK")
+        ReportActionTrail.action("nav_back_prefs", phase = "snapshot", result = "miuix")
+        AppLogStore.stopReportRecording()
+        AppLogStore.initialize(directory.root, "3.2.0")
+
+        val recording = ReportRecording.completed(file.readText())!!
+        val bundle = ProblemReportBundle.fromRecording(recording, listOf("shot.jpg" to byteArrayOf(1)))
+        assertEquals(ReportEnvironment("3.1.2", "unknown", 34, "release"), bundle.environment)
+        assertEquals("shot.jpg", bundle.attachments.single().name)
+        val files = bundle.files.associate { it.name to it.text }
+        assertFalse("perf-report.txt" in files)
+        assertEquals(
+            mapOf("homeViewMode" to "WEEK", "backAnimationMode" to "miuix"),
+            MiniJson.tryParse(files.getValue("settings.json")),
+        )
+    }
+
+    @Test fun settingsJsonPinsOnlyStructuralFields() {
+        val recording = ReportRecording.recent("time=10\nmessage=test", 10, 20)
+        val bundle = ProblemReportBundle.build(
+            recording, ReportEnvironment("1", "Phone", 36), TimetableSettingsModel(), TimetableSettings(),
+            extraSettings = linkedMapOf("buildType" to "debug", "enablePredictiveBack" to true),
+        )
+        val settings = MiniJson.tryParse(bundle.files.first { it.name == "settings.json" }.text) as Map<*, *>
+        assertEquals(
+            setOf(
+                "semesterWeekCount", "hasSemesterStartDate", "sectionCount", "classReminderCount",
+                "hideWeekends", "homeViewMode", "liveLocalLogEnabled", "buildType", "enablePredictiveBack",
+            ),
+            settings.keys,
+        )
     }
 }

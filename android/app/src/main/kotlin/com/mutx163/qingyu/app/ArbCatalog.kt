@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3176 条）──
+    // ── en（3177 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2142,11 +2142,12 @@ object ArbCatalog {
         "preferShortNameTitle" -> "Prefer short name"
         "previewAction" -> "Preview"
         "previewTitle" -> "Preview"
+        "problemReportContinueRecording" -> "Keep recording"
         "problemReportExitGroup" -> "Unexpected exits"
-        "problemReportExitHint" -> "Includes ANR and system crashes"
         else -> null
     }
     private fun lookupen8(key: String): String? = when (key) {
+        "problemReportExitHint" -> "Includes ANR and system crashes"
         "problemReportExitHistory" -> "Last abnormal exit"
         "problemReportExitNone" -> "No exportable system exit records were found."
         "problemReportExitSource" -> "System exit record ready. Sensitive data is removed."
@@ -2176,6 +2177,7 @@ object ArbCatalog {
         "problemReportMark" -> "Mark issue time"
         "problemReportMarkHint" -> "Recording. Tap to mark when the issue occurred."
         "problemReportMarked" -> "Problem time added to the report"
+        "problemReportNoShotHint" -> "No screenshots attached. For flicker, black corners, or layout issues, consider adding one."
         "problemReportNone" -> "Record the steps first."
         "problemReportOpenCreated" -> "Open issue page"
         "problemReportOpenIssue" -> "Submit to GitHub"
@@ -2192,15 +2194,14 @@ object ArbCatalog {
         "problemReportShareZip" -> "Share report"
         "problemReportShotBlocked" -> "Screenshots are off on this page"
         "problemReportShotButton" -> "Screenshot"
-        "problemReportShotCount" -> "{count} screenshots added"
         "problemReportShotFailed" -> "Screenshot failed. Try again."
-        "problemReportShotOverlayTitle" -> "Recording"
         "problemReportShotSaved" -> "Screenshot added to report"
         "problemReportStart" -> "Record report"
         "problemReportStartFailed" -> "Could not start recording"
         "problemReportStartHint" -> "Capture actions while reproducing the issue"
-        "problemReportStarted" -> "Recording started. Reproduce the issue, then return here to stop."
+        "problemReportStarted" -> "Recording started. Left takes a screenshot, the middle flag marks when the problem happens, and right stops recording."
         "problemReportStop" -> "Stop recording"
+        "problemReportStopAndCreateReport" -> "Stop and create report"
         "problemReportStopped" -> "Recording stopped. See Diagnostics."
         "problemReportSubmitDone" -> "Issue created"
         "problemReportSubmitFailedAuth" -> "GitHub authorization expired. Re-link your token."
@@ -2446,10 +2447,10 @@ object ArbCatalog {
         "scheduleUpdatedHint" -> "Schedule updated"
         "scheduleWeeklyWithDay" -> "Weekly on {day}"
         "schoolLabel" -> "School"
-        "scriptEmpty" -> "Script is empty"
         else -> null
     }
     private fun lookupen9(key: String): String? = when (key) {
+        "scriptEmpty" -> "Script is empty"
         "scriptFileImportFailed" -> "Failed to import script file: {error}"
         "scriptFileImported" -> "Imported script file: {name}"
         "scriptFileReadFailed" -> "Unable to read the script file"
@@ -2749,10 +2750,10 @@ object ArbCatalog {
         "statisticsComparisonVsAverage" -> "{delta} vs weekly avg"
         "statisticsComparisonVsLastWeek" -> "{delta} vs last week"
         "statisticsCourseCount" -> "Courses"
-        "statisticsCourseList" -> "Course List"
         else -> null
     }
     private fun lookupen10(key: String): String? = when (key) {
+        "statisticsCourseList" -> "Course List"
         "statisticsCourseTotal" -> "{count}"
         "statisticsCourses" -> "Courses"
         "statisticsDailyAverageTitle" -> "Daily average"
@@ -3052,10 +3053,10 @@ object ArbCatalog {
         "timetableShareText" -> "A timetable from Qingyu Timetable"
         "timetableTimeColumnWidthNarrow" -> "Narrow"
         "timetableTimeColumnWidthWide" -> "Wide"
-        "todayTimetableTitle" -> "Today's Timetable"
         else -> null
     }
     private fun lookupen11(key: String): String? = when (key) {
+        "todayTimetableTitle" -> "Today's Timetable"
         "transferImportedProfileName" -> "Imported Timetable"
         "transferImportedTimeSchemeName" -> "{name} Time"
         "transferOverviewTitle" -> "Current Backup Contents"
@@ -3235,7 +3236,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3176 条）──
+    // ── ja（3177 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5354,11 +5355,12 @@ object ArbCatalog {
         "preferShortNameTitle" -> "略称を優先表示"
         "previewAction" -> "プレビュー"
         "previewTitle" -> "プレビュー"
+        "problemReportContinueRecording" -> "記録を続ける"
         "problemReportExitGroup" -> "異常終了"
-        "problemReportExitHint" -> "ANR・システムクラッシュを含む"
         else -> null
     }
     private fun lookupja8(key: String): String? = when (key) {
+        "problemReportExitHint" -> "ANR・システムクラッシュを含む"
         "problemReportExitHistory" -> "前回の異常終了"
         "problemReportExitNone" -> "書き出せるシステム終了記録がありません。"
         "problemReportExitSource" -> "システム異常終了の記録を読み込みました。個人情報は除去済みです。"
@@ -5388,6 +5390,7 @@ object ArbCatalog {
         "problemReportMark" -> "問題の時刻を記録"
         "problemReportMarkHint" -> "記録中です。タップして問題の発生時刻を記録します。"
         "problemReportMarked" -> "問題が起きた時刻をレポートに追加しました"
+        "problemReportNoShotHint" -> "スクリーンショット未添付です。ちらつきや表示崩れは画像か動画の添付が有効です。"
         "problemReportNone" -> "先に再現手順を記録してください。"
         "problemReportOpenCreated" -> "Issue ページを開く"
         "problemReportOpenIssue" -> "GitHub に報告"
@@ -5404,15 +5407,14 @@ object ArbCatalog {
         "problemReportShareZip" -> "レポートを共有"
         "problemReportShotBlocked" -> "この画面では撮影できません"
         "problemReportShotButton" -> "スクリーンショット"
-        "problemReportShotCount" -> "スクリーンショット {count} 枚"
         "problemReportShotFailed" -> "撮影に失敗しました。再試行してください。"
-        "problemReportShotOverlayTitle" -> "記録中"
         "problemReportShotSaved" -> "スクリーンショットを追加しました"
         "problemReportStart" -> "レポートを記録"
         "problemReportStartFailed" -> "記録を開始できませんでした"
         "problemReportStartHint" -> "再現時の操作を記録"
-        "problemReportStarted" -> "記録を開始しました。問題を再現したら、ここに戻って記録を終了してください。"
+        "problemReportStarted" -> "記録を開始しました。左はスクリーンショット、中央の旗は問題発生時の目印、右は記録終了です。"
         "problemReportStop" -> "記録を終了"
+        "problemReportStopAndCreateReport" -> "記録を終了して報告書を作成"
         "problemReportStopped" -> "記録を停止しました。診断画面で確認できます。"
         "problemReportSubmitDone" -> "Issue を作成しました"
         "problemReportSubmitFailedAuth" -> "GitHub の認証が失効しました。再連携してください。"
@@ -5658,10 +5660,10 @@ object ArbCatalog {
         "scheduleUpdatedHint" -> "スケジュール更新済み"
         "scheduleWeeklyWithDay" -> "毎週{day}"
         "schoolLabel" -> "学校"
-        "scriptEmpty" -> "スクリプトが空"
         else -> null
     }
     private fun lookupja9(key: String): String? = when (key) {
+        "scriptEmpty" -> "スクリプトが空"
         "scriptFileImportFailed" -> "スクリプトファイルのインポート失敗：{error}"
         "scriptFileImported" -> "スクリプトファイルインポート済み：{name}"
         "scriptFileReadFailed" -> "スクリプトファイルを読み込めません"
@@ -5961,10 +5963,10 @@ object ArbCatalog {
         "statisticsComparisonVsAverage" -> "平均比 {delta} コマ"
         "statisticsComparisonVsLastWeek" -> "先週比 {delta} コマ"
         "statisticsCourseCount" -> "科目数"
-        "statisticsCourseList" -> "授業リスト"
         else -> null
     }
     private fun lookupja10(key: String): String? = when (key) {
+        "statisticsCourseList" -> "授業リスト"
         "statisticsCourseTotal" -> "{count} 科目"
         "statisticsCourses" -> "授業"
         "statisticsDailyAverageTitle" -> "曜日別の平均授業時数"
@@ -6264,10 +6266,10 @@ object ArbCatalog {
         "timetableShareText" -> "軽屿時間割の時間割"
         "timetableTimeColumnWidthNarrow" -> "Narrow"
         "timetableTimeColumnWidthWide" -> "Wide"
-        "todayTimetableTitle" -> "今日の時間割"
         else -> null
     }
     private fun lookupja11(key: String): String? = when (key) {
+        "todayTimetableTitle" -> "今日の時間割"
         "transferImportedProfileName" -> "インポートした時間割"
         "transferImportedTimeSchemeName" -> "{name} 時間"
         "transferOverviewTitle" -> "現在の移行可能コンテンツ"
@@ -6447,7 +6449,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3176 条）──
+    // ── ko（3177 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -8566,11 +8568,12 @@ object ArbCatalog {
         "preferShortNameTitle" -> "약칭 우선 표시"
         "previewAction" -> "미리보기"
         "previewTitle" -> "미리보기"
+        "problemReportContinueRecording" -> "기록 계속하기"
         "problemReportExitGroup" -> "비정상 종료"
-        "problemReportExitHint" -> "ANR 및 시스템 충돌 포함"
         else -> null
     }
     private fun lookupko8(key: String): String? = when (key) {
+        "problemReportExitHint" -> "ANR 및 시스템 충돌 포함"
         "problemReportExitHistory" -> "마지막 비정상 종료"
         "problemReportExitNone" -> "가져올 시스템 종료 기록이 없어요."
         "problemReportExitSource" -> "시스템 종료 기록을 읽었어요. 개인정보는 제거했어요."
@@ -8600,6 +8603,7 @@ object ArbCatalog {
         "problemReportMark" -> "문제 시점 표시"
         "problemReportMarkHint" -> "기록 중입니다. 눌러서 문제 발생 시점을 표시하세요."
         "problemReportMarked" -> "문제가 발생한 시각을 보고서에 추가했습니다"
+        "problemReportNoShotHint" -> "스크린샷이 없습니다. 깜빡임이나 화면 깨짐 문제는 이미지나 영상을 함께 첨부해 주세요."
         "problemReportNone" -> "먼저 재현 단계를 기록하세요."
         "problemReportOpenCreated" -> "Issue 페이지 열기"
         "problemReportOpenIssue" -> "GitHub에 제출"
@@ -8616,15 +8620,14 @@ object ArbCatalog {
         "problemReportShareZip" -> "보고서 공유"
         "problemReportShotBlocked" -> "이 화면에서는 촬영할 수 없어요"
         "problemReportShotButton" -> "스크린샷"
-        "problemReportShotCount" -> "스크린샷 {count}장 저장됨"
         "problemReportShotFailed" -> "촬영에 실패했어요. 다시 시도해 주세요."
-        "problemReportShotOverlayTitle" -> "녹화 중"
         "problemReportShotSaved" -> "보고서에 스크린샷을 추가했어요"
         "problemReportStart" -> "보고서 기록"
         "problemReportStartFailed" -> "기록을 시작할 수 없어요"
         "problemReportStartHint" -> "재현 중 동작 기록"
-        "problemReportStarted" -> "기록을 시작했어요. 문제를 재현한 뒤 여기로 돌아와 기록을 종료하세요."
+        "problemReportStarted" -> "기록을 시작했습니다. 왼쪽은 화면 캡처, 가운데 깃발은 문제 발생 시점 표시, 오른쪽은 기록 종료입니다."
         "problemReportStop" -> "기록 종료"
+        "problemReportStopAndCreateReport" -> "기록을 종료하고 보고서 만들기"
         "problemReportStopped" -> "기록을 중지했어요. 진단 화면에서 확인하세요."
         "problemReportSubmitDone" -> "Issue를 생성했어요"
         "problemReportSubmitFailedAuth" -> "GitHub 인증이 만료됐어요. 토큰을 다시 연결해 주세요."
@@ -8870,10 +8873,10 @@ object ArbCatalog {
         "scheduleUpdatedHint" -> "일정이 업데이트되었습니다"
         "scheduleWeeklyWithDay" -> "매주 {day}"
         "schoolLabel" -> "학교"
-        "scriptEmpty" -> "스크립트가 비어 있습니다"
         else -> null
     }
     private fun lookupko9(key: String): String? = when (key) {
+        "scriptEmpty" -> "스크립트가 비어 있습니다"
         "scriptFileImportFailed" -> "스크립트 파일 가져오기 실패: {error}"
         "scriptFileImported" -> "스크립트 파일 가져옴: {name}"
         "scriptFileReadFailed" -> "스크립트 파일을 읽을 수 없습니다"
@@ -9173,10 +9176,10 @@ object ArbCatalog {
         "statisticsComparisonVsAverage" -> "평균 대비 {delta}교시"
         "statisticsComparisonVsLastWeek" -> "지난주 대비 {delta}교시"
         "statisticsCourseCount" -> "수업 수"
-        "statisticsCourseList" -> "수업 목록"
         else -> null
     }
     private fun lookupko10(key: String): String? = when (key) {
+        "statisticsCourseList" -> "수업 목록"
         "statisticsCourseTotal" -> "{count}과목"
         "statisticsCourses" -> "강좌"
         "statisticsDailyAverageTitle" -> "요일별 평균 수업 시수"
@@ -9476,10 +9479,10 @@ object ArbCatalog {
         "timetableShareText" -> "칭위 시간표에서 내보낸 시간표"
         "timetableTimeColumnWidthNarrow" -> "Narrow"
         "timetableTimeColumnWidthWide" -> "Wide"
-        "todayTimetableTitle" -> "오늘 시간표"
         else -> null
     }
     private fun lookupko11(key: String): String? = when (key) {
+        "todayTimetableTitle" -> "오늘 시간표"
         "transferImportedProfileName" -> "가져온 시간표"
         "transferImportedTimeSchemeName" -> "{name} 시간"
         "transferOverviewTitle" -> "현재 마이그레이션 가능 항목"
@@ -9659,7 +9662,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3176 条）──
+    // ── zh（3177 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -11778,11 +11781,12 @@ object ArbCatalog {
         "preferShortNameTitle" -> "优先显示课程简称"
         "previewAction" -> "预览"
         "previewTitle" -> "预览"
+        "problemReportContinueRecording" -> "继续录制"
         "problemReportExitGroup" -> "异常退出"
-        "problemReportExitHint" -> "含 ANR 与系统崩溃记录"
         else -> null
     }
     private fun lookupzh8(key: String): String? = when (key) {
+        "problemReportExitHint" -> "含 ANR 与系统崩溃记录"
         "problemReportExitHistory" -> "上次异常退出"
         "problemReportExitNone" -> "没有检测到可导出的系统异常退出记录。"
         "problemReportExitSource" -> "系统异常退出记录已读取并脱敏。"
@@ -11812,6 +11816,7 @@ object ArbCatalog {
         "problemReportMark" -> "标记问题时刻"
         "problemReportMarkHint" -> "录制中，点按标记问题发生的时间"
         "problemReportMarked" -> "问题发生的时刻已记入报告"
+        "problemReportNoShotHint" -> "未包含截图：如反馈闪动、黑角或错位，建议补截图或录屏。"
         "problemReportNone" -> "请先录制复现步骤"
         "problemReportOpenCreated" -> "打开 Issue 页面"
         "problemReportOpenIssue" -> "提交到 GitHub"
@@ -11828,15 +11833,14 @@ object ArbCatalog {
         "problemReportShareZip" -> "分享报告"
         "problemReportShotBlocked" -> "敏感页面不支持截图"
         "problemReportShotButton" -> "截图"
-        "problemReportShotCount" -> "已截图 {count} 张"
         "problemReportShotFailed" -> "截图失败，请重试"
-        "problemReportShotOverlayTitle" -> "正在录制"
         "problemReportShotSaved" -> "截图已加入报告"
         "problemReportStart" -> "录报告"
         "problemReportStartFailed" -> "无法开始录制"
         "problemReportStartHint" -> "复现问题时记录操作"
-        "problemReportStarted" -> "已开始录制。复现问题后，回到这里结束录制。"
+        "problemReportStarted" -> "已开始录制。左边截图，问题出现时点中间的小旗，右边结束录制。"
         "problemReportStop" -> "结束录制"
+        "problemReportStopAndCreateReport" -> "结束并生成报告"
         "problemReportStopped" -> "录制已停止，可在诊断页查看"
         "problemReportSubmitDone" -> "Issue 已创建"
         "problemReportSubmitFailedAuth" -> "GitHub 授权已失效，请重新绑定 Token"
@@ -12082,10 +12086,10 @@ object ArbCatalog {
         "scheduleUpdatedHint" -> "日程已更新"
         "scheduleWeeklyWithDay" -> "每周 {day}"
         "schoolLabel" -> "学校"
-        "scriptEmpty" -> "脚本为空"
         else -> null
     }
     private fun lookupzh9(key: String): String? = when (key) {
+        "scriptEmpty" -> "脚本为空"
         "scriptFileImportFailed" -> "导入脚本文件失败：{error}"
         "scriptFileImported" -> "已导入脚本文件：{name}"
         "scriptFileReadFailed" -> "无法读取脚本文件"
@@ -12385,10 +12389,10 @@ object ArbCatalog {
         "statisticsComparisonVsAverage" -> "较周均 {delta} 节"
         "statisticsComparisonVsLastWeek" -> "较上周 {delta} 节"
         "statisticsCourseCount" -> "课程门数"
-        "statisticsCourseList" -> "课程列表"
         else -> null
     }
     private fun lookupzh10(key: String): String? = when (key) {
+        "statisticsCourseList" -> "课程列表"
         "statisticsCourseTotal" -> "{count} 门"
         "statisticsCourses" -> "课程"
         "statisticsDailyAverageTitle" -> "每日平均课时"
@@ -12688,10 +12692,10 @@ object ArbCatalog {
         "timetableShareText" -> "来自轻屿课表的课表"
         "timetableTimeColumnWidthNarrow" -> "窄"
         "timetableTimeColumnWidthWide" -> "宽"
-        "todayTimetableTitle" -> "今日课表"
         else -> null
     }
     private fun lookupzh11(key: String): String? = when (key) {
+        "todayTimetableTitle" -> "今日课表"
         "transferImportedProfileName" -> "导入课表"
         "transferImportedTimeSchemeName" -> "{name} 时间"
         "transferOverviewTitle" -> "当前可迁移内容"
@@ -12871,7 +12875,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3176 条）──
+    // ── zh_HK（3177 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -14990,11 +14994,12 @@ object ArbCatalog {
         "preferShortNameTitle" -> "優先顯示課程簡稱"
         "previewAction" -> "預覽"
         "previewTitle" -> "預覽"
+        "problemReportContinueRecording" -> "繼續錄製"
         "problemReportExitGroup" -> "異常退出"
-        "problemReportExitHint" -> "含 ANR 與系統當機記錄"
         else -> null
     }
     private fun lookupzhHK8(key: String): String? = when (key) {
+        "problemReportExitHint" -> "含 ANR 與系統當機記錄"
         "problemReportExitHistory" -> "上次異常退出"
         "problemReportExitNone" -> "沒有檢測到可匯出的系統異常退出記錄。"
         "problemReportExitSource" -> "系統異常退出記錄已讀取並脫敏。"
@@ -15024,6 +15029,7 @@ object ArbCatalog {
         "problemReportMark" -> "標記問題時刻"
         "problemReportMarkHint" -> "錄製中，點按標記問題發生的時間"
         "problemReportMarked" -> "問題發生的時刻已記入報告"
+        "problemReportNoShotHint" -> "未包含截圖：如回報閃動、黑角或錯位，建議補截圖或錄影。"
         "problemReportNone" -> "請先錄製重現步驟"
         "problemReportOpenCreated" -> "開啟 Issue 頁面"
         "problemReportOpenIssue" -> "提交到 GitHub"
@@ -15040,15 +15046,14 @@ object ArbCatalog {
         "problemReportShareZip" -> "分享報告"
         "problemReportShotBlocked" -> "敏感頁面不支援截圖"
         "problemReportShotButton" -> "截圖"
-        "problemReportShotCount" -> "已截圖 {count} 張"
         "problemReportShotFailed" -> "截圖失敗，請重試"
-        "problemReportShotOverlayTitle" -> "正在錄製"
         "problemReportShotSaved" -> "截圖已加入報告"
         "problemReportStart" -> "錄報告"
         "problemReportStartFailed" -> "無法開始錄製"
         "problemReportStartHint" -> "重現問題時記錄操作"
-        "problemReportStarted" -> "已開始錄製。重現問題後，返回此處結束錄製。"
+        "problemReportStarted" -> "已開始錄製。左邊擷取畫面，問題出現時點按中間的小旗，右邊結束錄製。"
         "problemReportStop" -> "結束錄製"
+        "problemReportStopAndCreateReport" -> "結束並產生報告"
         "problemReportStopped" -> "錄製已停止，可在診斷頁查看"
         "problemReportSubmitDone" -> "Issue 已建立"
         "problemReportSubmitFailedAuth" -> "GitHub 授權已失效，請重新綁定 Token"
@@ -15294,10 +15299,10 @@ object ArbCatalog {
         "scheduleUpdatedHint" -> "日程已更新"
         "scheduleWeeklyWithDay" -> "每週{day}"
         "schoolLabel" -> "學校"
-        "scriptEmpty" -> "腳本為空"
         else -> null
     }
     private fun lookupzhHK9(key: String): String? = when (key) {
+        "scriptEmpty" -> "腳本為空"
         "scriptFileImportFailed" -> "匯入腳本檔案失敗：{error}"
         "scriptFileImported" -> "已匯入腳本檔案：{name}"
         "scriptFileReadFailed" -> "無法讀取腳本檔案"
@@ -15597,10 +15602,10 @@ object ArbCatalog {
         "statisticsComparisonVsAverage" -> "較週均 {delta} 節"
         "statisticsComparisonVsLastWeek" -> "較上週 {delta} 節"
         "statisticsCourseCount" -> "課程門數"
-        "statisticsCourseList" -> "課程列表"
         else -> null
     }
     private fun lookupzhHK10(key: String): String? = when (key) {
+        "statisticsCourseList" -> "課程列表"
         "statisticsCourseTotal" -> "{count} 門"
         "statisticsCourses" -> "課程"
         "statisticsDailyAverageTitle" -> "每日平均課時"
@@ -15900,10 +15905,10 @@ object ArbCatalog {
         "timetableShareText" -> "來自輕嶼課表的課表"
         "timetableTimeColumnWidthNarrow" -> "窄"
         "timetableTimeColumnWidthWide" -> "寬"
-        "todayTimetableTitle" -> "今日課表"
         else -> null
     }
     private fun lookupzhHK11(key: String): String? = when (key) {
+        "todayTimetableTitle" -> "今日課表"
         "transferImportedProfileName" -> "匯入的課表"
         "transferImportedTimeSchemeName" -> "{name} 時間"
         "transferOverviewTitle" -> "目前可遷移內容"
@@ -16083,7 +16088,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3176 条）──
+    // ── zh_TW（3177 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -18202,11 +18207,12 @@ object ArbCatalog {
         "preferShortNameTitle" -> "優先顯示課程簡稱"
         "previewAction" -> "預覽"
         "previewTitle" -> "預覽"
+        "problemReportContinueRecording" -> "繼續錄製"
         "problemReportExitGroup" -> "異常結束"
-        "problemReportExitHint" -> "含 ANR 與系統當機記錄"
         else -> null
     }
     private fun lookupzhTW8(key: String): String? = when (key) {
+        "problemReportExitHint" -> "含 ANR 與系統當機記錄"
         "problemReportExitHistory" -> "上次異常退出"
         "problemReportExitNone" -> "沒有檢測到可匯出的系統異常退出記錄。"
         "problemReportExitSource" -> "系統異常退出記錄已讀取並去識別化。"
@@ -18236,6 +18242,7 @@ object ArbCatalog {
         "problemReportMark" -> "標記問題時刻"
         "problemReportMarkHint" -> "錄製中，輕觸標記問題發生的時間"
         "problemReportMarked" -> "問題發生的時刻已記入報告"
+        "problemReportNoShotHint" -> "未包含截圖：如回報閃動、黑角或錯位，建議補截圖或錄影。"
         "problemReportNone" -> "請先錄製重現步驟"
         "problemReportOpenCreated" -> "開啟 Issue 頁面"
         "problemReportOpenIssue" -> "提交到 GitHub"
@@ -18252,15 +18259,14 @@ object ArbCatalog {
         "problemReportShareZip" -> "分享報告"
         "problemReportShotBlocked" -> "敏感頁面不支援截圖"
         "problemReportShotButton" -> "截圖"
-        "problemReportShotCount" -> "已截圖 {count} 張"
         "problemReportShotFailed" -> "截圖失敗，請重試"
-        "problemReportShotOverlayTitle" -> "正在錄製"
         "problemReportShotSaved" -> "截圖已加入報告"
         "problemReportStart" -> "錄報告"
         "problemReportStartFailed" -> "無法開始錄製"
         "problemReportStartHint" -> "重現問題時記錄操作"
-        "problemReportStarted" -> "已開始錄製。重現問題後，回到這裡結束錄製。"
+        "problemReportStarted" -> "已開始錄製。左邊截圖，問題出現時點中間的小旗，右邊結束錄製。"
         "problemReportStop" -> "結束錄製"
+        "problemReportStopAndCreateReport" -> "結束並產生報告"
         "problemReportStopped" -> "錄製已停止，可在診斷頁查看"
         "problemReportSubmitDone" -> "Issue 已建立"
         "problemReportSubmitFailedAuth" -> "GitHub 授權已失效，請重新綁定 Token"
@@ -18506,10 +18512,10 @@ object ArbCatalog {
         "scheduleUpdatedHint" -> "日程已更新"
         "scheduleWeeklyWithDay" -> "每週{day}"
         "schoolLabel" -> "學校"
-        "scriptEmpty" -> "腳本為空"
         else -> null
     }
     private fun lookupzhTW9(key: String): String? = when (key) {
+        "scriptEmpty" -> "腳本為空"
         "scriptFileImportFailed" -> "匯入腳本檔案失敗：{error}"
         "scriptFileImported" -> "已匯入腳本檔案：{name}"
         "scriptFileReadFailed" -> "無法讀取腳本檔案"
@@ -18809,10 +18815,10 @@ object ArbCatalog {
         "statisticsComparisonVsAverage" -> "較週均 {delta} 節"
         "statisticsComparisonVsLastWeek" -> "較上週 {delta} 節"
         "statisticsCourseCount" -> "課程門數"
-        "statisticsCourseList" -> "課程列表"
         else -> null
     }
     private fun lookupzhTW10(key: String): String? = when (key) {
+        "statisticsCourseList" -> "課程列表"
         "statisticsCourseTotal" -> "{count} 門"
         "statisticsCourses" -> "課程"
         "statisticsDailyAverageTitle" -> "每日平均課時"
@@ -19112,10 +19118,10 @@ object ArbCatalog {
         "timetableShareText" -> "來自輕嶼課表的課表"
         "timetableTimeColumnWidthNarrow" -> "窄"
         "timetableTimeColumnWidthWide" -> "寬"
-        "todayTimetableTitle" -> "今日課表"
         else -> null
     }
     private fun lookupzhTW11(key: String): String? = when (key) {
+        "todayTimetableTitle" -> "今日課表"
         "transferImportedProfileName" -> "匯入的課表"
         "transferImportedTimeSchemeName" -> "{name} 時間"
         "transferOverviewTitle" -> "目前可遷移內容"
