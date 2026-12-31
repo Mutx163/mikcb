@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -48,6 +49,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.CourseActionStrings
+import com.mutx163.qingyu.app.TimetableSnapshot
 import com.mutx163.qingyu.components.LocalQingyuPageIsRootEntry
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuPageList
@@ -57,6 +59,11 @@ import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.core.ClassAlarmEvent
 import com.mutx163.qingyu.core.Course
+import com.mutx163.qingyu.pages.time_scheme.activeCourseTime
+import com.mutx163.qingyu.pages.time_scheme.clockText
+import com.mutx163.qingyu.pages.time_scheme.description
+import com.mutx163.qingyu.pages.time_scheme.previewWithRules
+import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.pages.timetable.TimetableStrings
 import com.mutx163.qingyu.pages.timetable.day.parseHexColorOrFallback
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -155,6 +162,7 @@ fun CourseActionSheet(
     paneWidth: Dp? = null,
     weekCourses: List<Course> = emptyList(),
     onSelectCourse: (Course) -> Unit = {},
+    snapshot: TimetableSnapshot? = null,
     onDismiss: () -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
@@ -172,7 +180,13 @@ fun CourseActionSheet(
     val coroutineScope = rememberCoroutineScope()
 
     val section = details.sections.getOrNull(selectedIndex) ?: details.sections.firstOrNull()
-    val selectedCourse = previewItems.getOrNull(selectedIndex)?.course ?: course
+    val selected = previewItems.getOrNull(selectedIndex)
+    val selectedCourse = selected?.course ?: course
+    val context = LocalContext.current
+    val time = remember(snapshot, selected, section?.alarmDate) {
+        if (snapshot == null || selected == null || selected.isPartnerCourse) return@remember null
+        snapshot.previewWithRules(PrefsKeyValueStore(context)).activeCourseTime(selected.course, section?.alarmDate)
+    }
     val relatedPanel = section?.let { details.relatedPanel(selectedIndex) }
 
     // Dart `_selectCourse`（`:137-152`）：换课后收起面板 + 滚动归零。
@@ -208,12 +222,21 @@ fun CourseActionSheet(
                     })
                     null -> null
                 }
+                val timeRow = time?.takeIf { row.kind == CourseActionRowKind.TIME }
                 CourseDetailTile(
-                    row = row,
+                    row = timeRow?.let { row.copy(trailingText = it.clockText) } ?: row,
                     primaryText = primaryText,
                     secondaryText = secondaryText,
                     onTap = onRowTap,
                 )
+                if (timeRow != null) {
+                    Text(
+                        text = timeRow.description(),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = secondaryText,
+                    )
+                }
             }
             if (relatedPanel != null) {
                 Spacer(modifier = Modifier.height(12.dp))

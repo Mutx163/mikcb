@@ -23,6 +23,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import com.mutx163.qingyu.core.TimeScheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -818,6 +823,124 @@ private fun UsageLineItem(line: TimeSchemeLine) {
                     color = Color(QingyuTheme.secondaryText(dark)),
                 )
             }
+        }
+    }
+}
+
+@Composable
+internal fun TimeSchemeImpactSheet(
+    review: TimeSchemeReview?,
+    onClose: () -> Unit,
+    onConfirm: (TimeSchemeScope) -> Unit,
+) {
+    val current = rememberLastNonNull(review)
+    val strings = TimeSchemeManagementStrings
+    QingyuSheet(show = review != null, title = strings.schemeReview.text, onDismissRequest = onClose) {
+        if (current == null) return@QingyuSheet
+        var scope by remember(current) { mutableStateOf(current.scopes.first()) }
+        var impacts by remember(current, scope) { mutableStateOf<List<CourseTimeImpact>?>(null) }
+        LaunchedEffect(current, scope) {
+            impacts = withContext(Dispatchers.Default) { current.impact(scope) }
+        }
+        val management = current.management
+        val draft = current.draft
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(management.profileName, style = MiuixTheme.textStyles.title3)
+            if (current.scopes.size > 1) {
+                current.scopes.forEach { option ->
+                    RadioButtonPreference(
+                        title = when (option) {
+                            TimeSchemeScope.CURRENT -> strings.schemeCurrentOnly.text
+                            TimeSchemeScope.TEMPLATE -> strings.schemeTemplateOnly.text
+                            TimeSchemeScope.SHARED -> strings.schemeSharedEdit.text
+                            TimeSchemeScope.SWITCH -> strings.schemeSelect.text
+                        },
+                        selected = scope == option,
+                        onClick = { scope = option },
+                    )
+                }
+            }
+            if (scope == TimeSchemeScope.CURRENT && TimeSchemeScope.SHARED in current.scopes) {
+                Text(strings.schemeSeparateNote.text, style = MiuixTheme.textStyles.body2)
+            }
+            if (scope == TimeSchemeScope.SHARED) {
+                Text(strings.schemeSharedNote.text)
+                management.blockers(draft.schemeId).forEach { Text(it, style = MiuixTheme.textStyles.body2) }
+            }
+            if (scope == TimeSchemeScope.TEMPLATE) Text(strings.schemeNoChange.text)
+            val original = management.row(draft.schemeId)?.scheme.takeIf { scope == TimeSchemeScope.SHARED }
+            val previous = original?.sections ?: management.currentSections
+            val source = original?.name ?: management.currentName
+            val target = current.name(scope)
+            val heading = "$source → $target".takeUnless { scope == TimeSchemeScope.TEMPLATE || source == target } ?: target
+            Text(heading, style = MiuixTheme.textStyles.title4)
+            repeat(maxOf(previous.size, draft.sections.size)) { index ->
+                val old = previous.getOrNull(index)?.displayText ?: "–"
+                val new = draft.sections.getOrNull(index)?.displayText ?: "–"
+                if (index > 0 && old == new) return@repeat
+                val label = strings.sectionLabel.filled("section", index + 1)
+                Text("$label   $old → $new", style = MiuixTheme.textStyles.body2)
+            }
+            val changes = impacts ?: return@Column
+            changes.groupBy { it.clockChanged }.toSortedMap(reverseOrder()).forEach { (changed, entries) ->
+                val title = strings.schemeChanged.takeIf { changed } ?: strings.schemeUnchanged
+                Text(title.text, style = MiuixTheme.textStyles.title4)
+                entries.forEach { impact ->
+                    val after = impact.after
+                    val reason = when (after.source) {
+                        CourseTimeSource.FIXED -> strings.importReviewFixed.text
+                        CourseTimeSource.OVERRIDE -> strings.overrideTimeSchemeLabel.text
+                        CourseTimeSource.LOCATION -> strings.locationTimeMatchEntryTitle.text
+                        CourseTimeSource.DATE_RULE -> after.rule?.name
+                        CourseTimeSource.BUILT_IN, CourseTimeSource.PROFILE_SECTIONS, CourseTimeSource.TIMETABLE -> null
+                    }
+                    val details = listOfNotNull(
+                        current.profileNames[impact.profileId], impact.course.name, impact.date, reason,
+                        after.scheme?.name.takeIf { reason != null },
+                        strings.importReviewEstimated.text.takeIf {
+                            impact.before.estimated || after.estimated
+                        },
+                    ).joinToString(" · ")
+                    val old = impact.before.clock?.displayText ?: "–"
+                    val new = after.clock?.displayText ?: "–"
+                    UsageLineItem(TimeSchemeLine(details, "$old → $new".takeIf { changed } ?: new))
+                }
+            }
+            val validation = remember(current, scope) { current.validation(scope) }
+            if (validation != null) Text(validation, color = MiuixTheme.colorScheme.error)
+            if (validation == null) {
+                val confirm = when (scope) {
+                    TimeSchemeScope.CURRENT -> strings.saveAction
+                    TimeSchemeScope.TEMPLATE -> strings.schemeTemplateOnly
+                    TimeSchemeScope.SHARED -> strings.schemeSharedEdit
+                    TimeSchemeScope.SWITCH -> strings.applyToCurrentTimetable
+                }
+                DialogActionButton(Modifier.fillMaxWidth(), confirm.text, DialogActionKind.PRIMARY) { onConfirm(scope) }
+            }
+            TextButton(text = strings.cancelAction.text, onClick = onClose, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+internal fun TimeSchemeSavedDialog(
+    saved: TimeScheme?,
+    current: TimeSchemeManagementModel,
+    onDismiss: () -> Unit,
+    onReturn: () -> Unit,
+    onPreview: (String) -> Unit,
+) {
+    val shown = rememberLastNonNull(saved)
+    val strings = TimeSchemeManagementStrings
+    QingyuSheet(show = saved != null, title = strings.schemeUnapplied.text, onDismissRequest = onDismiss) {
+        if (shown == null) return@QingyuSheet
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(listOfNotNull(current.profileName, current.currentName, current.currentSections.firstOrNull()?.displayText)
+                .joinToString(" · "))
+            Text(listOfNotNull(shown.name, shown.sections.firstOrNull()?.displayText).joinToString(" · "))
+            Text(strings.schemeNoChange.text, style = MiuixTheme.textStyles.body2)
+            TextButton(text = strings.schemeSelect.text, onClick = { onPreview(shown.id) }, modifier = Modifier.fillMaxWidth())
+            TextButton(text = strings.schemeBack.text, onClick = onReturn, modifier = Modifier.fillMaxWidth())
         }
     }
 }

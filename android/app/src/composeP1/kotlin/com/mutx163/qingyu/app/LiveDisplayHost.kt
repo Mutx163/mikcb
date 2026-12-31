@@ -1,7 +1,9 @@
 package com.mutx163.qingyu.app
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -32,10 +34,14 @@ import com.mutx163.qingyu.pages.live.LiveImagePickLogic
 import com.mutx163.qingyu.pages.live.LiveImagePickTarget
 import com.mutx163.qingyu.pages.live.LiveReminderTimingPage
 import com.mutx163.qingyu.pages.live.MiuiIslandExpandedIconMode
+import com.mutx163.qingyu.pages.live.ReminderTimingLogic
 import com.mutx163.qingyu.pages.live.ReminderTimingState
+import com.mutx163.qingyu.pages.live.firstReminderLesson
+import com.mutx163.qingyu.pages.live.previewClock
 import com.mutx163.qingyu.pages.live.withMiuiIslandExpandedIconMode
 import com.mutx163.qingyu.pages.live.withMiuiIslandExpandedIconPath
 import com.mutx163.qingyu.pages.live.withMiuiIslandLabelLogoPath
+import com.mutx163.qingyu.pages.timetable.TimetableStrings
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.widgetdata.MILESTONE_RECENT_END_LABEL_KEY
 import kotlinx.coroutines.Dispatchers
@@ -301,12 +307,30 @@ fun LiveDisplayHost(
  * 否则两个页面会互相把对方的字段冲掉。
  */
 @Composable
-fun LiveReminderTimingHost(onBack: () -> Unit) {
+fun LiveReminderTimingHost(onBack: () -> Unit, homeSnapshot: TimetableSnapshot? = null) {
     val context = LocalContext.current
     val store = remember(context) { liveDisplayStore(context) }
-    var state by remember(store) { mutableStateOf(store.loadReminderTiming()) }
+    var state by remember(store) { mutableStateOf(ReminderTimingLogic.sanitize(store.loadReminderTiming())) }
     var version by remember { mutableStateOf(0) }
     val latestState by rememberUpdatedState(state)
+    val permission = Manifest.permission.POST_NOTIFICATIONS
+    var granted by remember {
+        mutableStateOf(context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED)
+    }
+    var pending by remember { mutableStateOf<ReminderTimingState?>(null) }
+
+    fun update(next: ReminderTimingState) {
+        state = next
+        if (homeSnapshot != null && !granted) return
+        version++
+    }
+
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        granted = allowed
+        if (allowed) pending?.let { update(it) }
+        pending = null
+        if (!allowed && homeSnapshot != null) onBack()
+    }
 
     fun saveTiming() {
         if (!latestState.livePromoteDuringClass &&
@@ -328,12 +352,20 @@ fun LiveReminderTimingHost(onBack: () -> Unit) {
         onDispose { if (version > 0) saveTiming() }
     }
 
+    val first = remember(homeSnapshot) { homeSnapshot?.firstReminderLesson() }
     LiveReminderTimingPage(
         onBack = onBack,
-        initialState = state,
-        onPersist = { next: ReminderTimingState ->
-            state = next
-            version++
+        state = state,
+        onStateChange = ::update,
+        notificationsGranted = granted,
+        onEnableReminder = { next ->
+            pending = next
+            launcher.launch(permission)
+        },
+        quickReminder = homeSnapshot != null,
+        preview = first?.let {
+            val weekday = TimetableStrings.formatWeekday(it.course.dayOfWeek)
+            "${it.course.name} · $weekday · ${state.previewClock(it)}"
         },
     )
 }

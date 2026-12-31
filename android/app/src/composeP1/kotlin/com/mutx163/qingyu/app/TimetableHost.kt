@@ -26,6 +26,7 @@ import com.mutx163.qingyu.calendar.HolidayData
 import com.mutx163.qingyu.calendar.HolidayPreferences
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.clampCurrentWeekToSettings
+import com.mutx163.qingyu.pages.guide.TimetableEntry
 import com.mutx163.qingyu.pages.timetable.TimetableMenuItem
 import com.mutx163.qingyu.pages.timetable.TimetableHomeTopBarState
 import com.mutx163.qingyu.pages.timetable.LocalTimetableHomeTopBarState
@@ -227,6 +228,7 @@ fun TimetableHost(
      * 不碰课表仓储，宿主靠这个序号重读 [CoupleOverlaySource]。0 = 默认（未接 / 无绑定）。
      */
     coupleOverlayRevision: Int = 0,
+    onEmptyTimetableAction: ((TimetableEntry, String?, String) -> Unit)? = null,
 ) {
     val appSnackbar = LocalAppSnackbar.current
 
@@ -549,8 +551,18 @@ fun TimetableHost(
             onToggleCoupleOverlay = { setCoupleOverlayEnabled(!coupleOverlayEnabled) },
         ),
     ) {
+    var showReminder by remember(snapshot.activeProfileId) { mutableStateOf(false) }
+    if (showReminder && snapshot.courses.isNotEmpty()) {
+        LiveReminderTimingHost(onBack = { showReminder = false }, homeSnapshot = snapshot)
+    }
     TimetableWeekPage(
         courses = snapshot.scheduledCourses,
+        emptyTimetable = snapshot.courses.isEmpty(),
+        onEmptyAction = { action ->
+            onEmptyTimetableAction?.invoke(TimetableEntry.EmptyTimetable, snapshot.activeProfileId, action)
+                ?: onHomeMenuSelect(action)
+        },
+        onOpenReminder = { showReminder = true },
         // 情侣叠加（B1 第二阶段）：绑定且对方档有课时非空，周视图据此把 TA 课叠进来。
         coupleOverlay = coupleOverlay,
         timeScheme = TimetableHostLogic.resolveActiveTimeScheme(

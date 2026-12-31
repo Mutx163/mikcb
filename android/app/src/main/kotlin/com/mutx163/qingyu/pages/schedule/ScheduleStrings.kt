@@ -114,7 +114,7 @@ object ScheduleStrings {
     // ── 作息日期规则页 (ScheduleDateRuleScreen) ──
     val scheduleDateRuleSectionTitle = ArbText("scheduleDateRuleSectionTitle", "日期作息规则")
     val scheduleDateRuleSectionSubtitle =
-        ArbText("scheduleDateRuleSectionSubtitle", "开始日自动套用模板为默认作息，最多 2 条；地点匹配优先")
+        ArbText("scheduleDateRuleSectionSubtitle", "在日期范围内首次打开时，切换所有课表的默认作息。最多设两条规则，地点匹配、单独指定和固定时间仍优先。")
     val scheduleDateRuleAdd = ArbText("scheduleDateRuleAdd", "添加日期规则")
     val scheduleDateRuleEdit = ArbText("scheduleDateRuleEdit", "编辑日期规则")
     val scheduleDateRuleEmpty = ArbText("scheduleDateRuleEmpty", "未设置日期规则")

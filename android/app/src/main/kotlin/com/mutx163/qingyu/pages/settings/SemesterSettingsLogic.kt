@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.settings
 
+import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.core.WeekCalculator
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -113,6 +115,38 @@ object SemesterSettingsLogic {
      */
     fun weekToFollowAfterWeekCountChange(currentWeek: Int, newWeekCount: Int): Int? =
         if (currentWeek > newWeekCount) newWeekCount.coerceAtLeast(MIN_WEEK_COUNT) else null
+
+    /** 只改当前档校历。缩短前先取当前周，避免读到已钳制的值而漏存回拨。 */
+    fun saveCalendar(
+        repository: TimetableRepository,
+        profileId: String?,
+        startDate: LocalDate? = null,
+        weekCount: Int? = null,
+        now: LocalDateTime = LocalDateTime.now(),
+    ): Int? {
+        val current = repository.snapshot
+        if (current.activeProfileId != profileId) return null
+        val newStart = startDate?.let(::startDateTime)
+        val settings = current.settings.copy(
+            semesterStartDate = newStart ?: current.settings.semesterStartDate,
+            semesterWeekCount = weekCount ?: current.settings.semesterWeekCount,
+        )
+        val week = newStart?.let { weekForNow(now, it, settings.semesterWeekCount) }
+            ?: weekToFollowAfterWeekCountChange(current.currentWeek, settings.semesterWeekCount)
+            ?: current.currentWeek
+        val profiles = current.profiles.map { profile ->
+            if (profile.id != profileId) return@map profile
+            profile.copy(settings = settings)
+        }.ifEmpty {
+            listOf(TimetableProfile(
+                id = TimetableRepository.DEFAULT_PROFILE_ID,
+                name = TimetableRepository.DEFAULT_PROFILE_NAME,
+                settings = settings, currentWeek = week.toLong(), createdAt = now, lastUsedAt = now,
+            ))
+        }
+        repository.replaceAllProfilesAndSettings(profiles, profileId, settings, week)
+        return week
+    }
 
     /**
      * 仓储快照 → 页面输入（`SettingsTimetableState`）。

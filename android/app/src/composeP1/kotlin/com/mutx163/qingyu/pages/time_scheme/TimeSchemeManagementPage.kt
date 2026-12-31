@@ -66,27 +66,13 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 时间模板管理页（列表页）的渲染层。
  *
  * 视觉与行为的唯一基准是 Flutter `lib/screens/time_scheme_management_screen.dart`：
- * 骨架对 `build`（:120-176），条目顺序对 `_buildTimeSchemeListItem`（:370-448），
+ * 骨架对 `build`（:120-176），
  * 单张模板卡对 `_buildSchemeCard`（:450-560）。本层是**纯渲染**：所有取值来自
  * [TimeSchemeManagementModel]，所有点击只**上报**（`onCreate` / `onOpenMenu` /
  * `onApply` / `onEditSections` / 两个入口回调），写盘与弹层显隐在宿主
  * （`app/TimeSchemeHost.kt`）。
  *
- * ## 条目顺序为什么照抄 Dart 的下标拼装
- *
- * Dart 那一页不是「随便排几张卡」，而是按下标固定拼出来的一串：
- *
- * ```
- * 0  两个入口行（地点作息匹配 / 日期作息规则）   HyperosListGroup
- * 1  分段间距                                    HyperosSectionGap（12dp）
- * 2  分区标题「时间模板」                         HyperosSectionLabel
- * 3+ 空态：一行禁用提示；有模板：卡片 / 12dp 间距交替
- * ```
- *
- * 这里照同一顺序落成 `QingyuPageList` 的 item，间距交给
- * `verticalArrangement = spacedBy(QingyuSectionGap)`——Dart 的 `HyperosSectionGap`
- * 本身就是 `HyperosTokens.sectionGap = 12dp`，所以**一个 item 一张卡**就等价于
- * 「卡片 / 间距 / 卡片」的交替，不需要再塞 `Spacer`（塞了会变成 20dp，旧版就是这么错的）。
+ * 入口先展示当前课表的节次和编辑入口，随后是模板库、地点和日期规则。
  *
  * ## 与 Dart 的已知差异（诚实清单）
  *
@@ -96,9 +82,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *   字形共用 `Timer`。不新造字形。
  * - **入口行图标**：地点用官方 `Location`（= Dart `place_outlined`）；日期规则用官方
  *   `Months`（月历），因为 miuix 没有 `event_available`（带勾选的日历）那一款。
- * - **空态行**：Dart 是 `HyperosNavTile(enabled: false, showChevron: false)`。这里刻意
- *   **不套** `ArrowPreference`——它会画尾部箭头，与 `showChevron: false` 相反——而是
- *   在 `QingyuCard` 里摆一行禁用墨色的文字，视觉结果一致。
  * - **图标与标题的间距**：官方 `ArrowPreference` 的 `startAction` 与文字固定 8dp，
  *   Dart 的 `settingsIconGap` 是 12dp，所以入口行徽标外包了 4dp 的 `padding(end)` 补足。
  */
@@ -164,40 +147,59 @@ fun TimeSchemeManagementPage(
                         TimeSchemeLoadingState()
                     }
                 } else {
-                    // ── index 0：两个入口行（同一张卡） ──
-                    item(key = "timeSchemeEntries") {
-                        EntryCard(
-                            model = model,
-                            onOpenLocationEntry = onOpenLocationEntry,
-                            onOpenDateRules = onOpenDateRules,
-                        )
+                    item(key = "currentSchedule") {
+                        var expanded by remember { mutableStateOf(false) }
+                        QingyuCard(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = "${model.profileName} · ${model.currentName}",
+                                modifier = Modifier.padding(16.dp),
+                                style = MiuixTheme.textStyles.title3,
+                            )
+                            val count = model.currentSections.size.takeIf { expanded } ?: 3
+                            model.currentSections.take(count).forEachIndexed { index, section ->
+                                val row = model.sectionRow(index, section)
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                    Text(row.label, modifier = Modifier.weight(1f), style = MiuixTheme.textStyles.body2)
+                                    Text(row.rangeText, style = MiuixTheme.textStyles.body2)
+                                }
+                            }
+                            if (model.currentSections.size > count) {
+                                ArrowPreference(
+                                    title = TimeSchemeManagementStrings.schemeAllSections.text,
+                                    onClick = { expanded = true },
+                                )
+                            }
+                            ArrowPreference(
+                                title = TimeSchemeManagementStrings.editSectionsAction.text,
+                                summary = TimeSchemeManagementStrings.quickGenerateAction.text,
+                                onClick = { onEditSections(model.current?.id.orEmpty()) },
+                            )
+                        }
                     }
-
-                    // ── index 1 + 2：分段间距（由 spacedBy 承担）+ 分区标题 ──
                     item(key = "timeSchemeSectionTitle") {
-                        // 「时间模板」小灰字：与 Flutter v2.1.4.1 `HyperosSectionLabel` 同口径——
-                        // 左右 16dp 对齐 28dp 文字轴，纵向不再叠 SmallTitle 默认的 8dp（列表 spacedBy 已给 12dp），
-                        // 否则上下各 ~20dp 一大片空白。
                         QingyuSectionTitle(
                             text = TimeSchemeManagementStrings.timeSchemeEntryTitle.text,
                             insideMargin = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 0.dp),
                         )
                     }
 
-                    // ── index 3+：空态一行 / 模板卡 ──
                     if (model.isEmpty) {
                         item(key = "timeSchemeEmptyState") {
-                            EmptyStateRow()
+                            QingyuCard(modifier = Modifier.fillMaxWidth()) {
+                                ArrowPreference(title = model.newSchemeTooltip, onClick = onCreate)
+                            }
                         }
-                    } else {
-                        items(items = model.rows, key = { row -> row.scheme.id }) { row ->
-                            SchemeCard(
-                                row = row,
-                                onOpenMenu = { anchor -> onOpenMenu(row.scheme.id, anchor) },
-                                onApply = { onApply(row.scheme.id) },
-                                onEditSections = { onEditSections(row.scheme.id) },
-                            )
-                        }
+                    }
+                    items(items = model.rows, key = { row -> row.scheme.id }) { row ->
+                        SchemeCard(
+                            row = row,
+                            onOpenMenu = { anchor -> onOpenMenu(row.scheme.id, anchor) },
+                            onApply = { onApply(row.scheme.id) },
+                            onEditSections = { onEditSections(row.scheme.id) },
+                        )
+                    }
+                    item(key = "timeSchemeEntries") {
+                        EntryCard(model, onOpenLocationEntry, onOpenDateRules)
                     }
                 }
             }
@@ -262,28 +264,6 @@ private fun EntryCard(
                 if (dateRuleDetails != null) TrailingDetailText(dateRuleDetails)
             },
             onClick = onOpenDateRules,
-        )
-    }
-}
-
-/**
- * 空态：一行禁用、无箭头的提示行（Dart `HyperosNavTile(enabled: false, showChevron: false)`）。
- *
- * 文案取 ARB 里已有的 `locationTimeMatchNeedTimeScheme`（「请先创建一套时间模板」），
- * 不是新造的空态句。
- */
-@Composable
-private fun EmptyStateRow() {
-    val dark = isSystemInDarkTheme()
-    QingyuCard(
-        modifier = Modifier.fillMaxWidth(),
-        cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
-        insideMargin = QingyuCardDefaults.ContentInsideMargin,
-    ) {
-        Text(
-            text = TimeSchemeManagementStrings.locationTimeMatchNeedTimeScheme.text,
-            style = MiuixTheme.textStyles.body1,
-            color = Color(QingyuTheme.secondaryText(dark)),
         )
     }
 }

@@ -69,6 +69,7 @@ fun ScheduleDateRulePage(
     onBack: () -> Unit,
     onSaveRule: (ScheduleDateRuleData) -> Unit,
     onDeleteRule: (ScheduleDateRuleData) -> Unit,
+    endHint: (ScheduleDateRuleData) -> String? = { null },
 ) {
     val dark = isSystemInDarkTheme()
     var editingRule by remember { mutableStateOf<ScheduleDateRuleData?>(null) }
@@ -200,6 +201,7 @@ fun ScheduleDateRulePage(
                 items(rules, key = { it.rule.id }) { item ->
                     ScheduleDateRuleCard(
                         item = item,
+                        endHint = endHint(item.rule),
                         dark = dark,
                         modifier = Modifier.padding(horizontal = QingyuPageCardMargin),
                         onEdit = {
@@ -222,6 +224,7 @@ fun ScheduleDateRulePage(
         isNew = isAddingNew,
         session = editorSession,
         existingRules = rules.map { it.rule },
+        endHint = endHint,
         availableSchemes = availableSchemes,
         dark = dark,
         onDismiss = { editingRule = null },
@@ -245,6 +248,7 @@ fun ScheduleDateRulePage(
 @Composable
 private fun ScheduleDateRuleCard(
 item: ScheduleDateRuleItemView,
+endHint: String?,
 dark: Boolean,
 modifier: Modifier = Modifier,
 onEdit: () -> Unit,
@@ -289,6 +293,9 @@ QingyuCard(
             style = MiuixTheme.textStyles.footnote1,
             color = Color(QingyuTheme.secondaryText(dark)),
         )
+        endHint?.let {
+            Text(text = it, style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantActions)
+        }
 
         HorizontalDivider(modifier = Modifier.fillMaxWidth())
 
@@ -318,6 +325,7 @@ draft: ScheduleDateRuleData?,
 isNew: Boolean,
 session: Int,
 existingRules: List<ScheduleDateRuleData>,
+endHint: (ScheduleDateRuleData) -> String?,
 availableSchemes: List<Pair<String, String>>,
 dark: Boolean,
 onDismiss: () -> Unit,
@@ -386,6 +394,19 @@ GlassDialog(
                                 onValueChange = { endDate = it },
                                 label = ScheduleStrings.scheduleDateRuleEndDate.text,
                                 modifier = Modifier.weight(1f),
+                            )
+                        }
+
+                        Text(
+                            text = ScheduleStrings.scheduleDateRuleSectionSubtitle.text,
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                        )
+                        endHint(currentDraft.copy(endDate = endDate, enabled = enabled))?.let {
+                            Text(
+                                text = it,
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantActions,
                             )
                         }
 
