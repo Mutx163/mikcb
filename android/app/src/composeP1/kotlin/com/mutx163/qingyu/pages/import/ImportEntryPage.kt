@@ -1,13 +1,14 @@
 package com.mutx163.qingyu.pages.import
 
 import androidx.compose.foundation.layout.Arrangement
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuCard
@@ -15,29 +16,26 @@ import com.mutx163.qingyu.components.QingyuPageCardMargin
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionTitle
+import com.mutx163.qingyu.components.QingyuWeightDelta
+import com.mutx163.qingyu.components.shiftWeight
+import com.mutx163.qingyu.pages.statistics.charts.ChartsStrings
 import com.mutx163.qingyu.pages.timetable.TimetableStrings
-import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Community
-import top.yukonga.miuix.kmp.icon.symbol.Favorites
 import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.Image
 import top.yukonga.miuix.kmp.icon.symbol.Months
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 课程导入入口页 · Compose 渲染层（P3-G1）。
  *
- * 对应 Flutter `lib/screens/import/course_import_entry_screen.dart`：
- * 随机配色开关 + 配色组行 → 「选择导入方式」分组标题 → 四种导入方式导航行。
- *
  * 页面是纯导航：可测逻辑（清单顺序 / 关单规则）在 [ImportEntryModel]，
  * 这里只消费 [ImportEntryViewState] 并把点击 / 开关抛给宿主。
- *
- * 版式说明（2026-11-10 对齐 v2.1.4.1）：Dart 侧两组行各自在一个 `HyperosListGroup` 里
- * ——随机配色（开关 + 选组行）一张卡、「选择导入方式」四种方式一张卡。这里照做：
- * 行组件传 `inGroup = true` 只吐行本体，由页面上的 [QingyuCard] 统一承载，
- * 组间 12dp、页底 24dp。迁移期「一行一张卡、8dp 间隔」的近似做法已废弃
- * （六张卡摊开像一排按钮，不像设置组）。
  */
 data class ImportEntryViewState(
     /** 随机课程颜色总开关（偏好服务的当前值）。 */
@@ -62,7 +60,7 @@ fun ImportEntryPage(
         title = ImportStrings.courseImportTitle.text,
         onBack = onBack,
     ) { innerPadding, scrollBehavior ->
-        // 页面级滚动走共享套件（官方三件套 + 右侧滚动条 + 顶栏折叠联动）。
+        val card = Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)
         QingyuPageList(
             innerPadding = innerPadding,
             scrollBehavior = scrollBehavior,
@@ -71,30 +69,25 @@ fun ImportEntryPage(
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            targetName?.let { name ->
+            if (targetName != null || onNewProfile != null) {
                 item(key = "target") {
-                    QingyuSectionTitle(ImportStrings.importFileTarget.filled("name", name))
-                }
-            }
-            onNewProfile?.let { create ->
-                item(key = "new_profile") {
-                    QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
-                        ArrowPreference(title = TimetableStrings.createTimetableTitle.text, onClick = create)
+                    QingyuCard(card) {
+                        Text(
+                            ImportStrings.importFileTarget.filled(
+                                "name", targetName ?: ChartsStrings.statisticsCompareActive.text,
+                            ),
+                            modifier = Modifier.padding(16.dp).semantics { heading() },
+                            style = MiuixTheme.textStyles.title4.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                        )
+                        onNewProfile?.let { create ->
+                            ArrowPreference(title = TimetableStrings.createTimetableTitle.text, onClick = create)
+                        }
                     }
                 }
             }
-            item(key = "method_label") {
-                // 分组标题走官方 SmallTitle（自带 28dp 左缘 + 上下 8dp），
-                // 与「Card 12 + 行内 16」对齐；组的呼吸交给列表的 12dp 间距，不再额外加 top。
-                QingyuSectionTitle(text = ImportStrings.chooseImportMethodTitle.text)
-            }
             item(key = "methods") {
-                // 四种导入方式**同一个 `HyperosListGroup`**（发布版即如此）：一张卡竖排四行。
-                QingyuCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = QingyuPageCardMargin),
-                ) {
+                QingyuSectionTitle(text = ImportStrings.chooseImportMethodTitle.text)
+                QingyuCard(card) {
                     ImportEntryModel.entries.forEach { entry ->
                         ImportNavRow(
                             title = entry.title,
@@ -109,20 +102,13 @@ fun ImportEntryPage(
             }
             item(key = "random_color") {
                 QingyuSectionTitle(text = ImportStrings.importOptionsTitle.text)
-                QingyuCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = QingyuPageCardMargin),
-                ) {
-                    ImportSwitchRow(
+                QingyuCard(card) {
+                    SwitchPreference(
                         title = ImportStrings.importRandomCourseColorTitle.text,
-                        subtitle = ImportStrings.importRandomCourseColorSubtitle.text,
-                        icon = ImportEntryIcons.randomColor, // Dart Icons.palette_outlined 的最接近官方图标
-                        accentHex = "purple",
+                        summary = ImportStrings.importRandomCourseColorSubtitle.text,
                         checked = viewState.randomColorsEnabled,
                         enabled = viewState.preferencesLoaded,
                         onCheckedChange = onToggleRandomColors,
-                        inGroup = true,
                     )
                     if (viewState.randomColorsEnabled) {
                         ImportValueRow(
@@ -149,11 +135,6 @@ private fun entryIcon(destination: ImportEntryDestination): ImageVector = when (
     ImportEntryDestination.WAREHOUSE -> MiuixIcons.Symbol.Community.toImageVector()
     // Dart Icons.table_chart_outlined（表格）
     ImportEntryDestination.SPREADSHEET -> MiuixIcons.Symbol.GridView.toImageVector()
-}
-
-/** 入口页图标槽位（集中声明，避免在行构建处散落 when 分支）。 */
-private object ImportEntryIcons {
-    val randomColor: ImageVector = MiuixIcons.Symbol.Favorites.toImageVector()
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -184,10 +165,12 @@ private fun PreviewImportEntryPage(
     state: ImportEntryViewState,
     dark: Boolean = false,
     textScale: Float = 1f,
+    targetName: String? = null,
 ) {
     QingyuPageTheme(isDark = dark, textScale = textScale) {
         ImportEntryPage(
             viewState = state,
+            targetName = targetName,
             onBack = {},
             onToggleRandomColors = { _ -> },
             onPickColorGroup = {},
@@ -231,4 +214,10 @@ private fun ImportEntryPagePreviewDark() {
 @Composable
 private fun ImportEntryPagePreviewLargeText() {
     PreviewImportEntryPage(previewImportEntryLoaded, textScale = 1.3f)
+}
+
+@Preview(name = "6 第二套课表·窄屏大字", widthDp = 320, heightDp = 900)
+@Composable
+private fun ImportEntryPagePreviewNewProfile() {
+    PreviewImportEntryPage(previewImportEntryLoaded, textScale = 1.3f, targetName = "春季学期 · 新校区专业选修课程")
 }
