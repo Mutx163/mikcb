@@ -18,6 +18,53 @@ import org.junit.Test
 class FirstRunPrivacyGateTest {
 
     @Test
+    fun `四种选择都先征得同意再继续原操作_包括稍后导入`() {
+        val destinations = mapOf(
+            FirstRunChoice.Import to GuideTarget.Import,
+            FirstRunChoice.Manual to GuideTarget.Manual,
+            FirstRunChoice.Restore to GuideTarget.Restore,
+            FirstRunChoice.Later to GuideTarget.Home,
+        )
+        for ((choice, target) in destinations) {
+            val store = InMemoryKeyValueStore()
+            val privacy = PrivacyConsentPreferences(store)
+            val startup = StartupFlowPreferences(store)
+            assertEquals(GuideTarget.Privacy, FirstRunPrivacyFlow.proceed(choice, privacy, startup, false))
+            assertEquals(GuideTarget.Exit, FirstRunPrivacyFlow.onWelcomeBack(privacy, startup))
+            assertTrue(store.keys().isEmpty())
+
+            assertEquals(target, FirstRunPrivacyFlow.proceed(choice, privacy, startup, true))
+            assertTrue(PrivacyConsentPreferences(store).isFirstRunComplete())
+        }
+    }
+
+    @Test
+    fun `同意后从导入返回重选手填_不重复勾选或写入`() {
+        val store = InMemoryKeyValueStore()
+        assertEquals(
+            GuideTarget.Import,
+            FirstRunPrivacyFlow.proceed(FirstRunChoice.Import, PrivacyConsentPreferences(store), StartupFlowPreferences(store), true),
+        )
+        assertEquals(GuideTarget.Welcome, TimetableEntry.FirstRun.onCancel)
+        val readOnly = FailingKeyValueStore(store, failOn = store.keys())
+        val privacy = PrivacyConsentPreferences(readOnly)
+        val startup = StartupFlowPreferences(readOnly)
+        assertEquals(GuideTarget.Manual, FirstRunPrivacyFlow.proceed(FirstRunChoice.Manual, privacy, startup, false))
+        assertEquals(GuideTarget.Home, FirstRunPrivacyFlow.onWelcomeBack(privacy, startup))
+    }
+
+    @Test
+    fun `保存指南失败不能通过稍后导入或返回绕过`() {
+        val store = FailingKeyValueStore(failOn = setOf(PrivacyConsentPreferences.KEY_SEEN_USER_GUIDE))
+        val privacy = PrivacyConsentPreferences(store)
+        val startup = StartupFlowPreferences(store)
+        assertEquals(GuideTarget.SaveFailed, FirstRunPrivacyFlow.proceed(FirstRunChoice.Later, privacy, startup, true))
+        assertTrue(privacy.hasAcceptedPrivacyPolicy())
+        assertEquals(GuideTarget.SaveFailed, FirstRunPrivacyFlow.onWelcomeBack(privacy, startup))
+        assertFalse(privacy.isFirstRunComplete())
+    }
+
+    @Test
     fun `欢迎页暂存去向直到隐私确认`() {
         for (choice in WelcomeChoice.entries) {
             assertEquals(WelcomeTarget.Privacy, choice.target(needsConsent = true))
@@ -164,7 +211,7 @@ class FirstRunPrivacyGateTest {
     }
 
     @Test
-    fun `引导完成标记写入抛异常_返回SaveFailed`() {
+    fun `引导完成标记写入抛异常_返回SaveFailed且重启不放行`() {
         val store = FailingKeyValueStore(
             failOn = setOf(StartupFlowPreferences.KEY_COMPLETED_ONBOARDING),
         )
@@ -176,6 +223,7 @@ class FirstRunPrivacyGateTest {
         )
 
         assertEquals(FirstRunPrivacyCompletion.SaveFailed, result)
+        assertFalse(PrivacyConsentPreferences(store).isFirstRunComplete())
     }
 
     @Test

@@ -8,6 +8,28 @@ import org.junit.Test
 class UserGuideModelTest {
 
     @Test
+    fun `首次直接存课才选外观_恢复备份和其他入口成功后回课表`() {
+        assertEquals(GuideTarget.Appearance, TimetableEntry.FirstRun.afterSuccess(TimetableSuccess.CoursesSaved))
+        assertEquals(GuideTarget.Home, TimetableEntry.FirstRun.afterSuccess(TimetableSuccess.BackupRestored))
+        for (entry in listOf(
+            TimetableEntry.EmptyTimetable,
+            TimetableEntry.ExistingImport,
+            TimetableEntry.NewProfile,
+            TimetableEntry.DailyAdd,
+        )) {
+            assertEquals(GuideTarget.Home, entry.afterSuccess(TimetableSuccess.CoursesSaved))
+        }
+    }
+
+    @Test
+    fun `取消时按入口返回_新建保留草稿`() {
+        assertEquals(GuideTarget.NewProfile, TimetableEntry.NewProfile.onCancel)
+        assertEquals(GuideTarget.Home, TimetableEntry.EmptyTimetable.onCancel)
+        assertEquals(GuideTarget.Home, TimetableEntry.ExistingImport.onCancel)
+        assertEquals(GuideTarget.Home, TimetableEntry.DailyAdd.onCancel)
+    }
+
+    @Test
     fun `权限统计进度计算正确`() {
         val empty = PermissionProgress.calculate(emptyList())
         assertEquals(0, empty.readyCount)

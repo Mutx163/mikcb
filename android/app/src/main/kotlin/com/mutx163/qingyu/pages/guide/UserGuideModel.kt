@@ -1,5 +1,34 @@
 package com.mutx163.qingyu.pages.guide
 
+enum class GuideTarget {
+    Welcome, Privacy, Import, Manual, Restore, Home, Appearance, NewProfile, Exit, SaveFailed,
+}
+
+enum class FirstRunChoice(val afterConsent: GuideTarget) {
+    Import(GuideTarget.Import),
+    Manual(GuideTarget.Manual),
+    Restore(GuideTarget.Restore),
+    Later(GuideTarget.Home),
+}
+
+/** 入口随本次操作传递。返回重选不重新执行冷启动判断。 */
+enum class TimetableEntry(val onCancel: GuideTarget) {
+    FirstRun(GuideTarget.Welcome),
+    EmptyTimetable(GuideTarget.Home),
+    ExistingImport(GuideTarget.Home),
+    NewProfile(GuideTarget.NewProfile),
+    DailyAdd(GuideTarget.Home);
+
+    /** 仅在写入成功后调用。跳过、看完指南都不代表已添加课程。 */
+    fun afterSuccess(result: TimetableSuccess): GuideTarget = when (result) {
+        TimetableSuccess.BackupRestored -> GuideTarget.Home
+        TimetableSuccess.CoursesSaved ->
+            if (this == FirstRun) GuideTarget.Appearance else GuideTarget.Home
+    }
+}
+
+enum class TimetableSuccess { CoursesSaved, BackupRestored }
+
 internal enum class WelcomeTarget { Privacy, Permissions, Import, Restore }
 
 internal enum class WelcomeChoice(private val destination: WelcomeTarget) {

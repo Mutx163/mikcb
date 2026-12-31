@@ -81,8 +81,7 @@ enum class FirstRunPrivacyCompletion {
  * 行为对齐 `v2.1.4.1:lib/main.dart` 的 `_handleStartupFlows` + `_openGuide`：
  * - 快速路径：已同意 + 已看过指南 → 直接首页；
  * - 否则弹指南：未同意时 `requirePrivacyConsent = true`、初始勾选 = 已同意；
- * - 退出时：**勾了同意才写 `accepted_privacy_policy`**，并写 `has_seen_user_guide`，
- *   最后统一写 `has_completed_onboarding = true`；
+ * - 先写旧版引导完成标记，最后补齐冷启动使用的隐私与指南标记；
  * - 必须勾选却没勾（或用户直接退出）→ 一条都不写、界面不放行；
  * - 写盘失败 → 停在隐私页提示「保存失败」，**不许崩**（2026-11-10 B1 复核补）。
  */
@@ -94,6 +93,27 @@ object FirstRunPrivacyFlow {
 
     /** 本次是否强制要求勾选隐私同意（只有未同意过才强制）。 */
     fun requiresConsent(acceptedPrivacy: Boolean): Boolean = !acceptedPrivacy
+
+    fun onWelcomeBack(privacy: PrivacyConsentPreferences, startup: StartupFlowPreferences): GuideTarget {
+        val target = proceed(FirstRunChoice.Later, privacy, startup, consentChecked = false)
+        return if (target == GuideTarget.Privacy) GuideTarget.Exit else target
+    }
+
+    /** 从欢迎页选择或在隐私页确认时传入同一个选择。已同意的用户可返回重选。 */
+    fun proceed(
+        choice: FirstRunChoice,
+        privacy: PrivacyConsentPreferences,
+        startup: StartupFlowPreferences,
+        consentChecked: Boolean,
+    ): GuideTarget {
+        val accepted = privacy.hasAcceptedPrivacyPolicy()
+        if (!needsGuide(accepted, privacy.hasSeenUserGuide())) return choice.afterConsent
+        return when (complete(privacy, startup, consentChecked, accepted)) {
+            FirstRunPrivacyCompletion.ConsentMissing -> GuideTarget.Privacy
+            FirstRunPrivacyCompletion.SaveFailed -> GuideTarget.SaveFailed
+            FirstRunPrivacyCompletion.Completed -> choice.afterConsent
+        }
+    }
 
     /**
      * 完成首启指南时落盘。
@@ -117,13 +137,13 @@ object FirstRunPrivacyFlow {
             return FirstRunPrivacyCompletion.ConsentMissing
         }
         return try {
-            if (consentChecked && !privacy.markAcceptedPrivacyPolicyAndVerify()) {
-                return FirstRunPrivacyCompletion.SaveFailed
-            }
-            if (!privacy.markSeenUserGuideAndVerify()) {
-                return FirstRunPrivacyCompletion.SaveFailed
-            }
             if (!startup.markOnboardingCompletedAndVerify()) {
+                return FirstRunPrivacyCompletion.SaveFailed
+            }
+            if (!previouslyAccepted && !privacy.markAcceptedPrivacyPolicyAndVerify()) {
+                return FirstRunPrivacyCompletion.SaveFailed
+            }
+            if (!privacy.hasSeenUserGuide() && !privacy.markSeenUserGuideAndVerify()) {
                 return FirstRunPrivacyCompletion.SaveFailed
             }
             FirstRunPrivacyCompletion.Completed
