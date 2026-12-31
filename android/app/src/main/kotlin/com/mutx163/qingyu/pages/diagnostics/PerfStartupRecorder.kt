@@ -22,16 +22,26 @@ data class PerfStartupPhase(
     val stepUs: Long,
     /** 距第一个阶段多久（微秒）。第一段为 0。 */
     val totalUs: Long,
+    /** 从本次 windowStart 到该帧的进程 CPU 用时与采样 RSS 峰值。 */
+    val cost: PerfCostReading? = null,
 ) {
-    fun toJson(): Map<String, Any?> = linkedMapOf(
+    fun toJson(): Map<String, Any?> = linkedMapOf<String, Any?>(
         "phase" to label,
         "stepMs" to perfMs(stepUs),
         "totalMs" to perfMs(totalUs),
-    )
+    ).apply {
+        if (cost != null) {
+            put("cpuMs", cost.cpuMicros?.let(::perfMs))
+            put("peakRssKb", cost.rssKb)
+        }
+    }
 
-    fun formatLine(): String =
-        "phase=$label stepMs=${perfMs(stepUs)} " +
-            "totalMs=${perfMs(totalUs)}"
+    fun formatLine(): String = buildString {
+        append("phase=$label stepMs=${perfMs(stepUs)} totalMs=${perfMs(totalUs)}")
+        if (cost != null) {
+            append(" cpuMs=${cost.cpuMicros?.let(::perfMs) ?: "?"} peakRssKb=${cost.rssKb ?: "?"}")
+        }
+    }
 }
 
 /** 启动阶段记录器（Dart `PerfStartup`）。 */
@@ -48,7 +58,7 @@ class PerfStartupRecorder {
      * 同名阶段**只记第一次**：回前台、深链唤起都会重跑部分启动路径，
      * 第二次落进来会把总时长改成一个「不像启动」的数。
      */
-    fun mark(label: String, atUs: Long) {
+    fun mark(label: String, atUs: Long, cost: PerfCostReading? = null) {
         if (indexByLabel.containsKey(label)) return
         val first = baseUs
         if (first == null) {
@@ -56,7 +66,7 @@ class PerfStartupRecorder {
             baseUs = atUs
             lastUs = atUs
             indexByLabel[label] = phases.size
-            phases.add(PerfStartupPhase(label = label, atUs = atUs, stepUs = 0L, totalUs = 0L))
+            phases.add(PerfStartupPhase(label = label, atUs = atUs, stepUs = 0L, totalUs = 0L, cost = cost))
             return
         }
         // 时钟被回拨时（单调时钟不会，但注入的假时钟可能）间隔夹到 0：
@@ -70,6 +80,7 @@ class PerfStartupRecorder {
                 atUs = atUs,
                 stepUs = clampedStep,
                 totalUs = accumulatedUs + clampedStep,
+                cost = cost,
             ),
         )
         lastUs = atUs

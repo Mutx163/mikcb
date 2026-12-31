@@ -12,6 +12,8 @@ import android.os.HandlerThread
 import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
+import android.system.Os
+import android.system.OsConstants
 import android.util.Log
 import android.view.Choreographer
 import android.view.FrameMetrics
@@ -90,6 +92,38 @@ object PerfProbe {
     private var appContext: Context? = null
     private var reportedRateHz: Double = FALLBACK_RATE_HZ
     private var costHandler: Handler? = null
+    private const val STARTUP_SAMPLE_MS = 16L
+    private const val STARTUP_BURST_MS = 5_000L
+
+    @Volatile
+    private var startupWindow: StartupWindow? = null
+
+    private class StartupWindow(val prefix: String) {
+        private val startCpu = readCpuMicros()
+        @Volatile private var peakRssKb: Long? = null
+        @Volatile private var burst: Runnable? = null
+
+        // 只有采样线程写入，主线程在两个帧提交点各取一份不可变快照。
+        fun sample(rssKb: Long) {
+            if (rssKb > (peakRssKb ?: -1L)) peakRssKb = rssKb
+        }
+
+        fun snapshot() = PerfCostReading(startCpu?.let { readCpuMicros()?.minus(it) }, peakRssKb)
+
+        fun boost(handler: Handler) {
+            val until = SystemClock.uptimeMillis() + STARTUP_BURST_MS
+            val task = object : Runnable {
+                override fun run() {
+                    if (startupWindow !== this@StartupWindow || burst !== this) return
+                    if (SystemClock.uptimeMillis() >= until) return
+                    readRssKb()?.let(::sample)
+                    handler.postDelayed(this, STARTUP_SAMPLE_MS)
+                }
+            }
+            burst = task
+            handler.post(task)
+        }
+    }
 
     /** 成本读数（-1 = 还没量到，**不是**量到 0；见 `PerfCostReading` 的口径）。 */
     @Volatile
@@ -182,7 +216,28 @@ object PerfProbe {
 
     /** 记一个启动阶段（探针装之前也能调，按原时刻补记）。 */
     fun markStartup(label: String) {
-        PerfProbeCore.markStartup(label)
+        val recorder = PerfProbeCore.currentStartup
+        if (recorder == null) return PerfProbeCore.markStartup(label)
+        if (recorder.elapsedUs(label) != null) return
+        val phase = label.substringAfterLast('.')
+        val prefix = label.removeSuffix(phase)
+        if (phase == "windowStart") {
+            val window = StartupWindow(prefix)
+            startupWindow = window
+            costHandler?.let(window::boost)
+        }
+        val window = startupWindow?.takeIf { it.prefix == prefix }
+        val cost = window?.takeIf { phase == "firstFrameCommitted" || phase == "timetableInteractive" }?.snapshot()
+        PerfProbeCore.markStartup(label, cost)
+        if (window == null) return
+        if (phase == "gateOpen" && recorder.elapsedUs(prefix + "guideRequired") != null) {
+            costHandler?.let(window::boost)
+        }
+        val skipped = recorder.elapsedUs(prefix + "rulesFailed") != null ||
+            recorder.elapsedUs(prefix + "timetableSkipped") != null
+        if (phase == "timetableInteractive" || skipped && recorder.elapsedUs(prefix + "firstFrameCommitted") != null) {
+            startupWindow = null
+        }
     }
 
     fun snapshotJson(): Map<String, Any?> = PerfProbeCore.snapshotJson()
@@ -194,6 +249,7 @@ object PerfProbe {
 
     /** 清空账本（新一轮巡检开始前调用）。 */
     fun reset() {
+        startupWindow = null
         PerfProbeCore.reset()
         framesAtLastFlush = 0L
         lastCpuMicros = -1L
@@ -306,8 +362,11 @@ object PerfProbe {
         if (lifecycleRegistered) return
         lifecycleRegistered = true
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            private var lastStarted: Activity? = null
+
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
             override fun onActivityStarted(activity: Activity) {
+                lastStarted = activity
                 attachWindowIfPossible(activity)
             }
 
@@ -321,7 +380,11 @@ object PerfProbe {
                 PerfProbeCore.sealSegment()
             }
 
-            override fun onActivityStopped(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) {
+                if (activity !== lastStarted) return
+                lastStarted = null
+                startupWindow = null
+            }
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
             override fun onActivityDestroyed(activity: Activity) = Unit
         })
@@ -359,17 +422,26 @@ object PerfProbe {
      * 仍然是探针自己给自己造卡顿（Dart 侧同样纪律）。
      */
     private fun sampleCost() {
-        try {
-            lastCpuMicros = Process.getElapsedCpuTime() * 1000L
-        } catch (_: Throwable) {
-            // 保持上一轮读数
-        }
-        try {
-            val pages = File("/proc/self/statm").readText().trim().split(' ').getOrNull(1)?.toLongOrNull()
-            if (pages != null) lastRssKb = pages * PAGE_SIZE_BYTES / 1024L
-        } catch (_: Throwable) {
-            // SELinux / 非 Android：RSS 留 null
-        }
+        val window = startupWindow
+        readCpuMicros()?.let { lastCpuMicros = it }
+        val rssKb = readRssKb() ?: return
+        lastRssKb = rssKb
+        window?.sample(rssKb)
+    }
+
+    private fun readCpuMicros(): Long? = try {
+        Process.getElapsedCpuTime() * 1000L
+    } catch (_: Throwable) {
+        null
+    }
+
+    private val pageSizeKb by lazy { Os.sysconf(OsConstants._SC_PAGESIZE) / 1024L }
+
+    private fun readRssKb(): Long? = try {
+        val pages = File("/proc/self/statm").readText().substringAfter(' ').substringBefore(' ').toLongOrNull()
+        pages?.times(pageSizeKb)
+    } catch (_: Throwable) {
+        null
     }
 
     /**
@@ -468,6 +540,8 @@ object PerfProbe {
             // 写进 meta 是为了让读报表的人知道两版本不是同一把尺子。
             "cpuTimeResolutionMs" to 1,
             "rssSource" to "/proc/self/statm",
+            "startupRssIntervalMs" to STARTUP_SAMPLE_MS,
+            "startupRssBurstMs" to STARTUP_BURST_MS,
             "appVersion" to if (versionName.isEmpty()) "unknown" else "$versionName+$versionCode",
             "deviceModel" to "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
         )
@@ -515,8 +589,6 @@ object PerfProbe {
     private fun cpuOrNull(value: Long): Long? = if (value < 0L) null else value
 
     private fun rssOrNull(value: Long): Long? = if (value < 0L) null else value
-
-    private const val PAGE_SIZE_BYTES = 4096L
 
     private val COMMON_REFRESH_RATES = listOf(60.0, 90.0, 120.0, 144.0)
 

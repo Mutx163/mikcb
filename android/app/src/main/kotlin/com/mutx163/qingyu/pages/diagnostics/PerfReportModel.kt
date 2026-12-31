@@ -197,7 +197,13 @@ fun buildPerfReportViewState(
         PerfStartupRowView(
             phase = row["phase"]?.toString() ?: "?",
             details = "${optionalNumberText(row["stepMs"])} ms",
-            subtitle = "since start ${optionalNumberText(row["totalMs"])} ms",
+            subtitle = buildString {
+                append("since start ${optionalNumberText(row["totalMs"])} ms")
+                if ("cpuMs" in row) {
+                    append("  CPU ${optionalNumberText(row["cpuMs"])} ms")
+                    append("  Peak RSS ${optionalNumberText(row["peakRssKb"])} KB")
+                }
+            },
         )
     }
 

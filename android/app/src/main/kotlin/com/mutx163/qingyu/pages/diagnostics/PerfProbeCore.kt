@@ -18,7 +18,7 @@ package com.mutx163.qingyu.pages.diagnostics
  */
 object PerfProbeCore {
     /** 快照 JSON 的结构版本。字段改名/加义时**必须**升它。 */
-    const val SCHEMA_VERSION: Int = 1
+    const val SCHEMA_VERSION: Int = 2
 
     /** 归一化失败时的最后一档行名（Dart `PerfProbe.unnamedPage`）。 */
     const val UNNAMED_PAGE: String = "unnamed"
@@ -108,11 +108,11 @@ object PerfProbeCore {
      * 为什么必须能缓冲：`mainEnter` / `bind` 这类打点就发生在安装之前，
      * 早期实现直接丢掉，结果「进程起来 → 首次上屏」这段最贵的时间永远缺一段。
      */
-    fun markStartup(label: String) {
+    fun markStartup(label: String, cost: PerfCostReading? = null) {
         val atUs = clock?.invoke() ?: return
         val recorder = startup
         if (recorder != null) {
-            recorder.mark(label, atUs)
+            recorder.mark(label, atUs, cost)
             return
         }
         pendingStartup.add(label to atUs)
