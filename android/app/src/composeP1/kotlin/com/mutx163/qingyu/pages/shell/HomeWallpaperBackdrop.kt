@@ -115,15 +115,6 @@ import kotlin.math.roundToInt
  */
 private const val WALLPAPER_CACHE_BYTES = 48 * 1024 * 1024
 
-/**
- * 冷启动首帧缩略图的解码宽（px）。
- *
- * 只为了「第一帧就有壁纸的颜色与构图」：一张 4000px 的照片按 [HomeBackgroundModel.decodePlan]
- * 的 2 的幂采样直接解成 ~100px，主线程上是 1~3ms 量级（不是先解原图再缩）。
- * 再大就只是多花时间——它马上会被高清图替掉。
- */
-private const val WALLPAPER_PREVIEW_WIDTH_PX = 96
-
 /** 缩略图 → 高清图的淡入时长（ms）。同一张照片只差清晰度，短一点就够。 */
 private const val WALLPAPER_HIGH_RES_FADE_MS = 160
 
@@ -138,7 +129,7 @@ private val wallpaperBitmapCache: LruCache<String, Bitmap> =
  *
  * - 没有壁纸（`snapshot.hasWallpaper == false`）时只铺 [HomeBackdropSnapshot.pageColorArgb]；
  * - 有壁纸时先铺底色、再画底图（`cover` × 取景倍数 × 对齐），最后把 [content] 叠在上面；
- * - 解码在后台线程，主线程只做绘制；同一路径同宽只解一次（见 [wallpaperBitmapCache]）。
+ * - 首帧同步解缩略图，高清图在后台解码并按路径和宽度缓存（见 [wallpaperBitmapCache]）。
  *
  * @param snapshot 由 [HomeBackgroundModel.snapshotOf] 建出来的不可变快照。
  * @param weekPageOffset 当前周分页的浮点页偏移（-1…1，`currentPage` 的小数部分）；
@@ -217,7 +208,7 @@ fun HomeWallpaperBackdrop(
     // ── 主色兜底（2026-11-09）─────────────────────────────────────────────────
     // 首帧壁纸三层：主色 → 缩略图 → 高清图。缩略图解不出来（文件坏了 / 存储卡住 /
     // 格式不支持）时，至少铺的是「近似壁纸的颜色」，而不是页面近白。
-    // 主色从缩略图现算（9k 像素，微秒级），算完写盘；下次冷启动直接读，不需要解码。
+    // 主色从缩略图现算，算完写盘，下次冷启动可以直接读。
     val colorStore = remember(appContext) { HomeWallpaperColorStore(appContext) }
     val storedWallpaperColor = remember(path) { colorStore.read(path) }
     val previewWallpaperColor = remember(previewWallpaper) {
@@ -428,15 +419,8 @@ private fun wallpaperFromCache(path: String?, decodeWidthPx: Int): ImageBitmap? 
 }
 
 /**
- * 冷启动首帧用的**低分辨率缩略图**（同步解码，1~3ms 量级）。
- *
- * 只给 `produceState` 当首帧初值：进程刚起来时 [wallpaperBitmapCache] 一定是空的，
- * 同步解一张 ~100px 的图就能让第一帧拥有壁纸的颜色与构图，而不是先画一帧页底色。
- * 它**不进** [wallpaperBitmapCache]（那是高清图的位置，混进去会让之后的「是否已解码」
- * 判断失真），单独放 [wallpaperPreviewCache]（4 张，几十 kb 级）。
- *
- * 解码宽固定 [WALLPAPER_PREVIEW_WIDTH_PX]：与最终解码宽无关，只看图片本身的宽高比，
- * 所以 `drawRect` 算出的 cover 矩形与高清图完全一致。
+ * 首帧按 [HomeBackgroundModel.previewDecodePlan] 同步采样，保留壁纸的颜色与构图。
+ * 缩略图单独缓存，避免高清解码误命中。
  */
 private fun wallpaperPreview(path: String?): ImageBitmap? = runCatching {
     if (path.isNullOrEmpty()) return@runCatching null
@@ -444,7 +428,7 @@ private fun wallpaperPreview(path: String?): ImageBitmap? = runCatching {
 
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(path, bounds)
-    val plan = HomeBackgroundModel.decodePlan(bounds.outWidth, bounds.outHeight, WALLPAPER_PREVIEW_WIDTH_PX)
+    val plan = HomeBackgroundModel.previewDecodePlan(bounds.outWidth, bounds.outHeight)
         ?: return@runCatching null
     val options = BitmapFactory.Options().apply { inSampleSize = plan.inSampleSize }
     val decoded = BitmapFactory.decodeFile(path, options) ?: return@runCatching null
@@ -456,13 +440,11 @@ private fun wallpaperPreview(path: String?): ImageBitmap? = runCatching {
     oriented.asImageBitmap()
 }.getOrNull()
 
-/** 缩略图缓存：按张数淘汰（每张只有几十 KB，4 张足够覆盖「换壁纸 → 杀进程 → 重开」）。 */
 private val wallpaperPreviewCache = LruCache<String, Bitmap>(4)
 
 /**
  * 缩略图的平均色（= 壁纸主色）。
  *
- * 直接 `getPixels` 整张 ~96px 缩略图（万来个像素），在组合线程上是微秒量级。
  * 结果交给 `HomeWallpaperColorStore` 落盘：下次冷启动即使缩略图解不出来，
  * 首帧也能用这个颜色铺底（见 [HomeWallpaperBackdrop] 里的「主色 → 缩略图 → 高清图」）。
  */

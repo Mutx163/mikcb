@@ -156,6 +156,14 @@ class HomeBackgroundModelTest {
     }
 
     @Test
+    fun `首帧壁纸单独按 96 像素采样，高清图保留屏幕分辨率`() {
+        val preview = HomeBackgroundModel.previewDecodePlan(1280, 2772)!!
+        assertEquals(96, preview.targetWidthPx)
+        assertEquals(8, preview.inSampleSize)
+        assertEquals(1, HomeBackgroundModel.decodePlan(1280, 2772, 1280)!!.inSampleSize)
+    }
+
+    @Test
     fun `decodePlan 源图比目标还小时不放大`() {
         // 800×600 解到 1440 宽：BitmapFactory 不做放大采样 ⇒ 1。
         val plan = HomeBackgroundModel.decodePlan(800, 600, 1440)!!

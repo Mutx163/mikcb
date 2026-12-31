@@ -184,6 +184,8 @@ object HomeBackgroundModel {
     /** 拿不到视口时的解码宽兜底（`:196` 的 `1440`）。 */
     const val FALLBACK_DECODE_WIDTH_PX = 1440
 
+    private const val WALLPAPER_PREVIEW_WIDTH_PX = 96
+
 
     /**
      * 状态栏图标极性的分界（`:310` 的 `statusBarIconFlipLuminance = 0.1791`）。
@@ -407,8 +409,16 @@ object HomeBackgroundModel {
      * 源图或目标非正 → `null`（没法解）。
      */
     fun decodePlan(sourceWidth: Int, sourceHeight: Int, targetWidthPx: Int): HomeBackdropDecodePlan? {
-        if (sourceWidth <= 0 || sourceHeight <= 0 || targetWidthPx <= 0) return null
-        val width = targetWidthPx.coerceIn(MIN_DECODE_WIDTH_PX, MAX_DECODE_WIDTH_PX)
+        if (targetWidthPx <= 0) return null
+        return samplePlan(sourceWidth, sourceHeight, decodeWidthPx(targetWidthPx))
+    }
+
+    /** 首帧同步解码只需保留构图，不能套用高清图的 720px 下限。 */
+    fun previewDecodePlan(sourceWidth: Int, sourceHeight: Int): HomeBackdropDecodePlan? =
+        samplePlan(sourceWidth, sourceHeight, WALLPAPER_PREVIEW_WIDTH_PX)
+
+    private fun samplePlan(sourceWidth: Int, sourceHeight: Int, width: Int): HomeBackdropDecodePlan? {
+        if (sourceWidth <= 0 || sourceHeight <= 0) return null
         val height = max(1, ((sourceHeight.toLong() * width).toDouble() / sourceWidth).roundToInt())
         val sample = ImageSizeSelector.inSampleSize(sourceWidth, sourceHeight, width, height)
         return HomeBackdropDecodePlan(targetWidthPx = width, targetHeightPx = height, inSampleSize = sample)
