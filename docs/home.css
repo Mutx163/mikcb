@@ -2550,56 +2550,110 @@ body.home-page .release-links a:hover {
   body.home-page .release-dialog {
     max-height: calc(100vh - 20px);
     max-height: calc(100dvh - 20px);
-    padding: 18px 16px 14px;
-    border-radius: 22px;
+    padding: 24px 20px 20px;
+    border-radius: 24px;
   }
 
   body.home-page .release-close {
-    top: 10px;
-    right: 10px;
-    width: 32px;
-    height: 32px;
+    top: 12px;
+    right: 12px;
+    width: 34px;
+    height: 34px;
   }
 
   body.home-page .release-header {
-    gap: 12px;
-    padding-right: 34px;
+    gap: 14px;
+    padding-right: 36px;
   }
 
   body.home-page .release-app-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 13px;
+    width: 56px;
+    height: 56px;
+    border-radius: 15px;
+  }
+
+  body.home-page .release-eyebrow {
+    margin-bottom: 4px;
+  }
+
+  body.home-page .release-label {
+    font-size: 0.8rem;
   }
 
   body.home-page .release-dialog h2 {
-    font-size: 21px;
+    font-size: 24px;
+  }
+
+  body.home-page .release-req {
+    margin-top: 5px;
+    font-size: 0.82rem;
   }
 
   body.home-page .release-meta {
-    margin-top: 14px;
-    padding: 9px 12px;
+    margin: 18px 0 14px;
+    padding: 14px;
+    border-radius: 16px;
   }
 
   body.home-page .release-meta > div {
-    padding: 0 10px;
+    padding: 0 12px;
   }
 
   body.home-page .release-meta dt {
-    font-size: 0.62rem;
+    margin-bottom: 3px;
+    font-size: 0.68rem;
   }
 
   body.home-page .release-meta dd {
-    font-size: 0.75rem;
+    font-size: 0.82rem;
   }
 
   body.home-page .release-description {
-    font-size: 0.79rem;
+    font-size: 0.86rem;
+    line-height: 1.68;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  body.home-page .release-actions {
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  body.home-page .release-actions-row {
+    gap: 10px;
+  }
+
+  body.home-page .release-btn {
+    min-height: 52px;
+    border-radius: 15px;
+    font-size: 1rem;
+  }
+
+  body.home-page .release-btn-secondary {
+    min-height: 46px;
+    font-size: 0.9rem;
   }
 
   body.home-page .release-foot {
     flex-wrap: wrap;
-    row-gap: 6px;
+    gap: 8px 12px;
+    margin-top: 16px;
+    padding-top: 14px;
+  }
+
+  body.home-page .release-download-note {
+    flex-basis: 100%;
+    font-size: 0.78rem;
+  }
+
+  body.home-page .release-links {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  body.home-page .release-links a {
+    font-size: 0.84rem;
   }
 }
 
