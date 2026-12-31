@@ -43,6 +43,7 @@ import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
+import com.mutx163.qingyu.pages.import.ImportStrings
 import com.mutx163.qingyu.theme.QingyuIconColors
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -50,6 +51,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.SearchBoxClear
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
@@ -248,14 +250,13 @@ fun WarehouseCourseImportPage(
                                 }
                                 isSearching -> {
                                     {
-                                        Button(
-                                            onClick = onFeedbackClick,
-                                            content = { Text(text = WarehouseStrings.warehouseFeedbackMissingSchoolTitle.text) },
-                                            colors = ButtonDefaults.buttonColors(
-                                                color = MiuixTheme.colorScheme.secondary,
-                                                contentColor = MiuixTheme.colorScheme.primary,
-                                            ),
-                                        )
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Button(onClick = onBack) { Text(ImportStrings.chooseImportMethodTitle.text) }
+                                            TextButton(
+                                                text = WarehouseStrings.warehouseFeedbackMissingSchoolTitle.text,
+                                                onClick = onFeedbackClick,
+                                            )
+                                        }
                                     }
                                 }
                                 else -> null

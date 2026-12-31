@@ -6,33 +6,45 @@ import com.mutx163.qingyu.app.TimetableSnapshot
 import com.mutx163.qingyu.app.TimeSchemeImportUpdate
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.SectionTime
+import com.mutx163.qingyu.core.TimeSchemeLogic
+import com.mutx163.qingyu.pages.import.ImportConfirmation
+import com.mutx163.qingyu.pages.import.ImportReviewDraft
+import com.mutx163.qingyu.pages.import.ImportWeekAlignment
+import com.mutx163.qingyu.pages.import.ImportWeekAlignment.SemesterStart
+import com.mutx163.qingyu.pages.time_scheme.TimeSchemePreview
 import com.mutx163.qingyu.transfer.buildExpandedSections
 import com.mutx163.qingyu.transfer.replaceImportedCoursesPreservingLocalFields
 import com.mutx163.qingyu.transfer.syncImportedCourses
 import java.time.LocalDateTime
 
-/**
- * AI 识图导入的**落盘层**（本刀新增）。
- *
- * 落点与 ICS / 表格导入完全一致，不另造存储：
- * - 课程：`TimetableRepository.replaceActiveProfileContent(courses, tasks, exams)`
- *   （一次落盘 + 一次通知；作业与考试原样带上）；
- * - 开学日：`TimetableRepository.updateSettings(settings.copy(semesterStartDate = …))`；
- * - 节次不够且用户点「自动补齐」：有主时间模板就写模板（`updateTimeScheme`），否则写设置。
- *
- * ## 为什么这段逻辑不在 `ImportHosts.applyImport`
- *
- * 那一份是 `private`，而且本刀的写作用域不含 `ImportHosts.kt`。这里的顺序、判据、
- * 回滚语义**逐条照抄**它（同一套 Dart 行为），差别只有输入：那边是 ICS/表格解析出的
- * 课程，这边是 AI 解析结果转出的课程。等导入域统一共享件时，两处应合并成一份。
- *
- * ## 失败语义
- *
- * 先落盘、成功才改内存；任一步抛错就把已改的设置/节次恢复成导入前的样子并返回
- * [Result.Failed]。课程列表为空时**直接返回**，绝不拿空列表去覆盖用户课表——
- * 那等于一键清空。
- */
 object AiImageImportApply {
+
+    fun review(
+        confirmation: ImportConfirmation,
+        result: AiCourseImportParseResult,
+        previous: ImportReviewDraft? = null,
+    ): ImportReviewDraft? {
+        val target = confirmation.target ?: return null
+        val settings = target.settings
+        val sections = previous?.editedSections ?: TimeSchemeLogic.getSchemeById(
+            confirmation.baseline.timeSchemes, settings.activeTimeSchemeId,
+        )?.sections ?: settings.sections
+        val required = result.requiredSectionCount
+        val expand = needsExpansion(sections, required)
+        val weekCount = previous?.calendar?.semesterWeekCount ?: settings.semesterWeekCount
+        val conversion = AiImageImportCourseModel.convert(
+            result.courses, sections.takeUnless { expand } ?: expandedSections(sections, required), weekCount,
+        )
+        if (conversion.droppedCount > 0 || conversion.courses.isEmpty()) return null
+        val calendar = previous?.calendar?.copy(originalCourses = conversion.courses)
+            ?: ImportWeekAlignment.Draft(
+                conversion.courses,
+                settings.semesterStartDate?.let { SemesterStart.UserConfirmed(it) } ?: SemesterStart.Missing,
+                weekCount,
+            )
+        return previous?.copy(calendar = calendar, sectionsExpanded = previous.sectionsExpanded || expand)
+            ?: ImportReviewDraft(target, calendar, TimeSchemePreview(confirmation.baseline), sectionsExpanded = expand)
+    }
 
     /** 一次待落盘的 AI 导入。课程必须已经转好、对齐过周次并配过色。 */
     data class Request(

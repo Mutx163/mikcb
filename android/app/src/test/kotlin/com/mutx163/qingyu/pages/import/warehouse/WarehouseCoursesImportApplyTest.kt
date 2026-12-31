@@ -11,6 +11,8 @@ import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.core.WeekCalculator
+import com.mutx163.qingyu.pages.import.ImportConfirmation
+import com.mutx163.qingyu.pages.import.ImportWeekAlignment.SemesterStart
 import com.mutx163.qingyu.testutil.readKotlinSourceNormalized
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -124,6 +126,61 @@ class WarehouseCoursesImportApplyTest {
         preserveLocalColors = true,
         expandSections = expandSections,
     )
+
+    @Test
+    fun `网页确认日期优先于回放并从原课改首周后只顺延一次`() {
+        val repo = repositoryWithProfile()
+        val writer = ImportConfirmation(repo, "p1")
+        val web = warehouseCourseConfigResolution(mapOf("semesterStartDate" to "2026-09-07", "semesterTotalWeeks" to 18))
+        val recorded = mapOf("semesterConfig" to mapOf("startDate" to "2026-03-02", "firstCourseWeek" to 4))
+        val draft = requireNotNull(WarehouseCoursesImportApply.review(
+            writer, listOf(course("a", weeks = listOf(2))), web, 2, recorded,
+        ))
+        assertEquals(SemesterStart.WebConfirmed(LocalDate.parse("2026-09-07").atStartOfDay()), draft.calendar.semesterStart)
+        assertEquals(false, draft.showCalendar)
+        assertEquals(LocalDate.parse("2026-09-21"), draft.alignment.firstLesson?.date)
+        val edited = draft.copy(calendar = draft.calendar.copy(weekOffset = 2))
+        val result = WarehouseCoursesImportApply.apply(writer, requireNotNull(edited.confirmation()), false)
+        assertEquals(WarehouseCoursesImportApply.Result.Done(1), result)
+        assertEquals(listOf(4), repo.snapshot.courses.single().activeWeeks)
+        assertEquals(web.semesterStartDate, repo.snapshot.settings.semesterStartDate)
+        assertEquals(18, repo.snapshot.settings.semesterWeekCount)
+    }
+
+    @Test
+    fun `没有有效日期不沿用今天或旧表日期且补选后取消不写入`() {
+        val settings = TimetableSettings.defaults().copy(semesterStartDate = LocalDate.parse("2026-03-02").atStartOfDay())
+        val repo = repositoryWithProfile(listOf(course("old")), settings)
+        val before = repo.snapshot
+        val writer = ImportConfirmation(repo, "p1")
+        val invalid = warehouseCourseConfigResolution(mapOf("semesterStartDate" to "2026-02-30"))
+        val draft = requireNotNull(WarehouseCoursesImportApply.review(writer, listOf(course("a")), invalid, null, null))
+        assertTrue(draft.showCalendar)
+        assertNull(draft.calendar.semesterStart.date)
+        assertNull(draft.confirmation())
+        val edited = draft.withStartDate(LocalDate.parse("2026-09-07")).copy(editingCalendar = false)
+        assertEquals(false, edited.showCalendar)
+        assertTrue(writer.cancel())
+        assertEquals(ImportConfirmation.Result.Unavailable, writer.confirm(requireNotNull(edited.confirmation())))
+        assertEquals(before, repo.snapshot)
+    }
+
+    @Test
+    fun `录制学期可单独提供日期和首课周但仍须确认才入库`() {
+        val repo = repositoryWithProfile(listOf(course("old")))
+        val before = repo.snapshot
+        val recorded = mapOf(
+            "semesterConfig" to mapOf("startDate" to "2026-09-07", "firstCourseWeek" to 2L),
+            "replaceExisting" to true,
+        )
+        val draft = requireNotNull(WarehouseCoursesImportApply.review(
+            ImportConfirmation(repo, "p1"), listOf(course("a")), null, null, recorded,
+        ))
+        assertEquals(false, draft.showCalendar)
+        assertTrue(draft.replaceExisting)
+        assertEquals(LocalDate.parse("2026-09-14"), draft.alignment.firstLesson?.date)
+        assertEquals(before, repo.snapshot)
+    }
 
     // ── 节次扩容 ─────────────────────────────────────────────────────
 
@@ -345,8 +402,8 @@ class WarehouseCoursesImportApplyTest {
             source.contains("ImportFlowModel.coursesWithOptionalRandomColors("),
         )
         assertTrue(
-            "覆盖导入的本地色语义必须走 shouldPreserveLocalColors",
-            source.contains("ImportFlowModel.shouldPreserveLocalColors("),
+            "覆盖导入的本地色语义必须把本次随机配色开关交给共用确认逻辑",
+            source.contains("WarehouseCoursesImportApply.apply(writer, review, plan.randomColorsEnabled)"),
         )
         // R5 反例：宿主源码里出现任何写死的十六进制色值都算违规——
         // 把配色换成写死色必红，颜色只能来自色板与主题。
@@ -359,7 +416,7 @@ class WarehouseCoursesImportApplyTest {
     @Test
     fun `宿主必须在写回前做配色与扩节确认`() {
         val source = readSource("WarehouseWebLoginHost.kt")
-        assertTrue("必须计算需要的节号", source.contains("WarehouseCoursesImportApply.requiredSectionCount("))
+        assertTrue("必须计算需要的节号", source.contains("draft.requiredMaxSection > draft.sections.size"))
         assertTrue("节次不够必须先问用户", source.contains("WarehouseSectionExpansionDialog("))
         assertTrue("落盘必须走收尾层", source.contains("WarehouseCoursesImportApply.apply("))
         assertTrue("失败的服务码必须本地化", source.contains("TimeSchemeServiceMessages.localize("))

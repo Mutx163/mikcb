@@ -8,6 +8,13 @@ import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.ServiceMessage
 import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.core.WeekCalculator
+import com.mutx163.qingyu.pages.import.ImportConfirmation
+import com.mutx163.qingyu.pages.import.ImportReviewConfirmation
+import com.mutx163.qingyu.pages.import.ImportReviewDraft
+import com.mutx163.qingyu.pages.import.ImportWeekAlignment
+import com.mutx163.qingyu.pages.import.ImportWeekAlignment.SemesterStart
+import com.mutx163.qingyu.pages.time_scheme.TimeSchemePreview
+import com.mutx163.qingyu.transfer.MAX_ALLOWED_SEMESTER_WEEK_COUNT
 import com.mutx163.qingyu.transfer.buildExpandedSections
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -35,6 +42,41 @@ import java.time.LocalDateTime
  *   设置污染，见 P0-3）。
  */
 object WarehouseCoursesImportApply {
+
+    /** 只接收本轮已确认的网页表单与本次回放的录制值。档案日期不代表本学期。 */
+    fun review(
+        confirmation: ImportConfirmation,
+        courses: List<Course>,
+        web: WarehouseCourseConfigResolution?,
+        firstCourseWeek: Int?,
+        recorded: Map<*, *>?,
+    ): ImportReviewDraft? {
+        val target = confirmation.target ?: return null
+        val semester = recorded?.get("semesterConfig") as? Map<*, *>
+        val start = web?.semesterStartDate?.let { SemesterStart.WebConfirmed(it) }
+            ?: warehouseSemesterStartDate(semester?.get("startDate"))?.let { SemesterStart.UserConfirmed(it) }
+            ?: SemesterStart.Missing
+        val firstWeek = firstCourseWeek ?: warehouseCourseConfigCoerceInt(semester?.get("firstCourseWeek"))
+        val range = 1..MAX_ALLOWED_SEMESTER_WEEK_COUNT
+        return ImportReviewDraft(
+            target = target,
+            calendar = ImportWeekAlignment.Draft(
+                originalCourses = courses,
+                semesterStart = start,
+                semesterWeekCount = web?.semesterWeekCount?.takeIf { it in range } ?: target.settings.semesterWeekCount,
+                weekOffset = (firstWeek?.takeIf { it in range } ?: 1) - 1,
+            ),
+            times = TimeSchemePreview(confirmation.baseline),
+            replaceExisting = recorded?.get("replaceExisting") == true,
+        )
+    }
+
+    fun apply(confirmation: ImportConfirmation, review: ImportReviewConfirmation, randomColorsEnabled: Boolean): Result =
+        when (val result = confirmation.confirm(review, randomColorsEnabled)) {
+            is ImportConfirmation.Result.Applied -> Result.Done(result.importedCount)
+            is ImportConfirmation.Result.Rejected -> Result.Failed(result.serviceMessage)
+            is ImportConfirmation.Result.Failed, ImportConfirmation.Result.Unavailable -> Result.Failed(null)
+        }
 
     /** 一次待落盘的 courses 导入：课程已平移、已配色。 */
     data class Request(
