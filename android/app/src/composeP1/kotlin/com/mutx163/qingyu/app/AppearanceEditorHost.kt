@@ -26,6 +26,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.components.QingyuSheet
+import com.mutx163.qingyu.components.settingsPaneWidth
 import com.mutx163.qingyu.core.CourseTask
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.pages.homeTopMenuItems
@@ -803,7 +804,8 @@ fun AppearanceEditorHost(
     // （2026-11-02 用户实报「系统返回是闪现关闭」）。现在只把「该不该接管」这个判据放在
     // 宿主（它才知道弹层开没开），退场动作交给页面壳的 `requestExit(onCancel)`
     // —— 系统返回与点「取消」从此逐字同一条路。
-    val backExitEnabled = !materialSheet && !wallpaperSheet
+    val panelWidth = settingsPaneWidth()
+    val backExitEnabled = panelWidth != null || (!materialSheet && !wallpaperSheet)
     BackHandler(enabled = backExitEnabled) { /* 转交页面壳：见下方 requestBackExit */ }
 
     // 深链接：进页后自动打开面板并停在指定页（Dart 等转场落定才开，`:243-247`；
@@ -829,7 +831,46 @@ fun AppearanceEditorHost(
         }
     }
 
+    val materialPanel: @Composable (Modifier) -> Unit = { modifier ->
+        key(materialSheetGeneration) {
+            MaterialSheetBody(
+                modifier = modifier,
+                state = appearance,
+                onAction = { action, target, rowId -> handleAction(action, target, rowId) },
+                // ⚠️ 不要传 `bottom = 24.dp`：面板底部留白是「手势区 + 16」且由滚动内容自带
+                // （Dart `scrollableBottomGap: true`，见 `settings_appearance_editor.dart:890-894`），
+                // 再叠一层 24 就是「手势区 + 40」。
+                contentPadding = PaddingValues(),
+                initialPage = materialInitialPageIndex,
+            )
+        }
+    }
+    val wallpaperPanel: @Composable (Modifier) -> Unit = { modifier ->
+        key(wallpaperSheetGeneration) {
+            WallpaperSheetBody(
+                modifier = modifier,
+                state = appearance,
+                onAction = { action, target, rowId -> handleAction(action, target, rowId) },
+                // 「最近使用」的选择态：壁纸键集合与当前壁纸都从同一份状态推出来；
+                // `armedKey`（移除确认）属于缩略图条自己的界面态，见类注释「已知差异」第 3 条。
+                selection = SelectionPageState(backdrop = backdropFlowState(appearance)),
+                // 设备级台账快照：传了它就等于「真源已接」——开关显示真实值且可点，
+                // 台账变更经 bingRevision 触发重组（见上方说明）。
+                autoApplySnapshot = autoApplySnapshot,
+                // 底部留白由**滚动内容**自己带（Dart `scrollableBottomGap`：系统手势区 + 16，
+                // `miui_bottom_sheet.dart:448-458`）。宿主不垫：垫在视口外面会让内容永远滚不进去。
+                contentPadding = wallpaperSheetBottomGap(),
+                initialPage = wallpaperInitialPageIndex,
+            )
+        }
+    }
+
     AppearanceEditorScreen(
+        panelWidth = panelWidth,
+        sidePanel = {
+            val panel = if (wallpaperSheet) wallpaperPanel else materialPanel
+            panel(Modifier.fillMaxSize())
+        },
         // 初值跟首页**实时**当前视图走：日/周态与时间都对上首页，进页那一帧不闪跳。
         initialDayView = homeViewMode == TimetableHomeViewMode.DAY,
         onCancel = { cancel() },
@@ -863,7 +904,7 @@ fun AppearanceEditorHost(
     )
 
     QingyuSheet(
-        show = materialSheet,
+        show = panelWidth == null && materialSheet,
         // 不传 title：面板正文顶上那行「通用 / 课程卡片」翻页胶囊**就是**标题
         // （MaterialSheetBody 的 KDoc 同一条口径）。
         //
@@ -882,21 +923,11 @@ fun AppearanceEditorHost(
     ) {
         // 每次打开换一个 key ⇒ 正文整块重建：页签从调用方指定的那一页起，
         // 不会带着上一次打开时滑到的页 / 移除确认态（Dart 每次都是新弹层路由）。
-        key(materialSheetGeneration) {
-            MaterialSheetBody(
-                state = appearance,
-                onAction = { action, target, rowId -> handleAction(action, target, rowId) },
-                // ⚠️ 不要传 `bottom = 24.dp`：面板底部留白是「手势区 + 16」且由滚动内容自带
-                // （Dart `scrollableBottomGap: true`，见 `settings_appearance_editor.dart:890-894`），
-                // 再叠一层 24 就是「手势区 + 40」。
-                contentPadding = PaddingValues(),
-                initialPage = materialInitialPageIndex,
-            )
-        }
+        materialPanel(Modifier)
     }
 
     QingyuSheet(
-        show = wallpaperSheet,
+        show = panelWidth == null && wallpaperSheet,
         // 内缩口径同材质面板（两个弹层的数字必须一致，否则并排看会一宽一窄）——
         // 两者都交给 [QingyuSheet] 默认那 16。
         onDismissRequest = { wallpaperSheet = false },
@@ -907,22 +938,7 @@ fun AppearanceEditorHost(
         // 完整理由与回退方式见 `WALLPAPER_SHEET_MAX_HEIGHT_FACTOR` 的 KDoc。
         maxHeightFraction = WALLPAPER_SHEET_MAX_HEIGHT_FACTOR,
     ) {
-        key(wallpaperSheetGeneration) {
-            WallpaperSheetBody(
-                state = appearance,
-                onAction = { action, target, rowId -> handleAction(action, target, rowId) },
-                // 「最近使用」的选择态：壁纸键集合与当前壁纸都从同一份状态推出来；
-                // `armedKey`（移除确认）属于缩略图条自己的界面态，见类注释「已知差异」第 3 条。
-                selection = SelectionPageState(backdrop = backdropFlowState(appearance)),
-                // 设备级台账快照：传了它就等于「真源已接」——开关显示真实值且可点，
-                // 台账变更经 bingRevision 触发重组（见上方说明）。
-                autoApplySnapshot = autoApplySnapshot,
-                // 底部留白由**滚动内容**自己带（Dart `scrollableBottomGap`：系统手势区 + 16，
-                // `miui_bottom_sheet.dart:448-458`）。宿主不垫：垫在视口外面会让内容永远滚不进去。
-                contentPadding = wallpaperSheetBottomGap(),
-                initialPage = wallpaperInitialPageIndex,
-            )
-        }
+        wallpaperPanel(Modifier)
     }
 }
 

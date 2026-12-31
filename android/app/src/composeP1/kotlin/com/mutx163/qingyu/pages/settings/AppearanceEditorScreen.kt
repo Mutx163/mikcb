@@ -13,10 +13,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
@@ -40,7 +45,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -50,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.core.view.WindowCompat
 import com.mutx163.qingyu.components.QingyuPageTheme
+import com.mutx163.qingyu.components.QingyuCard
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
@@ -165,6 +170,8 @@ fun AppearanceEditorScreen(
     onMaterial: () -> Unit,
     modifier: Modifier = Modifier,
     requestBackExit: Boolean = false,
+    panelWidth: Dp? = null,
+    sidePanel: @Composable () -> Unit = {},
     /**
      * 退场动画**开始那一刻**的回调（`isCancel` = 取消 / 系统返回，`false` = 完成）。
      *
@@ -183,8 +190,6 @@ fun AppearanceEditorScreen(
     ApplyLightSystemBarIcons()
 
     val density = LocalDensity.current
-    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     // Dart 取 `media.padding.top / bottom`（`:1587-1588`）：状态栏与导航栏/手势条。
     // `systemBars` 与它的口径一致（Dart 侧 MediaQuery.padding 在 edge-to-edge 下就是这两条）。
     //
@@ -294,8 +299,12 @@ fun AppearanceEditorScreen(
             .background(AppearanceEditorScrim),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            // 预览源与入退场共用侧栏旁的实际尺寸，只有落点要给调节栏让位。
+            val screenWidth = maxWidth
+            val screenHeight = maxHeight
+            val previewWidth = maxWidth - (panelWidth ?: 0.dp)
             val geometry = appearanceEditorCardGeometry(
-                areaWidth = maxWidth,
+                areaWidth = previewWidth,
                 areaHeight = maxHeight,
                 screenWidth = screenWidth,
                 screenHeight = screenHeight,
@@ -451,12 +460,23 @@ fun AppearanceEditorScreen(
                     modifier = Modifier.align(Alignment.TopCenter),
                 )
             }
+            if (panelWidth != null) {
+                QingyuCard(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(panelWidth)
+                        .fillMaxHeight()
+                        .imePadding()
+                        .padding(top = geometry.topReserve, end = 16.dp, bottom = bottomInset + 16.dp),
+                    insideMargin = PaddingValues(12.dp),
+                ) { sidePanel() }
+            }
             BottomChromeEntranceLayer(progress = { entrance.value }) {
                 AppearanceEditorBottomChrome(
                     onAdjustWallpaper = onAdjustWallpaper,
                     onMaterial = onMaterial,
                     bottomInset = bottomInset,
-                    modifier = Modifier.align(Alignment.BottomCenter),
+                    modifier = Modifier.align(Alignment.BottomStart).width(previewWidth),
                 )
             }
 
