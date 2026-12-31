@@ -400,6 +400,10 @@ button {
 
 /* ---------- 语言切换 ---------- */
 
+.home-nav:has(.lang-switcher.is-open) {
+  z-index: 201;
+}
+
 .lang-switcher {
   position: relative;
   z-index: 70;
@@ -408,41 +412,35 @@ button {
 .lang-switcher-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  max-width: 168px;
+  gap: 8px;
   min-height: 38px;
   padding: 0 12px;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.03);
+  background: transparent;
   color: var(--text-soft);
-  font-size: 0.86rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.2s;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: color 0.16s, background 0.16s;
 }
 
 .lang-switcher-btn:hover {
   color: var(--text);
-  border-color: var(--line-strong);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--card-strong);
 }
 
-.lang-switcher-icon,
-.lang-switcher-caret {
-  flex: 0 0 auto;
-  opacity: 0.9;
+.lang-switcher-icon {
+  width: 19px;
+  height: 19px;
 }
 
 .lang-switcher-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .lang-switcher.is-open .lang-switcher-btn {
-  color: var(--text);
-  border-color: var(--line-strong);
+  color: var(--link);
+  background: var(--card-strong);
 }
 
 .lang-switcher.is-open .lang-switcher-caret {
@@ -451,22 +449,22 @@ button {
 
 .lang-switcher-menu {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 24px);
   right: 0;
-  min-width: 188px;
+  width: 220px;
+  max-height: calc(100dvh - 96px - env(safe-area-inset-top, 0px));
+  overflow-y: auto;
   margin: 0;
-  padding: 6px;
+  padding: 7px;
   list-style: none;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgba(12, 16, 28, 0.96);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  border-radius: 18px;
+  background: var(--surface-1);
+  box-shadow: 0 12px 36px #2645691c, 0 2px 6px #2645690a;
   opacity: 0;
   visibility: hidden;
   transform: translateY(-4px);
-  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s;
+  transition: opacity 0.16s ease, transform 0.16s ease;
 }
 
 .lang-switcher.is-open .lang-switcher-menu {
@@ -476,18 +474,36 @@ button {
 }
 
 .lang-switcher-menu li {
-  padding: 10px 12px;
-  border-radius: 10px;
-  color: var(--text-soft);
-  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 11px;
+  color: var(--text);
+  font-size: 0.9375rem;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
 
-.lang-switcher-menu li:hover,
+.lang-switcher-menu li:hover {
+  background: var(--bg);
+}
+
 .lang-switcher-menu li.is-active {
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--link);
+  background: var(--card-strong);
+  font-weight: 650;
+}
+
+.lang-switcher-menu li.is-active::after {
+  content: "";
+  width: 12px;
+  height: 6px;
+  margin-bottom: 4px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
 }
 
 .lang-switcher-floating {
@@ -573,16 +589,6 @@ button {
 .home-nav .nav-links a,
 .home-nav .nav-cta {
   white-space: nowrap;
-}
-
-.home-nav .lang-switcher-menu {
-  background: #f7faff;
-  box-shadow: 0 12px 38px #29466e26;
-}
-
-.home-nav .lang-switcher-menu li:hover,
-.home-nav .lang-switcher-menu li.is-active {
-  background: var(--card-strong);
 }
 
 .home-nav .cta-primary,
@@ -2976,20 +2982,25 @@ body.home-page .cookie-btn-ghost:hover {
     display: none;
   }
 
-  .lang-switcher-label {
+  .home-nav .lang-switcher {
+    position: static;
+  }
+
+  .home-nav .lang-switcher-menu {
+    top: calc(100% + 8px);
+    right: 20px;
+  }
+
+  .lang-switcher-label,
+  .lang-switcher-caret {
     display: none;
   }
 
   .lang-switcher-btn {
-    max-width: none;
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
     padding: 0;
     justify-content: center;
-  }
-
-  .lang-switcher-caret {
-    display: none;
   }
 
   .nav-cta {
