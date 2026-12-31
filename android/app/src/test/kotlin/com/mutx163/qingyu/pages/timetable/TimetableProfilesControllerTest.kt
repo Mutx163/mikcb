@@ -7,6 +7,7 @@ import com.mutx163.qingyu.app.TimetableSettingsModel
 import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseTask
+import com.mutx163.qingyu.core.DayMove
 import com.mutx163.qingyu.core.Exam
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.core.SectionTime
@@ -60,6 +61,46 @@ class TimetableProfilesControllerTest {
     }
 
     @Test
+    fun `同名草稿不写盘 切档后确认仍沿用来源自定义作息且只建一次`() {
+        val start = t0.toLocalDate().atStartOfDay()
+        val source = profile("p1", "秋季", listOf(course("c1"))).copy(
+            settings = TimetableSettings(
+                sections = listOf(SectionTime("08:30", "09:15")),
+                semesterStartDate = start,
+                semesterWeekCount = 16,
+            ),
+            dayMoves = listOf(DayMove(start.toLocalDate(), start.plusDays(2).toLocalDate())),
+        )
+        val f = fixture(listOf(source, profile("p2")))
+        val controller = TimetableProfilesController(f.repo, idFactory = { "p3" }, clock = { t0 })
+        val before = f.raw.rawSnapshot()
+        val notifications = mutableListOf<String?>()
+        f.repo.observe { notifications.add(it.activeProfileId) }
+
+        val draft = controller.prepareProfile("  秋季 ")
+
+        assertEquals(before, f.raw.rawSnapshot())
+        assertEquals("p1", draft.sourceProfileId)
+        assertEquals("秋季", draft.name)
+        assertEquals(TimetableSettings(sections = source.settings.sections), draft.settings)
+        assertTrue(controller.switchProfile("p2") is TimetableProfileActionResult.Success)
+        assertTrue(controller.createProfile(draft) is TimetableProfileActionResult.Success)
+        assertTrue(controller.createProfile(draft) is TimetableProfileActionResult.Rejected)
+        assertEquals(listOf("p2", "p3"), notifications)
+
+        val reopened = TimetableRepository(f.store)
+        assertEquals("p3", reopened.snapshot.activeProfileId)
+        assertEquals(draft.settings, reopened.snapshot.settings)
+        assertTrue(reopened.snapshot.courses.isEmpty())
+        assertTrue(reopened.snapshot.profiles.last().dayMoves.isEmpty())
+        assertEquals(source, reopened.snapshot.profiles.first())
+        val items = TimetableProfilesController(reopened).items().filter { it.name == "秋季" }
+        assertEquals(listOf(1, 0), items.map { it.courseCount })
+        assertEquals(listOf(start, null), items.map { it.semesterStartDate })
+        assertEquals(listOf("08:30", "08:30"), items.map { it.firstSectionStartTime })
+    }
+
+    @Test
     fun `新建空白名称回落未命名课表`() {
         val f = fixture(profiles = listOf(profile("p1")), activeId = "p1")
         val controller = TimetableProfilesController(f.repo, idFactory = { "p2" }, clock = { t0 })
@@ -80,7 +121,7 @@ class TimetableProfilesControllerTest {
             updatedAt = t0,
         )
         val f = fixture(
-            profiles = listOf(profile("p1")),
+            profiles = listOf(profile("p1").copy(settings = TimetableSettings(activeTimeSchemeId = scheme.id))),
             activeId = "p1",
             schemes = listOf(scheme),
         )
@@ -96,7 +137,7 @@ class TimetableProfilesControllerTest {
         )
     }
 
-    // ============ 新建档的作息模板兜底（Dart `_buildDefaultSettingsForNewProfile` :1787-1798） ============
+    // ============ 新建档按首页实际作息继承节次 ============
 
     @Test
     fun `新建档时生效作息 id 有效 就用那一份 而不是第一份`() {
@@ -118,24 +159,44 @@ class TimetableProfilesControllerTest {
     }
 
     @Test
-    fun `新建档时生效作息 id 失效 回落第一份方案`() {
-        // Dart `activeTimeScheme`（timetable_provider.dart:612-613）按 id 查，查不到为 null；
-        // `_buildDefaultSettingsForNewProfile` 再显式回落 `_timeSchemes.first`（:1787-1798）。
-        val first = scheme("ts1", "08:00")
-        val second = scheme("ts2", "09:00")
-        val f = fixture(
-            profiles = listOf(profile("p1")),
-            activeId = "p1",
-            schemes = listOf(first, second),
-            settings = TimetableSettings.defaults().copy(activeTimeSchemeId = "gone"),
-        )
-        val controller = TimetableProfilesController(f.repo, idFactory = { "p2" }, clock = { t0 })
+    fun `未选或失效的模板都沿用课表自己的节次`() {
+        val custom = listOf(SectionTime("08:30", "09:15"))
+        for (schemeId in listOf(null, "gone")) {
+            val source = profile("p1").copy(settings = TimetableSettings(custom, schemeId))
+            val f = fixture(listOf(source), schemes = listOf(scheme("ts1", "08:00")))
+            val controller = TimetableProfilesController(f.repo, idFactory = { "p2" }, clock = { t0 })
 
-        controller.createProfile("新课表")
+            controller.createProfile("新课表")
 
-        val created = f.repo.snapshot.profiles.first { it.id == "p2" }
-        assertEquals("ts1", created.settings.activeTimeSchemeId)
-        assertEquals(first.sections, created.settings.sections)
+            val reopened = TimetableRepository(f.store).snapshot
+            assertEquals(custom, reopened.settings.sections)
+            assertNull(reopened.settings.activeTimeSchemeId)
+        }
+    }
+
+    @Test
+    fun `新建复制切换写周次失败时重开仍是原档案和原校历`() {
+        val original = profile("p1").copy(settings = TimetableSettings(semesterStartDate = t0.toLocalDate().atStartOfDay()))
+        val f = fixture(listOf(original, profile("p2")))
+        val failing = object : KeyValueStore by f.raw {
+            override fun putInt(key: String, value: Int) {
+                if (key == TimetableStore.KEY_CURRENT_WEEK) error("disk_full")
+                f.raw.putInt(key, value)
+            }
+        }
+        val repo = TimetableRepository(TimetableStore(failing))
+        val controller = TimetableProfilesController(repo, idFactory = { "p3" }, clock = { t0 })
+        val before = f.store.captureRestoreKeysSnapshot()
+        val notifications = mutableListOf<String?>()
+        repo.observe { notifications.add(it.activeProfileId) }
+
+        assertTrue(controller.createProfile("新课表") is TimetableProfileActionResult.Failed)
+        assertTrue(controller.duplicateProfile("p2") is TimetableProfileActionResult.Failed)
+        assertTrue(controller.switchProfile("p2") is TimetableProfileActionResult.Failed)
+        assertTrue(notifications.isEmpty())
+        assertEquals(f.repo.snapshot, repo.snapshot)
+        assertEquals(f.repo.snapshot, TimetableRepository(f.store).snapshot)
+        assertEquals(before, f.store.captureRestoreKeysSnapshot())
     }
 
     @Test
@@ -259,12 +320,43 @@ class TimetableProfilesControllerTest {
     }
 
     @Test
+    fun `按 ID 复制同名非当前档并确认名称 重开后切回来源仍保留课程校历和调课`() {
+        val day = t0.toLocalDate()
+        val source = profile("p2", "秋季", listOf(course("c1"))).copy(
+            settings = TimetableSettings(activeTimeSchemeId = "ts2", semesterStartDate = day.atStartOfDay()),
+            dayMoves = listOf(DayMove(day, day.plusDays(2))),
+        )
+        val f = fixture(listOf(profile("p1", "秋季"), source), schemes = listOf(scheme("ts2", "09:00")))
+        val controller = TimetableProfilesController(f.repo, idFactory = { "p3" }, clock = { t0 })
+        assertEquals("09:00", controller.items().last().firstSectionStartTime)
+
+        assertTrue(controller.duplicateProfile("p2", "  春季  ") is TimetableProfileActionResult.Success)
+
+        val reopened = TimetableRepository(f.store)
+        assertEquals("p3", reopened.snapshot.activeProfileId)
+        val copy = reopened.snapshot.profiles.last()
+        assertEquals("春季", copy.name)
+        assertEquals(source.settings, copy.settings)
+        assertEquals(source.dayMoves, copy.dayMoves)
+        assertEquals(listOf("c1"), copy.courses.map { it.id })
+        val afterCopy = TimetableProfilesController(reopened, clock = { t0 })
+        assertTrue(afterCopy.clearCourses("p3") is TimetableProfileActionResult.Success)
+        assertTrue(afterCopy.switchProfile("p2") is TimetableProfileActionResult.Success)
+        val active = TimetableRepository(f.store).snapshot
+        assertEquals("p2", active.activeProfileId)
+        assertEquals(source.settings, active.settings)
+        assertEquals(listOf("c1"), active.courses.map { it.id })
+        assertEquals(source.dayMoves, active.profiles.first { it.id == "p2" }.dayMoves)
+    }
+
+    @Test
     fun `复制情侣导入课表被拒`() {
         val partner = profile("p_partner", "TA的课表", kind = TimetableProfileKind.PARTNER_IMPORTED)
         val f = fixture(profiles = listOf(profile("p1"), partner), activeId = "p1")
         val controller = TimetableProfilesController(f.repo, idFactory = { "x" }, clock = { t0 })
 
         assertTrue(controller.duplicateProfile("p_partner") is TimetableProfileActionResult.Rejected)
+        assertTrue(controller.duplicateProfile("p_partner", "春季") is TimetableProfileActionResult.Rejected)
         assertEquals(2, f.repo.snapshot.profiles.size)
     }
 

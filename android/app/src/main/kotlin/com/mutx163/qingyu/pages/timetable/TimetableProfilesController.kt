@@ -1,10 +1,10 @@
 package com.mutx163.qingyu.pages.timetable
 
 import com.mutx163.qingyu.app.AppGlobalSettingsStore
+import com.mutx163.qingyu.app.TimetableHostLogic
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.app.TimetableSnapshot
 import com.mutx163.qingyu.app.TimetableStore
-import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.core.WeekCalculator
@@ -46,28 +46,10 @@ fun TimetableProfileActionResult.toastOrNull(): String? = when (this) {
 /**
  * 「课表管理」页（[TimetableProfilesPage]）的**仓储接线控制器**（纯逻辑，零 Compose / 零 Android）。
  *
- * ## 它解决什么
- *
- * Phase 3 的页面渲染层已经就绪（列表、对话框、更多操作弹层都在 `TimetableProfilesPage.kt`），
- * 但它的六个回调在壳里是空的（`ShellPageIndex.kt:283` 传 `emptyList()` + 空 lambda）——
- * 于是「新建/切换/重命名/删除/复制/清空」点了什么都不发生。仓储（[TimetableRepository]）
- * 早已带 `profiles` / `activeProfileId`，本控制器把两者接起来。
- *
- * ## 只用仓储的公开写入口，**不碰 `main: app/`**
- *
- * | 页面动作 | 落点 |
- * |---|---|
- * | 切换活动课表 | [TimetableRepository.setActiveProfile] |
- * | 新建 / 重命名 / 复制 / 删除 | [TimetableRepository.replaceAllProfiles]（原子：一次写 + 一次通知） |
- * | 清空课程 | [TimetableRepository.replaceActiveProfileContent]（保留考试，只清课与挂课作业） |
- *
- * ## 行为逐条对齐 Dart（`lib/providers/timetable_provider.dart` / `screens/timetable_profiles_screen.dart`）
- *
- * - **新建**：新档课程为空，**并立即成为激活档**（`createProfile` :1916-1954，`_activeProfileId = profile.id`）；
- *   新档默认设置沿用「当前生效作息模板的 sections」（`_buildDefaultSettingsForNewProfile` :1787-1798）。
+ * [prepareProfile] 只生成草稿。确认新建或复制后，档案、作息、周次与激活状态一起提交。
  * - **切换**：目标是情侣导入档 / 不存在 / 已是当前档 → 不切（`switchProfile` :2011-2020）。
  * - **重命名**：名称 trim；空名或与原值相同 → 不动（`renameProfile` :2058-2083 + 屏侧守卫）。
- * - **复制**：复制来源档，名字加 `" 副本"` 后缀（`duplicateActiveProfile` :1957-1989），复制品成为激活档。
+ * - **复制**：使用确认的名称，未提供时追加「 副本」，复制品成为激活档。
  * - **删除**：至少保留一份（`_profiles.length <= 1` 拒）；拒删情侣导入档；删的是激活档时
  *   自动激活「第一份非情侣导入档」，且**必须存在**这样的回退档（`deleteProfile` :2085-2159）。
  *   删除成功后**只在这一次流程里**回收该档案的独占用图（判定在
@@ -99,35 +81,38 @@ class TimetableProfilesController(
             // 这里只**隐藏**、不落盘删（绑定键被坏值留档清掉时档案还能救；
             // 真恢复场景由 `TimetableSnapshotBridge.applySnapshot` 在写入前一并剔掉）。
             .filterNot { isOrphanPartnerProfile(it, partnerBound) }
-            .map { buildItem(it, isActive = it.id == snap.activeProfileId) }
+            .map { buildItem(it, snap) }
     }
 
-    /** 新建课表：空课程、立即激活、落盘（一条通知）。 */
-    fun createProfile(name: String): TimetableProfileActionResult {
+    fun prepareProfile(name: String): TimetableProfileDraft {
         val snap = snapshot
-        val finalName = name.trim().ifEmpty { TimetableStrings.unnamedTimetableProfile.text }
-        val now = clock()
-        // 新档不继承源档的档案级外观（Dart `_buildDefaultSettingsForNewProfile:1787-1798` 只带
-        // 作息 sections），但全局偏好是整机级、必须跟着走（`app_global_settings_service.dart:59-114`）。
-        // 当前 Kotlin 的全局偏好仍寄存在活动档内嵌 settings，故先摘出白名单键再铺到新档。
-        val globalPreferences = globalSettingsOf(snap)
-        val newProfile = TimetableProfile(
+        val scheme = TimetableHostLogic.resolveActiveTimeScheme(snap.timeSchemes, snap.activeTimeSchemeId)
+        return TimetableProfileDraft(
             id = idFactory(),
-            name = finalName,
-            courses = emptyList(),
-            settings = defaultSettingsForNewProfile(snap),
+            name = name.trim().ifEmpty { TimetableStrings.unnamedTimetableProfile.text },
+            sourceProfileId = snap.activeProfileId,
+            settings = TimetableSettings(
+                sections = (scheme?.sections ?: snap.settings.sections).toList(),
+                activeTimeSchemeId = scheme?.id,
+            ),
+        )
+    }
+
+    fun createProfile(name: String) = createProfile(prepareProfile(name))
+
+    fun createProfile(draft: TimetableProfileDraft): TimetableProfileActionResult {
+        val snap = snapshot
+        if (snap.profiles.any { it.id == draft.id }) return TimetableProfileActionResult.Rejected()
+        val now = clock()
+        val newProfile = TimetableProfile(
+            id = draft.id,
+            name = draft.name,
+            settings = draft.settings,
             currentWeek = 1L,
             createdAt = now,
             lastUsedAt = now,
         )
-        val result = write(
-            profiles = snap.profiles + newProfile,
-            activeProfileId = newProfile.id,
-            failureMessage = TimetableStrings.saveFailed.text,
-            settings = newProfile.settings,
-            currentWeek = currentWeekFor(newProfile),
-        ) { TimetableStrings.formatCreatedProfile(finalName) }
-        return seedActiveSettings(result, globalPreferences, snap)
+        return addProfile(snap, newProfile, TimetableStrings.formatCreatedProfile(draft.name))
     }
 
     /** 切换激活课表：情侣导入 / 不存在 / 已是当前 → 拒绝，否则切并落盘激活 id。 */
@@ -185,8 +170,7 @@ class TimetableProfilesController(
         ) { TimetableStrings.formatRenamedProfile(trimmed) }
     }
 
-    /** 复制：复制来源档（课程/作业/考试原样带过去），名字加「 副本」，复制品成为激活档。 */
-    fun duplicateProfile(id: String): TimetableProfileActionResult {
+    fun duplicateProfile(id: String, name: String = ""): TimetableProfileActionResult {
         val snap = snapshot
         val source = snap.profiles.firstOrNull { it.id == id }
             ?: return TimetableProfileActionResult.Rejected()
@@ -194,28 +178,13 @@ class TimetableProfilesController(
             return TimetableProfileActionResult.Rejected()
         }
         val now = clock()
-        // Dart `duplicateActiveProfile:1967-1972` 用 `source.copyWith(...)`，拷贝的是**整份**
-        // `TimetableSettings`；Kotlin 的 `TimetableProfile.settings` 只有 core 4 键，完整外观/语言
-        // 都在档案内嵌 JSON 里，所以先把源档内嵌整份取出，落盘后再铺到复制品。
-        //
-        // 2026-11-11 修（数据完整性）：非活动档的 44 个全局键只是**旧镜像**，裸读会把它原样写进
-        // `app_global_settings_v1` 真源 ⇒ 用户当前主题/字体/语言被旧档顶掉且无提示。
-        // 走 [settingsWithDeviceGlobals]：非全局键继承源档，全局键只认本机真源。
-        val sourceSettings = settingsWithDeviceGlobals(source.id)
         val copy = source.copy(
             id = idFactory(),
-            name = "${source.name} 副本",
+            name = name.trim().ifEmpty { "${source.name} 副本" },
             createdAt = now,
             lastUsedAt = now,
         )
-        val result = write(
-            profiles = snap.profiles + copy,
-            activeProfileId = copy.id,
-            failureMessage = TimetableStrings.saveFailed.text,
-            settings = copy.settings,
-            currentWeek = currentWeekFor(copy),
-        ) { TimetableStrings.copiedCurrentTimetable.text }
-        return seedActiveSettings(result, sourceSettings, snap)
+        return addProfile(snap, copy, TimetableStrings.copiedCurrentTimetable.text, source.id)
     }
 
     /** 清空当前课表：只清激活档；课全删、挂课作业删、手写作业与考试保留。 */
@@ -388,97 +357,27 @@ class TimetableProfilesController(
         TimetableProfileActionResult.Failed(failureMessage)
     }
 
-    /**
-     * 把「整份/白名单」settings 铺到**新激活档**的内嵌 settings。
-     *
-     * 必须在 [write] 成功之后调用（此时活动档 = 新建/复制出的那份）。仓储的
-     * [TimetableRepository.writeRawSettingsPatch] 与 `store.saveSettingsPatchToActiveProfile`
-     * 同口径：只合并 [patch] 出现的键，其余键保留。失败时回滚到 [before] 的整份状态
-     * （Dart `_rollbackProfileMutation:1991-2008`），避免留下「多一份档、外观还是默认值」的中间态。
-     */
-    private fun seedActiveSettings(
-        result: TimetableProfileActionResult,
-        patch: Map<String, Any?>,
-        before: TimetableSnapshot,
-    ): TimetableProfileActionResult {
-        if (result !is TimetableProfileActionResult.Success || patch.isEmpty()) return result
-        if (repository.writeRawSettingsPatch(patch)) return result
-        runCatching {
-            repository.replaceAllProfilesAndSettings(
-                profiles = before.profiles,
-                activeProfileId = before.activeProfileId,
-                settings = before.settings,
-                currentWeek = before.currentWeek,
-            )
-        }
-        return TimetableProfileActionResult.Failed(TimetableStrings.saveFailed.text)
-    }
-
-    /** 当前活动档的完整内嵌 settings（等价 `store.loadSettingsJson()`，走只读公开入口）。 */
-    private fun globalSettingsOf(snap: TimetableSnapshot): Map<String, Any?> =
-        rawSettingsOf(snap.activeProfileId)
-            .filterKeys { key -> key in GLOBAL_SETTINGS_KEYS }
-
-    /**
-     * 本机**整机级真源**的 44 键当前值。
-     *
-     * 活动档走 [rawSettingsOf]（= `readRawSettings()`，档案内嵌 + 44 键 overlay），
-     * 所以取出来的全局键就是真源值，而不是某份档案的旧镜像。
-     */
-    private fun deviceGlobalSettings(): Map<String, Any?> =
-        globalSettingsOf(snapshot)
-
-    /**
-     * 源档的完整 settings **合成视图**：档案内嵌的**非全局**键 + 本机全局真源。
-     *
-     * 为什么不能直接 `rawSettingsOf`：非活动档内嵌的那 44 个键是旧镜像，
-     * 原样铺到新档时 `writeRawSettingsPatch` 会按 `split` 把它们写进
-     * `app_global_settings_v1` 真源，等于用旧档把用户当前的主题 / 字体 / 语言覆盖掉，
-     * 读侧 overlay 立刻生效、无任何提示（2026-11-11 修复，契约测试
-     * `ProfileDuplicateGlobalSettingsContractTest`）。
-     *
-     * 读不到内嵌设置时原样返回空表：调用方会跳过铺设，不误删其它键。
-     */
-    private fun settingsWithDeviceGlobals(profileId: String?): Map<String, Any?> {
-        val embedded = rawSettingsOf(profileId)
-        if (embedded.isEmpty()) return embedded
-        val out = LinkedHashMap<String, Any?>(embedded.size + GLOBAL_SETTINGS_KEYS.size)
-        for ((key, value) in embedded) {
-            if (key !in GLOBAL_SETTINGS_KEYS) out[key] = value
-        }
-        for ((key, value) in deviceGlobalSettings()) out[key] = value
-        return out
-    }
-
-    /**
-     * 取指定档案的完整内嵌 settings：活动档走 `readRawSettings()`，非活动档从 `profiles`
-     * 原始 JSON 里按 id 找。读不到 / 读不懂时返回空表（调用方会跳过铺设，不误删其它键）。
-     */
-    private fun rawSettingsOf(profileId: String?): Map<String, Any?> {
-        if (profileId == null) return emptyMap()
-        // 读失败（含播种全局那份时的落盘失败）一律当「读不到」：铺设是可选增强，
-        // 不能因为它把新建/复制本身变成异常（例如磁盘已满时创建仍应返回 Failed 而不是崩）。
-        return try {
-            if (profileId == snapshot.activeProfileId) {
-                repository.readRawSettings()
-            } else {
-                val profiles = readRawJson(TimetableStore.KEY_PROFILES).let { read ->
-                    if (!read.ok) return emptyMap()
-                    runCatching { MiniJson.parse(read.value ?: "[]") }.getOrNull()
-                } as? List<*> ?: return emptyMap()
-                val settings = profiles
-                    .asSequence()
-                    .mapNotNull { it as? Map<*, *> }
-                    .firstOrNull { it["id"] == profileId }
-                    ?.get("settings") as? Map<*, *> ?: return emptyMap()
-                settings.entries
-                    .mapNotNull { entry -> (entry.key as? String)?.let { it to entry.value } }
-                    .toMap()
-            }
-        } catch (error: Exception) {
-            LOGGER.warning("read profile settings failed: id=$profileId, error=$error")
-            emptyMap()
-        }
+    private fun addProfile(
+        snap: TimetableSnapshot,
+        profile: TimetableProfile,
+        successMessage: String,
+        copyFromId: String? = null,
+    ): TimetableProfileActionResult = try {
+        // 非当前档里的全局偏好只是旧镜像，复制时只保留它的档案级设置。
+        val globals = repository.readRawSettings().filterKeys { it in GLOBAL_SETTINGS_KEYS }
+        val local = copyFromId?.let { id ->
+            repository.embeddedSettingsById()[id]?.filterKeys { it !in GLOBAL_SETTINGS_KEYS }
+        }.orEmpty()
+        repository.replaceAllProfilesAndSettings(
+            profiles = snap.profiles + profile,
+            activeProfileId = profile.id,
+            settings = profile.settings,
+            currentWeek = currentWeekFor(profile),
+            preferredEmbeddedSettings = mapOf(profile.id to (local + globals)),
+        )
+        TimetableProfileActionResult.Success(successMessage)
+    } catch (_: Exception) {
+        TimetableProfileActionResult.Failed(TimetableStrings.saveFailed.text)
     }
 
     /**
@@ -504,25 +403,21 @@ class TimetableProfilesController(
         return week.coerceIn(1, maxWeek)
     }
 
-    /** 新档默认设置：沿用「当前生效作息模板」（或第一份方案）的 sections，否则用默认模板。 */
-    private fun defaultSettingsForNewProfile(snap: TimetableSnapshot): TimetableSettings {
-        val base = TimetableSettings.defaults()
-        val scheme = snap.timeSchemes.firstOrNull { it.id == snap.activeTimeSchemeId }
-            ?: snap.timeSchemes.firstOrNull()
-            ?: return base
-        return base.copy(activeTimeSchemeId = scheme.id, sections = scheme.sections.toList())
-    }
-
-    private fun buildItem(profile: TimetableProfile, isActive: Boolean): TimetableProfileItem =
-        TimetableProfileItem(
+    private fun buildItem(profile: TimetableProfile, snap: TimetableSnapshot): TimetableProfileItem {
+        val settings = profile.settings
+        val scheme = TimetableHostLogic.resolveActiveTimeScheme(snap.timeSchemes, settings.activeTimeSchemeId)
+        return TimetableProfileItem(
             id = profile.id,
             name = profile.name,
-            isActive = isActive,
+            isActive = profile.id == snap.activeProfileId,
             isPartnerImported = profile.isPartnerImported,
             courseCount = profile.courses.size,
-            timeSchemeId = profile.settings.activeTimeSchemeId,
+            timeSchemeId = settings.activeTimeSchemeId,
             currentWeek = profile.currentWeek,
+            semesterStartDate = settings.semesterStartDate,
+            firstSectionStartTime = (scheme?.sections ?: settings.sections).firstOrNull()?.startTime,
         )
+    }
 
     /**
      * 本机是否还持有对方课表绑定（`partner_timetable_binding` 有值）。
@@ -554,7 +449,7 @@ class TimetableProfilesController(
          * `lib/services/app_global_settings_service.dart:59-114` 的 44 键）。
          *
          * 新建/复制档只按这份键集区分「跟课表走的档案级键」与「整机级键」：档案级键继承源档，
-         * 全局键只认本机真源（见 [settingsWithDeviceGlobals]）。
+         * 全局键只认本机真源（见 [addProfile]）。
          *
          * 这里原本**手抄了第三份名单**。2026-11-11 对抗审查 H3：抄本一旦与正本漂移
          * （例如正本新增 `savedThemes` 而这里没加，或这里漏掉某键），该键就会被当成档案级键、

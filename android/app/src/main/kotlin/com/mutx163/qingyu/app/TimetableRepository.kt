@@ -814,8 +814,7 @@ class TimetableRepository(
      * 套用会先让界面看到「档案换了、全局设置还是旧的」的中间态；而且 [updateSettings]
      * 是**先改内存再落盘**，落盘失败会留下内存新、盘上旧。
      *
-     * **失败语义**：先落三次盘、全部成功后才改内存；任一次抛错时内存与监听者都不动。
-     * 盘上可能已写成一半（与 [replaceAllProfiles] 同口径，本层不做跨 key 事务）。
+     * 设置、档案、激活 ID 和周次一起提交。失败时恢复原值，不发布新快照。
      */
     fun replaceAllProfilesAndSettings(
         profiles: List<TimetableProfile>,
@@ -828,8 +827,9 @@ class TimetableRepository(
          * 活动档案内嵌的 `currentWeek`），并且仍然只通知一次；为空时行为与旧签名完全一致。
          */
         currentWeek: Int? = null,
+        preferredEmbeddedSettings: Map<String, Map<String, *>> = emptyMap(),
     ) {
-        replaceAllProfilesAndSettingsLocked(profiles, activeProfileId, settings, currentWeek)
+        replaceAllProfilesAndSettingsLocked(profiles, activeProfileId, settings, currentWeek, preferredEmbeddedSettings)
         drainPendingNotify()
         // 日期规则自动套用会整块换档案（含日程与考试），绕过了写服务的提醒漏斗，
         // 这里补一次重排（`ScheduleReminderScheduler.reconcile` KDoc 列明的
@@ -843,6 +843,7 @@ class TimetableRepository(
         activeProfileId: String?,
         settings: TimetableSettings,
         currentWeek: Int?,
+        preferredEmbeddedSettings: Map<String, Map<String, *>>,
     ) {
         // 周次非空：先把新设置下的钳制结果同步进活动档案（Dart `_persistActiveProfileState`
         // 的一致性口径），再与其余 key 一起落盘。悬空 id 回落第一份，与 [reload] 读侧一致。
@@ -859,10 +860,14 @@ class TimetableRepository(
                 else profile
             }
         }
-        store.saveSettings(settings)
-        store.saveProfiles(nextProfiles)
-        store.saveActiveProfileId(activeProfileId)
-        if (clampedWeek != null) store.saveCurrentWeek(clampedWeek)
+        store.runRestoreTransaction {
+            // 先从切换前的活动档初始化本机偏好，避免旧档的镜像成为全局设置。
+            if (activeProfileId != loadedActiveProfileId) store.loadSettingsJson()
+            store.saveProfiles(nextProfiles, preferredEmbeddedSettings)
+            store.saveActiveProfileId(activeProfileId)
+            store.saveSettings(settings)
+            if (clampedWeek != null) store.saveCurrentWeek(clampedWeek)
+        }
         loadedSettings = settings
         loadedProfiles = nextProfiles
         loadedActiveProfileId = activeProfileId

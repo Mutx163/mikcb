@@ -1,5 +1,15 @@
 package com.mutx163.qingyu.pages.timetable
 
+import com.mutx163.qingyu.core.TimetableSettings
+import java.time.LocalDateTime
+
+data class TimetableProfileDraft(
+    val id: String,
+    val name: String,
+    val sourceProfileId: String?,
+    val settings: TimetableSettings,
+)
+
 /**
  * 课表档案项数据结构（对应 `lib/models/timetable_profile.dart`）。
  */
@@ -12,6 +22,8 @@ data class TimetableProfileItem(
     val timeSchemeId: String? = null,
     /** 当前教学周：渲染层汇总行「N 门课程 · 第 N 周」要用。 */
     val currentWeek: Long = 1,
+    val semesterStartDate: LocalDateTime? = null,
+    val firstSectionStartTime: String? = null,
 )
 
 /**
@@ -135,13 +147,10 @@ class TimetableProfilesLogic {
         }
 
         val generatedId = newId ?: "${target.id}_copy_${System.currentTimeMillis()}"
-        val duplicateItem = TimetableProfileItem(
+        val duplicateItem = target.copy(
             id = generatedId,
             name = "${target.name}$suffix",
             isActive = false,
-            isPartnerImported = false,
-            courseCount = target.courseCount,
-            timeSchemeId = target.timeSchemeId,
         )
 
         return state.copy(
