@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3239 条）──
+    // ── en（3246 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -566,6 +566,10 @@ object ArbCatalog {
         "courseCardVerticalAlignCenter" -> "Center"
         "courseCardVerticalAlignSpaceEvenly" -> "Space evenly"
         "courseCardVerticalAlignTop" -> "Top"
+        "courseClockBuiltIn" -> "Uses built-in times"
+        "courseClockDefault" -> "Timetable default"
+        "courseClockMissing" -> "Check the periods. The full time range could not be estimated."
+        "courseClockOverride" -> "Set for this class"
         "courseColorQuickSection" -> "Quick picks"
         "courseColorTitle" -> "Course Color"
         "courseConflictDetailEntryTitle" -> "Conflict details"
@@ -625,13 +629,13 @@ object ArbCatalog {
         "courseNoteReadOnlyNotice" -> "Partner courses are view-only for notes."
         "courseNoteSaveAction" -> "Save"
         "courseNoteSessionHint" -> "Applies only to week {week} for this class — good for what to bring or class reminders."
+        else -> null
+    }
+    private fun lookupen3(key: String): String? = when (key) {
         "courseNoteSessionLabel" -> "This-class note"
         "courseNoteSessionPlaceholder" -> "e.g. bring a laptop, room change, remember the calculator…"
         "courseNoteSheetTitle" -> "Course Notes"
         "courseNoteTabThisSession" -> "This class"
-        else -> null
-    }
-    private fun lookupen3(key: String): String? = when (key) {
         "courseNoteTabWholeCourse" -> "Course description"
         "courseNoteTileSubtitleBoth" -> "Course description and this-class notes set"
         "courseNoteTileSubtitleEmpty" -> "Note what to bring or class reminders"
@@ -928,13 +932,13 @@ object ArbCatalog {
         "followLocationAutoTimeScheme" -> "Follow timetable / location auto"
         "followLocationAutoTimeSchemeDescription" -> "Without a manual override, match a time scheme by location keywords; otherwise use the timetable default"
         "followMainSchemeCoursesEmpty" -> "No course is indirectly using this scheme via its timetable."
+        else -> null
+    }
+    private fun lookupen4(key: String): String? = when (key) {
         "followMainSchemeCoursesSubtitle" -> "These courses do not set an override time scheme and follow the timetable’s main schedule"
         "followMainSchemeCoursesTitle" -> "Courses following the main scheme"
         "fontModeHarmonyOS" -> "HarmonyOS Sans"
         "fontModeLabel" -> "Font"
-        else -> null
-    }
-    private fun lookupen4(key: String): String? = when (key) {
         "fontModeMiSans" -> "MiSans"
         "fontModeMonospace" -> "Monospace"
         "fontModeNotoSans" -> "Noto Sans"
@@ -1231,13 +1235,13 @@ object ArbCatalog {
         "hyperosShowcaseEntrySubtitle" -> "HyperOS component preview"
         "hyperosShowcaseEntryTitle" -> "HyperOS Component Showcase"
         "hyperosShowcaseFooterNote" -> "Visible on the settings home page in non-release builds for component QA"
+        else -> null
+    }
+    private fun lookupen5(key: String): String? = when (key) {
         "hyperosShowcaseInputCardLabel" -> "Input in card"
         "hyperosShowcaseInputHint" -> "Enter content"
         "hyperosShowcaseKitSubtitle" -> "mikcb HyperOS-style components"
         "hyperosShowcaseNavHome" -> "Home"
-        else -> null
-    }
-    private fun lookupen5(key: String): String? = when (key) {
         "hyperosShowcaseNavRowDetails" -> "Details"
         "hyperosShowcaseNavRowNoIconSubtitle" -> "No leading tinted icon"
         "hyperosShowcaseNavRowWithIcon" -> "With icon"
@@ -1534,13 +1538,13 @@ object ArbCatalog {
         "liveDisplaySummaryStageText" -> "Stage text"
         "liveDoNotDisturbAccessUnavailable" -> "This device has no Do Not Disturb access page. Please grant it manually in system settings."
         "liveDuringClassTimeNearest" -> "Nearest time"
+        else -> null
+    }
+    private fun lookupen6(key: String): String? = when (key) {
         "liveDuringClassTimeTotal" -> "Total time"
         "liveDuringEndDisplayEntryTitle" -> "During Class and Before End Display"
         "liveExpandedDetailFieldLocation" -> "Location"
         "liveExpandedDetailFieldNext" -> "Next class"
-        else -> null
-    }
-    private fun lookupen6(key: String): String? = when (key) {
         "liveExpandedDetailFieldNote" -> "Notes"
         "liveExpandedDetailFieldProgress" -> "Progress"
         "liveExpandedDetailFieldShortName" -> "Short name"
@@ -1837,13 +1841,13 @@ object ArbCatalog {
         "logCatMiuiLiveOpenAccessibilitySettingsFailed" -> "live island: open accessibility settings failed"
         "logCatMiuiLiveOpenAutostartSettingsFailed" -> "live island: open autostart settings failed"
         "logCatMiuiLiveOpenBatterySettingsFailed" -> "live island: open battery settings failed"
+        else -> null
+    }
+    private fun lookupen7(key: String): String? = when (key) {
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "live island: open notification settings failed"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "live island: open promoted settings failed"
         "logCatPrivacyConsentUpdated" -> "privacy consent updated"
         "logCatRenderFailed" -> "render failed"
-        else -> null
-    }
-    private fun lookupen7(key: String): String? = when (key) {
         "logCatRoutePopped" -> "route popped"
         "logCatRoutePushed" -> "route pushed"
         "logCatRouteReplaced" -> "route replaced"
@@ -2140,13 +2144,13 @@ object ArbCatalog {
         "pickupCodePresetJdParcels" -> "JD"
         "pickupCodePresetJdParcelsHint" -> "JD parcel list"
         "pickupCodePresetPinduoduo" -> "Pinduoduo"
+        else -> null
+    }
+    private fun lookupen8(key: String): String? = when (key) {
         "pickupCodePresetPinduoduoHint" -> "Station lockers / pickup"
         "pickupCodePresetPinduoduoParcels" -> "Pinduoduo"
         "pickupCodePresetPinduoduoParcelsHint" -> "Pinduoduo parcel list"
         "pickupCodePresetTaobao" -> "Taobao"
-        else -> null
-    }
-    private fun lookupen8(key: String): String? = when (key) {
         "pickupCodePresetTaobaoHint" -> "Same code as Cainiao"
         "pickupCodePresetTaobaoParcels" -> "Taobao"
         "pickupCodePresetTaobaoParcelsHint" -> "Taobao parcel list"
@@ -2408,7 +2412,7 @@ object ArbCatalog {
         "scheduleDateRuleSavedAndApplied" -> "Date rule saved; every timetable's default schedule has been updated today"
         "scheduleDateRuleSavedButApplyFailed" -> "Date rule saved, but today's auto-apply failed (check scheme section count)"
         "scheduleDateRuleSavedForFuture" -> "Date rule saved; every timetable's default schedule will update on the start date"
-        "scheduleDateRuleSectionSubtitle" -> "Rules apply the selected scheme as default from the start date; at most 2, location matching wins"
+        "scheduleDateRuleSectionSubtitle" -> "The first time you open the app during this period, the default times change for all timetables. You can set up to two rules. Location matches, individual overrides and fixed times take priority."
         "scheduleDateRuleSectionTitle" -> "Date-based schedule"
         "scheduleDateRuleStartDate" -> "Start date"
         "scheduleDeleteScopeAll" -> "Delete all repeated occurrences"
@@ -2443,13 +2447,13 @@ object ArbCatalog {
         "scheduleQuickPresetDining" -> "Meal"
         "scheduleQuickPresetGroupMeeting" -> "Seminar"
         "scheduleQuickPresetHoursMinutes" -> "{hours} hr {minutes} min"
+        else -> null
+    }
+    private fun lookupen9(key: String): String? = when (key) {
         "scheduleQuickPresetHoursOnly" -> "{hours} hr"
         "scheduleQuickPresetInterview" -> "Interview"
         "scheduleQuickPresetLecture" -> "Lecture"
         "scheduleQuickPresetMeeting" -> "Meeting"
-        else -> null
-    }
-    private fun lookupen9(key: String): String? = when (key) {
         "scheduleQuickPresetMinutesOnly" -> "{minutes} min"
         "scheduleQuickPresetSectionTitle" -> "Quick templates"
         "scheduleQuickPresetStudy" -> "Study"
@@ -2466,6 +2470,9 @@ object ArbCatalog {
         "scheduleRepeatSectionTitle" -> "Repeat"
         "scheduleRepeatWeekly" -> "Every week"
         "scheduleRepeatWeeklyHint" -> "Repeats on the weekday of the start date"
+        "scheduleRuleNext" -> "Use {scheme} from {date}."
+        "scheduleRuleNoReturn" -> "Times won’t switch back automatically. To switch back, set another rule starting on {date}."
+        "scheduleRuleReturn" -> "If this rule took effect, timetables still using these times switch back to {scheme} from {date}."
         "scheduleSavedHint" -> "Schedule added"
         "scheduleSectionNumberLabel" -> "P{section}"
         "scheduleStartDateLabel" -> "Start Date"
@@ -2743,6 +2750,9 @@ object ArbCatalog {
         "spreadsheetStep2Subtitle" -> "Save as .csv or keep .xlsx when finished"
         "spreadsheetStep3Subtitle" -> "Pick a file to import. Warnings are shown first, then choose append or replace"
         "spreadsheetSupportedFilesSuffix" -> "Supports .csv and .xlsx (first sheet only)."
+        else -> null
+    }
+    private fun lookupen10(key: String): String? = when (key) {
         "startDebugAction" -> "Start debug"
         "startFreshWithoutMigration" -> "Start fresh without migration"
         "startRecordingTooltip" -> "Record actions"
@@ -2750,9 +2760,6 @@ object ArbCatalog {
         "startUsingTitle" -> "Start Using"
         "startWeekLabel" -> "Start Week"
         "statisticsAchievementBalancedDescription" -> "Daily section gap ≤ 2"
-        else -> null
-    }
-    private fun lookupen10(key: String): String? = when (key) {
         "statisticsAchievementBalancedDetail" -> "Unlock: daily section counts differ by no more than 2 — a balanced schedule."
         "statisticsAchievementBalancedName" -> "Balance Master"
         "statisticsAchievementBuildingHopperDescription" -> "3+ buildings in a single day"
@@ -3046,6 +3053,9 @@ object ArbCatalog {
         "themeSaved" -> "My Themes"
         "themeSeedSectionSubtitle" -> "Affects top bar and accents"
         "themeSeedSectionTitle" -> "App theme color"
+        else -> null
+    }
+    private fun lookupen11(key: String): String? = when (key) {
         "themeUndo" -> "Undo"
         "themeUnsavedChangesMessage" -> "Current theme has unsaved changes. Do you want to save?"
         "themeUnsavedChangesTitle" -> "Unsaved Changes"
@@ -3053,9 +3063,6 @@ object ArbCatalog {
         "thisWeekLabel" -> "This week"
         "timeCorrectionHelp" -> "If the school bell is early, shift earlier. If the bell is late, shift later."
         "timeCorrectionLabel" -> "Correction: {value}"
-        else -> null
-    }
-    private fun lookupen11(key: String): String? = when (key) {
         "timeCorrectionTitle" -> "Bell-time correction"
         "timeRangeValidationNoCrossDay" -> "End time must be later than start time"
         "timeSchemeBlockedByDateRules" -> "Date rules bound to it: {names}"
@@ -3298,7 +3305,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3239 条）──
+    // ── ja（3246 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -3841,6 +3848,10 @@ object ArbCatalog {
         "courseCardVerticalAlignCenter" -> "Center"
         "courseCardVerticalAlignSpaceEvenly" -> "上下に均等配置"
         "courseCardVerticalAlignTop" -> "Top"
+        "courseClockBuiltIn" -> "標準の授業時刻を使用"
+        "courseClockDefault" -> "時間割の既定時刻"
+        "courseClockMissing" -> "開始・終了時刻を推定できません。時限を確認してください。"
+        "courseClockOverride" -> "個別指定"
         "courseColorQuickSection" -> "よく使う色"
         "courseColorTitle" -> "授業カラー"
         "courseConflictDetailEntryTitle" -> "競合の詳細を見る"
@@ -3900,13 +3911,13 @@ object ArbCatalog {
         "courseNoteReadOnlyNotice" -> "相手の授業はメモの閲覧のみで、編集はできません。"
         "courseNoteSaveAction" -> "保存"
         "courseNoteSessionHint" -> "第{week}週のこの授業だけに有効です。持ち物や授業の連絡メモに適しています。"
+        else -> null
+    }
+    private fun lookupja3(key: String): String? = when (key) {
         "courseNoteSessionLabel" -> "今回の授業のメモ"
         "courseNoteSessionPlaceholder" -> "例：パソコン持参、教室変更、電卓を忘れずに…"
         "courseNoteSheetTitle" -> "授業メモ"
         "courseNoteTabThisSession" -> "今回の授業"
-        else -> null
-    }
-    private fun lookupja3(key: String): String? = when (key) {
         "courseNoteTabWholeCourse" -> "授業の概要"
         "courseNoteTileSubtitleBoth" -> "授業の概要と今回の授業のメモがあります"
         "courseNoteTileSubtitleEmpty" -> "持ち物や授業の注意点を記録"
@@ -4203,13 +4214,13 @@ object ArbCatalog {
         "followLocationAutoTimeScheme" -> "時間割・場所に従う"
         "followLocationAutoTimeSchemeDescription" -> "手動指定がなければ、場所のキーワードで時間テンプレートを自動選択します。一致しなければ時間割の既定のテンプレートを使います"
         "followMainSchemeCoursesEmpty" -> "現在メインテンプレート経由で使用している授業はありません。"
+        else -> null
+    }
+    private fun lookupja4(key: String): String? = when (key) {
         "followMainSchemeCoursesSubtitle" -> "これらの授業は個別に副テンプレートを設定しておらず、所属時間割と一緒にこのテンプレートを使用"
         "followMainSchemeCoursesTitle" -> "メインに従う授業"
         "fontModeHarmonyOS" -> "HarmonyOS Sans"
         "fontModeLabel" -> "フォント選択"
-        else -> null
-    }
-    private fun lookupja4(key: String): String? = when (key) {
         "fontModeMiSans" -> "MiSans"
         "fontModeMonospace" -> "等幅"
         "fontModeNotoSans" -> "Noto Sans"
@@ -4506,13 +4517,13 @@ object ArbCatalog {
         "hyperosShowcaseEntrySubtitle" -> "HyperOS コンポーネントプレビュー"
         "hyperosShowcaseEntryTitle" -> "HyperOS コンポーネントショーケース"
         "hyperosShowcaseFooterNote" -> "リリース版以外の設定トップにのみ表示される、コンポーネントの見た目を確認するページです"
+        else -> null
+    }
+    private fun lookupja5(key: String): String? = when (key) {
         "hyperosShowcaseInputCardLabel" -> "カード内の入力欄"
         "hyperosShowcaseInputHint" -> "内容を入力"
         "hyperosShowcaseKitSubtitle" -> "mikcb の HyperOS 風コンポーネント"
         "hyperosShowcaseNavHome" -> "Home"
-        else -> null
-    }
-    private fun lookupja5(key: String): String? = when (key) {
         "hyperosShowcaseNavRowDetails" -> "Details"
         "hyperosShowcaseNavRowNoIconSubtitle" -> "先頭に色付きアイコンなし"
         "hyperosShowcaseNavRowWithIcon" -> "アイコン付き"
@@ -4809,13 +4820,13 @@ object ArbCatalog {
         "liveDisplaySummaryStageText" -> "ステージテキスト"
         "liveDoNotDisturbAccessUnavailable" -> "この端末にはおやすみモードの権限設定画面がありません。システム設定から手動で許可してください。"
         "liveDuringClassTimeNearest" -> "次の区切りまで"
+        else -> null
+    }
+    private fun lookupja6(key: String): String? = when (key) {
         "liveDuringClassTimeTotal" -> "授業終了まで"
         "liveDuringEndDisplayEntryTitle" -> "授業中と終了リマインダー表示"
         "liveExpandedDetailFieldLocation" -> "場所"
         "liveExpandedDetailFieldNext" -> "次の授業"
-        else -> null
-    }
-    private fun lookupja6(key: String): String? = when (key) {
         "liveExpandedDetailFieldNote" -> "メモ"
         "liveExpandedDetailFieldProgress" -> "進捗状況"
         "liveExpandedDetailFieldShortName" -> "短縮名"
@@ -5112,13 +5123,13 @@ object ArbCatalog {
         "logCatMiuiLiveOpenAccessibilitySettingsFailed" -> "スーパーアイランド：ユーザー補助の設定を開けません"
         "logCatMiuiLiveOpenAutostartSettingsFailed" -> "スーパーアイランド：自動起動設定を開けません"
         "logCatMiuiLiveOpenBatterySettingsFailed" -> "スーパーアイランド：バッテリー最適化の設定を開けません"
+        else -> null
+    }
+    private fun lookupja7(key: String): String? = when (key) {
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "スーパーアイランド：通知設定を開けません"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "スーパーアイランド：権限設定を開けません"
         "logCatPrivacyConsentUpdated" -> "アプリログ：プライバシーポリシーへの同意を更新"
         "logCatRenderFailed" -> "描画失敗"
-        else -> null
-    }
-    private fun lookupja7(key: String): String? = when (key) {
         "logCatRoutePopped" -> "ルート：スタックから取り出し"
         "logCatRoutePushed" -> "ルート：スタックに追加"
         "logCatRouteReplaced" -> "ルート：置き換え"
@@ -5415,13 +5426,13 @@ object ArbCatalog {
         "pickupCodePresetJdParcels" -> "JD"
         "pickupCodePresetJdParcelsHint" -> "JD の荷物一覧"
         "pickupCodePresetPinduoduo" -> "Pinduoduo"
+        else -> null
+    }
+    private fun lookupja8(key: String): String? = when (key) {
         "pickupCodePresetPinduoduoHint" -> "駅前ロッカー / 受取"
         "pickupCodePresetPinduoduoParcels" -> "Pinduoduo"
         "pickupCodePresetPinduoduoParcelsHint" -> "Pinduoduo の荷物一覧"
         "pickupCodePresetTaobao" -> "Taobao"
-        else -> null
-    }
-    private fun lookupja8(key: String): String? = when (key) {
         "pickupCodePresetTaobaoHint" -> "Cainiao と同じコード"
         "pickupCodePresetTaobaoParcels" -> "Taobao"
         "pickupCodePresetTaobaoParcelsHint" -> "Taobao の荷物一覧"
@@ -5683,7 +5694,7 @@ object ArbCatalog {
         "scheduleDateRuleSavedAndApplied" -> "日付ルールを保存し、今日のすべての時間割の既定の時間設定を更新しました"
         "scheduleDateRuleSavedButApplyFailed" -> "日付ルールは保存しましたが、今日の自動適用に失敗しました。テンプレートの時限数が足りるか確認してください"
         "scheduleDateRuleSavedForFuture" -> "日付ルールを保存しました。開始日にすべての時間割の既定の時間設定を更新します"
-        "scheduleDateRuleSectionSubtitle" -> "開始日から選択したテンプレートを既定の作息として自動適用します。最大 2 件、場所マッチを優先"
+        "scheduleDateRuleSectionSubtitle" -> "期間内に初めて開いたときに、すべての時間割の既定の時刻を変更します。ルールは2件までです。場所の一致、個別指定、固定時刻が優先されます。"
         "scheduleDateRuleSectionTitle" -> "日付別の時間設定"
         "scheduleDateRuleStartDate" -> "開始日"
         "scheduleDeleteScopeAll" -> "すべて削除"
@@ -5718,13 +5729,13 @@ object ArbCatalog {
         "scheduleQuickPresetDining" -> "食事"
         "scheduleQuickPresetGroupMeeting" -> "ゼミ"
         "scheduleQuickPresetHoursMinutes" -> "{hours} 時間 {minutes} 分"
+        else -> null
+    }
+    private fun lookupja9(key: String): String? = when (key) {
         "scheduleQuickPresetHoursOnly" -> "{hours} 時間"
         "scheduleQuickPresetInterview" -> "面接"
         "scheduleQuickPresetLecture" -> "講演"
         "scheduleQuickPresetMeeting" -> "会議"
-        else -> null
-    }
-    private fun lookupja9(key: String): String? = when (key) {
         "scheduleQuickPresetMinutesOnly" -> "{minutes} 分"
         "scheduleQuickPresetSectionTitle" -> "クイックテンプレート"
         "scheduleQuickPresetStudy" -> "自習"
@@ -5741,6 +5752,9 @@ object ArbCatalog {
         "scheduleRepeatSectionTitle" -> "繰り返し"
         "scheduleRepeatWeekly" -> "毎週"
         "scheduleRepeatWeeklyHint" -> "開始日の曜日に繰り返します"
+        "scheduleRuleNext" -> "{date}から「{scheme}」を使用します。"
+        "scheduleRuleNoReturn" -> "終了後は自動で戻りません。戻すには{date}からのルールを追加してください。"
+        "scheduleRuleReturn" -> "ルール適用後もこの時刻を使用中の時間割は、{date}から「{scheme}」に戻ります。"
         "scheduleSavedHint" -> "スケジュール追加済み"
         "scheduleSectionNumberLabel" -> "{section}時限"
         "scheduleStartDateLabel" -> "開始日"
@@ -6018,6 +6032,9 @@ object ArbCatalog {
         "spreadsheetStep2Subtitle" -> "記入後、.csvとして保存するか.xlsxのまま使用"
         "spreadsheetStep3Subtitle" -> "ファイルを選択してインポート、警告がある場合は先に表示し、追加または置換を選択"
         "spreadsheetSupportedFilesSuffix" -> ".csvと.xlsxに対応（最初のシートのみ）。"
+        else -> null
+    }
+    private fun lookupja10(key: String): String? = when (key) {
         "startDebugAction" -> "デバッグ開始"
         "startFreshWithoutMigration" -> "新規アプリとして開始、移行しない"
         "startRecordingTooltip" -> "操作を録画"
@@ -6025,9 +6042,6 @@ object ArbCatalog {
         "startUsingTitle" -> "使い始める"
         "startWeekLabel" -> "開始週"
         "statisticsAchievementBalancedDescription" -> "曜日間の差が2コマ以内"
-        else -> null
-    }
-    private fun lookupja10(key: String): String? = when (key) {
         "statisticsAchievementBalancedDetail" -> "解除条件：曜日ごとの授業数の差が2コマ以内であること。"
         "statisticsAchievementBalancedName" -> "バランスマスター"
         "statisticsAchievementBuildingHopperDescription" -> "1日3校舎以上"
@@ -6321,6 +6335,9 @@ object ArbCatalog {
         "themeSaved" -> "マイテーマ"
         "themeSeedSectionSubtitle" -> "トップバーとアクセントに影響"
         "themeSeedSectionTitle" -> "アプリテーマカラー"
+        else -> null
+    }
+    private fun lookupja11(key: String): String? = when (key) {
         "themeUndo" -> "元に戻す"
         "themeUnsavedChangesMessage" -> "現在のテーマに未保存の変更があります、保存しますか？"
         "themeUnsavedChangesTitle" -> "未保存の変更"
@@ -6328,9 +6345,6 @@ object ArbCatalog {
         "thisWeekLabel" -> "今週"
         "timeCorrectionHelp" -> "学校のチャイムが時間割より数秒早い場合は「早める」、遅い場合は「遅らせる」に設定。"
         "timeCorrectionLabel" -> "チャイム時間補正：{value}"
-        else -> null
-    }
-    private fun lookupja11(key: String): String? = when (key) {
         "timeCorrectionTitle" -> "ベル時間補正"
         "timeRangeValidationNoCrossDay" -> "終了時間は開始時間より後である必要があります"
         "timeSchemeBlockedByDateRules" -> "結び付いている日程ルール：{names}"
@@ -6573,7 +6587,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3239 条）──
+    // ── ko（3246 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -7116,6 +7130,10 @@ object ArbCatalog {
         "courseCardVerticalAlignCenter" -> "Center"
         "courseCardVerticalAlignSpaceEvenly" -> "위아래 균등 배치"
         "courseCardVerticalAlignTop" -> "Top"
+        "courseClockBuiltIn" -> "내장 시간 사용"
+        "courseClockDefault" -> "시간표 기본 시간"
+        "courseClockMissing" -> "시작과 종료 시간을 모두 추정할 수 없습니다. 교시를 확인하세요."
+        "courseClockOverride" -> "개별 지정"
         "courseColorQuickSection" -> "자주 쓰는 색"
         "courseColorTitle" -> "수업 색상"
         "courseConflictDetailEntryTitle" -> "충돌 상세 보기"
@@ -7175,13 +7193,13 @@ object ArbCatalog {
         "courseNoteReadOnlyNotice" -> "상대방 수업은 메모만 볼 수 있으며 편집할 수 없습니다."
         "courseNoteSaveAction" -> "저장"
         "courseNoteSessionHint" -> "{week}주차의 이번 수업에만 적용됩니다. 준비물이나 수업 알림 기록에 적합합니다."
+        else -> null
+    }
+    private fun lookupko3(key: String): String? = when (key) {
         "courseNoteSessionLabel" -> "이번 수업 메모"
         "courseNoteSessionPlaceholder" -> "예: 노트북 지참, 강의실 변경, 계산기 챙기기…"
         "courseNoteSheetTitle" -> "수업 메모"
         "courseNoteTabThisSession" -> "이번 수업"
-        else -> null
-    }
-    private fun lookupko3(key: String): String? = when (key) {
         "courseNoteTabWholeCourse" -> "수업 소개"
         "courseNoteTileSubtitleBoth" -> "수업 소개와 이번 수업 메모가 모두 있습니다"
         "courseNoteTileSubtitleEmpty" -> "준비물이나 수업 알림 기록"
@@ -7478,13 +7496,13 @@ object ArbCatalog {
         "followLocationAutoTimeScheme" -> "시간표·장소 자동"
         "followLocationAutoTimeSchemeDescription" -> "직접 지정하지 않으면 장소 키워드로 시간 템플릿을 선택하고, 일치하지 않으면 시간표 기본 템플릿을 사용합니다."
         "followMainSchemeCoursesEmpty" -> "현재 메인 템플릿 경유로 사용하는 수업이 없습니다."
+        else -> null
+    }
+    private fun lookupko4(key: String): String? = when (key) {
         "followMainSchemeCoursesSubtitle" -> "이 수업들은 부 템플릿을 개별 설정하지 않고 소속 시간표와 함께 이 템플릿을 사용합니다"
         "followMainSchemeCoursesTitle" -> "메인을 따르는 수업"
         "fontModeHarmonyOS" -> "HarmonyOS Sans"
         "fontModeLabel" -> "글꼴 선택"
-        else -> null
-    }
-    private fun lookupko4(key: String): String? = when (key) {
         "fontModeMiSans" -> "MiSans"
         "fontModeMonospace" -> "고정폭"
         "fontModeNotoSans" -> "Noto Sans"
@@ -7781,13 +7799,13 @@ object ArbCatalog {
         "hyperosShowcaseEntrySubtitle" -> "HyperOS 컴포넌트 미리보기"
         "hyperosShowcaseEntryTitle" -> "HyperOS 컴포넌트 쇼케이스"
         "hyperosShowcaseFooterNote" -> "릴리스가 아닌 빌드의 설정 첫 화면에서만 표시되며, 구성 요소의 시각적 검수에 사용합니다."
+        else -> null
+    }
+    private fun lookupko5(key: String): String? = when (key) {
         "hyperosShowcaseInputCardLabel" -> "카드 내 입력"
         "hyperosShowcaseInputHint" -> "내용을 입력하세요"
         "hyperosShowcaseKitSubtitle" -> "mikcb HyperOS 스타일 구성 요소"
         "hyperosShowcaseNavHome" -> "Home"
-        else -> null
-    }
-    private fun lookupko5(key: String): String? = when (key) {
         "hyperosShowcaseNavRowDetails" -> "Details"
         "hyperosShowcaseNavRowNoIconSubtitle" -> "왼쪽 컬러 아이콘 없음"
         "hyperosShowcaseNavRowWithIcon" -> "아이콘 포함"
@@ -8084,13 +8102,13 @@ object ArbCatalog {
         "liveDisplaySummaryStageText" -> "스테이지 텍스트"
         "liveDoNotDisturbAccessUnavailable" -> "이 기기에는 방해 금지 권한 설정 화면이 없습니다. 시스템 설정에서 직접 허용해 주세요."
         "liveDuringClassTimeNearest" -> "가장 가까운 시간"
+        else -> null
+    }
+    private fun lookupko6(key: String): String? = when (key) {
         "liveDuringClassTimeTotal" -> "전체 시간"
         "liveDuringEndDisplayEntryTitle" -> "수업 중과 종료 알림 표시"
         "liveExpandedDetailFieldLocation" -> "장소"
         "liveExpandedDetailFieldNext" -> "다음 수업"
-        else -> null
-    }
-    private fun lookupko6(key: String): String? = when (key) {
         "liveExpandedDetailFieldNote" -> "메모"
         "liveExpandedDetailFieldProgress" -> "진행 상황"
         "liveExpandedDetailFieldShortName" -> "짧은 이름"
@@ -8387,13 +8405,13 @@ object ArbCatalog {
         "logCatMiuiLiveOpenAccessibilitySettingsFailed" -> "슈퍼아일랜드: 접근성 설정 열기 실패"
         "logCatMiuiLiveOpenAutostartSettingsFailed" -> "슈퍼아일랜드: 자동 시작 설정 열기 실패"
         "logCatMiuiLiveOpenBatterySettingsFailed" -> "슈퍼아일랜드: 배터리 최적화 설정 열기 실패"
+        else -> null
+    }
+    private fun lookupko7(key: String): String? = when (key) {
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "슈퍼아일랜드: 알림 설정 열기 실패"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "슈퍼아일랜드: 포커스 알림 권한 설정 열기 실패"
         "logCatPrivacyConsentUpdated" -> "앱 로그: 개인정보 처리방침 동의 상태 업데이트"
         "logCatRenderFailed" -> "렌더링 실패"
-        else -> null
-    }
-    private fun lookupko7(key: String): String? = when (key) {
         "logCatRoutePopped" -> "탐색 경로: 스택에서 제거"
         "logCatRoutePushed" -> "탐색 경로: 스택에 추가"
         "logCatRouteReplaced" -> "탐색 경로: 교체"
@@ -8690,13 +8708,13 @@ object ArbCatalog {
         "pickupCodePresetJdParcels" -> "JD"
         "pickupCodePresetJdParcelsHint" -> "JD 택배 목록"
         "pickupCodePresetPinduoduo" -> "Pinduoduo"
+        else -> null
+    }
+    private fun lookupko8(key: String): String? = when (key) {
         "pickupCodePresetPinduoduoHint" -> "무인택배함 / 수령"
         "pickupCodePresetPinduoduoParcels" -> "Pinduoduo"
         "pickupCodePresetPinduoduoParcelsHint" -> "Pinduoduo 택배 목록"
         "pickupCodePresetTaobao" -> "Taobao"
-        else -> null
-    }
-    private fun lookupko8(key: String): String? = when (key) {
         "pickupCodePresetTaobaoHint" -> "Cainiao 와 같은 코드"
         "pickupCodePresetTaobaoParcels" -> "Taobao"
         "pickupCodePresetTaobaoParcelsHint" -> "Taobao 택배 목록"
@@ -8958,7 +8976,7 @@ object ArbCatalog {
         "scheduleDateRuleSavedAndApplied" -> "날짜 규칙을 저장하고 오늘 모든 시간표의 기본 수업 시간을 갱신했습니다"
         "scheduleDateRuleSavedButApplyFailed" -> "날짜 규칙은 저장했지만 오늘 자동 적용에 실패했습니다. 시간 템플릿의 교시 수가 충분한지 확인하세요."
         "scheduleDateRuleSavedForFuture" -> "날짜 규칙을 저장했습니다. 시작일에 모든 시간표의 기본 수업 시간이 갱신됩니다."
-        "scheduleDateRuleSectionSubtitle" -> "시작일부터 선택한 템플릿을 기본 시간표로 자동 적용합니다. 최대 2개, 장소 매칭 우선"
+        "scheduleDateRuleSectionSubtitle" -> "기간 중 앱을 처음 열면 모든 시간표의 기본 시간이 바뀝니다. 규칙은 두 개까지 설정할 수 있으며 장소 일치, 개별 지정, 고정 시간이 우선합니다."
         "scheduleDateRuleSectionTitle" -> "날짜별 시간 규칙"
         "scheduleDateRuleStartDate" -> "시작일"
         "scheduleDeleteScopeAll" -> "모든 반복 항목 삭제"
@@ -8993,13 +9011,13 @@ object ArbCatalog {
         "scheduleQuickPresetDining" -> "식사"
         "scheduleQuickPresetGroupMeeting" -> "세미나"
         "scheduleQuickPresetHoursMinutes" -> "{hours}시간 {minutes}분"
+        else -> null
+    }
+    private fun lookupko9(key: String): String? = when (key) {
         "scheduleQuickPresetHoursOnly" -> "{hours}시간"
         "scheduleQuickPresetInterview" -> "면접"
         "scheduleQuickPresetLecture" -> "강연"
         "scheduleQuickPresetMeeting" -> "회의"
-        else -> null
-    }
-    private fun lookupko9(key: String): String? = when (key) {
         "scheduleQuickPresetMinutesOnly" -> "{minutes}분"
         "scheduleQuickPresetSectionTitle" -> "빠른 템플릿"
         "scheduleQuickPresetStudy" -> "자습"
@@ -9016,6 +9034,9 @@ object ArbCatalog {
         "scheduleRepeatSectionTitle" -> "반복"
         "scheduleRepeatWeekly" -> "매주"
         "scheduleRepeatWeeklyHint" -> "시작 날짜의 요일에 반복합니다"
+        "scheduleRuleNext" -> "{date}부터 {scheme} 사용"
+        "scheduleRuleNoReturn" -> "자동으로 돌아가지 않습니다. 되돌리려면 {date}에 시작하는 규칙을 추가하세요."
+        "scheduleRuleReturn" -> "규칙 적용 후에도 이 시간을 사용하는 시간표는 {date}부터 {scheme}(으)로 돌아갑니다."
         "scheduleSavedHint" -> "일정이 추가되었습니다"
         "scheduleSectionNumberLabel" -> "{section}교시"
         "scheduleStartDateLabel" -> "시작일"
@@ -9293,6 +9314,9 @@ object ArbCatalog {
         "spreadsheetStep2Subtitle" -> "작성 후 .csv로 저장하거나 .xlsx를 그대로 사용합니다"
         "spreadsheetStep3Subtitle" -> "파일을 선택해 가져옵니다. 인식 경고가 있으면 먼저 표시한 뒤 추가 또는 대체를 선택합니다"
         "spreadsheetSupportedFilesSuffix" -> ".csv와 .xlsx 지원(첫 번째 시트만)."
+        else -> null
+    }
+    private fun lookupko10(key: String): String? = when (key) {
         "startDebugAction" -> "디버그 시작"
         "startFreshWithoutMigration" -> "새 앱으로 시작, 마이그레이션 안 함"
         "startRecordingTooltip" -> "동작 녹화"
@@ -9300,9 +9324,6 @@ object ArbCatalog {
         "startUsingTitle" -> "시작하기"
         "startWeekLabel" -> "시작 주"
         "statisticsAchievementBalancedDescription" -> "요일별 차이 2교시 이내"
-        else -> null
-    }
-    private fun lookupko10(key: String): String? = when (key) {
         "statisticsAchievementBalancedDetail" -> "해제 조건: 요일별 수업 수 차이가 2교시 이하여야 해요."
         "statisticsAchievementBalancedName" -> "균형 마스터"
         "statisticsAchievementBuildingHopperDescription" -> "하루 3개 건물 이상"
@@ -9596,6 +9617,9 @@ object ArbCatalog {
         "themeSaved" -> "내 테마"
         "themeSeedSectionSubtitle" -> "상단 바와 강조색에 영향"
         "themeSeedSectionTitle" -> "앱 테마 색상"
+        else -> null
+    }
+    private fun lookupko11(key: String): String? = when (key) {
         "themeUndo" -> "실행 취소"
         "themeUnsavedChangesMessage" -> "현재 테마에 저장되지 않은 변경사항이 있습니다. 저장하시겠습니까?"
         "themeUnsavedChangesTitle" -> "저장되지 않은 변경사항"
@@ -9603,9 +9627,6 @@ object ArbCatalog {
         "thisWeekLabel" -> "이번주"
         "timeCorrectionHelp" -> "학교 종이 시간표보다 몇 초 빠르면 '앞당기기', 느리면 '늦추기'로 설정하세요."
         "timeCorrectionLabel" -> "종 시간 보정: {value}"
-        else -> null
-    }
-    private fun lookupko11(key: String): String? = when (key) {
         "timeCorrectionTitle" -> "벨 시간 보정"
         "timeRangeValidationNoCrossDay" -> "종료 시간은 시작 시간보다 나중이어야 합니다"
         "timeSchemeBlockedByDateRules" -> "이 템플릿에 연결된 날짜 규칙: {names}"
@@ -9848,7 +9869,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3239 条）──
+    // ── zh（3246 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -10391,6 +10412,10 @@ object ArbCatalog {
         "courseCardVerticalAlignCenter" -> "垂直居中"
         "courseCardVerticalAlignSpaceEvenly" -> "上下均布"
         "courseCardVerticalAlignTop" -> "顶部对齐"
+        "courseClockBuiltIn" -> "跟随内置作息"
+        "courseClockDefault" -> "课表默认作息"
+        "courseClockMissing" -> "无法推算完整钟点，请核对节次"
+        "courseClockOverride" -> "单独指定"
         "courseColorQuickSection" -> "常用颜色"
         "courseColorTitle" -> "课程颜色"
         "courseConflictDetailEntryTitle" -> "查看冲突详情"
@@ -10450,13 +10475,13 @@ object ArbCatalog {
         "courseNoteReadOnlyNotice" -> "对方课程仅可查看备注，无法编辑。"
         "courseNoteSaveAction" -> "保存"
         "courseNoteSessionHint" -> "仅对第 {week} 周这一次课生效，适合记录携带物品或课堂提醒。"
+        else -> null
+    }
+    private fun lookupzh3(key: String): String? = when (key) {
         "courseNoteSessionLabel" -> "本节课备注"
         "courseNoteSessionPlaceholder" -> "例如：带电脑、换教室、记得带计算器……"
         "courseNoteSheetTitle" -> "课程备注"
         "courseNoteTabThisSession" -> "本节课"
-        else -> null
-    }
-    private fun lookupzh3(key: String): String? = when (key) {
         "courseNoteTabWholeCourse" -> "课程简介"
         "courseNoteTileSubtitleBoth" -> "课程简介与本节课均有备注"
         "courseNoteTileSubtitleEmpty" -> "记录携带物品或课堂提醒"
@@ -10753,13 +10778,13 @@ object ArbCatalog {
         "followLocationAutoTimeScheme" -> "跟随课表 / 地点自动"
         "followLocationAutoTimeSchemeDescription" -> "未手动指定时，按上课地点关键词自动匹配时间模板；未命中则用课表默认模板"
         "followMainSchemeCoursesEmpty" -> "当前没有课程通过课表主时间模板间接使用它"
+        else -> null
+    }
+    private fun lookupzh4(key: String): String? = when (key) {
         "followMainSchemeCoursesSubtitle" -> "这些课程没有单独设置副时间模板，而是跟着所属课表一起用这套模板"
         "followMainSchemeCoursesTitle" -> "跟随主时间模板的课程"
         "fontModeHarmonyOS" -> "鸿蒙黑体"
         "fontModeLabel" -> "字体选择"
-        else -> null
-    }
-    private fun lookupzh4(key: String): String? = when (key) {
         "fontModeMiSans" -> "MiSans"
         "fontModeMonospace" -> "等宽体"
         "fontModeNotoSans" -> "Noto Sans"
@@ -11056,13 +11081,13 @@ object ArbCatalog {
         "hyperosShowcaseEntrySubtitle" -> "HyperOS 组件预览"
         "hyperosShowcaseEntryTitle" -> "HyperOS 组件展示"
         "hyperosShowcaseFooterNote" -> "此页仅在非 Release 构建设置首页可见，用于组件视觉验收"
+        else -> null
+    }
+    private fun lookupzh5(key: String): String? = when (key) {
         "hyperosShowcaseInputCardLabel" -> "卡片内输入"
         "hyperosShowcaseInputHint" -> "请输入内容"
         "hyperosShowcaseKitSubtitle" -> "mikcb 澎湃风格组件一览"
         "hyperosShowcaseNavHome" -> "首页"
-        else -> null
-    }
-    private fun lookupzh5(key: String): String? = when (key) {
         "hyperosShowcaseNavRowDetails" -> "详情"
         "hyperosShowcaseNavRowNoIconSubtitle" -> "无左侧彩图标"
         "hyperosShowcaseNavRowWithIcon" -> "带图标"
@@ -11359,13 +11384,13 @@ object ArbCatalog {
         "liveDisplaySummaryStageText" -> "阶段文字"
         "liveDoNotDisturbAccessUnavailable" -> "这台设备没有勿扰权限设置页，请到系统设置里手动授权"
         "liveDuringClassTimeNearest" -> "最近时间"
+        else -> null
+    }
+    private fun lookupzh6(key: String): String? = when (key) {
         "liveDuringClassTimeTotal" -> "总时间"
         "liveDuringEndDisplayEntryTitle" -> "课中与下课提醒显示"
         "liveExpandedDetailFieldLocation" -> "地点"
         "liveExpandedDetailFieldNext" -> "下节课"
-        else -> null
-    }
-    private fun lookupzh6(key: String): String? = when (key) {
         "liveExpandedDetailFieldNote" -> "备注"
         "liveExpandedDetailFieldProgress" -> "进度"
         "liveExpandedDetailFieldShortName" -> "课程简称"
@@ -11662,13 +11687,13 @@ object ArbCatalog {
         "logCatMiuiLiveOpenAccessibilitySettingsFailed" -> "超级岛：打开无障碍设置"
         "logCatMiuiLiveOpenAutostartSettingsFailed" -> "超级岛：打开自启动设置"
         "logCatMiuiLiveOpenBatterySettingsFailed" -> "超级岛：打开电池优化"
+        else -> null
+    }
+    private fun lookupzh7(key: String): String? = when (key) {
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "超级岛：打开通知设置"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "超级岛：打开权限设置"
         "logCatPrivacyConsentUpdated" -> "应用日志：隐私协议"
         "logCatRenderFailed" -> "渲染失败"
-        else -> null
-    }
-    private fun lookupzh7(key: String): String? = when (key) {
         "logCatRoutePopped" -> "路由：出栈"
         "logCatRoutePushed" -> "路由：入栈"
         "logCatRouteReplaced" -> "路由：替换"
@@ -11965,13 +11990,13 @@ object ArbCatalog {
         "pickupCodePresetJdParcels" -> "京东"
         "pickupCodePresetJdParcelsHint" -> "京东的包裹列表"
         "pickupCodePresetPinduoduo" -> "拼多多"
+        else -> null
+    }
+    private fun lookupzh8(key: String): String? = when (key) {
         "pickupCodePresetPinduoduoHint" -> "驿站自提 / 快递柜"
         "pickupCodePresetPinduoduoParcels" -> "拼多多"
         "pickupCodePresetPinduoduoParcelsHint" -> "拼多多的包裹列表"
         "pickupCodePresetTaobao" -> "淘宝"
-        else -> null
-    }
-    private fun lookupzh8(key: String): String? = when (key) {
         "pickupCodePresetTaobaoHint" -> "菜鸟裹裹同款码"
         "pickupCodePresetTaobaoParcels" -> "淘宝"
         "pickupCodePresetTaobaoParcelsHint" -> "淘宝的包裹列表"
@@ -12233,7 +12258,7 @@ object ArbCatalog {
         "scheduleDateRuleSavedAndApplied" -> "日期规则已保存，今天已更新所有课表的默认作息"
         "scheduleDateRuleSavedButApplyFailed" -> "日期规则已保存，但今日自动套用失败，请检查模板节数是否充足"
         "scheduleDateRuleSavedForFuture" -> "日期规则已保存，将在开始日期更新所有课表的默认作息"
-        "scheduleDateRuleSectionSubtitle" -> "开始日自动套用模板为默认作息，最多 2 条；地点匹配优先"
+        "scheduleDateRuleSectionSubtitle" -> "在日期范围内首次打开时，切换所有课表的默认作息。最多设两条规则，地点匹配、单独指定和固定时间仍优先。"
         "scheduleDateRuleSectionTitle" -> "日期作息规则"
         "scheduleDateRuleStartDate" -> "开始日期"
         "scheduleDeleteScopeAll" -> "删除全部重复日程"
@@ -12268,13 +12293,13 @@ object ArbCatalog {
         "scheduleQuickPresetDining" -> "聚餐"
         "scheduleQuickPresetGroupMeeting" -> "组会"
         "scheduleQuickPresetHoursMinutes" -> "{hours} 小时 {minutes} 分"
+        else -> null
+    }
+    private fun lookupzh9(key: String): String? = when (key) {
         "scheduleQuickPresetHoursOnly" -> "{hours} 小时"
         "scheduleQuickPresetInterview" -> "面试"
         "scheduleQuickPresetLecture" -> "讲座"
         "scheduleQuickPresetMeeting" -> "会议"
-        else -> null
-    }
-    private fun lookupzh9(key: String): String? = when (key) {
         "scheduleQuickPresetMinutesOnly" -> "{minutes} 分钟"
         "scheduleQuickPresetSectionTitle" -> "快捷模板"
         "scheduleQuickPresetStudy" -> "自习"
@@ -12291,6 +12316,9 @@ object ArbCatalog {
         "scheduleRepeatSectionTitle" -> "重复设置"
         "scheduleRepeatWeekly" -> "每周"
         "scheduleRepeatWeeklyHint" -> "按开始日期对应的星期重复"
+        "scheduleRuleNext" -> "{date} 起使用{scheme}"
+        "scheduleRuleNoReturn" -> "结束后不会自动切回。可另设从 {date} 开始的规则。"
+        "scheduleRuleReturn" -> "规则生效后，仍使用此作息的课表从 {date} 起切回{scheme}"
         "scheduleSavedHint" -> "日程已添加"
         "scheduleSectionNumberLabel" -> "{section} 节"
         "scheduleStartDateLabel" -> "开始日期"
@@ -12568,6 +12596,9 @@ object ArbCatalog {
         "spreadsheetStep2Subtitle" -> "填写完成后另存为 .csv 或直接保留 .xlsx"
         "spreadsheetStep3Subtitle" -> "选择文件导入；如有识别提醒会先展示，再选择追加或替换"
         "spreadsheetSupportedFilesSuffix" -> "支持 .csv 与 .xlsx，仅读取首个工作表"
+        else -> null
+    }
+    private fun lookupzh10(key: String): String? = when (key) {
         "startDebugAction" -> "开始调试"
         "startFreshWithoutMigration" -> "以全新应用开始，不迁移"
         "startRecordingTooltip" -> "录制操作"
@@ -12575,9 +12606,6 @@ object ArbCatalog {
         "startUsingTitle" -> "开始使用"
         "startWeekLabel" -> "开始周"
         "statisticsAchievementBalancedDescription" -> "每天课时差距 ≤ 2"
-        else -> null
-    }
-    private fun lookupzh10(key: String): String? = when (key) {
         "statisticsAchievementBalancedDetail" -> "解锁条件：每天课时差距不超过 2 节，课表安排均衡。"
         "statisticsAchievementBalancedName" -> "均衡大师"
         "statisticsAchievementBuildingHopperDescription" -> "单日跨 ≥ 3 栋教学楼"
@@ -12871,6 +12899,9 @@ object ArbCatalog {
         "themeSaved" -> "我的主题"
         "themeSeedSectionSubtitle" -> "影响顶部栏、强调色和全局主色调"
         "themeSeedSectionTitle" -> "应用主题色"
+        else -> null
+    }
+    private fun lookupzh11(key: String): String? = when (key) {
         "themeUndo" -> "撤销"
         "themeUnsavedChangesMessage" -> "当前主题有未保存的修改，是否保存？"
         "themeUnsavedChangesTitle" -> "未保存的修改"
@@ -12878,9 +12909,6 @@ object ArbCatalog {
         "thisWeekLabel" -> "本周"
         "timeCorrectionHelp" -> "铃声比课表快则提前，慢则延后"
         "timeCorrectionLabel" -> "铃声时间矫正：{value}"
-        else -> null
-    }
-    private fun lookupzh11(key: String): String? = when (key) {
         "timeCorrectionTitle" -> "铃声时间矫正"
         "timeRangeValidationNoCrossDay" -> "结束时间必须晚于开始时间"
         "timeSchemeBlockedByDateRules" -> "绑定了它的日期作息规则：{names}"
@@ -13123,7 +13151,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3239 条）──
+    // ── zh_HK（3246 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -13666,6 +13694,10 @@ object ArbCatalog {
         "courseCardVerticalAlignCenter" -> "垂直居中"
         "courseCardVerticalAlignSpaceEvenly" -> "上下均布"
         "courseCardVerticalAlignTop" -> "頂部對齊"
+        "courseClockBuiltIn" -> "依照內置作息"
+        "courseClockDefault" -> "課表預設作息"
+        "courseClockMissing" -> "無法推算完整時間，請核對節次"
+        "courseClockOverride" -> "個別指定"
         "courseColorQuickSection" -> "常用顏色"
         "courseColorTitle" -> "課程顏色"
         "courseConflictDetailEntryTitle" -> "查看衝突詳情"
@@ -13725,13 +13757,13 @@ object ArbCatalog {
         "courseNoteReadOnlyNotice" -> "對方課程僅可查看備註，無法編輯。"
         "courseNoteSaveAction" -> "儲存"
         "courseNoteSessionHint" -> "僅對第 {week} 週這一次課生效，適合記錄攜帶物品或課堂提醒。"
+        else -> null
+    }
+    private fun lookupzhHK3(key: String): String? = when (key) {
         "courseNoteSessionLabel" -> "本節課備註"
         "courseNoteSessionPlaceholder" -> "例如：帶電腦、換課室、記得帶計算機……"
         "courseNoteSheetTitle" -> "課程備註"
         "courseNoteTabThisSession" -> "本節課"
-        else -> null
-    }
-    private fun lookupzhHK3(key: String): String? = when (key) {
         "courseNoteTabWholeCourse" -> "課程簡介"
         "courseNoteTileSubtitleBoth" -> "課程簡介與本節課均有備註"
         "courseNoteTileSubtitleEmpty" -> "記錄攜帶物品或課堂提醒"
@@ -14028,13 +14060,13 @@ object ArbCatalog {
         "followLocationAutoTimeScheme" -> "跟隨課表 / 地點自動"
         "followLocationAutoTimeSchemeDescription" -> "未手動指定時，依上課地點關鍵詞自動匹配時間範本；未命中則用課表預設範本"
         "followMainSchemeCoursesEmpty" -> "目前沒有課程通過課表主時間模板間接使用它"
+        else -> null
+    }
+    private fun lookupzhHK4(key: String): String? = when (key) {
         "followMainSchemeCoursesSubtitle" -> "這些課程沒有單獨設定副時間模板，而是跟著所屬課表一起用這套範本"
         "followMainSchemeCoursesTitle" -> "跟隨主時間模板的課程"
         "fontModeHarmonyOS" -> "鴻蒙黑體"
         "fontModeLabel" -> "字體選擇"
-        else -> null
-    }
-    private fun lookupzhHK4(key: String): String? = when (key) {
         "fontModeMiSans" -> "MiSans"
         "fontModeMonospace" -> "等寬體"
         "fontModeNotoSans" -> "Noto Sans"
@@ -14331,13 +14363,13 @@ object ArbCatalog {
         "hyperosShowcaseEntrySubtitle" -> "HyperOS 組件預覽"
         "hyperosShowcaseEntryTitle" -> "HyperOS 組件展示"
         "hyperosShowcaseFooterNote" -> "此頁僅在非 Release 構建設置首頁可見，用於組件視覺驗收"
+        else -> null
+    }
+    private fun lookupzhHK5(key: String): String? = when (key) {
         "hyperosShowcaseInputCardLabel" -> "卡片內輸入"
         "hyperosShowcaseInputHint" -> "請輸入內容"
         "hyperosShowcaseKitSubtitle" -> "mikcb 澎湃風格組件一覽"
         "hyperosShowcaseNavHome" -> "首頁"
-        else -> null
-    }
-    private fun lookupzhHK5(key: String): String? = when (key) {
         "hyperosShowcaseNavRowDetails" -> "詳情"
         "hyperosShowcaseNavRowNoIconSubtitle" -> "無左側彩圖標"
         "hyperosShowcaseNavRowWithIcon" -> "帶圖標"
@@ -14634,13 +14666,13 @@ object ArbCatalog {
         "liveDisplaySummaryStageText" -> "階段文字"
         "liveDoNotDisturbAccessUnavailable" -> "這台裝置沒有勿擾權限設定頁，請到系統設定裡手動授權"
         "liveDuringClassTimeNearest" -> "最近時間"
+        else -> null
+    }
+    private fun lookupzhHK6(key: String): String? = when (key) {
         "liveDuringClassTimeTotal" -> "總時間"
         "liveDuringEndDisplayEntryTitle" -> "課中與下課提醒顯示"
         "liveExpandedDetailFieldLocation" -> "地點"
         "liveExpandedDetailFieldNext" -> "下節課"
-        else -> null
-    }
-    private fun lookupzhHK6(key: String): String? = when (key) {
         "liveExpandedDetailFieldNote" -> "備註"
         "liveExpandedDetailFieldProgress" -> "進度"
         "liveExpandedDetailFieldShortName" -> "課程簡稱"
@@ -14937,13 +14969,13 @@ object ArbCatalog {
         "logCatMiuiLiveOpenAccessibilitySettingsFailed" -> "超級島：打開無障礙設置"
         "logCatMiuiLiveOpenAutostartSettingsFailed" -> "超級島：打開自啟動設置"
         "logCatMiuiLiveOpenBatterySettingsFailed" -> "超級島：打開電池優化"
+        else -> null
+    }
+    private fun lookupzhHK7(key: String): String? = when (key) {
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "超級島：打開通知設置"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "超級島：打開權限設置"
         "logCatPrivacyConsentUpdated" -> "應用日志：隱私協議"
         "logCatRenderFailed" -> "渲染失敗"
-        else -> null
-    }
-    private fun lookupzhHK7(key: String): String? = when (key) {
         "logCatRoutePopped" -> "路由：出棧"
         "logCatRoutePushed" -> "路由：入棧"
         "logCatRouteReplaced" -> "路由：替換"
@@ -15240,13 +15272,13 @@ object ArbCatalog {
         "pickupCodePresetJdParcels" -> "京東"
         "pickupCodePresetJdParcelsHint" -> "京東的包裹列表"
         "pickupCodePresetPinduoduo" -> "拼多多"
+        else -> null
+    }
+    private fun lookupzhHK8(key: String): String? = when (key) {
         "pickupCodePresetPinduoduoHint" -> "驛站自取 / 快遞櫃"
         "pickupCodePresetPinduoduoParcels" -> "拼多多"
         "pickupCodePresetPinduoduoParcelsHint" -> "拼多多的包裹列表"
         "pickupCodePresetTaobao" -> "淘寶"
-        else -> null
-    }
-    private fun lookupzhHK8(key: String): String? = when (key) {
         "pickupCodePresetTaobaoHint" -> "菜鳥裹裹同款碼"
         "pickupCodePresetTaobaoParcels" -> "淘寶"
         "pickupCodePresetTaobaoParcelsHint" -> "淘寶的包裹列表"
@@ -15508,7 +15540,7 @@ object ArbCatalog {
         "scheduleDateRuleSavedAndApplied" -> "日期規則已儲存，今天已更新所有課表的預設作息"
         "scheduleDateRuleSavedButApplyFailed" -> "日期規則已保存，但今日自動套用失敗，請檢查模板節數是否充足"
         "scheduleDateRuleSavedForFuture" -> "日期規則已儲存，將在開始日期更新所有課表的預設作息"
-        "scheduleDateRuleSectionSubtitle" -> "開始日自動套用模板為預設作息，最多 2 條；地點匹配優先"
+        "scheduleDateRuleSectionSubtitle" -> "在日期範圍內首次開啟時，切換所有課表的預設作息。最多設定兩條規則，地點配對、個別指定和固定時間仍優先。"
         "scheduleDateRuleSectionTitle" -> "日期作息規則"
         "scheduleDateRuleStartDate" -> "開始日期"
         "scheduleDeleteScopeAll" -> "刪除全部重複日程"
@@ -15543,13 +15575,13 @@ object ArbCatalog {
         "scheduleQuickPresetDining" -> "聚餐"
         "scheduleQuickPresetGroupMeeting" -> "組會"
         "scheduleQuickPresetHoursMinutes" -> "{hours} 小時 {minutes} 分"
+        else -> null
+    }
+    private fun lookupzhHK9(key: String): String? = when (key) {
         "scheduleQuickPresetHoursOnly" -> "{hours} 小時"
         "scheduleQuickPresetInterview" -> "面試"
         "scheduleQuickPresetLecture" -> "講座"
         "scheduleQuickPresetMeeting" -> "會議"
-        else -> null
-    }
-    private fun lookupzhHK9(key: String): String? = when (key) {
         "scheduleQuickPresetMinutesOnly" -> "{minutes} 分鐘"
         "scheduleQuickPresetSectionTitle" -> "快速範本"
         "scheduleQuickPresetStudy" -> "自習"
@@ -15566,6 +15598,9 @@ object ArbCatalog {
         "scheduleRepeatSectionTitle" -> "重複設定"
         "scheduleRepeatWeekly" -> "每週"
         "scheduleRepeatWeeklyHint" -> "按開始日期對應的星期重複"
+        "scheduleRuleNext" -> "{date} 起使用{scheme}"
+        "scheduleRuleNoReturn" -> "結束後不會自動切回。可另設從 {date} 開始的規則。"
+        "scheduleRuleReturn" -> "規則生效後，仍使用此作息的課表從 {date} 起切回{scheme}"
         "scheduleSavedHint" -> "日程已新增"
         "scheduleSectionNumberLabel" -> "{section}節"
         "scheduleStartDateLabel" -> "開始日期"
@@ -15843,6 +15878,9 @@ object ArbCatalog {
         "spreadsheetStep2Subtitle" -> "填寫完成後另存為 .csv 或直接保留 .xlsx"
         "spreadsheetStep3Subtitle" -> "選擇檔案匯入；如有識別提醒會先展示，再選擇追加或替換"
         "spreadsheetSupportedFilesSuffix" -> "支持 .csv 與 .xlsx，僅讀取首個工作表"
+        else -> null
+    }
+    private fun lookupzhHK10(key: String): String? = when (key) {
         "startDebugAction" -> "開始偵錯"
         "startFreshWithoutMigration" -> "以全新應用開始，不遷移"
         "startRecordingTooltip" -> "錄製操作"
@@ -15850,9 +15888,6 @@ object ArbCatalog {
         "startUsingTitle" -> "開始使用"
         "startWeekLabel" -> "開始週"
         "statisticsAchievementBalancedDescription" -> "每天課時差距 ≤ 2"
-        else -> null
-    }
-    private fun lookupzhHK10(key: String): String? = when (key) {
         "statisticsAchievementBalancedDetail" -> "解鎖條件：每天課時差距不超過 2 節，課表安排均衡。"
         "statisticsAchievementBalancedName" -> "均衡大師"
         "statisticsAchievementBuildingHopperDescription" -> "單日跨 ≥ 3 棟教學樓"
@@ -16146,6 +16181,9 @@ object ArbCatalog {
         "themeSaved" -> "我的主題"
         "themeSeedSectionSubtitle" -> "影響頂部欄、強調色和全局主色調"
         "themeSeedSectionTitle" -> "應用主題色"
+        else -> null
+    }
+    private fun lookupzhHK11(key: String): String? = when (key) {
         "themeUndo" -> "撤銷"
         "themeUnsavedChangesMessage" -> "當前主題有未儲存的修改，是否儲存？"
         "themeUnsavedChangesTitle" -> "未儲存的修改"
@@ -16153,9 +16191,6 @@ object ArbCatalog {
         "thisWeekLabel" -> "本週"
         "timeCorrectionHelp" -> "如果學校鈴聲比課表快幾秒，就調成提前；如果鈴聲慢幾秒，就調成延後"
         "timeCorrectionLabel" -> "鈴聲時間矯正：{value}"
-        else -> null
-    }
-    private fun lookupzhHK11(key: String): String? = when (key) {
         "timeCorrectionTitle" -> "鈴聲時間校正"
         "timeRangeValidationNoCrossDay" -> "結束時間必須晚於開始時間"
         "timeSchemeBlockedByDateRules" -> "綁咗佢嘅日期作息規則：{names}"
@@ -16398,7 +16433,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3239 条）──
+    // ── zh_TW（3246 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -16941,6 +16976,10 @@ object ArbCatalog {
         "courseCardVerticalAlignCenter" -> "垂直居中"
         "courseCardVerticalAlignSpaceEvenly" -> "上下均布"
         "courseCardVerticalAlignTop" -> "頂部對齊"
+        "courseClockBuiltIn" -> "依照內建作息"
+        "courseClockDefault" -> "課表預設作息"
+        "courseClockMissing" -> "無法推算完整時間，請核對節次"
+        "courseClockOverride" -> "個別指定"
         "courseColorQuickSection" -> "常用顏色"
         "courseColorTitle" -> "課程顏色"
         "courseConflictDetailEntryTitle" -> "查看衝突詳情"
@@ -17000,13 +17039,13 @@ object ArbCatalog {
         "courseNoteReadOnlyNotice" -> "對方課程僅可查看備註，無法編輯。"
         "courseNoteSaveAction" -> "儲存"
         "courseNoteSessionHint" -> "僅對第 {week} 週這一次課生效，適合記錄攜帶物品或課堂提醒。"
+        else -> null
+    }
+    private fun lookupzhTW3(key: String): String? = when (key) {
         "courseNoteSessionLabel" -> "本節課備註"
         "courseNoteSessionPlaceholder" -> "例如：帶電腦、換教室、記得帶計算機……"
         "courseNoteSheetTitle" -> "課程備註"
         "courseNoteTabThisSession" -> "本節課"
-        else -> null
-    }
-    private fun lookupzhTW3(key: String): String? = when (key) {
         "courseNoteTabWholeCourse" -> "課程簡介"
         "courseNoteTileSubtitleBoth" -> "課程簡介與本節課均有備註"
         "courseNoteTileSubtitleEmpty" -> "記錄攜帶物品或課堂提醒"
@@ -17303,13 +17342,13 @@ object ArbCatalog {
         "followLocationAutoTimeScheme" -> "跟隨課表 / 地點自動"
         "followLocationAutoTimeSchemeDescription" -> "未手動指定時，依上課地點關鍵詞自動匹配時間範本；未命中則用課表預設範本"
         "followMainSchemeCoursesEmpty" -> "目前沒有課程通過課表主時間模板間接使用它"
+        else -> null
+    }
+    private fun lookupzhTW4(key: String): String? = when (key) {
         "followMainSchemeCoursesSubtitle" -> "這些課程沒有單獨設定副時間模板，而是跟著所屬課表一起用這套範本"
         "followMainSchemeCoursesTitle" -> "跟隨主時間模板的課程"
         "fontModeHarmonyOS" -> "鴻蒙黑體"
         "fontModeLabel" -> "字體選擇"
-        else -> null
-    }
-    private fun lookupzhTW4(key: String): String? = when (key) {
         "fontModeMiSans" -> "MiSans"
         "fontModeMonospace" -> "等寬體"
         "fontModeNotoSans" -> "Noto Sans"
@@ -17606,13 +17645,13 @@ object ArbCatalog {
         "hyperosShowcaseEntrySubtitle" -> "HyperOS 元件預覽"
         "hyperosShowcaseEntryTitle" -> "HyperOS 元件展示"
         "hyperosShowcaseFooterNote" -> "此頁面僅顯示在非 Release 建置的首頁設定中，供元件視覺驗收使用"
+        else -> null
+    }
+    private fun lookupzhTW5(key: String): String? = when (key) {
         "hyperosShowcaseInputCardLabel" -> "卡片內輸入"
         "hyperosShowcaseInputHint" -> "請輸入內容"
         "hyperosShowcaseKitSubtitle" -> "mikcb 澎湃風格元件一覽"
         "hyperosShowcaseNavHome" -> "首頁"
-        else -> null
-    }
-    private fun lookupzhTW5(key: String): String? = when (key) {
         "hyperosShowcaseNavRowDetails" -> "詳情"
         "hyperosShowcaseNavRowNoIconSubtitle" -> "沒有左側彩色圖示"
         "hyperosShowcaseNavRowWithIcon" -> "帶圖示"
@@ -17909,13 +17948,13 @@ object ArbCatalog {
         "liveDisplaySummaryStageText" -> "階段文字"
         "liveDoNotDisturbAccessUnavailable" -> "這台裝置沒有勿擾權限設定頁，請到系統設定裡手動授權"
         "liveDuringClassTimeNearest" -> "最近時間"
+        else -> null
+    }
+    private fun lookupzhTW6(key: String): String? = when (key) {
         "liveDuringClassTimeTotal" -> "總時間"
         "liveDuringEndDisplayEntryTitle" -> "課中與下課提醒顯示"
         "liveExpandedDetailFieldLocation" -> "地點"
         "liveExpandedDetailFieldNext" -> "下節課"
-        else -> null
-    }
-    private fun lookupzhTW6(key: String): String? = when (key) {
         "liveExpandedDetailFieldNote" -> "備註"
         "liveExpandedDetailFieldProgress" -> "進度"
         "liveExpandedDetailFieldShortName" -> "課程簡稱"
@@ -18212,13 +18251,13 @@ object ArbCatalog {
         "logCatMiuiLiveOpenAccessibilitySettingsFailed" -> "超級島：開啟無障礙設定"
         "logCatMiuiLiveOpenAutostartSettingsFailed" -> "超級島：開啟自動啟動設定"
         "logCatMiuiLiveOpenBatterySettingsFailed" -> "超級島：開啟電池最佳化"
+        else -> null
+    }
+    private fun lookupzhTW7(key: String): String? = when (key) {
         "logCatMiuiLiveOpenNotificationSettingsFailed" -> "超級島：開啟通知設定"
         "logCatMiuiLiveOpenPromotedSettingsFailed" -> "超級島：開啟權限設定"
         "logCatPrivacyConsentUpdated" -> "應用程式日誌：隱私權政策"
         "logCatRenderFailed" -> "渲染失敗"
-        else -> null
-    }
-    private fun lookupzhTW7(key: String): String? = when (key) {
         "logCatRoutePopped" -> "路由：出棧"
         "logCatRoutePushed" -> "路由：入棧"
         "logCatRouteReplaced" -> "路由：替換"
@@ -18515,13 +18554,13 @@ object ArbCatalog {
         "pickupCodePresetJdParcels" -> "京東"
         "pickupCodePresetJdParcelsHint" -> "京東的包裹列表"
         "pickupCodePresetPinduoduo" -> "拼多多"
+        else -> null
+    }
+    private fun lookupzhTW8(key: String): String? = when (key) {
         "pickupCodePresetPinduoduoHint" -> "驛站自取 / 快遞櫃"
         "pickupCodePresetPinduoduoParcels" -> "拼多多"
         "pickupCodePresetPinduoduoParcelsHint" -> "拼多多的包裹列表"
         "pickupCodePresetTaobao" -> "淘寶"
-        else -> null
-    }
-    private fun lookupzhTW8(key: String): String? = when (key) {
         "pickupCodePresetTaobaoHint" -> "菜鳥裹裹同款碼"
         "pickupCodePresetTaobaoParcels" -> "淘寶"
         "pickupCodePresetTaobaoParcelsHint" -> "淘寶的包裹列表"
@@ -18783,7 +18822,7 @@ object ArbCatalog {
         "scheduleDateRuleSavedAndApplied" -> "日期規則已儲存，今天已更新所有課表的預設作息"
         "scheduleDateRuleSavedButApplyFailed" -> "日期規則已保存，但今日自動套用失敗，請檢查模板節數是否充足"
         "scheduleDateRuleSavedForFuture" -> "日期規則已儲存，將在開始日期更新所有課表的預設作息"
-        "scheduleDateRuleSectionSubtitle" -> "開始日自動套用模板為預設作息，最多 2 條；地點匹配優先"
+        "scheduleDateRuleSectionSubtitle" -> "在日期範圍內首次開啟時，切換所有課表的預設作息。最多設定兩條規則，地點配對、個別指定和固定時間仍優先。"
         "scheduleDateRuleSectionTitle" -> "日期作息規則"
         "scheduleDateRuleStartDate" -> "開始日期"
         "scheduleDeleteScopeAll" -> "刪除全部重複行程"
@@ -18818,13 +18857,13 @@ object ArbCatalog {
         "scheduleQuickPresetDining" -> "聚餐"
         "scheduleQuickPresetGroupMeeting" -> "組會"
         "scheduleQuickPresetHoursMinutes" -> "{hours} 小時 {minutes} 分"
+        else -> null
+    }
+    private fun lookupzhTW9(key: String): String? = when (key) {
         "scheduleQuickPresetHoursOnly" -> "{hours} 小時"
         "scheduleQuickPresetInterview" -> "面試"
         "scheduleQuickPresetLecture" -> "講座"
         "scheduleQuickPresetMeeting" -> "會議"
-        else -> null
-    }
-    private fun lookupzhTW9(key: String): String? = when (key) {
         "scheduleQuickPresetMinutesOnly" -> "{minutes} 分鐘"
         "scheduleQuickPresetSectionTitle" -> "快速範本"
         "scheduleQuickPresetStudy" -> "自習"
@@ -18841,6 +18880,9 @@ object ArbCatalog {
         "scheduleRepeatSectionTitle" -> "重複設定"
         "scheduleRepeatWeekly" -> "每週"
         "scheduleRepeatWeeklyHint" -> "按開始日期對應的星期重複"
+        "scheduleRuleNext" -> "{date} 起使用{scheme}"
+        "scheduleRuleNoReturn" -> "結束後不會自動切回。可另設從 {date} 開始的規則。"
+        "scheduleRuleReturn" -> "規則生效後，仍使用此作息的課表從 {date} 起切回{scheme}"
         "scheduleSavedHint" -> "日程已新增"
         "scheduleSectionNumberLabel" -> "{section}節"
         "scheduleStartDateLabel" -> "開始日期"
@@ -19118,6 +19160,9 @@ object ArbCatalog {
         "spreadsheetStep2Subtitle" -> "填寫完成後另存為 .csv 或直接保留 .xlsx"
         "spreadsheetStep3Subtitle" -> "選擇檔案匯入；如有識別提醒會先展示，再選擇追加或替換"
         "spreadsheetSupportedFilesSuffix" -> "支持 .csv 與 .xlsx，僅讀取首個工作表"
+        else -> null
+    }
+    private fun lookupzhTW10(key: String): String? = when (key) {
         "startDebugAction" -> "開始偵錯"
         "startFreshWithoutMigration" -> "以全新應用開始，不遷移"
         "startRecordingTooltip" -> "錄製操作"
@@ -19125,9 +19170,6 @@ object ArbCatalog {
         "startUsingTitle" -> "開始使用"
         "startWeekLabel" -> "開始週"
         "statisticsAchievementBalancedDescription" -> "每天課時差距 ≤ 2"
-        else -> null
-    }
-    private fun lookupzhTW10(key: String): String? = when (key) {
         "statisticsAchievementBalancedDetail" -> "解鎖條件：每天課時差距不超過 2 節，課表安排均衡。"
         "statisticsAchievementBalancedName" -> "均衡大師"
         "statisticsAchievementBuildingHopperDescription" -> "單日跨 ≥ 3 棟教學樓"
@@ -19421,6 +19463,9 @@ object ArbCatalog {
         "themeSaved" -> "我的主題"
         "themeSeedSectionSubtitle" -> "影響頂部欄、強調色和全局主色調"
         "themeSeedSectionTitle" -> "應用主題色"
+        else -> null
+    }
+    private fun lookupzhTW11(key: String): String? = when (key) {
         "themeUndo" -> "撤銷"
         "themeUnsavedChangesMessage" -> "當前主題有未儲存的修改，是否儲存？"
         "themeUnsavedChangesTitle" -> "未儲存的修改"
@@ -19428,9 +19473,6 @@ object ArbCatalog {
         "thisWeekLabel" -> "本週"
         "timeCorrectionHelp" -> "如果學校鈴聲比課表快幾秒，就調成提前；如果鈴聲慢幾秒，就調成延後"
         "timeCorrectionLabel" -> "鈴聲時間矯正：{value}"
-        else -> null
-    }
-    private fun lookupzhTW11(key: String): String? = when (key) {
         "timeCorrectionTitle" -> "鈴聲時間校正"
         "timeRangeValidationNoCrossDay" -> "結束時間必須晚於開始時間"
         "timeSchemeBlockedByDateRules" -> "綁定了它的日期作息規則：{names}"

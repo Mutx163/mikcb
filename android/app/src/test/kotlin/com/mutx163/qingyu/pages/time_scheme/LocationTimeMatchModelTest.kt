@@ -1,13 +1,21 @@
 package com.mutx163.qingyu.pages.time_scheme
 
+import com.mutx163.qingyu.app.InMemoryKeyValueStore
+import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.app.TimetableStore
+import com.mutx163.qingyu.calendar.ScheduleDateRuleLogic
+import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.LocationKeyword
 import com.mutx163.qingyu.core.LocationKeywordMatchMode
 import com.mutx163.qingyu.core.LocationTimeGroup
+import com.mutx163.qingyu.core.ScheduleDateRule
+import com.mutx163.qingyu.core.SectionTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 /**
  * 地点作息匹配页模型层测试。
@@ -23,6 +31,65 @@ import org.junit.Test
  * 已有独立测试），这里只钉「这一页把结果拼成什么字」。
  */
 class LocationTimeMatchModelTest {
+
+    @Test
+    fun `地点预览和详情沿用周视图的实际钟点并区分手选和固定时间`() {
+        val prefs = InMemoryKeyValueStore()
+        val repository = TimetableRepository(TimetableStore(prefs))
+        val summer = repository.createTimeScheme("夏季", listOf(SectionTime("08:00", "08:45")), true)
+        val east = repository.createTimeScheme("东区", listOf(SectionTime("08:30", "09:15")))
+        val manual = repository.createTimeScheme("实验课", listOf(SectionTime("09:00", "09:45")))
+        val rule = ScheduleDateRule("s", "夏季", summer.id, "2026-05-01", "2026-09-30")
+        repository.updateScheduleDateRules(listOf(rule))
+        val course = Course(
+            id = "a", name = "体育", teacher = "", location = "东区操场", dayOfWeek = 1,
+            startSection = 1, endSection = 1, startTime = "08:00", endTime = "08:45",
+        )
+        repository.addCourse(course)
+        repository.addCourse(course.copy(id = "b", dayOfWeek = 2, timeSchemeIdOverride = manual.id))
+        repository.addCourse(course.copy(id = "c", dayOfWeek = 3, hasCustomTime = true, startTime = "08:12"))
+        repository.updateLocationTimeGroups(listOf(group("g", "东校区", east.id, listOf("东区"))), resync = true)
+        val snapshot = repository.snapshot
+        val preview = snapshot.previewWithRules(prefs)
+        val monday = LocalDate.of(2026, 9, 28)
+        val details = snapshot.scheduledCourses.sortedBy { it.id }.map {
+            val result = preview.activeCourseTime(it, monday.plusDays(it.dayOfWeek - 1L))
+            assertEquals(SectionTime(it.startTime, it.endTime), result.clock)
+            result
+        }
+        assertEquals(listOf("08:30", "09:00", "08:12"), details.map { it.clock?.startTime })
+        assertEquals(
+            listOf(CourseTimeSource.LOCATION, CourseTimeSource.OVERRIDE, CourseTimeSource.FIXED),
+            details.map { it.source },
+        )
+        assertTrue(details.first().description().contains("东区"))
+        val extra = preview.activeCourseTime(course.copy(endSection = 2), monday)
+        assertTrue(extra.estimated)
+        assertTrue(extra.description().contains("推算"))
+    }
+
+    @Test
+    fun `教务规则到期只预览已套用档期的切回且不改周课表`() {
+        val prefs = InMemoryKeyValueStore()
+        val repository = TimetableRepository(TimetableStore(prefs))
+        val base = repository.createTimeScheme("常规", listOf(SectionTime("08:30", "09:15")))
+        val summer = repository.createTimeScheme("夏季", listOf(SectionTime("08:00", "08:45")), true)
+        val rule = ScheduleDateRule("s", "夏季", summer.id, "2026-05-01", "2026-09-30")
+        repository.updateScheduleDateRules(listOf(rule))
+        repository.addCourse(Course(
+            id = "d", name = "数学", teacher = "", location = "101", dayOfWeek = 4,
+            startSection = 1, endSection = 1, startTime = "08:00", endTime = "08:45",
+        ))
+        prefs.putString(TimetableStore.KEY_WAREHOUSE_COMBO_RULE_IDS, rule.id)
+        prefs.putString(TimetableStore.KEY_WAREHOUSE_COMBO_BASE_SCHEME_ID, base.id)
+        val snapshot = repository.snapshot
+        val course = snapshot.scheduledCourses.single()
+        val date = LocalDate.of(2026, 10, 1)
+        assertEquals("08:00-08:45", snapshot.previewWithRules(prefs).activeCourseTime(course, date).clockText)
+        prefs.putString(TimetableStore.KEY_DATE_RULE_SIGNATURE, ScheduleDateRuleLogic.appliedSignature(rule))
+        assertEquals("08:30-09:15", snapshot.previewWithRules(prefs).activeCourseTime(course, date).clockText)
+        assertEquals(snapshot, repository.snapshot)
+    }
 
     // ── 1. 卡片副标题 ──
 

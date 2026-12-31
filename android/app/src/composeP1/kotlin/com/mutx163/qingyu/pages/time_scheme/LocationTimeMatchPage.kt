@@ -85,6 +85,7 @@ fun LocationTimeMatchPage(
     onDeleteGroup: (String) -> Unit,
     onToggleGroup: (groupId: String, enabled: Boolean) -> Unit,
     onApplyActive: () -> Unit,
+    hits: Map<String, List<String>> = emptyMap(),
 ) {
     val dark = isSystemInDarkTheme()
     var previewInput by remember { mutableStateOf("") }
@@ -135,6 +136,7 @@ fun LocationTimeMatchPage(
                             for ((index, card) in model.cards().withIndex()) {
                                 GroupCardView(
                                     card = card,
+                                    hits = hits[card.groupId].orEmpty(),
                                     onToggle = { enabled -> onToggleGroup(card.groupId, enabled) },
                                     onEdit = { onEditGroup(card.groupId) },
                                     onDelete = { onDeleteGroup(card.groupId) },
@@ -198,6 +200,7 @@ fun LocationTimeMatchPage(
 @Composable
 private fun GroupCardView(
     card: LocationTimeMatchModel.GroupCard,
+    hits: List<String>,
     onToggle: (Boolean) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -212,6 +215,14 @@ private fun GroupCardView(
                 title = card.title,
                 summary = card.subtitle,
             )
+            for (hit in hits) {
+                Text(
+                    text = hit,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
             // 动作区（发布版 `_buildGroupCard`）：两颗 **secondary 实心块钮**——
             // 「编辑」`expand: true` 占满剩余宽度，间隔 8dp，「删除」按文字宽度自然排；
             // **删除不染红**（发布版这里是 `variant: secondary`，红色只出现在点开后的

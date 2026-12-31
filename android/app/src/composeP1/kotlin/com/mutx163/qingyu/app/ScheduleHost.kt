@@ -20,6 +20,7 @@ import com.mutx163.qingyu.pages.schedule.ScheduleDateRuleSavedFeedbackLogic
 import com.mutx163.qingyu.pages.schedule.ScheduleItemBridge
 import com.mutx163.qingyu.pages.schedule.ScheduleItemData
 import com.mutx163.qingyu.pages.schedule.ScheduleListPage
+import com.mutx163.qingyu.pages.schedule.ruleEndHint
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt2
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import kotlinx.coroutines.Dispatchers
@@ -162,6 +163,7 @@ fun ScheduleDateRuleHost(
         ScheduleDateRulePage(
             rules = ruleViews,
             availableSchemes = availableSchemes,
+            endHint = { rule -> snapshot.ruleEndHint(rule, prefs) },
             onBack = onBack,
             onSaveRule = { incoming ->
                 // P1-11：UI 规则与仓储规则已是同一类型，无需 toUiRule / toCoreRule 搬运。

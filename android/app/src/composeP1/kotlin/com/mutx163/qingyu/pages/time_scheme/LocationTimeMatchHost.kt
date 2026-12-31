@@ -17,7 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.mutx163.qingyu.app.TimetableSnapshot
 import com.mutx163.qingyu.core.LocationTimeGroup
+import com.mutx163.qingyu.core.LocationTimeMatchLogic
+import com.mutx163.qingyu.core.courseOccurrenceDate
+import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -83,6 +87,7 @@ fun LocationTimeMatchHost(
     onSaveGroups: (List<LocationTimeGroup>) -> Unit,
     matchedCourseCount: (List<LocationTimeGroup>) -> Int = { 0 },
     onApplyActive: ((List<LocationTimeGroup>) -> LocationTimeApplyLogic.Stats)? = null,
+    snapshot: TimetableSnapshot? = null,
 ) {
     val appSnackbar = LocalAppSnackbar.current
 
@@ -187,9 +192,24 @@ fun LocationTimeMatchHost(
     }
 
     val listModel = controller.model()
+    val hits = remember(snapshot, workingGroups, availableLocations) {
+        val preview = snapshot?.copy(locationTimeGroups = workingGroups)?.previewWithRules(PrefsKeyValueStore(context))
+        val matches = preview?.snapshot?.scheduledCourses?.mapNotNull { course ->
+            val match = LocationTimeMatchLogic.match(course.location, workingGroups) ?: return@mapNotNull null
+            val date = course.activeWeeks.minOrNull()?.let { week ->
+                courseOccurrenceDate(preview.snapshot.settings.semesterStartDate, course, week)?.toLocalDate()
+            }
+            val time = preview.activeCourseTime(course, date)
+            match.groupId to listOfNotNull(course.name, course.location, time.clockText, time.description()).joinToString(" · ")
+        } ?: availableLocations.mapNotNull { location ->
+            LocationTimeMatchLogic.match(location, workingGroups)?.let { it.groupId to location }
+        }
+        matches.groupBy({ it.first }, { it.second })
+    }
 
     LocationTimeMatchPage(
         model = listModel,
+        hits = hits,
         onBack = onBack,
         onCreateGroup = { editorTarget = LocationTimeEditorTarget.Create },
         onEditGroup = { groupId -> editorTarget = LocationTimeEditorTarget.Edit(groupId) },

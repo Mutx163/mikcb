@@ -86,6 +86,29 @@ class ScheduleDateRuleAutoApplyHostTest {
     }
 
     @Test
+    fun `手建规则跨年后保留默认作息并优先提示紧接的下一条规则`() {
+        val prefs = InMemoryKeyValueStore()
+        val repository = TimetableRepository(TimetableStore(prefs))
+        val winter = repository.createTimeScheme("冬季")
+        val spring = repository.createTimeScheme("春季")
+        val rule = ScheduleDateRule("w", "冬季", winter.id, "2026-12-01", "2026-12-31")
+        val next = ScheduleDateRule("s", "春季", spring.id, "2027-01-01", "2027-03-31")
+        repository.updateScheduleDateRules(listOf(rule))
+        val last = LocalDateTime.of(2026, 12, 31, 23, 59, 59)
+        ScheduleDateRuleAutoApplyHost.applyDue(repository, prefs, last)
+        val midnight = last.plusSeconds(1)
+        assertEquals(ScheduleDateRuleApplyOutcome.NotDue,
+            ScheduleDateRuleAutoApplyHost.applyDue(repository, prefs, midnight).outcome)
+        assertEquals(winter.id, repository.snapshot.settings.activeTimeSchemeId)
+        assertEquals("结束后不会自动切回。可另设从 2027-01-01 开始的规则。",
+            repository.snapshot.ruleEndHint(rule, prefs))
+        repository.updateScheduleDateRules(listOf(rule, next))
+        assertEquals("2027-01-01 起使用春季", repository.snapshot.ruleEndHint(rule, prefs))
+        ScheduleDateRuleAutoApplyHost.applyDue(repository, prefs, midnight)
+        assertEquals(spring.id, repository.snapshot.settings.activeTimeSchemeId)
+    }
+
+    @Test
     fun `组合区间结束后重启只恢复仍使用该作息的课表且不重复恢复`() {
         val prefs = InMemoryKeyValueStore()
         val repository = TimetableRepository(TimetableStore(prefs))
@@ -103,6 +126,7 @@ class ScheduleDateRuleAutoApplyHostTest {
         val expired = lastDay.plusDays(1)
         ScheduleDateRuleAutoApplyHost.applyDue(repository, prefs, lastDay)
         assertEquals("14:30", repository.snapshot.courses.single().startTime)
+        assertEquals("规则生效后，仍使用此作息的课表从 2026-10-01 起切回基础", repository.snapshot.ruleEndHint(rule, prefs))
         assertEquals(false, repository.deleteTimeScheme(base.id))
         val summerProfile = repository.snapshot.profiles.single()
         val manual = repository.createTimeScheme("手动")
