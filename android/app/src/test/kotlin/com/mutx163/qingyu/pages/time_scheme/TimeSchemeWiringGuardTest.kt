@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.time_scheme
 
+import com.mutx163.qingyu.testutil.SourceSlice
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -36,6 +38,27 @@ import org.junit.Test
  * `WarehouseWebLoginHostWiringGuardTest`。
  */
 class TimeSchemeWiringGuardTest {
+
+    private val host by lazy {
+        readKotlinSourceNoStrings("android/app/src/composeP1/kotlin/com/mutx163/qingyu/app/TimeSchemeHost.kt")
+    }
+
+    @Test
+    fun `新建和切换先预览不在管理页直接写入`() {
+        val list = SourceSlice.functionBody(host, "fun TimeSchemeManagementHost(")
+        assertFalse(list.contains("repository.applyTimeScheme("))
+        assertFalse(list.contains("repository.createTimeScheme("))
+        assertTrue(list.contains("TimeSchemeReviewDialog("))
+    }
+
+    @Test
+    fun `仅存成功后关闭和返回都只退回上课时间`() {
+        val editor = SourceSlice.functionBody(host, "fun TimeSchemeEditorHost(")
+        val saved = SourceSlice.between(editor, "TimeSchemeSavedDialog(", "TimeSchemeEditorPage(")
+        assertTrue(saved.contains("onDismiss = onBack,"))
+        assertTrue(saved.contains("onReturn = onBack,"))
+        assertFalse(saved.contains("applyTimeScheme("))
+    }
 
     /** `ShellPageIndex.kt` 去掉行注释后的源码（注释里写「原先喂空模型」不算复发）。 */
     private val indexSource: String by lazy { stripLineComments(readIndexSource()) }

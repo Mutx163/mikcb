@@ -1,7 +1,11 @@
 package com.mutx163.qingyu.pages.time_scheme
 
+import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.core.ScheduleDateRule
 import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.TimeScheme
+import com.mutx163.qingyu.core.TimeSchemeLogic
+import com.mutx163.qingyu.core.TimetableSettings
 
 /**
  * 时间模板管理页的纯逻辑层：列表行、操作菜单、删除拦截、使用情况、分享与编辑器
@@ -26,7 +30,7 @@ import com.mutx163.qingyu.core.TimeScheme
  * 分隔符，而那个分隔符本身也来自 ARB）。
  */
 class TimeSchemeManagementModel(
-    /** 模板清单，顺序即展示顺序（仓库给什么顺序就按什么顺序画）。 */
+    /** 模板库置顶当前模板，其余沿用仓库顺序。 */
     val schemes: List<TimeScheme> = emptyList(),
     /** 引用关系索引，缺省视为「谁都没用」，因此全都可以删。 */
     val usage: TimeSchemeUsageIndex = TimeSchemeUsageIndex.EMPTY,
@@ -38,12 +42,14 @@ class TimeSchemeManagementModel(
     val dateRuleCount: Int = 0,
     /** 今天是否落在某条日期规则区间内（为真时行尾换成 [TimeSchemeManagementStrings.scheduleDateRuleActiveToday]）。 */
     val hasActiveDateRule: Boolean = false,
+    val profileName: String = "",
+    val profileSections: List<SectionTime> = TimetableSettings.DEFAULT_SECTIONS,
 ) {
 
     val isEmpty: Boolean get() = schemes.isEmpty()
 
     /** 列表页标题栏文案。 */
-    val title: String get() = TimeSchemeManagementStrings.timeSchemeTitle.text
+    val title: String get() = TimeSchemeManagementStrings.liveExpandedDetailFieldTime.text
 
     /** 新建按钮的无障碍/长按提示。 */
     val newSchemeTooltip: String get() = TimeSchemeManagementStrings.newSchemeTooltip.text
@@ -82,7 +88,12 @@ class TimeSchemeManagementModel(
             else -> dateRuleCount.toString()
         }
 
-    val rows: List<TimeSchemeRow> get() = schemes.map { rowOf(it) }
+    val current = TimeSchemeLogic.getSchemeById(schemes, activeSchemeId)
+    val currentSections = current?.sections ?: profileSections
+    val currentName get() = current?.name
+        ?: TimeSchemeManagementStrings.builtInSchedule.text.takeIf { profileSections == TimetableSettings.DEFAULT_SECTIONS }
+        ?: TimeSchemeManagementStrings.profileSchedule.text
+    val rows get() = schemes.sortedByDescending { it.id == activeSchemeId }.map(::rowOf)
 
     fun row(schemeId: String): TimeSchemeRow? = schemes.firstOrNull { it.id == schemeId }?.let { rowOf(it) }
 
@@ -722,5 +733,118 @@ data class TimeSchemeUsageIndex(
 
     companion object {
         val EMPTY = TimeSchemeUsageIndex()
+    }
+}
+
+internal enum class TimeSchemeScope { CURRENT, TEMPLATE, SHARED, SWITCH }
+
+/** 预览和确认持有同一份档案及引用，避免在确认时重新选择目标。 */
+internal class TimeSchemeReview(
+    private val before: TimeSchemePreview,
+    val draft: TimeSchemeEditorModel,
+    private val switchOnly: Boolean = false,
+    ruleReferences: List<ScheduleDateRule> = before.snapshot.scheduleDateRules,
+) {
+    private val snapshot = before.snapshot
+    private val active = snapshot.profiles.firstOrNull { it.id == snapshot.activeProfileId }
+    private val original = TimeSchemeLogic.getSchemeById(snapshot.timeSchemes, draft.schemeId)
+    private val current = original != null && original.id == snapshot.activeTimeSchemeId
+    private val shared = !switchOnly && original != null && TimeSchemeLogic.isSchemeInUse(
+        profiles = snapshot.profiles.map { profile ->
+            if (profile.id != snapshot.activeProfileId) return@map profile
+            profile.copy(settings = snapshot.settings.copy(activeTimeSchemeId = null))
+        },
+        schemeId = original.id,
+        schemes = snapshot.timeSchemes,
+        locationTimeGroups = snapshot.locationTimeGroups,
+        scheduleDateRules = ruleReferences,
+    )
+    val management = TimeSchemeManagementModel(
+        schemes = snapshot.timeSchemes,
+        activeSchemeId = snapshot.activeTimeSchemeId,
+        profileName = active?.name ?: TimetableRepository.DEFAULT_PROFILE_NAME,
+        profileSections = snapshot.settings.sections,
+        usage = TimeSchemeUsageIndexFactory.build(
+            snapshot.timeSchemes, snapshot.profiles, snapshot.locationTimeGroups, ruleReferences,
+        ),
+    )
+    val scopes = buildList {
+        if (switchOnly) {
+            add(TimeSchemeScope.SWITCH)
+            return@buildList
+        }
+        add(TimeSchemeScope.CURRENT)
+        add(TimeSchemeScope.TEMPLATE)
+        if (original != null && !current) reverse()
+        if (shared) add(TimeSchemeScope.SHARED)
+    }
+
+    fun name(scope: TimeSchemeScope): String {
+        val name = draft.name.trim()
+        if (name != original?.name) return name
+        if (scope == TimeSchemeScope.TEMPLATE && (current || shared)) return management.copyName(name)
+        if (scope == TimeSchemeScope.CURRENT && (shared || !current)) return management.copyName(name)
+        return name
+    }
+
+    val profileNames = snapshot.profiles.associate { it.id to it.name }
+
+    fun impact(scope: TimeSchemeScope): List<CourseTimeImpact> {
+        if (scope == TimeSchemeScope.TEMPLATE) return emptyList()
+        val together = scope == TimeSchemeScope.SHARED
+        val replace = together || (scope == TimeSchemeScope.CURRENT && current && !shared)
+        val targetId = draft.schemeId.takeIf { replace || scope == TimeSchemeScope.SWITCH }
+        val schemes = snapshot.timeSchemes.map { scheme ->
+            if (!replace || scheme.id != targetId) return@map scheme
+            scheme.copy(sections = draft.sections)
+        }
+        val proposed = before.copy(snapshot = snapshot.copy(timeSchemes = schemes))
+        val profiles = snapshot.profiles.takeIf { together } ?: listOfNotNull(active)
+        return profiles.flatMap { profile ->
+            val settings = profile.settings.takeIf { together && it.activeTimeSchemeId != targetId }
+                ?: profile.settings.copy(activeTimeSchemeId = targetId, sections = draft.sections)
+            before.impact(profile, proposed, settings).filter { change ->
+                !together || profile.settings.activeTimeSchemeId == targetId || change.before.scheme?.id == targetId
+            }
+        }.distinctBy { it.copy(date = null) }
+    }
+
+    fun validation(scope: TimeSchemeScope): String? {
+        val required = when (scope) {
+            TimeSchemeScope.TEMPLATE -> 0
+            TimeSchemeScope.SWITCH, TimeSchemeScope.CURRENT -> snapshot.courses.maxOfOrNull { it.endSection } ?: 0
+            TimeSchemeScope.SHARED -> maxOf(
+                management.usage.courseReferences(draft.schemeId).maxOfOrNull { it.endSection } ?: 0,
+                snapshot.profiles.filter { it.settings.activeTimeSchemeId == draft.schemeId }
+                    .flatMap { it.courses }.maxOfOrNull { it.endSection } ?: 0,
+            )
+        }
+        if (switchOnly) return draft.validateForSave(required)
+        return draft.usageHint(required)
+    }
+
+    fun save(repository: TimetableRepository, scope: TimeSchemeScope, onTemplateSaved: (TimeScheme) -> Unit): String? {
+        if (repository.snapshot != snapshot) return "time_scheme_usage_changed"
+        val name = name(scope)
+        return when (scope) {
+            TimeSchemeScope.SWITCH -> repository.applyTimeScheme(draft.schemeId)
+            TimeSchemeScope.CURRENT -> {
+                if (current) return repository.updateTimeScheme(draft.schemeId, name, draft.sections)
+                repository.createTimeScheme(name, draft.sections, applyToActiveProfile = true)
+                null
+            }
+            TimeSchemeScope.SHARED -> repository.updateTimeScheme(
+                draft.schemeId, name, draft.sections, confirmedShared = snapshot,
+            )
+            TimeSchemeScope.TEMPLATE -> {
+                if (original != null && !current && !shared) {
+                    repository.updateTimeScheme(original.id, name, draft.sections)?.let { return it }
+                    onTemplateSaved(original.copy(name = name, sections = draft.sections))
+                    return null
+                }
+                onTemplateSaved(repository.createTimeScheme(name, draft.sections))
+                null
+            }
+        }
     }
 }

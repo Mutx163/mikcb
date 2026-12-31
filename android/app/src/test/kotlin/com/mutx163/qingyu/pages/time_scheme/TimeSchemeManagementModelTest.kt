@@ -1,5 +1,11 @@
 package com.mutx163.qingyu.pages.time_scheme
 
+import com.mutx163.qingyu.app.InMemoryKeyValueStore
+import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.app.TimetableStore
+import com.mutx163.qingyu.core.Course
+import com.mutx163.qingyu.core.TimetableProfile
+import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.TimeScheme
 import org.junit.Assert.assertEquals
@@ -24,6 +30,144 @@ import java.time.LocalDateTime
  */
 class TimeSchemeManagementModelTest {
 
+    @Test
+    fun `模板库将本表正在使用的模板置顶`() {
+        val model = TimeSchemeManagementModel(
+            schemes = listOf(scheme("a", "夏季"), scheme("b", "冬季")), activeSchemeId = "b",
+        )
+        assertEquals(listOf("b", "a"), model.rows.map { it.scheme.id })
+    }
+
+    @Test
+    fun `未选或失效模板沿用档案节次且仅存不会应用再切换可核对`() {
+        val store = scheduleStore(shared = false)
+        val repo = TimetableRepository(store)
+        val before = repo.snapshot
+        val draft = TimeSchemeEditorModel.forSections(listOf(SectionTime("08:30", "09:15"))).withName("秋季")
+        val review = TimeSchemeReview(TimeSchemePreview(before), draft)
+        assertEquals(DEFAULT_SECTIONS, review.management.currentSections)
+        assertEquals(DEFAULT_SECTIONS, TimeSchemeManagementModel(
+            schemes = listOf(scheme("other", "春季", draft.sections)), activeSchemeId = "gone",
+            profileSections = DEFAULT_SECTIONS,
+        ).currentSections)
+        assertTrue(review.impact(TimeSchemeScope.TEMPLATE).isEmpty())
+        assertNull(review.save(repo, TimeSchemeScope.TEMPLATE) { assertEquals("秋季", it.name) })
+        val reopened = TimetableRepository(store)
+        val saved = reopened.snapshot
+        assertEquals(before.profiles, saved.profiles)
+        assertEquals(before.settings, saved.settings)
+        val target = saved.timeSchemes.single()
+        val switching = TimeSchemeReview(
+            TimeSchemePreview(saved), draft.copy(schemeId = target.id), switchOnly = true,
+        )
+        assertEquals(listOf(TimeSchemeScope.SWITCH), switching.scopes)
+        val impacts = switching.impact(TimeSchemeScope.SWITCH)
+        val change = impacts.single { it.clockChanged }
+        assertEquals("08:00", change.before.clock?.startTime)
+        assertEquals("08:30", change.after.clock?.startTime)
+        assertEquals(CourseTimeSource.FIXED, impacts.single { !it.clockChanged }.after.source)
+        assertNull(switching.save(reopened, TimeSchemeScope.SWITCH) { error("不应另存") })
+        val switched = TimetableRepository(store).snapshot
+        assertEquals(target.id, switched.activeTimeSchemeId)
+        assertEquals(change.after.clock?.startTime, switched.courses.first().startTime)
+        assertEquals("07:10", switched.courses.last().startTime)
+    }
+
+    @Test
+    fun `共用模板默认只改本表并保留指定课原时间共同修改才更新两个档案`() {
+        for (scope in listOf(TimeSchemeScope.CURRENT, TimeSchemeScope.SHARED)) {
+            val store = scheduleStore(shared = true)
+            val repo = TimetableRepository(store)
+            val draft = TimeSchemeEditorModel.from(repo.snapshot.timeSchemes, "s", TimeSchemeUsageIndex.EMPTY, "s")!!
+                .withSections(listOf(SectionTime("08:30", "09:15")))
+            val review = TimeSchemeReview(TimeSchemePreview(repo.snapshot), draft)
+            assertEquals(TimeSchemeScope.CURRENT, review.scopes.first())
+            assertTrue(TimeSchemeScope.SHARED in review.scopes)
+            val changes = review.impact(scope).filter { it.clockChanged }
+            val expected = when (scope == TimeSchemeScope.SHARED) {
+                true -> listOf("a", "a", "b", "b")
+                false -> listOf("a")
+            }
+            assertEquals(expected, changes.map { it.profileId })
+            assertNull(review.save(repo, scope) { error("不应仅存") })
+            val after = TimetableRepository(store).snapshot
+            for (profile in after.profiles) {
+                for (course in profile.courses) {
+                    val changed = changes.firstOrNull { it.profileId == profile.id && it.course.id == course.id }
+                    assertEquals(changed?.after?.clock?.startTime ?: "08:00", course.startTime)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `节次不足可仅存但不能切换或覆盖已用节次`() {
+        val repo = TimetableRepository(scheduleStore(shared = true))
+        val snapshot = repo.snapshot
+        val profiles = snapshot.profiles.map { profile ->
+            profile.copy(courses = profile.courses.map { it.copy(endSection = 2) })
+        }
+        val draft = TimeSchemeEditorModel.from(snapshot.timeSchemes, "s", TimeSchemeUsageIndex.EMPTY, "s")!!
+            .withSections(DEFAULT_SECTIONS.take(1))
+        val review = TimeSchemeReview(TimeSchemePreview(snapshot.copy(
+            profiles = profiles, courses = profiles.first().courses,
+        )), draft)
+        assertNull(review.validation(TimeSchemeScope.TEMPLATE))
+        assertTrue(review.validation(TimeSchemeScope.CURRENT) != null)
+        assertTrue(review.validation(TimeSchemeScope.SHARED) != null)
+        assertTrue(review.impact(TimeSchemeScope.CURRENT).first().after.estimated)
+    }
+
+    @Test
+    fun `空档案从内置作息编辑后可保存并用于当前表`() {
+        val store = TimetableStore(InMemoryKeyValueStore())
+        val repo = TimetableRepository(store)
+        val draft = TimeSchemeEditorModel.forSections(DEFAULT_SECTIONS).withName("早班")
+        val review = TimeSchemeReview(TimeSchemePreview(repo.snapshot), draft)
+        assertEquals(TimetableSettings.DEFAULT_SECTIONS, review.management.currentSections)
+        assertTrue(review.impact(TimeSchemeScope.CURRENT).isEmpty())
+        assertNull(review.save(repo, TimeSchemeScope.CURRENT) { error("不应仅存") })
+        val after = TimetableRepository(store).snapshot
+        assertEquals(after.timeSchemes.single().id, after.activeTimeSchemeId)
+        assertEquals(DEFAULT_SECTIONS, after.settings.sections)
+    }
+
+    @Test
+    fun `预览后引用变化拒绝共同修改且不切换`() {
+        val repo = TimetableRepository(scheduleStore(shared = true))
+        val draft = TimeSchemeEditorModel.from(repo.snapshot.timeSchemes, "s", TimeSchemeUsageIndex.EMPTY, "s")!!
+        val review = TimeSchemeReview(TimeSchemePreview(repo.snapshot), draft.withName("新名称"))
+        repo.createTimeScheme("另一套")
+        val changed = repo.snapshot
+        assertEquals("time_scheme_usage_changed", review.save(repo, TimeSchemeScope.SHARED) {})
+        assertEquals(changed, repo.snapshot)
+    }
+
+    private fun scheduleStore(shared: Boolean): TimetableStore {
+        val store = TimetableStore(InMemoryKeyValueStore())
+        val template = scheme("s", "春季")
+        val settings = TimetableSettings.defaults().copy(
+            sections = DEFAULT_SECTIONS, activeTimeSchemeId = template.id.takeIf { shared },
+        )
+        val lesson = Course(
+            id = "1", name = "高数", teacher = "", location = "", dayOfWeek = 1,
+            startSection = 1, endSection = 1, startTime = "08:00", endTime = "08:45",
+        )
+        val exception = when (shared) {
+            true -> lesson.copy(id = "2", name = "物理", timeSchemeIdOverride = template.id)
+            false -> lesson.copy(id = "2", name = "早读", hasCustomTime = true, startTime = "07:10", endTime = "07:40")
+        }
+        val profile = TimetableProfile(
+            id = "a", name = "一班", courses = listOf(lesson, exception), settings = settings, currentWeek = 1,
+            createdAt = template.createdAt, lastUsedAt = template.createdAt,
+        )
+        store.saveProfiles(listOf(profile, profile.copy(id = "b", name = "二班")))
+        store.saveActiveProfileId(profile.id)
+        store.saveSettings(settings)
+        store.saveTimeSchemes(listOfNotNull(template.takeIf { shared }))
+        return store
+    }
+
     // ────────────────────────── 基础 ──────────────────────────
 
     @Test
@@ -32,7 +176,7 @@ class TimeSchemeManagementModelTest {
         assertTrue(model.isEmpty)
         assertTrue(model.rows.isEmpty())
         assertEquals("请先创建一套时间模板", model.locationEntrySubtitle)
-        assertEquals("时间模板", model.title)
+        assertEquals("上课时间", model.title)
         assertEquals("新建模板", model.newSchemeTooltip)
     }
 
@@ -416,14 +560,14 @@ class TimeSchemeManagementModelTest {
             activeSchemeId = "s1",
         )
         assertEquals(
-            "当前课表和部分课程正在使用这套时间模板，保存后会同步更新所有相关课表和课程",
+            "当前课表和部分课程在用，预览时可选择修改范围",
             both.editor("s1")!!.impactHint,
         )
 
         // 只被当前课表用
         val activeOnly = TimeSchemeManagementModel(schemes = schemes, activeSchemeId = "s1")
         assertEquals(
-            "当前课表正在使用这套时间模板，保存后会同步更新所有使用它的课表",
+            "当前课表正在使用这套作息",
             activeOnly.editor("s1")!!.impactHint,
         )
 
@@ -433,7 +577,7 @@ class TimeSchemeManagementModelTest {
             usage = TimeSchemeUsageIndex(overrideCourses = mapOf("s1" to listOf(course("物理")))),
         )
         assertEquals(
-            "有课程正在把这套模板作为副时间模板使用，保存后会同步更新所有引用课程",
+            "部分课程在用，修改原模板前请核对影响",
             overrideOnly.editor("s1")!!.impactHint,
         )
 
