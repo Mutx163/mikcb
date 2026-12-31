@@ -21,7 +21,9 @@ import com.mutx163.qingyu.components.QingyuPageScaffold
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuSliderPreference
+import com.mutx163.qingyu.pages.guide.GuideStrings
 import com.mutx163.qingyu.theme.QingyuShapes
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import kotlin.math.roundToInt
@@ -49,10 +51,64 @@ fun LiveReminderTimingPage(
     state: ReminderTimingState,
     onStateChange: (ReminderTimingState) -> Unit,
     onBack: () -> Unit,
+    notificationsGranted: Boolean = true,
+    onEnableReminder: (ReminderTimingState) -> Unit = onStateChange,
+    quickReminder: Boolean = false,
+    preview: String? = null,
 ) {
-    val duringClassEnabled = ReminderTimingLogic.isDuringClassReminderEnabled(state)
+    val duringClassEnabled = notificationsGranted && ReminderTimingLogic.isDuringClassReminderEnabled(state)
     val leadSummary = ReminderTimingLogic.resolveLeadSummary(state)
     val statusHint = ReminderTimingLogic.resolveDuringClassStatusHint(state)
+
+    fun toggle(next: ReminderTimingState) {
+        if (!notificationsGranted) return onEnableReminder(next)
+        onStateChange(next)
+    }
+
+    @Composable
+    fun BeforeClassControls() {
+        SwitchPreference(
+            checked = state.liveEnableBeforeClass && notificationsGranted,
+            onCheckedChange = { toggle(state.copy(liveEnableBeforeClass = it)) },
+            title = ReminderTimingStrings.beforeClassReminderTitle.text,
+            summary = ReminderTimingStrings.formatBeforeClassReminderSubtitle(state.liveShowBeforeClassMinutes),
+        )
+        if (state.liveEnableBeforeClass) {
+            val beforeClassOptions = ReminderTimingLogic.BEFORE_CLASS_MINUTES_OPTIONS
+            val beforeClassIndex = beforeClassOptions
+                .indexOf(state.liveShowBeforeClassMinutes)
+                .coerceAtLeast(0)
+            GlassDropdownPreference(
+                backdrop = LocalQingyuPageBackdrop.current,
+                items = beforeClassOptions.map { minutes ->
+                    ReminderTimingStrings.formatBeforeClassMinutesOption(minutes)
+                },
+                selectedIndex = beforeClassIndex,
+                title = ReminderTimingStrings.beforeClassPopupLabel.text,
+                onSelectedIndexChange = { index ->
+                    beforeClassOptions.getOrNull(index)?.let { minutes ->
+                        onStateChange(
+                            state.copy(liveShowBeforeClassMinutes = minutes),
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    if (quickReminder) {
+        GlassDialog(
+            backdrop = LocalQingyuPageBackdrop.current,
+            show = true,
+            title = preview ?: ReminderTimingStrings.liveReminderTimingTitle.text,
+            summary = "${GuideStrings.guideStatusNotificationPermission.text} · ${GuideStrings.guideStatusDisabled.text}"
+                .takeUnless { notificationsGranted },
+            onDismissRequest = onBack,
+        ) {
+            BeforeClassControls()
+        }
+        return
+    }
 
     // 骨架照 `docs/reference/compose-page-style-rules.md` §三：顶栏与滚动容器都走共享套件。
     // Dart 侧是 HyperosSubpage（`collapsibleLargeTitle` 默认 true）+ HyperosListView，
@@ -72,44 +128,13 @@ fun LiveReminderTimingPage(
                 ReminderGroup(
                     label = ReminderTimingStrings.liveReminderSwitchesTitle.text,
                 ) {
-                    SwitchPreference(
-                        checked = state.liveEnableBeforeClass,
-                        onCheckedChange = {
-                            onStateChange(state.copy(liveEnableBeforeClass = it))
-                        },
-                        title = ReminderTimingStrings.beforeClassReminderTitle.text,
-                        summary = ReminderTimingStrings.formatBeforeClassReminderSubtitle(
-                            state.liveShowBeforeClassMinutes,
-                        ),
-                    )
-
-                    if (state.liveEnableBeforeClass) {
-                        val beforeClassOptions = ReminderTimingLogic.BEFORE_CLASS_MINUTES_OPTIONS
-                        val beforeClassIndex = beforeClassOptions
-                            .indexOf(state.liveShowBeforeClassMinutes)
-                            .coerceAtLeast(0)
-                        GlassDropdownPreference(
-                            backdrop = LocalQingyuPageBackdrop.current,
-                            items = beforeClassOptions.map { minutes ->
-                                ReminderTimingStrings.formatBeforeClassMinutesOption(minutes)
-                            },
-                            selectedIndex = beforeClassIndex,
-                            title = ReminderTimingStrings.beforeClassPopupLabel.text,
-                            onSelectedIndexChange = { index ->
-                                beforeClassOptions.getOrNull(index)?.let { minutes ->
-                                    onStateChange(
-                                        state.copy(liveShowBeforeClassMinutes = minutes),
-                                    )
-                                }
-                            },
-                        )
-                    }
+                    BeforeClassControls()
 
                     SwitchPreference(
                         // 显示值与写回值都走 OR 判据：拨一下把两个字段一起写。
                         checked = duringClassEnabled,
                         onCheckedChange = {
-                            onStateChange(
+                            toggle(
                                 ReminderTimingLogic.withDuringClassReminderEnabled(state, it),
                             )
                         },
