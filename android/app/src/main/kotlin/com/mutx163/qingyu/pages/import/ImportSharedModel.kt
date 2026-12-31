@@ -4,6 +4,9 @@ import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseColorPalette
 import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.WeekCalculator
+import com.mutx163.qingyu.core.courseOccurrenceDate
+import com.mutx163.qingyu.pages.import.warehouse.warehouseShiftCoursesToFirstWeek
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Locale
 import kotlin.random.Random
@@ -293,46 +296,60 @@ object ImportWeekAlignment {
      * 按日历日推算首课所在的校历周次；早于开学日回 1。
      * 用日历日而不是绝对经过时间：夏令时那一周本地时差会让 7 天算成 6 天。
      */
-    fun inferFirstCourseWeek(semesterStartDate: LocalDateTime, firstCourseDate: LocalDateTime): Int {
-        val days = WeekCalculator.daysBetween(
-            WeekCalculator.startOfWeek(semesterStartDate),
-            WeekCalculator.startOfWeek(firstCourseDate),
-        )
-        if (days <= 0) {
-            return 1
-        }
-        return (days / 7).toInt() + 1
+    fun inferFirstCourseWeek(semesterStartDate: LocalDateTime, firstCourseDate: LocalDateTime): Int =
+        WeekCalculator.getWeekIndex(firstCourseDate, semesterStartDate)?.toInt() ?: 1
+
+    fun shiftCoursesToSemesterWeeks(courses: List<Course>, firstCourseWeek: Int): List<Course> =
+        warehouseShiftCoursesToFirstWeek(courses, firstCourseWeek)
+
+    sealed interface SemesterStart {
+        val date: LocalDateTime?
+
+        data class WebConfirmed(override val date: LocalDateTime) : SemesterStart
+        data class FileProvided(override val date: LocalDateTime) : SemesterStart
+        data class UserConfirmed(override val date: LocalDateTime) : SemesterStart
+        data class Inferred(override val date: LocalDateTime) : SemesterStart
+        data object Missing : SemesterStart { override val date = null }
     }
 
-    /** 把课程周次整体顺延 [firstCourseWeek] - 1 周；0 偏移原样返回。 */
-    fun shiftCoursesToSemesterWeeks(courses: List<Course>, firstCourseWeek: Int): List<Course> {
-        val weekOffset = firstCourseWeek - 1
-        if (weekOffset == 0) {
-            return courses.toList()
-        }
-        return courses.map { shiftCourse(it, weekOffset) }
-    }
+    enum class Need { ConfirmStartDate, ReviewWeeks, AddCourses }
 
-    private fun shiftCourse(course: Course, weekOffset: Int): Course {
-        val customWeeks = course.normalizedCustomWeeks
-        if (customWeeks != null) {
-            val shiftedWeeks = customWeeks.map { it + weekOffset }.sorted()
-            return course.copy(
-                startWeek = shiftedWeeks.first(),
-                endWeek = shiftedWeeks.last(),
-                customWeeks = shiftedWeeks,
-                isOddWeek = false,
-                isEvenWeek = false,
-            )
-        }
+    data class FirstLesson(val course: Course, val week: Int, val date: LocalDate?)
 
-        // 奇数偏移翻转单双周标志
-        val flipParity = weekOffset % 2 != 0
-        return course.copy(
-            startWeek = course.startWeek + weekOffset,
-            endWeek = course.endWeek + weekOffset,
-            isOddWeek = if (flipParity) course.isEvenWeek else course.isOddWeek,
-            isEvenWeek = if (flipParity) course.isOddWeek else course.isEvenWeek,
-        )
+    data class Preview(
+        val courses: List<Course>,
+        val firstLesson: FirstLesson?,
+        val needs: Set<Need>,
+    )
+
+    /** 反复编辑只改校历参数，顺延量始终相对原课表。 */
+    data class Draft(
+        val originalCourses: List<Course>,
+        val semesterStart: SemesterStart,
+        val semesterWeekCount: Int,
+        val weekOffset: Int = 0,
+    ) {
+        fun preview(): Preview {
+            val courses = shiftCoursesToSemesterWeeks(originalCourses, weekOffset + 1).map { course ->
+                val suspended = course.suspendedWeeks ?: return@map course
+                course.copy(suspendedWeeks = suspended.map { it + weekOffset })
+            }
+
+            val needs = mutableSetOf<Need>()
+            if (semesterStart is SemesterStart.Missing || semesterStart is SemesterStart.Inferred) {
+                needs.add(Need.ConfirmStartDate)
+            }
+            // 自定义周超出第 30 周会被 Course 归一化丢弃，先从原始有效周判断越界。
+            val semesterWeeks = 1..semesterWeekCount
+            val firstLesson = originalCourses.mapIndexedNotNull { index, original ->
+                val weeks = original.activeWeeks.map { it + weekOffset }
+                if (weeks.any { it !in semesterWeeks }) needs.add(Need.ReviewWeeks)
+                val week = weeks.firstOrNull { it in semesterWeeks } ?: return@mapIndexedNotNull null
+                val course = courses[index]
+                FirstLesson(course, week, courseOccurrenceDate(semesterStart.date, course, week)?.toLocalDate())
+            }.minWithOrNull(compareBy({ it.week }, { it.course.dayOfWeek }, { it.course.startSection }))
+            if (firstLesson == null && Need.ReviewWeeks !in needs) needs.add(Need.AddCourses)
+            return Preview(courses, firstLesson, needs)
+        }
     }
 }
