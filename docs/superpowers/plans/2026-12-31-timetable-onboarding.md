@@ -4,13 +4,13 @@
 
 > **本轮 UI 精修派工口令，原样发给 4 个会话**
 >
-> 读 AGENTS.md 和 docs/superpowers/plans/2026-12-31-timetable-onboarding.md。只接 UI 精修，运行「自动认领」时把脚本里的 `$queue = 'Q'` 临时改成 `$queue = 'V'`，不改文件。领一组并行做完，按本组画框精修、验证、提交、回填。目标 30–60 分钟，保留原有行为，缺实图标明未验。不要接 Q 任务或另派会话。
+> 读 AGENTS.md 和 docs/superpowers/plans/2026-12-31-timetable-onboarding.md。只接 UI 精修，运行「自动认领」时把脚本里的 `$queue = 'Q'` 临时改成 `$queue = 'V'`，不改文件。先读「原功能保留与验收」，盘点本组现有操作。画布只参考视觉层级，禁止一比一照抄或按图删功能。领一组并行精修、验证、提交、回填，目标 30–60 分钟，缺实图标明未验。不要接 Q 任务或另派会话。
 
 > **原功能派工口令，继续用于 Q 系列**
 >
 > 读取 AGENTS.md 和 docs/superpowers/plans/2026-12-31-timetable-onboarding.md，按「自动认领」领取一个前置已完成的空闲任务。按任务卡实现、验证、限定路径提交并回填清单，完成后停止。已有认领就跳过，无可领任务就报告阻塞。不要碰其他人的改动。
 
-**验收依据**　[原画布 v4](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW) · [首次使用](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/welcome) · [新增第二套](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/profiles) · [上课时间](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/bells) · [交互原型](http://127.0.0.1:3425/a/weyrbuzwxyxn67ry6yakaw37lu/)。表中画框 ID 可替换链接末段。若无法访问原型，按下面的行为和验收样例执行。原型里的学校、日期、课程数和时间只作样例。
+**验收依据**　[原画布 v4](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW) · [首次使用](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/welcome) · [新增第二套](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/profiles) · [上课时间](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/bells) · [交互原型](http://127.0.0.1:3425/a/weyrbuzwxyxn67ry6yakaw37lu/)。表中画框 ID 可替换链接末段。画框和验收样例只展示部分状态。功能以原应用和本表明确约定的流程变更为准，画布没画的也要保留。原型里的学校、日期、课程数和时间只作样例。
 
 **基线**　Android Kotlin / Compose / miuix，核对至 `320379b71`。保留[课表 P0](2026-12-31-timetable-p0.md) 的教务更新预览、撤销、分档检查与整天调课。复用当前仓库、导入器和作息计算，在本地完成。不要把原型的模拟数据或存储方式搬进产品。
 
@@ -44,7 +44,7 @@
 | Q22 | Q21 | 待领 | 独立复核与交付 | 全部 | — |
 | V01 | Q06,Q11 | 待领 | 欢迎与个性化 | welcome privacy appearance | — |
 | V02 | Q07,Q15,Q16,Q17,Q18 | 待领 | 导入与核对 | source secondsource term webverify verify manualdate second secondcheck mismatch | — |
-| V03 | Q09,Q10 | 待领 | 空课表与多课表 | empty secondempty profiles chooser create duplicate | — |
+| V03 | Q09,Q10 | 待领 | 空课表、多课表与提醒入口 | empty home remind secondempty secondhome profiles chooser create duplicate | — |
 | V04 | Q13,Q19,Q20 | 待领 | 上课时间与模板 | bells quick library impact switch shared saved | — |
 
 ## 自动认领
@@ -94,8 +94,23 @@ if (-not $mine) { '暂无可领任务。检查前置、阻塞和现有认领。'
 
 - [ ] **V01 欢迎与个性化**　写 `guide/UserGuidePage`、`settings/AppearanceEditorPreviewStage` 首启部分，约 100–180 行。[欢迎](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/welcome)保留品牌图标和留白，使用主题浅色衬底，突出导入，手填、恢复和稍后导入有清晰层次。隐私同意仍必经。[外观](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/appearance)放大首个有课周的可读区域，课名和配色可辨。直接展示可选色和选中标识，明暗、材质、菜单用可见选项替代四行下拉。切换即时预览，跳过不保存试选。核验 guide、settings，复看指南和设置内完整编辑器不受影响。
 - [ ] **V02 导入与核对**　写 `import/ImportEntryPage`、`import/ImportReviewPage`，约 100–180 行。[导入](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/source)保留四种资料的图标和分组，目标课表名明确，配色降为次要选项。[核对](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/term)让首课起止钟点最醒目，课名和教室分列，日期、星期、周次、节次作辅助信息。课程清单按需展开，底部确认操作清楚显示数量或更新范围。已选日期只给摘要与修改入口，缺失、固定、推算和覆盖风险不能折叠隐藏。核验 import，覆盖网页已选日期、文件时间冲突、手填首课及第二套课表。
-- [ ] **V03 空课表与多课表**　写 `timetable/TimetableWeekPage` 空态和 `timetable/TimetableProfilesPage`，约 150–250 行。[空课表](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/empty)用图标、短标题、上下排列的导入和手填按钮，保留上课时间次入口。本周无课仍能翻周。[管理](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/chooser)用底色和文字标明当前，课程数、开学日、第一节对齐，复制与切换区分主次。[新建](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/create)用原生整页或可滚动大面板分开名称、沿用作息和三种添加方式，说明更改只影响新表。核验 timetable，键盘打开仍可确认和取消，复制、只读档和长名称均可用。
+- [ ] **V03 空课表、多课表与提醒入口**　写 `timetable/TimetableWeekPage` 空态、顶栏菜单和 `timetable/TimetableProfilesPage`，约 170–280 行。[空课表](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/empty)用图标、短标题、上下排列的导入和手填按钮，保留上课时间次入口。本周无课仍能翻周。[管理](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/chooser)用底色和文字标明当前，课程数、开学日、第一节对齐，复制与切换区分主次。[新建](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/create)用原生整页或可滚动大面板分开名称、沿用作息和三种添加方式，说明更改只影响新表。核验 timetable，键盘打开仍可确认和取消，复制、只读档和长名称均可用。
 - [ ] **V04 上课时间与模板**　写 `time_scheme/TimeSchemeManagementPage`、`TimeSchemeEditorPage`、必要时同域 `TimeSchemeManagementDialogs`，约 120–220 行。[上课时间](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/bells)突出当前课表和真实钟点，摘要覆盖实际存在的上午、下午、晚间，保留展开全部。让批量设置容易找到，沿用原编辑入口，逐节编辑仍可达。[模板](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/library)分开当前、其他作息和自动切换，删除重复的「正在使用」禁用按钮。核验 time_scheme，检查无模板、仅存、仅改当前、共同修改、校区及冬夏例外，影响范围确认前可见。
+
+### 原功能保留与验收
+
+**V03 同步修正 Q10 的首页提醒入口。** [首次有课](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/home)和[第二套有课](kettu://artifact/art_01MB5TW8QMZ9CZC3HTD9BK2WXW/frame/secondhome)表达的是可以主动设置提醒。周视图标题与星期栏之间不放独立按钮，网格底部也不固定占一行。整表有课时在现有「更多」菜单提供一次「上课前提醒」，列表和宫格都可用，不挤掉原条目。沿用 `onOpenReminder` 打开当前课表首课预览，开关状态和提前分钟在弹窗内显示。保留「设置 → 超级岛与通知 → 提醒时段」完整入口。空表和预览不加快捷项，不自动弹窗。Q21 负责取消启动时自动申请通知权限，Q22 按文末路径复核。Q10 已完成记录保留。
+
+**功能优先。** 画框放不下就调整布局。突出主操作时保留次要操作、更多菜单、手势、无障碍入口和原有触发条件。不能把可操作项换成静态摘要，不能为贴图隐藏风险或删减测试。V04 仅可去掉重复且无操作的「正在使用」禁用按钮，当前作息仍须可辨认、可管理。
+
+各组对照精修前 `45887299d` 的实际页面、菜单和调用方，遇到更早的入口变化再查引导改造前 `b5d48880f`。以下是容易漏掉的功能，未列出的原有能力同样保留。
+
+- **V01**　首次可导入、手填、从本地或云备份恢复、稍后导入。保留隐私同意、全部预设色、明暗、材质、菜单样式、应用及跳过。设置内完整外观编辑和复看指南的权限检查仍可用，无须把高级设置搬到首启。
+- **V02**　保留四类导入、已有课表导入时的新建入口、随机配色及开启后的色组选择。核对页能展开课程、修改已选日期。文件时间选择、截图纠错、教务更新差异、覆盖确认和撤销仍按原条件可用。取消、返回、失败重试不得误写另一套课表。
+- **V03**　除复制、切换外，检查更多菜单中的重命名、清空当前表、删除及确认，保留最后一套限制和情侣课表只读。区分整表无课、本周无课、无课程但有考试或日程。空态不遮挡已有内容，保留翻周、日周月切换、顶部菜单、长按空格和拖选多节加课。
+- **V04**　分别打开当前和其他作息的更多菜单，核对查看使用、应用、编辑、改名、复制、文件和二维码分享、删除与引用限制。保留逐节编辑、增减节次、重置、批量生成、保存范围确认、校区匹配和冬夏切换。
+
+**合入前**，已开工的独立目录和集成人先用 `git show main:docs/superpowers/plans/2026-12-31-timetable-onboarding.md` 读最新要求。各组在原交接列记录变动及高风险项的「原操作 → 现在从哪里进入 → 触发条件 → 验证结果或未验」，可引用已有证据。互查时从入口追到实际执行和返回，覆盖正常、取消、异常及受限状态。集成人对照基线和待合入差异，发现入口消失、无法触达、点了无效、写错目标或测试覆盖缩水，交原责任组修复并复验，不能标完成。无需新增任务或会话。
 
 ### 视觉交付标准
 
@@ -144,7 +159,7 @@ if (-not $mine) { '暂无可领任务。检查前置、阻塞和现有认领。'
 ### 集成与独立复核
 
 - [ ] **Q21 导航联通**　独占上文总导航文件及 pages/shell 对应接线测试。沿用 FirstRunPrivacyGate → PagesShellActivity → ShellPageIndex 实际路径，检查 i.userGuide、i.startup、g1.importEntry、g3.restoreFile、f.backupList、c1.profiles、d1.addCourse、d3.timeSchemes 和提醒设置。把各项真实回调接回正确页面，包括系统返回、外部文件、首页快捷导入和原设置入口。保留迁移路径。验 DiagnosticsWiringGuardTest、RootEntryBackGuardTest、首启隐私接线和下表全路径，清除重复确认与重复跳转，记录尚待真机项。
-- [ ] **Q22 独立复核**　由未负责 Q21 的会话接手。逐项核对已提交代码、测试、44 帧和下表，用真实仓库重载验证隔离，查旧入口绕过、共用模板误写和权限提前申请。仅写本表及必要的跨域回归测试。发现问题写明复现、责任项和影响，将相应责任项与需重验的下游改为「待续」，复核项最后重验。未获授权的全局构建与真机分别留为未验，不得凭原型标注应用通过。
+- [ ] **Q22 独立复核**　由未负责 Q21 的会话接手。逐项核对已提交代码、测试、44 帧和下表，用真实仓库重载验证隔离，查旧入口绕过、共用模板误写和权限提前申请。按「原功能保留与验收」复查合入后各入口及操作结果，区分仅源码核对和实际操作通过。仅写本表及必要的跨域回归测试。发现问题写明复现、责任项和影响，将相应责任项与需重验的下游改为「待续」，复核项最后重验。未获授权的全局构建与真机分别留为未验，不得凭原型标注应用通过。
 
 ## 每项验证与最终回填
 
@@ -155,6 +170,7 @@ if (-not $mine) { '暂无可领任务。检查前置、阻塞和现有认领。'
 | 首启 → 稍后导入 → 同意 → 重开 → 补录 | 首页可用，没有虚构课程，不再强制引导。手填首课后日常加课不再问日期 | 未验 |
 | 首启 → 网页已确认日期 / 未确认日期 → 核对 → 外观 | 分别补问 0 次 / 1 次。日期、周次和钟点同屏可改，外观跳过不丢课，拒绝提醒照常可用 | 未验 |
 | 首次手填 / 截图 / 表格 / 日历 / 恢复 | 每种都到正确课表，日历可保留文件时间，恢复不再配置日期与外观 | 未验 |
+| 新老用户 → 周视图 → 更多 → 上课前提醒 → 切换课表 | 提醒已开、未开均不占课表行，切换前后星期栏位置一致。列表和宫格各验一次。首课 14:00 提前 10 分钟预览 13:50，换表后按新表预览。仅主动开启且缺权限时申请，拒绝或返回仍能看课表，重开后两处设置一致 | 未验 |
 | 秋季 6 门 08:00 → 新建春季 5 门 08:30 → 切换 → 重开 | 两表课程、日期和作息各自保留。未确认退出或保存失败时只有秋季，名称重试不会多建 | 未验 |
 | 新建 → 手填 / 稍后添加 / 复制 → 修改 | 新空表停在新表，复制保留课程与校历，改副本不动来源，旧表日常加课正常 | 未验 |
 | 内置作息 → 预览 → 仅存 / 仅当前 / 共同修改 | 保存范围和实际变化一致，校区、冬夏、手选、固定时间、节次不足都可解释 | 未验 |
