@@ -1471,11 +1471,11 @@ fun TimetableWithCourseActions(
                 .sortedWith(compareBy(Course::dayOfWeek, Course::startSection))
         }
         val paneWidth = width?.dp?.takeIf { weekCourses.isNotEmpty() || course != null }
+        val companionWidth = QingyuAdaptiveRules.settingsPaneWidthDp(
+            maxWidth.value, maxHeight.value, LocalDensity.current.fontScale,
+        )
         Row(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f)) {
-                val companionWidth = QingyuAdaptiveRules.settingsPaneWidthDp(
-                    maxWidth.value, maxHeight.value, LocalDensity.current.fontScale,
-                )
                 val grid = when {
                     paneWidth != null -> adaptive.copy(maxContentWidth = null)
                     wiring.homeViewMode != TimetableHomeViewMode.WEEK && companionWidth != null ->
