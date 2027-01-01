@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -44,11 +45,11 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
-import com.mutx163.qingyu.app.AppLocaleRuntime
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt2
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeManagementStrings
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuGlassIconButton
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageTheme
@@ -66,6 +67,7 @@ import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.theme.QingyuTheme
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -79,6 +81,7 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Alarm
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.icon.symbol.Clear
 import top.yukonga.miuix.kmp.icon.symbol.Copy
@@ -87,6 +90,8 @@ import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
+import top.yukonga.miuix.kmp.preference.RadioButtonLocation
+import top.yukonga.miuix.kmp.preference.RadioButtonPreferenceDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -598,7 +603,8 @@ private fun CreateProfileDialog(
     val confirm = when (copying) {
         true -> TimetableStrings.timetableCreateCopy
         false -> when (method) {
-            ProfileMethod.Import, ProfileMethod.Manual -> TimetableStrings.quickImportContinueAction
+            ProfileMethod.Import -> TimetableStrings.timetableContinueImport
+            ProfileMethod.Manual -> TimetableStrings.timetableStartAdding
             ProfileMethod.Later -> TimetableStrings.timetableCreateEmpty
         }
     }
@@ -619,75 +625,108 @@ private fun CreateProfileDialog(
                     .verticalScroll(formScroll),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                TextField(
-                    value = nameInput,
-                    onValueChange = { nameInput = it },
-                    label = TimetableStrings.timetableNameLabel.text,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (source != null) {
-                        val summary = when (copying) {
-                            true -> TimetableStrings.timetableCopySource.filled("name", source.name)
-                            false -> TimetableStrings.timetableCarryTime.filled(
-                                "name" to source.name,
-                                "time" to (source.firstSectionStartTime ?: "—"),
-                            )
-                        }
-                        Text(text = summary, style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.MEDIUM))
-                        if (copying) {
-                            Text(
-                                text = TimetableStrings.formatCoursesAndWeekSummary(source.courseCount, source.currentWeek.toInt()),
-                                style = MiuixTheme.textStyles.footnote1,
-                            )
-                            Text(text = source.calendarSummary(), style = MiuixTheme.textStyles.footnote1)
-                        }
-                    }
-                    val note = when (copying) {
-                        true -> TimetableStrings.timetableCopyNote.text
-                        false -> AppLocaleRuntime.text(
-                            "timetableNewProfileNote",
-                            "Changes to class times apply only to the new timetable.",
-                        )
-                    }
-                    Text(
-                        text = note,
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                Column {
+                    QingyuSectionTitle(
+                        text = TimetableStrings.timetableNameLabel.text,
+                        insideMargin = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
                     )
+                    TextField(
+                        value = nameInput,
+                        onValueChange = { nameInput = it },
+                        label = TimetableStrings.timetableNameHint.text,
+                        useLabelAsPlaceholder = true,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (source != null) {
+                        Column(
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            if (copying) {
+                                Text(
+                                    text = TimetableStrings.timetableCopySource.filled("name", source.name),
+                                    style = MiuixTheme.textStyles.body2.shiftWeight(QingyuWeightDelta.MEDIUM),
+                                )
+                                Text(
+                                    text = TimetableStrings.formatCoursesAndWeekSummary(source.courseCount, source.currentWeek.toInt()),
+                                    style = MiuixTheme.textStyles.footnote1,
+                                )
+                                Text(text = source.calendarSummary(), style = MiuixTheme.textStyles.footnote1)
+                            }
+                            if (!copying) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        imageVector = MiuixIcons.Symbol.Alarm.toImageVector(),
+                                        contentDescription = null,
+                                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Text(
+                                        text = TimetableStrings.timetableCarryTime.filled(
+                                            "name" to source.name,
+                                            "time" to (source.firstSectionStartTime ?: "—"),
+                                        ),
+                                        style = MiuixTheme.textStyles.footnote1,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
                 if (chooseMethod) {
-                    Column {
+                    Column(
+                        modifier = Modifier.padding(top = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         QingyuSectionTitle(
                             text = TimetableStrings.addCourseTitle.text,
-                            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                            insideMargin = PaddingValues(horizontal = 16.dp),
                         )
-                        RadioButtonPreference(
-                            title = TimetableStrings.importTimetableTitle.text,
-                            selected = method == ProfileMethod.Import,
-                            onClick = { method = ProfileMethod.Import },
-                        )
-                        RadioButtonPreference(
-                            title = TimetableStrings.timetableManual.text,
-                            selected = method == ProfileMethod.Manual,
-                            onClick = { method = ProfileMethod.Manual },
-                        )
-                        RadioButtonPreference(
-                            title = TimetableStrings.timetableLater.text,
-                            selected = method == ProfileMethod.Later,
-                            onClick = { method = ProfileMethod.Later },
-                        )
+                        QingyuCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
+                        ) {
+                            ProfileMethod.entries.forEach { option ->
+                                RadioButtonPreference(
+                                    title = when (option) {
+                                        ProfileMethod.Import -> TimetableStrings.importTimetableTitle.text
+                                        ProfileMethod.Manual -> TimetableStrings.timetableManual.text
+                                        ProfileMethod.Later -> TimetableStrings.timetableLater.text
+                                    },
+                                    selected = method == option,
+                                    onClick = { method = option },
+                                    radioButtonLocation = RadioButtonLocation.End,
+                                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+                                    colors = RadioButtonPreferenceDefaults.radioButtonPreferenceColors(
+                                        selectedTitleColor = BasicComponentDefaults.titleColor(),
+                                    ),
+                                )
+                            }
+                        }
                     }
                 }
+                Text(
+                    text = when (copying) {
+                        true -> TimetableStrings.timetableCopyNote.text
+                        false -> TimetableStrings.timetableNewProfileNote.text
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
             }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = bottomInset),
+                modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = bottomInset),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Button(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).heightIn(min = 50.dp),
                     onClick = onDismiss,
                     colors = ButtonDefaults.buttonColors(),
                 ) {
@@ -696,7 +735,7 @@ private fun CreateProfileDialog(
                 Button(
                     enabled = nameInput.isNotBlank(),
                     onClick = { onConfirm(nameInput.trim(), method) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).heightIn(min = 50.dp),
                     colors = ButtonDefaults.buttonColorsPrimary(),
                 ) {
                     Text(text = confirm.text, textAlign = TextAlign.Center)

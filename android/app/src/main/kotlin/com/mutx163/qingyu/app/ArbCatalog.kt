@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3274 条）──
+    // ── en（3276 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -3124,20 +3124,21 @@ object ArbCatalog {
         "timetableBackToTodayShort" -> "Today"
         "timetableBackgroundColorSectionTitle" -> "Timetable background color"
         "timetableCalendarSummary" -> "Term starts {date} · First period {time}"
-        "timetableCarryTime" -> "Using the class times from “{name}”. First period {time}."
+        "timetableCarryTime" -> "Times from “{name}” · First period {time}"
+        "timetableContinueImport" -> "Continue import"
         "timetableCopyNote" -> "The copy keeps the courses, calendar and class times. Editing it leaves the original unchanged."
         "timetableCopySource" -> "Copy of “{name}”"
         "timetableCopyTitle" -> "Copy timetable"
         "timetableCourseSpacingNarrow" -> "Narrow"
         "timetableCourseSpacingWide" -> "Wide"
         "timetableCreateCopy" -> "Create copy"
-        "timetableCreateEmpty" -> "Create empty timetable"
+        "timetableCreateEmpty" -> "Create timetable"
         "timetableLater" -> "Add later"
         "timetableManagement" -> "Timetable Management"
         "timetableManual" -> "Add manually"
         "timetableNameHint" -> "e.g. Sophomore Spring"
         "timetableNameLabel" -> "Timetable Name"
-        "timetableNewProfileNote" -> "Set courses and term dates separately. Changes to class times apply only to the new timetable."
+        "timetableNewProfileNote" -> "Set courses and term dates separately.\nChanges to class times apply only to the new timetable."
         "timetablePageSectionBackToWeek" -> "Back to Current Week"
         "timetablePageSectionBackground" -> "Background"
         "timetablePageSectionDensity" -> "Density"
@@ -3150,6 +3151,7 @@ object ArbCatalog {
         "timetableSharePromptAction" -> "Share"
         "timetableSharePromptMessage" -> "Share a clean timetable image?"
         "timetableShareText" -> "A timetable from Qingyu Timetable"
+        "timetableStartAdding" -> "Start adding"
         "timetableTimeColumnWidthNarrow" -> "Narrow"
         "timetableTimeColumnWidthWide" -> "Wide"
         "timetableView" -> "View timetable"
@@ -3333,7 +3335,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3274 条）──
+    // ── ja（3276 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -6434,20 +6436,21 @@ object ArbCatalog {
         "timetableBackToTodayShort" -> "今日"
         "timetableBackgroundColorSectionTitle" -> "時間割背景色"
         "timetableCalendarSummary" -> "学期開始日 {date} · 1限 {time}"
-        "timetableCarryTime" -> "「{name}」の授業時間を使用します。1限は {time} からです。"
+        "timetableCarryTime" -> "「{name}」の授業時間 · 1限 {time}"
+        "timetableContinueImport" -> "インポートへ"
         "timetableCopyNote" -> "授業、学事暦、授業時間を引き継ぎます。コピーを編集しても元の時間割は変わりません。"
         "timetableCopySource" -> "コピー元「{name}」"
         "timetableCopyTitle" -> "時間割をコピー"
         "timetableCourseSpacingNarrow" -> "Narrow"
         "timetableCourseSpacingWide" -> "Wide"
         "timetableCreateCopy" -> "コピーを作成"
-        "timetableCreateEmpty" -> "空の時間割を作成"
+        "timetableCreateEmpty" -> "時間割を作成"
         "timetableLater" -> "後で追加"
         "timetableManagement" -> "時間割管理"
         "timetableManual" -> "手動で追加"
         "timetableNameHint" -> "例：2年次後期"
         "timetableNameLabel" -> "時間割名"
-        "timetableNewProfileNote" -> "授業と学期の日程は別に設定します。授業時間の変更は新しい時間割にだけ反映されます。"
+        "timetableNewProfileNote" -> "授業と学期の日程は別に設定します。\n授業時間の変更は新しい時間割にだけ反映されます。"
         "timetablePageSectionBackToWeek" -> "現在の週に戻る"
         "timetablePageSectionBackground" -> "背景"
         "timetablePageSectionDensity" -> "密度"
@@ -6460,6 +6463,7 @@ object ArbCatalog {
         "timetableSharePromptAction" -> "Share"
         "timetableSharePromptMessage" -> "余計な表示のない時間割画像を共有しますか？"
         "timetableShareText" -> "軽屿時間割の時間割"
+        "timetableStartAdding" -> "追加を開始"
         "timetableTimeColumnWidthNarrow" -> "Narrow"
         "timetableTimeColumnWidthWide" -> "Wide"
         "timetableView" -> "時間割を見る"
@@ -6643,7 +6647,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3274 条）──
+    // ── ko（3276 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -9744,20 +9748,21 @@ object ArbCatalog {
         "timetableBackToTodayShort" -> "오늘"
         "timetableBackgroundColorSectionTitle" -> "시간표 배경색"
         "timetableCalendarSummary" -> "개강일 {date} · 1교시 {time}"
-        "timetableCarryTime" -> "「{name}」의 수업 시간을 사용합니다. 1교시 시작은 {time}입니다."
+        "timetableCarryTime" -> "「{name}」 수업 시간 · 1교시 {time}"
+        "timetableContinueImport" -> "가져오기 계속"
         "timetableCopyNote" -> "강의, 학사 일정, 수업 시간이 유지됩니다. 사본을 수정해도 원본은 바뀌지 않습니다."
         "timetableCopySource" -> "원본 「{name}」"
         "timetableCopyTitle" -> "시간표 복사"
         "timetableCourseSpacingNarrow" -> "Narrow"
         "timetableCourseSpacingWide" -> "Wide"
         "timetableCreateCopy" -> "사본 만들기"
-        "timetableCreateEmpty" -> "빈 시간표 만들기"
+        "timetableCreateEmpty" -> "시간표 만들기"
         "timetableLater" -> "나중에 추가"
         "timetableManagement" -> "시간표 관리"
         "timetableManual" -> "직접 추가"
         "timetableNameHint" -> "예: 2학년 2학기"
         "timetableNameLabel" -> "시간표 이름"
-        "timetableNewProfileNote" -> "강의와 학사 일정은 따로 설정합니다. 수업 시간 변경은 새 시간표에만 적용됩니다."
+        "timetableNewProfileNote" -> "강의와 학사 일정은 따로 설정합니다.\n수업 시간 변경은 새 시간표에만 적용됩니다."
         "timetablePageSectionBackToWeek" -> "현재 주로 돌아가기"
         "timetablePageSectionBackground" -> "배경"
         "timetablePageSectionDensity" -> "밀도"
@@ -9770,6 +9775,7 @@ object ArbCatalog {
         "timetableSharePromptAction" -> "Share"
         "timetableSharePromptMessage" -> "깔끔한 시간표 이미지를 공유할까요?"
         "timetableShareText" -> "칭위 시간표에서 내보낸 시간표"
+        "timetableStartAdding" -> "추가 시작"
         "timetableTimeColumnWidthNarrow" -> "Narrow"
         "timetableTimeColumnWidthWide" -> "Wide"
         "timetableView" -> "시간표 보기"
@@ -9953,7 +9959,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3274 条）──
+    // ── zh（3276 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -13054,20 +13060,21 @@ object ArbCatalog {
         "timetableBackToTodayShort" -> "今"
         "timetableBackgroundColorSectionTitle" -> "课表背景色"
         "timetableCalendarSummary" -> "开学日 {date} · 第 1 节 {time}"
-        "timetableCarryTime" -> "沿用「{name}」的上课时间，第 1 节 {time}"
+        "timetableCarryTime" -> "沿用「{name}」作息 · 首节 {time}"
+        "timetableContinueImport" -> "继续导入"
         "timetableCopyNote" -> "副本保留课程、校历和作息。修改副本不会改动原课表。"
         "timetableCopySource" -> "复制自「{name}」"
         "timetableCopyTitle" -> "复制课表"
         "timetableCourseSpacingNarrow" -> "窄"
         "timetableCourseSpacingWide" -> "宽"
         "timetableCreateCopy" -> "创建副本"
-        "timetableCreateEmpty" -> "创建空课表"
+        "timetableCreateEmpty" -> "创建课表"
         "timetableLater" -> "稍后添加"
         "timetableManagement" -> "课表管理"
         "timetableManual" -> "手动添加"
         "timetableNameHint" -> "例如：大二下"
         "timetableNameLabel" -> "课表名称"
-        "timetableNewProfileNote" -> "课程和校历单独设置，调整上课时间只影响新课表。"
+        "timetableNewProfileNote" -> "课程和校历单独设置，\n调整上课时间只影响新课表。"
         "timetablePageSectionBackToWeek" -> "回到当前周"
         "timetablePageSectionBackground" -> "背景"
         "timetablePageSectionDensity" -> "密度"
@@ -13080,6 +13087,7 @@ object ArbCatalog {
         "timetableSharePromptAction" -> "分享"
         "timetableSharePromptMessage" -> "要分享一张干净的课表图吗？"
         "timetableShareText" -> "来自轻屿课表的课表"
+        "timetableStartAdding" -> "开始添加"
         "timetableTimeColumnWidthNarrow" -> "窄"
         "timetableTimeColumnWidthWide" -> "宽"
         "timetableView" -> "查看课表"
@@ -13263,7 +13271,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3274 条）──
+    // ── zh_HK（3276 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -16364,20 +16372,21 @@ object ArbCatalog {
         "timetableBackToTodayShort" -> "今"
         "timetableBackgroundColorSectionTitle" -> "課表背景色"
         "timetableCalendarSummary" -> "開學日 {date} · 第 1 節 {time}"
-        "timetableCarryTime" -> "沿用「{name}」的上課時間，第 1 節 {time}"
+        "timetableCarryTime" -> "沿用「{name}」作息 · 首節 {time}"
+        "timetableContinueImport" -> "繼續匯入"
         "timetableCopyNote" -> "副本保留課程、校曆和作息。修改副本不會改動原課表。"
         "timetableCopySource" -> "複製自「{name}」"
         "timetableCopyTitle" -> "複製課表"
         "timetableCourseSpacingNarrow" -> "窄"
         "timetableCourseSpacingWide" -> "寬"
         "timetableCreateCopy" -> "建立副本"
-        "timetableCreateEmpty" -> "建立空課表"
+        "timetableCreateEmpty" -> "建立課表"
         "timetableLater" -> "稍後新增"
         "timetableManagement" -> "課表管理"
         "timetableManual" -> "手動新增"
         "timetableNameHint" -> "例如：大二下"
         "timetableNameLabel" -> "課表名稱"
-        "timetableNewProfileNote" -> "課程和校曆單獨設定，調整上課時間只影響新課表。"
+        "timetableNewProfileNote" -> "課程和校曆單獨設定，\n調整上課時間只影響新課表。"
         "timetablePageSectionBackToWeek" -> "返回目前週次"
         "timetablePageSectionBackground" -> "背景"
         "timetablePageSectionDensity" -> "密度"
@@ -16390,6 +16399,7 @@ object ArbCatalog {
         "timetableSharePromptAction" -> "分享"
         "timetableSharePromptMessage" -> "要分享一張乾淨的課表圖嗎？"
         "timetableShareText" -> "來自輕嶼課表的課表"
+        "timetableStartAdding" -> "開始新增"
         "timetableTimeColumnWidthNarrow" -> "窄"
         "timetableTimeColumnWidthWide" -> "寬"
         "timetableView" -> "查看課表"
@@ -16573,7 +16583,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3274 条）──
+    // ── zh_TW（3276 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -19674,20 +19684,21 @@ object ArbCatalog {
         "timetableBackToTodayShort" -> "今"
         "timetableBackgroundColorSectionTitle" -> "課表背景色"
         "timetableCalendarSummary" -> "開學日 {date} · 第 1 節 {time}"
-        "timetableCarryTime" -> "沿用「{name}」的上課時間，第 1 節 {time}"
+        "timetableCarryTime" -> "沿用「{name}」作息 · 首節 {time}"
+        "timetableContinueImport" -> "繼續匯入"
         "timetableCopyNote" -> "副本保留課程、校曆和作息。修改副本不會改動原課表。"
         "timetableCopySource" -> "複製自「{name}」"
         "timetableCopyTitle" -> "複製課表"
         "timetableCourseSpacingNarrow" -> "窄"
         "timetableCourseSpacingWide" -> "寬"
         "timetableCreateCopy" -> "建立副本"
-        "timetableCreateEmpty" -> "建立空課表"
+        "timetableCreateEmpty" -> "建立課表"
         "timetableLater" -> "稍後新增"
         "timetableManagement" -> "課表管理"
         "timetableManual" -> "手動新增"
         "timetableNameHint" -> "例如：大二下"
         "timetableNameLabel" -> "課表名稱"
-        "timetableNewProfileNote" -> "課程和校曆單獨設定，調整上課時間只影響新課表。"
+        "timetableNewProfileNote" -> "課程和校曆單獨設定，\n調整上課時間只影響新課表。"
         "timetablePageSectionBackToWeek" -> "回到目前週次"
         "timetablePageSectionBackground" -> "背景"
         "timetablePageSectionDensity" -> "密度"
@@ -19700,6 +19711,7 @@ object ArbCatalog {
         "timetableSharePromptAction" -> "分享"
         "timetableSharePromptMessage" -> "要分享一張乾淨的課表圖嗎？"
         "timetableShareText" -> "來自輕嶼課表的課表"
+        "timetableStartAdding" -> "開始新增"
         "timetableTimeColumnWidthNarrow" -> "窄"
         "timetableTimeColumnWidthWide" -> "寬"
         "timetableView" -> "查看課表"

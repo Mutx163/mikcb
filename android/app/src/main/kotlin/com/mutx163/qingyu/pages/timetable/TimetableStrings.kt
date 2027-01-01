@@ -68,14 +68,17 @@ object TimetableStrings {
     val timetableProfileActiveBadge = ArbText("timetableProfileActiveBadge", "正在使用")
     val timetableView = ArbText("timetableView", "查看课表")
     val timetableCalendarSummary = ArbText("timetableCalendarSummary", "开学日 {date} · 第 1 节 {time}")
-    val timetableCarryTime = ArbText("timetableCarryTime", "沿用「{name}」的上课时间，第 1 节 {time}")
+    val timetableCarryTime = ArbText("timetableCarryTime", "沿用「{name}」作息 · 首节 {time}")
     val timetableCopyTitle = ArbText("timetableCopyTitle", "复制课表")
     val timetableCopySource = ArbText("timetableCopySource", "复制自「{name}」")
     val timetableCopyNote = ArbText("timetableCopyNote", "副本保留课程、校历和作息。修改副本不会改动原课表。")
+    val timetableNewProfileNote = ArbText("timetableNewProfileNote", "课程和校历单独设置，\n调整上课时间只影响新课表。")
     val timetableCreateCopy = ArbText("timetableCreateCopy", "创建副本")
     val timetableManual = ArbText("timetableManual", "手动添加")
     val timetableLater = ArbText("timetableLater", "稍后添加")
-    val timetableCreateEmpty = ArbText("timetableCreateEmpty", "创建空课表")
+    val timetableCreateEmpty = ArbText("timetableCreateEmpty", "创建课表")
+    val timetableContinueImport = ArbText("timetableContinueImport", "继续导入")
+    val timetableStartAdding = ArbText("timetableStartAdding", "开始添加")
     val themeDuplicateCopyName = ArbText("themeDuplicateCopyName", "{name} 副本")
     val importTimetableTitle = ArbText("importTimetableTitle", "导入课表")
     val quickImportContinueAction = ArbText("quickImportContinueAction", "继续")
@@ -422,10 +425,13 @@ object TimetableStrings {
             timetableCopyTitle,
             timetableCopySource,
             timetableCopyNote,
+            timetableNewProfileNote,
             timetableCreateCopy,
             timetableManual,
             timetableLater,
             timetableCreateEmpty,
+            timetableContinueImport,
+            timetableStartAdding,
             themeDuplicateCopyName,
             importTimetableTitle,
             quickImportContinueAction,

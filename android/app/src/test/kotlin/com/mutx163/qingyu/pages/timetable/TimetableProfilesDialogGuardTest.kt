@@ -73,8 +73,8 @@ class TimetableProfilesDialogGuardTest {
             val block = functionBlock(source, marker)
             assertTrue("$marker 必须用 $container", container in block)
             assertFalse(
-                "$marker 不许再套 QingyuCard（官方弹层已自带背景与 16dp 内边距）",
-                "QingyuCard(" in block,
+                "$marker 不许用 QingyuCard 充当弹层外壳（表单内部可用卡片分组）",
+                "QingyuCard(" in block.substringBefore(container),
             )
         }
     }
