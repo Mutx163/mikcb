@@ -145,7 +145,7 @@ fun AiActionHost(session: AiSessionViewModel, repository: TimetableRepository, o
         return
     }
     if (request.pageId == "ai_course_auto_refresh") {
-        com.mutx163.qingyu.pages.import.warehouse.AiCourseAutoRefreshHost(request, repository, com.mutx163.qingyu.platform.OkHttpWarehouseFetch()) { finish(request.id, it) }
+        key(token) { com.mutx163.qingyu.pages.import.warehouse.AiCourseAutoRefreshHost(request, repository, com.mutx163.qingyu.platform.OkHttpWarehouseFetch()) { finish(request.id, it) } }
         return
     }
     if (request.pageId?.startsWith("ai_import_") == true) {
@@ -160,8 +160,10 @@ fun AiActionHost(session: AiSessionViewModel, repository: TimetableRepository, o
                             com.mutx163.qingyu.pages.import.AiImportSessions.recognize(target, json)
                             recognizing = null
                         })
-                    if (target == null) AiImportActionHost(request, repository, { finish(request.id, it) }, { onOpenPage("ai.assistant") },
-                        onRecognizeAttachment = { recognizing = it })
+                    if (target == null) key(token) {
+                        AiImportActionHost(request, repository, { finish(request.id, it) }, { onOpenPage("ai.assistant") },
+                            onRecognizeAttachment = { recognizing = it })
+                    }
                 }
             }
         }
