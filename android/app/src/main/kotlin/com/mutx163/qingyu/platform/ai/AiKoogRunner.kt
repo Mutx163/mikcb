@@ -15,6 +15,7 @@ import ai.koog.prompt.llm.LLMProvider
 import ai.koog.prompt.llm.LLModel
 import ai.koog.serialization.JSONObject
 import ai.koog.serialization.JSONSerializer
+import ai.koog.serialization.kotlinx.toKotlinxJsonObject
 import ai.koog.serialization.typeToken
 import com.mutx163.qingyu.pages.ai.*
 import kotlinx.serialization.json.Json
@@ -64,7 +65,7 @@ class AiKoogRunner {
                     override fun decodeArgs(rawArgs: JSONObject, serializer: JSONSerializer) = rawArgs
                     override fun encodeResultToString(result: String, serializer: JSONSerializer) = result
                     override suspend fun execute(args: JSONObject): String {
-                        val raw = Json.parseToJsonElement(args.toString()) as JsonObject
+                        val raw = args.toKotlinxJsonObject()
                         val parameters = JsonObject(raw - "_operationId")
                         val arguments = MiniJson.parse(parameters.toString()) as Map<*, *>
                         val mutation = if (definition.actionAccess.isEmpty()) definition.mutating || definition.access.mutating
