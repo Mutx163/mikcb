@@ -4,6 +4,10 @@
     public <init>(org.json.JSONObject);
 }
 
+# Ktor 的 IntelliJ 调试检测引用 JVM 专用类；Android 缺失时由 Ktor 捕获并返回 false。
+-dontwarn java.lang.management.ManagementFactory
+-dontwarn java.lang.management.RuntimeMXBean
+
 # Room 生成的 *_Impl 由 Room 反射调用无参构造创建。
 #
 # Room 2.6.1 自带的 consumer rule 只有
