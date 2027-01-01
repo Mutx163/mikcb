@@ -16,6 +16,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import com.mutx163.qingyu.components.QingyuLoadingCenter
@@ -94,6 +97,7 @@ fun WarehouseWebLoginPage(
     onReload: () -> Unit = {},
     onToggleDesktopMode: () -> Unit = {},
     onMoreOptions: () -> Unit = {},
+    onMoreAnchorChanged: (Rect) -> Unit = {},
     onAutofillLogin: () -> Unit = {},
     onDismissAutofill: () -> Unit = {},
     onSaveRememberedLogin: () -> Unit = {},
@@ -190,7 +194,10 @@ fun WarehouseWebLoginPage(
             // （`WarehouseWebLoginHost` 的 `OverlayDialog`，一行 miuix `TextButton`）。
             // 2026-11-14 用户实报：顶栏单独一颗玻璃球长得跟同页其它动作键不一样，
             // 且与「更多」并列两套入口，用户要猜哪个是完整的。入口只留菜单一处。
-            IconButton(onClick = onMoreOptions) {
+            IconButton(
+                onClick = onMoreOptions,
+                modifier = Modifier.onGloballyPositioned { onMoreAnchorChanged(it.boundsInWindow()) },
+            ) {
                 Icon(imageVector = MiuixIcons.Symbol.More.toImageVector(), contentDescription = WarehouseStrings.moreActionsTooltip.text)
             }
         },

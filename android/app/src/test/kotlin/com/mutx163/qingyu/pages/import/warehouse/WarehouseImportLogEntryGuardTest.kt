@@ -85,8 +85,8 @@ class WarehouseImportLogEntryGuardTest {
         // 「更多」菜单并存两套入口，用户要猜哪个才是完整的）。
         val moreMenu = SourceSlice.between(
             hostSource,
-            "WarehouseStrings.moreActionsTooltip.text",
-            "WarehouseStrings.cancelAction.text",
+            "GlassPopup(",
+            "private fun WarehouseWebLoginMissingUrlPage(",
         )
         assertSourceContains(
             moreMenu,
@@ -100,7 +100,7 @@ class WarehouseImportLogEntryGuardTest {
         // 顶栏动作区只剩 miuix 标准 `IconButton`（含「更多」那颗）。
         assertSourceContains(
             pageSource,
-            "IconButton(onClick = onMoreOptions)",
+            "onClick = onMoreOptions,",
             "WarehouseWebLoginPage (standard more icon)",
         )
 

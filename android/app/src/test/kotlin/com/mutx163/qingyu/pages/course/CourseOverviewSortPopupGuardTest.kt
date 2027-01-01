@@ -12,7 +12,7 @@ import java.io.File
  *
  * 1. **miuix 优先**：排序弹层曾是裸 `androidx.compose.ui.window.Popup` + `QingyuCard`
  *    手拼菜单（审核报告 S6 / 例外表「待核」第一条），没有官方遮罩、进出场动画与返回
- *    手势进度。2026-11-03 迁官方 `OverlayListPopup` + `ListPopupColumn` + `DropdownImpl`。
+ *    手势进度。2026-11-03 迁官方 `GlassPopup` + `ListPopupColumn` + `DropdownImpl`。
  *    本守卫钉住「官方组件在场、原生 Popup 不回流」。
  * 2. **条件挂载**：弹层曾被 `if (sortPopupOpen) { … }` 包住——组件随关闭整棵离开组合，
  *    官方组件内部的进出场驱动（`show` false→内部 `internalVisible` 播完退场才卸载）一次
@@ -32,15 +32,15 @@ class CourseOverviewSortPopupGuardTest {
     private val pageSource: String by lazy { stripKotlinComments(readAndroidSource(PAGE_PATH)) }
 
     @Test
-    fun `排序弹层必须走官方 OverlayListPopup`() {
+    fun `排序弹层必须走官方 GlassPopup`() {
         assertTrue(
-            "源码里没有 OverlayListPopup( ——排序弹层被换回自研容器了（miuix 优先标准不许）。" +
+            "源码里没有 GlassPopup( ——排序弹层被换回自研容器了（miuix 优先标准不许）。" +
                 "user.dir=${System.getProperty("user.dir")}",
-            pageSource.contains("OverlayListPopup("),
+            pageSource.contains("GlassPopup("),
         )
         assertFalse(
             "课程总览页不得再 import androidx.compose.ui.window.Popup——排序弹层已迁官方 " +
-                "OverlayListPopup，原生 Popup 回流等于把审核报告 S6 的裸弹层债重新欠上",
+                "GlassPopup，原生 Popup 回流等于把审核报告 S6 的裸弹层债重新欠上",
             pageSource.contains("androidx.compose.ui.window.Popup"),
         )
     }
@@ -55,7 +55,7 @@ class CourseOverviewSortPopupGuardTest {
         )
         assertTrue(
             "CourseOverviewSortPopup 调用必须传 show =（常驻组合、状态驱动）。" +
-                "官方 OverlayListPopup 的进出场由组件内部按 show 驱动，调用点若改成条件挂载，" +
+                "官方 GlassPopup 的进出场由组件内部按 show 驱动，调用点若改成条件挂载，" +
                 "退场动画一次都播不了",
             callArgs!!.contains(Regex("""\bshow\s*=""")),
         )

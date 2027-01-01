@@ -110,7 +110,7 @@ class WarehouseWebViewParityGuardTest {
         val menuSection = SourceSlice.between(
             loginHost,
             "text = WarehouseStrings.webDebugReportCopyAction.text",
-            "WarehouseStrings.cancelAction.text",
+            "private fun WarehouseWebLoginMissingUrlPage(",
         )
         assertSourceContains(menuSection, "copyWebDebugReport()", "menu button calls copyWebDebugReport")
 

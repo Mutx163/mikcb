@@ -49,6 +49,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import top.yukonga.miuix.kmp.blur.Backdrop
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
@@ -207,6 +211,9 @@ const val TOP_ACTION_ROW_ID = "topAction"
 internal val LocalSettingsSliderEditFinished = compositionLocalOf<(rowId: String) -> Unit> { {} }
 
 internal val LocalSelectedSettingsRoute = compositionLocalOf<String?> { null }
+
+/** 行尾按钮把位置与页面采样源交给弹层宿主，菜单不进入页面自己的采样层。 */
+internal val LocalSettingsMenuAnchor = compositionLocalOf<(Rect, Backdrop?) -> Unit> { { _, _ -> } }
 
 /** 把 [LocalSettingsSliderEditFinished] 下发到列表里的 [SliderRow]（见该 local 的 KDoc）。 */
 @Composable
@@ -653,10 +660,16 @@ private fun SettingsRowView(
                     row.trailingAction?.let { label ->
                         val kind = row.trailingActionKind
                         if (kind != null) {
+                            val onMenuAnchor = LocalSettingsMenuAnchor.current
+                            val menuBackdrop = LocalQingyuPageBackdrop.current
+                            var menuBounds by remember { mutableStateOf(Rect.Zero) }
                             TextButton(
-                                modifier = Modifier,
+                                modifier = Modifier.onGloballyPositioned { menuBounds = it.boundsInWindow() },
                                 text = label,
-                                onClick = { onAction(kind, trailingTargetOf(row), row.id) },
+                                onClick = {
+                                    onMenuAnchor(menuBounds, menuBackdrop)
+                                    onAction(kind, trailingTargetOf(row), row.id)
+                                },
                             )
                         } else {
                             TrailingActionHint(label)

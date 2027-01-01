@@ -288,12 +288,14 @@ fun TimeSchemeManagementHost(
     // 锚点菜单的会话：条目 + 触发按钮的窗口矩形（退场期两者都要留着）。
     // 发布版 `_schemeMenuSession` 同口径（见 `time_scheme_management_screen.dart` 注释）。
     var menuSession by remember { mutableStateOf<MenuSession?>(null) }
+    var shareMenuAnchor by remember { mutableStateOf(Rect.Zero) }
 
     fun openMenu(schemeId: String, anchor: Rect?) {
         // 2026-11-10：分享项不再被过滤掉（打包器与分享适配器都已就绪，见文件头差异表）。
         val items = currentModel.menu(schemeId)
         if (items.isEmpty()) return
         val name = currentModel.row(schemeId)?.title.orEmpty()
+        shareMenuAnchor = anchor ?: Rect.Zero
         menuSession = MenuSession(
             anchor = anchor,
             state = TimeSchemeMenuState(schemeId = schemeId, schemeName = name, items = items),
@@ -471,6 +473,7 @@ fun TimeSchemeManagementHost(
     val shareDialog = dialog as? TimeSchemeDialog.Share
     TimeSchemeShareSheetDialog(
         sheet = shareDialog?.sheet,
+        anchor = shareMenuAnchor,
         // 壳没给 `onRequestQrSend`（路由表那一行属 Lead）时，二维码入口不出现；
         // 系统分享那条走本文件 + 现成适配器，壳零改动就能用。
         qrEnabled = onRequestQrSend != null,

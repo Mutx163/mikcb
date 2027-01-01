@@ -9,6 +9,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.icon.symbol.Delete
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -74,13 +81,9 @@ import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
-import top.yukonga.miuix.kmp.basic.ListPopupDefaults
 import top.yukonga.miuix.kmp.basic.NumberPicker
-import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -95,7 +98,6 @@ import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import top.yukonga.miuix.kmp.window.WindowListPopup
 
 /** 颜色选择盘（与 AddScheduleItemPage 同一套十色盘；Dart 侧走共享的 course_palette_sheet）。 */
 private val kCourseColorPalette = listOf(
@@ -233,6 +235,7 @@ fun AddCoursePage(
     val confirmDiscard = draft.pendingAction != null
     var confirmDelete by remember { mutableStateOf(false) }
     var courseMenuOpen by remember(initialState) { mutableStateOf(false) }
+    var courseMenuAnchor by remember { mutableStateOf(Rect.Zero) }
     // 「课程颜色」选择行点开的官方取色弹窗；常驻组合，显隐只由它驱动（2026-11-10 十色点阵退役）。
     var colorPickerOpen by remember { mutableStateOf(false) }
     // 「沿用已有课程」候选（按课名分组、名称升序）与选择弹层开关。
@@ -382,32 +385,12 @@ fun AddCoursePage(
                 tint = Color(QingyuTheme.actionIcon(dark)),
             )
             if (isEditing) {
-                Box {
-                    QingyuGlassIconButton(
-                        onClick = { courseMenuOpen = true },
-                        contentDescription = AddCourseStrings.moreActionsTooltip.text,
-                        icon = MiuixIcons.Symbol.More.toImageVector(),
-                    )
-                    WindowListPopup(
-                        show = courseMenuOpen,
-                        popupPositionProvider = ListPopupDefaults.ContextMenuPositionProvider,
-                        alignment = PopupPositionProvider.Align.TopEnd,
-                        onDismissRequest = { courseMenuOpen = false },
-                    ) {
-                        ListPopupColumn {
-                            DropdownImpl(
-                                text = AddCourseStrings.deleteCourseTitle.text,
-                                optionSize = 1,
-                                isSelected = false,
-                                index = 0,
-                                onSelectedIndexChange = {
-                                    courseMenuOpen = false
-                                    confirmDelete = true
-                                },
-                            )
-                        }
-                    }
-                }
+                QingyuGlassIconButton(
+                    onClick = { courseMenuOpen = true },
+                    contentDescription = AddCourseStrings.moreActionsTooltip.text,
+                    icon = MiuixIcons.Symbol.More.toImageVector(),
+                    modifier = Modifier.onGloballyPositioned { courseMenuAnchor = it.boundsInWindow() },
+                )
             }
         },
     ) {
@@ -711,6 +694,26 @@ fun AddCoursePage(
     // 常驻组合（2026-11-04 弹层债收口）：显隐只由 `show` 驱动。原先 `if (confirmDiscard)`
     // 在状态置 false 的同一帧把整棵 OverlayDialog 摘出组合，官方退场动画
     // （miuix 0.9.4 `DialogLayout` 的 fadeOut + scaleOut + slideOut）一次都播不出来。
+    Box(Modifier.fillMaxSize()) {
+        GlassPopup(
+            show = courseMenuOpen,
+            anchorBounds = courseMenuAnchor,
+            backdrop = LocalQingyuPageBackdrop.current,
+            onDismissRequest = { courseMenuOpen = false },
+        ) {
+            GlassPopupItem(
+                text = AddCourseStrings.deleteCourseTitle.text,
+                icon = MiuixIcons.Symbol.Delete.toImageVector(),
+                contentColor = MiuixTheme.colorScheme.error,
+                enabled = courseMenuOpen,
+                onClick = {
+                    courseMenuOpen = false
+                    confirmDelete = true
+                },
+            )
+        }
+    }
+
     // 标题/正文均为常量文案，退场期间没有会被清空的数据，无需 `rememberLastNonNull`。
     GlassDialog(
         backdrop = LocalQingyuPageBackdrop.current,

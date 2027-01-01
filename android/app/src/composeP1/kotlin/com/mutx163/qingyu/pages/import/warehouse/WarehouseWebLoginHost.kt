@@ -21,6 +21,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -293,6 +305,7 @@ fun WarehouseWebLoginHost(
     // 「更多」菜单（发布版 `HyperosAnchorMenuPopup` 的 Compose 等价形态）：顶栏那颗
     // 图标只回调 `onMoreOptions`，菜单本体与动作都落在宿主（页面不碰凭据）。
     var showMoreMenu by remember { mutableStateOf(false) }
+    var moreMenuAnchor by remember { mutableStateOf(Rect.Zero) }
     // 受信 host（适配器登记地址 + 自定义覆盖地址）：凭据**没绑 host**（老数据）时只认这几个站。
     val trustedLoginHosts = remember(adapter.importUrl, customUrl) {
         warehouseTrustedLoginHosts(adapter.importUrl, customUrl)
@@ -2348,6 +2361,7 @@ fun WarehouseWebLoginHost(
                 handleBridgeMessage(raw)
             },
             onMoreOptions = { showMoreMenu = true },
+            onMoreAnchorChanged = { moreMenuAnchor = it },
             // ---- 记住账号 / 密码的四条回调（以前全是页面默认空实现 ⇒ 两张卡永远不出现）----
             onAutofillLogin = { fillRememberedLogin() },
             onDismissAutofill = { dismissAutofillPrompt() },
@@ -2512,114 +2526,108 @@ fun WarehouseWebLoginHost(
         //   其它动作键长得不一样，又多出第二套入口。入口只留这一行 miuix `TextButton`，
         //   顶栏不再画那颗按钮，见 `WarehouseWebLoginPage` 的动作区）；
         // - 记住账号三项正好补上「清除」这个全仓都没有调用方的能力（2026-11-10 审核）。
-        // 弹层用 miuix 官方 `OverlayDialog` + `TextButton`，与宏选择器/完成 sheet 同一套件。
-        GlassDialog(
-            backdrop = LocalQingyuPageBackdrop.current,
-            insideMargin = DpSize(16.dp, 16.dp),
+        // WebView 不参与实时采样；官方玻璃菜单使用不透明底色，保留边缘与阴影。
+        GlassPopup(
+            backdrop = null,
             show = showMoreMenu,
-            title = WarehouseStrings.moreActionsTooltip.text,
+            anchorBounds = moreMenuAnchor,
             onDismissRequest = { showMoreMenu = false },
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                TextButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = WarehouseStrings.schoolCheckAction.text,
-                    enabled = repository != null && !isExecuting && !scriptActive && !importWriting &&
-                        !courseParsing && courseCheckParsing == null && coursesSession == null &&
-                        coursesFinalizePlan == null && courseUpdate == null && !isMacroReplaying() &&
-                        macroState != WarehouseMacroActionState.RECORDING,
+            GlassPopupItem(
+                text = WarehouseStrings.schoolCheckAction.text,
+                icon = MiuixIcons.Symbol.Refresh.toImageVector(),
+                enabled = showMoreMenu && repository != null && !isExecuting && !scriptActive && !importWriting &&
+                    !courseParsing && courseCheckParsing == null && coursesSession == null &&
+                    coursesFinalizePlan == null && courseUpdate == null && !isMacroReplaying() &&
+                    macroState != WarehouseMacroActionState.RECORDING,
+                onClick = {
+                    showMoreMenu = false
+                    executeImportScript(checkOnly = true)
+                },
+            )
+            if (repository?.canUndoSchoolCourseUpdate() == true) {
+                GlassPopupItem(
+                    text = WarehouseStrings.schoolCheckUndo.text,
+                    icon = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
+                    enabled = showMoreMenu && !isExecuting && !scriptActive && !importWriting && !courseParsing &&
+                        courseCheckParsing == null && coursesSession == null && coursesFinalizePlan == null,
                     onClick = {
                         showMoreMenu = false
-                        executeImportScript(checkOnly = true)
-                    },
-                )
-                if (repository?.canUndoSchoolCourseUpdate() == true) {
-                    TextButton(
-                        modifier = Modifier.fillMaxWidth(),
-                        text = WarehouseStrings.schoolCheckUndo.text,
-                        enabled = !isExecuting && !scriptActive && !importWriting && !courseParsing &&
-                            courseCheckParsing == null && coursesSession == null && coursesFinalizePlan == null,
-                        onClick = {
-                            showMoreMenu = false
-                            val repo = repository
-                            importWriting = true
-                            scope.launch {
-                                try {
-                                    val result = withContext(Dispatchers.IO) { repo.undoSchoolCourseUpdate() }
-                                    appSnackbar.show(WarehouseStrings.schoolCheckUndone.filled(
-                                        "restored" to result.restored.toString(), "skipped" to result.skipped.toString(),
-                                    ))
-                                } catch (failure: IOException) {
-                                    appSnackbar.show(WarehouseStrings.saveFailed.text)
-                                } finally {
-                                    importWriting = false
-                                }
+                        val repo = repository
+                        importWriting = true
+                        scope.launch {
+                            try {
+                                val result = withContext(Dispatchers.IO) { repo.undoSchoolCourseUpdate() }
+                                appSnackbar.show(WarehouseStrings.schoolCheckUndone.filled(
+                                    "restored" to result.restored.toString(), "skipped" to result.skipped.toString(),
+                                ))
+                            } catch (failure: IOException) {
+                                appSnackbar.show(WarehouseStrings.saveFailed.text)
+                            } finally {
+                                importWriting = false
                             }
-                        },
-                    )
-                }
-                TextButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = WarehouseStrings.rememberCurrentInputTooltip.text,
-                    onClick = {
-                        showMoreMenu = false
-                        saveRememberedLogin()
+                        }
                     },
-                )
-                TextButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = WarehouseStrings.fillRememberedTooltip.text,
-                    // 与发布版一致：没记过账号时该项不可点（不是点了没反应）。
-                    enabled = storedLogin != null,
-                    onClick = {
-                        showMoreMenu = false
-                        fillRememberedLogin()
-                    },
-                )
-                TextButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = WarehouseStrings.clearRememberedTooltip.text,
-                    enabled = storedLogin != null,
-                    onClick = {
-                        showMoreMenu = false
-                        clearRememberedLogin()
-                    },
-                )
-                TextButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = WarehouseStrings.copyCurrentAddressTooltip.text,
-                    onClick = {
-                        showMoreMenu = false
-                        copyCurrentWarehouseUrl()
-                    },
-                )
-                // 导入执行日志：文案复用面板标题那一个键（不新增 ARB），面板状态即
-                // 超时弹窗第三颗按钮用的同一个 `showImportLog`。
-                TextButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = WarehouseStrings.warehouseImportExecutionLogMenuLabel.text,
-                    onClick = {
-                        showMoreMenu = false
-                        showImportLog = true
-                    },
-                )
-                TextButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = WarehouseStrings.webDebugReportCopyAction.text,
-                    onClick = {
-                        showMoreMenu = false
-                        copyWebDebugReport()
-                    },
-                )
-                TextButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = WarehouseStrings.cancelAction.text,
-                    onClick = { showMoreMenu = false },
                 )
             }
+            GlassPopupItem(
+                text = WarehouseStrings.rememberCurrentInputTooltip.text,
+                icon = MiuixIcons.Symbol.Edit.toImageVector(),
+                enabled = showMoreMenu,
+                onClick = {
+                    showMoreMenu = false
+                    saveRememberedLogin()
+                },
+            )
+            GlassPopupItem(
+                text = WarehouseStrings.fillRememberedTooltip.text,
+                icon = MiuixIcons.Symbol.Ok.toImageVector(),
+                // 与发布版一致：没记过账号时该项不可点（不是点了没反应）。
+                enabled = showMoreMenu && storedLogin != null,
+                onClick = {
+                    showMoreMenu = false
+                    fillRememberedLogin()
+                },
+            )
+            GlassPopupItem(
+                text = WarehouseStrings.clearRememberedTooltip.text,
+                icon = MiuixIcons.Symbol.Delete.toImageVector(),
+                contentColor = MiuixTheme.colorScheme.error,
+                enabled = showMoreMenu && storedLogin != null,
+                onClick = {
+                    showMoreMenu = false
+                    clearRememberedLogin()
+                },
+            )
+            GlassPopupItem(
+                text = WarehouseStrings.copyCurrentAddressTooltip.text,
+                icon = MiuixIcons.Symbol.Copy.toImageVector(),
+                enabled = showMoreMenu,
+                onClick = {
+                    showMoreMenu = false
+                    copyCurrentWarehouseUrl()
+                },
+            )
+            // 导入执行日志：文案复用面板标题那一个键（不新增 ARB），面板状态即
+            // 超时弹窗第三颗按钮用的同一个 `showImportLog`。
+            GlassPopupItem(
+                text = WarehouseStrings.warehouseImportExecutionLogMenuLabel.text,
+                icon = MiuixIcons.Symbol.Info.toImageVector(),
+                enabled = showMoreMenu,
+                onClick = {
+                    showMoreMenu = false
+                    showImportLog = true
+                },
+            )
+            GlassPopupItem(
+                text = WarehouseStrings.webDebugReportCopyAction.text,
+                icon = MiuixIcons.Symbol.Copy.toImageVector(),
+                enabled = showMoreMenu,
+                onClick = {
+                    showMoreMenu = false
+                    copyWebDebugReport()
+                },
+            )
         }
     }
 }

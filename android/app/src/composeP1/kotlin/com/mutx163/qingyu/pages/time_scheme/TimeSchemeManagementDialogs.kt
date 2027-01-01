@@ -1,11 +1,22 @@
 package com.mutx163.qingyu.pages.time_scheme
 
 import androidx.compose.foundation.background
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Share
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -119,24 +130,7 @@ data class TimeSchemeMenuState(
     val items: List<TimeSchemeMenuItem>,
 )
 
-/**
- * 模板行内「更多」的**锚点菜单**（Dart `_openSchemeMenu` → `HyperosAnchorMenuPopup`）。
- *
- * ## 形态：贴 ⋮ 弹出的小面板，不是底部弹层
- *
- * 发布版 `time_scheme_management_screen.dart:286-345` 用 `HyperosAnchorMenuPopup`：
- * 锚在行内「三个点」的窗口矩形上弹出，默认宽 200（`os4GlassPopupStandardSizing`，
- * 源码注明「全软件统一口径，别为单个菜单私开数字」），条目纯文字、删除项红字、
- * **没有「取消」条目**（点空白/返回键收起）。
- *
- * 2026-11-10 用户报「整版直接列动作、难看、不直观」——那是旧的底部动作表形态；本组件
- * 换回发布版形态。配方与 `CourseOverviewPage` 的排序弹层同一套：官方 [OverlayListPopup]
- * + [ListPopupColumn] + [DropdownImpl]，遮罩 / 进出场 / 返回键 / 点空白关闭全部官方自带；
- * 定位走官方 [PopupPositionProvider] 扩展点，锚点由行内 ⋮ 的 `boundsInWindow()` 实测。
- *
- * 常驻组合、按 `state != null` 切显隐：退场动画期间沿用最后一份条目与锚点（发布版同口径，
- * 见其 `_schemeMenuSession` 注释）。
- */
+/** 卡片更多菜单：保留最后的条目与按钮位置，让官方玻璃菜单完成退场。 */
 @Composable
 fun TimeSchemeMenuPopup(
     state: TimeSchemeMenuState?,
@@ -144,67 +138,32 @@ fun TimeSchemeMenuPopup(
     onDismiss: () -> Unit,
     onAction: (TimeSchemeAction) -> Unit,
 ) {
-    val dark = isSystemInDarkTheme()
     val current = rememberLastNonNull(state)
-    // 退场期 anchor 会被宿主置空：钉住最后一份，面板不会先跳回屏幕角上再消失。
-    var lastAnchor by remember { mutableStateOf<Rect?>(anchor) }
-    if (anchor != null) lastAnchor = anchor
-
-    val items = current?.items.orEmpty()
-    val density = LocalDensity.current
-    val positionProvider = remember(lastAnchor, density) {
-        val gapPx = with(density) { 4.dp.roundToPx() }
-        object : PopupPositionProvider {
-            override fun calculatePosition(
-                anchorBounds: IntRect,
-                windowBounds: IntRect,
-                layoutDirection: LayoutDirection,
-                popupContentSize: IntSize,
-                popupMargin: IntRect,
-                alignment: PopupPositionProvider.Align,
-            ): IntOffset {
-                // 右对齐到 ⋮ 的右缘、贴其下方 4dp；锚点还没量到时退回窗口右上角。
-                val x = (lastAnchor?.right?.roundToInt() ?: windowBounds.right) - popupContentSize.width
-                val y = (lastAnchor?.bottom?.roundToInt() ?: windowBounds.top) + gapPx
-                return IntOffset(
-                    x = x.coerceIn(
-                        windowBounds.left,
-                        (windowBounds.right - popupContentSize.width).coerceAtLeast(windowBounds.left),
-                    ),
-                    y = y.coerceIn(
-                        windowBounds.top,
-                        (windowBounds.bottom - popupContentSize.height).coerceAtLeast(windowBounds.top),
-                    ),
-                )
-            }
-
-            override fun getMargins(): PaddingValues = PaddingValues(0.dp)
-        }
-    }
-
-    // 常驻组合、按 show 切显示：进出场由官方组件内部驱动，退场动画能播完。
-    OverlayListPopup(
-        show = state != null,
-        popupPositionProvider = positionProvider,
-        alignment = PopupPositionProvider.Align.End,
-        onDismissRequest = onDismiss,
-    ) {
-        ListPopupColumn {
-            items.forEachIndexed { index, item ->
-                val destructive = item.action == TimeSchemeAction.DELETE
-                DropdownImpl(
+    val lastAnchor = rememberLastNonNull(anchor)
+    Box(Modifier.fillMaxSize()) {
+        GlassPopup(
+            show = state != null,
+            anchorBounds = lastAnchor ?: Rect.Zero,
+            backdrop = LocalQingyuPageBackdrop.current,
+            onDismissRequest = onDismiss,
+        ) {
+            current?.items.orEmpty().forEach { item ->
+                GlassPopupItem(
                     text = item.label,
-                    optionSize = items.size,
-                    isSelected = false,
-                    index = index,
-                    // 删除项只染**字**（发布版 destructive），照常可点：点它只会开对话框
-                    //（有引用时说明是什么挡住了删除）。
-                    dropdownColors = if (destructive) {
-                        DropdownDefaults.dropdownColors(contentColor = Color(QingyuTheme.error(dark)))
-                    } else {
-                        DropdownDefaults.dropdownColors()
+                    icon = when (item.action) {
+                        TimeSchemeAction.APPLY_TO_CURRENT -> MiuixIcons.Symbol.Ok
+                        TimeSchemeAction.EDIT_SECTIONS, TimeSchemeAction.RENAME -> MiuixIcons.Symbol.Edit
+                        TimeSchemeAction.VIEW_USAGE -> MiuixIcons.Symbol.Info
+                        TimeSchemeAction.DUPLICATE -> MiuixIcons.Symbol.Copy
+                        TimeSchemeAction.SHARE -> MiuixIcons.Symbol.Share
+                        TimeSchemeAction.DELETE -> MiuixIcons.Symbol.Delete
+                    }.toImageVector(),
+                    contentColor = when (item.action) {
+                        TimeSchemeAction.DELETE -> MiuixTheme.colorScheme.error
+                        else -> MiuixTheme.colorScheme.onSurfaceContainer
                     },
-                    onSelectedIndexChange = { onAction(item.action) },
+                    enabled = state != null,
+                    onClick = { onAction(item.action) },
                 )
             }
         }
@@ -505,15 +464,7 @@ fun TimeSchemeUsageSheet(
     }
 }
 
-/**
- * 分享二选一（Dart `_shareTimeScheme`，:851-893）：取消 / 二维码分享 / 系统分享文件。
- *
- * 三个动作都是「上报」，真正打包与分享在宿主。
- *
- * [qrEnabled] 只在「壳还没接上二维码发送页」时为 false：那时候二维码这条路点下去什么都不会
- * 发生，所以干脆不画这一行（宿主按 `onRequestQrSend` 是否有值传进来）。壳接上之后默认就是 true，
- * 与发布版的三动作完全一致。
- */
+/** 分享方式菜单沿用作息按钮的位置；二维码入口仍由宿主决定是否可用。 */
 @Composable
 fun TimeSchemeShareSheetDialog(
     sheet: TimeSchemeShareSheet?,
@@ -521,51 +472,31 @@ fun TimeSchemeShareSheetDialog(
     onShareSystem: () -> Unit,
     onShareQr: () -> Unit,
     qrEnabled: Boolean = true,
+    anchor: Rect = Rect.Zero,
 ) {
-    val dark = isSystemInDarkTheme()
     val current = rememberLastNonNull(sheet)
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
-        insideMargin = DpSize(16.dp, 16.dp),
-        show = sheet != null,
-        title = current?.title,
-        onDismissRequest = onDismiss,
-    ) {
-        if (current != null) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                // Dart `_shareTimeScheme:859-865`：正文居中显示模板名，且用主文本墨色
-                //（默认次级灰在液态玻璃弹窗上几乎不可见）——2026-11-02 弹层债 #7 补上。
-                if (current.schemeName.isNotBlank()) {
-                    Text(
-                        text = current.schemeName,
-                        style = MiuixTheme.textStyles.body2,
-                        textAlign = TextAlign.Center,
-                        color = Color(QingyuTheme.primaryText(dark)),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-                TextButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = current.cancelLabel,
-                    onClick = onDismiss,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                if (qrEnabled) {
-                    TextButton(
-                        modifier = Modifier.fillMaxWidth(),
-                        text = current.viaQrLabel,
-                        onClick = onShareQr,
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-                TextButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = current.viaSystemLabel,
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                    onClick = onShareSystem,
+    Box(Modifier.fillMaxSize()) {
+        GlassPopup(
+            show = sheet != null,
+            anchorBounds = anchor,
+            backdrop = LocalQingyuPageBackdrop.current,
+            onDismissRequest = onDismiss,
+        ) {
+            val share = current ?: return@GlassPopup
+            if (qrEnabled) {
+                GlassPopupItem(
+                    text = share.viaQrLabel,
+                    icon = MiuixIcons.Symbol.Share.toImageVector(),
+                    enabled = sheet != null,
+                    onClick = onShareQr,
                 )
             }
+            GlassPopupItem(
+                text = share.viaSystemLabel,
+                icon = MiuixIcons.Symbol.Share.toImageVector(),
+                enabled = sheet != null,
+                onClick = onShareSystem,
+            )
         }
     }
 }

@@ -23,6 +23,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Rect
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import com.mutx163.qingyu.pages.settings.LocalSettingsMenuAnchor
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -238,6 +244,8 @@ fun SettingsHost(
      * `showThemeDeleteConfirmDialog` / `showSavedThemeActionSheet`（`settings_appearance.dart:612-620`）。
      */
     var themeDialog by remember { mutableStateOf<ThemeDialogState?>(null) }
+    var themeMenuAnchor by remember { mutableStateOf(Rect.Zero) }
+    var themeMenuBackdrop by remember { mutableStateOf<Backdrop?>(null) }
 
     /** 「能力还没接」的诚实说明框（重新配色等）；null = 不显示。 */
     var notice by remember { mutableStateOf<SettingsNotice?>(null) }
@@ -798,15 +806,20 @@ fun SettingsHost(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        SettingsPageScreen(
-            spec = spec,
-            preview = previewSlot,
-            onBack = onBack,
-            // 行动作的落点全部在 [onRowAction]（自动更新那五行走独立存储，见其 KDoc）。
-            onAction = ::onRowAction,
-            // 滑杆松手才补广播全局换肤，见 [finishSliderEdit] / [sliderDragActive]。
-            onSliderEditFinished = { rowId -> finishSliderEdit(rowId) },
-        )
+        CompositionLocalProvider(LocalSettingsMenuAnchor provides { bounds, backdrop ->
+            themeMenuAnchor = bounds
+            themeMenuBackdrop = backdrop
+        }) {
+            SettingsPageScreen(
+                spec = spec,
+                preview = previewSlot,
+                onBack = onBack,
+                // 行动作的落点全部在 [onRowAction]（自动更新那五行走独立存储，见其 KDoc）。
+                onAction = ::onRowAction,
+                // 滑杆松手才补广播全局换肤，见 [finishSliderEdit] / [sliderDragActive]。
+                onSliderEditFinished = { rowId -> finishSliderEdit(rowId) },
+            )
+        }
 
         // ---- 以下弹窗全部常驻组合：pending 状态只切 `show`，官方退场动画才播得出来
         //（2026-11-02 弹窗审核 P2：条件挂载会让弹层整棵离开组合，关闭时瞬间消失）----
@@ -856,6 +869,8 @@ fun SettingsHost(
         // ---- 主题管理页的四类弹层（2026-10-29 补口：此前这四个动作**全无落点**）----
         SettingsThemeDialogHost(
             state = themeDialog,
+            anchorBounds = themeMenuAnchor,
+            backdrop = themeMenuBackdrop,
             onDismiss = { themeDialog = null },
             onSaveCurrent = { name ->
                 themeDialog = null
@@ -1840,6 +1855,8 @@ internal data class SettingsNotice(
 @Composable
 internal fun SettingsThemeDialogHost(
     state: ThemeDialogState?,
+    anchorBounds: Rect = Rect.Zero,
+    backdrop: Backdrop? = null,
     onDismiss: () -> Unit,
     onSaveCurrent: (name: String) -> Unit,
     onRename: (id: String, name: String) -> Unit,
@@ -2037,80 +2054,44 @@ internal fun SettingsThemeDialogHost(
             }
         }
 
-        // 内容根是 `Column(padding(horizontal = 16.dp, …))` ⇒ 框架侧横向归零（单边仍是 16）。
-        // 行形态对齐 Dart `showSavedThemeActionSheet`（theme_manage_sheets.dart:86-112）：
-        // HyperosChoiceTile 是「图标 + 文案」列表行，不是实心按钮（2026-11-03 弹层审计：
-        // 原先四颗整宽灰实心钮，主次读不出来、也没有 Dart 的图标身份）。
-        // 与 Dart 的一处刻意不同：动作表里保留「应用」一行（发布版入口在预览弹层里；
-        // 这里并进动作表当快捷方式，动作集合是超集，不改变行为）。
-        ThemeDialogMode.ACTIONS -> QingyuSheet(
-            show = state != null,
-            // 标题是用户数据（主题名），不来自 ARB。
-            title = current.themeName,
-            contentPadsHorizontally = true,
-            onDismissRequest = onDismiss,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+        ThemeDialogMode.ACTIONS -> Box(Modifier.fillMaxSize()) {
+            GlassPopup(
+                show = state != null,
+                anchorBounds = anchorBounds,
+                backdrop = backdrop,
+                onDismissRequest = onDismiss,
             ) {
-                ThemeActionRow(SettingsStrings.themeApply.text, icon = MiuixIcons.Symbol.Ok.toImageVector()) {
-                    current.themeId?.let { onAction(ThemeRowAction.APPLY, it) }
-                }
-                ThemeActionRow(SettingsStrings.themeRename.text, icon = MiuixIcons.Symbol.Edit.toImageVector()) {
-                    current.themeId?.let { onAction(ThemeRowAction.RENAME, it) }
-                }
-                ThemeActionRow(SettingsStrings.themeDuplicate.text, icon = MiuixIcons.Symbol.Copy.toImageVector()) {
-                    current.themeId?.let { onAction(ThemeRowAction.DUPLICATE, it) }
-                }
-                ThemeActionRow(SettingsStrings.themeDelete.text, icon = MiuixIcons.Symbol.Delete.toImageVector(), destructive = true) {
-                    current.themeId?.let { onAction(ThemeRowAction.DELETE, it) }
-                }
-                // 不加末尾 Spacer(8)：套件已补「手势区 + 16dp」让位，
-                // 这里再叠一层就多出约 16dp 空白（审核报告 settings 域 P3）。
+                val id = current.themeId ?: return@GlassPopup
+                GlassPopupItem(
+                    text = SettingsStrings.themeApply.text,
+                    icon = MiuixIcons.Symbol.Ok.toImageVector(),
+                    enabled = state != null,
+                    onClick = { onAction(ThemeRowAction.APPLY, id) },
+                )
+                GlassPopupItem(
+                    text = SettingsStrings.themeRename.text,
+                    icon = MiuixIcons.Symbol.Edit.toImageVector(),
+                    enabled = state != null,
+                    onClick = { onAction(ThemeRowAction.RENAME, id) },
+                )
+                GlassPopupItem(
+                    text = SettingsStrings.themeDuplicate.text,
+                    icon = MiuixIcons.Symbol.Copy.toImageVector(),
+                    enabled = state != null,
+                    onClick = { onAction(ThemeRowAction.DUPLICATE, id) },
+                )
+                GlassPopupItem(
+                    text = SettingsStrings.themeDelete.text,
+                    icon = MiuixIcons.Symbol.Delete.toImageVector(),
+                    contentColor = MiuixTheme.colorScheme.error,
+                    enabled = state != null,
+                    onClick = { onAction(ThemeRowAction.DELETE, id) },
+                )
             }
         }
 
         // 首次组合（还没开过任何主题弹层）：什么都不画。
         null -> Unit
-    }
-}
-
-/**
- * 动作表的一行：「图标 + 文案」列表行（Dart `HyperosChoiceTile` 形态），
- * 与课表管理页「更多操作」菜单同款（TimetableProfilesPage 的 ActionMenuItem）。
- * 删除行用危险色（Dart `colors.destructive` 同口径）。
- */
-@Composable
-private fun ThemeActionRow(
-    label: String,
-    icon: ImageVector,
-    destructive: Boolean = false,
-    onClick: () -> Unit,
-) {
-    val dark = isSystemInDarkTheme()
-    val textColor = if (destructive) Color(QingyuTheme.error(dark)) else Color(QingyuTheme.primaryText(dark))
-    val iconColor = if (destructive) Color(QingyuTheme.error(dark)) else Color(QingyuTheme.actionIcon(dark))
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = iconColor,
-            modifier = Modifier.size(20.dp),
-        )
-        Text(
-            text = label,
-            style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.MEDIUM),
-            color = textColor,
-        )
     }
 }
 

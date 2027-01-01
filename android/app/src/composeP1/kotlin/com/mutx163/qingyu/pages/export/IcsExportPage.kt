@@ -1,6 +1,12 @@
 package com.mutx163.qingyu.pages.export
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -24,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -109,6 +114,7 @@ fun IcsExportPage(
     // 「正在挑哪一端日期」是纯交互中间态，不进视图模型（同 `AddScheduleItemPage` 的
     // `pickingDate`）：模型只收最后选定的那个日期。
     var pickingDateField by remember { mutableStateOf<IcsExportDateField?>(null) }
+    var exportMenuAnchor by remember { mutableStateOf(Rect.Zero) }
 
     // 共享骨架：官方 TopAppBar + 标准返回键 + 顶栏毛玻璃；大标题可折叠
     // （Dart ics_export_screen.dart 的 HyperosSubpage 标题是纯 Text）。
@@ -286,7 +292,7 @@ fun IcsExportPage(
                         Button(
                             onClick = onExport,
                             enabled = !viewState.isExporting,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().onGloballyPositioned { exportMenuAnchor = it.boundsInWindow() },
                         ) {
                             if (viewState.isExporting) {
                                 // 同上：按钮内走共享件，文字与转圈同色（发布版按钮 loading = 16/2）。
@@ -300,31 +306,23 @@ fun IcsExportPage(
         }
     }
 
-    // ── 导出成功后的二选一（Dart `_buildExportActionMenu`） ──
-    // 拍板 #8：改底部 `QingyuSheet`，去标题、去右箭头（Dart 是按钮锚点菜单，
-    // 本仓统一收成底部动作弹层，两个动作铺满整宽）。#7 记的「42dp 顶部空档」已不成立：
-    // 2026-11-14 改库后，title / startAction / endAction 三空时不再画那行空标题行 18，
-    // 顶部只剩把手条 24。
-    QingyuSheet(
-        show = viewState.exportActionMenuVisible,
-        onDismissRequest = onDismissExportMenu,
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // 拍板 #8 定的是「去标题、去右箭头、两个动作铺满整宽」；行样式沿用本仓弹层菜单
-            // 的既有一套（课表管理「更多操作」菜单）：20dp 官方图标 + body1、整行可点、
-            // 官方按压反馈。Dart 原版那两条本来就带图标（`hyperos_anchor_menu_popup.dart`：
-            // `Icons.ios_share_rounded` / `Icons.folder_outlined`），66f90bfbb 收成底部弹层时丢了，
-            // 只剩两颗满宽 TextButton，读起来像两个「取消」。
-            ExportActionRow(
-                title = ExportStrings.icsExportActionShare.text,
+    Box(Modifier.fillMaxSize()) {
+        GlassPopup(
+            show = viewState.exportActionMenuVisible,
+            anchorBounds = exportMenuAnchor,
+            backdrop = LocalQingyuPageBackdrop.current,
+            onDismissRequest = onDismissExportMenu,
+        ) {
+            GlassPopupItem(
+                text = ExportStrings.icsExportActionShare.text,
                 icon = MiuixIcons.Symbol.Share.toImageVector(),
-                dark = dark,
+                enabled = viewState.exportActionMenuVisible,
                 onClick = onShareExported,
             )
-            ExportActionRow(
-                title = ExportStrings.icsExportActionSave.text,
+            GlassPopupItem(
+                text = ExportStrings.icsExportActionSave.text,
                 icon = MiuixIcons.Symbol.Folder.toImageVector(),
-                dark = dark,
+                enabled = viewState.exportActionMenuVisible,
                 onClick = onSaveExported,
             )
         }
@@ -582,42 +580,6 @@ internal fun ExportDatePickerSheet(
                 }
             }
         }
-    }
-}
-
-/**
- * 导出动作弹层的单项：官方图标 + 标题，整行可点（与 `TimetableProfilesPage.ActionMenuItem`
- * 同一套弹层菜单行样式）。
- *
- * 横向留白由 [QingyuSheet] 给（单边 16dp），这里只补纵向 14dp——再多垫一次就成 30dp。
- */
-@Composable
-private fun ExportActionRow(
-    title: String,
-    icon: ImageVector,
-    dark: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = Color(QingyuTheme.actionIcon(dark)),
-            modifier = Modifier.size(20.dp),
-        )
-        Text(
-            text = title,
-            style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.MEDIUM),
-            color = Color(QingyuTheme.primaryText(dark)),
-            modifier = Modifier.weight(1f),
-        )
     }
 }
 

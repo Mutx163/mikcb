@@ -13,7 +13,7 @@ import org.junit.Test
  * ## 它钉住的四件事
  *
  * 1. 卡片上的 ⋮ 必须**实测自己的窗口矩形并上报**（发布版 `HyperosAnchorMenuPopup` 就锚在它下面）；
- * 2. 菜单必须走 `OverlayListPopup + ListPopupColumn + DropdownImpl` 这条官方配方；
+ * 2. 菜单必须走 `GlassPopup + GlassPopupItem` 这条官方配方；
  * 3. 旧的底部动作表 `TimeSchemeMenuSheet` 不许回来（那是用户点名难看的形态）；
  * 4. 面板里不许再出现「取消」条目/文字钮（发布版菜单没有取消项，点空白/返回键收起）。
  */
@@ -41,16 +41,16 @@ class TimeSchemeMenuAnchorGuardTest {
 
     @Test
     fun `菜单必须走官方锚点菜单配方`() {
-        assertTrue("找不到 OverlayListPopup(", dialogs.contains("OverlayListPopup("))
-        assertTrue("找不到 ListPopupColumn(", dialogs.contains("ListPopupColumn"))
-        assertTrue("找不到 DropdownImpl(", dialogs.contains("DropdownImpl("))
+        val menu = SourceSlice.functionBody(dialogs, "fun TimeSchemeMenuPopup(")
+        assertTrue("找不到 GlassPopup(", menu.contains("GlassPopup("))
+        assertTrue("找不到 GlassPopupItem(", menu.contains("GlassPopupItem("))
         assertTrue(
-            "菜单必须自己算位置（PopupPositionProvider），否则弹不到 ⋮ 下面",
-            dialogs.contains("PopupPositionProvider"),
+            "菜单必须使用最后一次按钮位置",
+            menu.contains("anchorBounds = lastAnchor ?: Rect.Zero"),
         )
         assertTrue(
             "删除项必须用 error 色（发布版 destructive 红字）",
-            dialogs.contains("QingyuTheme.error(dark)"),
+            menu.contains("TimeSchemeAction.DELETE -> MiuixTheme.colorScheme.error"),
         )
     }
 

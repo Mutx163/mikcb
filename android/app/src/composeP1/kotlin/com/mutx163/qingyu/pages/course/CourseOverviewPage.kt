@@ -6,6 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
+import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,13 +34,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuEmptyState
@@ -49,13 +48,8 @@ import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.theme.QingyuIconColors
 import com.mutx163.qingyu.theme.QingyuTheme
-import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.DropdownImpl
-import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
-import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
@@ -63,7 +57,6 @@ import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.ContactsBook
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Sort1
-import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -134,7 +127,7 @@ fun CourseOverviewPage(
     // 「排序」弹层的显示开关与锚点：**纯 UI 状态**（Dart `_sortPopupOpen` /
     // `_sortAnchorRect` 的对应物）。锚点在排序图标 `onGloballyPositioned` 时实测。
     var sortPopupOpen by remember { mutableStateOf(false) }
-    var sortAnchorBounds by remember { mutableStateOf<Rect?>(null) }
+    var sortAnchorBounds by remember { mutableStateOf(Rect.Zero) }
 
     // 共享骨架（2026-11-05 B 组迁移）：官方顶栏 + 标准返回键 + 顶栏毛玻璃 + actions 槽。
     // 返回键的显隐（根页不画）与玻璃圆底的出没门控都由骨架注入；大标题仍可折叠
@@ -222,20 +215,17 @@ fun CourseOverviewPage(
                     }
                 }
             }
-            // 排序弹层：常驻组合、按 show 切显示（官方 OverlayListPopup 内部驱动进出场、
-            // 遮罩与返回/点空白关闭）。必须挂在 Scaffold 子树里——官方 Overlay 系的弹层
-            // 宿主由 Scaffold 注入，挂到 Scaffold 外面弹不出来。
-            CourseOverviewSortPopup(
-                show = sortPopupOpen,
-                options = viewState.sortOptions,
-                anchor = sortAnchorBounds,
-                onSelect = { option ->
-                    onSortModeSelected(option.mode)
-                    sortPopupOpen = false
-                },
-                onDismiss = { sortPopupOpen = false },
-            )
         }
+        CourseOverviewSortPopup(
+            show = sortPopupOpen,
+            options = viewState.sortOptions,
+            anchor = sortAnchorBounds,
+            onSelect = { option ->
+                onSortModeSelected(option.mode)
+                sortPopupOpen = false
+            },
+            onDismiss = { sortPopupOpen = false },
+        )
     }
 }
 
@@ -410,76 +400,28 @@ private fun CourseGroupRow(
     }
 }
 
-/**
- * 「排序」选择弹层（Dart `HyperosSelectPopup` 的三项 + 当前档）。
- *
- * 官方 [OverlayListPopup] + [ListPopupColumn] + [DropdownImpl]：行内边距（首/末 20dp、
- * 中间 12dp、横向 20dp，官方默认值恰是 Dart `HyperosMiuixDropdown` 的口径）、选中态
- * （主题色字 + 尾部对勾）、遮罩、进出场动画、返回键与点空白关闭全部是官方组件自带
- *（2026-11-03 弹窗审计收尾，弃裸 `androidx.compose.ui.window.Popup` + [QingyuCard] 手拼）。
- *
- * 定位走官方 [PopupPositionProvider] 扩展点：**右对齐到排序图标、贴其下方 4dp**——
- * [anchor] 由调用方在排序图标的 `onGloballyPositioned` 实测传入（`boundsInWindow()`）。
- * 官方组件自带的锚是弹层的父布局（整页内容区），覆盖不到顶栏图标，所以按官方参数
- * 自定义定位；大标题折叠态下也贴得住。
- */
+/** 排序菜单使用官方玻璃弹出框，位置与选中状态由页面传入。 */
 @Composable
-private fun CourseOverviewSortPopup(
+private fun BoxScope.CourseOverviewSortPopup(
     show: Boolean,
     options: List<CourseSortOption>,
-    anchor: Rect?,
+    anchor: Rect,
     onSelect: (CourseSortOption) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val density = LocalDensity.current
-    val positionProvider = remember(anchor, density) {
-        val gapPx = with(density) { 4.dp.roundToPx() }
-        object : PopupPositionProvider {
-            override fun calculatePosition(
-                anchorBounds: IntRect,
-                windowBounds: IntRect,
-                layoutDirection: LayoutDirection,
-                popupContentSize: IntSize,
-                popupMargin: IntRect,
-                alignment: PopupPositionProvider.Align,
-            ): IntOffset {
-                // 右对齐到排序图标、贴其下方；锚点还没测到时退回窗口右上角。
-                // 第一个参数是「弹层父布局」的矩形（整页内容区），锚定一律用实测的 anchor。
-                val x = (anchor?.right?.roundToInt() ?: windowBounds.right) - popupContentSize.width
-                val y = (anchor?.bottom?.roundToInt() ?: windowBounds.top) + gapPx
-                return IntOffset(
-                    x = x.coerceIn(
-                        windowBounds.left,
-                        (windowBounds.right - popupContentSize.width).coerceAtLeast(windowBounds.left),
-                    ),
-                    y = y.coerceIn(
-                        windowBounds.top,
-                        (windowBounds.bottom - popupContentSize.height).coerceAtLeast(windowBounds.top),
-                    ),
-                )
-            }
-
-            override fun getMargins(): PaddingValues = PaddingValues(0.dp)
-        }
-    }
-
-    // 常驻组合、按 show 切显示：进出场由官方组件内部驱动，退场动画能播完。
-    OverlayListPopup(
+    GlassPopup(
         show = show,
-        popupPositionProvider = positionProvider,
-        alignment = PopupPositionProvider.Align.End,
+        anchorBounds = anchor,
+        backdrop = LocalQingyuPageBackdrop.current,
         onDismissRequest = onDismiss,
     ) {
-        ListPopupColumn {
-            options.forEachIndexed { index, option ->
-                DropdownImpl(
-                    item = DropdownItem(text = option.label, selected = option.isSelected),
-                    optionSize = options.size,
-                    isSelected = option.isSelected,
-                    index = index,
-                    onSelectedIndexChange = { onSelect(option) },
-                )
-            }
+        options.forEach { option ->
+            GlassPopupItem(
+                text = option.label,
+                selected = option.isSelected,
+                enabled = show,
+                onClick = { onSelect(option) },
+            )
         }
     }
 }
