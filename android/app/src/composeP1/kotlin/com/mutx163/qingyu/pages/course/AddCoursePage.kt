@@ -10,12 +10,14 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import com.mutx163.qingyu.components.LocalQingyuBackButtonGlass
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.icon.symbol.Delete
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -236,7 +238,15 @@ fun AddCoursePage(
     val confirmDiscard = draft.pendingAction != null
     var confirmDelete by remember { mutableStateOf(false) }
     var courseMenuOpen by remember(initialState) { mutableStateOf(false) }
-    var courseMenuAnchor by remember { mutableStateOf(Rect.Zero) }
+    val courseMenuAnchor = rememberGlassPopupAnchor()
+    var courseMenuBackdrop by remember { mutableStateOf<Backdrop?>(null) }
+    val courseMenuIcon: @Composable () -> Unit = {
+        Icon(
+            imageVector = MiuixIcons.Symbol.More.toImageVector(),
+            contentDescription = null,
+            tint = Color(QingyuTheme.actionIcon(dark)),
+        )
+    }
     // 「课程颜色」选择行点开的官方取色弹窗；常驻组合，显隐只由它驱动（2026-11-10 十色点阵退役）。
     var colorPickerOpen by remember { mutableStateOf(false) }
     // 「沿用已有课程」候选（按课名分组、名称升序）与选择弹层开关。
@@ -386,11 +396,22 @@ fun AddCoursePage(
                 tint = Color(QingyuTheme.actionIcon(dark)),
             )
             if (isEditing) {
+                val menuBackdrop = LocalQingyuPageBackdrop.current
                 QingyuGlassIconButton(
-                    onClick = { courseMenuOpen = true },
+                    onClick = {
+                        courseMenuBackdrop = menuBackdrop
+                        courseMenuOpen = true
+                    },
                     contentDescription = AddCourseStrings.moreActionsTooltip.text,
                     icon = MiuixIcons.Symbol.More.toImageVector(),
-                    modifier = Modifier.onGloballyPositioned { courseMenuAnchor = it.boundsInWindow() },
+                    modifier = Modifier.glassPopupAnchor(
+                        anchor = courseMenuAnchor,
+                        cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                        floating = LocalQingyuBackButtonGlass.current,
+                    ),
+                    content = {
+                        Box(Modifier.glassPopupAnchorContent(courseMenuAnchor)) { courseMenuIcon() }
+                    },
                 )
             }
         },
@@ -696,15 +717,15 @@ fun AddCoursePage(
     // 在状态置 false 的同一帧把整棵 OverlayDialog 摘出组合，官方退场动画
     // （miuix 0.9.4 `DialogLayout` 的 fadeOut + scaleOut + slideOut）一次都播不出来。
     Box(Modifier.fillMaxSize()) {
-        GlassPopup(
+        GlassTransformPopup(
             show = courseMenuOpen,
-            anchorBounds = courseMenuAnchor,
-            backdrop = LocalQingyuPageBackdrop.current,
+            anchor = courseMenuAnchor,
+            anchorContent = courseMenuIcon,
+            backdrop = courseMenuBackdrop,
             onDismissRequest = { courseMenuOpen = false },
         ) {
             GlassPopupItem(
                 text = AddCourseStrings.deleteCourseTitle.text,
-                icon = MiuixIcons.Symbol.Delete.toImageVector(),
                 contentColor = MiuixTheme.colorScheme.error,
                 enabled = courseMenuOpen,
                 onClick = {

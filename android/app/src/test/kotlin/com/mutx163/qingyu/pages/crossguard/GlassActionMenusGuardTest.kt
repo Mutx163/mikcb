@@ -8,13 +8,12 @@ import org.junit.Test
 
 class GlassActionMenusGuardTest {
     @Test
-    fun `七处操作菜单使用官方玻璃容器与菜单行`() {
+    fun `其余六处菜单使用官方玻璃容器与菜单行`() {
         val menus = listOf(
             body("pages/course/CourseOverviewPage.kt", "private fun BoxScope.CourseOverviewSortPopup("),
             body("pages/time_scheme/TimeSchemeManagementDialogs.kt", "fun TimeSchemeMenuPopup("),
             body("pages/time_scheme/TimeSchemeManagementDialogs.kt", "fun TimeSchemeShareSheetDialog("),
             body("app/SettingsHost.kt", "ThemeDialogMode.ACTIONS -> Box("),
-            SourceSlice.between(source("pages/course/AddCoursePage.kt"), "Box(Modifier.fillMaxSize())", "GlassDialog("),
             SourceSlice.between(source("pages/export/IcsExportPage.kt"), "Box(Modifier.fillMaxSize())", "GlassDialog("),
             SourceSlice.between(source("pages/import/warehouse/WarehouseWebLoginHost.kt"), "GlassPopup(", "private fun WarehouseWebLoginMissingUrlPage("),
         )
@@ -34,7 +33,14 @@ class GlassActionMenusGuardTest {
         assertSourceContains(sort, "selected = option.isSelected")
         assertSourceContains(sort, "enabled = show")
         val edit = source("pages/course/AddCoursePage.kt")
-        assertSourceContains(edit, "courseMenuAnchor = it.boundsInWindow()")
+        assertSourceContains(edit, "GlassTransformPopup(")
+        assertSourceContains(edit, "anchor = courseMenuAnchor")
+        assertSourceContains(edit, "val courseMenuAnchor = rememberGlassPopupAnchor()")
+        assertSourceContains(edit, "modifier = Modifier.glassPopupAnchor(")
+        assertSourceContains(edit, "glassPopupAnchorContent(courseMenuAnchor)")
+        assertSourceContains(edit, "anchorContent = courseMenuIcon")
+        assertSourceContains(edit, "courseMenuBackdrop = menuBackdrop")
+        assertSourceContains(edit, "backdrop = courseMenuBackdrop")
         assertSourceContains(edit, "courseMenuOpen = false\n                    confirmDelete = true")
         assertSourceContains(edit, "MiuixTheme.colorScheme.error")
     }
