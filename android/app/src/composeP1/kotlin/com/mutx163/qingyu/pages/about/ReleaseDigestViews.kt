@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,15 +21,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mutx163.qingyu.components.QingyuWeightDelta
+import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.shiftWeight
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.Import
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Link
+import top.yukonga.miuix.kmp.icon.symbol.Messages
+import top.yukonga.miuix.kmp.icon.symbol.Months
+import top.yukonga.miuix.kmp.icon.symbol.Notes
+import top.yukonga.miuix.kmp.icon.symbol.Promotions
+import top.yukonga.miuix.kmp.icon.symbol.Report
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Stopwatch
+import top.yukonga.miuix.kmp.icon.symbol.Update
+import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
+import top.yukonga.miuix.kmp.icon.symbol.Weeks
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -139,7 +160,6 @@ internal fun ReleaseNotesHighlightRow(
 /** 展开区按分类分组：标题形如「新增 · 12」，条目本身不再重复分类词。 */
 @Composable
 internal fun ReleaseNotesGroupedEntries(digest: ReleaseNotesDigest) {
-    val colors = MiuixTheme.colorScheme
     var isFirstGroup = true
 
     for (kind in releaseNotesGroupOrder) {
@@ -150,22 +170,29 @@ internal fun ReleaseNotesGroupedEntries(digest: ReleaseNotesDigest) {
 
         val label = group.firstOrNull { it.label.isNotEmpty() }?.label
         if (label != null) {
-            Text(
+            QingyuSectionTitle(
                 text = "$label · ${group.size}",
-                style = MiuixTheme.textStyles.footnote1.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-                color = releaseNotesKindColor(kind, colors),
+                insideMargin = PaddingValues(vertical = 8.dp),
             )
             Spacer(Modifier.height(6.dp))
         }
+        var previousModule: ReleaseNotesModule? = null
         for (entry in group) {
-            ReleaseNotesEntryRow(entry)
+            val module = splitReleaseNotesModuleEntry(entry.text)?.module
+            ReleaseNotesEntryRow(entry, showModule = module != previousModule)
+            previousModule = module
         }
     }
 }
 
 /** 展开后的一条完整条目（说明文字弱色、完整折行）。 */
 @Composable
-internal fun ReleaseNotesEntryRow(entry: ReleaseChangeEntry) {
+internal fun ReleaseNotesEntryRow(entry: ReleaseChangeEntry, showModule: Boolean = true) {
+    val moduleEntry = splitReleaseNotesModuleEntry(entry.text)
+    if (moduleEntry != null) {
+        ReleaseNotesModuleRow(moduleEntry, showModule)
+        return
+    }
     val colors = MiuixTheme.colorScheme
     Text(
         text = entry.text,
@@ -174,6 +201,67 @@ internal fun ReleaseNotesEntryRow(entry: ReleaseChangeEntry) {
         lineHeight = 20.sp,
         modifier = Modifier.padding(bottom = 10.dp),
     )
+}
+
+/** 图标与字重属于应用展示，发布正文仍是可直接阅读的普通文字。 */
+@Composable
+internal fun ReleaseNotesModuleRow(entry: ReleaseNotesModuleEntry, showModule: Boolean) {
+    val colors = MiuixTheme.colorScheme
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        if (showModule) {
+            val symbol = when (entry.module) {
+                ReleaseNotesModule.GENERAL, ReleaseNotesModule.SETTINGS,
+                ReleaseNotesModule.BACK_GESTURE -> MiuixIcons.Symbol.Settings
+                ReleaseNotesModule.COURSE_CARD, ReleaseNotesModule.COURSE_EDITOR,
+                ReleaseNotesModule.COURSE_DETAIL, ReleaseNotesModule.DAY,
+                ReleaseNotesModule.SCHEDULE -> MiuixIcons.Symbol.Notes
+                ReleaseNotesModule.IMPORT -> MiuixIcons.Symbol.Import
+                ReleaseNotesModule.REPORT, ReleaseNotesModule.PERFORMANCE -> MiuixIcons.Symbol.Report
+                ReleaseNotesModule.STATISTICS -> MiuixIcons.Symbol.Promotions
+                ReleaseNotesModule.MONTH, ReleaseNotesModule.HOLIDAY -> MiuixIcons.Symbol.Months
+                ReleaseNotesModule.HOME, ReleaseNotesModule.WELCOME,
+                ReleaseNotesModule.STARTUP -> MiuixIcons.Symbol.HomeScreen
+                ReleaseNotesModule.SEMESTER -> MiuixIcons.Symbol.Weeks
+                ReleaseNotesModule.ISLAND -> MiuixIcons.Symbol.Messages
+                ReleaseNotesModule.BACKUP, ReleaseNotesModule.CLOUD_BACKUP -> MiuixIcons.Symbol.UploadCloud
+                ReleaseNotesModule.UPDATE -> MiuixIcons.Symbol.Update
+                ReleaseNotesModule.SCHOOL_TIME, ReleaseNotesModule.TIME -> MiuixIcons.Symbol.Stopwatch
+                ReleaseNotesModule.SCHOOL_WEB -> MiuixIcons.Symbol.Link
+                ReleaseNotesModule.CALENDAR_EXPORT -> MiuixIcons.Symbol.File
+                ReleaseNotesModule.SCAN -> MiuixIcons.Symbol.GridView
+                ReleaseNotesModule.PERMISSION -> MiuixIcons.Symbol.Info
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = symbol.toImageVector(),
+                    contentDescription = null,
+                    tint = colors.onSurfaceSecondary,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = entry.module.label,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = colors.onSurfaceSecondary,
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+        }
+        Text(
+            text = buildAnnotatedString {
+                withStyle(SpanStyle(color = colors.onSurface).shiftWeight(QingyuWeightDelta.SEMIBOLD)) {
+                    append(entry.title)
+                }
+                if (entry.description.isNotEmpty()) {
+                    append(" ")
+                    append(entry.description)
+                }
+            },
+            style = MiuixTheme.textStyles.body2,
+            color = colors.onSurfaceSecondary,
+            lineHeight = 22.sp,
+        )
+    }
 }
 
 /**

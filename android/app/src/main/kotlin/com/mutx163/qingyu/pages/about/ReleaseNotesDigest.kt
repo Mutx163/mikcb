@@ -560,7 +560,7 @@ private fun entryFromBullet(
     return ReleaseChangeEntry(
         kind = kind,
         text = resolved,
-        headline = headlineOf(resolved),
+        headline = splitReleaseNotesModuleEntry(resolved)?.title ?: headlineOf(resolved),
         label = label,
     )
 }

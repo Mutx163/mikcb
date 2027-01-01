@@ -10,6 +10,34 @@ import java.io.File
 class ReleaseNotesMarkdownModelTest {
 
     @Test
+    fun `plain release entry splits module title and complete description`() {
+        val entry = splitReleaseNotesModuleEntry("通用：返回手势可自定义。设置入口：通用。退出方向可跟随手势。")!!
+        assertEquals(ReleaseNotesModule.GENERAL, entry.module)
+        assertEquals("返回手势可自定义", entry.title)
+        assertEquals("设置入口：通用。退出方向可跟随手势。", entry.description)
+        assertEquals("仅调整标题", splitReleaseNotesModuleEntry("通用：仅调整标题")!!.title)
+        assertEquals("", splitReleaseNotesModuleEntry("通用：仅调整标题")!!.description)
+        assertNull(splitReleaseNotesModuleEntry("修复登录：页面偶发空白。"))
+        assertNull(splitReleaseNotesModuleEntry("未收录功能：仍保留原文。"))
+    }
+
+    @Test
+    fun `public release and store extraction keep all 45 entries without visual markup`() {
+        val root = generateSequence(File(".").absoluteFile, File::getParentFile)
+            .first { it.resolve("docs/releases/v3.2.0.md").isFile }
+        val release = root.resolve("docs/releases/v3.2.0.md").readText()
+        assertEquals(release, root.resolve("android/app/src/main/assets/docs/releases/v3.2.0.md").readText())
+        val storeEntries = release.lineSequence().filter { it.startsWith("- ") }.map { it.removePrefix("- ") }.toList()
+        assertEquals(45, storeEntries.size)
+        assertTrue(storeEntries.all { splitReleaseNotesModuleEntry(it) != null })
+        assertTrue(storeEntries.none { it.contains("**") || it.contains("![") || it.contains('<') || it.contains('|') })
+        val text = buildReleaseNotesMarkdownBlocks(release).map { block -> block.spans.joinToString("") { it.text } }
+        assertTrue(text.last().contains("也待真机验证"))
+        assertTrue(storeEntries.any { it.contains("任何人都能通过问题链接") })
+        assertTrue(storeEntries.any { it.contains("导出时默认不附带") })
+    }
+
+    @Test
     fun `full release notes retain the introduction and final caveat in order`() {
         val release = generateSequence(File(".").absoluteFile, File::getParentFile)
             .map { it.resolve("docs/releases/v3.1.2.md") }

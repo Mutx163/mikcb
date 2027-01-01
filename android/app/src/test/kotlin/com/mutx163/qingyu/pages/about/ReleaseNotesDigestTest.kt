@@ -21,6 +21,19 @@ import org.junit.Test
  */
 class ReleaseNotesDigestTest {
 
+    @Test
+    fun `plain module prefixes do not replace change headlines or declared highlights`() {
+        val digest = buildReleaseNotesDigest(releaseNotes("v3.2.0"))
+        assertEquals(45, digest.total)
+        assertEquals(8, digest.countOf(ReleaseChangeKind.ADDED))
+        assertEquals(16, digest.countOf(ReleaseChangeKind.IMPROVED))
+        assertEquals(21, digest.countOf(ReleaseChangeKind.FIXED))
+        assertEquals("返回手势与动画可自定义", digest.entries.first().headline)
+        assertEquals(3, digest.highlights.size)
+        assertTrue(digest.unresolvedHighlights.isEmpty())
+        assertTrue(digest.highlights.none { it.headline == "通用" || it.headline == "问题报告" })
+    }
+
     private fun releaseNotes(version: String): String {
         val relative = "docs/releases/$version.md"
         val candidates = listOf(File("../../$relative"), File("../$relative"), File(relative))
