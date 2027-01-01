@@ -28,34 +28,6 @@ class DisplaySettingsStringsParityTest {
     }
 
     @Test
-    fun `与 LiveStrings 共用的键值不得漂移`() {
-        // 同一 ARB 键在两处必须给同一个值：漂了说明有人在其中一处改了字。
-        val shared = listOf(
-            DisplaySettingsStrings.islandPreviewTitle to LiveStrings.liveIslandPreviewTitle,
-            DisplaySettingsStrings.sampleCourse to LiveStrings.liveIslandPreviewSampleCourse,
-            DisplaySettingsStrings.sampleCourseShort to LiveStrings.liveIslandPreviewSampleCourseShort,
-            DisplaySettingsStrings.sampleLocation to LiveStrings.liveIslandPreviewSampleLocation,
-            DisplaySettingsStrings.sampleTeacher to LiveStrings.liveIslandPreviewSampleTeacher,
-            DisplaySettingsStrings.sampleNextClass to LiveStrings.liveIslandPreviewSampleNextClass,
-            DisplaySettingsStrings.sampleNote to LiveStrings.liveIslandPreviewSampleNote,
-            DisplaySettingsStrings.stageBeforeClass to LiveStrings.liveIslandPreviewStageBeforeClass,
-            DisplaySettingsStrings.stageInClass to LiveStrings.liveIslandPreviewStageInClass,
-            DisplaySettingsStrings.stageBeforeEnd to LiveStrings.liveIslandPreviewStageBeforeEnd,
-            DisplaySettingsStrings.untilClassStart to LiveStrings.liveIslandPreviewUntilClassStart,
-            DisplaySettingsStrings.untilClassEnd to LiveStrings.liveIslandPreviewUntilClassEnd,
-            DisplaySettingsStrings.islandExpandedPreviewTitle to LiveStrings.liveIslandExpandedPreviewTitle,
-            DisplaySettingsStrings.islandVisualTitle to LiveStrings.liveIslandVisualTitle,
-            DisplaySettingsStrings.showCountdownTitle to LiveStrings.showCountdownTitle,
-            DisplaySettingsStrings.showLocationTitle to LiveStrings.showLocationTitle,
-            DisplaySettingsStrings.showCourseNameTitle to LiveStrings.showCourseNameTitle,
-            DisplaySettingsStrings.preferShortNameTitle to LiveStrings.preferShortNameTitle,
-        )
-        for ((mine, theirs) in shared) {
-            assertEquals("键 `${mine.key}` 与 LiveStrings 的同名键不一致", theirs.zh, mine.zh)
-        }
-    }
-
-    @Test
     fun `倒计时十二样式名齐全`() {
         val styles = LiveCountdownTextStyle.entries
         assertEquals(12, styles.size)

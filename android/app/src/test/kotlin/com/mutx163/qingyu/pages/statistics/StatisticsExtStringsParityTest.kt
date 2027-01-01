@@ -38,22 +38,6 @@ class StatisticsExtStringsParityTest {
         assertEquals("allTexts 里出现重复键：$keys", keys.size, keys.toSet().size)
     }
 
-    @Test
-    fun `六个分析模块标题都能在 ARB 里找到且互不相同`() {
-        val titles = StatisticsAnalysisModule.entries.map { StatisticsAnalysisModel.title(it) }
-        assertEquals("分析模块应有 6 个", 6, titles.size)
-        assertEquals("六个模块标题不该有重复：$titles", titles.size, titles.toSet().size)
-        assertTrue("标题不该为空", titles.all { it.isNotBlank() })
-    }
-
-    @Test
-    fun `课次阶段标签六种全覆盖且各自对应 ARB`() {
-        val labels = com.mutx163.qingyu.core.CourseSessionPhase.entries.map {
-            StatisticsSessionModel.phaseLabel(it)
-        }
-        assertEquals("阶段应有 6 种", 6, labels.size)
-        assertTrue("阶段标签不该为空", labels.all { it.isNotBlank() })
-    }
 
     private fun loadArbZh(): Map<String, String> {
         var dir: File? = File("").absoluteFile

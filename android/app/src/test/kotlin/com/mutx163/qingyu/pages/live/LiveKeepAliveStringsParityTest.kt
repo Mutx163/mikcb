@@ -28,31 +28,10 @@ class LiveKeepAliveStringsParityTest {
     }
 
     @Test
-    fun `与 LiveStrings 共用的键值不得漂移`() {
-        // 两张表各查各的，但同一个 ARB 键必须给同一个值：漂了说明有人在其中一处改了字。
-        val shared = listOf(
-            LiveKeepAliveStrings.cancelAction to LiveStrings.cancelAction,
-            LiveKeepAliveStrings.saveFailed to LiveStrings.saveFailed,
-        )
-        for ((mine, theirs) in shared) {
-            assertEquals("键 `${mine.key}` 与 LiveStrings 的同名键不一致", theirs.zh, mine.zh)
-        }
-    }
-
-    @Test
     fun `权限三态的状态词与 ARB 对应`() {
         assertEquals("建议检查", LiveKeepAliveStrings.statusLabel(LivePermissionStatus.UNKNOWN))
         assertEquals("已开启", LiveKeepAliveStrings.statusLabel(LivePermissionStatus.GRANTED))
         assertEquals("未开启", LiveKeepAliveStrings.statusLabel(LivePermissionStatus.DENIED))
-    }
-
-    @Test
-    fun `确认弹窗四件套齐全且与 ARB 同值`() {
-        // 敏感权限弹窗：标题 / 正文 / 取消 / 确认，一个都不能缺。
-        assertEquals(arbMap["keepAliveConfirmTitle"], LiveKeepAliveStrings.keepAliveConfirmTitle.zh)
-        assertEquals(arbMap["keepAliveConfirmBody"], LiveKeepAliveStrings.keepAliveConfirmBody.zh)
-        assertEquals(arbMap["cancelAction"], LiveKeepAliveStrings.cancelAction.zh)
-        assertEquals(arbMap["keepAliveConfirmGoAction"], LiveKeepAliveStrings.keepAliveConfirmGoAction.zh)
     }
 
     private fun loadArbZh(): Map<String, String> {

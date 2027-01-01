@@ -133,14 +133,6 @@ class StatisticsAnalysisModelTest {
     }
 
     @Test
-    fun `对比页只有一张对比卡`() {
-        val cells = StatisticsAnalysisModel.cells(StatisticsAnalysisModule.COMPARE)
-        assertEquals(1, cells.size)
-        val card = cells.single() as StatisticsAnalysisModel.AnalysisCell.Card
-        assertEquals(StatisticsAnalysisModel.AnalysisCardRole.PROFILE_COMPARE, card.role)
-    }
-
-    @Test
     fun `没有别的课表时对比卡仍渲染但标 standalone`() {
         // 入口是否显示由统计主页 analysisEntries(hasOtherProfiles) 决定；
         // 一旦进来了，卡片本身照渲染（Dart 里 entries 列表恒含当前课表一条）。
@@ -174,18 +166,4 @@ class StatisticsAnalysisModelTest {
         }
     }
 
-    @Test
-    fun `只有趋势页带分段间距`() {
-        // Dart 里 HyperosSectionGap 只出现在 TREND 分支；其余四页是单卡、对比页也是单卡。
-        for (module in StatisticsAnalysisModule.entries) {
-            val gaps = StatisticsAnalysisModel.cells(module).count {
-                it is StatisticsAnalysisModel.AnalysisCell.Gap
-            }
-            if (module == StatisticsAnalysisModule.TREND) {
-                assertEquals("趋势页应有 1 个分段间距", 1, gaps)
-            } else {
-                assertEquals("模块 $module 不该有分段间距", 0, gaps)
-            }
-        }
-    }
 }

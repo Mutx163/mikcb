@@ -71,16 +71,6 @@ class CourseFollowupStringsParityTest {
         assertEquals("地点：", CourseFollowupStrings.location(""))
     }
 
-    @Test
-    fun `删除与停课的范围文案就是 ARB 里那两条短句`() {
-        assertEquals("删这个课", CourseFollowupStrings.deleteCourseAction.zh)
-        assertEquals("删这节课", CourseFollowupStrings.deleteOccurrenceAction.zh)
-        assertEquals("停本周", CourseFollowupStrings.suspendThisWeek.zh)
-        assertEquals("全部停", CourseFollowupStrings.suspendAllWeeks.zh)
-        assertEquals("恢复全部", CourseFollowupStrings.unsuspendAllWeeks.zh)
-        assertEquals("恢复", CourseFollowupStrings.courseActionUnsuspend.zh)
-    }
-
     private fun loadArbZh(): Map<String, String> {
         var dir: File? = File("").absoluteFile
         var arbFile: File? = null

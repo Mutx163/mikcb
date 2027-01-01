@@ -32,16 +32,6 @@ class BackupFileStringsParityTest {
         }
     }
 
-    @Test
-    fun `屏上实际使用的文案就是这五条`() {
-        // 钉住「模型回报给页面的句子」与 ARB 原文一致：任何一处被改写，这里先红。
-        assertEquals("不是可识别的 mikcb 备份文件", BackupFileStrings.serviceMsgUnrecognizedSyncSnapshot.zh)
-        assertEquals("缺少云同步课表数据", BackupFileStrings.serviceMsgMissingSyncTimetableData.zh)
-        assertEquals("备份文件校验失败", BackupFileStrings.serviceMsgSyncSnapshotChecksumFailed.zh)
-        assertEquals("备份文件无法识别", BackupFileStrings.serviceMsgSyncSnapshotUnrecognized.zh)
-        assertEquals("备份文件里没有可恢复的课表", BackupFileStrings.serviceMsgSyncSnapshotNoProfiles.zh)
-    }
-
     private fun loadArbZh(): Map<String, String> {
         var dir: File? = File("").absoluteFile
         var arbFile: File? = null

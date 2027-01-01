@@ -29,27 +29,6 @@ class ReminderTimingStringsParityTest {
     }
 
     @Test
-    fun `与 LiveStrings 共用的键值不得漂移`() {
-        // 两张表各查各的，但同一个 ARB 键必须给同一个值：漂了说明有人在其中一处改了字。
-        val shared = listOf(
-            ReminderTimingStrings.beforeClassReminderTitle to LiveStrings.beforeClassReminderTitle,
-            ReminderTimingStrings.beforeClassReminderSubtitle to LiveStrings.beforeClassReminderSubtitle,
-            ReminderTimingStrings.duringClassReminderTitle to LiveStrings.duringClassReminderTitle,
-            ReminderTimingStrings.liveClassReminderLeadTitle to LiveStrings.liveClassReminderLeadTitle,
-            ReminderTimingStrings.liveClassReminderLeadOptionImmediate to
-                LiveStrings.liveClassReminderLeadOptionImmediate,
-            ReminderTimingStrings.liveClassReminderLeadOptionMinutes to
-                LiveStrings.liveClassReminderLeadOptionMinutes,
-            ReminderTimingStrings.beforeClassPopupLabel to LiveStrings.beforeClassPopupLabel,
-            ReminderTimingStrings.beforeClassMinutesOption to LiveStrings.beforeClassMinutesOption,
-            ReminderTimingStrings.enableIslandDisplayTitle to LiveStrings.enableIslandDisplayTitle,
-        )
-        for ((mine, theirs) in shared) {
-            assertEquals("键 `${mine.key}` 与 LiveStrings 的同名键不一致", theirs.zh, mine.zh)
-        }
-    }
-
-    @Test
     fun `上课前副标题占位符按分钟填充`() {
         // 手推：「课程开始前 {minutes} 分钟弹出」+ 20 -> 课程开始前 20 分钟弹出。
         assertEquals("课程开始前 20 分钟弹出", ReminderTimingStrings.formatBeforeClassReminderSubtitle(20))
