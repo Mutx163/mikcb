@@ -13,6 +13,7 @@ class AiAsyncOperationGateway(private val executor: AiOperationExecutor, private
     private val receipts = ConcurrentHashMap<String, AiOperationReceipt>()
     private val jobs = ConcurrentHashMap<String, Job>()
     private val requests = ConcurrentHashMap<String, List<String?>>()
+    private val forgotten = ConcurrentHashMap.newKeySet<String>()
 
     suspend fun awaitUserAction(request: AiUserActionRequest, action: suspend () -> AiOperationResult): AiOperationResult {
         val id = currentCoroutineContext()[Execution]?.id
@@ -26,8 +27,9 @@ class AiAsyncOperationGateway(private val executor: AiOperationExecutor, private
         return result
     }
 
-    override fun submit(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationReceipt {
+    @Synchronized override fun submit(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationReceipt {
         if (!scope.isActive) return AiOperationReceipt(context.requestId, name, AiOperationResult.Failed("ai_session_ended", "ai_session_ended"))
+        if (context.requestId in forgotten) return AiOperationReceipt(context.requestId, name, AiOperationResult.Failed("ai_request_expired", "ai_request_expired"))
         val request = listOf(name, argumentsJson, context.profileId, context.date.toString(), context.operationId)
         val prior = requests.putIfAbsent(context.requestId, request)
         if (prior != null && prior != request) return AiOperationReceipt(context.requestId, name, AiOperationResult.Failed("ai_request_reused", "ai_request_reused"))
@@ -61,6 +63,14 @@ class AiAsyncOperationGateway(private val executor: AiOperationExecutor, private
     }
 
     override fun status(requestId: String) = receipts[requestId]
+    @Synchronized override fun forget(requestId: String) {
+        receipts.computeIfPresent(requestId) { _, receipt ->
+            if (receipt.status in setOf(AiOperationStatus.RUNNING, AiOperationStatus.WAITING)) return@computeIfPresent receipt
+            forgotten.add(requestId)
+            requests.remove(requestId)
+            null
+        }
+    }
     override fun cancel(requestId: String): AiOperationReceipt? {
         jobs[requestId]?.cancel()
         return receipts[requestId]

@@ -9,6 +9,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AiKoogRunnerTest {
+    @Test fun ordinaryTextDoesNotPassToolSupportTest() = runBlocking {
+        val endpoint = AiEndpoint("service", "service", "https://example.com/v1", "model")
+        val http = QingyuKoogHttpClient(endpoint, "key") { response("""{"role":"assistant","content":"OK"}""", "stop") }
+        val failure = runCatching { AiKoogRunner().verifyToolSupport(endpoint, http) }.exceptionOrNull()
+        assertEquals("ai_tools_unsupported", failure?.message)
+    }
     @Test fun retriesKeepOperationIdentityWhileNewMutationsAndQueriesExecute() = runBlocking {
         val endpoint = AiEndpoint("service", "service", "https://example.com/v1/", "model")
         val calls = listOf("create" to "one", "create" to "one", "read" to null, "create" to "two", "read" to null)

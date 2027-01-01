@@ -82,6 +82,7 @@ interface AiExternalOperationGateway {
     fun submit(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationReceipt
     fun status(requestId: String): AiOperationReceipt?
     fun cancel(requestId: String): AiOperationReceipt?
+    fun forget(requestId: String) {}
 }
 
 object AiGlobalOperations {

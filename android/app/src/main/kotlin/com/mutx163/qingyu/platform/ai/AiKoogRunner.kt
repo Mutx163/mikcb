@@ -24,6 +24,23 @@ import kotlinx.serialization.json.jsonPrimitive
 import com.mutx163.qingyu.core.MiniJson
 
 class AiKoogRunner {
+    suspend fun verifyToolSupport(endpoint: AiEndpoint, http: QingyuKoogHttpClient) {
+        var invoked = false
+        val probe = object : AiOperationExecutor {
+            override fun definitions(context: AiExecutionContext) = listOf(AiToolDefinition("ai_connection_probe",
+                "Verify the connection by calling this tool once. It has no side effects.",
+                """{"type":"object","properties":{},"additionalProperties":false}""", AiCapabilityScope.APP, access = AiToolAccess(emptySet())))
+            override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+                invoked = true
+                return AiOperationResult.Completed("tools_supported")
+            }
+        }
+        run(endpoint, http, listOf(AiMessage("user", "Call ai_connection_probe, then reply OK. This is a tool support test.")),
+            AiExecutionContext(java.util.UUID.randomUUID().toString(), null, java.time.LocalDate.now()), probe,
+            object : AiHostActions { override suspend fun perform(request: AiUserActionRequest) = AiOperationResult.Failed("ai_unexpected_interaction", "ai_unexpected_interaction") })
+        check(invoked) { "ai_tools_unsupported" }
+    }
+
     suspend fun run(endpoint: AiEndpoint, http: QingyuKoogHttpClient, messages: List<AiMessage>, context: AiExecutionContext,
         executor: AiOperationExecutor, host: AiHostActions): String {
         val definitions = executor.definitions(context)

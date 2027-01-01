@@ -62,11 +62,17 @@ class AiAsyncOperationGatewayTest {
             assertEquals(AiOperationStatus.RUNNING, gateway.submit("assign", "{}", execution).status)
             gateway.submit("assign", "{}", execution)
             assertEquals(0, writes)
+            gateway.forget(execution.requestId)
+            assertEquals(AiOperationStatus.RUNNING, gateway.status(execution.requestId)?.status)
             gate.complete(Unit)
             assertEquals(AiOperationStatus.COMPLETED, gateway.status(execution.requestId)?.status)
             gateway.submit("assign", "{}", execution)
             assertEquals(1, writes)
             assertEquals(AiOperationStatus.FAILED, gateway.submit("assign", "different", execution).status)
+            gateway.forget(execution.requestId)
+            assertNull(gateway.status(execution.requestId))
+            assertEquals(AiOperationStatus.FAILED, gateway.submit("assign", "{}", execution).status)
+            assertEquals(1, writes)
         } finally { scope.cancel() }
     }
 
