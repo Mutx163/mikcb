@@ -3,6 +3,21 @@ package com.mutx163.qingyu.pages.ai
 import com.mutx163.qingyu.app.ArbText
 
 object AiStrings {
+    val conflicts = ArbText("aiConflicts", "\u65f6\u95f4\u51b2\u7a81")
+    val affectedProfiles = ArbText("aiAffectedProfiles", "\u53d7\u5f71\u54cd\u7684\u8bfe\u8868")
+    val resumeRequest = ArbText("aiResumeRequest", "\u91cd\u65b0\u6838\u5bf9")
+    val voice = ArbText("aiVoice", "\u8bed\u97f3\u8f93\u5165")
+    val finishRecording = ArbText("aiFinishRecording", "\u7ed3\u675f\u5f55\u97f3")
+    val transcription = ArbText("aiTranscription", "\u8bed\u97f3\u8f6c\u5199")
+    val transcriptionUrl = ArbText("aiTranscriptionUrl", "\u5b8c\u6574\u8f6c\u5199\u5730\u5740")
+    val transcriptionHint = ArbText("aiTranscriptionHint", "\u586b\u5199\u5b8c\u6574\u5730\u5740\uff0c\u4f8b\u5982 https://example.com/v1/audio/transcriptions\u3002\u5f55\u97f3\u53d1\u9001\u7ed9\u6b64\u670d\u52a1\uff0c\u8f6c\u5199\u540e\u53ef\u4fee\u6539\u518d\u53d1\u9001\u3002")
+    val useChatCredential = ArbText("aiUseChatCredential", "\u5f15\u7528\u670d\u52a1\u5bc6\u94a5")
+    val transcriptionMissing = ArbText("aiTranscriptionMissing", "\u8bf7\u5728 AI \u8bbe\u7f6e\u4e2d\u914d\u7f6e\u8f6c\u5199\u670d\u52a1\u548c\u6709\u6548\u5bc6\u94a5\u3002")
+    val microphoneDenied = ArbText("aiMicrophoneDenied", "\u5f55\u97f3\u9700\u8981\u9ea6\u514b\u98ce\u6743\u9650\u3002\u518d\u6b21\u70b9\u51fb\u53ef\u91cd\u65b0\u7533\u8bf7\u6216\u524d\u5f80\u7cfb\u7edf\u8bbe\u7f6e\u3002")
+    val interrupted = ArbText("aiInterrupted", "\u4e0a\u6b21\u64cd\u4f5c\u5df2\u4e2d\u65ad")
+    val interruptedHint = ArbText("aiInterruptedHint", "\u5e94\u7528\u5df2\u91cd\u65b0\u542f\u52a8\u3002\u8bf7\u91cd\u65b0\u53d1\u9001\u9700\u6c42\uff0c\u91cd\u65b0\u9009\u62e9\u6587\u4ef6\u5e76\u6838\u5bf9\uff1b\u65e7\u786e\u8ba4\u4e0d\u4f1a\u81ea\u52a8\u6267\u884c\u3002")
+    val continuationUnavailable = ArbText("aiContinuationUnavailable", "\u6b64\u64cd\u4f5c\u8fd8\u9700\u4e13\u7528\u9875\u9762\u63a5\u56de\u5b9e\u9645\u7ed3\u679c\uff0c\u5f53\u524d\u4e0d\u80fd\u786e\u8ba4\u5b8c\u6210\u3002")
+    val share = ArbText("aiShare", "\u5206\u4eab")
     val currentService = ArbText("aiCurrentService", "\u5f53\u524d\u670d\u52a1")
     val connectionConfig = ArbText("aiConnectionConfig", "\u8fde\u63a5\u914d\u7f6e")
     val permissions = ArbText("aiPermissions", "\u64cd\u4f5c\u6743\u9650")
@@ -81,7 +96,9 @@ object AiStrings {
     val advanced = ArbText("aiAdvanced", "\u9ad8\u7ea7\u53c2\u6570")
     val tokenParameter = ArbText("aiTokenParameter", "\u957f\u5ea6\u53c2\u6570\u540d\u79f0")
     val outputFormat = ArbText("aiOutputFormat", "\u8f93\u51fa\u683c\u5f0f")
+    val toolsUnsupported = ArbText("aiToolsUnsupported", "\u6b64\u670d\u52a1\u672a\u5b8c\u6210\u5de5\u5177\u8c03\u7528\u6d4b\u8bd5\uff0c\u8bf7\u786e\u8ba4\u6a21\u578b\u652f\u6301\u5de5\u5177\u8c03\u7528\u3002")
     fun error(code: String?): String = when {
+        code == "ai_tools_unsupported" -> toolsUnsupported.text
         code == "ai_permission_denied" -> permissionDenied.text
         code == "ai_cancelled" -> cancelled.text
         code == "ai_incomplete_response" -> incomplete.text
