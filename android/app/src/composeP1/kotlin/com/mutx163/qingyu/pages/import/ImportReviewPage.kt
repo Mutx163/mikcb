@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -36,6 +35,7 @@ import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.pages.course.CourseFollowupStrings
+import com.mutx163.qingyu.pages.course.CourseActionSheetStrings
 import com.mutx163.qingyu.pages.export.ExportDatePickerSheet
 import com.mutx163.qingyu.pages.import.ImportWeekAlignment.Need
 import com.mutx163.qingyu.pages.import.ImportWeekAlignment.SemesterStart
@@ -136,14 +136,17 @@ fun ImportReviewPage(
                         val course = lesson.course
                         val time = draft.firstTime
                         val secondary = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            course.name,
+                            style = MiuixTheme.textStyles.title4.shiftWeight(QingyuWeightDelta.MEDIUM),
+                        )
+                        if (course.location.isNotBlank()) {
                             Text(
-                                course.name, Modifier.weight(1f),
-                                style = MiuixTheme.textStyles.title4.shiftWeight(QingyuWeightDelta.MEDIUM),
+                                course.location,
+                                modifier = Modifier.padding(top = 4.dp),
+                                style = MiuixTheme.textStyles.body2,
+                                color = secondary,
                             )
-                            if (course.location.isNotBlank()) {
-                                Text(course.location, Modifier.weight(1f), textAlign = TextAlign.End, color = secondary)
-                            }
                         }
                         time?.clock?.let { clock ->
                             Text(
@@ -275,11 +278,21 @@ fun ImportReviewPage(
             if (!coursesExpanded) return@QingyuPageList
             items(courses) { course ->
                 QingyuCard(card, insideMargin = margin) {
-                    Text(course.name, style = MiuixTheme.textStyles.title3)
+                    Text(course.name, style = MiuixTheme.textStyles.title4.shiftWeight(QingyuWeightDelta.MEDIUM))
                     val weeks = WarehouseStrings.schoolCheckWeeks.filled("weeks",
-                        course.activeWeeks.joinToString(WarehouseStrings.weekListSeparator.text))
-                    Text(listOf(days[course.dayOfWeek - 1], course.sectionText(), weeks, course.teacher, course.location)
-                        .filter(String::isNotBlank).joinToString(" · "), style = MiuixTheme.textStyles.body2)
+                        CourseActionSheetStrings.formatWeekList(course.activeWeeks))
+                    Text(
+                        listOf(days[course.dayOfWeek - 1], course.sectionText(), weeks).joinToString(" · "),
+                        modifier = Modifier.padding(top = 6.dp),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                    if (course.location.isNotBlank()) {
+                        Text(course.location, style = MiuixTheme.textStyles.body2)
+                    }
+                    if (course.teacher.isNotBlank()) {
+                        Text(course.teacher, style = MiuixTheme.textStyles.body2)
+                    }
                 }
             }
         }

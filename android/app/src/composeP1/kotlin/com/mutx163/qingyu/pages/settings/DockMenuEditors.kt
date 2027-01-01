@@ -256,7 +256,7 @@ private fun EditorPage(
             }
             if (!floatingEnabled) {
                 item(key = "editor.enabled.title") {
-                    QingyuSectionTitle(text = enabledTitle)
+                    QingyuSectionTitle(text = enabledTitle, insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
                 }
                 item(key = "editor.enabled.list") {
                     enabledContent()
@@ -264,7 +264,7 @@ private fun EditorPage(
             }
             sections.forEachIndexed { index, section ->
                 item(key = "editor.section.$index.title") {
-                    QingyuSectionTitle(text = section.label)
+                    QingyuSectionTitle(text = section.label, insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
                 }
                 if (section.candidates.isEmpty()) {
                     // 该分类全部启用时给一句说明，而不是留一张空卡（Dart :163-165 / :131-133）。
