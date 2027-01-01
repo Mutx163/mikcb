@@ -19,6 +19,34 @@ import org.junit.Test
 class AddCoursePageMountGuardTest {
 
     @Test
+    fun `教师地点弹层关闭时保留编辑目标 显隐读取实时目标`() {
+        val source = pageSource()
+        assertTrue(
+            "关闭后仍须保留教师或地点类型，避免退场时切成全部教师候选",
+            source.contains("val pickerTarget = rememberLastNonNull(fieldPickerTarget)"),
+        )
+        assertTrue(
+            "保留的目标只供内容使用，弹层显隐必须读取实时目标",
+            source.contains("show = fieldPickerTarget != null"),
+        )
+    }
+
+    @Test
+    fun `教师地点弹层只在打开时重置输入 避免关闭时展开全部候选`() {
+        val source = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/course/CourseFieldPickerSheet.kt",
+        )
+        assertTrue(
+            "输入草稿不应随关闭或确认回写重建",
+            source.contains("var text by remember { mutableStateOf(value) }"),
+        )
+        assertTrue(
+            "每次打开才读取当前值，退场期间保留筛选内容",
+            Regex("""LaunchedEffect\(show\)\s*\{\s*if \(show\) text = value\s*}""").containsMatchIn(source),
+        )
+    }
+
+    @Test
     fun `周选择弹层必须常驻组合 显隐只由 show 驱动`() {
         val source = pageSource()
         assertFalse(

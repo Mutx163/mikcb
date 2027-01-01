@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,7 +58,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * @param title 弹层标题（`selectTeacherTitle` / `selectLocationTitle`）。
  * @param label 输入框标签（`manualInputLabel`：「手动填写」）。
- * @param value 当前值；每次打开按它起手（`remember(show, value)`）。
+ * @param value 当前值；每次打开时回填，退场期间保留输入与筛选结果。
  * @param suggestions 候选（[CourseFieldSuggestionLogic] 算好的清单；空表 = 纯手输）。
  */
 @Composable
@@ -72,7 +73,10 @@ fun CourseFieldPickerSheet(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
-    var text by remember(show, value) { mutableStateOf(value) }
+    var text by remember { mutableStateOf(value) }
+    LaunchedEffect(show) {
+        if (show) text = value
+    }
     val dark = isSystemInDarkTheme()
     val primaryText = Color(QingyuTheme.primaryText(dark))
     val secondaryText = Color(QingyuTheme.secondaryText(dark))

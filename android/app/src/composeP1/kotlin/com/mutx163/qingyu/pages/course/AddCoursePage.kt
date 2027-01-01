@@ -797,7 +797,7 @@ fun AddCoursePage(
     // 「已有教师 / 地点」弹层：常驻组合、显隐只由 `fieldPickerTarget` 驱动。
     // 候选由壳用 `CourseFieldSuggestionLogic` 从课程 + 日程算好传进来；空表时就是纯手输，
     // 不伪造历史（发布版有一份持久记录表，本仓没有——已登记的已知差异）。
-    val pickerTarget = fieldPickerTarget
+    val pickerTarget = rememberLastNonNull(fieldPickerTarget)
     val pickerIsTeacher = when (val target = pickerTarget) {
         is CourseFieldPickerTarget.Shared -> target.teacher
         is CourseFieldPickerTarget.Entry -> target.teacher
@@ -811,7 +811,7 @@ fun AddCoursePage(
         } ?: ""
     }
     CourseFieldPickerSheet(
-        show = pickerTarget != null,
+        show = fieldPickerTarget != null,
         title = if (pickerIsTeacher) {
             AddCourseStrings.selectTeacherTitle.text
         } else {
