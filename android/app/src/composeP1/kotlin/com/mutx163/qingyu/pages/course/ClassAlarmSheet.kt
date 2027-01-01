@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,8 +89,14 @@ fun ClassAlarmSheet(
     val secondaryText = Color(QingyuTheme.secondaryText(dark))
 
     // Dart `_working` + `_addSystemAlarm` 的中间态：待确认的计划与用户选的响点（分钟）。
-    var pendingConfirm by remember(show, course?.id) { mutableStateOf<Pair<ClassAlarmPlan, Int>?>(null) }
-    var pickerShow by remember(show, course?.id) { mutableStateOf(false) }
+    var pendingConfirm by remember { mutableStateOf<Pair<ClassAlarmPlan, Int>?>(null) }
+    var pickerShow by remember { mutableStateOf(false) }
+    LaunchedEffect(show) {
+        if (show) {
+            pendingConfirm = null
+            pickerShow = false
+        }
+    }
 
     QingyuSheet(
         show = show,
@@ -210,7 +217,7 @@ fun ClassAlarmSheet(
     // 自定义时间选择（复用考试页的 miuix 双列滚轮；初值 = 当前开始钟点，Dart `:296-303`）。
     if (course != null && resolvedStartTime != null) {
         ExamTimePickerSheet(
-            show = pickerShow,
+            show = show && pickerShow,
             title = CourseActionStrings.selectTimeTitle.text,
             initial = resolvedStartTime,
             onPick = { picked ->
@@ -266,7 +273,7 @@ fun ClassAlarmSheet(
     GlassDialog(
         backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
-        show = pendingConfirm != null,
+        show = show && pendingConfirm != null,
         title = CourseActionStrings.classAlarmCourseConfirmTitle.text,
         summary = summaryText,
         onDismissRequest = { pendingConfirm = null },

@@ -316,12 +316,14 @@ fun LocationTimeMatchHost(
     // 与删除框同配方：`show` 由实时 pendingApplyCount 驱动，标题/正文用当前值渲染；
     // 不做「点完先关框再执行」以外的时序花样——执行是同步的（算 + 落盘都在主调用里，
     // 仓储写盘失败抛异常由这里接住），所以不需要额外的中间态。
-    val applyCount = pendingApplyCount
+    var shownApplyCount by remember { mutableStateOf(pendingApplyCount) }
+    if (pendingApplyCount != null) shownApplyCount = pendingApplyCount
+    val applyCount = shownApplyCount
     val applyExecutor = onApplyActive
     GlassDialog(
         backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
-        show = applyCount != null,
+        show = pendingApplyCount != null,
         title = applyCount?.let { listModel.applyTitle },
         summary = applyCount?.let { listModel.applyMessage(it) },
         onDismissRequest = { pendingApplyCount = null },

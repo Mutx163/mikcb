@@ -284,9 +284,16 @@ private fun SemesterStartDateSheet(
     onDismiss: () -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
-    var year by remember(show, initial) { mutableIntStateOf(initial.year) }
-    var month by remember(show, initial) { mutableIntStateOf(initial.monthValue) }
-    var day by remember(show, initial) { mutableIntStateOf(initial.dayOfMonth) }
+    var year by remember { mutableIntStateOf(initial.year) }
+    var month by remember { mutableIntStateOf(initial.monthValue) }
+    var day by remember { mutableIntStateOf(initial.dayOfMonth) }
+    LaunchedEffect(show) {
+        if (show) {
+            year = initial.year
+            month = initial.monthValue
+            day = initial.dayOfMonth
+        }
+    }
 
     val maxDay = SemesterSettingsLogic.daysInMonth(year, month)
     val safeDay = day.coerceAtMost(maxDay)
@@ -386,8 +393,13 @@ private fun SemesterWeekCountSheet(
     onDismiss: () -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
-    var count by remember(show, draft.semesterWeekCount) {
+    var count by remember {
         mutableIntStateOf(SemesterSettingsLogic.pickerInitialWeekCount(draft.semesterWeekCount))
+    }
+    LaunchedEffect(show) {
+        if (show) {
+            count = SemesterSettingsLogic.pickerInitialWeekCount(draft.semesterWeekCount)
+        }
     }
 
     QingyuSheet(

@@ -333,7 +333,9 @@ onConfirm: (ScheduleDateRuleData) -> Unit,
 ) {
 // 弹层常驻（为了退场动画），字段状态按 `session` 重建：否则关掉再开同一条规则，
 // 会看到上一次没提交的编辑残留。
-val currentDraft = draft
+var shownDraft by remember { mutableStateOf(draft) }
+if (draft != null) shownDraft = draft
+val currentDraft = shownDraft
 var name by remember(session) { mutableStateOf(currentDraft?.name.orEmpty()) }
 var startDate by remember(session) { mutableStateOf(currentDraft?.startDate.orEmpty()) }
 var endDate by remember(session) { mutableStateOf(currentDraft?.endDate.orEmpty()) }
@@ -347,7 +349,7 @@ val maxFormHeight = rememberSheetMaxHeight(0.55f)
 
 GlassDialog(
     backdrop = LocalQingyuPageBackdrop.current,
-    show = currentDraft != null,
+    show = draft != null,
     title = if (isNew) {
         ScheduleStrings.scheduleDateRuleAdd.text
     } else {
@@ -517,17 +519,20 @@ private fun RuleDeleteConfirmDialog(
     onDismiss: () -> Unit,
     onConfirm: (ScheduleDateRuleData) -> Unit,
 ) {
+    var shownCandidate by remember { mutableStateOf(candidate) }
+    if (candidate != null) shownCandidate = candidate
+    val current = shownCandidate
     GlassDialog(
         backdrop = LocalQingyuPageBackdrop.current,
         show = candidate != null,
         title = ScheduleStrings.scheduleDateRuleDeleteTitle.text,
-        summary = candidate?.let {
+        summary = current?.let {
             ScheduleStrings.scheduleDateRuleDeleteMessage.filled("name", it.name)
         },
         onDismissRequest = onDismiss,
         insideMargin = DpSize(16.dp, 16.dp),
     ) {
-        if (candidate != null) {
+        if (current != null) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -539,7 +544,7 @@ private fun RuleDeleteConfirmDialog(
                 )
                 ScheduleActionButton(
                     text = ScheduleStrings.deleteAction.text,
-                    onClick = { onConfirm(candidate) },
+                    onClick = { candidate?.let(onConfirm) },
                     modifier = Modifier.weight(1f),
                     destructive = true,
                 )

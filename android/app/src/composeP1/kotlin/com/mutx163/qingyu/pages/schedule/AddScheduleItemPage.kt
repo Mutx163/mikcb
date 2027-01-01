@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -875,14 +876,17 @@ fun AddScheduleItemPage(
 
     // 起止日期滚轮（年/月/日三列官方 NumberPicker）。选完按 Dart `_pickDate` 归一：
     // 开始 > 结束时把另一端收拢，保证「结束不早于开始」。
+    var shownDateEndpoint by remember { mutableStateOf(pickingDate) }
+    if (pickingDate != null) shownDateEndpoint = pickingDate
+    val dateEndpoint = shownDateEndpoint
     ScheduleDatePickerSheet(
         show = pickingDate != null,
-        title = if (pickingDate == ScheduleEndpoint.End) {
+        title = if (dateEndpoint == ScheduleEndpoint.End) {
             ScheduleStrings.scheduleEndDateLabel.text
         } else {
             ScheduleStrings.scheduleStartDateLabel.text
         },
-        initialIso = if (pickingDate == ScheduleEndpoint.End) endDate else startDate,
+        initialIso = if (dateEndpoint == ScheduleEndpoint.End) endDate else startDate,
         onConfirm = { iso ->
             when (pickingDate) {
                 ScheduleEndpoint.Start -> {
@@ -901,14 +905,17 @@ fun AddScheduleItemPage(
     )
 
     // 起止时间滚轮（时/分两列官方 NumberPicker），标题与 Dart `_pickTime` 传的同键。
+    var shownTimeEndpoint by remember { mutableStateOf(pickingTime) }
+    if (pickingTime != null) shownTimeEndpoint = pickingTime
+    val timeEndpoint = shownTimeEndpoint
     ScheduleTimePickerSheet(
         show = pickingTime != null,
-        title = if (pickingTime == ScheduleEndpoint.End) {
+        title = if (timeEndpoint == ScheduleEndpoint.End) {
             ScheduleStrings.selectEndTimeTitle.text
         } else {
             ScheduleStrings.selectStartTimeTitle.text
         },
-        initial = if (pickingTime == ScheduleEndpoint.End) endTime else startTime,
+        initial = if (timeEndpoint == ScheduleEndpoint.End) endTime else startTime,
         onConfirm = { clock ->
             when (pickingTime) {
                 ScheduleEndpoint.Start -> startTime = clock
@@ -978,9 +985,16 @@ private fun ScheduleDatePickerSheet(
     val initial = remember(initialIso) {
         ScheduleDateUtils.parseDate(initialIso) ?: LocalDate.now()
     }
-    var year by remember(show, initialIso) { mutableIntStateOf(initial.year) }
-    var month by remember(show, initialIso) { mutableIntStateOf(initial.monthValue) }
-    var day by remember(show, initialIso) { mutableIntStateOf(initial.dayOfMonth) }
+    var year by remember { mutableIntStateOf(initial.year) }
+    var month by remember { mutableIntStateOf(initial.monthValue) }
+    var day by remember { mutableIntStateOf(initial.dayOfMonth) }
+    LaunchedEffect(show) {
+        if (show) {
+            year = initial.year
+            month = initial.monthValue
+            day = initial.dayOfMonth
+        }
+    }
 
     val maxDay = YearMonth.of(year, month).lengthOfMonth()
     val safeDay = day.coerceAtMost(maxDay)
@@ -1079,8 +1093,14 @@ private fun ScheduleTimePickerSheet(
     onDismiss: () -> Unit,
 ) {
     val parsedMinutes = remember(initial) { ScheduleDateUtils.parseMinutes(initial) }
-    var hour by remember(show, initial) { mutableIntStateOf(parsedMinutes / 60) }
-    var minute by remember(show, initial) { mutableIntStateOf(parsedMinutes % 60) }
+    var hour by remember { mutableIntStateOf(parsedMinutes / 60) }
+    var minute by remember { mutableIntStateOf(parsedMinutes % 60) }
+    LaunchedEffect(show) {
+        if (show) {
+            hour = parsedMinutes / 60
+            minute = parsedMinutes % 60
+        }
+    }
 
     QingyuSheet(
         show = show,

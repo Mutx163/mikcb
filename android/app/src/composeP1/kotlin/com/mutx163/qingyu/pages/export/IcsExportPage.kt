@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -386,9 +387,11 @@ fun IcsExportPage(
     }
 
     // ── 起止日期滚轮（年 / 月 / 日三列官方 NumberPicker）──
-    val fieldBeingPicked = pickingDateField
+    var shownDateField by remember { mutableStateOf(pickingDateField) }
+    if (pickingDateField != null) shownDateField = pickingDateField
+    val fieldBeingPicked = shownDateField
     ExportDatePickerSheet(
-        show = fieldBeingPicked != null,
+        show = pickingDateField != null,
         title = if (fieldBeingPicked == IcsExportDateField.To) {
             ExportStrings.icsExportEndDate.text
         } else {
@@ -483,10 +486,17 @@ internal fun ExportDatePickerSheet(
     onConfirm: (LocalDate) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    // 每次打开按「那一端当前值」重置三列：`show` / `initial` 变化才重算，滚轮不会跨次串值。
-    var year by remember(show, initial) { mutableIntStateOf(initial.year) }
-    var month by remember(show, initial) { mutableIntStateOf(initial.monthValue) }
-    var day by remember(show, initial) { mutableIntStateOf(initial.dayOfMonth) }
+    // 每次打开读取当前日期，关闭时保留用户选择到退出动画结束。
+    var year by remember { mutableIntStateOf(initial.year) }
+    var month by remember { mutableIntStateOf(initial.monthValue) }
+    var day by remember { mutableIntStateOf(initial.dayOfMonth) }
+    LaunchedEffect(show) {
+        if (show) {
+            year = initial.year
+            month = initial.monthValue
+            day = initial.dayOfMonth
+        }
+    }
 
     val maxDay = YearMonth.of(year, month).lengthOfMonth()
     // 1/31 改到 2 月这类越界就地收拢，保证「确认」永远写进一个存在的日期。

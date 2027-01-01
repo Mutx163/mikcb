@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -114,34 +115,49 @@ fun TimeSchemeQuickGenerateSheet(
     onDismiss: () -> Unit,
     onConfirm: (TimeSchemeQuickGeneratePreset) -> Unit,
 ) {
-    // 全部状态都挂在 visible 上：弹层关掉再打开时按最新的 initialPreset 重铺，
-    // 不残留上一次没提交的输入（Dart 每次 open 都是新的 State）。
-    var morningCount by remember(visible) { mutableStateOf(initialPreset.morningCount.toString()) }
-    var afternoonCount by remember(visible) { mutableStateOf(initialPreset.afternoonCount.toString()) }
-    var eveningCount by remember(visible) { mutableStateOf(initialPreset.eveningCount.toString()) }
-    var classDuration by remember(visible) {
+    // 只在打开时回填生成参数，退出期间保留表单与预览。
+    var morningCount by remember { mutableStateOf(initialPreset.morningCount.toString()) }
+    var afternoonCount by remember { mutableStateOf(initialPreset.afternoonCount.toString()) }
+    var eveningCount by remember { mutableStateOf(initialPreset.eveningCount.toString()) }
+    var classDuration by remember {
         mutableStateOf(initialPreset.classDurationMinutes.toString())
     }
-    var breakDuration by remember(visible) {
+    var breakDuration by remember {
         mutableStateOf(initialPreset.breakDurationMinutes.toString())
     }
-    var morningStart by remember(visible) {
+    var morningStart by remember {
         mutableStateOf(initialPreset.morningStartTime ?: QuickTimeField.DEFAULT_MORNING)
     }
-    var afternoonStart by remember(visible) {
+    var afternoonStart by remember {
         mutableStateOf(initialPreset.afternoonStartTime ?: QuickTimeField.DEFAULT_AFTERNOON)
     }
-    var eveningStart by remember(visible) {
+    var eveningStart by remember {
         mutableStateOf(initialPreset.eveningStartTime ?: QuickTimeField.DEFAULT_EVENING)
     }
-    var breakRules by remember(visible) {
+    var breakRules by remember {
         mutableStateOf(
             initialPreset.breakOverrideRules
                 .map { QuickBreakRuleDraft(it.afterSection.toString(), it.breakDurationMinutes.toString()) },
         )
     }
     // null = 表单页；非 null = 「时/分」滚轮页，正在改这一个字段。
-    var timeField by remember(visible) { mutableStateOf<QuickTimeField?>(null) }
+    var timeField by remember { mutableStateOf<QuickTimeField?>(null) }
+    LaunchedEffect(visible) {
+        if (visible) {
+            morningCount = initialPreset.morningCount.toString()
+            afternoonCount = initialPreset.afternoonCount.toString()
+            eveningCount = initialPreset.eveningCount.toString()
+            classDuration = initialPreset.classDurationMinutes.toString()
+            breakDuration = initialPreset.breakDurationMinutes.toString()
+            morningStart = initialPreset.morningStartTime ?: QuickTimeField.DEFAULT_MORNING
+            afternoonStart = initialPreset.afternoonStartTime ?: QuickTimeField.DEFAULT_AFTERNOON
+            eveningStart = initialPreset.eveningStartTime ?: QuickTimeField.DEFAULT_EVENING
+            breakRules = initialPreset.breakOverrideRules.map {
+                QuickBreakRuleDraft(it.afterSection.toString(), it.breakDurationMinutes.toString())
+            }
+            timeField = null
+        }
+    }
 
     fun currentValueOf(field: QuickTimeField): String = when (field) {
         QuickTimeField.MORNING -> morningStart
@@ -177,8 +193,14 @@ fun TimeSchemeQuickGenerateSheet(
     )
 
     val input = currentInput()
-    var validationError by remember(visible, input) { mutableStateOf<String?>(null) }
-    var errorSlot by remember(visible, input) { mutableStateOf<QuickErrorSlot?>(null) }
+    var validationError by remember(input) { mutableStateOf<String?>(null) }
+    var errorSlot by remember(input) { mutableStateOf<QuickErrorSlot?>(null) }
+    LaunchedEffect(visible) {
+        if (visible) {
+            validationError = null
+            errorSlot = null
+        }
+    }
 
     fun submit() {
         when (val result = TimeSchemeQuickGenerateInput.parse(input)) {

@@ -323,16 +323,28 @@ private fun HolidayEditorSheet(
     onDelete: (() -> Unit)?,
 ) {
     val dark = isSystemInDarkTheme()
-    var name by remember(visible, initial) { mutableStateOf(initial.existing?.name ?: "") }
-    var startDate by remember(visible, initial) { mutableStateOf(initial.startDate) }
-    var endDate by remember(visible, initial) { mutableStateOf(initial.endDate) }
-    var type by remember(visible, initial) { mutableStateOf(initial.type) }
+    var name by remember { mutableStateOf(initial.existing?.name ?: "") }
+    var startDate by remember { mutableStateOf(initial.startDate) }
+    var endDate by remember { mutableStateOf(initial.endDate) }
+    var type by remember { mutableStateOf(initial.type) }
 
     // null = 表单页；否则正在改的是哪一端（Dart 是两个独立日期弹层，这里合成一页滚轮）。
-    var picking by remember(visible, initial) { mutableStateOf<DateField?>(null) }
-    var wheelYear by remember(visible, initial) { mutableStateOf(0) }
-    var wheelMonth by remember(visible, initial) { mutableStateOf(0) }
-    var wheelDay by remember(visible, initial) { mutableStateOf(0) }
+    var picking by remember { mutableStateOf<DateField?>(null) }
+    var wheelYear by remember { mutableStateOf(0) }
+    var wheelMonth by remember { mutableStateOf(0) }
+    var wheelDay by remember { mutableStateOf(0) }
+    LaunchedEffect(visible) {
+        if (visible) {
+            name = initial.existing?.name.orEmpty()
+            startDate = initial.startDate
+            endDate = initial.endDate
+            type = initial.type
+            picking = null
+            wheelYear = 0
+            wheelMonth = 0
+            wheelDay = 0
+        }
+    }
 
     val today = LocalDate.now()
 

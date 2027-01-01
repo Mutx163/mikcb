@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -186,9 +187,16 @@ fun TaskDueDatePickerSheet(
             else -> it
         }
     }
-    var year by remember(show, base) { mutableIntStateOf(base.year) }
-    var month by remember(show, base) { mutableIntStateOf(base.monthValue) }
-    var day by remember(show, base) { mutableIntStateOf(base.dayOfMonth) }
+    var year by remember { mutableIntStateOf(base.year) }
+    var month by remember { mutableIntStateOf(base.monthValue) }
+    var day by remember { mutableIntStateOf(base.dayOfMonth) }
+    LaunchedEffect(show) {
+        if (show) {
+            year = base.year
+            month = base.monthValue
+            day = base.dayOfMonth
+        }
+    }
 
     val maxDay = daysInMonth(year, month)
     val safeDay = day.coerceAtMost(maxDay)

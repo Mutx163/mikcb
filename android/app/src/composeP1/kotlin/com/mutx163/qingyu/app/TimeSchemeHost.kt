@@ -831,8 +831,14 @@ private fun SchemeTimePickerSheet(
     onConfirm: (String) -> Unit,
 ) {
     val initialMinutes = remember(initial) { tryParseClockMinutes(initial) ?: 0 }
-    var hour by remember(show, initial) { mutableIntStateOf(initialMinutes / 60) }
-    var minute by remember(show, initial) { mutableIntStateOf(initialMinutes % 60) }
+    var hour by remember { mutableIntStateOf(initialMinutes / 60) }
+    var minute by remember { mutableIntStateOf(initialMinutes % 60) }
+    LaunchedEffect(show) {
+        if (show) {
+            hour = initialMinutes / 60
+            minute = initialMinutes % 60
+        }
+    }
 
     QingyuSheet(
         show = show,

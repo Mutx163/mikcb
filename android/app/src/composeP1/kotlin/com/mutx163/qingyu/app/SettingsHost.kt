@@ -1036,11 +1036,15 @@ private fun AutoRefreshDailyTimeSheet(
     onConfirm: (Int) -> Unit,
 ) {
     val initial = CourseAutoRefreshModel.clampDailyMinute(initialMinute)
-    // ⚠️ 键里必须带 `show`：发布版每次打开都新建滚轮（`_MiuixTimePickerSheetBody` 的
-    // `initState` 取 `initialTime`）。只按 `initial` 记时，用户把 08:00 拨到 09:30 后点取消、
-    // 再打开，`initial` 仍是 08:00（同一个键）⇒ 草稿值 09:30 会残留，显示的和存的对不上。
-    var hour by remember(show, initial) { mutableIntStateOf(initial / 60) }
-    var minute by remember(show, initial) { mutableIntStateOf(initial % 60) }
+    // 每次打开读取已保存时间，关闭时保留当前滚轮值。
+    var hour by remember { mutableIntStateOf(initial / 60) }
+    var minute by remember { mutableIntStateOf(initial % 60) }
+    LaunchedEffect(show) {
+        if (show) {
+            hour = initial / 60
+            minute = initial % 60
+        }
+    }
 
     QingyuSheet(
         show = show,
@@ -1214,15 +1218,13 @@ private fun SettingsColorPickerDialog(
     var shownHex by remember { mutableStateOf(initialHex ?: "") }
     if (initialHex != null) shownHex = initialHex
     // 拖动中的本地色：按当前行的真值起手。
-    var pickerColor by remember(shownHex) {
+    var pickerColor by remember {
         mutableStateOf(Color(SettingsRowRenderTable.tryParseArgb(shownHex) ?: 0xFF000000.toInt()))
     }
-    // 关闭这一拍把草稿清回真值：`remember(shownHex)` 只在**色值**变化时重建，
-    // 同一行「拨个颜色 → 取消 → 再打开」拿到的是同一把键 ⇒ 上次被取消的颜色会残留
-    //（发布版每次调用都是新局部变量）。重开时已经干净，不会闪一帧旧色。
+    // 只在打开时回填，取消的颜色保留到退出动画结束。
     LaunchedEffect(initialHex) {
-        if (initialHex == null) {
-            pickerColor = Color(SettingsRowRenderTable.tryParseArgb(shownHex) ?: 0xFF000000.toInt())
+        if (initialHex != null) {
+            pickerColor = Color(SettingsRowRenderTable.tryParseArgb(initialHex) ?: 0xFF000000.toInt())
         }
     }
 

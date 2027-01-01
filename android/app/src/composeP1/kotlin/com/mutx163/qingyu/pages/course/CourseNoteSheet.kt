@@ -115,11 +115,17 @@ fun CourseNoteSheet(
     val secondaryText = Color(QingyuTheme.secondaryText(dark))
     val editable = CourseNoteModel.isEditable(readOnly)
 
-    // 初值在「换课 / 换周 / 重新打开」时重算：Dart 每次打开都是新 State（`initState` 重算），
-    // 这里用 `show` 当 key 复刻这条——收起再打开会回到库里的值，而不是上一次的草稿。
-    val initial = remember(course?.id, week, show) { CourseNoteModel.initialDraft(course, week) }
-    var wholeText by remember(course?.id, week, show) { mutableStateOf(initial.wholeNote) }
-    var sessionText by remember(course?.id, week, show) { mutableStateOf(initial.sessionNote) }
+    // 每次打开读取备注，取消时保留输入到退出动画结束。
+    val initial = remember(course?.id, week) { CourseNoteModel.initialDraft(course, week) }
+    var wholeText by remember { mutableStateOf(initial.wholeNote) }
+    var sessionText by remember { mutableStateOf(initial.sessionNote) }
+    LaunchedEffect(show, course?.id, week) {
+        if (show) {
+            val openedDraft = CourseNoteModel.initialDraft(course, week)
+            wholeText = openedDraft.wholeNote
+            sessionText = openedDraft.sessionNote
+        }
+    }
 
     val focusManager = LocalFocusManager.current
     // 弹层自身的滚动：R2「页面级滚动必须 QingyuPageList」不适用于弹层内部

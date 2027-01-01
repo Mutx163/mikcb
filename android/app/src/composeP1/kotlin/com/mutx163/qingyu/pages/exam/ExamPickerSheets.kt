@@ -100,21 +100,24 @@ fun ExamDatePickerSheet(
 
     val dark = isSystemInDarkTheme()
     val weeks = (1..totalWeeks.coerceAtLeast(1)).toList()
-    val initialWeek = remember(show, semesterStart, totalWeeks, selectedDate) {
+    val initialWeek = remember(semesterStart, totalWeeks, selectedDate) {
         AddExamLogic.initialWeekForPicker(
             anchor = selectedDate,
             semesterStart = semesterStart,
             totalWeeks = totalWeeks,
         )
     }
-    var week by remember(show, initialWeek) { mutableIntStateOf(initialWeek) }
+    var week by remember { mutableIntStateOf(initialWeek) }
     // Dart 只在「已经选过日期」时预选星期，否则一个都不选（`:700-703`）。
-    var dayOfWeek by remember(show, selectedDate) {
+    var dayOfWeek by remember {
         mutableStateOf(selectedDate?.dayOfWeek?.value)
     }
 
     val listState = rememberLazyListState()
     LaunchedEffect(show) {
+        if (!show) return@LaunchedEffect
+        week = initialWeek
+        dayOfWeek = selectedDate?.dayOfWeek?.value
         // 初值滚动到已选周（Dart `:706-708` 的 initialScrollOffset，行高 56dp）。
         val target = weeks.indexOf(week).coerceAtLeast(0)
         if (target > 0) listState.scrollToItem(target)
@@ -328,9 +331,16 @@ private fun ExamCalendarWheelSheet(
     val base = (initial ?: LocalDateTime.now()).toLocalDate()
     val minYear = LocalDateTime.now().minusDays(365).year
     val maxYear = LocalDateTime.now().plusYears(2).year
-    var year by remember(show, base) { mutableIntStateOf(base.year.coerceIn(minYear, maxYear)) }
-    var month by remember(show, base) { mutableIntStateOf(base.monthValue) }
-    var day by remember(show, base) { mutableIntStateOf(base.dayOfMonth) }
+    var year by remember { mutableIntStateOf(base.year.coerceIn(minYear, maxYear)) }
+    var month by remember { mutableIntStateOf(base.monthValue) }
+    var day by remember { mutableIntStateOf(base.dayOfMonth) }
+    LaunchedEffect(show) {
+        if (show) {
+            year = base.year.coerceIn(minYear, maxYear)
+            month = base.monthValue
+            day = base.dayOfMonth
+        }
+    }
     val maxDay = LocalDate.of(year, month, 1).lengthOfMonth()
     val safeDay = day.coerceAtMost(maxDay)
 
@@ -441,8 +451,14 @@ fun ExamTimePickerSheet(
     val parts = normalized.split(":")
     val baseHour = parts[0].toIntOrNull() ?: 8
     val baseMinute = parts[1].toIntOrNull() ?: 0
-    var hour by remember(show, normalized) { mutableIntStateOf(baseHour) }
-    var minute by remember(show, normalized) { mutableIntStateOf(baseMinute) }
+    var hour by remember { mutableIntStateOf(baseHour) }
+    var minute by remember { mutableIntStateOf(baseMinute) }
+    LaunchedEffect(show) {
+        if (show) {
+            hour = baseHour
+            minute = baseMinute
+        }
+    }
 
     QingyuSheet(
         show = show,
@@ -636,9 +652,16 @@ fun ExamReminderPickerSheet(
 ) {
     val dark = isSystemInDarkTheme()
     val parts = AddExamFormReducer.reminderPickerInitial(initialMinutes)
-    var days by remember(show, initialMinutes) { mutableIntStateOf(parts.days) }
-    var hours by remember(show, initialMinutes) { mutableIntStateOf(parts.hours) }
-    var minutes by remember(show, initialMinutes) { mutableIntStateOf(parts.minutes) }
+    var days by remember { mutableIntStateOf(parts.days) }
+    var hours by remember { mutableIntStateOf(parts.hours) }
+    var minutes by remember { mutableIntStateOf(parts.minutes) }
+    LaunchedEffect(show) {
+        if (show) {
+            days = parts.days
+            hours = parts.hours
+            minutes = parts.minutes
+        }
+    }
 
     QingyuSheet(
         show = show,

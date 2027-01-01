@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -258,12 +259,20 @@ fun WarehouseSemesterMappingSheet(
     onConfirm: (LocalDate, Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var year by remember(show, initialStartDate) {
+    var year by remember {
         mutableIntStateOf(initialStartDate.year.coerceIn(IMPORT_START_DATE_YEAR_RANGE))
     }
-    var month by remember(show, initialStartDate) { mutableIntStateOf(initialStartDate.monthValue) }
-    var day by remember(show, initialStartDate) { mutableIntStateOf(initialStartDate.dayOfMonth) }
-    var firstWeek by remember(show, initialStartDate) { mutableIntStateOf(1) }
+    var month by remember { mutableIntStateOf(initialStartDate.monthValue) }
+    var day by remember { mutableIntStateOf(initialStartDate.dayOfMonth) }
+    var firstWeek by remember { mutableIntStateOf(1) }
+    LaunchedEffect(show) {
+        if (show) {
+            year = initialStartDate.year.coerceIn(IMPORT_START_DATE_YEAR_RANGE)
+            month = initialStartDate.monthValue
+            day = initialStartDate.dayOfMonth
+            firstWeek = 1
+        }
+    }
 
     // 存档里的开学日可能落在 2020..2100 之外（旧版本手改 / 还原备份 / 设备时钟停住）。
     // `NumberPicker` 只夹**显示值**，不夹 `year` 状态；不在这里夹，用户看到 2020、

@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -445,7 +446,12 @@ private fun FollowupLocationSheet(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
-    var text by remember(show, initial) { mutableStateOf(TextFieldValue(initial)) }
+    var text by remember { mutableStateOf(TextFieldValue(initial)) }
+    LaunchedEffect(show) {
+        if (show) {
+            text = TextFieldValue(initial)
+        }
+    }
     val dark = isSystemInDarkTheme()
     val secondaryText = Color(QingyuTheme.secondaryText(dark))
     val primaryText = Color(QingyuTheme.primaryText(dark))
@@ -741,13 +747,20 @@ fun CourseRescheduleSheet(
     onDismiss: () -> Unit,
     onConfirm: (CourseRescheduleTarget) -> Unit,
 ) {
-    var draft by remember(show, course.id, sourceWeek) {
+    var draft by remember {
         mutableStateOf(CourseRescheduleDraft.initial(course, sourceWeek))
     }
-    var picking by remember(show, course.id, sourceWeek) {
+    var picking by remember {
         mutableStateOf<FollowupPickerKind?>(null)
     }
-    var editingLocation by remember(show, course.id, sourceWeek) { mutableStateOf(false) }
+    var editingLocation by remember { mutableStateOf(false) }
+    LaunchedEffect(show, course.id, sourceWeek) {
+        if (show) {
+            draft = CourseRescheduleDraft.initial(course, sourceWeek)
+            picking = null
+            editingLocation = false
+        }
+    }
 
     val dark = isSystemInDarkTheme()
     val primaryText = Color(QingyuTheme.primaryText(dark))
@@ -979,7 +992,7 @@ fun CourseRescheduleSheet(
     // ── 子弹层：周 / 开始节次 / 结束节次 / 地点 ──
     // 每个子弹层只关自己，不冒泡关掉调课弹层（Dart 里是各自 pop 自己的 sheet）。
     FollowupPickerSheet(
-        show = picking == FollowupPickerKind.WEEK,
+        show = show && picking == FollowupPickerKind.WEEK,
         title = view.weekField.pickerTitle,
         options = view.weekField.options,
         onDismiss = { picking = null },
@@ -989,7 +1002,7 @@ fun CourseRescheduleSheet(
         },
     )
     FollowupPickerSheet(
-        show = picking == FollowupPickerKind.START_SECTION,
+        show = show && picking == FollowupPickerKind.START_SECTION,
         title = view.startSectionField.pickerTitle,
         options = view.startSectionField.options,
         onDismiss = { picking = null },
@@ -999,7 +1012,7 @@ fun CourseRescheduleSheet(
         },
     )
     FollowupPickerSheet(
-        show = picking == FollowupPickerKind.END_SECTION,
+        show = show && picking == FollowupPickerKind.END_SECTION,
         title = view.endSectionField.pickerTitle,
         options = view.endSectionField.options,
         onDismiss = { picking = null },
@@ -1009,7 +1022,7 @@ fun CourseRescheduleSheet(
         },
     )
     FollowupLocationSheet(
-        show = editingLocation,
+        show = show && editingLocation,
         initial = draft.targetLocation,
         title = view.locationField.pickerTitle,
         suggestions = locationSuggestions,

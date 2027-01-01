@@ -183,10 +183,12 @@ fun ScheduleListPage(
 
     // 删除确认框：官方 OverlayDialog（遮罩 + 点外部 / 返回键关闭 + 居中）。
     // 原来是一张裸 QingyuCard 直接画在页面里，既不遮罩也不居中，返回键会退掉整页。
-    val candidate = deleteCandidate
+    var shownDeleteCandidate by remember { mutableStateOf(deleteCandidate) }
+    if (deleteCandidate != null) shownDeleteCandidate = deleteCandidate
+    val candidate = shownDeleteCandidate
     GlassDialog(
         backdrop = LocalQingyuPageBackdrop.current,
-        show = candidate != null,
+        show = deleteCandidate != null,
         title = ScheduleStrings.deleteScheduleTitle.text,
         summary = candidate?.let { ScheduleStrings.deleteScheduleMessage.filled("title", it.title) },
         onDismissRequest = { deleteCandidate = null },
@@ -209,7 +211,7 @@ fun ScheduleListPage(
                 ScheduleActionButton(
                     text = ScheduleStrings.deleteAction.text,
                     onClick = {
-                        onDeleteSchedule(candidate)
+                        deleteCandidate?.let(onDeleteSchedule)
                         deleteCandidate = null
                     },
                     modifier = Modifier.weight(1f),

@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -848,9 +849,9 @@ fun AddCoursePage(
 
     // 「时间模板」弹层：常驻组合、显隐由 `timeSchemePickerEntryId` 驱动。
     // 候选 = 「跟随当前课表」（写回 null）+ `timeSchemes`；不自造模板。
-    val timeSchemeEntry = entries.firstOrNull { it.id == timeSchemePickerEntryId }
+    val timeSchemeEntry = rememberLastNonNull(entries.firstOrNull { it.id == timeSchemePickerEntryId })
     AddCourseTimeSchemeSheet(
-        show = timeSchemeEntry != null,
+        show = timeSchemePickerEntryId != null,
         activeName = activeTimeSchemeName,
         autoSubtitle = timeSchemeEntry?.let { entry ->
             entryTimeSchemeSubtitle(entryTimeSchemeInfo(entry, entry.location))
@@ -1165,7 +1166,7 @@ private fun AddCourseWeekPickerDialog(
     val maxCardHeight = rememberSheetMaxHeight(0.72f)
     // 正在滚的「起 / 止」周；null = 滚轮弹层收起。
     var pickingWeekEndpoint by remember { mutableStateOf<AddCourseWeekEndpoint?>(null) }
-    val wheelEndpoint = pickingWeekEndpoint
+    val wheelEndpoint = rememberLastNonNull(pickingWeekEndpoint)
     val wheelDraft = currentDraft
     // 止周滚轮的下界是当前起周（发布版 `_pickFromNumberWheelSheet(minValue: tempStartWeek)`），
     // 这样滚轮里根本滚不出「止周 < 起周」；回写时模型层还会再夹一次。
@@ -1330,7 +1331,7 @@ private fun AddCourseWeekPickerDialog(
     // 滚轮弹层在对话框**之后**组合：同一 root scaffold 下后组合者画在上层，
     // 否则会被周次对话框盖住（发布版同样是把 sheet 叠在子页之上）。
     AddCourseWeekWheelSheet(
-        show = wheelEndpoint != null,
+        show = pickingWeekEndpoint != null,
         title = if (wheelEndpoint == AddCourseWeekEndpoint.END) {
             AddCourseStrings.endWeekLabel.text
         } else {
@@ -1403,8 +1404,13 @@ private fun AddCourseWeekWheelSheet(
 ) {
     if (weeks.isEmpty()) return
     val range = weeks.first()..weeks.last()
-    var week by remember(show, currentWeek) {
+    var week by remember {
         mutableIntStateOf((currentWeek ?: weeks.first()).coerceIn(range))
+    }
+    LaunchedEffect(show) {
+        if (show) {
+            week = (currentWeek ?: weeks.first()).coerceIn(range)
+        }
     }
 
     AddCourseWheelSheet(show, title, onDismiss, onConfirm = { onConfirm(week) }) {

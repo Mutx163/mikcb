@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -65,6 +66,7 @@ fun TimeSchemeDraftEditor(
     var quick by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<Int?>(null) }
     var start by remember { mutableStateOf<String?>(null) }
+    var pickerSession by remember { mutableIntStateOf(0) }
     BackHandler(enabled = !quick && picking == null, onBack = onBack)
     TimeSchemeEditorPage(
         model = model,
@@ -72,7 +74,11 @@ fun TimeSchemeDraftEditor(
         onNameChange = null,
         actionLabel = TimeSchemeManagementStrings.confirmAction.text,
         onSave = { model.confirmSections(requiredMaxSection, onConfirm)?.let { snackbar.show(it) } },
-        onPickSectionTime = { picking = it },
+        onPickSectionTime = {
+            pickerSession++
+            start = null
+            picking = it
+        },
         onAddSection = { onDraftChange(model.addSection()) },
         onRemoveLastSection = { onDraftChange(model.removeLastSection()) },
         onResetSections = { onDraftChange(model.resetSections()) },
@@ -85,14 +91,22 @@ fun TimeSchemeDraftEditor(
     }
     fun closePicker() {
         picking = null
-        start = null
     }
-    val chosenStart = start
+    var shownIndex by remember { mutableStateOf<Int?>(null) }
+    var shownSection by remember { mutableStateOf<SectionTime?>(null) }
+    var shownStart by remember { mutableStateOf<String?>(null) }
+    val pickingIndex = picking
+    if (pickingIndex != null) {
+        shownIndex = pickingIndex
+        shownSection = model.sections[pickingIndex]
+        shownStart = start
+    }
+    val chosenStart = shownStart
     val title = chosenStart?.let { model.sheet.endPickerTitle } ?: model.sheet.startPickerTitle
     QingyuSheet(show = picking != null, title = title, onDismissRequest = ::closePicker) {
-        val index = picking ?: return@QingyuSheet
-        val section = model.sections[index]
-        key(chosenStart) {
+        val index = shownIndex ?: return@QingyuSheet
+        val section = shownSection ?: return@QingyuSheet
+        key(pickerSession, chosenStart) {
             SectionTimePicker(
                 initial = chosenStart?.let { section.endTime } ?: section.startTime,
                 onCancel = ::closePicker,

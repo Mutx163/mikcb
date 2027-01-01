@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
@@ -171,24 +172,45 @@ fun CourseActionSheet(
     val secondaryText = Color(QingyuTheme.secondaryText(dark))
     val destructive = Color(QingyuTheme.destructive())
 
+    // 关闭只控制显隐，课程及详情保留到退出动画结束。
+    var shownCourse by remember { mutableStateOf(course) }
+    var shownItems by remember { mutableStateOf(previewItems) }
+    var shownDetails by remember { mutableStateOf(details) }
+    var shownWeek by remember { mutableIntStateOf(week) }
+    var shownReminder by remember { mutableStateOf(existingReminderMinuteOfDay) }
+    if (course != null) {
+        shownCourse = course
+        shownItems = previewItems
+        shownDetails = details
+        shownWeek = week
+        shownReminder = existingReminderMinuteOfDay
+    }
     // Dart `_selectedIndex` / `_relatedExpanded`：换课与展开都是**弹层内部状态**。
-    // 键用 `course?.id`：换一门课重新打开时回到第一条、面板收起、滚动归零。
-    var selectedIndex by remember(course?.id) { mutableIntStateOf(0) }
-    var relatedExpanded by remember(course?.id) { mutableStateOf(false) }
-    var stage by remember(course?.id) { mutableStateOf(CourseSheetStage.NONE) }
-    var pendingDeleteScope by remember(course?.id) { mutableStateOf<CourseDeleteScope?>(null) }
+    // 键用 `shownCourse?.id`：换一门课重新打开时回到第一条、面板收起、滚动归零。
+    var selectedIndex by remember(shownCourse?.id) { mutableIntStateOf(0) }
+    var relatedExpanded by remember(shownCourse?.id) { mutableStateOf(false) }
+    var stage by remember(shownCourse?.id) { mutableStateOf(CourseSheetStage.NONE) }
+    var pendingDeleteScope by remember(shownCourse?.id) { mutableStateOf<CourseDeleteScope?>(null) }
+    LaunchedEffect(course?.id) {
+        if (course != null) {
+            selectedIndex = 0
+            relatedExpanded = false
+            stage = CourseSheetStage.NONE
+            pendingDeleteScope = null
+        }
+    }
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
 
-    val section = details.sections.getOrNull(selectedIndex) ?: details.sections.firstOrNull()
-    val selected = previewItems.getOrNull(selectedIndex)
-    val selectedCourse = selected?.course ?: course
+    val section = shownDetails.sections.getOrNull(selectedIndex) ?: shownDetails.sections.firstOrNull()
+    val selected = shownItems.getOrNull(selectedIndex)
+    val selectedCourse = selected?.course ?: shownCourse
     val context = LocalContext.current
     val time = remember(snapshot, selected, section?.alarmDate) {
         if (snapshot == null || selected == null || selected.isPartnerCourse) return@remember null
         snapshot.previewWithRules(PrefsKeyValueStore(context)).activeCourseTime(selected.course, section?.alarmDate)
     }
-    val relatedPanel = section?.let { details.relatedPanel(selectedIndex) }
+    val relatedPanel = section?.let { shownDetails.relatedPanel(selectedIndex) }
 
     // Dart `_selectCourse`（`:137-152`）：换课后收起面板 + 滚动归零。
     val selectRelated: (Int) -> Unit = { index ->
@@ -200,7 +222,7 @@ fun CourseActionSheet(
     }
 
     val detailContent: @Composable () -> Unit = detail@{
-        if (course == null || section == null) return@detail
+        if (section == null) return@detail
         Column(modifier = Modifier.fillMaxWidth()) {
             SheetHeaderBlock(
                 section = section,
@@ -288,7 +310,7 @@ fun CourseActionSheet(
                     smallTopBar = true,
                 ) {
                     val coursesState = key(week) { rememberLazyListState() }
-                    val detailState = key(course?.id, selectedIndex) { rememberLazyListState() }
+                    val detailState = key(shownCourse?.id, selectedIndex) { rememberLazyListState() }
                     QingyuPageList(
                         innerPadding = innerPadding,
                         state = if (course == null) coursesState else detailState,
@@ -322,25 +344,27 @@ fun CourseActionSheet(
     val activeSection = section
     if (activeSection == null) return
     CourseDeleteScopeSheet(
-        show = stage == CourseSheetStage.DELETE_SCOPE,
+        show = course != null && stage == CourseSheetStage.DELETE_SCOPE,
         canDeleteOccurrence = activeSection.canDeleteOccurrence,
-        week = week,
+        week = shownWeek,
         onDismiss = { stage = CourseSheetStage.NONE },
         onSelect = { scope ->
             pendingDeleteScope = scope
             stage = CourseSheetStage.DELETE_CONFIRM
         },
     )
-    val confirmScope = pendingDeleteScope
+    var shownDeleteScope by remember { mutableStateOf(pendingDeleteScope) }
+    if (pendingDeleteScope != null) shownDeleteScope = pendingDeleteScope
+    val confirmScope = shownDeleteScope
     CourseDeleteConfirmSheet(
-        show = stage == CourseSheetStage.DELETE_CONFIRM && confirmScope != null,
+        show = course != null && stage == CourseSheetStage.DELETE_CONFIRM && pendingDeleteScope != null,
         title = if (confirmScope == CourseDeleteScope.THIS_WEEK) {
             CourseActionSheetModel.deleteOccurrenceTitle()
         } else {
             CourseActionSheetModel.deleteWholeCourseTitle()
         },
         message = if (confirmScope == CourseDeleteScope.THIS_WEEK) {
-            CourseActionSheetModel.deleteOccurrenceMessage(activeSection, week)
+            CourseActionSheetModel.deleteOccurrenceMessage(activeSection, shownWeek)
         } else {
             CourseActionSheetModel.deleteWholeCourseMessage(activeSection)
         },
@@ -349,13 +373,13 @@ fun CourseActionSheet(
             stage = CourseSheetStage.NONE
         },
         onConfirm = {
-            confirmScope?.let { onEvent(CourseActionSheetModel.Events.delete(activeSection, it)) }
+            pendingDeleteScope?.let { onEvent(CourseActionSheetModel.Events.delete(activeSection, it)) }
             pendingDeleteScope = null
             onDismiss()
         },
     )
     CourseSuspendScopeSheet(
-        show = stage == CourseSheetStage.SUSPEND_SCOPE,
+        show = course != null && stage == CourseSheetStage.SUSPEND_SCOPE,
         suspendedThisWeek = activeSection.isSuspendedThisWeek,
         hasAnySuspended = activeSection.hasAnySuspended,
         onDismiss = { stage = CourseSheetStage.NONE },
@@ -368,18 +392,18 @@ fun CourseActionSheet(
     val rescheduleCourse = selectedCourse
     if (rescheduleCourse != null) {
         CourseRescheduleSheet(
-            show = stage == CourseSheetStage.RESCHEDULE,
+            show = course != null && stage == CourseSheetStage.RESCHEDULE,
             course = rescheduleCourse,
-            sourceWeek = week,
-            weekCount = details.weekCount,
-            weekdayLabels = details.weekdayLabels,
-            sectionTimes = details.sectionTimes,
+            sourceWeek = shownWeek,
+            weekCount = shownDetails.weekCount,
+            weekdayLabels = shownDetails.weekdayLabels,
+            sectionTimes = shownDetails.sectionTimes,
             locationSuggestions = locationSuggestions,
             onMoveDay = onMoveDay?.let { open ->
                 {
                     stage = CourseSheetStage.NONE
                     onDismiss()
-                    open(rescheduleCourse, week)
+                    open(rescheduleCourse, shownWeek)
                 }
             },
             onDismiss = { stage = CourseSheetStage.NONE },
@@ -391,9 +415,9 @@ fun CourseActionSheet(
         )
     }
     CourseNoteSheet(
-        show = stage == CourseSheetStage.NOTE,
+        show = course != null && stage == CourseSheetStage.NOTE,
         course = selectedCourse,
-        week = week,
+        week = shownWeek,
         readOnly = activeSection.isReadOnly,
         onDismiss = { stage = CourseSheetStage.NONE },
         onSave = { wholeNote, sessionNote ->
@@ -409,17 +433,17 @@ fun CourseActionSheet(
         },
     )
     // 这节课闹钟（Dart `class_reminder_sheet.dart`）：写入走系统时钟，事件抛宿主。
-    // 作息表用 details.sectionTimes（与调课弹层同一份解析，Dart `resolvedCourseStartTime`
+    // 作息表用 shownDetails.sectionTimes（与调课弹层同一份解析，Dart `resolvedCourseStartTime`
     // 同口径）；alarmAvailable 在模型层已判，这里只在字段齐备时挂载。
     if (activeSection.alarmAvailable) {
         ClassAlarmSheet(
-            show = stage == CourseSheetStage.ALARM,
+            show = course != null && stage == CourseSheetStage.ALARM,
             course = selectedCourse,
             resolvedStartTime = activeSection.alarmResolvedStart,
             courseDate = activeSection.alarmDate,
             leadMinutes = leadMinutes,
             skipUi = skipUi,
-            existingReminderMinuteOfDay = existingReminderMinuteOfDay,
+            existingReminderMinuteOfDay = shownReminder,
             onRemoveReminder = onRemoveReminder,
             onEvent = onAlarmEvent,
             onDismiss = { stage = CourseSheetStage.NONE },
