@@ -64,6 +64,8 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuSheet
+import com.mutx163.qingyu.components.QingyuSectionTitle
+import com.mutx163.qingyu.pages.ai.AiStrings
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.rememberSheetMaxHeight
 import com.mutx163.qingyu.components.shiftWeight
@@ -80,6 +82,7 @@ import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -786,92 +789,146 @@ internal fun TimeSchemeImpactSheet(
 ) {
     val current = rememberLastNonNull(review)
     val strings = TimeSchemeManagementStrings
-    QingyuSheet(show = review != null, title = strings.schemeReview.text, onDismissRequest = onClose) {
+    QingyuSheet(show = review != null, title = strings.schemeReview.text, onDismissRequest = onClose,
+        contentScrolls = true, maxHeightFraction = 0.8f) {
         if (current == null) return@QingyuSheet
         var scope by remember(current) { mutableStateOf(current.scopes.first()) }
         var impacts by remember(current, scope) { mutableStateOf<List<CourseTimeImpact>?>(null) }
+        var sectionsExpanded by remember(current) { mutableStateOf(false) }
+        var unchangedExpanded by remember(current, scope) { mutableStateOf(false) }
         LaunchedEffect(current, scope) {
             impacts = withContext(Dispatchers.Default) { current.impact(scope) }
         }
         val management = current.management
         val draft = current.draft
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(management.profileName, style = MiuixTheme.textStyles.title3)
-            if (current.scopes.size > 1) {
-                current.scopes.forEach { option ->
-                    RadioButtonPreference(
-                        title = when (option) {
-                            TimeSchemeScope.CURRENT -> strings.schemeCurrentOnly.text
-                            TimeSchemeScope.TEMPLATE -> strings.schemeTemplateOnly.text
-                            TimeSchemeScope.SHARED -> strings.schemeSharedEdit.text
-                            TimeSchemeScope.SWITCH -> strings.schemeSelect.text
-                        },
-                        selected = scope == option,
-                        onClick = { scope = option },
-                    )
-                }
-            }
-            if (scope == TimeSchemeScope.CURRENT && TimeSchemeScope.SHARED in current.scopes) {
-                Text(strings.schemeSeparateNote.text, style = MiuixTheme.textStyles.body2)
-            }
-            if (scope == TimeSchemeScope.SHARED) {
-                Text(strings.schemeSharedNote.text)
-                management.blockers(draft.schemeId).forEach { Text(it, style = MiuixTheme.textStyles.body2) }
-            }
-            val templateOnly = scope == TimeSchemeScope.TEMPLATE
-            if (templateOnly) Text(strings.schemeNoChange.text, color = MiuixTheme.colorScheme.primary)
-            val original = management.row(draft.schemeId)?.scheme.takeIf { scope == TimeSchemeScope.SHARED }
-            val previous = original?.sections ?: management.currentSections
-            val source = original?.name ?: management.currentName
-            val target = current.name(scope)
-            val heading = "$source → $target".takeUnless { templateOnly || source == target } ?: target
-            Text(heading, style = MiuixTheme.textStyles.title4)
-            val count = draft.sections.size.takeIf { templateOnly } ?: maxOf(previous.size, draft.sections.size)
-            repeat(count) { index ->
-                val old = previous.getOrNull(index)?.displayText ?: "–"
-                val new = draft.sections.getOrNull(index)?.displayText ?: "–"
-                if (!templateOnly && index > 0 && old == new) return@repeat
-                val label = strings.sectionLabel.filled("section", index + 1)
-                val times = "$old → $new".takeUnless { templateOnly || old == new } ?: new
-                Text("$label   $times", style = MiuixTheme.textStyles.body1)
-            }
-            val changes = impacts ?: return@Column
-            changes.groupBy { it.clockChanged }.toSortedMap(reverseOrder()).forEach { (changed, entries) ->
-                val title = strings.schemeChanged.takeIf { changed } ?: strings.schemeUnchanged
-                Text(title.text, style = MiuixTheme.textStyles.title4)
-                entries.forEach { impact ->
-                    val after = impact.after
-                    val reason = when (after.source) {
-                        CourseTimeSource.FIXED -> strings.importReviewFixed.text
-                        CourseTimeSource.OVERRIDE -> strings.overrideTimeSchemeLabel.text
-                        CourseTimeSource.LOCATION -> strings.locationTimeMatchEntryTitle.text
-                        CourseTimeSource.DATE_RULE -> after.rule?.name
-                        CourseTimeSource.BUILT_IN, CourseTimeSource.PROFILE_SECTIONS, CourseTimeSource.TIMETABLE -> null
+        val validation = remember(current, scope) { current.validation(scope) }
+        val templateOnly = scope == TimeSchemeScope.TEMPLATE
+        val original = management.row(draft.schemeId)?.scheme.takeIf { scope == TimeSchemeScope.SHARED }
+        val previous = original?.sections ?: management.currentSections
+        val source = original?.name ?: management.currentName
+        val target = current.name(scope)
+        val heading = "$source → $target".takeUnless { templateOnly || source == target } ?: target
+        Column(Modifier.fillMaxWidth()) {
+            LazyColumn(
+                modifier = Modifier.weight(1f, fill = false).scrollEndHaptic().overScrollVertical(),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item {
+                    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(management.profileName, style = MiuixTheme.textStyles.title4.shiftWeight(QingyuWeightDelta.MEDIUM))
+                        Text(heading, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                     }
-                    val details = listOfNotNull(
-                        current.profileNames[impact.profileId], impact.course.name, impact.date, reason,
-                        after.scheme?.name.takeIf { reason != null },
-                        strings.importReviewEstimated.text.takeIf {
-                            impact.before.estimated || after.estimated
-                        },
-                    ).joinToString(" · ")
-                    val old = impact.before.clock?.displayText ?: "–"
-                    val new = after.clock?.displayText ?: "–"
-                    UsageLineItem(TimeSchemeLine(details, "$old → $new".takeIf { changed } ?: new))
                 }
-            }
-            val validation = remember(current, scope) { current.validation(scope) }
-            if (validation != null) Text(validation, color = MiuixTheme.colorScheme.error)
-            if (validation == null) {
-                val confirm = when (scope) {
-                    TimeSchemeScope.CURRENT -> strings.schemeCurrentOnly
-                    TimeSchemeScope.TEMPLATE -> strings.schemeTemplateOnly
-                    TimeSchemeScope.SHARED -> strings.schemeSharedEdit
-                    TimeSchemeScope.SWITCH -> strings.applyToCurrentTimetable
+                if (current.scopes.size > 1) item {
+                    QingyuCard(Modifier.fillMaxWidth()) {
+                        current.scopes.forEach { option ->
+                            RadioButtonPreference(
+                                title = when (option) {
+                                    TimeSchemeScope.CURRENT -> strings.schemeCurrentOnly.text
+                                    TimeSchemeScope.TEMPLATE -> strings.schemeTemplateOnly.text
+                                    TimeSchemeScope.SHARED -> strings.schemeSharedEdit.text
+                                    TimeSchemeScope.SWITCH -> strings.schemeSelect.text
+                                },
+                                selected = scope == option,
+                                onClick = { scope = option },
+                            )
+                        }
+                    }
                 }
-                DialogActionButton(Modifier.fillMaxWidth(), confirm.text, DialogActionKind.PRIMARY) { onConfirm(scope) }
+                if (scope == TimeSchemeScope.CURRENT && TimeSchemeScope.SHARED in current.scopes) item {
+                    Text(strings.schemeSeparateNote.text, Modifier.padding(horizontal = 16.dp),
+                        style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                }
+                if (scope == TimeSchemeScope.SHARED) item {
+                    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(strings.schemeSharedNote.text, style = MiuixTheme.textStyles.body2)
+                        management.blockers(draft.schemeId).forEach { Text(it, style = MiuixTheme.textStyles.body2) }
+                    }
+                }
+                if (templateOnly) item { Text(strings.schemeNoChange.text, Modifier.padding(horizontal = 16.dp), color = MiuixTheme.colorScheme.primary) }
+                item {
+                    QingyuCard(Modifier.fillMaxWidth()) {
+                        ArrowPreference(title = strings.sectionTimesTitle.text, onClick = { sectionsExpanded = !sectionsExpanded })
+                    }
+                }
+                if (sectionsExpanded) item {
+                    QingyuCard(Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
+                        val count = if (templateOnly) draft.sections.size else maxOf(previous.size, draft.sections.size)
+                        repeat(count) { index ->
+                            val old = previous.getOrNull(index)?.displayText ?: "–"
+                            val new = draft.sections.getOrNull(index)?.displayText ?: "–"
+                            if (!templateOnly && index > 0 && old == new) return@repeat
+                            val label = strings.sectionLabel.filled("section", index + 1)
+                            Text(label, Modifier.padding(top = 8.dp), style = MiuixTheme.textStyles.body1)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (!templateOnly && old != new) Text(old, Modifier.weight(1f), style = MiuixTheme.textStyles.body2,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                                Text(new, Modifier.weight(1f), style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.primary)
+                            }
+                        }
+                    }
+                }
+                for (changed in listOf(true, false)) {
+                    val entries = impacts.orEmpty().filter { it.clockChanged == changed }
+                    if (entries.isEmpty()) continue
+                    val title = strings.schemeChanged.takeIf { changed } ?: strings.schemeUnchanged
+                    item {
+                        if (changed) QingyuSectionTitle(title.text, insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
+                        if (!changed) QingyuCard(Modifier.fillMaxWidth()) {
+                            ArrowPreference(title = title.text, summary = entries.size.toString(), onClick = { unchangedExpanded = !unchangedExpanded })
+                        }
+                    }
+                    if (!changed && !unchangedExpanded) continue
+                    entries.forEachIndexed { index, impact -> item(key = "impact:$changed:$index") {
+                        val after = impact.after
+                        val reason = when (after.source) {
+                            CourseTimeSource.FIXED -> strings.importReviewFixed.text
+                            CourseTimeSource.OVERRIDE -> strings.overrideTimeSchemeLabel.text
+                            CourseTimeSource.LOCATION -> strings.locationTimeMatchEntryTitle.text
+                            CourseTimeSource.DATE_RULE -> after.rule?.name
+                            CourseTimeSource.BUILT_IN, CourseTimeSource.PROFILE_SECTIONS, CourseTimeSource.TIMETABLE -> null
+                        }
+                        val details = listOfNotNull(
+                            current.profileNames[impact.profileId], impact.date, reason,
+                            after.scheme?.name.takeIf { reason != null },
+                            strings.importReviewEstimated.text.takeIf {
+                                impact.before.estimated || after.estimated
+                            },
+                        ).joinToString(" · ")
+                        val old = impact.before.clock?.displayText ?: "–"
+                        val new = after.clock?.displayText ?: "–"
+                        QingyuCard(Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
+                            Text(impact.course.name, style = MiuixTheme.textStyles.title4.shiftWeight(QingyuWeightDelta.MEDIUM))
+                            Text(details, Modifier.padding(top = 4.dp), style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (changed) Column(Modifier.weight(1f)) {
+                                    Text(AiStrings.before.text, style = MiuixTheme.textStyles.footnote1,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                                    Text(old, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    Text(AiStrings.after.text, style = MiuixTheme.textStyles.footnote1,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                                    Text(new, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                    } }
+                }
+                if (validation != null) item { Text(validation, Modifier.padding(horizontal = 16.dp), color = MiuixTheme.colorScheme.error) }
             }
+            val confirm = when (scope) {
+                TimeSchemeScope.CURRENT -> strings.schemeCurrentOnly
+                TimeSchemeScope.TEMPLATE -> strings.schemeTemplateOnly
+                TimeSchemeScope.SHARED -> strings.schemeSharedEdit
+                TimeSchemeScope.SWITCH -> strings.applyToCurrentTimetable
+            }
+            Button(onClick = { onConfirm(scope) }, enabled = impacts != null && validation == null,
+                colors = ButtonDefaults.buttonColorsPrimary(), modifier = Modifier.fillMaxWidth()) { Text(confirm.text) }
             TextButton(text = strings.cancelAction.text, onClick = onClose, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(bottomInset))
         }
     }
 }

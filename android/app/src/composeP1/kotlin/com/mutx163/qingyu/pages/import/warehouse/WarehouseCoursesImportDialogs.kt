@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -27,6 +28,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.components.QingyuPageList
+import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.components.QingyuSectionTitle
+import com.mutx163.qingyu.pages.ai.AiStrings
+import com.mutx163.qingyu.pages.course.CourseActionSheetStrings
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.pages.course.CourseFollowupStrings
 import com.mutx163.qingyu.transfer.SchoolCourseUpdate
@@ -39,6 +44,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -59,6 +67,7 @@ internal fun WarehouseSchoolCourseUpdateSheet(
     val baseline = current.baseline
     val profile = baseline.profiles.firstOrNull { it.id == baseline.activeProfileId }?.name.orEmpty()
     val date = LocalDate.ofEpochDay(requireNotNull(baseline.semesterStartEpochDay))
+    var details by remember(current) { mutableStateOf(false) }
     QingyuSheet(
         show = update != null,
         title = WarehouseStrings.schoolCheckAction.text,
@@ -67,31 +76,61 @@ internal fun WarehouseSchoolCourseUpdateSheet(
         contentScrolls = true,
     ) {
         Column {
-            QingyuPageList(innerPadding = PaddingValues(0.dp), modifier = Modifier.weight(1f, fill = false)) {
+            LazyColumn(
+                modifier = Modifier.weight(1f, fill = false).scrollEndHaptic().overScrollVertical(),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 item {
-                    Text(WarehouseStrings.schoolCheckScope.filled("profile" to profile, "date" to date.toString()))
+                    Text(WarehouseStrings.schoolCheckScope.filled("profile" to profile, "date" to date.toString()),
+                        Modifier.padding(horizontal = 16.dp), style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    QingyuSectionTitle(WarehouseStrings.schoolCheckChanges.text, insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
                 }
                 items(current.changes.size) { index ->
                     val change = current.changes[index]
-                    CheckboxPreference(
-                        title = change.after.name,
-                        summary = if (change.before == null) {
-                            WarehouseStrings.schoolCheckNew.filled("course", schoolCourseDescription(change.after))
-                        } else {
-                            WarehouseStrings.schoolCheckDiff.filled(
-                                "before" to schoolCourseDescription(change.before),
-                                "after" to schoolCourseDescription(change.after),
-                            )
-                        },
-                        checked = index in selected,
-                        onCheckedChange = { checked -> selected = if (checked) selected + index else selected - index },
-                    )
+                    QingyuCard(Modifier.fillMaxWidth()) {
+                        CheckboxPreference(
+                            title = change.after.name,
+                            checked = index in selected,
+                            onCheckedChange = { checked -> selected = if (checked) selected + index else selected - index },
+                        )
+                        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            change.before?.let { course ->
+                                Text(AiStrings.before.text, style = MiuixTheme.textStyles.footnote1,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                                Text(schoolCourseDescription(course, includeDetails = false), style = MiuixTheme.textStyles.body2,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                            }
+                            Text(AiStrings.after.text, style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                            Text(schoolCourseDescription(change.after, includeDetails = false), style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.primary)
+                            if (details) {
+                                Text(if (change.before == null) WarehouseStrings.schoolCheckNew.filled("course", schoolCourseDescription(change.after))
+                                    else WarehouseStrings.schoolCheckDiff.filled("before" to schoolCourseDescription(change.before), "after" to schoolCourseDescription(change.after)),
+                                    style = MiuixTheme.textStyles.body2)
+                            }
+                        }
+                    }
+                }
+                item {
+                    QingyuCard(Modifier.fillMaxWidth()) {
+                        ArrowPreference(title = WarehouseStrings.schoolCheckDetails.text, onClick = { details = !details })
+                    }
+                }
+                if (current.review.isNotEmpty()) {
+                    item {
+                        QingyuSectionTitle(WarehouseStrings.schoolCheckPending.text, insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
+                    }
                 }
                 items(current.review.size) { index ->
                     val course = current.review[index]
-                    Text(WarehouseStrings.schoolCheckReview.filled(
-                        "name" to course.name, "course" to schoolCourseDescription(course),
-                    ))
+                    QingyuCard(Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
+                        Text(WarehouseStrings.schoolCheckReview.filled(
+                            "name" to course.name, "course" to schoolCourseDescription(course),
+                        ), style = MiuixTheme.textStyles.body2)
+                    }
                 }
             }
             Button(
@@ -99,14 +138,14 @@ internal fun WarehouseSchoolCourseUpdateSheet(
                 enabled = update != null && selected.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColorsPrimary(),
-            ) { Text(CourseFollowupStrings.confirmAction.text) }
-            if (onIgnore != null) TextButton(text = WarehouseStrings.schoolIgnore.text, onClick = onIgnore)
+            ) { Text("${CourseFollowupStrings.confirmAction.text} · ${selected.size}") }
+            if (onIgnore != null) TextButton(text = WarehouseStrings.schoolIgnore.text, onClick = onIgnore, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(bottomInset))
         }
     }
 }
 
-private fun schoolCourseDescription(course: Course): String {
+private fun schoolCourseDescription(course: Course, includeDetails: Boolean = true): String {
     val day = when (course.dayOfWeek) {
         1 -> CourseFollowupStrings.weekdayMon
         2 -> CourseFollowupStrings.weekdayTue
@@ -119,9 +158,10 @@ private fun schoolCourseDescription(course: Course): String {
     val time = if (course.hasCustomTime) "${course.startTime}–${course.endTime}" else {
         WarehouseStrings.schoolCheckSections.filled("start" to course.startSection.toString(), "end" to course.endSection.toString())
     }
-    return listOf(day.text, time, WarehouseStrings.schoolCheckWeeks.filled(
-        "weeks", course.copy(suspendedWeeks = null).activeWeeks.joinToString(WarehouseStrings.weekListSeparator.text),
-    ), course.teacher, course.location).filter { it.isNotBlank() }.joinToString(" · ")
+    return listOfNotNull(day.text, time, WarehouseStrings.schoolCheckWeeks.filled(
+        "weeks", CourseActionSheetStrings.formatWeekList(course.copy(suspendedWeeks = null).activeWeeks),
+    ), course.teacher.takeIf { includeDetails }, course.location.takeIf { includeDetails })
+        .filter(String::isNotBlank).joinToString(" · ")
 }
 
 /**
