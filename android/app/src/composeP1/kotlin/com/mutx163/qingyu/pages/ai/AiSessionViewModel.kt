@@ -183,7 +183,7 @@ class AiSessionViewModel(application: Application) : AndroidViewModel(applicatio
         val payload = com.mutx163.qingyu.core.MiniJson.parse(request.payloadJson) as Map<*, *>
         val source = payload.filterKeys { it in setOf("profileId", "targetId", "source", "type", "mode", "action", "date", "week", "dayOfWeek") }
         val description = AiPendingAction.encode(request.copy(id = "${request.id}:$token", payloadJson = com.mutx163.qingyu.core.MiniJson.encode(
-            mapOf("resumeText" to messages.lastOrNull { it.role == "user" }?.text.orEmpty(), "parameters" to source))))
+            mapOf("resumeText" to if (temporary) "" else messages.lastOrNull { it.role == "user" }?.text.orEmpty(), "parameters" to source))))
         try {
             withContext(Dispatchers.IO) { store.savePendingAction(description) }
             deferred.await()

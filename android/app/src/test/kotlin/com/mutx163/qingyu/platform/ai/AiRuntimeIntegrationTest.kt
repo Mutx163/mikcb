@@ -201,6 +201,39 @@ class AiRuntimeIntegrationTest {
         assertTrue(store.conversations(execution.profileId!!).isEmpty())
     }
 
+    @Test fun realViewModelPersistsResumeTextOnlyForNormalConversation() = runBlocking {
+        val store = AiLocalStore(application)
+        val viewModel = AiSessionViewModel(application)
+        val owner = ViewModelStore(); owner.put("assistant", viewModel)
+        viewModel.bind(repository)
+        try {
+            for (temporary in listOf(false, true)) {
+                viewModel.newChat(temporary = temporary)
+                val text = if (temporary) "private medical request" else "normal request"
+                viewModel.messages = listOf(AiMessage("user", text))
+                val wait = async { viewModel.perform(AiUserActionRequest("resume", AiUserActionKind.PICK_FILE, "import",
+                    AiStrings.chooseImage.text, "{\"type\":\"pdf\"}", execution.profileId)) }
+                withTimeout(2000) { while (store.pendingAction() == null) yield() }
+                val description = requireNotNull(store.pendingAction())
+                val restored = AiSessionViewModel(application)
+                val restoredOwner = ViewModelStore(); restoredOwner.put("restored", restored)
+                restored.bind(repository)
+                try {
+                    if (temporary) {
+                        assertFalse(description.contains(text))
+                        restored.resumeInterrupted()
+                        assertFalse(restored.input.contains(text))
+                    }
+                    if (!temporary) {
+                        assertTrue(description.contains(text))
+                        restored.resumeInterrupted()
+                        assertEquals(text, restored.input)
+                    }
+                } finally { restoredOwner.clear(); viewModel.stop(); wait.cancelAndJoin() }
+            }
+        } finally { owner.clear() }
+    }
+
     // Only the Android storage boundary is in memory; all factories, providers, Koog and ViewModel above are production code.
     class TestApplication : Application() {
         val directory = kotlin.io.path.createTempDirectory("ai-runtime").toFile()
