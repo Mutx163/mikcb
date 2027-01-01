@@ -150,8 +150,8 @@ fun AiActionHost(session: AiSessionViewModel, repository: TimetableRepository, o
     }
     if (request.pageId?.startsWith("ai_import_") == true) {
         var recognizing by remember(token) { mutableStateOf<String?>(null) }
-        QingyuSheet(show = true, onDismissRequest = { finish(request.id, AiOperationResult.Cancelled("ai_cancelled")) }, maxHeightFraction = 0.95f) {
-            Column(Modifier.fillMaxWidth().fillMaxHeight(0.95f)) {
+        QingyuSheet(show = true, onDismissRequest = { finish(request.id, AiOperationResult.Cancelled("ai_cancelled")) }, maxHeightFraction = 0.88f) {
+            Column(Modifier.fillMaxWidth().fillMaxHeight()) {
                 AiSourcePreview(session.pendingSources.previews)
                 Box(Modifier.weight(1f)) {
                     val target = recognizing
@@ -178,8 +178,8 @@ fun AiActionHost(session: AiSessionViewModel, repository: TimetableRepository, o
         val command = AiProtocol.command(MiniJson.encode(originalCommand))
         val originalEntries = if (command.action == "propose_changes") command.changes else listOf(command)
         val originalJson = if (command.action == "propose_changes") originalCommand["changes"] as List<*> else listOf(originalCommand)
-        QingyuSheet(show = true, maxHeightFraction = 0.95f, onDismissRequest = { editing = false }) {
-            Column(Modifier.fillMaxWidth().fillMaxHeight(0.95f)) {
+        QingyuSheet(show = true, maxHeightFraction = 0.88f, onDismissRequest = { editing = false }) {
+            Column(Modifier.fillMaxWidth().fillMaxHeight()) {
                 AiSourcePreview(session.pendingSources.previews)
                 Box(Modifier.weight(1f)) {
                 AiImportReviewPage(command, onBack = { editing = false }, onConfirm = { edited ->

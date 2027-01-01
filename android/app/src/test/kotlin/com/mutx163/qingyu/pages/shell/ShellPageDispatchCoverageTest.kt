@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.pages.shell
 
-import java.io.File
+import com.mutx163.qingyu.testutil.SourceSlice
+import com.mutx163.qingyu.testutil.readKotlinSourceNormalized
+import com.mutx163.qingyu.testutil.stripKotlinComments
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -64,9 +66,12 @@ class ShellPageDispatchCoverageTest {
 
     /** 分派层里真的写了分支的 id（顺序 = 源码顺序）。 */
     private fun dispatchIds(): List<String> =
-        DISPATCH_BRANCH.findAll(dispatchSource().readText(Charsets.UTF_8))
+        dispatchBranches()
             .map { it.groupValues[1] }
-            .toList()
+            .filter { it.isNotEmpty() }
+
+    private fun dispatchBranches(): List<MatchResult> =
+        topLevelDispatchBranches(shellPageDispatchBody(readKotlinSourceNormalized(DISPATCH_SOURCE)))
 
     // ------------------------------------------------------------------ 守卫
 
@@ -115,10 +120,9 @@ class ShellPageDispatchCoverageTest {
     fun `未知 id 有兜底分支而不是抛异常`() {
         // 目录与分派是两份数据，任何一次改动都可能短暂不一致；此时给一个
         // 「页面缺失」的兜底页，比让壳闪退好。这条钉住兜底分支还在。
-        val source = dispatchSource().readText(Charsets.UTF_8)
         assertTrue(
             "ShellPageIndex.kt 的 when 必须有 else -> 兜底分支（未知 id 不该让壳崩）",
-            Regex("""else\s*->""").containsMatchIn(source),
+            dispatchBranches().any { it.groupValues[1].isEmpty() },
         )
     }
 
@@ -137,41 +141,30 @@ class ShellPageDispatchCoverageTest {
         )
     }
 
-    // ------------------------------------------------------------------ 定位
-
-    /**
-     * 从工作目录向上找仓库根，再定位分派层源码。
-     *
-     * 与 `SettingsSpecTestSupport.ArbZh.findArb()` 同一套做法：L0 脚本与 Gradle
-     * 的工作目录不同，所以按「向上找标志文件」而不是写死相对路径。
-     */
-    private fun dispatchSource(): File {
-        // `ShellPageIndex.kt` 已合入 `main/kotlin`；**找不到直接判失败**——守卫不许因为「路径变了」静默跳过。
-        val candidates = listOf(
-            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt",
-        )
-        var dir: File? = File("").absoluteFile
-        repeat(8) {
-            for (relative in candidates) {
-                val candidate = File(dir, relative)
-                if (candidate.isFile) return candidate
-            }
-            dir = dir?.parentFile
-        }
-        error(
-            "找不到 ShellPageIndex.kt（工作目录 ${File("").absolutePath}）；试过：\n" +
-                candidates.joinToString("\n") { "  $it" },
-        )
-    }
-
     private companion object {
-        /**
-         * 分派分支：行首空白 + 引号 id + 箭头。
-         *
-         * id 允许驼峰（`b.settingsHome` 这类），所以字符集必须带 `A-Z`——
-         * 2026-10-28 写这条守卫时第一版漏了 `A-Z`，75 条只解析出 29 条，
-         * 差点把守卫本身写成永远绿。防空转那条断言就是为这种情况留的。
-         */
-        val DISPATCH_BRANCH = Regex("""^[ \t]*"([A-Za-z0-9._-]+)"[ \t]*->""", RegexOption.MULTILINE)
+        const val DISPATCH_SOURCE =
+            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt"
     }
+}
+
+/** 保留路由字面量，用中性化副本配平括号，避开签名默认 lambda 与字符串中的花括号。 */
+internal fun shellPageDispatchBody(source: String): String {
+    val content = SourceSlice.between(source, "fun ShellPageContent(", "\nprivate val editorLists")
+    val structure = stripKotlinComments(content, neutralizeStrings = true)
+    val dispatch = SourceSlice.between(structure, "when (pageId)")
+    val body = SourceSlice.functionBody(dispatch, "when (pageId)")
+    val start = structure.indexOf("when (pageId)") + dispatch.indexOf('{')
+    return content.substring(start, start + body.length)
+}
+
+/** 分派 when 内深度为 1 的页面与兜底分支；嵌套 action 分支不属于页面目录。 */
+internal fun topLevelDispatchBranches(source: String): List<MatchResult> {
+    val changes = mapOf('{' to 1, '}' to -1)
+    val structure = stripKotlinComments(source, neutralizeStrings = true)
+    val depths = structure
+        .runningFold(0) { depth, char -> depth + changes.getOrDefault(char, 0) }
+    return Regex("""^[ \t]*(?:"([A-Za-z0-9._-]+)"|else)[ \t]*->""", RegexOption.MULTILINE)
+        .findAll(source)
+        .filter { depths[it.range.first] == 1 && structure.regionMatches(it.range.last - 1, "->", 0, 2) }
+        .toList()
 }

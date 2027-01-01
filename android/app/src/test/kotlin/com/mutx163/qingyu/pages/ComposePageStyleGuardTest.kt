@@ -98,7 +98,7 @@ import java.util.Locale
  *
  * ## 判定范围与「只看代码」
  *
- * 只扫 `composeP1/.../pages/` 下的 `.kt`。`components/` 是套件自身（它就该调裸组件），
+ * 扫 `composeP1/.../pages/` 与 `components/` 下的 `.kt`，与脚本共享例外范围。
  * `pages/shell/`（壳自带导航栏）与 `pages/showcase/`（展厅故意逐个展示官方裸组件）
  * 有域级豁免，见规则文档 §五。
  *
@@ -156,6 +156,9 @@ class ComposePageStyleGuardTest {
     private val pagesRoot: File
         get() = File(androidSrc(), "composeP1/kotlin/com/mutx163/qingyu/pages")
 
+    private val componentsRoot: File
+        get() = File(androidSrc(), "composeP1/kotlin/com/mutx163/qingyu/components")
+
     private val exceptionsRoot: File
         get() = File(repoRoot(), "tool/compose_style_exceptions")
 
@@ -171,11 +174,15 @@ class ComposePageStyleGuardTest {
         if (files.isEmpty()) {
             throw AssertionError("${root.path} 下一个 .kt 都没有，守卫会变成空跑，按失败处理。")
         }
-        return files
+        check(componentsRoot.isDirectory) { "找不到组件源码目录：${componentsRoot.path}" }
+        return files + componentsRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
     }
 
     private fun relOf(file: File): String =
-        file.relativeTo(pagesRoot).path.replace(File.separatorChar, '/')
+        when (file.toPath().startsWith(componentsRoot.toPath())) {
+            true -> "components/" + file.relativeTo(componentsRoot).path.replace(File.separatorChar, '/')
+            false -> file.relativeTo(pagesRoot).path.replace(File.separatorChar, '/')
+        }
 
     // ───────────────────────── 判据 ─────────────────────────
 
@@ -526,7 +533,8 @@ class ComposePageStyleGuardTest {
     private fun allViolations(): List<Violation> =
         allPageFiles().flatMap { file ->
             val source = sourceOf(file)
-            val exempt = domainExempt[source.domain] ?: emptySet()
+            val exempt = domainExempt[source.domain].orEmpty() +
+                if (source.rel == "components/QingyuCard.kt") setOf("R3") else emptySet()
             scanners.flatMap { it.scan(source, exempt) }
         }.sortedBy { it.key }
 

@@ -2,7 +2,7 @@ package com.mutx163.qingyu.pages.shell
 
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
+import com.mutx163.qingyu.testutil.readKotlinSourceNormalized
 
 /**
  * 外部打开 `.mikcb` / `.json` 备份 → 数据传输页的接线守卫（2026-11-02）。
@@ -25,7 +25,7 @@ class ExternalBackupTransferWiringGuardTest {
 
     @Test
     fun `传输页宿主必须消费 hub 里的备份 payload`() {
-        val host = readSource(
+        val host = readKotlinSourceNormalized(
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/transfer/DataTransferHost.kt",
         )
         assertTrue(
@@ -50,13 +50,15 @@ class ExternalBackupTransferWiringGuardTest {
         )
         assertTrue(
             "`ImportEntry` 枚举不见了——上面两条字面断言会退化成「随便哪个字符串凑上就算过」的假绿。",
-            "private enum class ImportEntry" in host,
+            "internal enum class ImportEntry { FILE_PICK, QR, EXTERNAL_OPEN }" in readKotlinSourceNormalized(
+                "android/app/src/main/kotlin/com/mutx163/qingyu/pages/transfer/DataTransferRepositoryActions.kt",
+            ),
         )
     }
 
     @Test
     fun `hub 的 kind 判定必须保住各页面互不抢`() {
-        val runtime = readSource(
+        val runtime = readKotlinSourceNormalized(
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellExternalEntryRuntime.kt",
         )
         // 传输页只按 "backup" 消费：ics / spreadsheet / 超限各有落点页，
@@ -75,7 +77,7 @@ class ExternalBackupTransferWiringGuardTest {
     @Test
     fun `守卫本身没有空转`() {
         // 防空转：文件定位坏了会让上面几条全部变绿——那比没有守卫更糟。
-        val host = readSource(
+        val host = readKotlinSourceNormalized(
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/transfer/DataTransferHost.kt",
         )
         assertTrue(
@@ -85,14 +87,4 @@ class ExternalBackupTransferWiringGuardTest {
         assertTrue("源文件里应当有 DataTransferHost( 定义", "fun DataTransferHost(" in host)
     }
 
-    /** 与同目录守卫同一口径：从工作目录向上找仓库根，找不到仍判失败。 */
-    private fun readSource(relative: String): String {
-        var dir: File? = File("").absoluteFile
-        repeat(8) {
-            val candidate = File(dir, relative)
-            if (candidate.isFile) return candidate.readText(Charsets.UTF_8)
-            dir = dir?.parentFile
-        }
-        error("找不到 $relative（工作目录 ${File("").absolutePath}）")
-    }
 }

@@ -21,7 +21,8 @@ import org.junit.Test
  * - `CrashLogInstaller.install()` 只允许 1 处，且在 `initializeAnalyticsIfNeeded`
  *   方法体里（该方法自己查同意键 ⇒ 只可能在同意后跑到）。
  * - `initializeAnalyticsIfNeeded` 的**调用方文件集合**钉死为
- *   `UmengApplication.kt`（定义 + 内部调用）与 `LiveSelfCheckHost.kt`（调试页两处）。
+ *   `UmengApplication.kt`（定义 + 内部调用）、`LiveSelfCheckHost.kt`（调试页）与
+ *   `AiDiagnosticsTestTools.kt`（AI 调试入口）；三者均经入口内的同意门。
  *
  * 2026-11-11 P6-G1（守卫剥离统一）：私有 `codeOf` 换成 testutil 共享件
  * （`readKotlinSourceNoStrings` / `readKotlinSourceNormalized` / `stripKotlinComments`），
@@ -229,7 +230,7 @@ class FirstRunPrivacyWiringGuardTest {
         }
         assertEquals(
             "initializeAnalyticsIfNeeded 出现了新的调用方：必须确认它带同意门，并更新本守卫",
-            setOf("UmengApplication.kt", "LiveSelfCheckHost.kt"),
+            setOf("UmengApplication.kt", "LiveSelfCheckHost.kt", "AiDiagnosticsTestTools.kt"),
             callers,
         )
     }

@@ -2,7 +2,9 @@ package com.mutx163.qingyu.pages.shell
 
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
+import com.mutx163.qingyu.testutil.SourceSlice
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
+import com.mutx163.qingyu.testutil.readKotlinSourceNormalized
 
 /**
  * 「设置只解析一次 + 启动分段打点」的接线守卫（A1/A2 · 2026-11-03）。
@@ -24,7 +26,7 @@ import java.io.File
  *
  * 「谁在组合期 / onCreate 里调了什么」在编译产物里看不出来；与同目录
  * `HomeSettingsRefreshGuardTest` / `DayViewWiringGuardTest` 同一套做法：
- * 判据是「出现/不出现 + 计数」，不依赖缩进与折行。
+ * 首帧共享初值与后台回调分别切片检查，不以全文件 load 次数推断执行时机。
  */
 class ShellColdStartWiringGuardTest {
 
@@ -32,7 +34,7 @@ class ShellColdStartWiringGuardTest {
 
     @Test
     fun `壳的全量设置解析只有一处且必须共享`() {
-        val wiring = readSource("${MAIN}/pages/ShellWiring.kt")
+        val wiring = readKotlinSourceNormalized("${MAIN}/pages/ShellWiring.kt")
         assertTrue(
             "`ShellWiring.initialSettings` 必须是公开 val、由 settingsModel 解析：\n" +
                 "setContent 的主题桥初值与 initialRootId 都靠它共享冷启动那一次解析。",
@@ -42,7 +44,7 @@ class ShellColdStartWiringGuardTest {
 
     @Test
     fun `attachBaseContext 只读语言单键不建模型`() {
-        val shell = readSource("${MAIN}/pages/PagesShellActivity.kt")
+        val shell = readKotlinSourceNormalized("${MAIN}/pages/PagesShellActivity.kt")
         assertTrue(
             "withAppLocale 必须走单键读取（localeTagFromRawSettingsJson）：重新出现" +
                 "整模型反序列化会把首帧前的解析次数弹回去。",
@@ -57,25 +59,50 @@ class ShellColdStartWiringGuardTest {
 
     @Test
     fun `首帧前的两处 remember 必须用共享初值`() {
-        val shell = readSource("${MAIN}/pages/PagesShellActivity.kt")
+        assertSettingsLoadScopes(readKotlinSourceNoStrings("${MAIN}/pages/PagesShellActivity.kt"))
+    }
+
+    private fun assertSettingsLoadScopes(shell: String) {
         assertTrue(
             "setContent 的主题桥初值必须用 wiring.initialSettings（共享解析），" +
                 "不能自己重新解析 JSON。",
-            "mutableStateOf(wiring.initialSettings)" in shell,
+            "mutableStateOf(wiring.initialSettings)" in
+                SourceSlice.functionBody(shell, "var settingsModel by remember(wiring)"),
         )
         assertTrue(
             "initialRootId 必须用 wiring.initialSettings.timetableHomeViewMode" +
                 "（共享解析）。",
-            "rootItemIdForView(wiring.initialSettings.timetableHomeViewMode)" in shell,
+            "rootItemIdForView(wiring.initialSettings.timetableHomeViewMode)" in
+                SourceSlice.functionBody(shell, "val initialRootId = remember(wiring)"),
         )
-        // PagesShellActivity 里允许保留的设置重读只剩「回到主屏」那一次
-        //（LaunchedEffect(atRoot)，revision 触发，不在冷启动首帧路径上）。
-        val loadCalls = Regex(Regex.escape("wiring.settingsModel.load()")).findAll(shell).count()
+        val listeners = SourceSlice.functionBody(shell, "DisposableEffect(wiring)")
+        val preferenceCallback = SourceSlice.functionBody(listeners, "val listener = SharedPreferences.OnSharedPreferenceChangeListener")
+        val preferenceReload = SourceSlice.functionBody(preferenceCallback, "if (logical == TimetableStore.KEY_SETTINGS) pagerAnimScope.launch")
+        val repositoryCallback = SourceSlice.functionBody(listeners, "val repositoryListener = wiring.timetable.observe")
+        val repositoryReload = SourceSlice.functionBody(repositoryCallback, "pagerAnimScope.launch")
+        val load = "wiring.settingsModel.load()"
+        for (callback in listOf(preferenceReload, repositoryReload)) {
+            val io = SourceSlice.functionBody(callback, "withContext(Dispatchers.IO)")
+            assertTrue("监听回调必须在 IO 中重读设置", load in io)
+            assertTrue("监听回调不得在 IO 外同步重读设置", load !in callback.replaceFirst(io, ""))
+        }
+        for ((callback, reload) in listOf(
+            preferenceCallback to preferenceReload,
+            repositoryCallback to repositoryReload,
+        )) {
+            assertTrue("监听回调不得在 launch 外同步重读设置", load !in callback.replaceFirst(reload, ""))
+        }
+        val rootReload = SourceSlice.functionBody(shell, "LaunchedEffect(atRoot)")
+        val background = SourceSlice.functionBody(rootReload, "withContext(Dispatchers.Default)")
+        assertTrue("返回主屏必须在后台重读设置", load in background)
+        assertTrue("返回主屏不得在后台块外同步重读设置", load !in rootReload.replaceFirst(background, ""))
+        assertTrue("非主屏不得触发返回刷新", rootReload.indexOf("if (!atRoot) return@LaunchedEffect") in 0 until rootReload.indexOf(load))
+        assertTrue("返回时只有设置变化才回推刷新",
+            "val changed = fresh != current" in rootReload &&
+                rootReload.indexOf("if (!changed) return@LaunchedEffect") in 0 until rootReload.indexOf("onReloadSettings(fresh)"))
         assertTrue(
-            "PagesShellActivity 里出现 $loadCalls 次设置整份重读，只允许 1 次" +
-                "（回到主屏的 LaunchedEffect(atRoot)）。多出来的每一次都是冷启动" +
-                "首帧前多解析一遍同一份 JSON（A1 修的就是它）。",
-            loadCalls == 1,
+            "设置重读只能位于已核实的监听回调或返回主屏后台块，组合期必须复用冷启动初值",
+            load !in shell.replaceFirst(preferenceCallback, "").replaceFirst(repositoryCallback, "").replaceFirst(rootReload, ""),
         )
     }
 
@@ -83,8 +110,8 @@ class ShellColdStartWiringGuardTest {
 
     @Test
     fun `启动分段必须有三段且 mainEnter 在 super 之前`() {
-        val shell = readSource("${MAIN}/pages/PagesShellActivity.kt")
-        val app = readSource("${MAIN}/UmengApplication.kt")
+        val shell = readKotlinSourceNormalized("${MAIN}/pages/PagesShellActivity.kt")
+        val app = readKotlinSourceNormalized("${MAIN}/UmengApplication.kt")
         val mainEnter = """PerfProbeCore.markStartup("mainEnter", """
         assertTrue(
             "UmengApplication.onCreate 必须打 mainEnter，且用 PerfProbeCore 的" +
@@ -112,7 +139,7 @@ class ShellColdStartWiringGuardTest {
 
     @Test
     fun `天气缓存必须在首帧前同步进内存`() {
-        val wiring = readSource("${MAIN}/pages/ShellWiring.kt")
+        val wiring = readKotlinSourceNormalized("${MAIN}/pages/ShellWiring.kt")
         assertTrue(
             "ShellWiring 构造时必须调 weather.loadCached()：只在页面里 LaunchedEffect 调 " +
                 "initialize() 的话，首帧没有天气行，数据到了才突然多出一行（用户实报）。",
@@ -128,8 +155,8 @@ class ShellColdStartWiringGuardTest {
 
     @Test
     fun `启动对账必须搬到首帧之后`() {
-        val wiring = readSource("${MAIN}/pages/ShellWiring.kt")
-        val shell = readSource("${MAIN}/pages/PagesShellActivity.kt")
+        val wiring = readKotlinSourceNormalized("${MAIN}/pages/ShellWiring.kt")
+        val shell = readKotlinSourceNormalized("${MAIN}/pages/PagesShellActivity.kt")
         assertTrue(
             "ShellWiring 构造函数里不允许再调 reconcileNativePrefsFromSettings()：" +
                 "它要读整份设置 JSON、还可能排一次 AlarmManager（binder）。" +
@@ -145,31 +172,16 @@ class ShellColdStartWiringGuardTest {
     @Test
     fun `守卫本身没有空转`() {
         // 防空转：解析器坏了会让上面几条全部变绿 —— 那比没有守卫更糟。
-        val shell = readSource("${MAIN}/pages/PagesShellActivity.kt")
+        val shell = readKotlinSourceNormalized("${MAIN}/pages/PagesShellActivity.kt")
         assertTrue(
             "PagesShellActivity.kt 读出来太短（${shell.length} 字符），解析可能坏了",
             shell.length > 1000,
         )
-        val wiring = readSource("${MAIN}/pages/ShellWiring.kt")
+        val wiring = readKotlinSourceNormalized("${MAIN}/pages/ShellWiring.kt")
         assertTrue(
             "ShellWiring.kt 读出来太短（${wiring.length} 字符），解析可能坏了",
             wiring.length > 1000,
         )
-    }
-
-    /**
-     * 从工作目录向上找仓库根再定位文件：L0 脚本与 Gradle 的工作目录不同，
-     * 所以按「向上找标志文件」而不是写死相对路径；**找不到仍判失败**。
-     * 与 `HomeSettingsRefreshGuardTest.readSource` 同一份实现。
-     */
-    private fun readSource(relative: String): String {
-        var dir: File? = File("").absoluteFile
-        repeat(8) {
-            val candidate = File(dir, relative)
-            if (candidate.isFile) return candidate.readText(Charsets.UTF_8)
-            dir = dir?.parentFile
-        }
-        error("找不到 $relative（工作目录 ${File("").absolutePath}）")
     }
 
     private companion object {

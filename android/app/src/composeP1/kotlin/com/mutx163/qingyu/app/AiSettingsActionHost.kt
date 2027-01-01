@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.DpSize
 import com.mutx163.qingyu.*
 import com.mutx163.qingyu.R
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
@@ -146,6 +147,7 @@ private fun AiSettingsActionBody(request: AiUserActionRequest, repository: Timet
     val confirmationBody = SettingsResetScope.entries.firstOrNull { it.arg == resetScope }?.confirmBody?.text
         ?: if (arguments["target"] == "accessibility") LiveKeepAliveStrings.keepAliveConfirmBody.text else (arguments["detail"] as? String ?: request.title)
     GlassDialog(show = true, title = request.title, summary = confirmationBody,
+        insideMargin = DpSize(16.dp, 16.dp),
         backdrop = LocalQingyuPageBackdrop.current, onDismissRequest = ::cancel) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             TextButton(text = SettingsStringsExt4.cancelAction.text, modifier = Modifier.weight(1f), onClick = ::cancel)

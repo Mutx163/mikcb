@@ -602,6 +602,7 @@ $testDirExtraSources = @{
         "pages/task/AddTaskFormReducer.kt",                 # 首次需要时的红点 app/AddTaskFormReducerTest.kt:29:21 unresolved reference 'AddTaskFormReducer'
         "pages/export/ExportStrings.kt",                    # 首次需要时的红点 app/AppLocaleRuntimeTest.kt:47:30 unresolved reference 'ExportStrings'
         "pages/course/AddCourseFormModel.kt",               # 首次需要时的红点 app/TimetableHostLogicTest.kt:462:22 unresolved reference 'AddCourseSaveMode'
+        "pages/course/AddCourseEntryTimeSchemeModel.kt",    # app/TimetableHostLogicTest 直接验证排课模板与权威时间解析
         "pages/course/CourseOverviewStrings.kt",            # (传递) 同包 typealias ArbText；首次需要时的红点 pages/course/AddCourseStrings.kt:28 unresolved reference 'ArbText'
         "pages/import/IcsImportModel.kt",                   # 首次需要时的红点 app/UpgradeScenarioTest.kt:372:24 unresolved reference 'IcsImportModel'
         "pages/sync/CloudSyncModel.kt",                     # 首次需要时的红点 app/UpgradeScenarioTest.kt:293:13 unresolved reference 'CloudSyncLogic'

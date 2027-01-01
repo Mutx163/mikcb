@@ -70,7 +70,7 @@ class AboutUpdateRaceGuardTest {
     }
 
     private fun raceBody(code: String): String =
-        functionBody(code, "private suspend fun checkForUpdatesAcrossManifestSources(", "")
+        functionBody(code, "internal suspend fun checkForUpdatesAcrossManifestSources(", "")
 
     private fun runCheckBody(code: String): String =
         functionBody(code, "fun runCheck() {", "    ")
