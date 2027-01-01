@@ -27,7 +27,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.HomeMenuStyle
 import com.mutx163.qingyu.app.HomeNavigationForm
@@ -159,7 +161,7 @@ internal fun GlassDockEditorPreview(
 ) {
     val previewModel = settingsModel.copy(homeNavigationForm = HomeNavigationForm.GLASS_DOCK)
     val ids = settingsModel.glassDockActions
-    val itemModifier = rememberEditorItemModifier(ids, onMove)
+    val itemModifier = rememberEditorItemModifier(ids, onMove, horizontal = true)
     val selectedId = when (settingsModel.timetableHomeViewMode) {
         TimetableHomeViewMode.WEEK -> HomeDockNavModel.ACTION_WEEK
         TimetableHomeViewMode.DAY -> HomeDockNavModel.ACTION_DAY
@@ -179,17 +181,19 @@ internal fun GlassDockEditorPreview(
     )
 }
 
-/** 菜单行、宫格和底栏共用已有的长按后纵向排序口径。 */
+/** 菜单沿用上下排序，悬浮底栏按实际按钮宽度左右排序。 */
 @Composable
 private fun rememberEditorItemModifier(
     ids: List<String>,
     onMove: (Int, Int) -> Unit,
+    horizontal: Boolean = false,
 ): (Int) -> Modifier {
     val pitchPx = with(LocalDensity.current) { 64.dp.toPx() }
     val hapticFeedback = LocalHapticFeedback.current
+    val layoutDirection = LocalLayoutDirection.current
     val currentOnMove by rememberUpdatedState(onMove)
     var draggingIndex by remember(ids) { mutableStateOf(-1) }
-    var dragOffsetY by remember(ids) { mutableStateOf(0f) }
+    var dragOffset by remember(ids) { mutableStateOf(0f) }
     return { index ->
         Modifier
             .zIndex(
@@ -198,35 +202,38 @@ private fun rememberEditorItemModifier(
                     false -> 0f
                 },
             )
-            .pointerInput(index, ids) {
+            .pointerInput(index, ids, horizontal, layoutDirection) {
                 var acc = 0f
                 detectDragGesturesAfterLongPress(
                     onDragStart = {
                         acc = 0f
                         draggingIndex = index
-                        dragOffsetY = 0f
+                        dragOffset = 0f
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                     },
                     onDrag = { change, amount ->
                         change.consume()
-                        acc += amount.y
-                        dragOffsetY = acc
+                        acc += if (horizontal) amount.x else amount.y
+                        dragOffset = acc
                     },
                     onDragEnd = {
-                        val to = (index + (acc / pitchPx).roundToInt()).coerceIn(0, ids.lastIndex)
+                        val pitch = if (horizontal) size.width.toFloat() else pitchPx
+                        val direction = if (horizontal && layoutDirection == LayoutDirection.Rtl) -1 else 1
+                        val to = (index + (acc / pitch).roundToInt() * direction).coerceIn(0, ids.lastIndex)
                         draggingIndex = -1
-                        dragOffsetY = 0f
+                        dragOffset = 0f
                         if (to != index) currentOnMove(index, to)
                     },
                     onDragCancel = {
                         draggingIndex = -1
-                        dragOffsetY = 0f
+                        dragOffset = 0f
                     },
                 )
             }
             .graphicsLayer {
                 if (draggingIndex == index) {
-                    translationY = dragOffsetY
+                    translationX = if (horizontal) dragOffset else 0f
+                    translationY = if (horizontal) 0f else dragOffset
                     scaleX = 1.02f
                     scaleY = 1.02f
                     shadowElevation = 8.dp.toPx()

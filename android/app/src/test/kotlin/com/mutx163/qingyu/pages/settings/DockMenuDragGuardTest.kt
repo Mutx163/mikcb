@@ -18,14 +18,25 @@ class DockMenuDragGuardTest {
         .substringBefore("private fun EditorRemoveButton(")
 
     @Test
-    fun `菜单与底栏的可见条目共用长按纵向排序`() {
-        assertSourceContains(reorder, "pointerInput(index, ids)")
+    fun `菜单与底栏的可见条目共用长按排序`() {
+        assertSourceContains(reorder, "pointerInput(index, ids, horizontal, layoutDirection)")
         assertSourceContains(reorder, "detectDragGesturesAfterLongPress(")
-        assertSourceContains(reorder, "acc += amount.y")
+        assertSourceContains(reorder, "acc += if (horizontal) amount.x else amount.y")
         assertSourceContains(reorder, "currentOnMove(index, to)")
         assertSourceContains(reorder, "rememberUpdatedState(onMove)")
         assertEquals(2, Regex("val itemModifier = rememberEditorItemModifier").findAll(previews).count())
         assertEquals(1, Regex("detectDragGesturesAfterLongPress\\(").findAll(previews).count())
+    }
+
+    @Test
+    fun `悬浮底栏按实际按钮宽度左右排序并适配从右到左布局`() {
+        val dockPreview = previews.substringAfter("internal fun GlassDockEditorPreview(")
+            .substringBefore("private fun rememberEditorItemModifier(")
+        assertSourceContains(dockPreview, "rememberEditorItemModifier(ids, onMove, horizontal = true)")
+        assertSourceContains(reorder, "val pitch = if (horizontal) size.width.toFloat() else pitchPx")
+        assertSourceContains(reorder, "horizontal && layoutDirection == LayoutDirection.Rtl")
+        assertSourceContains(reorder, "translationX = if (horizontal) dragOffset else 0f")
+        assertSourceContains(reorder, "translationY = if (horizontal) 0f else dragOffset")
     }
 
     @Test
