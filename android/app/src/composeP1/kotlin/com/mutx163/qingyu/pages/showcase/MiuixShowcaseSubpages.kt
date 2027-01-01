@@ -66,7 +66,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.Favorites
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.More
-import top.yukonga.miuix.kmp.icon.symbol.Remove1
+import top.yukonga.miuix.kmp.icon.symbol.Export
 import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -606,7 +606,7 @@ private fun ShowcasePickersSection(
                         }
                         Text("${state.pickerHour} 时", style = MiuixTheme.textStyles.body1, fontWeight = FontWeight.SemiBold)
                         IconButton(onClick = { onStateChange(state.adjustHour(-1)) }) {
-                            Icon(imageVector = MiuixIcons.Symbol.Remove1.toImageVector(), contentDescription = "-1小时")
+                            Icon(imageVector = MiuixIcons.Symbol.Export.toImageVector(), contentDescription = "-1小时")
                         }
                     }
 
@@ -618,7 +618,7 @@ private fun ShowcasePickersSection(
                         }
                         Text("${state.pickerMinute} 分", style = MiuixTheme.textStyles.body1, fontWeight = FontWeight.SemiBold)
                         IconButton(onClick = { onStateChange(state.adjustMinute(-5)) }) {
-                            Icon(imageVector = MiuixIcons.Symbol.Remove1.toImageVector(), contentDescription = "-5分")
+                            Icon(imageVector = MiuixIcons.Symbol.Export.toImageVector(), contentDescription = "-5分")
                         }
                     }
                 }
@@ -809,7 +809,7 @@ private fun ShowcaseOverlaysSection(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     IconButton(onClick = { onStateChange(state.decrementCounter()) }) {
-                        Icon(imageVector = MiuixIcons.Symbol.Remove1.toImageVector(), contentDescription = "-1")
+                        Icon(imageVector = MiuixIcons.Symbol.Export.toImageVector(), contentDescription = "-1")
                     }
                     IconButton(onClick = { onStateChange(state.incrementCounter()) }) {
                         Icon(imageVector = MiuixIcons.Symbol.Add.toImageVector(), contentDescription = "+1")

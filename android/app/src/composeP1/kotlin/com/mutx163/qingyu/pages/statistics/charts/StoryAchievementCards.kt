@@ -45,14 +45,14 @@ import top.yukonga.miuix.kmp.icon.symbol.Months
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.NotesFill
 import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Recent
-import top.yukonga.miuix.kmp.icon.symbol.Sort1
+import top.yukonga.miuix.kmp.icon.symbol.Clock
+import top.yukonga.miuix.kmp.icon.symbol.Sort
 import top.yukonga.miuix.kmp.icon.symbol.Stopwatch
 import top.yukonga.miuix.kmp.icon.symbol.Store
-import top.yukonga.miuix.kmp.icon.symbol.Tasks
+import top.yukonga.miuix.kmp.icon.symbol.TasksFill
 import top.yukonga.miuix.kmp.icon.symbol.Timer
 import top.yukonga.miuix.kmp.icon.symbol.TopDownloads
-import top.yukonga.miuix.kmp.icon.symbol.WorldClock
+import top.yukonga.miuix.kmp.icon.symbol.ClockFill
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -203,7 +203,7 @@ private fun storyIcon(tone: StoryTone): androidx.compose.ui.graphics.vector.Imag
     StoryTone.TEAL -> MiuixIcons.Symbol.Ok.toImageVector()
     StoryTone.BLUE -> MiuixIcons.Symbol.Location.toImageVector()
     StoryTone.PURPLE -> MiuixIcons.Symbol.Months.toImageVector()
-    StoryTone.ORANGE -> MiuixIcons.Symbol.Recent.toImageVector()
+    StoryTone.ORANGE -> MiuixIcons.Symbol.Clock.toImageVector()
 }
 
 /**
@@ -492,14 +492,14 @@ fun achievementIconVector(icon: AchievementIcon): ImageVector = when (icon) {
     AchievementIcon.SUN -> MiuixIcons.Symbol.Alarm.toImageVector()
     AchievementIcon.STAR -> MiuixIcons.Symbol.Ok.toImageVector()
     AchievementIcon.TROPHY -> MiuixIcons.Symbol.TopDownloads.toImageVector()
-    AchievementIcon.MEDAL -> MiuixIcons.Symbol.Tasks.toImageVector()
+    AchievementIcon.MEDAL -> MiuixIcons.Symbol.TasksFill.toImageVector()
     AchievementIcon.BOOK -> MiuixIcons.Symbol.NotesFill.toImageVector()
-    AchievementIcon.BALANCE -> MiuixIcons.Symbol.Sort1.toImageVector()
-    AchievementIcon.MOON -> MiuixIcons.Symbol.WorldClock.toImageVector()
+    AchievementIcon.BALANCE -> MiuixIcons.Symbol.Sort.toImageVector()
+    AchievementIcon.MOON -> MiuixIcons.Symbol.ClockFill.toImageVector()
     AchievementIcon.COMPASS -> MiuixIcons.Symbol.Location.toImageVector()
     AchievementIcon.FIRE -> MiuixIcons.Symbol.Stopwatch.toImageVector()
     AchievementIcon.BUILDING -> MiuixIcons.Symbol.Store.toImageVector()
-    AchievementIcon.SUNRISE -> MiuixIcons.Symbol.Recent.toImageVector()
+    AchievementIcon.SUNRISE -> MiuixIcons.Symbol.Clock.toImageVector()
     AchievementIcon.TIMER -> MiuixIcons.Symbol.Timer.toImageVector()
 }
 

@@ -117,7 +117,7 @@ class DockMenuDragGuardTest {
         )
         assertFalse(
             "≡ 形的 Sort 仍不许出现（用户早前已否决）。",
-            "MiuixIcons.Symbol.Sort1.toImageVector()" in rowZone,
+            "MiuixIcons.Symbol.Sort.toImageVector()" in rowZone,
         )
         assertTrue(
             "删手柄后行内要补 16dp 左缘，图标徽章才落在 12+16=28dp 轴线上。",
@@ -154,8 +154,8 @@ class DockMenuDragGuardTest {
     /** 判据自检：剥注释后注释里的关键字不计。 */
     @Test
     fun `判据自检——注释里出现也不算`() {
-        val sample = "// MiuixIcons.Symbol.Sort1.toImageVector() 在这里提一句\nfun x() {}"
-        assertFalse(stripKotlinComments(sample).contains("MiuixIcons.Symbol.Sort1.toImageVector()"))
+        val sample = "// MiuixIcons.Symbol.Sort.toImageVector() 在这里提一句\nfun x() {}"
+        assertFalse(stripKotlinComments(sample).contains("MiuixIcons.Symbol.Sort.toImageVector()"))
     }
 
     // ------------------------------------------------------------------ 工具

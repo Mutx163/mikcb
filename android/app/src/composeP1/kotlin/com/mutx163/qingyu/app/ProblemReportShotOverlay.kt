@@ -63,7 +63,7 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AddMarker
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Photos
 import top.yukonga.miuix.kmp.icon.symbol.Recording
@@ -294,7 +294,7 @@ private fun ProblemReportShotOverlayCard(
                     modifier = Modifier.size(30.dp),
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
+                        imageVector = MiuixIcons.Symbol.Close.toImageVector(),
                         contentDescription = DiagnosticsStrings.problemReportContinueRecording.text,
                         tint = MiuixTheme.colorScheme.onSurface,
                         modifier = Modifier.size(16.dp),

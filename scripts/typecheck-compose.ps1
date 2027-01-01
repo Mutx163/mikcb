@@ -6,7 +6,7 @@
 .DESCRIPTION
     ## 它是什么
 
-    用 **真实 classpath**（compose 1.13 / miuix 0.9.5-rc06 / activity / lifecycle / android.jar）
+    用 **真实 classpath**（compose 1.13 / miuix 0.9.5-rc08 / activity / lifecycle / android.jar）
     直接跑 `kotlinc` 编一遍指定源码根，再把 kotlinc 的 error 与一份**基线**做差量，
     只报「**新增 / 消失**」。不是语法解析——类型检查、重载解析、可见性都走真编译器。
 
@@ -206,15 +206,15 @@ $wanted = @(
     # 旧的通道没挂这个 jar，把真引用报成 unresolved。
     @{ g = "androidx.lifecycle"; a = "lifecycle-runtime-compose-android"; v = "2.11.0" },
     @{ g = "androidx.lifecycle"; a = "lifecycle-viewmodel-compose-android"; v = "2.11.0" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-ui-android"; v = "0.9.5-rc06" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-preference-android"; v = "0.9.5-rc06" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-icons-symbol-android"; v = "0.9.5-rc06" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-glass-android"; v = "0.9.5-rc06" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-material-android"; v = "0.9.5-rc06" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-core-android"; v = "0.9.5-rc06" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-squircle-android"; v = "0.9.5-rc06" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-blur-android"; v = "0.9.5-rc06" },
-    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-nav-android"; v = "0.9.5-rc06" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-ui-android"; v = "0.9.5-rc08" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-preference-android"; v = "0.9.5-rc08" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-icons-symbol-android"; v = "0.9.5-rc08" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-glass-android"; v = "0.9.5-rc08" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-material-android"; v = "0.9.5-rc08" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-core-android"; v = "0.9.5-rc08" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-squircle-android"; v = "0.9.5-rc08" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-blur-android"; v = "0.9.5-rc08" },
+    @{ g = "top.yukonga.miuix.kmp"; a = "miuix-nav-android"; v = "0.9.5-rc08" },
     @{ g = "androidx.lifecycle"; a = "lifecycle-runtime-android"; v = "2.11.0" },
     # 宿主 Activity / ComponentActivity 的父类链：缺一个就会连锁报
     # 「cannot access 'androidx.core.app.ComponentActivity' which is a supertype of …」几十条。

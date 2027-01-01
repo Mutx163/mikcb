@@ -40,11 +40,11 @@ import top.yukonga.miuix.kmp.icon.symbol.Image
 import top.yukonga.miuix.kmp.icon.symbol.Theme
 import top.yukonga.miuix.kmp.icon.symbol.File
 import top.yukonga.miuix.kmp.icon.symbol.GridView
-import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.HomeFill
 import top.yukonga.miuix.kmp.icon.symbol.Import
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Link
-import top.yukonga.miuix.kmp.icon.symbol.Messages
+import top.yukonga.miuix.kmp.icon.symbol.MessagesFill
 import top.yukonga.miuix.kmp.icon.symbol.Months
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Promotions
@@ -274,9 +274,9 @@ private fun ReleaseNotesModuleLabel(module: ReleaseNotesModule, compact: Boolean
         ReleaseNotesModule.STATISTICS -> MiuixIcons.Symbol.Promotions
         ReleaseNotesModule.MONTH, ReleaseNotesModule.HOLIDAY -> MiuixIcons.Symbol.Months
         ReleaseNotesModule.HOME, ReleaseNotesModule.WELCOME,
-        ReleaseNotesModule.STARTUP -> MiuixIcons.Symbol.HomeScreen
+        ReleaseNotesModule.STARTUP -> MiuixIcons.Symbol.HomeFill
         ReleaseNotesModule.SEMESTER, ReleaseNotesModule.TIMETABLE -> MiuixIcons.Symbol.Weeks
-        ReleaseNotesModule.ISLAND, ReleaseNotesModule.NOTIFICATIONS -> MiuixIcons.Symbol.Messages
+        ReleaseNotesModule.ISLAND, ReleaseNotesModule.NOTIFICATIONS -> MiuixIcons.Symbol.MessagesFill
         ReleaseNotesModule.BACKUP, ReleaseNotesModule.CLOUD_BACKUP -> MiuixIcons.Symbol.UploadCloud
         ReleaseNotesModule.UPDATE -> MiuixIcons.Symbol.Update
         ReleaseNotesModule.SCHOOL_TIME, ReleaseNotesModule.TIME -> MiuixIcons.Symbol.Stopwatch

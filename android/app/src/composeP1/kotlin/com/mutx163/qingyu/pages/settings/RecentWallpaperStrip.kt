@@ -56,7 +56,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Image
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -548,7 +548,7 @@ private fun RecentWallpaperRemoveBadge() {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
+            imageVector = MiuixIcons.Symbol.Close.toImageVector(),
             // 读屏只听得出「按钮」时不知道删的是什么（`:390-397`）。
             contentDescription = SettingsRecentWallpaperSection.BADGE_TOOLTIP.text,
             tint = Color.White,

@@ -58,27 +58,27 @@ import top.yukonga.miuix.kmp.icon.symbol.Favorites
 import top.yukonga.miuix.kmp.icon.symbol.File
 import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.Help
-import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.HomeFill
 import top.yukonga.miuix.kmp.icon.symbol.Image
 import top.yukonga.miuix.kmp.icon.symbol.Import
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Link
 import top.yukonga.miuix.kmp.icon.symbol.ListView
 import top.yukonga.miuix.kmp.icon.symbol.Location
-import top.yukonga.miuix.kmp.icon.symbol.Messages
+import top.yukonga.miuix.kmp.icon.symbol.MessagesFill
 import top.yukonga.miuix.kmp.icon.symbol.Months
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Promotions
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.icon.symbol.Remove1
+import top.yukonga.miuix.kmp.icon.symbol.Export
 import top.yukonga.miuix.kmp.icon.symbol.Replace
 import top.yukonga.miuix.kmp.icon.symbol.Report
 import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.icon.symbol.Stopwatch
 import top.yukonga.miuix.kmp.icon.symbol.Store
-import top.yukonga.miuix.kmp.icon.symbol.Tasks
+import top.yukonga.miuix.kmp.icon.symbol.TasksFill
 import top.yukonga.miuix.kmp.icon.symbol.Theme
 import top.yukonga.miuix.kmp.icon.symbol.Update
 import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
@@ -588,7 +588,7 @@ private fun DockSlotRow(
                 enabled = canRemove,
             ) {
                 Icon(
-                    imageVector = MiuixIcons.Symbol.Remove1.toImageVector(),
+                    imageVector = MiuixIcons.Symbol.Export.toImageVector(),
                     contentDescription = tooltip,
                     tint = if (canRemove) {
                         MiuixTheme.colorScheme.error
@@ -746,7 +746,7 @@ private fun homeMenuCategoryLabelZh(category: String): String = when (category) 
 private fun dockGlyph(id: String): ImageVector = when (id) {
     "day" -> MiuixIcons.Symbol.Notes.toImageVector()
     "week" -> MiuixIcons.Symbol.Weeks.toImageVector()
-    "tasks" -> MiuixIcons.Symbol.Tasks.toImageVector()
+    "tasks" -> MiuixIcons.Symbol.TasksFill.toImageVector()
     "update" -> MiuixIcons.Symbol.Update.toImageVector()
     "pickupCode" -> MiuixIcons.Symbol.Store.toImageVector()
     "overview" -> MiuixIcons.Symbol.ListView.toImageVector()
@@ -774,14 +774,14 @@ private fun dockGlyph(id: String): ImageVector = when (id) {
     "lanEdit" -> MiuixIcons.Symbol.Link.toImageVector()
     "coupleTimetable" -> MiuixIcons.Symbol.Favorites.toImageVector()
     "settings" -> MiuixIcons.Symbol.Settings.toImageVector()
-    "homeNavigation" -> MiuixIcons.Symbol.HomeScreen.toImageVector()
+    "homeNavigation" -> MiuixIcons.Symbol.HomeFill.toImageVector()
     "generalSettings" -> MiuixIcons.Symbol.Settings.toImageVector()
     "appearanceSettings" -> MiuixIcons.Symbol.Theme.toImageVector()
     "appearanceEditor" -> MiuixIcons.Symbol.Theme.toImageVector()
     "timetablePageSettings" -> MiuixIcons.Symbol.ListView.toImageVector()
     "courseCardSettings" -> MiuixIcons.Symbol.Notes.toImageVector()
     "weatherSettings" -> MiuixIcons.Symbol.Image.toImageVector()
-    "liveSettings" -> MiuixIcons.Symbol.Messages.toImageVector()
+    "liveSettings" -> MiuixIcons.Symbol.MessagesFill.toImageVector()
     "holidaySettings" -> MiuixIcons.Symbol.Months.toImageVector()
     "homeWidgetSettings" -> MiuixIcons.Symbol.GridView.toImageVector()
     "diagnosticsSettings" -> MiuixIcons.Symbol.Report.toImageVector()
@@ -790,7 +790,7 @@ private fun dockGlyph(id: String): ImageVector = when (id) {
     "aboutApp" -> MiuixIcons.Symbol.Info.toImageVector()
     "changelog" -> MiuixIcons.Symbol.Notes.toImageVector()
     "userGuide" -> MiuixIcons.Symbol.Help.toImageVector()
-    "feedback" -> MiuixIcons.Symbol.Messages.toImageVector()
+    "feedback" -> MiuixIcons.Symbol.MessagesFill.toImageVector()
     "openSourceLicenses" -> MiuixIcons.Symbol.File.toImageVector()
     "memoryStats" -> MiuixIcons.Symbol.Report.toImageVector()
     else -> MiuixIcons.Symbol.Info.toImageVector()

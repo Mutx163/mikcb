@@ -82,13 +82,13 @@ import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.CloudFill
 import top.yukonga.miuix.kmp.icon.symbol.Contacts
 import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
-import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore
 import top.yukonga.miuix.kmp.icon.symbol.Favorites
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Location
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Report
-import top.yukonga.miuix.kmp.icon.symbol.Tasks
+import top.yukonga.miuix.kmp.icon.symbol.TasksFill
 import top.yukonga.miuix.kmp.icon.symbol.Timer
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -488,7 +488,7 @@ private fun courseActionIcon(icon: CourseActionIcon): ImageVector = when (icon) 
     CourseActionIcon.LOCATION -> MiuixIcons.Symbol.Location.toImageVector()
     CourseActionIcon.WEATHER -> MiuixIcons.Symbol.CloudFill.toImageVector()
     CourseActionIcon.NOTE -> MiuixIcons.Symbol.Notes.toImageVector()
-    CourseActionIcon.TASK -> MiuixIcons.Symbol.Tasks.toImageVector()
+    CourseActionIcon.TASK -> MiuixIcons.Symbol.TasksFill.toImageVector()
     CourseActionIcon.ALARM -> MiuixIcons.Symbol.Alarm.toImageVector()
     CourseActionIcon.INFO -> MiuixIcons.Symbol.Info.toImageVector()
     CourseActionIcon.CONFLICT_BADGE -> MiuixIcons.Symbol.Report.toImageVector()
@@ -754,7 +754,7 @@ private fun RelatedCoursesPanel(
             }
             Spacer(modifier = Modifier.width(6.dp))
             Icon(
-                imageVector = if (expanded) MiuixIcons.Symbol.ExpandLess.toImageVector() else MiuixIcons.Symbol.ExpandMore1.toImageVector(),
+                imageVector = if (expanded) MiuixIcons.Symbol.ExpandLess.toImageVector() else MiuixIcons.Symbol.ExpandMore.toImageVector(),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = secondaryText,

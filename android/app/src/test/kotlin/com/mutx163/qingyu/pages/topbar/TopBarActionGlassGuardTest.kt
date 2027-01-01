@@ -43,7 +43,7 @@ class TopBarActionGlassGuardTest {
             ExpectedAction(null, "AddCourseStrings.moreActionsTooltip.text"),
         ),
         "pages/course/CourseOverviewPage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Symbol.Sort1.toImageVector()", "CourseOverviewStrings.sortAction.text"),
+            ExpectedAction("MiuixIcons.Symbol.Sort.toImageVector()", "CourseOverviewStrings.sortAction.text"),
             ExpectedAction("MiuixIcons.Symbol.Add.toImageVector()", "CourseOverviewStrings.addNewCourseTooltip.text"),
         ),
         "pages/diagnostics/LiveDiagnosticsLogPage.kt" to listOf(

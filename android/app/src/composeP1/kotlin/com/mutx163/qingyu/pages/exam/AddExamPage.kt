@@ -57,7 +57,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Link
 import top.yukonga.miuix.kmp.icon.symbol.Months
 import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Remove1
+import top.yukonga.miuix.kmp.icon.symbol.Export
 import top.yukonga.miuix.kmp.icon.symbol.Timer
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -363,7 +363,7 @@ fun AddExamPage(
                                     modifier = Modifier.size(36.dp),
                                 ) {
                                     Icon(
-                                        imageVector = MiuixIcons.Symbol.Remove1.toImageVector(),
+                                        imageVector = MiuixIcons.Symbol.Export.toImageVector(),
                                         contentDescription = ExamStrings.deleteAction.text,
                                         tint = Color(QingyuTheme.error(dark)),
                                         modifier = Modifier.size(17.dp),

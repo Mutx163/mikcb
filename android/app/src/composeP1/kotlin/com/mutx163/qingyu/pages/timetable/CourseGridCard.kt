@@ -47,7 +47,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Alarm
-import top.yukonga.miuix.kmp.icon.symbol.Tasks
+import top.yukonga.miuix.kmp.icon.symbol.TasksFill
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -623,7 +623,7 @@ fun CourseGridCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = MiuixIcons.Symbol.Tasks.toImageVector(),
+                    imageVector = MiuixIcons.Symbol.TasksFill.toImageVector(),
                     contentDescription = TimetableStrings.courseTaskAction.text,
                     modifier = Modifier.size(9.dp),
                     tint = Color(QingyuTheme.destructive()),

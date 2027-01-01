@@ -58,7 +58,7 @@ import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Location
 import top.yukonga.miuix.kmp.icon.symbol.Months
-import top.yukonga.miuix.kmp.icon.symbol.ContactsBook
+import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Timer
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -123,7 +123,7 @@ fun ExamListPage(
                         // 方案 C02：几何/字阶收进共享件；图标按 §7.2 统一 `ContactsBook`
                         //（与课程总览同源 Dart `school_outlined`，miuix 无学校字形，取语义更近者）。
                         QingyuEmptyState(
-                            icon = MiuixIcons.Symbol.ContactsBook.toImageVector(),
+                            icon = MiuixIcons.Symbol.ContactsCircle.toImageVector(),
                             title = ExamStrings.noExams.text,
                             action = {
                                 Button(

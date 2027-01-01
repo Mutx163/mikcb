@@ -61,7 +61,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Location
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Pause
 import top.yukonga.miuix.kmp.icon.symbol.Play
-import top.yukonga.miuix.kmp.icon.symbol.Remove1
+import top.yukonga.miuix.kmp.icon.symbol.Export
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -588,7 +588,7 @@ fun CourseDeleteScopeSheet(
                 icon = if (option.scope == CourseDeleteScope.WHOLE_COURSE) {
                     MiuixIcons.Symbol.Delete.toImageVector()
                 } else {
-                    MiuixIcons.Symbol.Remove1.toImageVector()
+                    MiuixIcons.Symbol.Export.toImageVector()
                 },
                 title = option.title,
                 subtitle = option.subtitle.ifEmpty { null },
@@ -845,7 +845,7 @@ fun CourseRescheduleSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         FollowupStepButton(
-                            icon = MiuixIcons.Symbol.Remove1.toImageVector(),
+                            icon = MiuixIcons.Symbol.Export.toImageVector(),
                             contentDescription = CourseFollowupStrings.reschedulePreviousWeekAction.text,
                             enabled = view.canDecrementWeek,
                             onClick = { draft = draft.previousWeek(weekCount) },

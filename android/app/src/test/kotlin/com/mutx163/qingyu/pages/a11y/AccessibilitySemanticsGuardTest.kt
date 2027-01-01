@@ -352,13 +352,13 @@ class AccessibilitySemanticsGuardTest {
 
         const val UNLABELED_SAMPLE = """
             IconButton(onClick = {}) {
-                Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = null)
+                Icon(imageVector = MiuixIcons.Symbol.Close.toImageVector(), contentDescription = null)
             }
         """
 
         const val LABELED_SAMPLE = """
             IconButton(onClick = {}) {
-                Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = "关闭")
+                Icon(imageVector = MiuixIcons.Symbol.Close.toImageVector(), contentDescription = "关闭")
             }
         """
 
@@ -369,9 +369,9 @@ class AccessibilitySemanticsGuardTest {
         """
 
         const val COMMENTED_SAMPLE = """
-            // IconButton(onClick = {}) { Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector()) }
+            // IconButton(onClick = {}) { Icon(imageVector = MiuixIcons.Symbol.Close.toImageVector()) }
             /* IconButton(onClick = {}) {
-                Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = null)
+                Icon(imageVector = MiuixIcons.Symbol.Close.toImageVector(), contentDescription = null)
             } */
         """
     }

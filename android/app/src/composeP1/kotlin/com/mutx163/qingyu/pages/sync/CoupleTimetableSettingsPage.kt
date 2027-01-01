@@ -58,7 +58,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Remove1
+import top.yukonga.miuix.kmp.icon.symbol.Export
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -391,7 +391,7 @@ private fun StepButton(
         minHeight = 44.dp,
     ) {
         Icon(
-            imageVector = if (isPlus) MiuixIcons.Symbol.Add.toImageVector() else MiuixIcons.Symbol.Remove1.toImageVector(),
+            imageVector = if (isPlus) MiuixIcons.Symbol.Add.toImageVector() else MiuixIcons.Symbol.Export.toImageVector(),
             contentDescription = if (isPlus) {
                 CoupleStrings.increaseAction.text
             } else {

@@ -115,7 +115,7 @@ import top.yukonga.miuix.kmp.icon.symbol.ConvertFile
 import top.yukonga.miuix.kmp.icon.symbol.Favorites
 import top.yukonga.miuix.kmp.icon.symbol.FavoritesFill
 import top.yukonga.miuix.kmp.icon.symbol.GridView
-import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.HomeFill
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Layers
 import top.yukonga.miuix.kmp.icon.symbol.Link
@@ -1026,7 +1026,7 @@ private fun miuixIconByName(name: String): ImageVector = when (name) {
     "weeks" -> MiuixIcons.Symbol.Weeks.toImageVector()
     "cloudFill" -> MiuixIcons.Symbol.CloudFill.toImageVector()
     "alarm" -> MiuixIcons.Symbol.Alarm.toImageVector()
-    "home" -> MiuixIcons.Symbol.HomeScreen.toImageVector()
+    "home" -> MiuixIcons.Symbol.HomeFill.toImageVector()
     "theme" -> MiuixIcons.Symbol.Theme.toImageVector()
     "sidebar" -> MiuixIcons.Symbol.Sidebar.toImageVector()
     "tune" -> MiuixIcons.Symbol.Tune.toImageVector()

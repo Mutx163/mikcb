@@ -54,9 +54,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
-import top.yukonga.miuix.kmp.icon.symbol.ContactsBook
+import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
 import top.yukonga.miuix.kmp.icon.symbol.Info
-import top.yukonga.miuix.kmp.icon.symbol.Sort1
+import top.yukonga.miuix.kmp.icon.symbol.Sort
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -102,7 +102,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *   （`0xFFFF6B00`）。Miuix 0.9.4 的 extended 图标里**没有**警告类字形，取最接近的官方
  *   [MiuixIcons.Symbol.Info.toImageVector()]，颜色沿用 Dart 的橙色（语义由橙色 + 行内标题承载，不靠字形）。
  * - **空态图标**：Dart 用 `Icons.school_outlined`，Miuix 无学校字形，取官方
- *   [MiuixIcons.Symbol.ContactsBook.toImageVector()]（全站「课程」语义已用它，见任务页「查看课程」按钮），
+ *   [MiuixIcons.Symbol.ContactsCircle.toImageVector()]（全站「课程」语义已用它，见任务页「查看课程」按钮），
  *   尺寸 / 颜色与 Dart 同（56dp / secondaryText）。
  *
  * @param viewState 整页视图状态（模型层产出，见 [CourseOverviewViewState]）
@@ -144,7 +144,7 @@ fun CourseOverviewPage(
                 QingyuGlassIconButton(
                     onClick = { sortPopupOpen = true },
                     contentDescription = CourseOverviewStrings.sortAction.text,
-                    icon = MiuixIcons.Symbol.Sort1.toImageVector(),
+                    icon = MiuixIcons.Symbol.Sort.toImageVector(),
                     tint = Color(QingyuTheme.actionIcon(dark)),
                     // 记下排序图标的屏幕矩形，弹层据此右对齐、贴其下方。
                     // 圆底外径 44dp（比原 IconButton 大 4dp），弹层跟着走 2dp，属预期。
@@ -165,7 +165,7 @@ fun CourseOverviewPage(
                 // 是 56dp 图标 + 12dp + 一行 listDetail 14sp + 20dp + 按钮），所以 title 传 null、
                 // 只给 iconSize/iconTitleGap 两个发布版钉住的例外参数。
                 QingyuEmptyState(
-                    icon = MiuixIcons.Symbol.ContactsBook.toImageVector(),
+                    icon = MiuixIcons.Symbol.ContactsCircle.toImageVector(),
                     title = null,
                     description = viewState.emptyHint,
                     iconSize = 56.dp,

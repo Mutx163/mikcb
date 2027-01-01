@@ -52,10 +52,10 @@ import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.ContactsBook
+import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Months
-import top.yukonga.miuix.kmp.icon.symbol.Tasks
+import top.yukonga.miuix.kmp.icon.symbol.TasksFill
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -87,7 +87,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *   （高 45 / 圆角 8 / 格宽 62~84 / 间隔 5 / 外圈 5）。审计里写的 `basic.TabRow` 是
  *   Dart 的 `bordered` 那一档（蓝底选中块），与本页原版不同，故取同文件的 `TabRowWithContour`。
  * - **A2/A6** 手搓 `Row` → 官方 `ArrowPreference`（行首图标走 `startAction`，chevron 由组件自带）。
- * - **A3** 空态补图标（Dart `Icons.task_alt_outlined` → `MiuixIcons.Symbol.Tasks.toImageVector()`），版式照 `hyperos_empty_state.dart`。
+ * - **A3** 空态补图标（Dart `Icons.task_alt_outlined` → `MiuixIcons.Symbol.TasksFill.toImageVector()`），版式照 `hyperos_empty_state.dart`。
  * - **A4** 裸 `clickable` → `BasicComponent` ＋ 官方 `LocalIndication`，走 miuix 自己的按压反馈。
  * - **A5** 补**长按删除**（Dart `:446` `onLongPress: onConfirmDelete`）。**侧滑本轮不做**（需用户拍板）。
  * - **A7** 段间距从整页 `spacedBy(12)` 改为 Dart 的 10 / 16。
@@ -186,7 +186,7 @@ fun TaskListPage(
                 // 几何/字阶收进共享件（方案 C01）：48dp 图标 + 17sp 标题 + 20dp + 主操作按钮。
                 item {
                     QingyuEmptyState(
-                        icon = MiuixIcons.Symbol.Tasks.toImageVector(),
+                        icon = MiuixIcons.Symbol.TasksFill.toImageVector(),
                         title = viewState.emptyTitle,
                         action = {
                             // Dart `task_list_screen.dart:71-74`：空态 CTA 是 `HyperosButton` 默认
@@ -373,7 +373,7 @@ private fun TaskCourseFilterRow(
                 // Dart `:210` 是 `Icon(Icons.menu_book_outlined, size: 20)`；miuix 里语义最近的是
                 // ContactsBook（前轮已登记为替换项），尺寸照 Dart 的 20dp。
                 Icon(
-                    imageVector = MiuixIcons.Symbol.ContactsBook.toImageVector(),
+                    imageVector = MiuixIcons.Symbol.ContactsCircle.toImageVector(),
                     contentDescription = null,
                     tint = Color(QingyuTheme.actionIcon(dark)),
                     modifier = Modifier.size(20.dp),
@@ -469,7 +469,7 @@ private fun TaskRowItem(
             if (onViewCourse != null) {
                 IconButton(onClick = onViewCourse, modifier = Modifier.size(36.dp)) {
                     Icon(
-                        imageVector = MiuixIcons.Symbol.ContactsBook.toImageVector(),
+                        imageVector = MiuixIcons.Symbol.ContactsCircle.toImageVector(),
                         contentDescription = TaskStrings.taskViewCourse,
                         tint = Color(QingyuTheme.actionIcon(dark)),
                         modifier = Modifier.size(18.dp),

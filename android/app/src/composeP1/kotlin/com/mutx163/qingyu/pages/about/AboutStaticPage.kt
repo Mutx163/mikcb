@@ -73,9 +73,9 @@ import top.yukonga.miuix.kmp.icon.symbol.Favorites
 import top.yukonga.miuix.kmp.icon.symbol.Import
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Link
-import top.yukonga.miuix.kmp.icon.symbol.Messages
+import top.yukonga.miuix.kmp.icon.symbol.MessagesFill
 import top.yukonga.miuix.kmp.icon.symbol.Notes
-import top.yukonga.miuix.kmp.icon.symbol.Recent
+import top.yukonga.miuix.kmp.icon.symbol.Clock
 import top.yukonga.miuix.kmp.icon.symbol.Report
 import top.yukonga.miuix.kmp.icon.symbol.Update
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -276,9 +276,9 @@ private fun AboutEntryRow(entry: AboutInfoEntry, onClick: () -> Unit) {
 /** 模型层的语义图标 → 官方图标包里的矢量（模型层不依赖 Compose，翻译只能在渲染层做）。 */
 private fun AboutRowIcon.toMiuixIcon(): ImageVector = when (this) {
     AboutRowIcon.FAVORITES -> MiuixIcons.Symbol.Favorites.toImageVector()
-    AboutRowIcon.MESSAGES -> MiuixIcons.Symbol.Messages.toImageVector()
+    AboutRowIcon.MESSAGES -> MiuixIcons.Symbol.MessagesFill.toImageVector()
     AboutRowIcon.UPDATE -> MiuixIcons.Symbol.Update.toImageVector()
-    AboutRowIcon.RECENT -> MiuixIcons.Symbol.Recent.toImageVector()
+    AboutRowIcon.RECENT -> MiuixIcons.Symbol.Clock.toImageVector()
     AboutRowIcon.NOTES -> MiuixIcons.Symbol.Notes.toImageVector()
     AboutRowIcon.INFO -> MiuixIcons.Symbol.Info.toImageVector()
     AboutRowIcon.IMPORT -> MiuixIcons.Symbol.Import.toImageVector()

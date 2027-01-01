@@ -40,7 +40,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -77,7 +77,7 @@ fun WeekStatsView(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(WeekStatsModel.weekSelectorLabel(stats.weekNumber), style = MiuixTheme.textStyles.title4)
-                    Icon(MiuixIcons.Symbol.ExpandMore1.toImageVector(), contentDescription = null, tint = secondary)
+                    Icon(MiuixIcons.Symbol.ExpandMore.toImageVector(), contentDescription = null, tint = secondary)
                 }
             }
             if (isCurrent) {

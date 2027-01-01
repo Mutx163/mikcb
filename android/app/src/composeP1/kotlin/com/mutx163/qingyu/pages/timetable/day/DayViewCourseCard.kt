@@ -53,7 +53,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Alarm
 import top.yukonga.miuix.kmp.icon.symbol.Background
-import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
+import top.yukonga.miuix.kmp.icon.symbol.ContactsCircleFill
 import top.yukonga.miuix.kmp.icon.symbol.Location
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -400,7 +400,7 @@ fun DayViewCourseCard(
             val section = DayViewStrings.sectionRangeLabel(entry.course.startSection, entry.course.endSection)
             val teacherLabel = "${DayViewStrings.teacherPrefix(teacher)} · $section"
             DayAgendaInfoRow(
-                icon = MiuixIcons.Symbol.ContactsCircle.toImageVector(),
+                icon = MiuixIcons.Symbol.ContactsCircleFill.toImageVector(),
                 text = teacherLabel,
                 ink = ink,
                 textModifier = flightAnchor(

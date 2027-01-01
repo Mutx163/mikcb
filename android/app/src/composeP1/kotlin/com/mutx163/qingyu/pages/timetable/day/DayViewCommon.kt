@@ -32,7 +32,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Notes
-import top.yukonga.miuix.kmp.icon.symbol.Tasks
+import top.yukonga.miuix.kmp.icon.symbol.TasksFill
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -131,7 +131,7 @@ fun DayAgendaHomeworkDot(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = MiuixIcons.Symbol.Tasks.toImageVector(),
+            imageVector = MiuixIcons.Symbol.TasksFill.toImageVector(),
             // ARB `courseTaskAction` =「作业」，不再写死字面量（CJK 门禁账）
             contentDescription = DayViewStrings.courseTaskAction.text,
             modifier = Modifier.size(11.dp),
@@ -206,7 +206,7 @@ fun DayAgendaTaskAction(
             horizontalArrangement = Arrangement.Center,
         ) {
             Icon(
-                imageVector = MiuixIcons.Symbol.Tasks.toImageVector(),
+                imageVector = MiuixIcons.Symbol.TasksFill.toImageVector(),
                 contentDescription = null,
                 modifier = Modifier.size(13.dp),
                 tint = ink,
