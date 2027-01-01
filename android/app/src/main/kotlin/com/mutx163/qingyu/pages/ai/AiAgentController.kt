@@ -160,8 +160,8 @@ class AiAgentController(private val repository: TimetableRepository, private val
 
     private fun capabilities(grant: AiAgentGrant) = grant.summary() + mapOf("protocol" to "2025-06-18",
         "tools" to toolNames(grant), "maxBatch" to 100)
-    private fun toolNames(grant: AiAgentGrant): List<String> {
-        if (grant.expanded) return sharedDefinitions(grant).map { it.name } + listOf("get_operation_result", "cancel_operation")
+    private fun toolNames(grant: AiAgentGrant, shared: List<AiToolDefinition> = sharedDefinitions(grant)): List<String> {
+        if (grant.expanded) return shared.map { it.name } + listOf("get_operation_result", "cancel_operation")
         val read = listOf("query_schedule", "query_exams", "query_tasks", "query_settings", "query_statistics", "find_free_slots", "check_conflicts")
         if (grant.mode == "read") return read
         return read + listOf("propose_changes", "propose_study_plan", "revise_proposal", "cancel_proposal", "apply_changes", "get_operation_result", "propose_undo")
@@ -317,13 +317,19 @@ class AiAgentController(private val repository: TimetableRepository, private val
         return LanEditHttpResponse.json(200, mapOf("jsonrpc" to "2.0", "id" to id, "result" to result))
     }
 
-    private fun toolDescriptors(grant: AiAgentGrant) = toolNames(grant).map { name -> mapOf(
-                "name" to name, "description" to (sharedDefinitions(grant).firstOrNull { it.name == name }?.description
+    private fun toolDescriptors(grant: AiAgentGrant): List<Map<String, *>> {
+        val shared = sharedDefinitions(grant)
+        val byName = shared.associateBy { it.name }
+        return toolNames(grant, shared).map { name ->
+            val tool = byName[name]
+            mapOf(
+                "name" to name, "description" to (tool?.description
                     ?: "$name for authorized timetable ${grant.profileId}. Use ISO dates. propose_changes accepts changes array. apply_changes/get_operation_result/propose_undo accept id."),
-                "inputSchema" to sharedSchema(grant, name),
-                "annotations" to mapOf("readOnlyHint" to (sharedDefinitions(grant).firstOrNull { it.name == name }?.let { !it.mutating }
+                "inputSchema" to (tool?.let { sharedSchema(grant, it) } ?: schema(name)),
+                "annotations" to mapOf("readOnlyHint" to (tool?.let { !it.mutating }
                     ?: (name.startsWith("query_") || name in setOf("find_free_slots", "check_conflicts", "get_operation_result"))))
             )
+        }
     }
 
     private fun apiOperation(description: String, input: Map<String, *>?) = mapOf("description" to description,
@@ -351,8 +357,7 @@ class AiAgentController(private val repository: TimetableRepository, private val
         }
     }
 
-    private fun sharedSchema(grant: AiAgentGrant, name: String): Map<*, *> {
-        val tool = sharedDefinitions(grant).firstOrNull { it.name == name } ?: return schema(name)
+    private fun sharedSchema(grant: AiAgentGrant, tool: AiToolDefinition): Map<*, *> {
         val original = MiniJson.parse(tool.inputSchema) as Map<*, *>
         return original + mapOf("properties" to ((original["properties"] as? Map<*, *> ?: emptyMap<String, String>()) +
             mapOf("_profileId" to mapOf("type" to "string", "enum" to grant.profileIds.toList()),
