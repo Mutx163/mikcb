@@ -2,9 +2,20 @@ package com.mutx163.qingyu.pages.ai
 
 import java.time.LocalDate
 
-data class AiExecutionContext(val requestId: String, val profileId: String?, val date: LocalDate)
+data class AiExecutionContext(
+    val requestId: String,
+    val profileId: String?,
+    val date: LocalDate,
+    val operationId: String = requestId,
+    val arguments: Map<*, *>? = null,
+    val authorize: (() -> AiOperationResult.Failed?)? = null,
+)
 
 enum class AiCapabilityScope { APP, PROFILE, INTERACTION }
+
+enum class AiDataPermission(val key: String) { READ_TIMETABLE("read"), READ_SETTINGS("settings"), WRITE("write") }
+
+data class AiToolAccess(val permissions: Set<AiDataPermission>, val mutating: Boolean = false)
 
 data class AiToolDefinition(
     val name: String,
@@ -12,7 +23,11 @@ data class AiToolDefinition(
     val inputSchema: String,
     val scope: AiCapabilityScope,
     val mutating: Boolean = false,
-)
+    val access: AiToolAccess = AiToolAccess(AiDataPermission.entries.toSet(), mutating),
+    val actionAccess: Map<String, AiToolAccess> = emptyMap(),
+) {
+    fun accessFor(arguments: Map<*, *>) = actionAccess[arguments["action"]] ?: access
+}
 
 interface AiToolProvider {
     fun definitions(context: AiExecutionContext): List<AiToolDefinition>
