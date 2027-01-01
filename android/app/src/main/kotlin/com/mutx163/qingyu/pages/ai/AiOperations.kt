@@ -39,6 +39,8 @@ data class AiToolDefinition(
     val mutating: Boolean = false,
     val access: AiToolAccess = AiToolAccess(AiDataPermission.entries.toSet(), mutating),
     val actionAccess: Map<String, AiToolAccess> = emptyMap(),
+    val identityUsesProfile: (Map<*, *>) -> Boolean = { false },
+    val requiresActiveProfile: (Map<*, *>) -> Boolean = { scope == AiCapabilityScope.PROFILE },
 ) {
     fun accessFor(arguments: Map<*, *>) = actionAccess[arguments["action"]] ?: access
 }
@@ -77,6 +79,7 @@ interface AiHostActions {
 interface AiOperationExecutor {
     fun definitions(context: AiExecutionContext): List<AiToolDefinition>
     suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult
+    suspend fun authorizeCached(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult.Failed? = context.checkpoint()
 }
 
 enum class AiOperationStatus { RUNNING, WAITING, COMPLETED, CANCELLED, FAILED }

@@ -70,18 +70,21 @@ class AiKoogRunner {
                         val arguments = MiniJson.parse(parameters.toString()) as Map<*, *>
                         val mutation = if (definition.actionAccess.isEmpty()) definition.mutating || definition.access.mutating
                             else definition.accessFor(arguments).mutating
-                        val signature = definition.name + ":" + MiniJson.encode(arguments.toSortedMap(compareBy { it.toString() }))
+                        val profileId = activeProfile.get()
+                        val signature = MiniJson.encode(listOf(definition.name, arguments.toSortedMap(compareBy { it.toString() }),
+                            if (definition.identityUsesProfile(arguments)) listOf(profileId) else emptyList<String>()))
                         val identity = raw["_operationId"]?.jsonPrimitive?.content
                             ?: if (mutation) java.util.UUID.nameUUIDFromBytes(signature.toByteArray()).toString() else "query:${++querySequence}"
-                        if (mutation && identities.putIfAbsent(identity, signature)?.let { it != signature } == true)
-                            return "failed ai_operation_reused: operation ID belongs to different parameters"
-                        val execution = context.copy(profileId = activeProfile.get(), operationId = context.requestId + ":" + identity, arguments = arguments,
+                        val execution = context.copy(profileId = profileId, operationId = context.requestId + ":" + identity, arguments = arguments,
                             onProfileActivated = { profileId ->
                                 context.onProfileActivated?.invoke(profileId)
                                 activeProfile.set(profileId)
                             })
-                        val result = if (mutation) completed[identity] ?: executor.execute(definition.name, parameters.toString(), execution)
-                            else executor.execute(definition.name, parameters.toString(), execution)
+                        val cached = if (mutation) completed[identity] else null
+                        val denied = if (cached != null) executor.authorizeCached(definition.name, parameters.toString(), execution) else null
+                        val reused = mutation && identities.putIfAbsent(identity, signature)?.let { it != signature } == true
+                        val result = denied ?: if (reused) AiOperationResult.Failed("ai_operation_reused", "operation ID belongs to different parameters or target")
+                            else cached ?: executor.execute(definition.name, parameters.toString(), execution)
                         val actual = when (result) {
                             is AiOperationResult.NeedsUserAction -> host.perform(result.request)
                             else -> result

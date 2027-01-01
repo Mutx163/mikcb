@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.ai
 
 import android.app.Application
+import android.content.Context
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,20 +11,36 @@ import com.mutx163.qingyu.platform.ai.AiKoogRunner
 import com.mutx163.qingyu.platform.ai.QingyuKoogHttpClient
 import com.mutx163.qingyu.platform.ai.AiOperationBindings
 import com.mutx163.qingyu.platform.ai.AiSessionManagement
+import com.mutx163.qingyu.platform.ai.refreshSettingsRuntime
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+data class AiActionSources(
+    val attachments: List<android.net.Uri> = emptyList(),
+    val pdfPage: String = "1",
+    val previews: List<String> = emptyList(),
+)
+
 class AiSessionViewModel @JvmOverloads constructor(application: Application,
+    private val runtimeRefresh: (Context, TimetableRepository) -> Unit = ::refreshSettingsRuntime,
     private val createHttp: (AiEndpoint, String) -> QingyuKoogHttpClient = { endpoint, key -> QingyuKoogHttpClient(endpoint, key) },
 ) : AndroidViewModel(application), AiHostActions, AiSessionManagement {
     private val store = AiLocalStore(application)
     var chat by mutableStateOf(AiConversation(profileId = "", title = AiStrings.newChat.text, date = LocalDate.now()))
     var messages by mutableStateOf<List<AiMessage>>(emptyList())
-    var input by mutableStateOf("")
-    var attachments by mutableStateOf<List<android.net.Uri>>(emptyList())
+    private var draftInput by mutableStateOf("")
+    private var draftRevision = 0L
+    var input: String
+        get() = draftInput
+        set(value) { draftInput = value; draftRevision += 1 }
+    private var draftAttachments by mutableStateOf<List<android.net.Uri>>(emptyList())
+    private var attachmentRevision = 0L
+    var attachments: List<android.net.Uri>
+        get() = draftAttachments
+        set(value) { draftAttachments = value; attachmentRevision += 1 }
     var sourceImages by mutableStateOf<List<android.net.Uri>>(emptyList())
     var sourcePreviews by mutableStateOf<List<String>>(emptyList())
     var pdfPage by mutableStateOf("1")
@@ -34,6 +51,10 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
     var error by mutableStateOf<String?>(null)
     var pending by mutableStateOf<AiUserActionRequest?>(null)
         private set
+    var pendingSources by mutableStateOf(AiActionSources())
+        private set
+    private var pendingExternal = false
+    private var submittedSources: AiActionSources? = null
     var actionToken by mutableIntStateOf(0)
         private set
     var interrupted by mutableStateOf(store.pendingAction()?.let(AiPendingAction::decode))
@@ -55,7 +76,7 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
         if (this.repository === repository) return
         observation?.close()
         this.repository = repository
-        val bindings = AiOperationBindings(getApplication(), repository, this, this, viewModelScope, holidayLogs)
+        val bindings = AiOperationBindings(getApplication(), repository, this, this, viewModelScope, holidayLogs, runtimeRefresh)
         this.bindings = bindings
         this.executor = bindings
         AiGlobalOperations.executor = bindings
@@ -162,6 +183,11 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
         generation = identity
         val date = LocalDate.now()
         val selectedAttachments = attachments
+        val selectedAttachmentRevision = attachmentRevision
+        val selectedPage = pdfPage
+        input = ""
+        val consumedRevision = draftRevision
+        submittedSources = AiActionSources(selectedAttachments, selectedPage)
         busy = true
         preparing = true
         error = null
@@ -177,10 +203,10 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
                     recordOperation(conversation, persist, historyVersion, name, result)
                 })
                 messages = history
-                input = ""
                 sourceImages = selectedAttachments
                 sourcePreviews = urls
-                attachments = emptyList()
+                submittedSources = AiActionSources(selectedAttachments, selectedPage, urls)
+                if (attachmentRevision == selectedAttachmentRevision) attachments = emptyList()
                 val http = createHttp(endpoint, withContext(Dispatchers.IO) { store.key(endpoint.id) })
                 try {
                     val preference = if (persist && store.permission("settings")) withContext(Dispatchers.IO) { store.preferences(owner.profileId) } else ""
@@ -194,7 +220,10 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
                 } finally { http.close() }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) {
-                if (generation == identity) { input = user.text; error = failure.message ?: "ai_error" }
+                if (generation == identity) {
+                    if (draftRevision == consumedRevision) input = user.text
+                    error = failure.message ?: "ai_error"
+                }
             } finally {
                 if (generation == identity) {
                     preparing = false
@@ -211,6 +240,8 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
         val deferred = CompletableDeferred<AiOperationResult>()
         actionToken += 1
         val token = actionToken
+        pendingExternal = com.mutx163.qingyu.platform.ai.AiAsyncOperationGateway.currentExecutionId() != null
+        pendingSources = if (pendingExternal) AiActionSources() else submittedSources ?: AiActionSources(sourceImages, pdfPage, sourcePreviews)
         pendingCommitted = null
         pending = request.copy(recordCommitted = { result ->
             request.recordCommitted?.invoke(result)
@@ -220,15 +251,19 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
         val payload = com.mutx163.qingyu.core.MiniJson.parse(request.payloadJson) as Map<*, *>
         val source = payload.filterKeys { it in setOf("profileId", "targetId", "source", "type", "mode", "action", "date", "week", "dayOfWeek") }
         val description = AiPendingAction.encode(request.copy(id = "${request.id}:$token", payloadJson = com.mutx163.qingyu.core.MiniJson.encode(
-            mapOf("resumeText" to if (temporary) "" else messages.lastOrNull { it.role == "user" }?.text.orEmpty(), "parameters" to source))))
+            mapOf("resumeText" to if (pendingExternal || temporary) "" else messages.lastOrNull { it.role == "user" }?.text.orEmpty(), "parameters" to source))))
         try {
             withContext(Dispatchers.IO) { store.savePendingAction(description) }
             deferred.await()
         }
         finally {
-            if (pending?.id == request.id && actionToken == token) { pending = null; waiter = null }
+            if (pending?.id == request.id && actionToken == token) { pending = null; waiter = null; pendingSources = AiActionSources(); pendingExternal = false }
             withContext(NonCancellable + Dispatchers.IO) { store.clearPendingAction(description) }
         }
+    }
+
+    fun updatePendingSources(id: String, token: Int, sources: AiActionSources) {
+        if (isCurrent(id, token)) pendingSources = sources
     }
 
     fun complete(id: String, result: AiOperationResult, token: Int = actionToken): Boolean {
@@ -258,11 +293,15 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
         generation = ""
         preparing = false
         running?.cancel()
-        waiter?.cancel()
-        actionToken += 1
-        pending = null
+        submittedSources = null
+        if (!pendingExternal) {
+            waiter?.cancel()
+            actionToken += 1
+            pending = null
+            pendingSources = AiActionSources()
+        }
         busy = false
-        repository?.let { com.mutx163.qingyu.platform.ai.cancelAiSettingsPreview(it).exceptionOrNull()?.let { failure ->
+        repository?.let { com.mutx163.qingyu.platform.ai.cancelAiSettingsPreview(it, localOnly = true).exceptionOrNull()?.let { failure ->
             error = failure.message ?: "ai_preview_cancel_failed"
         } }
     }
@@ -275,6 +314,13 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
             catch (failure: java.io.IOException) { android.util.Log.w("AiSession", "Final draft save failed", failure) }
         }
         stop()
+        waiter?.cancel()
+        actionToken += 1
+        pending = null
+        pendingSources = AiActionSources()
+        repository?.let { com.mutx163.qingyu.platform.ai.cancelAiSettingsPreview(it).exceptionOrNull()?.let { failure ->
+            android.util.Log.w("AiSession", "Final preview cancel failed", failure)
+        } }
         observation?.close()
         if (AiGlobalOperations.executor === bindings) AiGlobalOperations.executor = null
         if (AiGlobalOperations.gateway === bindings) AiGlobalOperations.gateway = null

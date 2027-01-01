@@ -107,7 +107,7 @@ internal class AiAppTools(private val context: Context, private val repository: 
         appTool("diagnostics_reporting_status", "Read error reporting preference independently of local diagnostic recording."),
         appTool("diagnostics_set_reporting", "Set error reporting; effective after the next application start.", true, mapOf("enabled" to "boolean"), listOf("enabled")),
         appTool("diagnostics_recording_status", "Read local diagnostic recording for the target profile.", scope = AiCapabilityScope.PROFILE),
-        appTool("diagnostics_set_recording", "Set local diagnostic recording for the target profile without changing error reporting.", true, mapOf("enabled" to "boolean"), listOf("enabled"), AiCapabilityScope.PROFILE),
+        appTool("diagnostics_set_recording", "Set local diagnostic recording for the target profile without changing error reporting.", true, mapOf("enabled" to "boolean"), listOf("enabled"), AiCapabilityScope.PROFILE).copy(identityUsesProfile = { true }),
         appTool("diagnostics_self_check_refresh", "Read the self-check page session auto-refresh state."),
         appTool("diagnostics_set_self_check_refresh", "Set self-check session auto-refresh, opening and awaiting the actual page session when needed.", true, mapOf("enabled" to "boolean"), listOf("enabled")),
         appTool("diagnostics_logs", "Read actual logs: level=all/error/warn/info/debug/verbose; order=asc/desc; source=app/native/merged; view=structured/raw; offset pages results; networkOnly filters network entries.", properties = mapOf("level" to "string", "order" to "string", "source" to "string", "limit" to "integer", "offset" to "integer", "networkOnly" to "boolean", "view" to "string")),

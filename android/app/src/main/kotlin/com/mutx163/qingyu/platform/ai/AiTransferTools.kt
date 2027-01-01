@@ -45,13 +45,15 @@ internal class AiTransferTools(
     override fun definitions(context: AiExecutionContext) = listOf(
         appTool("transfer_export", "Build a backup with the original transfer packager. scope=current_timetable/all_data/time_template/week_timetable/selected_courses/selected_course; destination=content/save/share/qr. selectedCourseIds with omitted/current_timetable scope creates a selected_courses partial package; explicit selected scopes require existing course IDs (selected_course exactly one). Other scopes reject course IDs. selectedTimeSchemeIds is only for time_template. week_timetable uses the current displayed week and original date/attachment filtering.", true,
             mapOf("scope" to "string", "destination" to "string", "selectedCourseIds" to "array", "selectedTimeSchemeIds" to "array", "includeSharedRules" to "boolean"),
-            choices = mapOf("scope" to TransferScope.entries.map { it.value }, "destination" to listOf("content", "save", "share", "qr"))),
+            choices = mapOf("scope" to TransferScope.entries.map { it.value }, "destination" to listOf("content", "save", "share", "qr")))
+            .copy(identityUsesProfile = { it["scope"] !in setOf("all_data", "time_template") }, requiresActiveProfile = { true }),
         appTool("transfer_restore", "Select and preview a real backup. source=file/qr; scope defaults current_timetable and must match the package. Other scopes include all_data/time_template/selected_courses/selected_course/week_timetable. includeSharedRules defaults false and requires explicit full-data authorization. mode=overwrite/merge/new.", true, mapOf("mode" to "string", "scope" to "string", "source" to "string", "includeSharedRules" to "boolean"),
-            choices = mapOf("mode" to listOf("overwrite", "merge", "new"), "source" to listOf("file", "qr"), "scope" to TransferScope.entries.map { it.value })),
+            choices = mapOf("mode" to listOf("overwrite", "merge", "new"), "source" to listOf("file", "qr"), "scope" to TransferScope.entries.map { it.value }))
+            .copy(identityUsesProfile = { it["mode"] != "new" && it["scope"] !in setOf("all_data", "time_template") }, requiresActiveProfile = { true }),
         appTool("transfer_undo", "Undo the restore using its receipt id and scope. Reject changed targets, wrong owners and intervening modifications.", true, mapOf("id" to "string", "scope" to "string"), listOf("id", "scope")),
         appTool("calendar_export", "Generate ICS for target profile, date range, course/exam/schedule kinds and holiday filtering. destination=content/save/share/sync.", true,
             mapOf("from" to "string", "to" to "string", "kinds" to "array", "skipHolidayCourses" to "boolean", "destination" to "string"), scope = AiCapabilityScope.PROFILE,
-            choices = mapOf("destination" to listOf("content", "save", "share", "sync"))),
+            choices = mapOf("destination" to listOf("content", "save", "share", "sync"))).copy(identityUsesProfile = { true }),
         appTool("calendar_remove", "Confirm then remove the dedicated application system calendar and all its synchronized events.", true),
         appTool("lan_status", "Read actual LAN editor service status, address and keep-alive preference."),
         appTool("lan_set_running", "Start or stop the LAN editor service and foreground notification.", true, mapOf("enabled" to "boolean"), listOf("enabled")),

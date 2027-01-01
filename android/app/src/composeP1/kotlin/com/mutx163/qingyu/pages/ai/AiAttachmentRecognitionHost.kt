@@ -26,9 +26,9 @@ fun AiAttachmentRecognitionHost(session: AiSessionViewModel, request: AiUserActi
     var busy by remember { mutableStateOf(false) }
     var client by remember { mutableStateOf<OkHttpAiClient?>(null) }
     var worker by remember { mutableStateOf<Job?>(null) }
-    LaunchedEffect(token) { if (session.attachments.isEmpty()) session.attachments = session.sourceImages }
+    val sources = session.pendingSources
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (session.isCurrent(request.id, token) && uris.size in 1..5) session.attachments = uris
+        if (uris.size in 1..5) session.updatePendingSources(request.id, token, session.pendingSources.copy(attachments = uris))
     }
     DisposableEffect(Unit) { onDispose { client?.cancel(); worker?.cancel() } }
     QingyuPageList(innerPadding = PaddingValues(0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -36,15 +36,15 @@ fun AiAttachmentRecognitionHost(session: AiSessionViewModel, request: AiUserActi
             QingyuCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     TextButton(text = AiStrings.chooseImage.text, enabled = !busy, onClick = { picker.launch(arrayOf("image/*", "application/pdf")) })
-                    session.attachments.forEach { uri -> TextButton(text = uri.lastPathSegment.orEmpty(), enabled = !busy, onClick = { session.attachments -= uri }) }
-                    if (session.attachments.any { context.contentResolver.getType(it) == "application/pdf" })
-                        AiTextField(session.pdfPage, { session.pdfPage = it }, label = AiStrings.pdfPage.text, singleLine = true)
+                    sources.attachments.forEach { uri -> TextButton(text = uri.lastPathSegment.orEmpty(), enabled = !busy, onClick = { session.updatePendingSources(request.id, token, sources.copy(attachments = sources.attachments - uri)) }) }
+                    if (sources.attachments.any { context.contentResolver.getType(it) == "application/pdf" })
+                        AiTextField(sources.pdfPage, { session.updatePendingSources(request.id, token, sources.copy(pdfPage = it)) }, label = AiStrings.pdfPage.text, singleLine = true)
                     Text(AiStrings.requestNotice.text)
-                    Button(enabled = !busy && session.attachments.isNotEmpty(), onClick = {
+                    Button(enabled = !busy && sources.attachments.isNotEmpty(), onClick = {
                         val endpoint = store.selected(true)
                         if (endpoint == null) { snackbar.show(AiStrings.configureFirst.text); return@Button }
-                        val attachments = session.attachments
-                        val page = session.pdfPage.toIntOrNull() ?: 0
+                        val attachments = sources.attachments
+                        val page = sources.pdfPage.toIntOrNull() ?: 0
                         busy = true
                         worker = scope.launch {
                             val network = OkHttpAiClient()
@@ -56,7 +56,7 @@ fun AiAttachmentRecognitionHost(session: AiSessionViewModel, request: AiUserActi
                                 val result = withContext(Dispatchers.IO) { network.complete(endpoint, store.key(endpoint.id),
                                     listOf(AiMessage("system", AI_IMPORT_SYSTEM_PROMPT), AiMessage("user", AiStrings.chooseImage.text, images)), decodeCommand = false).text }
                                 if (!session.isCurrent(request.id, token)) return@launch
-                                session.sourcePreviews = images
+                                session.updatePendingSources(request.id, token, session.pendingSources.copy(previews = images))
                                 onRecognized(result)
                             } catch (cancelled: CancellationException) { throw cancelled }
                             catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }

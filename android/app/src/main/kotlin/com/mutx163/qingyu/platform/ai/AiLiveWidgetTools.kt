@@ -25,18 +25,18 @@ class AiLiveWidgetTools(private val androidContext: Context, private val reposit
 
     override fun definitions(context: AiExecutionContext): List<AiToolDefinition> = listOf(
             settingsDefinition("live_update", "Set an explicit island display or reminder timing operation. live_settings_read returns values, choices and current prerequisites. Change prerequisite switches first, then call this tool again in the same request.", mapOf(
-                "operationId" to mapOf("type" to "string", "enum" to displayOperations()), "value" to settingsValueSchema), scope = AiCapabilityScope.PROFILE),
+                "operationId" to mapOf("type" to "string", "enum" to displayOperations()), "value" to settingsValueSchema), scope = AiCapabilityScope.PROFILE, identityUsesProfile = { true }),
             settingsDefinition("live_settings_read", "Read before-class, during/end display and reminder timing settings",
                 mutating = false, scope = AiCapabilityScope.PROFILE),
             settingsDefinition("live_display_reset", "Restore before-class or during/end display defaults after confirmation", mapOf(
-                "duringEnd" to mapOf("type" to "boolean")), scope = AiCapabilityScope.PROFILE),
-            settingsDefinition("live_detail_reset", "Restore default expanded detail fields and order", mapOf("duringEnd" to mapOf("type" to "boolean")), scope = AiCapabilityScope.PROFILE),
+                "duringEnd" to mapOf("type" to "boolean")), scope = AiCapabilityScope.PROFILE, identityUsesProfile = { true }),
+            settingsDefinition("live_detail_reset", "Restore default expanded detail fields and order", mapOf("duringEnd" to mapOf("type" to "boolean")), scope = AiCapabilityScope.PROFILE, identityUsesProfile = { true }),
             settingsDefinition("live_clear_image", "Clear only the label logo or expanded custom image", mapOf(
-                "duringEnd" to mapOf("type" to "boolean"), "target" to mapOf("type" to "string", "enum" to listOf("logo", "expanded"))), scope = AiCapabilityScope.PROFILE),
+                "duringEnd" to mapOf("type" to "boolean"), "target" to mapOf("type" to "string", "enum" to listOf("logo", "expanded"))), scope = AiCapabilityScope.PROFILE, identityUsesProfile = { true }),
             settingsDefinition("live_pick_image", "Pick and save an island label logo or expanded icon", mapOf(
-                "duringEnd" to mapOf("type" to "boolean"), "target" to mapOf("type" to "string", "enum" to listOf("logo", "expanded"))), scope = AiCapabilityScope.PROFILE),
+                "duringEnd" to mapOf("type" to "boolean"), "target" to mapOf("type" to "string", "enum" to listOf("logo", "expanded"))), scope = AiCapabilityScope.PROFILE, identityUsesProfile = { true }),
             settingsDefinition("live_preview", "Start or stop the real notification stage preview, waiting for native notification acknowledgement", mapOf(
-                "duringEnd" to mapOf("type" to "boolean"), "start" to mapOf("type" to "boolean")), scope = AiCapabilityScope.PROFILE, permissions = setOf(AiDataPermission.READ_SETTINGS, AiDataPermission.READ_TIMETABLE)),
+                "duringEnd" to mapOf("type" to "boolean"), "start" to mapOf("type" to "boolean")), scope = AiCapabilityScope.PROFILE, permissions = setOf(AiDataPermission.READ_SETTINGS, AiDataPermission.READ_TIMETABLE), identityUsesProfile = { true }),
             settingsDefinition("live_permission", "Open an existing notification, DND, accessibility, battery or exact-alarm permission flow; user grants access",
                 mapOf("target" to mapOf("type" to "string", "enum" to listOf("notification", "dnd", "accessibility", "battery", "exact_alarm"))), scope = AiCapabilityScope.INTERACTION),
             settingsDefinition("live_hide_recents", "Set whether the app is hidden in recent tasks explicitly", mapOf("enabled" to mapOf("type" to "boolean"))),

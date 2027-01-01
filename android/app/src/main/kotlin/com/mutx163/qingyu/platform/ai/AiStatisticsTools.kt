@@ -24,11 +24,11 @@ internal class AiStatisticsTools(private val context: Context, private val repos
         appTool("statistics_view", "Operate the actual statistics page: state/week/range/detail/sessions. range=semester/week; module=TREND/TIME_UTIL/VENUE/TEACHER/RANKING/COMPARE. facts and share use explicit weeks independently.", true,
             mapOf("action" to "string", "week" to "integer", "range" to "string", "module" to "string"), listOf("action"), AiCapabilityScope.PROFILE,
             actionAccess = listOf("state", "week", "range", "detail", "sessions").associateWith { action -> AiToolAccess(setOf(AiDataPermission.READ_TIMETABLE) + if (action == "state") emptySet() else setOf(AiDataPermission.WRITE), action != "state") },
-            choices = mapOf("range" to listOf("semester", "week"), "module" to StatisticsAnalysisModule.entries.map { it.name }), bounds = mapOf("week" to 1..30)),
-        appTool("statistics_share", "Generate and share an actual statistics PNG. modules: OVERVIEW/ACHIEVEMENTS/STORIES/DAILY_DISTRIBUTION/NATURE_RATIO/RANKING. Delivery is unknown.", true, mapOf("week" to "integer", "modules" to "array"), scope = AiCapabilityScope.PROFILE),
-        appTool("timetable_share_image", "Generate and share a timetable PNG for week or dayOfWeek=1..7.", true, mapOf("week" to "integer", "dayOfWeek" to "integer"), scope = AiCapabilityScope.PROFILE, bounds = mapOf("dayOfWeek" to 1..7, "week" to 1..30)),
+            choices = mapOf("range" to listOf("semester", "week"), "module" to StatisticsAnalysisModule.entries.map { it.name }), bounds = mapOf("week" to 1..30)).copy(identityUsesProfile = { true }),
+        appTool("statistics_share", "Generate and share an actual statistics PNG. modules: OVERVIEW/ACHIEVEMENTS/STORIES/DAILY_DISTRIBUTION/NATURE_RATIO/RANKING. Delivery is unknown.", true, mapOf("week" to "integer", "modules" to "array"), scope = AiCapabilityScope.PROFILE).copy(identityUsesProfile = { true }),
+        appTool("timetable_share_image", "Generate and share a timetable PNG for week or dayOfWeek=1..7.", true, mapOf("week" to "integer", "dayOfWeek" to "integer"), scope = AiCapabilityScope.PROFILE, bounds = mapOf("dayOfWeek" to 1..7, "week" to 1..30)).copy(identityUsesProfile = { true }),
         appTool("statistics_weekly_report", "Read persisted weekly report scheduling state and next fire time.", scope = AiCapabilityScope.PROFILE),
-        appTool("statistics_set_weekly_report", "Set weekly reports using the native scheduler. Request notification permission before enabling; reject when delivery remains unavailable.", true, mapOf("enabled" to "boolean"), listOf("enabled"), AiCapabilityScope.PROFILE),
+        appTool("statistics_set_weekly_report", "Set weekly reports using the native scheduler. Request notification permission before enabling; reject when delivery remains unavailable.", true, mapOf("enabled" to "boolean"), listOf("enabled"), AiCapabilityScope.PROFILE).copy(identityUsesProfile = { true }),
     )
 
     override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult = withContext(Dispatchers.IO) {

@@ -86,7 +86,8 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
     var showSource by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val bottomClearance = LocalGlassDockScrollRelief.current
-    var busy by remember { mutableStateOf(false) }
+    var applying by remember { mutableStateOf(false) }
+    val busy = session.busy || applying
     var client by remember { mutableStateOf<OkHttpAiClient?>(null) }
     var requestId by remember { mutableStateOf("") }
     var proposal by remember { mutableStateOf<AiProposal?>(null) }
@@ -98,12 +99,11 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
     var usage by remember { mutableStateOf<Long?>(null) }
     var lastOperation by session::lastOperation
     var retryDate by remember { mutableStateOf<LocalDate?>(null) }
-    LaunchedEffect(session.busy) { busy = session.busy }
     LaunchedEffect(session.error) { session.error?.let { snackbar.show(AiStrings.error(it)); session.error = null } }
     DisposableEffect(repository) {
         val observation = repository.observe { snapshot ->
             val next = snapshot.activeProfileId.orEmpty()
-            if (next != profileId) { client?.cancel(); requestId = ""; proposal = null; editingProposal = null; busy = false; profileId = next }
+            if (next != profileId) { client?.cancel(); requestId = ""; proposal = null; editingProposal = null; profileId = next }
         }
         onDispose { observation.close() }
     }
@@ -133,7 +133,7 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
     fun apply(allowConflict: Boolean) {
         val current = proposal ?: return
         if (busy) return
-        busy = true
+        applying = true
         scope.launch {
             try {
                 require(store.permission("write")) { "ai_permission_denied" }
@@ -144,7 +144,7 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                 val historyDraft = historyDraft()
                 if (historyDraft != null) withContext(Dispatchers.IO) { store.saveConversation(historyDraft) }
             } catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
-            finally { busy = false }
+            finally { applying = false }
         }
     }
     editingProposal?.let { draft ->
@@ -221,7 +221,7 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                             Spacer(Modifier.weight(1f))
                             Button(onClick = {
                                 when (busy) {
-                                    true -> { session.stop(); requestId = ""; client?.cancel(); busy = false; client = null }
+                                    true -> { session.stop(); requestId = ""; client?.cancel(); applying = false; client = null }
                                     false -> send()
                                 }
                             }, enabled = busy || input.isNotBlank() || images.isNotEmpty(), colors = ButtonDefaults.buttonColorsPrimary(),

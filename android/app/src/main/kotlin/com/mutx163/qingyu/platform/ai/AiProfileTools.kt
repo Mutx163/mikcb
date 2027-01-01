@@ -11,7 +11,9 @@ class AiProfileTools(private val repository: TimetableRepository, private val ho
         "List, create, switch, duplicate, rename, delete profiles or clear current courses. Create and duplicate activate the result. Delete and clear retain existing confirmation. Clear preserves manual tasks and exams. Always use exact IDs.",
         """{"type":"object","properties":{"action":{"enum":["list","create","switch","duplicate","rename","delete","clear_courses"]},"id":{"type":"string"},"name":{"type":"string"}},"required":["action"],"additionalProperties":false}""", AiCapabilityScope.APP, true,
         actionAccess = mapOf("list" to AiToolAccess(setOf(AiDataPermission.READ_TIMETABLE, AiDataPermission.READ_SETTINGS))) +
-            setOf("create", "switch", "duplicate", "rename", "delete", "clear_courses").associateWith { AiToolAccess(AiDataPermission.entries.toSet(), true) }))
+            setOf("create", "switch", "duplicate", "rename", "delete", "clear_courses").associateWith { AiToolAccess(AiDataPermission.entries.toSet(), true) },
+        identityUsesProfile = { it["action"] in setOf("rename", "clear_courses") && it["id"] == null },
+        requiresActiveProfile = { it["action"] != "list" }))
 
     override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
         require(name == "timetable_profile") { "ai_unknown_action" }

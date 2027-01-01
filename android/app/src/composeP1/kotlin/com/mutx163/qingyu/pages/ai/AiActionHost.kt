@@ -152,7 +152,7 @@ fun AiActionHost(session: AiSessionViewModel, repository: TimetableRepository, o
         var recognizing by remember(token) { mutableStateOf<String?>(null) }
         QingyuSheet(show = true, onDismissRequest = { finish(request.id, AiOperationResult.Cancelled("ai_cancelled")) }, maxHeightFraction = 0.95f) {
             Column(Modifier.fillMaxWidth().fillMaxHeight(0.95f)) {
-                AiSourcePreview(session.sourcePreviews)
+                AiSourcePreview(session.pendingSources.previews)
                 Box(Modifier.weight(1f)) {
                     val target = recognizing
                     if (target != null) AiAttachmentRecognitionHost(session, request, token,
@@ -180,7 +180,7 @@ fun AiActionHost(session: AiSessionViewModel, repository: TimetableRepository, o
         val originalJson = if (command.action == "propose_changes") originalCommand["changes"] as List<*> else listOf(originalCommand)
         QingyuSheet(show = true, maxHeightFraction = 0.95f, onDismissRequest = { editing = false }) {
             Column(Modifier.fillMaxWidth().fillMaxHeight(0.95f)) {
-                AiSourcePreview(session.sourcePreviews)
+                AiSourcePreview(session.pendingSources.previews)
                 Box(Modifier.weight(1f)) {
                 AiImportReviewPage(command, onBack = { editing = false }, onConfirm = { edited ->
                     val commands = edited.changes.map { entry ->
@@ -204,7 +204,7 @@ fun AiActionHost(session: AiSessionViewModel, repository: TimetableRepository, o
         finish(request.id, AiOperationResult.Cancelled("ai_cancelled"))
     }) {
         Column(Modifier.fillMaxWidth().heightIn(max = 640.dp).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            AiSourcePreview(session.sourcePreviews)
+            AiSourcePreview(session.pendingSources.previews)
             val diff = payload["diff"] as? List<*>
             QingyuPageList(innerPadding = PaddingValues(0.dp), modifier = Modifier.weight(1f, fill = false),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {

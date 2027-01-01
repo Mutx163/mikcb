@@ -9,6 +9,7 @@ import kotlinx.coroutines.*
 
 class AiOperationBindings(context: Context, private val repository: TimetableRepository, host: AiHostActions, session: AiSessionManagement,
     private val scope: CoroutineScope, holidayLogs: () -> List<com.mutx163.qingyu.calendar.HolidayLogLine> = { emptyList() },
+    runtimeRefresh: (Context, TimetableRepository) -> Unit = ::refreshSettingsRuntime,
 ) : AiOperationExecutor, AiExternalOperationGateway {
     private val store = AiLocalStore(context.applicationContext)
     private val gateway by lazy { AiAsyncOperationGateway(this, host, scope) }
@@ -29,12 +30,27 @@ class AiOperationBindings(context: Context, private val repository: TimetableRep
         }
     }
     private val catalog = AiCapabilityCatalog(
-        createAiSettingsTools(context.applicationContext, repository, interactionHost, holidayLogs) +
+        createAiSettingsTools(context.applicationContext, repository, interactionHost, holidayLogs, runtimeRefresh) +
             createAiTimetableTools(context.applicationContext, repository, interactionHost) +
             createAiAppTools(context.applicationContext, repository, interactionHost) +
             listOf(AiAssistantTools(store, session, interactionHost), AiNavigationTools(context.applicationContext, repository, interactionHost)))
 
     private fun allowed(access: AiToolAccess) = access.permissions.all { store.permission(it.key) }
+
+    private fun authorizeCurrent(definition: AiToolDefinition, arguments: Map<*, *>, context: AiExecutionContext, profileId: String?): AiOperationResult.Failed? =
+        context.authorize?.invoke() ?: when {
+            !allowed(definition.accessFor(arguments)) -> AiOperationResult.Failed("ai_permission_denied", "ai_permission_denied")
+            definition.requiresActiveProfile(arguments) && profileId != repository.snapshot.activeProfileId -> AiOperationResult.Failed("ai_stale", "ai_stale")
+            !scope.isActive -> AiOperationResult.Failed("ai_session_ended", "ai_session_ended")
+            else -> null
+        }
+
+    override suspend fun authorizeCached(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult.Failed? {
+        currentCoroutineContext().ensureActive()
+        val definition = catalog.definitions(context).firstOrNull { it.name == name }
+            ?: return AiOperationResult.Failed("ai_permission_denied", "ai_permission_denied")
+        return authorizeCurrent(definition, context.arguments ?: MiniJson.parse(argumentsJson) as Map<*, *>, context, context.profileId)
+    }
 
     override fun definitions(context: AiExecutionContext) = catalog.definitions(context).mapNotNull { definition ->
         if (definition.actionAccess.isEmpty()) return@mapNotNull definition.takeIf { allowed(it.access) }
@@ -60,12 +76,7 @@ class AiOperationBindings(context: Context, private val repository: TimetableRep
         }
         val authorize = {
             operationJob?.ensureActive()
-            context.authorize?.invoke() ?: when {
-                !allowed(definition.accessFor(arguments)) -> AiOperationResult.Failed("ai_permission_denied", "ai_permission_denied")
-                definition.scope == AiCapabilityScope.PROFILE && expectedProfile.get() != repository.snapshot.activeProfileId -> AiOperationResult.Failed("ai_stale", "ai_stale")
-                !scope.isActive -> AiOperationResult.Failed("ai_session_ended", "ai_session_ended")
-                else -> null
-            }
+            authorizeCurrent(definition, arguments, context, expectedProfile.get())
         }
         val execution = context.copy(arguments = arguments, authorize = authorize,
             activateImportTarget = if (name == "timetable_import") { profileId ->

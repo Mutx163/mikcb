@@ -2,14 +2,14 @@ package com.mutx163.qingyu.app
 
 /** A settings edit carries only fields changed by its owner, including delayed UI edits. */
 class SettingsOperations(private val repository: TimetableRepository) {
-    private data class Preview(val baseline: Map<String, Any?>, val written: MutableMap<String, Any?>)
+    private data class Preview(val baseline: Map<String, Any?>, val written: MutableMap<String, Any?>, val external: Boolean)
     @Volatile private var preview: Pair<String?, Preview>? = null
     fun previewBaseline(): Map<String, Any?>? = preview?.second?.baseline
 
-    fun beginPreview(profileId: String?) {
+    fun beginPreview(profileId: String?, external: Boolean = false) {
         check(preview == null) { "appearance_preview_already_started" }
         check(repository.snapshot.activeProfileId == profileId) { "settings_profile_changed" }
-        preview = profileId to Preview(read().toJsonPatch(), linkedMapOf())
+        preview = profileId to Preview(read().toJsonPatch(), linkedMapOf(), external)
     }
 
     fun finishPreview(profileId: String?, save: Boolean) {
@@ -20,8 +20,9 @@ class SettingsOperations(private val repository: TimetableRepository) {
         preview = null
     }
 
-    fun cancelPreview() {
+    fun cancelPreview(localOnly: Boolean = false) {
         val current = preview ?: return
+        if (localOnly && current.second.external) return
         finishPreview(current.first, false)
     }
 

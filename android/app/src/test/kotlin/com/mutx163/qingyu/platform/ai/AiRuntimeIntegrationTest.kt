@@ -32,6 +32,8 @@ class AiRuntimeIntegrationTest {
     private lateinit var application: TestApplication
     private lateinit var repository: TimetableRepository
     private lateinit var scope: CoroutineScope
+    // Exclude Android scheduling only; persistence, providers, bindings and runners stay real.
+    private val runtimeRefresh: (Context, TimetableRepository) -> Unit = { _, _ -> }
     private val execution get() = AiExecutionContext("run", repository.snapshot.activeProfileId, LocalDate.of(2027, 1, 1))
     private val session = object : AiSessionManagement {
         override fun currentConversation() = error("unused")
@@ -53,7 +55,7 @@ class AiRuntimeIntegrationTest {
     @After fun cleanup() { scope.cancel(); Dispatchers.resetMain(); application.directory.deleteRecursively() }
 
     @Test fun completeRealDirectoryIsSentToOfficialKoogWithoutTruncation() = runBlocking {
-        val bindings = AiOperationBindings(application, repository, host, session, scope)
+        val bindings = AiOperationBindings(application, repository, host, session, scope, runtimeRefresh = runtimeRefresh)
         for (diagnostics in listOf(false, true)) {
             application.diagnostics = diagnostics
             val definitions = bindings.definitions(execution)
@@ -80,7 +82,7 @@ class AiRuntimeIntegrationTest {
 
     @Test fun permissionsFilterDataActionsAndRevocationIsCheckedAfterConfirmation() = runBlocking {
         val store = AiLocalStore(application)
-        val bindings = AiOperationBindings(application, repository, host, session, scope)
+        val bindings = AiOperationBindings(application, repository, host, session, scope, runtimeRefresh = runtimeRefresh)
         store.savePermission("settings", false)
         var definitions = bindings.definitions(execution)
         assertFalse(definitions.any { it.name == "settings_read_profile" })
@@ -102,13 +104,13 @@ class AiRuntimeIntegrationTest {
                 return AiOperationResult.Completed("confirmed")
             }
         }
-        val protected = AiOperationBindings(application, repository, revokeHost, session, scope)
+        val protected = AiOperationBindings(application, repository, revokeHost, session, scope, runtimeRefresh = runtimeRefresh)
         assertTrue(protected.execute("ai_manage", "{\"action\":\"delete_service\",\"id\":\"s\"}", execution) is AiOperationResult.Failed)
         assertEquals("s", store.endpoints().single().id)
     }
 
     @Test fun stableLiveDirectoryExecutesPrerequisiteAndChildInTheSameRun() = runBlocking {
-        val bindings = AiOperationBindings(application, repository, host, session, scope)
+        val bindings = AiOperationBindings(application, repository, host, session, scope, runtimeRefresh = runtimeRefresh)
         val steps = listOf("during.follow_before" to false, "during.label_image" to true, "during.label_size" to 24)
         val schemas = mutableListOf<JsonElement>()
         var round = 0
@@ -157,12 +159,17 @@ class AiRuntimeIntegrationTest {
     }
 
     @Test fun explicitProfileChangesContinueTheSameRunWhileManualSwitchesStayStale() = runBlocking {
+        for (explicitIdentity in listOf(false, true)) {
         for (action in listOf("switch", "create", "duplicate", "delete", "import_existing", "import_new", "manual", "manual_after_switch")) {
             val owner = AiCalendar.profile(repository.snapshot).copy(id = "owner", name = "Owner", courses = emptyList(), tasks = emptyList())
             repository.replaceAllProfiles(listOf(owner, owner.copy(id = "target", name = "Target"), owner.copy(id = "third", name = "Third")), owner.id)
+            var importConfirmations = 0
+            var transitionExecutions = 0
+            val activations = mutableListOf<String?>()
             val approve = object : AiHostActions {
                 override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
                     if (request.pageId?.startsWith("ai_import_") == true) {
+                        importConfirmations += 1
                         val payload = MiniJson.parse(request.payloadJson) as Map<*, *>
                         val imported = requireNotNull(AiImportSessions.find(payload["sessionId"] as String))
                         val review = requireNotNull(imported.file).draft.withStartDate(LocalDate.of(2027, 1, 4))
@@ -171,11 +178,12 @@ class AiRuntimeIntegrationTest {
                     return AiOperationResult.Completed("confirmed")
                 }
             }
-            val bindings = AiOperationBindings(application, repository, approve, session, scope)
+            val bindings = AiOperationBindings(application, repository, approve, session, scope, runtimeRefresh = runtimeRefresh)
             val courses = AiCourseTools(repository, AiChanges(repository, { it }, { it }), approve)
             val executor = object : AiOperationExecutor by bindings {
                 override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
                     if (name == "timetable_change") return courses.execute(name, argumentsJson, context)
+                    if (name in setOf("timetable_profile", "timetable_import")) transitionExecutions += 1
                     return bindings.execute(name, argumentsJson, context)
                 }
             }
@@ -184,11 +192,12 @@ class AiRuntimeIntegrationTest {
                 "import_existing", "import_new" -> "timetable_import" to (mapOf("source" to "paste", "text" to
                     """{"schema":"mikcb_ai_import_v1","courses":[{"name":"Physics","dayOfWeek":1,"startSection":1,"endSection":2,"customWeeks":[1]}]}""") +
                     if (action == "import_new") mapOf("newProfileName" to "Imported") else mapOf("targetId" to "target"))
-                else -> "timetable_profile" to mapOf("action" to profileAction, "id" to if (profileAction == "switch") "target" else owner.id, "name" to "Next")
+                else -> "timetable_profile" to (mapOf("action" to profileAction, "id" to if (profileAction == "switch") "target" else owner.id, "name" to "Next") -
+                    if (!explicitIdentity && action in setOf("duplicate", "delete")) setOf("id") else emptySet())
             }
             val write = "timetable_change" to mapOf("action" to "add_task", "name" to "Followup", "_operationId" to "task")
-            val steps = if (action == "manual") listOf(write) else listOf(
-                transition.first to (transition.second + mapOf("_operationId" to "transition")),
+            val transitionStep = transition.first to (transition.second + if (explicitIdentity) mapOf("_operationId" to "transition") else emptyMap())
+            val steps = if (action == "manual") listOf(write) else listOf(transitionStep, transitionStep,
                 "timetable_query" to mapOf("action" to "query_tasks"), write)
             val results = mutableListOf<String>()
             var round = 0
@@ -208,7 +217,7 @@ class AiRuntimeIntegrationTest {
                     "choices" to listOf(mapOf("index" to 0, "message" to message, "finish_reason" to if (step == null) "stop" else "tool_calls"))))
             }
             AiKoogRunner().run(AiEndpoint("s", "s", "https://example.com/v1", "m"), http,
-                listOf(AiMessage("user", "Change profile then query and add a task")), execution.copy(profileId = owner.id), executor, approve)
+                listOf(AiMessage("user", "Change profile then query and add a task")), execution.copy(profileId = owner.id, onProfileActivated = { activations += it }), executor, approve)
             repository.reload()
             if (action in setOf("manual", "manual_after_switch")) {
                 assertTrue(results.toString(), results.any { it.startsWith("failed ai_stale") })
@@ -216,11 +225,196 @@ class AiRuntimeIntegrationTest {
                 continue
             }
             assertFalse("$action: $results", results.any { it.startsWith("failed") })
-            val expected = if (action in setOf("create", "duplicate", "import_new")) execution.requestId + ":transition" else "target"
+            val created = action in setOf("create", "duplicate", "import_new")
+            val expected = if (created) {
+                if (explicitIdentity) execution.requestId + ":transition" else repository.snapshot.profiles.single { it.id !in setOf("owner", "target", "third") }.id
+            } else "target"
             assertEquals(action, expected, repository.snapshot.activeProfileId)
+            assertEquals(action, if (created) 4 else if (action == "delete") 2 else 3, repository.snapshot.profiles.size)
+            assertEquals(action, 1, transitionExecutions)
+            assertEquals(action, listOf(expected), activations)
+            assertEquals(action, if (action.startsWith("import_")) 1 else 0, importConfirmations)
             assertEquals(action, listOf("Followup"), repository.snapshot.profiles.single { it.id == expected }.tasks.map { it.title })
             assertTrue(repository.snapshot.profiles.filter { it.id != expected }.all { it.tasks.isEmpty() })
         }
+        }
+    }
+
+    @Test fun implicitRetriesWriteOncePerTrustedTarget() = crossTargetTaskRetries(false)
+
+    @Test fun explicitOperationIdCannotBeReusedForAnotherTarget() = crossTargetTaskRetries(true)
+
+    private fun crossTargetTaskRetries(explicit: Boolean) = runBlocking {
+        val original = AiCalendar.profile(repository.snapshot).copy(id = "owner", tasks = emptyList())
+        repository.replaceAllProfiles(listOf(original, original.copy(id = "target")), original.id)
+        val approve = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest) = AiOperationResult.Completed("confirmed")
+        }
+        val bindings = AiOperationBindings(application, repository, approve, session, scope, runtimeRefresh = runtimeRefresh)
+        val courses = AiCourseTools(repository, AiChanges(repository, { it }, { it }), approve)
+        val executor = object : AiOperationExecutor by bindings {
+            override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+                if (name == "timetable_change") return courses.execute(name, argumentsJson, context)
+                return bindings.execute(name, argumentsJson, context)
+            }
+        }
+        val write = "timetable_change" to (mapOf("action" to "add_task", "name" to "Review") +
+            if (explicit) mapOf("_operationId" to "task") else emptyMap())
+        val switch = "timetable_profile" to mapOf("action" to "switch", "id" to "target")
+        val results = runToolSequence(listOf(write, write, switch, switch, write, write), executor, approve)
+        repository.reload()
+        assertEquals(listOf("Review"), repository.snapshot.profiles.single { it.id == "owner" }.tasks.map { it.title })
+        assertEquals(if (explicit) emptyList<String>() else listOf("Review"),
+            repository.snapshot.profiles.single { it.id == "target" }.tasks.map { it.title })
+        if (explicit) assertTrue(results[4], results[4].startsWith("failed ai_operation_reused"))
+        if (!explicit) assertFalse(results.toString(), results.any { it.startsWith("failed") })
+    }
+
+    @Test fun cachedMutationRejectsManualSwitch() = cachedMutationAuthorization("manual")
+    @Test fun cachedMutationRejectsManualSwitchAfterTrustedSwitch() = cachedMutationAuthorization("after_switch")
+    @Test fun cachedMutationRejectsRevokedWritePermission() = cachedMutationAuthorization("write")
+    @Test fun cachedMutationRejectsRevokedSettingsPermission() = cachedMutationAuthorization("settings")
+
+    private fun cachedMutationAuthorization(change: String) = runBlocking {
+        val original = AiCalendar.profile(repository.snapshot).copy(id = "owner")
+        repository.replaceAllProfiles(listOf(original, original.copy(id = "target"), original.copy(id = "third")), original.id)
+        val store = AiLocalStore(application)
+        val bindings = AiOperationBindings(application, repository, host, session, scope, runtimeRefresh = runtimeRefresh)
+        val write = "diagnostics_set_recording" to mapOf("enabled" to true, "_operationId" to "recording")
+        val steps = if (change == "after_switch") listOf("timetable_profile" to mapOf("action" to "switch", "id" to "target"), write, write)
+            else listOf(write, write)
+        val results = runToolSequence(steps, bindings, host) { round ->
+            if (round == steps.lastIndex) {
+                if (change in setOf("manual", "after_switch")) repository.setActiveProfile("third")
+                if (change in setOf("write", "settings")) store.savePermission(change, false)
+            }
+        }
+        val expected = if (change in setOf("manual", "after_switch")) "ai_stale" else "ai_permission_denied"
+        assertFalse(results[results.lastIndex - 1], results[results.lastIndex - 1].startsWith("failed"))
+        assertTrue(results.last(), results.last().startsWith("failed $expected"))
+        repository.reload()
+        val preferences = com.mutx163.qingyu.pages.diagnostics.AiDiagnosticsPreferences(repository, PrefsKeyValueStore(application))
+        val committedProfile = if (change == "after_switch") "target" else "owner"
+        repository.setActiveProfile(committedProfile)
+        assertTrue(preferences.recordingEnabled(committedProfile))
+        repository.setActiveProfile("third")
+        assertFalse(preferences.recordingEnabled("third"))
+    }
+
+    @Test fun mixedAppToolsSeparateCurrentTargetsFromGlobalRetries() = runBlocking {
+        val course = com.mutx163.qingyu.core.Course("c", "Subject", teacher = "", location = "", dayOfWeek = 1,
+            startSection = 1, endSection = 1, startTime = "08:00", endTime = "08:45", startWeek = 1, endWeek = 1)
+        val original = AiCalendar.profile(repository.snapshot).copy(id = "owner", courses = listOf(course))
+        repository.replaceAllProfiles(listOf(original, original.copy(id = "target")), original.id)
+        val clock = repository.createTimeScheme("Clock", listOf(SectionTime("10:00", "10:45")))
+        val approve = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest) = AiOperationResult.Completed("confirmed")
+        }
+        val bindings = AiOperationBindings(application, repository, approve, session, scope, runtimeRefresh = runtimeRefresh)
+        val clear = "timetable_profile" to mapOf("action" to "clear_courses")
+        val apply = "timetable_time_scheme" to mapOf("action" to "apply", "id" to clock.id)
+        val create = "timetable_time_scheme" to mapOf("action" to "create", "name" to "One global template")
+        val profileSetting = "settings_update" to mapOf("operationId" to "timetablePage.weekGridSchedules", "value" to false)
+        val globalSetting = "settings_update" to mapOf("operationId" to "general.haptics", "value" to false)
+        val recorded = mutableListOf<String>()
+        val results = runToolSequence(listOf(clear, apply, create, profileSetting, globalSetting,
+            "timetable_profile" to mapOf("action" to "switch", "id" to "target"), clear, apply, create, profileSetting, globalSetting),
+            bindings, approve, execution.copy(recordResult = { name, _ -> recorded += name }))
+        assertFalse(results.toString(), results.any { it.startsWith("failed") })
+        for (index in listOf(3, 4, 9, 10)) {
+            assertEquals(results[index], true, (MiniJson.parse(results[index]) as Map<*, *>)["runtimeRefreshed"])
+        }
+        repository.reload()
+        assertEquals(1, repository.snapshot.timeSchemes.count { it.name == "One global template" })
+        assertEquals(3, recorded.count { it == "settings_update" })
+        for (profileId in listOf("owner", "target")) {
+            repository.setActiveProfile(profileId)
+            assertTrue(AiCalendar.profile(repository.snapshot).courses.isEmpty())
+            assertEquals(clock.id, repository.snapshot.activeTimeSchemeId)
+            assertEquals(false, repository.readRawSettings()["weekGridShowSchedules"])
+            assertEquals(false, repository.readRawSettings()["enableHaptics"])
+        }
+    }
+
+    @Test fun refreshFailureRetainsSavedFactsAndCachesTheOriginalOperation() = runBlocking {
+        for (action in listOf("settings", "color", "begin", "save", "cancel")) {
+            val commits = AiOperationCommitState()
+            val recorded = mutableListOf<AiOperationResult.Completed>()
+            var failRefresh = false
+            var refreshAttempts = 0
+            val bindings = AiOperationBindings(application, repository, host, session, scope, runtimeRefresh = { _, _ ->
+                if (failRefresh) {
+                    assertNotNull("$action must commit before refresh", commits.committed)
+                    refreshAttempts += 1
+                    throw IllegalStateException("refresh unavailable")
+                }
+            })
+            val baseline = TimetableSettingsModel.fromJson(repository.settingsJson())
+            val color = if (baseline.timetablePageBackgroundColor == "#123456") "#654321" else "#123456"
+            if (action in setOf("save", "cancel")) {
+                val begun = bindings.execute("appearance_preview_edit", "{\"action\":\"begin\"}", execution)
+                assertTrue(begun.toString(), begun is AiOperationResult.Completed)
+                val colored = bindings.execute("appearance_background_color", MiniJson.encode(mapOf("color" to color)), execution)
+                assertTrue(colored.toString(), colored is AiOperationResult.Completed)
+                SettingsOperations(repository).update(execution.profileId) { it.copy(homePageWallpaperAlignX = 0.3) }
+            }
+            val step = when (action) {
+                "settings" -> "settings_update" to mapOf("operationId" to "timetablePage.weekGridSchedules", "value" to false)
+                "color" -> "appearance_background_color" to mapOf("color" to color)
+                else -> "appearance_preview_edit" to mapOf("action" to action)
+            }
+            var executions = 0
+            val executor = object : AiOperationExecutor by bindings {
+                override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+                    executions += 1
+                    return bindings.execute(name, argumentsJson, context)
+                }
+            }
+            failRefresh = true
+            val operation = step.first to (step.second + mapOf("_operationId" to "refresh-$action"))
+            val results = withContext(commits) { runToolSequence(listOf(operation, operation), executor, host,
+                execution.copy(recordResult = { _, result -> recorded += result })) }
+            assertEquals(action, 1, executions)
+            assertEquals(action, 1, refreshAttempts)
+            assertEquals(action, listOf(recorded.single().text, recorded.single().text), results)
+            assertEquals(recorded.single(), commits.committed)
+            val facts = MiniJson.parse(recorded.single().text) as Map<*, *>
+            assertEquals("partially_completed", facts["status"])
+            assertEquals(false, facts["runtimeRefreshed"])
+            assertEquals("refresh unavailable", facts["runtimeRefreshError"])
+            if (action in setOf("settings", "color")) assertEquals(true, facts["settingsSaved"])
+            if (action in setOf("begin", "save", "cancel")) assertEquals(action, facts["previewAction"])
+            repository.reload()
+            val saved = TimetableSettingsModel.fromJson(repository.settingsJson())
+            if (action == "settings") assertFalse(saved.weekGridShowSchedules)
+            if (action in setOf("color", "save")) assertEquals(color, saved.timetablePageBackgroundColor)
+            if (action == "cancel") assertEquals(baseline.timetablePageBackgroundColor, saved.timetablePageBackgroundColor)
+            if (action in setOf("save", "cancel")) assertEquals(0.3, saved.homePageWallpaperAlignX, 0.0)
+            assertEquals(action == "begin", aiSettingsPreviewBaseline(repository) != null)
+            if (action == "begin") cancelAiSettingsPreview(repository).getOrThrow()
+        }
+    }
+
+    private suspend fun runToolSequence(steps: List<Pair<String, Map<String, *>>>, executor: AiOperationExecutor,
+        actions: AiHostActions, context: AiExecutionContext = execution, beforeReply: (Int) -> Unit = {}): List<String> {
+        var round = 0
+        var results = emptyList<String>()
+        val endpoint = AiEndpoint("s", "s", "https://example.com/v1", "m")
+        val http = QingyuKoogHttpClient(endpoint, "secret") { spec ->
+            val buffer = Buffer(); spec.body!!.writeTo(buffer)
+            results = Json.parseToJsonElement(buffer.readUtf8()).jsonObject.getValue("messages").jsonArray
+                .filter { it.jsonObject["role"]?.jsonPrimitive?.content == "tool" }
+                .map { it.jsonObject.getValue("content").jsonPrimitive.content }
+            beforeReply(round)
+            val step = steps.getOrNull(round++)
+            val message = if (step == null) mapOf("role" to "assistant", "content" to "done")
+                else mapOf("role" to "assistant", "content" to null, "tool_calls" to listOf(mapOf("id" to "call_$round",
+                    "type" to "function", "function" to mapOf("name" to step.first, "arguments" to MiniJson.encode(step.second)))))
+            MiniJson.encode(mapOf("id" to "reply_$round", "object" to "chat.completion", "created" to 1, "model" to "m",
+                "choices" to listOf(mapOf("index" to 0, "message" to message, "finish_reason" to if (step == null) "stop" else "tool_calls"))))
+        }
+        AiKoogRunner().run(endpoint, http, listOf(AiMessage("user", "Perform the requested operations")), context, executor, actions)
+        return results
     }
 
     @Test fun serviceDestinationChangeRequiresOriginalUserRequestAndKeepsStoredAddress() = runBlocking {
@@ -231,7 +425,7 @@ class AiRuntimeIntegrationTest {
         val editor = object : AiHostActions {
             override suspend fun perform(request: AiUserActionRequest): AiOperationResult { requested = request; return AiOperationResult.Cancelled("cancelled") }
         }
-        val bindings = AiOperationBindings(application, repository, editor, session, scope)
+        val bindings = AiOperationBindings(application, repository, editor, session, scope, runtimeRefresh = runtimeRefresh)
         val result = bindings.execute("ai_manage", "{\"action\":\"configure_service\",\"id\":\"s\",\"baseUrl\":\"https://new.example/v1\"}", execution)
         assertTrue(result is AiOperationResult.Cancelled)
         assertEquals(AiUserActionKind.EDIT_SERVICE, requested?.kind)
@@ -245,7 +439,7 @@ class AiRuntimeIntegrationTest {
     }
 
     @Test fun realViewModelSeparatesTemporaryConversationAndInvalidatesOldWaiter() = runBlocking {
-        val viewModel = AiSessionViewModel(application)
+        val viewModel = AiSessionViewModel(application, runtimeRefresh = runtimeRefresh)
         val owner = ViewModelStore(); owner.put("assistant", viewModel)
         viewModel.bind(repository)
         viewModel.messages = listOf(AiMessage("user", "normal"))
@@ -277,7 +471,7 @@ class AiRuntimeIntegrationTest {
 
     @Test fun realViewModelPersistsResumeTextOnlyForNormalConversation() = runBlocking {
         val store = AiLocalStore(application)
-        val viewModel = AiSessionViewModel(application)
+        val viewModel = AiSessionViewModel(application, runtimeRefresh = runtimeRefresh)
         val owner = ViewModelStore(); owner.put("assistant", viewModel)
         viewModel.bind(repository)
         try {
@@ -289,7 +483,7 @@ class AiRuntimeIntegrationTest {
                     AiStrings.chooseImage.text, "{\"type\":\"pdf\"}", execution.profileId)) }
                 withTimeout(2000) { while (store.pendingAction() == null) yield() }
                 val description = requireNotNull(store.pendingAction())
-                val restored = AiSessionViewModel(application)
+                val restored = AiSessionViewModel(application, runtimeRefresh = runtimeRefresh)
                 val restoredOwner = ViewModelStore(); restoredOwner.put("restored", restored)
                 restored.bind(repository)
                 try {
@@ -312,7 +506,7 @@ class AiRuntimeIntegrationTest {
         val endpoint = AiEndpoint("s", "s", "https://example.com/v1", "m")
         for (invalidate in listOf("stop", "new_chat", "select_chat", "profile")) {
             val requests = java.util.concurrent.atomic.AtomicInteger()
-            val viewModel = AiSessionViewModel(application) { service, key ->
+            val viewModel = AiSessionViewModel(application, runtimeRefresh = runtimeRefresh) { service, key ->
                 QingyuKoogHttpClient(service, key) { spec ->
                     requests.incrementAndGet()
                     val body = Buffer(); spec.body!!.writeTo(body)
@@ -350,7 +544,7 @@ class AiRuntimeIntegrationTest {
                 withTimeout(2000) { old.join() }
                 assertEquals(0, requests.get())
                 assertTrue(viewModel.busy)
-                assertEquals("new request", viewModel.input)
+                assertEquals("", viewModel.input)
                 assertEquals(listOf("new draft preview"), viewModel.sourcePreviews)
                 releaseNew.complete(Unit)
                 withTimeout(5000) { next.join() }
@@ -358,6 +552,208 @@ class AiRuntimeIntegrationTest {
                 assertEquals(listOf("new request", "done"), viewModel.messages.map { it.text })
                 assertNull(viewModel.error)
             } finally { releaseOld.complete(Unit); releaseNew.complete(Unit); owner.clear() }
+        }
+    }
+
+    @Test fun sameGenerationAttachmentCompletionPreservesEditedDraft() = draftDuringSubmission("success", "next draft")
+    @Test fun sameGenerationAttachmentFailurePreservesEditedDraft() = draftDuringSubmission("read", "next draft")
+    @Test fun sameGenerationNetworkFailurePreservesEditedDraft() = draftDuringSubmission("network", "next draft")
+    @Test fun sameGenerationFailurePreservesIntentionallyClearedDraft() = draftDuringSubmission("read", "")
+    @Test fun failedSubmissionRestoresUneditedDraft() = draftDuringSubmission("read", null)
+
+    private fun draftDuringSubmission(outcome: String, edited: String?) = runBlocking {
+        val reading = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val viewModel = AiSessionViewModel(application, runtimeRefresh = runtimeRefresh) { endpoint, key ->
+            if (outcome == "network") error("network failed")
+            QingyuKoogHttpClient(endpoint, key) {
+                """{"id":"r","object":"chat.completion","created":1,"model":"m","choices":[{"index":0,"message":{"role":"assistant","content":"done"},"finish_reason":"stop"}]}"""
+            }
+        }
+        val lifetime = ViewModelStore(); lifetime.put("draft", viewModel)
+        viewModel.bind(repository)
+        try {
+            viewModel.input = "submitted draft"
+            val job = requireNotNull(viewModel.submit(AiEndpoint("s", "s", "https://example.com/v1", "m"),
+                AiMessage("user", viewModel.input), null) {
+                reading.complete(Unit); release.await()
+                if (outcome == "read") error("attachment failed")
+                emptyList()
+            })
+            withTimeout(2000) { reading.await() }
+            if (edited != null) viewModel.input = edited
+            release.complete(Unit)
+            withTimeout(5000) { job.join() }
+            assertEquals(edited ?: "submitted draft", viewModel.input)
+            if (outcome == "success") assertEquals("submitted draft", viewModel.messages.first().text)
+            if (outcome != "success") assertNotNull(viewModel.error)
+        } finally { release.complete(Unit); lifetime.clear() }
+    }
+
+    @Test fun phonePendingSourcesKeepSubmittedSnapshotAndDoNotWriteComposer() = runBlocking {
+        val viewModel = AiSessionViewModel(application, runtimeRefresh = runtimeRefresh) { endpoint, key ->
+            QingyuKoogHttpClient(endpoint, key) {
+                """{"id":"r","object":"chat.completion","created":1,"model":"m","choices":[{"index":0,"message":{"role":"assistant","content":null,"tool_calls":[{"id":"image","type":"function","function":{"name":"timetable_import","arguments":"{\"source\":\"image\"}"}}]},"finish_reason":"tool_calls"}]}"""
+            }
+        }
+        val lifetime = ViewModelStore(); lifetime.put("source-snapshot", viewModel)
+        viewModel.bind(repository)
+        val release = CompletableDeferred<Unit>()
+        val reading = CompletableDeferred<Unit>()
+        viewModel.pdfPage = "5"
+        val job = requireNotNull(viewModel.submit(AiEndpoint("s", "s", "https://example.com/v1", "m"), AiMessage("user", "recognize"), null) {
+            reading.complete(Unit); release.await(); listOf("https://example.com/submitted.png")
+        })
+        try {
+            withTimeout(2000) { reading.await() }
+            viewModel.pdfPage = "9"
+            release.complete(Unit)
+            withTimeout(5000) { while (viewModel.pending == null) yield() }
+            val request = requireNotNull(viewModel.pending)
+            val token = viewModel.actionToken
+            assertEquals(AiActionSources(pdfPage = "5", previews = listOf("https://example.com/submitted.png")), viewModel.pendingSources)
+            viewModel.updatePendingSources(request.id, token, AiActionSources(pdfPage = "2", previews = listOf("recognized preview")))
+            assertEquals("9", viewModel.pdfPage)
+            assertEquals(listOf("https://example.com/submitted.png"), viewModel.sourcePreviews)
+            viewModel.stop()
+            viewModel.updatePendingSources(request.id, token, AiActionSources(previews = listOf("late")))
+            assertEquals(AiActionSources(), viewModel.pendingSources)
+        } finally { release.complete(Unit); viewModel.stop(); withTimeout(2000) { job.join() }; lifetime.clear() }
+    }
+
+    @Test fun externalWaitingDescriptionDoesNotReusePhoneConversation() = runBlocking {
+        val store = AiLocalStore(application)
+        val viewModel = AiSessionViewModel(application, runtimeRefresh = runtimeRefresh)
+        val lifetime = ViewModelStore(); lifetime.put("external", viewModel)
+        viewModel.bind(repository)
+        viewModel.messages = listOf(AiMessage("user", "phone-only private request"))
+        viewModel.sourcePreviews = listOf("phone-only preview")
+        viewModel.pdfPage = "7"
+        val gateway = viewModel.executor as AiExternalOperationGateway
+        val context = execution.copy(requestId = "external-image", operationId = "external-image")
+        gateway.submit("timetable_import", "{\"source\":\"image\"}", context)
+        try {
+            withTimeout(2000) { while (store.pendingAction() == null) yield() }
+            val description = requireNotNull(store.pendingAction())
+            assertFalse(description, description.contains("phone-only private request"))
+            assertEquals(AiActionSources(), viewModel.pendingSources)
+            val request = requireNotNull(viewModel.pending)
+            val token = viewModel.actionToken
+            val externalSources = AiActionSources(pdfPage = "2", previews = listOf("external preview"))
+            viewModel.updatePendingSources(request.id, token, externalSources)
+            assertEquals(externalSources, viewModel.pendingSources)
+            assertEquals("7", viewModel.pdfPage)
+            assertEquals(listOf("phone-only preview"), viewModel.sourcePreviews)
+            viewModel.newChat()
+            assertEquals(externalSources, viewModel.pendingSources)
+            val restored = AiSessionViewModel(application, runtimeRefresh = runtimeRefresh)
+            val restoredLifetime = ViewModelStore(); restoredLifetime.put("restored", restored)
+            restored.bind(repository)
+            try {
+                restored.resumeInterrupted()
+                assertFalse(restored.input.contains("phone-only private request"))
+            } finally { restoredLifetime.clear() }
+        } finally {
+            gateway.cancel(context.requestId)
+            withTimeout(2000) { while (gateway.status(context.requestId)?.status in setOf(AiOperationStatus.RUNNING, AiOperationStatus.WAITING)) yield() }
+            assertNull(AiImportSessions.find(context.operationId + ":import"))
+            lifetime.clear()
+        }
+    }
+
+    @Test fun phoneChatActionsKeepExternalWaitAndRejectLateExternalToken() = runBlocking {
+        for (action in listOf("new_chat", "select_chat", "stop_running", "clear")) {
+            val reading = CompletableDeferred<Unit>()
+            val viewModel = AiSessionViewModel(application, runtimeRefresh = runtimeRefresh)
+            val lifetime = ViewModelStore(); lifetime.put("external-wait", viewModel)
+            viewModel.bind(repository)
+            val gateway = viewModel.executor as AiExternalOperationGateway
+            val context = execution.copy(requestId = "external-$action", operationId = "external-$action")
+            try {
+                if (action == "stop_running") {
+                    viewModel.submit(AiEndpoint("s", "s", "https://example.com/v1", "m"), AiMessage("user", "phone"), null) {
+                        reading.complete(Unit); awaitCancellation()
+                    }
+                    withTimeout(2000) { reading.await() }
+                }
+                gateway.submit("timetable_import", "{\"source\":\"image\"}", context)
+                withTimeout(2000) { while (viewModel.pending == null) yield() }
+                val request = requireNotNull(viewModel.pending)
+                val token = viewModel.actionToken
+                val second = viewModel.perform(AiUserActionRequest("second", AiUserActionKind.CONFIRM, null, "confirm", "{}", context.profileId))
+                assertEquals("ai_interaction_busy", (second as AiOperationResult.Failed).code)
+                when (action) {
+                    "new_chat" -> viewModel.newChat()
+                    "select_chat" -> viewModel.switchChat(AiConversation(profileId = viewModel.chat.profileId, title = "selected", date = execution.date))
+                    "stop_running" -> viewModel.stop()
+                    "clear" -> viewModel.clearConversation()
+                }
+                assertEquals(action, request.id, viewModel.pending?.id)
+                assertEquals(action, token, viewModel.actionToken)
+                assertTrue(viewModel.isCurrent(request.id, token))
+                assertTrue(viewModel.complete(request.id, AiOperationResult.Cancelled("user closed"), token))
+                withTimeout(2000) { while (gateway.status(context.requestId)?.status in setOf(AiOperationStatus.RUNNING, AiOperationStatus.WAITING)) yield() }
+                assertEquals(AiOperationStatus.CANCELLED, gateway.status(context.requestId)?.status)
+                assertNull(AiImportSessions.find(context.operationId + ":import"))
+                gateway.submit("timetable_import", "{\"source\":\"image\"}", context.copy(requestId = context.requestId + "-cancel", operationId = context.operationId + "-cancel"))
+                withTimeout(2000) { while (viewModel.pending == null) yield() }
+                val cancelled = requireNotNull(viewModel.pending)
+                val cancelledToken = viewModel.actionToken
+                gateway.cancel(context.requestId + "-cancel")
+                withTimeout(2000) { while (gateway.status(context.requestId + "-cancel")?.status in setOf(AiOperationStatus.RUNNING, AiOperationStatus.WAITING)) yield() }
+                assertEquals(AiOperationStatus.CANCELLED, gateway.status(context.requestId + "-cancel")?.status)
+                assertNull(AiImportSessions.find(context.operationId + "-cancel:import"))
+                assertNull(viewModel.pending)
+                assertFalse(viewModel.complete(cancelled.id, AiOperationResult.Completed("late"), cancelledToken))
+            } finally {
+                gateway.cancel(context.requestId)
+                gateway.cancel(context.requestId + "-cancel")
+                withTimeout(2000) { while (gateway.status(context.requestId)?.status in setOf(AiOperationStatus.RUNNING, AiOperationStatus.WAITING) ||
+                    gateway.status(context.requestId + "-cancel")?.status in setOf(AiOperationStatus.RUNNING, AiOperationStatus.WAITING)) yield() }
+                lifetime.clear()
+            }
+        }
+    }
+
+    @Test fun phoneStopPreservesExternalPreviewButRollsBackPhoneOwnedFields() = runBlocking {
+        for (finish in listOf("lan_cancel", "lan_save", "phone")) {
+            val external = finish != "phone"
+            val viewModel = AiSessionViewModel(application, runtimeRefresh = runtimeRefresh)
+            val lifetime = ViewModelStore(); lifetime.put("preview", viewModel)
+            viewModel.bind(repository)
+            val gateway = viewModel.executor as AiExternalOperationGateway
+            val baseline = TimetableSettingsModel.fromJson(repository.settingsJson())
+            suspend fun call(name: String, arguments: String): AiOperationResult {
+                if (!external) return viewModel.executor.execute(name, arguments, execution)
+                val request = execution.copy(requestId = java.util.UUID.randomUUID().toString())
+                gateway.submit(name, arguments, request)
+                return withTimeout(2000) {
+                    while (gateway.status(request.requestId)?.result == null) yield()
+                    requireNotNull(gateway.status(request.requestId)?.result)
+                }
+            }
+            try {
+                val begun = call("appearance_preview_edit", "{\"action\":\"begin\"}")
+                assertTrue(begun.toString(), begun is AiOperationResult.Completed)
+                assertEquals(begun.toString(), true, (MiniJson.parse((begun as AiOperationResult.Completed).text) as Map<*, *>)["runtimeRefreshed"])
+                assertNotNull(aiSettingsPreviewBaseline(repository))
+                val color = if (baseline.timetablePageBackgroundColor == "#123456") "#654321" else "#123456"
+                val colored = call("appearance_background_color", MiniJson.encode(mapOf("color" to color)))
+                assertTrue(colored.toString(), colored is AiOperationResult.Completed)
+                assertEquals(colored.toString(), true, (MiniJson.parse((colored as AiOperationResult.Completed).text) as Map<*, *>)["runtimeRefreshed"])
+                SettingsOperations(repository).update(execution.profileId) { it.copy(homePageWallpaperAlignX = 0.3) }
+                viewModel.newChat()
+                assertEquals(external, aiSettingsPreviewBaseline(repository) != null)
+                if (external) {
+                    assertEquals(color, TimetableSettingsModel.fromJson(repository.settingsJson()).timetablePageBackgroundColor)
+                    val finished = call("appearance_preview_edit", MiniJson.encode(mapOf("action" to if (finish == "lan_save") "save" else "cancel")))
+                    assertTrue(finished.toString(), finished is AiOperationResult.Completed)
+                    assertEquals(finished.toString(), true, (MiniJson.parse((finished as AiOperationResult.Completed).text) as Map<*, *>)["runtimeRefreshed"])
+                }
+                val restored = TimetableSettingsModel.fromJson(repository.settingsJson())
+                assertEquals(if (finish == "lan_save") color else baseline.timetablePageBackgroundColor, restored.timetablePageBackgroundColor)
+                assertEquals(0.3, restored.homePageWallpaperAlignX, 0.0)
+            } finally { lifetime.clear() }
         }
     }
 
@@ -374,7 +770,7 @@ class AiRuntimeIntegrationTest {
                 check(release.await(5, java.util.concurrent.TimeUnit.SECONDS))
             }
         }
-        val viewModel = AiSessionViewModel(application) { endpoint, key ->
+        val viewModel = AiSessionViewModel(application, runtimeRefresh = runtimeRefresh) { endpoint, key ->
             QingyuKoogHttpClient(endpoint, key) {
                 """{"id":"r","object":"chat.completion","created":1,"model":"m","choices":[{"index":0,"message":{"role":"assistant","content":null,"tool_calls":[{"id":"save","type":"function","function":{"name":"ai_manage","arguments":"{\"action\":\"configure_service\",\"id\":\"s\",\"model\":\"new-model\"}"}}]},"finish_reason":"tool_calls"}]}"""
             }
@@ -397,7 +793,7 @@ class AiRuntimeIntegrationTest {
     @Test fun committedTaskReceiptKeepsOriginalOwnerAndUndoWithoutRestoringClearedOrTemporaryHistory() = runBlocking {
         val store = AiLocalStore(application)
         for (finish in listOf("stop", "new_chat", "profile", "clear_history", "temporary_stop", "leave_temporary")) {
-            val viewModel = AiSessionViewModel(application)
+            val viewModel = AiSessionViewModel(application, runtimeRefresh = runtimeRefresh)
             val lifetime = ViewModelStore(); lifetime.put("assistant", viewModel)
             viewModel.bind(repository)
             val temporary = finish in setOf("temporary_stop", "leave_temporary")
@@ -514,7 +910,7 @@ class AiRuntimeIntegrationTest {
                     throw CancellationException("stop after macro save")
                 }
             }
-            val bindings = AiOperationBindings(application, repository, importer, session, scope)
+            val bindings = AiOperationBindings(application, repository, importer, session, scope, runtimeRefresh = runtimeRefresh)
             val arguments = mapOf("source" to "paste", "text" to
                 """{"schema":"mikcb_ai_import_v1","courses":[{"name":"Physics","dayOfWeek":1,"startSection":1,"endSection":2,"customWeeks":[1]}]}""") +
                 if (newProfile) mapOf("newProfileName" to "New") else mapOf("targetId" to targetId)
@@ -545,9 +941,9 @@ class AiRuntimeIntegrationTest {
                 }
             }
             repository = TimetableRepository(TimetableStore(countingStore))
-            val viewModel = AiSessionViewModel(application)
+            val viewModel = AiSessionViewModel(application, runtimeRefresh = runtimeRefresh)
             val owner = ViewModelStore(); owner.put("ordinary-import-close", viewModel)
-            val bindings = AiOperationBindings(application, repository, viewModel, session, scope)
+            val bindings = AiOperationBindings(application, repository, viewModel, session, scope, runtimeRefresh = runtimeRefresh)
             val commits = AiOperationCommitState()
             val arguments = when (saveCourses) {
                 false -> """{"source":"warehouse","mode":"record"}"""
@@ -602,7 +998,7 @@ class AiRuntimeIntegrationTest {
         val store = AiLocalStore(application)
         store.savePermission("read", false)
         store.savePermission("write", false)
-        val bindings = AiOperationBindings(application, repository, host, session, scope)
+        val bindings = AiOperationBindings(application, repository, host, session, scope, runtimeRefresh = runtimeRefresh)
         val definition = bindings.definitions(execution).first { it.name == "timetable_warehouse_catalog" }
         val schema = MiniJson.parse(definition.inputSchema) as Map<*, *>
         val action = (schema["properties"] as Map<*, *>)["action"] as Map<*, *>

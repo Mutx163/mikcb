@@ -32,10 +32,10 @@ class AiWeatherHolidayTools(private val androidContext: Context, private val rep
         settingsDefinition("weather_enabled", "Set weather enabled explicitly; locate if enabling without a selected city", mapOf("enabled" to mapOf("type" to "boolean"))),
         settingsDefinition("weather_display", "Set day, week, detail, phenomenon, temperature or precipitation display", mapOf(
             "field" to mapOf("type" to "string", "enum" to listOf("day", "week", "sheet", "phenomenon", "temperature", "probability")),
-            "enabled" to mapOf("type" to "boolean")), scope = AiCapabilityScope.PROFILE),
+            "enabled" to mapOf("type" to "boolean")), scope = AiCapabilityScope.PROFILE, identityUsesProfile = { true }),
         settingsDefinition("holiday_read", "Read statutory holidays, custom holidays and update logs", mutating = false),
         settingsDefinition("holiday_refresh", "Check and update statutory holiday data, returning the actual update outcome"),
-        settingsDefinition("holiday_marking", "Set holiday marking explicitly for the current timetable", mapOf("enabled" to mapOf("type" to "boolean")), scope = AiCapabilityScope.PROFILE),
+        settingsDefinition("holiday_marking", "Set holiday marking explicitly for the current timetable", mapOf("enabled" to mapOf("type" to "boolean")), scope = AiCapabilityScope.PROFILE, identityUsesProfile = { true }),
         settingsDefinition("holiday_edit_custom", "Add, update or delete a custom holiday group, preserving dates and vacation/workday type", mapOf(
             "action" to mapOf("type" to "string", "enum" to listOf("add", "update", "delete")),
             "groupId" to mapOf("type" to "string"), "name" to mapOf("type" to "string"),

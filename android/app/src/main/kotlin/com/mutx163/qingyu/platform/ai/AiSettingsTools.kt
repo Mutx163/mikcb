@@ -14,11 +14,13 @@ import com.mutx163.qingyu.pages.BackAnimationMode
 import com.mutx163.qingyu.pages.BackExitDirection
 
 fun createAiSettingsTools(context: Context, repository: TimetableRepository, host: AiHostActions,
-    holidayLogs: () -> List<com.mutx163.qingyu.calendar.HolidayLogLine> = { emptyList() }): List<AiToolProvider> {
+    holidayLogs: () -> List<com.mutx163.qingyu.calendar.HolidayLogLine> = { emptyList() },
+    runtimeRefresh: (Context, TimetableRepository) -> Unit = ::refreshSettingsRuntime,
+): List<AiToolProvider> {
     val operations = SettingsOperations(repository)
     synchronized(settingsPreviews) { settingsPreviews[repository] = operations }
-    return listOf(AiSettingsTools(context.applicationContext, repository, operations),
-        AiAppearanceTools(context.applicationContext, repository, host, operations),
+    return listOf(AiSettingsTools(context.applicationContext, repository, operations, runtimeRefresh),
+        AiAppearanceTools(context.applicationContext, repository, host, operations, runtimeRefresh),
         AiWeatherHolidayTools(context.applicationContext, repository, host, holidayLogs),
         AiLiveWidgetTools(context.applicationContext, repository, host), AiClassAlarmTools(repository, host))
 }
@@ -28,8 +30,8 @@ internal fun aiSettingsPreviewBaseline(repository: TimetableRepository): Map<Str
     synchronized(settingsPreviews) { settingsPreviews[repository] }?.previewBaseline()
 
 /** A calls this on Stop, Clear and final session disposal, before discarding its operation scope. */
-fun cancelAiSettingsPreview(repository: TimetableRepository): Result<Unit> = runCatching {
-    synchronized(settingsPreviews) { settingsPreviews[repository] }?.cancelPreview()
+fun cancelAiSettingsPreview(repository: TimetableRepository, localOnly: Boolean = false): Result<Unit> = runCatching {
+    synchronized(settingsPreviews) { settingsPreviews[repository] }?.cancelPreview(localOnly)
     Unit
 }
 
@@ -61,8 +63,10 @@ internal fun settingsDefinition(name: String, description: String, properties: M
     mutating: Boolean = true,
     permissions: Set<AiDataPermission> = setOf(AiDataPermission.READ_SETTINGS),
     actionAccess: Map<String, AiToolAccess> = emptyMap(),
+    identityUsesProfile: (Map<*, *>) -> Boolean = { false },
+    requiresActiveProfile: (Map<*, *>) -> Boolean = { scope == AiCapabilityScope.PROFILE },
 ) = AiToolDefinition(name, description, settingsSchema(properties, required), scope, mutating,
-    AiToolAccess(permissions + if (mutating) setOf(AiDataPermission.WRITE) else emptySet(), mutating), actionAccess)
+    AiToolAccess(permissions + if (mutating) setOf(AiDataPermission.WRITE) else emptySet(), mutating), actionAccess, identityUsesProfile, requiresActiveProfile)
 
 internal val settingsValueSchema = mapOf("anyOf" to listOf(
     mapOf("type" to "boolean"), mapOf("type" to "number"), mapOf("type" to "string"),
@@ -90,8 +94,28 @@ internal fun refreshSettingsRuntime(context: Context, repository: TimetableRepos
     WidgetSystemActions.rescheduleRefresh(context)
 }
 
+internal suspend fun AiOperationResult.refreshSettingsAfterCommit(context: Context, repository: TimetableRepository,
+    runtimeRefresh: (Context, TimetableRepository) -> Unit,
+): AiOperationResult {
+    if (this !is AiOperationResult.Completed) return this
+    val facts = MiniJson.parse(text) as Map<*, *>
+    val refreshError = try {
+        runtimeRefresh(context, repository)
+        null
+    } catch (cancelled: java.util.concurrent.CancellationException) { throw cancelled }
+    catch (failure: Exception) { failure.message ?: failure.javaClass.simpleName }
+    val result = AiOperationResult.Completed(MiniJson.encode(facts + mapOf(
+        "status" to if (refreshError == null) "completed" else "partially_completed",
+        "runtimeRefreshed" to (refreshError == null)) +
+        if (refreshError == null) emptyMap() else mapOf("runtimeRefreshError" to refreshError)))
+    kotlin.coroutines.coroutineContext[AiOperationCommitState]?.record(result)
+    return result
+}
+
 class AiSettingsTools(private val context: Context, private val repository: TimetableRepository,
-    private val operations: SettingsOperations = SettingsOperations(repository)) : AiToolProvider {
+    private val operations: SettingsOperations = SettingsOperations(repository),
+    private val runtimeRefresh: (Context, TimetableRepository) -> Unit = ::refreshSettingsRuntime,
+) : AiToolProvider {
     private val navigation = NavigationBackPrefs(context)
     private fun backRows(): List<SettingsRow> = SettingsGeneralPage.spec(SettingsPageState(navigationBack = NavigationBackState(
         supportsPredictiveBack = com.mutx163.qingyu.pages.PredictiveBackController.supportsPredictiveBack, enablePredictiveBack = navigation.enablePredictiveBack,
@@ -106,18 +130,23 @@ class AiSettingsTools(private val context: Context, private val repository: Time
             BackExitDirection.AlwaysLeft -> NavigationBackState.DIR_LEFT
         }))).nodes.flattenedSettingsRows().filter { it.id.startsWith("general.back.") }
     private fun rows() = SettingsOperationCatalog.rows(operations.read(), Build.VERSION.SDK_INT >= 34)
-    private fun rowScope(row: SettingsRow): AiCapabilityScope = if (
-        SettingsOperationCatalog.changedKeys(operations.read(), row).all { it in AppGlobalSettingsStore.KEYS }
-    ) AiCapabilityScope.APP else AiCapabilityScope.PROFILE
+    private fun rowScope(row: SettingsRow): AiCapabilityScope {
+        val model = operations.read()
+        val baseline = if (row.switchValue != null) SettingsOperationCatalog.assign(model, row.copy(enabled = true), row.switchValue) else model
+        return if (SettingsOperationCatalog.changedKeys(baseline, row).all { it in AppGlobalSettingsStore.KEYS })
+            AiCapabilityScope.APP else AiCapabilityScope.PROFILE
+    }
 
     private fun completeRows() = SettingsOperationCatalog.allRows(Build.VERSION.SDK_INT >= 34)
+    private fun operationUsesProfile(arguments: Map<*, *>): Boolean = completeRows().firstOrNull { it.id == arguments["operationId"] }
+        ?.let { rowScope(it) == AiCapabilityScope.PROFILE } == true
     private fun completeBackRows() = SettingsGeneralPage.spec(SettingsPageState(navigationBack = NavigationBackState(
         supportsPredictiveBack = com.mutx163.qingyu.pages.PredictiveBackController.supportsPredictiveBack,
         animationMode = NavigationBackState.MODE_SCALE))).nodes.flattenedSettingsRows().filter { it.id.startsWith("general.back.") }
     override fun definitions(context: AiExecutionContext): List<AiToolDefinition> = listOf(
         settingsDefinition("settings_update", "Set one explicit page operation. Read settings for its values and prerequisites; satisfy prerequisites first in the same request.", mapOf(
             "operationId" to mapOf("type" to "string", "enum" to (completeRows() + completeBackRows()).map { it.id }),
-            "value" to settingsValueSchema)),
+            "value" to settingsValueSchema), identityUsesProfile = ::operationUsesProfile, requiresActiveProfile = ::operationUsesProfile),
         settingsDefinition("settings_read_app", "Read app-wide settings, available choices, menu and dock order", mutating = false),
         settingsDefinition("settings_read_profile", "Read current profile display settings and available choices", mutating = false, scope = AiCapabilityScope.PROFILE),
         settingsDefinition("settings_arrange_navigation", "Add or remove menu/dock entries by ID, order relative to another ID, set full order, or reset defaults", mapOf(
@@ -188,9 +217,8 @@ class AiSettingsTools(private val context: Context, private val repository: Time
                     ?: error("unknown_settings_tool")
                 SettingsOperationCatalog.assign(model, row, arguments["value"])
             }
-            refreshSettingsRuntime(this.context, repository)
-            AiOperationResult.Completed("Settings saved")
-            }
+            AiOperationResult.Completed(MiniJson.encode(mapOf("settingsSaved" to true, "runtimeRefreshed" to false)))
+            }.refreshSettingsAfterCommit(this.context, repository, runtimeRefresh)
         } catch (error: Exception) {
             if (error is java.util.concurrent.CancellationException) throw error
             AiOperationResult.Failed("settings_failed", error.message ?: "settings_failed")

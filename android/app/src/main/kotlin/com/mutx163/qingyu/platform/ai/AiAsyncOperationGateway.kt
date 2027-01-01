@@ -10,6 +10,9 @@ class AiAsyncOperationGateway(private val executor: AiOperationExecutor, private
     private class Execution(val id: String) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<Execution>
     }
+    companion object {
+        internal suspend fun currentExecutionId(): String? = currentCoroutineContext()[Execution]?.id
+    }
     private val receipts = ConcurrentHashMap<String, AiOperationReceipt>()
     private val jobs = ConcurrentHashMap<String, Job>()
     private val requests = ConcurrentHashMap<String, List<String?>>()
