@@ -7,17 +7,21 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.VisualTransformation
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.basic.TextFieldColors
+import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 
 @Composable
 internal fun AiTextField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier,
     label: String = "", singleLine: Boolean = false, visualTransformation: VisualTransformation = VisualTransformation.None,
-    enabled: Boolean = true, trailingIcon: (@Composable () -> Unit)? = null) {
+    enabled: Boolean = true, trailingIcon: (@Composable () -> Unit)? = null,
+    useLabelAsPlaceholder: Boolean = false, colors: TextFieldColors = TextFieldDefaults.textFieldColors()) {
     val state = remember { TextFieldState(value) }
     val currentValue by rememberUpdatedState(value)
     val update by rememberUpdatedState(onValueChange)
     LaunchedEffect(value) { if (state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(value) }
     LaunchedEffect(state) { snapshotFlow { state.text.toString() }.collect { text -> if (text != currentValue) update(text) } }
     TextField(state = state, label = label, modifier = modifier,
+        useLabelAsPlaceholder = useLabelAsPlaceholder, colors = colors,
         enabled = enabled,
         trailingIcon = trailingIcon,
         lineLimits = when (singleLine) { true -> TextFieldLineLimits.SingleLine; false -> TextFieldLineLimits.Default },

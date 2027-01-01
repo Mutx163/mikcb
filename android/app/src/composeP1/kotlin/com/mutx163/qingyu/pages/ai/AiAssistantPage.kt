@@ -39,6 +39,10 @@ import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.AddImage
+import top.yukonga.miuix.kmp.icon.symbol.Close
+import top.yukonga.miuix.kmp.icon.symbol.Send
+import top.yukonga.miuix.kmp.icon.symbol.Stop
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import java.time.LocalDate
 import java.util.UUID
@@ -243,41 +247,48 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
             Box(Modifier.fillMaxWidth().padding(bottom = bottomClearance)
                 .then(when (bottomClearance == 0.dp) { true -> Modifier.navigationBarsPadding(); false -> Modifier }).imePadding()) {
                 Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().align(Alignment.TopCenter)
-                    .padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    proposal?.let { current ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(text = AiStrings.cancel.text, enabled = !busy, onClick = { proposal = null })
-                            Button(onClick = { editingProposal = lastCommand }, enabled = !busy, modifier = Modifier.weight(1f)) {
-                                Text(AiStrings.editProposal.text)
+                    .padding(horizontal = QingyuPageCardMargin, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QingyuCard(Modifier.fillMaxWidth(), cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
+                        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+                        if (images.isNotEmpty()) {
+                            Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 8.dp).horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                images.filter { context.contentResolver.getType(it) != "application/pdf" }.forEach { uri ->
+                                    AsyncImage(model = uri, contentDescription = AiStrings.viewSource.text, modifier = Modifier.size(56.dp))
+                                }
+                                Text(AiStrings.imageSelected.text, style = MiuixTheme.textStyles.footnote1)
+                                IconButton(enabled = !busy, onClick = { images = emptyList() }, modifier = Modifier.size(44.dp)) {
+                                    Icon(MiuixIcons.Symbol.Close.toImageVector(), contentDescription = AiStrings.removeImage.text, modifier = Modifier.size(20.dp))
+                                }
                             }
-                            Button(onClick = { apply(false) }, enabled = !busy && current.conflicts.isEmpty(),
-                                colors = ButtonDefaults.buttonColorsPrimary(), modifier = Modifier.weight(1f)) { Text(AiStrings.confirm.text) }
-                        }
-                    }
-                    if (images.isNotEmpty()) {
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            images.filter { context.contentResolver.getType(it) != "application/pdf" }.forEach { uri ->
-                                AsyncImage(model = uri, contentDescription = AiStrings.viewSource.text, modifier = Modifier.size(56.dp))
+                            if (images.any { context.contentResolver.getType(it) == "application/pdf" }) {
+                                AiTextField(pdfPage, { pdfPage = it }, label = AiStrings.pdfPage.text, singleLine = true,
+                                    enabled = !busy, modifier = Modifier.padding(horizontal = 16.dp))
                             }
-                            Text(AiStrings.imageSelected.text, style = MiuixTheme.textStyles.footnote1)
-                            TextButton(text = AiStrings.removeImage.text, onClick = { images = emptyList() })
                         }
-                        if (images.any { context.contentResolver.getType(it) == "application/pdf" }) {
-                            AiTextField(pdfPage, { pdfPage = it }, label = AiStrings.pdfPage.text, singleLine = true)
-                        }
-                    }
-                    AiTextField(input, { input = it }, label = AiStrings.message.text, modifier = Modifier.fillMaxWidth().heightIn(max = 144.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(text = AiStrings.chooseImage.text, enabled = !busy,
-                            onClick = { picker.launch(arrayOf("image/*", "application/pdf")) })
-                        Button(onClick = {
-                            when (busy) {
-                                true -> { requestId = ""; client?.cancel(); busy = false; client = null }
-                                false -> send()
+                        AiTextField(input, { input = it }, label = AiStrings.message.text, useLabelAsPlaceholder = true,
+                            colors = TextFieldDefaults.textFieldColors(borderColor = MiuixTheme.colorScheme.secondaryContainer),
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 144.dp))
+                        Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(enabled = !busy, modifier = Modifier.size(44.dp),
+                                onClick = { picker.launch(arrayOf("image/*", "application/pdf")) }) {
+                                Icon(MiuixIcons.Symbol.AddImage.toImageVector(), contentDescription = AiStrings.chooseImage.text,
+                                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.size(24.dp))
                             }
-                        }, enabled = busy || input.isNotBlank() || images.isNotEmpty(), colors = ButtonDefaults.buttonColorsPrimary()) {
-                            Text(when (busy) { true -> AiStrings.stop.text; false -> AiStrings.send.text })
+                            Spacer(Modifier.weight(1f))
+                            Button(onClick = {
+                                when (busy) {
+                                    true -> { requestId = ""; client?.cancel(); busy = false; client = null }
+                                    false -> send()
+                                }
+                            }, enabled = busy || input.isNotBlank() || images.isNotEmpty(), colors = ButtonDefaults.buttonColorsPrimary(),
+                                modifier = Modifier.size(44.dp), minWidth = 44.dp, minHeight = 44.dp,
+                                cornerRadius = 22.dp, insideMargin = PaddingValues(0.dp)) {
+                                Icon(when (busy) { true -> MiuixIcons.Symbol.Stop; false -> MiuixIcons.Symbol.Send }.toImageVector(),
+                                    contentDescription = when (busy) { true -> AiStrings.stop.text; false -> AiStrings.send.text },
+                                    modifier = Modifier.size(22.dp))
+                            }
                         }
                     }
                 }
@@ -306,7 +317,7 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
             }
             messages.filter { it.visible && (it.role == "user" || it.role == "assistant") }.forEachIndexed { index, message ->
                 item(key = "message:$index") {
-                    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+                    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
                         if (message.role == "user") {
                             QingyuCard(Modifier.align(Alignment.TopEnd).widthIn(max = maxWidth * 0.86f),
                                 colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
@@ -317,7 +328,10 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                             val blocks = remember(message.text) {
                                 com.mutx163.qingyu.pages.about.buildReleaseNotesMarkdownBlocks(message.text, stripVersionHeading = false)
                             }
-                            com.mutx163.qingyu.pages.about.ReleaseNotesMarkdownView(blocks, releaseNotesStyle = false)
+                            QingyuCard(Modifier.align(Alignment.TopStart).widthIn(max = maxWidth * 0.94f),
+                                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                                com.mutx163.qingyu.pages.about.ReleaseNotesMarkdownView(blocks, releaseNotesStyle = false)
+                            }
                         }
                     }
                 }
@@ -328,7 +342,12 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
             }
             proposal?.let { current ->
                 item(key = "proposal:${current.id}") {
-                    QingyuSectionTitle(AiStrings.changesTitle.text)
+                    Row(Modifier.fillMaxWidth().padding(end = QingyuPageCardMargin), verticalAlignment = Alignment.CenterVertically) {
+                        QingyuSectionTitle(AiStrings.changesTitle.text, modifier = Modifier.weight(1f))
+                        IconButton(enabled = !busy, onClick = { proposal = null }, modifier = Modifier.size(44.dp)) {
+                            Icon(MiuixIcons.Symbol.Close.toImageVector(), contentDescription = AiStrings.cancel.text, modifier = Modifier.size(20.dp))
+                        }
+                    }
                     Text(AiStrings.reviewNotice.text, Modifier.padding(horizontal = 28.dp),
                         style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 }
@@ -361,6 +380,13 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                 item(key = "proposal-details:${current.id}") {
                     QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
                         ArrowPreference(title = AiStrings.courseDetails.text, onClick = { proposalDetails = !proposalDetails })
+                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(text = AiStrings.editProposal.text, onClick = { editingProposal = lastCommand },
+                                enabled = !busy, modifier = Modifier.weight(1f))
+                            Button(onClick = { apply(false) }, enabled = !busy && current.conflicts.isEmpty(),
+                                colors = ButtonDefaults.buttonColorsPrimary(), modifier = Modifier.weight(1f)) { Text(AiStrings.confirm.text) }
+                        }
                     }
                 }
                 item(key = "proposal-notices:${current.id}") {
