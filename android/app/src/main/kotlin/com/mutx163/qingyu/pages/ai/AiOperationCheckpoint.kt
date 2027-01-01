@@ -2,8 +2,11 @@ package com.mutx163.qingyu.pages.ai
 
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.coroutineContext
+
+class AiOperationAuthorization(val check: () -> AiOperationResult.Failed?) : AbstractCoroutineContextElement(Key) {
+    companion object Key : CoroutineContext.Key<AiOperationAuthorization>
+}
 
 class AiOperationCommitState : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<AiOperationCommitState>
@@ -13,13 +16,12 @@ class AiOperationCommitState : AbstractCoroutineContextElement(Key) {
 }
 
 suspend fun AiExecutionContext.checkpoint(): AiOperationResult.Failed? {
-    currentCoroutineContext().ensureActive()
     return authorize?.invoke()
 }
 
 /** Call at the actual synchronous persistence boundary, after any user wait. */
 suspend fun AiExecutionContext.commit(block: () -> AiOperationResult.Completed): AiOperationResult {
     checkpoint()?.let { return it }
-    val state = currentCoroutineContext()[AiOperationCommitState]
+    val state = coroutineContext[AiOperationCommitState]
     return block().also { state?.record(it) }
 }

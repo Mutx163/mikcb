@@ -48,6 +48,8 @@ data class AiUserActionRequest(
     val title: String,
     val payloadJson: String,
     val profileId: String?,
+    val authorize: (() -> AiOperationResult.Failed?)? = null,
+    val recordCommitted: ((AiOperationResult.Completed) -> Unit)? = null,
 )
 
 enum class AiUserActionKind { OPEN_PAGE, PICK_FILE, PICK_IMAGE, LOGIN, SHARE, REQUEST_PERMISSION, CONFIRM, EDIT_SERVICE }
