@@ -109,6 +109,7 @@ class CloudSyncController(
     private var loadingBackups: Boolean = false
     private var isCreatingBackup: Boolean = false
     private var transport: WebdavRemoteTransport? = null
+    private var transportPassword: String? = null
 
     /**
      * 已下载待确认应用的远端快照（[prepareRestore] 与 [confirmPreparedRestore] 之间的
@@ -357,6 +358,7 @@ class CloudSyncController(
 
         persist(CloudSyncLogic.buildConnectConfig(candidate, username), password)
         transport = created
+        transportPassword = password
         status = status.copy(lastErrorCode = null)
         notifyChanged()
         // 连接成功就把备份列表拉回来：否则首次连接的这一页仍是空的，用户以为云端没备份。
@@ -391,10 +393,15 @@ class CloudSyncController(
 
     fun disconnect() {
         ReportActionTrail.action("cloud_sync_disconnect", phase = "result", result = "observed")
+        beforeApply()?.let { error(it) }
+        val disconnected = CloudSyncLogic.buildDisconnectConfig(store.loadConfig())
+        store.saveDisconnection(disconnected)
         transport?.let { cancelIfCoordinator() }
         transport = null
-        store.clearPassword()
-        persist(CloudSyncLogic.buildDisconnectConfig(config))
+        transportPassword = null
+        config = disconnected
+        baseUrlDraft = disconnected.baseUrl
+        remoteFolderDraft = disconnected.remoteFolder
         backupEntries = emptyList()
         remoteFiles = emptyList()
         undoStore.clear()
@@ -1252,14 +1259,24 @@ class CloudSyncController(
         val stored = store.loadConfig()
         if (stored != config) {
             transport = null
+            transportPassword = null
             config = stored
             baseUrlDraft = stored.baseUrl
             remoteFolderDraft = stored.remoteFolder
         }
-        transport?.let { return it }
+        if (passwordProvider == null) return transport
         if (config.username.isBlank()) return null
-        val password = passwordProvider?.invoke()?.takeIf { it.isNotEmpty() } ?: return null
-        return transportFactory(config, password)?.also { transport = it }
+        val password = passwordProvider.invoke()?.takeIf { it.isNotEmpty() }
+        if (password == null) {
+            transport = null
+            transportPassword = null
+            return null
+        }
+        transport?.takeIf { transportPassword == password }?.let { return it }
+        return transportFactory(config, password).also {
+            transport = it
+            transportPassword = password.takeIf { _ -> it != null }
+        }
     }
 
     private fun cancelIfCoordinator() {

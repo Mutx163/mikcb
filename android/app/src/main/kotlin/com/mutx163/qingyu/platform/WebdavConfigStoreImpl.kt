@@ -71,6 +71,13 @@ class WebdavConfigStoreImpl(
         ))
     }
 
+    override fun saveDisconnection(config: WebdavSyncConfig) {
+        (store as BatchKeyValueStore).putBatch(mapOf(
+            CONFIG_KEY to StoredValue.Text(encodeConfig(config)),
+            PASSWORD_BLOB_KEY to StoredValue.Removed,
+        ))
+    }
+
     fun saveConfigAndDeviceLabel(config: WebdavSyncConfig, deviceLabel: String) {
         (store as BatchKeyValueStore).putBatch(mapOf(
             CONFIG_KEY to StoredValue.Text(encodeConfig(config)),

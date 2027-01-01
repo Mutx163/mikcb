@@ -6,6 +6,36 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AiSyncSafetyRegressionTest {
+    @Test fun sameAccountPasswordChangeReachesRealTransportOnLongLivedController() {
+        val credentialHeaders = mutableListOf<String?>()
+        val caller = object : com.mutx163.qingyu.sync.WebdavHttpCaller {
+            override fun exchange(method: String, url: String, headers: Map<String, String>, body: ByteArray?,
+                connectTimeoutMs: Int, readTimeoutMs: Int, maxResponseBytes: Long): com.mutx163.qingyu.sync.WebdavRawExchange {
+                credentialHeaders.add(headers["Authorization"])
+                return com.mutx163.qingyu.sync.WebdavRawExchange(207, body = "<d:multistatus xmlns:d=\"DAV:\"/>".toByteArray())
+            }
+        }
+        val store = FakeConfigStore()
+        val factory = { config: WebdavSyncConfig, password: String ->
+            WebdavHttpRemoteTransport(com.mutx163.qingyu.sync.WebdavHttpTransport(
+                com.mutx163.qingyu.sync.WebdavEndpoint.from(config, password)!!, caller = caller))
+        }
+        val longLived = CloudSyncController(store, FakeLocalSnapshotStore(), transportFactory = factory, passwordProvider = { store.password })
+        assertTrue(longLived.connect("me", "p1").success)
+        val originalConfig = store.config
+        val manual = CloudSyncController(store, FakeLocalSnapshotStore(), transportFactory = factory, passwordProvider = { store.password })
+        assertTrue(manual.connect("me", "p2").success)
+        assertEquals(originalConfig, store.config)
+        credentialHeaders.clear()
+
+        assertEquals(SyncOpKind.EMPTY, longLived.refreshBackups().kind)
+
+        assertTrue(credentialHeaders.isNotEmpty())
+        assertTrue(credentialHeaders.all { it == "Basic bWU6cDI=" })
+        store.clearPassword()
+        assertFalse(longLived.hasActiveConnection())
+    }
+
     @Test fun changedEndpointRebuildsActualTransport() {
         val store = FakeConfigStore()
         val endpoints = mutableListOf<String>()

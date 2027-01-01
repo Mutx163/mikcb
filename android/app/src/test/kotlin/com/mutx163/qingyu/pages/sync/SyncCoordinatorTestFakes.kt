@@ -206,6 +206,10 @@ class FakeConfigStore(
     }
 
     override fun hasStoredPassword(): Boolean = password != null
+    override fun saveDisconnection(config: WebdavSyncConfig) {
+        saveConfig(config)
+        clearPassword()
+    }
     override fun storePassword(password: String) {
         this.password = password
     }

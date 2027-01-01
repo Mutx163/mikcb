@@ -135,6 +135,38 @@ class WebdavConfigStoreImplTest {
         assertEquals("old partner", couple.readPassword())
     }
 
+    @Test fun failedDisconnectBatchKeepsCredentialsConfigAndPublishedState() {
+        val backing = InMemoryKeyValueStore(mapOf(WebdavConfigStoreImpl.CONFIG_KEY to "{\"customOption\":7}"))
+        var failBatch = false
+        val storage = object : com.mutx163.qingyu.app.KeyValueStore by backing, com.mutx163.qingyu.app.BatchKeyValueStore {
+            override fun putBatch(values: Map<String, com.mutx163.qingyu.app.StoredValue>) {
+                if (failBatch) throw java.io.IOException("save_failed")
+                backing.putBatch(values)
+            }
+        }
+        val store = WebdavConfigStoreImpl(storage, ReversibleTestCipher())
+        val connected = WebdavSyncConfig(enabled = true, username = "me", lastAppliedRemoteHash = "baseline")
+        store.saveConnection(connected, "original password")
+        val controller = com.mutx163.qingyu.pages.sync.CloudSyncController(store, com.mutx163.qingyu.pages.sync.FakeLocalSnapshotStore())
+        val before = backing.rawSnapshot()
+        val revision = controller.revision
+        failBatch = true
+
+        org.junit.Assert.assertThrows(java.io.IOException::class.java) { controller.disconnect() }
+
+        assertEquals(before, backing.rawSnapshot())
+        assertEquals(connected, controller.config)
+        assertEquals(revision, controller.revision)
+        assertEquals("original password", store.readPassword())
+        failBatch = false
+        controller.disconnect()
+        assertFalse(store.loadConfig().enabled)
+        assertEquals("", store.loadConfig().username)
+        assertNull(store.readPassword())
+        assertEquals(store.loadConfig(), controller.config)
+        assertEquals(7L, (MiniJson.parse(backing.getString(WebdavConfigStoreImpl.CONFIG_KEY)!!) as Map<*, *>)["customOption"])
+    }
+
     @Test
     fun corruptConfigIsArchivedAndFallsBackToDefaults() {
         val (raw, store) = newStore(mapOf(WebdavSyncConfig.PREFS_KEY to "[1,2,3]"))
