@@ -372,6 +372,33 @@ class AiRuntimeIntegrationTest {
         }
     }
 
+    @Test fun lateTranscriptionCleanupKeepsNewComposeClientAndBusyState() = runBlocking {
+        val state = AiVoiceTranscriptionState()
+        val old = AiTranscriptionClient()
+        val next = AiTranscriptionClient()
+        val started = CompletableDeferred<Unit>()
+        val finishOld = CompletableDeferred<Unit>()
+        state.start(old)
+        val oldJob = launch {
+            try { withContext(NonCancellable) { started.complete(Unit); finishOld.await() } }
+            finally { state.finish(old) }
+        }
+        try {
+            started.await()
+            state.cancel()
+            oldJob.cancel()
+            assertFalse(state.transcribing)
+            state.start(next)
+            finishOld.complete(Unit)
+            oldJob.join()
+            assertSame(next, state.client)
+            assertTrue(state.transcribing)
+            state.finish(next)
+            assertNull(state.client)
+            assertFalse(state.transcribing)
+        } finally { finishOld.complete(Unit); oldJob.cancelAndJoin(); state.cancel() }
+    }
+
     // Only the Android storage boundary is in memory; all factories, providers, Koog and ViewModel above are production code.
     class TestApplication : Application() {
         val directory = kotlin.io.path.createTempDirectory("ai-runtime").toFile()

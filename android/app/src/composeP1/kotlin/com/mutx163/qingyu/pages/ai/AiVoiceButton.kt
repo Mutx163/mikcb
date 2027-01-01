@@ -19,6 +19,23 @@ import com.mutx163.qingyu.platform.permission.PermissionSystemActions
 import kotlinx.coroutines.*
 import top.yukonga.miuix.kmp.basic.TextButton
 
+internal class AiVoiceTranscriptionState {
+    var client by mutableStateOf<AiTranscriptionClient?>(null)
+        private set
+    val transcribing get() = client != null
+
+    fun start(request: AiTranscriptionClient) { client = request }
+    fun cancel() {
+        val request = client
+        client = null
+        request?.close()
+    }
+    fun finish(request: AiTranscriptionClient) {
+        request.close()
+        if (client === request) client = null
+    }
+}
+
 @Composable
 fun AiVoiceButton(enabled: Boolean, onText: (String) -> Unit, onSettings: () -> Unit) {
     val context = LocalContext.current
@@ -33,10 +50,10 @@ fun AiVoiceButton(enabled: Boolean, onText: (String) -> Unit, onSettings: () -> 
     val snackbar = LocalAppSnackbar.current
     var recording by remember { mutableStateOf(false) }
     var requesting by remember { mutableStateOf(false) }
-    var transcribing by remember { mutableStateOf(false) }
+    val transcription = remember { AiVoiceTranscriptionState() }
+    val transcribing = transcription.transcribing
     var job by remember { mutableStateOf<Job?>(null) }
-    var client by remember { mutableStateOf<AiTranscriptionClient?>(null) }
-    fun cancel() { ownership.cancel(); recorder.close(); recording = false; client?.close(); job?.cancel(); transcribing = false }
+    fun cancel() { ownership.cancel(); recorder.close(); recording = false; transcription.cancel(); job?.cancel() }
     fun start() {
         if (!currentEnabled || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) || recording || transcribing || !PermissionSystemActions.isGranted(context, Manifest.permission.RECORD_AUDIO)) return
         val endpoint = store.transcription()
@@ -67,10 +84,9 @@ fun AiVoiceButton(enabled: Boolean, onText: (String) -> Unit, onSettings: () -> 
                 val audio = try { recorder.stop() } catch (error: Exception) { recording = false; snackbar.show(AiStrings.error(error.message)); return@TextButton }
                 recording = false
                 ownership.own(audio)
-                transcribing = true
+                val request = AiTranscriptionClient()
+                transcription.start(request)
                 job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                    val request = AiTranscriptionClient()
-                    client = request
                     try {
                         val endpoint = requireNotNull(store.transcription()) { "ai_transcription_missing" }
                         val key = withContext(Dispatchers.IO) { store.transcriptionKey(endpoint) }
@@ -79,7 +95,7 @@ fun AiVoiceButton(enabled: Boolean, onText: (String) -> Unit, onSettings: () -> 
                         if (currentEnabled && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) currentOnText(text)
                     } catch (cancelled: CancellationException) { throw cancelled }
                     catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
-                    finally { request.close(); ownership.release(audio); client = null; transcribing = false }
+                    finally { ownership.release(audio); transcription.finish(request) }
                 }
                 return@TextButton
             }
