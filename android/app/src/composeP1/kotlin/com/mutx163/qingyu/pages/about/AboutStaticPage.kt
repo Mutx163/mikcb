@@ -7,11 +7,13 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.animation.ValueAnimator
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.derivedStateOf
 import com.mutx163.qingyu.components.QingyuBrandGlow
 import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +24,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,9 +37,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -48,6 +55,14 @@ import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.theme.QingyuTheme
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.BlurDefaults
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.glass.GlassCardDefaults
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -102,12 +117,26 @@ fun AboutStaticPage(
     var lastInfoEntry by remember { mutableStateOf<AboutInfoEntry?>(null) }
     LaunchedEffect(infoSheetEntry) { infoSheetEntry?.let { lastInfoEntry = it } }
     val context = LocalContext.current
+    val dark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val pageBackground = Color(QingyuTheme.scaffoldBackground(dark))
+    // 品牌区和卡片只采背景，避免采到自身后逐帧叠影；顶栏继续使用骨架的整页采样。
+    val glowBackdrop = if (!LocalInspectionMode.current &&
+        isRuntimeShaderSupported() && ValueAnimator.areAnimatorsEnabled()
+    ) rememberLayerBackdrop(backgroundColor = pageBackground) else null
 
     QingyuPageScaffold(
         title = if (heroVisible) "" else AboutInfoStrings.aboutTitle,
         onBack = onBack,
         smallTopBar = true,
-        background = { AboutPageGlow(listState) },
+        background = {
+            Box(
+                Modifier.matchParentSize()
+                    .then(if (glowBackdrop != null) Modifier.layerBackdrop(glowBackdrop) else Modifier)
+                    .background(pageBackground),
+            ) {
+                AboutPageGlow(listState)
+            }
+        },
     ) {
         Box(Modifier.fillMaxSize()) {
             QingyuPageList(
@@ -121,7 +150,7 @@ fun AboutStaticPage(
                 verticalArrangement = AboutPageListSpacing,
             ) {
                 item(key = "about-hero") {
-                    AboutHeader(versionOverride)
+                    AboutHeader(versionOverride, listState, glowBackdrop)
                 }
 
                 // ── 三段列表：一段一张设置组卡（圆角 24），行走官方 ArrowPreference ──
@@ -139,8 +168,15 @@ fun AboutStaticPage(
                             insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         )
                         QingyuCard(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().then(
+                                if (glowBackdrop != null) Modifier.textureBlur(
+                                    backdrop = glowBackdrop,
+                                    shape = RoundedCornerShape(QingyuCardDefaults.SettingsGroupCorner),
+                                    colors = BlurDefaults.blurColors(),
+                                ) else Modifier,
+                            ),
                             cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
+                            colors = if (glowBackdrop != null) GlassCardDefaults.colors() else CardDefaults.defaultColors(),
                         ) {
                             section.entries.forEach { entry ->
                                 AboutEntryRow(
@@ -271,23 +307,83 @@ private fun readInstalledVersion(context: Context): String? = runCatching {
 }.getOrNull()
 
 @Composable
-private fun AboutHeader(versionOverride: String?) {
+private fun AboutHeader(versionOverride: String?, listState: LazyListState, backdrop: LayerBackdrop?) {
     val context = LocalContext.current
     val version = remember(context, versionOverride) {
         versionOverride?.let(AboutInfoStrings::versionLabel) ?: readInstalledVersion(context)
     }
+    val dark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val scrollProgress = {
+        val header = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
+        when {
+            listState.firstVisibleItemIndex > 0 -> 1f
+            header == null || header.size == 0 -> 0f
+            else -> (listState.firstVisibleItemScrollOffset.toFloat() / header.size).coerceIn(0f, 1f)
+        }
+    }
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 28.dp),
+            .heightIn(min = 280.dp)
+            .graphicsLayer { translationY = listState.firstVisibleItemScrollOffset.toFloat() }
+            .padding(start = 16.dp, end = 16.dp, top = 34.dp, bottom = 56.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        AboutAppIconBadge(size = 84.dp)
-        Spacer(Modifier.height(14.dp))
-        Text(AboutInfoStrings.appName, style = MiuixTheme.textStyles.title1)
+        Box(
+            modifier = Modifier.size(92.dp).graphicsLayer {
+                val progress = ((scrollProgress() - 0.35f) / 0.15f).coerceIn(0f, 1f)
+                alpha = 1f - progress
+                scaleX = 1f - progress * 0.05f
+                scaleY = scaleX
+            },
+        ) {
+            AboutAppIconBadge(size = 92.dp)
+            if (backdrop != null) {
+                Spacer(
+                    Modifier.matchParentSize()
+                        .graphicsLayer { alpha = 0.14f }
+                        .textureBlur(
+                            backdrop = backdrop,
+                            shape = RoundedCornerShape(26.dp),
+                            colors = BlurDefaults.blurColors(),
+                        ),
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            AboutInfoStrings.appName,
+            style = MiuixTheme.textStyles.title1,
+            modifier = Modifier.graphicsLayer {
+                val progress = ((scrollProgress() - 0.20f) / 0.15f).coerceIn(0f, 1f)
+                alpha = 1f - progress
+                scaleX = 1f - progress * 0.05f
+                scaleY = scaleX
+            }.then(
+                if (backdrop != null) Modifier.textureBlur(
+                    backdrop = backdrop,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = BlurDefaults.blurColors(
+                        brightness = if (dark) 0.25f else -0.4f,
+                        saturation = 1.6f,
+                    ),
+                    contentBlendMode = BlendMode.DstIn,
+                ) else Modifier,
+            ),
+        )
         if (version != null) {
             Spacer(Modifier.height(4.dp))
-            Text(version, style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            Text(
+                version,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.graphicsLayer {
+                    val progress = ((scrollProgress() - 0.05f) / 0.15f).coerceIn(0f, 1f)
+                    alpha = 1f - progress
+                    scaleX = 1f - progress * 0.05f
+                    scaleY = scaleX
+                },
+            )
         }
     }
 }

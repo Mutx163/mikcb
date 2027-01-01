@@ -4,7 +4,6 @@
 package com.mutx163.qingyu.components
 
 import android.animation.ValueAnimator
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,8 +17,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import com.mutx163.qingyu.theme.QingyuIconColors
-import com.mutx163.qingyu.theme.QingyuTheme
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -28,27 +27,44 @@ import kotlinx.coroutines.isActive
 import top.yukonga.miuix.kmp.material.RuntimeShader
 import top.yukonga.miuix.kmp.material.asBrush
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.cos
 import kotlin.math.sin
 
 @Composable
 internal fun QingyuBrandGlow(modifier: Modifier, visible: Boolean, fullPage: Boolean = false) {
     if (!visible) return
-    val dark = isSystemInDarkTheme()
+    val dark = MiuixTheme.colorScheme.background.luminance() < 0.5f
     val teal = Color(QingyuIconColors.TEAL)
     val cyan = Color(QingyuIconColors.CYAN)
-    val strength = if (dark) 0.22f else 0.36f
-    val palette = remember(fullPage, dark) {
-        if (fullPage) {
-            val surface = Color(QingyuTheme.scaffoldBackground(dark))
-            return@remember listOf(
-                teal,
-                lerp(cyan, surface, 0.72f),
-                lerp(cyan, Color(QingyuIconColors.BLUE), 0.60f),
-                lerp(teal, surface, 0.48f),
-            )
-        }
-        listOf(teal, lerp(cyan, Color.White, 0.35f), cyan, lerp(teal, Color.White, 0.45f))
+    val strength = when {
+        fullPage -> 1f
+        dark -> 0.22f
+        else -> 0.36f
+    }
+    val palettes = remember(fullPage, dark) {
+        if (!fullPage) return@remember listOf(
+            listOf(teal, lerp(cyan, Color.White, 0.35f), cyan, lerp(teal, Color.White, 0.45f)),
+        )
+        if (dark) return@remember listOf(
+            listOf(
+                Color(0xFF115A83).copy(alpha = 0.50f), Color(0xFF135D79).copy(alpha = 0.55f),
+                Color(0xFF178C9B).copy(alpha = 0.55f), Color(0xFF215494).copy(alpha = 0.48f),
+            ),
+            listOf(
+                Color(0xFF176E88).copy(alpha = 0.55f), Color(0xFF206596).copy(alpha = 0.48f),
+                Color(0xFF1C758D).copy(alpha = 0.55f), Color(0xFF178C84).copy(alpha = 0.50f),
+            ),
+            listOf(
+                Color(0xFF17697B).copy(alpha = 0.50f), Color(0xFF23598A).copy(alpha = 0.55f),
+                Color(0xFF278B96).copy(alpha = 0.50f), Color(0xFF2253A0).copy(alpha = 0.55f),
+            ),
+        )
+        listOf(
+            listOf(Color(0xFFA1E0D8), Color(0xFFD5EEF7), Color(0xFF93C4ED), Color(0xFFB4E6E1)),
+            listOf(Color(0xFF9FD6ED), Color(0xFFC5ECE9), Color(0xFFA6D6EF), Color(0xFF8ED9D1)),
+            listOf(Color(0xFF9DDBD4), Color(0xFFACCEF0), Color(0xFFD4EEF5), Color(0xFFA1DCE7)),
+        )
     }
     val shaderSupported = !LocalInspectionMode.current &&
         ValueAnimator.areAnimatorsEnabled() && isRuntimeShaderSupported()
@@ -56,7 +72,7 @@ internal fun QingyuBrandGlow(modifier: Modifier, visible: Boolean, fullPage: Boo
         Spacer(modifier.drawWithCache {
             if (fullPage) {
                 val wash = Brush.linearGradient(
-                    colors = listOf(palette[0], palette[1], palette[2]).map { it.copy(alpha = strength) },
+                    colors = palettes.first().take(3),
                     start = Offset.Zero,
                     end = Offset(size.width, size.height),
                 )
@@ -74,10 +90,10 @@ internal fun QingyuBrandGlow(modifier: Modifier, visible: Boolean, fullPage: Boo
 
     val points = remember(fullPage) {
         if (fullPage) return@remember floatArrayOf(
-            0.04f, 0.90f, 0.94f,
-            0.92f, 0.72f, 0.92f,
-            0.87f, 0.06f, 1.00f,
-            0.09f, 0.19f, 0.88f,
+            0.8f, 0.2f, 1f,
+            0.8f, 0.9f, 1f,
+            0.2f, 0.9f, 1f,
+            0.2f, 0.2f, 1f,
         )
         floatArrayOf(
             0.31f, 0.56f, 0.38f, 0.58f, 0.64f, 0.40f,
@@ -85,25 +101,18 @@ internal fun QingyuBrandGlow(modifier: Modifier, visible: Boolean, fullPage: Boo
         )
     }
     val positions = remember { FloatArray(8) }
-    val shader = remember(points, palette, strength) {
+    val colors = remember { FloatArray(16) }
+    val shader = remember(points, palettes, strength) {
         RuntimeShader(BrandGlowShader).apply {
-            setFloatUniform("uBound", floatArrayOf(0f, 0f, 1f, 1f))
+            setFloatUniform("uBound", floatArrayOf(0f, if (fullPage) 0.2f else 0f, 1f, if (fullPage) 0.8f else 1f))
             setFloatUniform("uTranslateY", 0f)
             setFloatUniform("uAlphaMulti", strength)
             setFloatUniform("uFadeEdges", if (fullPage) 0f else 1f)
             setFloatUniform("uNoiseScale", 1.5f)
             setFloatUniform("uPointRadiusMulti", 1f)
-            setFloatUniform("uLightOffset", 0.06f)
-            setFloatUniform("uSaturateOffset", 0.12f)
+            setFloatUniform("uLightOffset", if (fullPage) (if (dark) 0f else 0.1f) else 0.06f)
+            setFloatUniform("uSaturateOffset", if (fullPage) (if (dark) 0.17f else 0.2f) else 0.12f)
             setFloatUniform("uPoints", points)
-            val colors = FloatArray(palette.size * 4)
-            palette.forEachIndexed { index, color ->
-                colors[index * 4] = color.red
-                colors[index * 4 + 1] = color.green
-                colors[index * 4 + 2] = color.blue
-                colors[index * 4 + 3] = color.alpha
-            }
-            setFloatUniform("uColors", colors)
         }
     }
     val phase = remember { mutableFloatStateOf(0f) }
@@ -112,12 +121,14 @@ internal fun QingyuBrandGlow(modifier: Modifier, visible: Boolean, fullPage: Boo
     LaunchedEffect(lifecycle) {
         if (lifecycle != Lifecycle.State.RESUMED) return@LaunchedEffect
         val startPhase = phase.floatValue
-        val cycle = (2 * Math.PI).toFloat()
         val origin = withFrameNanos { it }
+        var lastFrame = origin
         while (isActive) {
             withFrameNanos { now ->
-                val elapsedPhase = (now - origin) % 16_000_000_000L / 16_000_000_000f * cycle
-                phase.floatValue = (startPhase + elapsedPhase) % cycle
+                if (now - lastFrame < 1_000_000_000L / 30L) return@withFrameNanos
+                lastFrame = now
+                val elapsedPhase = (now - origin) / 1_000_000_000f
+                phase.floatValue = startPhase + elapsedPhase
             }
         }
     }
@@ -125,14 +136,35 @@ internal fun QingyuBrandGlow(modifier: Modifier, visible: Boolean, fullPage: Boo
         shader.setFloatUniform("uResolution", size.width, size.height)
         val brush = shader.asBrush()
         onDrawBehind {
-            val angle = phase.floatValue
+            val time = phase.floatValue
+            val angle = if (fullPage) time else time / 16f * (2 * Math.PI).toFloat()
             for (i in 0 until 4) {
+                if (fullPage) {
+                    val movement = if (dark) 0.4f else 0.2f
+                    val x = points[3 * i] + sin(angle + points[3 * i + 1]) * movement
+                    positions[2 * i] = x
+                    positions[2 * i + 1] = points[3 * i + 1] + cos(angle + x) * movement
+                    continue
+                }
                 val offset = angle + i * 1.57f
                 positions[2 * i] = points[3 * i] + sin(offset) * 0.11f
                 positions[2 * i + 1] = points[3 * i + 1] + cos(offset) * 0.09f
             }
+            val stage = if (fullPage) time / 6f else 0f
+            val fraction = stage - stage.toInt()
+            val blend = fraction * fraction * (3f - 2f * fraction)
+            val start = palettes[stage.toInt() % palettes.size]
+            val end = palettes[(stage.toInt() + 1) % palettes.size]
+            for (i in 0 until 4) {
+                val color = lerp(start[i], end[i], blend)
+                colors[4 * i] = color.red
+                colors[4 * i + 1] = color.green
+                colors[4 * i + 2] = color.blue
+                colors[4 * i + 3] = color.alpha
+            }
+            shader.setFloatUniform("uColors", colors)
             shader.setFloatUniform("uPointsAnim", positions)
-            shader.setFloatUniform("uAnimTime", sin(angle))
+            shader.setFloatUniform("uAnimTime", if (fullPage) time else sin(angle))
             drawRect(brush)
         }
     })

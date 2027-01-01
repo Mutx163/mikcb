@@ -28,7 +28,8 @@ class BrandGlowLifecycleGuardTest {
         assertSourceContains(source, "if (lifecycle != Lifecycle.State.RESUMED) return@LaunchedEffect")
         assertSourceContains(source, "val startPhase = phase.floatValue")
         assertSourceContains(source, "val origin = withFrameNanos { it }")
-        assertSourceContains(source, "(startPhase + elapsedPhase) % cycle")
-        assertSourceContains(source, "val angle = phase.floatValue")
+        assertSourceContains(source, "val elapsedPhase = (now - origin) / 1_000_000_000f")
+        assertSourceContains(source, "phase.floatValue = startPhase + elapsedPhase")
+        assertSourceContains(source, "val time = phase.floatValue")
     }
 }
