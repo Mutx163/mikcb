@@ -229,7 +229,7 @@ internal fun ReleaseNotesModuleRow(
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            Box(modifier = Modifier.width(76.dp), contentAlignment = Alignment.TopEnd) {
+            Box(modifier = Modifier.width(76.dp), contentAlignment = Alignment.TopStart) {
                 if (showModule) ReleaseNotesModuleLabel(entry.module, compact = true)
             }
             Spacer(Modifier.width(6.dp))
