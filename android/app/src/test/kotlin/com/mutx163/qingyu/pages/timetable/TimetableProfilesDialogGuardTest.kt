@@ -2,6 +2,7 @@ package com.mutx163.qingyu.pages.timetable
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.mutx163.qingyu.testutil.SourceSlice
@@ -91,7 +92,7 @@ class TimetableProfilesDialogGuardTest {
         assertTrue("菜单必须使用本次点击的锚点", "anchorBounds = menuAnchorBounds" in page)
         assertTrue("菜单必须使用页面玻璃采样源", "backdrop = LocalQingyuPageBackdrop.current" in menu)
         assertTrue("菜单行必须使用官方组件", "GlassPopupItem(" in menu)
-        assertTrue("危险操作需要分组", "HorizontalDivider(" in menu)
+        assertDangerousMenuStyle(menu)
         assertTrue("非当前课表才能切换", "onClick = onSwitch" in SourceSlice.functionBody(menu, "if (!profile.isActive)"))
         val clear = SourceSlice.functionBody(menu, "if (profile.isActive)")
         assertTrue("空课表不可清空且退场时停止响应", "enabled = show && profile.courseCount > 0" in clear)
@@ -99,6 +100,23 @@ class TimetableProfilesDialogGuardTest {
         assertTrue("删除仍须经过原确认入口", "onDelete()" in SourceSlice.functionBody(menu, "if (canDelete)"))
         assertTrue("最后一个课表仍须提示不能删除", "onCannotDeleteWarning()" in menu)
         assertFalse("菜单不得再退回底部面板", "QingyuSheet(" in menu)
+    }
+
+    @Test
+    fun `危险操作守卫应拒绝普通色和新增分隔线`() {
+        val menu = functionBlock(pageSource(), MORE_ACTIONS)
+        assertDangerousMenuStyle(menu)
+        assertThrows(AssertionError::class.java) {
+            assertDangerousMenuStyle(menu.replace("contentColor = MiuixTheme.colorScheme.error", "contentColor = MiuixTheme.colorScheme.onSurface"))
+        }
+        assertThrows(AssertionError::class.java) {
+            assertDangerousMenuStyle("$menu\nHorizontalDivider()")
+        }
+    }
+
+    private fun assertDangerousMenuStyle(menu: String) {
+        assertEquals("清空与删除必须使用危险色", 2, Regex("""contentColor\s*=\s*MiuixTheme\.colorScheme\.error""").findAll(menu).count())
+        assertFalse("菜单不得增加行间分隔线", "HorizontalDivider(" in menu)
     }
 
     @Test
