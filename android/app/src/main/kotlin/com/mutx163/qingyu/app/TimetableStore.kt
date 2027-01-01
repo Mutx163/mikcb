@@ -62,7 +62,8 @@ class TimetableStore(
 
     internal fun saveAgentProfile(profiles: List<TimetableProfile>, target: TimetableProfile,
         operationId: String, encryptedReceipt: String, settingsPatch: Map<String, String>,
-        dateRules: List<ScheduleDateRule>? = null, locationGroups: List<LocationTimeGroup>? = null) {
+        dateRules: List<ScheduleDateRule>? = null, locationGroups: List<LocationTimeGroup>? = null,
+        dateRuleSignature: String? = null) {
         val previous = embeddedSettingsById()
         val patch = settingsPatch.mapValues { (key, value) ->
             when (key) {
@@ -86,6 +87,12 @@ class TimetableStore(
         )
         dateRules?.let { values[KEY_SCHEDULE_DATE_RULES] = StoredValue.Text(MiniJson.encode(it.map(ScheduleDateRule::toJson))) }
         locationGroups?.let { values[KEY_LOCATION_TIME_GROUPS] = StoredValue.Text(MiniJson.encode(it.map(LocationTimeGroup::toJsonMap))) }
+        dateRuleSignature?.let { signature ->
+            values[KEY_DATE_RULE_SIGNATURE] = when (signature.isEmpty()) {
+                true -> StoredValue.Removed
+                false -> StoredValue.Text(signature)
+            }
+        }
         (store as BatchKeyValueStore).putBatch(values)
     }
 

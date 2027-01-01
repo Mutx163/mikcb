@@ -252,16 +252,21 @@ class TimetableRepository(
 
     fun commitAgentProfile(baseline: TimetableSnapshot, profile: TimetableProfile, operationId: String,
         encryptedReceipt: String, settingsPatch: Map<String, String> = emptyMap(),
-        dateRules: List<ScheduleDateRule>? = null, locationGroups: List<LocationTimeGroup>? = null): Boolean {
+        dateRules: List<ScheduleDateRule>? = null, locationGroups: List<LocationTimeGroup>? = null,
+        affectedProfiles: List<TimetableProfile>? = null, dateRuleSignature: String? = null): Boolean {
         synchronized(this) {
             if (store.rawJson("ai_operation:$operationId") != null) return true
             if (baseline != snapshot || profile.id != activeProfile.id || profile.isPartnerImported) return false
-            val profiles = upsertProfile(profile).map { target ->
+            if (affectedProfiles != null && (affectedProfiles.size != loadedProfiles.size ||
+                affectedProfiles.map { it.id }.toSet() != loadedProfiles.map { it.id }.toSet() ||
+                affectedProfiles.firstOrNull { it.id == profile.id } != profile)) return false
+            val profiles = (affectedProfiles ?: upsertProfile(profile)).map { target ->
                 if (dateRules == null && locationGroups == null) return@map target
                 target.copy(courses = TimeSchemeLogic.syncCoursesWithEffectiveTimeSchemes(target.courses,
                     loadedTimeSchemes, target.settings, locationGroups ?: loadedLocationTimeGroups, dateRules ?: loadedScheduleDateRules))
             }
-            store.saveAgentProfile(profiles, profile, operationId, encryptedReceipt, settingsPatch, dateRules, locationGroups)
+            if (loadedProfiles.any { original -> original.isPartnerImported && profiles.first { it.id == original.id } != original }) return false
+            store.saveAgentProfile(profiles, profile, operationId, encryptedReceipt, settingsPatch, dateRules, locationGroups, dateRuleSignature)
             loadedProfiles = profiles
             loadedSettings = profile.settings
             loadedCurrentWeek = profile.currentWeek.toInt()

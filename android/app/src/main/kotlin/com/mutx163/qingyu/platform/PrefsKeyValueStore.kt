@@ -54,6 +54,7 @@ class PrefsKeyValueStore(context: Context) : KeyValueStore, com.mutx163.qingyu.a
             when (value) {
                 is com.mutx163.qingyu.app.StoredValue.Text -> editor.putString(physical, value.value)
                 is com.mutx163.qingyu.app.StoredValue.Integer -> editor.putLong(physical, value.value)
+                com.mutx163.qingyu.app.StoredValue.Removed -> editor.remove(physical)
             }
         }
         if (editor.commit()) return

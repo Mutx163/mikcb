@@ -87,6 +87,15 @@ class KeyValueStoreTest {
     // ---------- List<String> ----------
 
     @Test
+    fun batchCanRemoveOldSignatureWhileSavingReceiptAndPreservingOtherKeys() {
+        val store = InMemoryKeyValueStore(mapOf("signature" to "old", "unrelated" to "keep"))
+        store.putBatch(mapOf("signature" to StoredValue.Removed, "receipt" to StoredValue.Text("saved")))
+        assertFalse(store.contains("signature"))
+        assertEquals("saved", store.getString("receipt"))
+        assertEquals("keep", store.getString("unrelated"))
+    }
+
+    @Test
     fun stringListRoundTripsByteExactForTheFourProductionKeys() {
         val values = listOf("数学", "English 101", "带\n换行的值", "")
         for (key in productionListKeys) {

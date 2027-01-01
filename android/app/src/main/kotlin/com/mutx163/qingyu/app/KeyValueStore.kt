@@ -135,9 +135,18 @@ class InMemoryKeyValueStore(
             when (val value = it.value) {
                 is StoredValue.Text -> value.value
                 is StoredValue.Integer -> value.value.toString()
+                StoredValue.Removed -> null
             }
         }
-        synchronized(raw) { raw.putAll(encoded) }
+        synchronized(raw) {
+            for ((key, value) in encoded) {
+                if (value == null) {
+                    raw.remove(key)
+                    continue
+                }
+                raw[key] = value
+            }
+        }
     }
 
     init {
