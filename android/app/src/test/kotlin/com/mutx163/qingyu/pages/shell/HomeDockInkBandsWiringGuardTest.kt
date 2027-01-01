@@ -11,7 +11,7 @@ import java.io.File
  *
  * ## 钉什么
  *
- * 1. **壳把带子传给坞**：`PagesShellActivity` 必须把 `homeChrome.bands?.dock` 交给
+ * 1. **壳把带子传给坞**：`ShellHomeHost` 必须把 `homeChrome.bands?.dock` 交给
  *    `HomeGlassDock`；不许注释掉、不许再显式置空。
  * 2. **坞的「有没有壁纸」走快照口径**：`chrome.hasBackdrop`（含文件存在性 / 旧字段解析），
  *    不能用原始路径字段——文件被删时页面按纯色底画，坞却会永久走「未知→白字」。
@@ -29,7 +29,7 @@ class HomeDockInkBandsWiringGuardTest {
 
     @Test
     fun `壳必须把亮度带传给坞`() {
-        val shell = codeOnly(readSource("$mainRoot/pages/PagesShellActivity.kt"))
+        val shell = codeOnly(readSource("$mainRoot/pages/ShellHomeHost.kt"))
         val dockCall = callBlock(shell, "HomeGlassDock(")
         assertTrue(
             "壳没把亮度带交给坞（缺 `wallpaperLuminance = rememberHomeBackdropChrome(settingsModel).bands?.dock`）：" +
@@ -164,7 +164,7 @@ class HomeDockInkBandsWiringGuardTest {
     @Test
     fun `守卫本身没有空转`() {
         for (path in listOf(
-            "$mainRoot/pages/PagesShellActivity.kt",
+            "$mainRoot/pages/ShellHomeHost.kt",
             "$composeRoot/pages/shell/HomeWallpaperBackdrop.kt",
             "$composeRoot/pages/shell/HomeInkBandsStore.kt",
             "$composeRoot/pages/shell/HomeGlassDock.kt",

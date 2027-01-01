@@ -59,7 +59,12 @@ class ShellColdStartWiringGuardTest {
 
     @Test
     fun `首帧前的两处 remember 必须用共享初值`() {
-        assertSettingsLoadScopes(readKotlinSourceNoStrings("${MAIN}/pages/PagesShellActivity.kt"))
+        val shell = listOf(
+            "PagesShellActivity.kt", "ShellNavigation.kt", "ShellSettingsEffects.kt",
+            "ShellHomeHost.kt", "ShellStartup.kt", "ShellAiActions.kt",
+        ).joinToString("\n") { readKotlinSourceNoStrings("$MAIN/pages/$it") }
+        assertTrue("壳不允许再构造全量设置存储", "TimetableSettingsModelStore(" !in shell)
+        assertSettingsLoadScopes(shell)
     }
 
     private fun assertSettingsLoadScopes(shell: String) {
@@ -77,9 +82,9 @@ class ShellColdStartWiringGuardTest {
         )
         val listeners = SourceSlice.functionBody(shell, "DisposableEffect(wiring)")
         val preferenceCallback = SourceSlice.functionBody(listeners, "val listener = SharedPreferences.OnSharedPreferenceChangeListener")
-        val preferenceReload = SourceSlice.functionBody(preferenceCallback, "if (logical == TimetableStore.KEY_SETTINGS) pagerAnimScope.launch")
+        val preferenceReload = SourceSlice.functionBody(preferenceCallback, "if (logical == TimetableStore.KEY_SETTINGS) scope.launch")
         val repositoryCallback = SourceSlice.functionBody(listeners, "val repositoryListener = wiring.timetable.observe")
-        val repositoryReload = SourceSlice.functionBody(repositoryCallback, "pagerAnimScope.launch")
+        val repositoryReload = SourceSlice.functionBody(repositoryCallback, "scope.launch")
         val load = "wiring.settingsModel.load()"
         for (callback in listOf(preferenceReload, repositoryReload)) {
             val io = SourceSlice.functionBody(callback, "withContext(Dispatchers.IO)")

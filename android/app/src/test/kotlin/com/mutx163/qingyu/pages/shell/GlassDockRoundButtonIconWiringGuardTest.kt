@@ -68,16 +68,16 @@ class GlassDockRoundButtonIconWiringGuardTest {
 
     @Test
     fun `回首页会重读设置 不是只在进程重启后生效`() {
-        val activity = stripLineComments(source(ACTIVITY))
+        val effects = stripLineComments(source(SETTINGS_EFFECTS))
         assertTrue(
-            "PagesShellActivity 找不到「回到主屏重读设置」的效果——" +
+            "ShellSettingsEffects 找不到「回到主屏重读设置」的效果——" +
                 "设置页改完圆钮图标后，首页必须当场取到新值",
-            reloadsSettingsOnRoot(activity),
+            reloadsSettingsOnRoot(effects),
         )
         assertFalse(
             "咬合探针失效：删掉 `load()` 调用后判据仍为真",
             reloadsSettingsOnRoot(
-                activity.replace("wiring.settingsModel.load()", "wiring.settingsModel"),
+                effects.replace("wiring.settingsModel.load()", "wiring.settingsModel"),
             ),
         )
     }
@@ -240,8 +240,8 @@ class GlassDockRoundButtonIconWiringGuardTest {
         text.lineSequence().joinToString("\n") { line -> line.substringBefore("//") }
 
     private companion object {
-        const val ACTIVITY =
-            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/PagesShellActivity.kt"
+        const val SETTINGS_EFFECTS =
+            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellSettingsEffects.kt"
 
         /** 坞（药丸 + 圆钮）的渲染点；2026-11-01 从壳搬到这里。 */
         const val DOCK =

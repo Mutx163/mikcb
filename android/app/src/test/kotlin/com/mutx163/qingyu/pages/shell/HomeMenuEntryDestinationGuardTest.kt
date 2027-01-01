@@ -26,13 +26,13 @@ import org.junit.Test
  * ## 判据（唯一一份）
  *
  * 有去处 = `shellTimetableMenuPageId(id) != null` **或** `HomeMenuNavModel.isMenuAction(id)`
- * （= [HomeMenuNavModel.MENU_ACTION_IDS]）。这个组合在 `ShellWiring.shellTimetableMenuSupported`
- * 里只写一份，八宫格（`homeTopMenuItems`）与底栏（`PagesShellActivity` 的 `isNavigable`）
+ * （= [HomeMenuNavModel.MENU_ACTION_IDS]）。这个组合在 `ShellMenuRoutes.shellTimetableMenuSupported`
+ * 里只写一份，八宫格（`homeTopMenuItems`）与底栏（`ShellHomeHost` 的 `isNavigable`）
  * 必须都调它 —— 本文件同时钉「目录 ⊆ 判据」与「两处表面都调同一函数」。
  *
  * ## 为什么读文本而不是直接调函数
  *
- * `ShellWiring.kt` 与 `PagesShellActivity.kt` 都 import 了 `android.*` 与 Compose，
+ * `ShellHomeHost.kt` 与 `PagesShellActivity.kt` 依赖 Compose，
  * 进不了 L0 的 JVM classpath（`scripts/test-kotlin-module.ps1` 会跳过整目录）。
  * 与 `MoreFeaturesNavigationGuardTest` / `SettingsRouteWiringGuardTest` 同一套做法：
  * 按「向上找 android/app/src」的原则定位源文件再正则解析；**找不到判失败，不静默跳过**。
@@ -57,7 +57,7 @@ import org.junit.Test
  * 残留面（记录在案，不是待办）：`八宫格与底栏共用同一条判据` 判的是
  * `contains("shellTimetableMenuSupported(")` 这类调用片段，理论上生产代码里一句含同片段的
  * 字符串字面量也能喂饱它。按本批口径本文件**不许**上中性化档，故不改档；
- * 实测 `ShellWiring.kt` / `PagesShellActivity.kt` 里该名字只出现在代码里（注释已被剥掉）。
+ * 实测 `ShellMenuRoutes.kt` / `PagesShellActivity.kt` 里该名字只出现在代码里（注释已被剥掉）。
  */
 class HomeMenuEntryDestinationGuardTest {
 
@@ -77,7 +77,7 @@ class HomeMenuEntryDestinationGuardTest {
     @Test
     fun `底栏候选目录每一条都有去处`() {
         // 底栏多两种视图动作（day / week / monthView），它们由首页自己处理，不走页面映射。
-        // 「页面索引」同样是开发壳专属条目：`PagesShellActivity` 有专门渲染分支
+        // 「页面索引」同样是开发壳专属条目：`ShellHomeHost` 有专门渲染分支
         // （`ShellPageIndexScreen`），不在 `shellTimetableMenuPageId` 表里，但它确实点得开。
         val allowed = supportedIds() + HomeDockNavModel.VIEW_ACTION_IDS + HomeDockNavModel.DEV_INDEX_ID
         val missing = catalogIds(DockCatalog).filterNot { it in allowed }
@@ -111,10 +111,10 @@ class HomeMenuEntryDestinationGuardTest {
 
     @Test
     fun `八宫格与底栏共用同一条判据`() {
-        val wiring = source(ShellWiringSource)
-        val homeItems = wiring.substringAfter("fun homeTopMenuItems", "")
+        val routes = source(ShellMenuRoutesSource)
+        val homeItems = routes.substringAfter("fun homeTopMenuItems", "")
         assertTrue(
-            "homeTopMenuItems 没找到（ShellWiring.kt 结构变了？）",
+            "homeTopMenuItems 没找到（ShellMenuRoutes.kt 结构变了？）",
             homeItems.isNotBlank(),
         )
         assertTrue(
@@ -122,14 +122,10 @@ class HomeMenuEntryDestinationGuardTest {
             homeItems.substringBefore("fun ").contains("shellTimetableMenuSupported("),
         )
 
-        val shell = source(ShellActivitySource)
         val navCalls = Regex("""isNavigable\s*=\s*\{\s*id\s*->\s*shellTimetableMenuSupported\(id\)\s*}""")
-            .findAll(shell).count()
-        assertEquals(
-            "底栏（坞）与宽屏 Rail 两处 isNavigable 都必须调 shellTimetableMenuSupported",
-            2,
-            navCalls,
-        )
+        for (path in listOf(ShellActivitySource, ShellHomeSource)) {
+            assertEquals("$path 的 isNavigable 必须调 shellTimetableMenuSupported", 1, navCalls.findAll(source(path)).count())
+        }
     }
 
     @Test
@@ -148,11 +144,11 @@ class HomeMenuEntryDestinationGuardTest {
 
     private fun supportedIds(): Set<String> = pageTable().keys + HomeMenuNavModel.MENU_ACTION_IDS
 
-    /** 壳的 id → 页面 id 表（解析 `ShellWiring.shellTimetableMenuPageId` 的函数体）。 */
+    /** 壳的 id → 页面 id 表（解析 `ShellMenuRoutes.shellTimetableMenuPageId` 的函数体）。 */
     private fun pageTable(): Map<String, String> {
-        val text = source(ShellWiringSource)
+        val text = source(ShellMenuRoutesSource)
         val body = text.substringAfter("fun shellTimetableMenuPageId", "")
-        assertTrue("没在 ShellWiring.kt 里找到 shellTimetableMenuPageId", body.isNotBlank())
+        assertTrue("没在 ShellMenuRoutes.kt 里找到 shellTimetableMenuPageId", body.isNotBlank())
         // 函数体到列 0 的 `}` 为止（`else -> null` 后面那一个）。
         val tableBody = body.substringBefore("\n}\n")
         return ENTRY.findAll(tableBody).associate { it.groupValues[1] to it.groupValues[2] }
@@ -184,8 +180,9 @@ class HomeMenuEntryDestinationGuardTest {
         stripKotlinComments(readSourceNormalized("android/app/src/$relative"))
 
     private companion object {
-        const val ShellWiringSource = "main/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt"
+        const val ShellMenuRoutesSource = "main/kotlin/com/mutx163/qingyu/pages/ShellMenuRoutes.kt"
         const val ShellActivitySource = "main/kotlin/com/mutx163/qingyu/pages/PagesShellActivity.kt"
+        const val ShellHomeSource = "main/kotlin/com/mutx163/qingyu/pages/ShellHomeHost.kt"
         const val GridCatalog =
             "main/kotlin/com/mutx163/qingyu/pages/settings/SettingsHomeNavigationPage.kt"
         const val DockCatalog =

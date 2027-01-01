@@ -56,15 +56,15 @@ class ShellRailWiringGuardTest {
             "HomeGlassDock 的早退分支没有消费 replacedByRail",
             dock.contains("|| replacedByRail) return"),
         )
-        val activity = codeOnly(source(ACTIVITY))
+        val home = codeOnly(source(HOME_HOST))
         assertTrue(
             "壳没有把 railVisible 传给坞（宽屏档坞必须让位给 Rail）",
-            activity.contains("replacedByRail = shellRail.railVisible"),
+            home.contains("replacedByRail = shellRail.railVisible"),
         )
         // 反向探针：把传参改恒 false，判据必须红。
         assertFalse(
             "咬合探针失效：传参改恒 false 后判据仍为真",
-            shellHidesDockForRail(activity.replace("replacedByRail = shellRail.railVisible", "replacedByRail = false")),
+            shellHidesDockForRail(home.replace("replacedByRail = shellRail.railVisible", "replacedByRail = false")),
         )
     }
 
@@ -73,16 +73,16 @@ class ShellRailWiringGuardTest {
         val activity = codeOnly(source(ACTIVITY))
         assertTrue(
             "壳里没有 railSelectRoot —— Rail 常驻可点，直接调 selectRoot 会被它的栈守卫吞掉（点了没反应）",
-            activity.contains("fun railSelectRoot"),
+            codeOnly(source(NAVIGATION)).contains("fun railSelectRoot"),
         )
         assertTrue(
             "Rail 的 onSelect 必须走 railSelectRoot（先 pop 回主屏再 selectRoot）",
-            activity.contains("onSelect = { id -> railSelectRoot(id) }"),
+            railPopsThenSelects(activity),
         )
         // 反向探针：Rail 直接调 selectRoot，判据必须红。
         assertFalse(
             "咬合探针失效：onSelect 改成直调 selectRoot 后判据仍为真",
-            railPopsThenSelects(activity.replace("railSelectRoot(id)", "selectRoot(id)")),
+            railPopsThenSelects(activity.replace("navigation::railSelectRoot", "navigation::selectRoot")),
         )
     }
 
@@ -146,7 +146,7 @@ class ShellRailWiringGuardTest {
         text.contains("replacedByRail = shellRail.railVisible")
 
     private fun railPopsThenSelects(text: String): Boolean =
-        text.contains("fun railSelectRoot") && text.contains("onSelect = { id -> railSelectRoot(id) }")
+        text.contains("onSelect = navigation::railSelectRoot")
 
     private fun railConsumesStartInsets(text: String): Boolean =
         text.contains("consumeWindowInsets(") && text.contains("WindowInsetsSides.Start")
@@ -176,6 +176,9 @@ class ShellRailWiringGuardTest {
     private companion object {
         const val ACTIVITY =
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/PagesShellActivity.kt"
+
+        const val HOME_HOST = "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellHomeHost.kt"
+        const val NAVIGATION = "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellNavigation.kt"
 
         /** 宽屏档的侧边导航栏渲染件（2026-11-03 第 2 批新增）。 */
         const val RAIL =

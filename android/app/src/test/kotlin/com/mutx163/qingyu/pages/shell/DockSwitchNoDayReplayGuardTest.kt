@@ -24,15 +24,16 @@ import org.junit.Test
  */
 class DockSwitchNoDayReplayGuardTest {
 
-    private val shell: String by lazy { read(ACTIVITY_PATH) }
+    private val shell: String by lazy { read(NAVIGATION_PATH) }
     private val wiring: String by lazy { read(WIRING_PATH) }
+    private val timetable by lazy { read(TIMETABLE_PATH) }
     private val host: String by lazy { read(HOST_PATH) }
     private val weekPage: String by lazy { read(WEEK_PAGE_PATH) }
 
     @Test
     fun `底栏切回课表不再登记日视图展开重放`() {
         assertFalse(
-            "PagesShellActivity 又从「底栏切回课表」的路径登记了 requestHomeViewMotion(WEEK)：" +
+            "ShellNavigation 又从「底栏切回课表」的路径登记了 requestHomeViewMotion(WEEK)：" +
                 "新宿主会把 dayExpand 从 0 播到 1，底栏切换会再次出现从上往下的重放。",
             RE_REPLAY.containsMatchIn(shell),
         )
@@ -56,8 +57,8 @@ class DockSwitchNoDayReplayGuardTest {
             wiring.contains("fun switchHomeViewMode(") &&
                 wiring.contains("horizontal: Boolean = false") &&
                 wiring.contains("homeViewSwitchHorizontal = horizontal") &&
-                wiring.contains("daySwitchHorizontal = wiring.homeViewSwitchHorizontal") &&
-                wiring.contains("daySwitchDirection = wiring.homeViewSwitchDirection"),
+                timetable.contains("daySwitchHorizontal = wiring.homeViewSwitchHorizontal") &&
+                timetable.contains("daySwitchDirection = wiring.homeViewSwitchDirection"),
         )
         assertTrue(
             "TimetableHost 缺 daySwitchHorizontal / daySwitchDirection 参数或没透传给 TimetableWeekPage。",
@@ -92,8 +93,8 @@ class DockSwitchNoDayReplayGuardTest {
         // 点星期栏/页内关闭：不传 horizontal（默认 false = 上下翻），也不传 animate=false。
         assertTrue(
             "onSelectDay / onCloseDay 被误改：点某天进日视图的上下翻会丢。",
-            wiring.contains("wiring.switchHomeViewMode(TimetableHomeViewMode.DAY)") &&
-                wiring.contains("onCloseDay = { wiring.switchHomeViewMode(TimetableHomeViewMode.WEEK) }"),
+            timetable.contains("wiring.switchHomeViewMode(TimetableHomeViewMode.DAY)") &&
+                timetable.contains("onCloseDay = { wiring.switchHomeViewMode(TimetableHomeViewMode.WEEK) }"),
         )
     }
 
@@ -140,10 +141,12 @@ class DockSwitchNoDayReplayGuardTest {
     private fun read(rel: String): String = readKotlinSourceNoStrings(rel)
 
     private companion object {
-        const val ACTIVITY_PATH =
-            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/PagesShellActivity.kt"
+        const val NAVIGATION_PATH =
+            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellNavigation.kt"
         const val WIRING_PATH =
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt"
+        const val TIMETABLE_PATH =
+            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellTimetableHost.kt"
         const val HOST_PATH =
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/app/TimetableHost.kt"
         const val WEEK_PAGE_PATH =

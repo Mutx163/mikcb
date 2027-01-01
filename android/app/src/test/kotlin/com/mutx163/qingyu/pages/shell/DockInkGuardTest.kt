@@ -41,13 +41,13 @@ class DockInkGuardTest {
 
     @Test
     fun `壳必须告诉坞这一页底下是不是壁纸`() {
-        val activity = codeOnly(source(ACTIVITY))
+        val home = codeOnly(source(HOME_HOST))
         assertTrue(
             "壳没有传 overWallpaper = DockPagerMotion.showsWallpaper(currentRootId)：任务 / 设置" +
                 "这类不透明页会被按壁纸亮度判，浅色主题 + 暗壁纸会给浅底配白字",
-            shellFlagsOverWallpaper(activity),
+            shellFlagsOverWallpaper(home),
         )
-        val broken = activity.replace(
+        val broken = home.replace(
             "overWallpaper = DockPagerMotion.showsWallpaper(currentRootId)",
             "overWallpaper = true",
         )
@@ -136,6 +136,6 @@ class DockInkGuardTest {
         const val BAR = "$SHELL_DIR_COMPOSE/GlassDockNavigationBar.kt"
         const val DOCK = "$SHELL_DIR_COMPOSE/HomeGlassDock.kt"
         const val RULE = "$SHELL_DIR_MAIN/DockInkRule.kt"
-        const val ACTIVITY = "android/app/src/main/kotlin/com/mutx163/qingyu/pages/PagesShellActivity.kt"
+        const val HOME_HOST = "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellHomeHost.kt"
     }
 }
