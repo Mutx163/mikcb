@@ -95,7 +95,7 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
 
     @Synchronized fun apply(id: String, allowConflict: Boolean = false): String {
         val proposal = proposal(id)
-        repository.rawStoredJson("ai_operation:$id")?.let { return decrypt(it) ?: error("ai_receipt_unavailable") }
+        repository.rawStoredJson("ai_operation:$id")?.let { return publicReceipt(decrypt(it) ?: error("ai_receipt_unavailable")) }
         require(allowConflict || proposal.conflicts.isEmpty()) { "ai_conflict" }
         val receipt = MiniJson.encode(mapOf("id" to id, "status" to "applied", "profileId" to proposal.after.id,
             "before" to proposal.before.toJson(), "after" to proposal.after.toJson(),
@@ -112,11 +112,17 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
             proposal.dateRules.takeIf { it != proposal.baseline.scheduleDateRules },
             proposal.locationGroups.takeIf { it != proposal.baseline.locationTimeGroups },
             affectedProfiles = proposal.afterProfiles.takeIf { proposal.baseline.profiles.isNotEmpty() }, dateRuleSignature = proposal.dateRuleSignature.orEmpty().takeIf { proposal.dateRuleSignature != proposal.previousDateRuleSignature })) { "ai_stale" }
-        return receipt
+        return publicReceipt(receipt)
     }
 
     @Synchronized fun operation(id: String): String = repository.rawStoredJson("ai_operation:undo:$id")?.let(decrypt)
-        ?: repository.rawStoredJson("ai_operation:$id")?.let(decrypt) ?: MiniJson.encode(proposal(id).toJson())
+        ?: repository.rawStoredJson("ai_operation:$id")?.let { publicReceipt(decrypt(it) ?: error("ai_receipt_unavailable")) }
+        ?: MiniJson.encode(proposal(id).toJson())
+
+    private fun publicReceipt(receipt: String): String {
+        val stored = MiniJson.parse(receipt) as Map<*, *>
+        return MiniJson.encode(mapOf("id" to stored["id"], "status" to stored["status"], "profileId" to stored["profileId"]))
+    }
 
     @Synchronized fun undo(id: String): String {
         val undoId = "undo:$id"
@@ -332,6 +338,9 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
                     timeSchemeIdOverride = when ("schemeId" in change.clearFields) { true -> null; false -> change.schemeId ?: old?.timeSchemeIdOverride },
                     sessionNotes = when ("sessionNotes" in change.clearFields) { true -> null; false -> change.sessionNotes ?: old?.sessionNotes })
                 require(course.timeSchemeIdOverride == null || port.snapshot.timeSchemes.any { it.id == course.timeSchemeIdOverride }) { "ai_target_missing" }
+                if (course.hasCustomTime) {
+                    require(validateSectionTimes(listOf(SectionTime(course.startTime, course.endTime))) == null) { "ai_invalid_parameters" }
+                }
                 if (occurrenceWeek != null) {
                     val original = requireNotNull(old)
                     val remaining = original.activeWeeks.filter { it != occurrenceWeek }
@@ -343,17 +352,18 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
                         TimetableCourseService.update(port, occurrence)
                         return
                     }
-                    TimetableCourseService.update(port, original.copy(startWeek = remaining.first(), endWeek = remaining.last(),
+                    val remainingCourse = TimetableCourseService.prepareForImport(port, original.copy(startWeek = remaining.first(), endWeek = remaining.last(),
                         customWeeks = remaining, isOddWeek = false, isEvenWeek = false,
                         sessionNotes = original.sessionNotesExcludingWeek(occurrenceWeek)))
-                    TimetableCourseService.add(port, occurrence)
-                    TimetableCourseService.update(port, occurrence, previousSharedName = original.name)
+                    val preparedOccurrence = TimetableCourseService.prepareForImport(port, occurrence)
+                    port.courses = port.courses.map { if (it.id == original.id) remainingCourse else it } + preparedOccurrence
                     port.tasks = port.tasks.map { task ->
                         when (task.courseId == original.id && task.sourceWeek == occurrenceWeek.toLong()) {
                             true -> task.copy(courseId = occurrence.id)
                             false -> task
                         }
                     }
+                    TimetableCourseService.update(port, preparedOccurrence, previousSharedName = original.name)
                     return
                 }
                 when (old) { null -> TimetableCourseService.add(port, course); else -> TimetableCourseService.update(port, course) }

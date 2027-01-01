@@ -52,10 +52,10 @@ fun buildAiDiff(before: TimetableProfile, after: TimetableProfile, patch: Map<St
         listOf(it.title, it.startDate.toLocalDate().toString(), it.endDate.toLocalDate().toString(), "${it.startTime}–${it.endTime}", it.location.orEmpty(), it.note.orEmpty(),
             "${ArbText("courseColorTitle", "Color").text}: ${it.color}",
             "${ArbText("enabled", "Enabled").text}: ${it.enabled}",
-            "${ArbText("scheduleRepeatLabel", "Repeat").text}: ${it.recurrence.value} / ${it.toJson()["excludedDates"]}",
+            "${ArbText("scheduleRepeatLabel", "Repeat").text}: ${it.recurrence.value} / ${it.exceptionDates.map { date -> date.toLocalDate() }}",
             "${ArbText("taskTitle", "Task").text}: ${it.taskId.orEmpty()}",
             "${ArbText("examReminderLabel", "Reminder").text}: ${it.reminderMinutesBefore ?: ""}",
-            "${it.toJson()["seriesId"] ?: ""} / ${it.toJson()["occurrenceDate"] ?: ""}").filter(String::isNotBlank).joinToString(" · ")
+            "${it.seriesId.orEmpty()} / ${it.occurrenceDate?.toLocalDate() ?: ""}").filter(String::isNotBlank).joinToString(" · ")
     }
     val settings = when (before.settings == after.settings) {
         true -> emptyList()
@@ -78,7 +78,7 @@ fun buildAiRuleDiff(beforeRules: List<ScheduleDateRule>, afterRules: List<Schedu
         val before = beforeRules.firstOrNull { it.id == id }
         val after = afterRules.firstOrNull { it.id == id }
         if (before == after) return@mapNotNull null
-        fun summary(it: ScheduleDateRule) = "${it.startDate}–${it.endDate} · ${it.timeSchemeId} · ${it.enabled}"
+        fun summary(it: ScheduleDateRule) = "${it.name} · ${it.startDate}–${it.endDate} · ${it.timeSchemeId} · ${it.enabled}"
         AiDiffRow(after?.name ?: requireNotNull(before).name, before?.let(::summary), after?.let(::summary))
     }
     val groupIds = beforeGroups.map { it.id } + afterGroups.map { it.id }
@@ -86,7 +86,7 @@ fun buildAiRuleDiff(beforeRules: List<ScheduleDateRule>, afterRules: List<Schedu
         val before = beforeGroups.firstOrNull { it.id == id }
         val after = afterGroups.firstOrNull { it.id == id }
         if (before == after) return@mapNotNull null
-        fun summary(it: LocationTimeGroup) = "${it.timeSchemeId} · ${it.enabled} · ${it.priority} · ${it.sourceSchoolId.orEmpty()} · ${it.keywords.joinToString { keyword -> keyword.pattern + " (" + keyword.mode + ")" }}"
+        fun summary(it: LocationTimeGroup) = "${it.name} · ${it.timeSchemeId} · ${it.enabled} · ${it.priority} · ${it.sourceSchoolId.orEmpty()} · ${it.keywords.joinToString { keyword -> keyword.pattern + " (" + keyword.mode + ")" }}"
         AiDiffRow(after?.name ?: requireNotNull(before).name, before?.let(::summary), after?.let(::summary))
     }
 }

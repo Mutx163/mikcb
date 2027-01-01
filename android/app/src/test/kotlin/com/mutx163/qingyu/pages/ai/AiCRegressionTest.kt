@@ -17,6 +17,72 @@ class AiCRegressionTest {
     private fun exam() = Exam("e", "c", "Exam", date.atStartOfDay(), "18:00", "19:00",
         createdAt = date.atStartOfDay(), updatedAt = date.atStartOfDay())
 
+    @Test fun publicReceiptsExcludeOtherProfilesAndKeepPrivateUndo() {
+        val repo = repo()
+        val a = AiCalendar.profile(repo.snapshot)
+        repo.replaceAllProfiles(listOf(a, a.copy(id = "private-b", name = "Private B",
+            courses = a.courses.map { it.copy(name = "Secret course") })), a.id)
+        val changes = AiChanges(repo, { "encrypted:$it" }, { it.removePrefix("encrypted:") })
+        val proposal = changes.prepare(AiCommand("update_course", id = "c", location = "New room"), date)
+        val applied = changes.apply(proposal.id)
+        assertEquals(a.id, (MiniJson.parse(applied) as Map<*, *>)["profileId"])
+        for (text in listOf(applied, changes.operation(proposal.id), changes.apply(proposal.id))) {
+            assertFalse(text.contains("Secret course"))
+            assertFalse(text.contains("private-b"))
+            assertFalse(text.contains("beforeProfiles"))
+        }
+        assertTrue(repo.rawStoredJson("ai_operation:" + proposal.id)!!.startsWith("encrypted:"))
+        changes.undo(proposal.id)
+        repo.reload()
+        assertEquals("A", repo.snapshot.courses.single().location)
+        assertEquals("Secret course", repo.snapshot.profiles.single { it.id == "private-b" }.courses.single().name)
+    }
+
+    @Test fun splittingHomeworkOccurrenceKeepsClaimedTaskWithoutDuplicates() {
+        for (source in listOf(CourseTaskSource.MANUAL, CourseTaskSource.HOMEWORK_MARK)) {
+            val repo = repo()
+            val course = repo.snapshot.courses.single().copy(sessionNotes = mapOf(1 to CourseSessionNote("Assigned", true)))
+            val task = CourseTask("claimed", "My own work", courseId = "c", sourceWeek = 1, source = source,
+                isUserEdited = true, isCompleted = true, createdAt = date.atStartOfDay(), updatedAt = date.atStartOfDay())
+            repo.replaceActiveProfileContent(listOf(course), listOf(task), emptyList())
+            val changes = AiChanges(repo, { it }, { it })
+            changes.apply(changes.prepare(AiCommand("update_course", id = "c", sourceDate = date, location = "New"), date).id)
+            repo.reload()
+            val occurrence = repo.snapshot.courses.single { 1 in it.activeWeeks }
+            assertEquals(task.copy(courseId = occurrence.id), AiCalendar.profile(repo.snapshot).tasks.single())
+        }
+    }
+
+    @Test fun mergedFixedCourseTimesRejectInvalidSingleFieldAndAllowValidPatch() {
+        val repo = repo()
+        repo.updateCourse(repo.snapshot.courses.single().copy(hasCustomTime = true, startTime = "18:00", endTime = "19:00"))
+        val changes = AiChanges(repo, { it }, { it })
+        for (field in listOf("startTime" to "20:00", "endTime" to "17:00")) {
+            val command = AiProtocol.command(MiniJson.encode(mapOf("action" to "update_course", "id" to "c", field)))
+            assertThrows(IllegalArgumentException::class.java) { changes.prepare(command, date) }
+        }
+        changes.apply(changes.prepare(AiProtocol.command("""{"action":"update_course","id":"c","endTime":"19:30"}"""), date).id)
+        assertEquals("19:30", repo.snapshot.courses.single().endTime)
+    }
+
+    @Test fun occurrenceDeletionAndRuleRenamesHaveVisibleChanges() {
+        val repo = repo()
+        val changes = AiChanges(repo, { it }, { it })
+        changes.apply(changes.prepare(AiCommand("add_schedule", name = "Weekly", date = date, to = date.plusWeeks(3),
+            startTime = "18:00", endTime = "19:00", recurrence = "weekly"), date).id)
+        val schedule = AiCalendar.profile(repo.snapshot).scheduleItems.single()
+        val proposal = changes.prepare(AiCommand("delete_schedule", id = schedule.id, sourceDate = date.plusWeeks(1)), date)
+        val row = buildAiDiff(proposal.before, proposal.after, emptyMap()).single()
+        assertNotEquals(row.before, row.after)
+        assertTrue(row.after!!.contains("2027-01-11"))
+        val rule = ScheduleDateRule("rule", "Old rule", "clock", date.toString(), date.plusDays(1).toString())
+        val group = LocationTimeGroup("group", "Old group", "clock", keywords = emptyList())
+        val renamed = buildAiRuleDiff(listOf(rule), listOf(rule.copy(name = "New rule")), listOf(group), listOf(group.copy(name = "New group")))
+        assertTrue(renamed.all { it.before != it.after })
+        assertTrue(renamed.first().before!!.contains("Old rule"))
+        assertTrue(renamed.last().before!!.contains("Old group"))
+    }
+
     @Test fun lastOccurrenceKeepsCourseAndReferences() {
         val repo = repo(listOf(1))
         repo.replaceActiveProfileContent(repo.snapshot.courses, listOf(CourseTask("t", "Task", courseId = "c",
