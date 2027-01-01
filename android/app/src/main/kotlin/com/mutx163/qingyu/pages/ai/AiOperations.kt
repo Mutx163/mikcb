@@ -13,6 +13,7 @@ data class AiExecutionContext(
     val activateImportTarget: ((String) -> Unit)? = null,
     val authorizeSharedWrite: (() -> AiOperationResult.Failed?)? = null,
     val authorizeOperation: ((AiOperationImpact) -> AiOperationResult.Failed?)? = null,
+    val onProfileActivated: ((String?) -> Unit)? = null,
 )
 
 enum class AiSharedOperationDomain { DATE_RULES, LOCATION_GROUPS, TIME_SCHEMES }

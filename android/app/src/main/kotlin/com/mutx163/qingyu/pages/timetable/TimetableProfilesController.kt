@@ -68,6 +68,7 @@ class TimetableProfilesController(
     private val repository: TimetableRepository,
     private val idFactory: () -> String = { UUID.randomUUID().toString() },
     private val clock: () -> LocalDateTime = { LocalDateTime.now() },
+    private val onProfileActivated: ((String?) -> Unit)? = null,
 ) {
 
     private val snapshot: TimetableSnapshot get() = repository.snapshot
@@ -145,6 +146,7 @@ class TimetableProfilesController(
                 settings = target.settings,
                 currentWeek = currentWeekFor(target),
             )
+            onProfileActivated?.invoke(id)
             TimetableProfileActionResult.Success(TimetableStrings.formatSwitchedToProfile(target.name))
         } catch (_: Exception) {
             TimetableProfileActionResult.Failed(TimetableStrings.saveFailed.text)
@@ -353,6 +355,7 @@ class TimetableProfilesController(
         } else {
             repository.replaceAllProfiles(profiles, activeProfileId)
         }
+        onProfileActivated?.invoke(activeProfileId)
         TimetableProfileActionResult.Success(successMessage())
     } catch (_: Exception) {
         TimetableProfileActionResult.Failed(failureMessage)
@@ -376,6 +379,7 @@ class TimetableProfilesController(
             currentWeek = currentWeekFor(profile),
             preferredEmbeddedSettings = mapOf(profile.id to (local + globals)),
         )
+        onProfileActivated?.invoke(profile.id)
         TimetableProfileActionResult.Success(successMessage)
     } catch (_: Exception) {
         TimetableProfileActionResult.Failed(TimetableStrings.saveFailed.text)

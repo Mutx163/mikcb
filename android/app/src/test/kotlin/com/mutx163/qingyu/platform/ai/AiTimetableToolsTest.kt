@@ -6,6 +6,7 @@ import com.mutx163.qingyu.pages.ai.*
 import com.mutx163.qingyu.pages.import.*
 import com.mutx163.qingyu.pages.import.warehouse.*
 import java.time.LocalDate
+import com.mutx163.qingyu.pages.timetable.TimetableProfilesController
 import kotlin.coroutines.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -433,6 +434,166 @@ class AiTimetableToolsTest {
         assertEquals(listOf("enabled"), fields["savedFields"])
         assertEquals("groupId", fields["failedField"])
         assertFalse(ImportRandomColorStore(actual).isEnabled())
+    }
+
+    @Test fun realMixedDomainActionsRespectSingleFullAndReadGrants() {
+        val repository = repo()
+        val now = 1000L
+        val session = com.mutx163.qingyu.share.LanEditSession.forTest("123456", "admin", now, now, clockMillis = { now })
+        fun request(path: String, token: String, body: String = "{}", method: String = "POST") =
+            com.mutx163.qingyu.transfer.lan.LanEditHttpRequest(method, path, path, emptyMap(),
+                mapOf("host" to "192.168.1.2:8080", "authorization" to "Bearer $token", "content-type" to "application/json"), body, "192.168.1.3")
+        fun decode(response: com.mutx163.qingyu.transfer.lan.LanEditHttpResponse) =
+            MiniJson.parse(response.body.toString(Charsets.UTF_8)) as Map<*, *>
+        repository.addCourse(com.mutx163.qingyu.core.Course(id = "seed", name = "Original", teacher = "", location = "",
+            dayOfWeek = 1, startSection = 1, endSection = 1, startTime = "08:00", endTime = "08:45"))
+        val original = requireNotNull(repository.snapshot.activeProfileId)
+        val profiles = TimetableProfilesController(repository)
+        profiles.createProfile("Private")
+        val other = requireNotNull(repository.snapshot.activeProfileId)
+        repository.addCourse(com.mutx163.qingyu.core.Course(id = "private-course", name = "B confidential course", teacher = "B confidential teacher", location = "B confidential room",
+            dayOfWeek = 2, startSection = 1, endSection = 1, startTime = "08:00", endTime = "08:45"))
+        profiles.switchProfile(original)
+        val colorStore = InMemoryKeyValueStore()
+        var onConfirmation: (AiUserActionRequest) -> Unit = {}
+        val host = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                onConfirmation(request)
+                return AiOperationResult.Completed("confirmed")
+            }
+        }
+        val changes = AiChanges(repository, { it }, { it })
+        val providers = listOf(AiProfileTools(repository, host), AiTimeSchemeTools(repository, host, changes),
+            AiCourseTools(repository, changes, host), AiImportTools(repository, colorStore, host))
+        val gateway = object : AiExternalOperationGateway {
+            val receipts = mutableMapOf<String, AiOperationReceipt>()
+            override fun submit(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationReceipt {
+                var result: Result<AiOperationResult>? = null
+                val provider = providers.first { it.definitions(context).any { tool -> tool.name == name } }
+                suspend { provider.execute(name, argumentsJson, context) }.startCoroutine(object : Continuation<AiOperationResult> {
+                    override val context = EmptyCoroutineContext
+                    override fun resumeWith(value: Result<AiOperationResult>) { result = value }
+                })
+                return AiOperationReceipt(context.requestId, name, requireNotNull(result).getOrThrow()).also { receipts[context.requestId] = it }
+            }
+            override fun status(requestId: String) = receipts[requestId]
+            override fun cancel(requestId: String) = receipts[requestId]
+        }
+        AiAgentController(repository, session, AiChanges(repository, { it }, { it }), gateway, { context -> providers.flatMap { it.definitions(context) } }, { now }).use { external ->
+            fun connect(ids: List<String>, domains: List<String>, switch: Boolean = false, mode: String = "direct"): String {
+                val response = decode(external.route(request("/api/agent/v1/manage/connections", "admin", MiniJson.encode(mapOf(
+                    "expanded" to true, "mode" to mode, "profileIds" to ids, "appDomains" to domains, "allowProfileSwitch" to switch,
+                    "allowedOperations" to listOf("timetable_profile", "timetable_time_scheme", "timetable_change", "timetable_operation", "timetable_import_colors", "timetable_import")))))!!)
+                external.approve(response["id"] as String)
+                return response["token"] as String
+            }
+            fun invoke(token: String, name: String, args: Map<String, Any?>) = external.route(request("/api/agent/v1/execute", token,
+                MiniJson.encode(mapOf("name" to name, "profileId" to original, "arguments" to args))))!!
+            val single = connect(listOf(original), listOf("timetable"))
+            val before = repository.snapshot
+            assertEquals(403, invoke(single, "timetable_profile", mapOf("action" to "rename", "id" to other, "name" to "Leaked")).status)
+            assertEquals(403, invoke(single, "timetable_profile", mapOf("action" to "list")).status)
+            assertEquals(403, invoke(single, "timetable_time_scheme", mapOf("action" to "create", "name" to "Shared")).status)
+            assertEquals(403, invoke(single, "timetable_change", mapOf("action" to "propose_changes", "changes" to listOf(mapOf("action" to "delete_date_rule", "id" to "rule")))).status)
+            assertEquals(403, invoke(single, "timetable_import", mapOf("source" to "image", "targetId" to other)).status)
+            assertEquals(before, repository.snapshot)
+            assertEquals("completed", decode(invoke(single, "timetable_profile", mapOf("action" to "rename", "id" to original, "name" to "Mine")))["status"])
+            repository.reload()
+            assertEquals("Mine", repository.snapshot.profiles.first { it.id == original }.name)
+            assertEquals("Private", repository.snapshot.profiles.first { it.id == other }.name)
+            val readonly = connect(listOf(original), listOf("timetable"), mode = "read")
+            val palette = ImportRandomColorStore(colorStore).snapshot()
+            assertEquals("completed", decode(invoke(readonly, "timetable_import_colors", mapOf("action" to "get")))["status"])
+            assertEquals(403, invoke(readonly, "timetable_import_colors", mapOf("action" to "set", "enabled" to !palette.enabled)).status)
+            assertEquals(palette, ImportRandomColorStore(colorStore).snapshot())
+            val full = connect(listOf(original, other), listOf("timetable", "all_data"), switch = true)
+            assertEquals("completed", decode(invoke(full, "timetable_time_scheme", mapOf("action" to "create", "name" to "Shared")))["status"])
+            val scheme = repository.snapshot.timeSchemes.first { it.name == "Shared" }
+            val beforeShared = repository.snapshot
+            val sharedChange = decode(invoke(full, "timetable_change", mapOf("action" to "upsert_date_rule", "dateRule" to mapOf("id" to "rule", "name" to "Exam week", "timeSchemeId" to scheme.id, "startDate" to LocalDate.now().toString(), "endDate" to LocalDate.now().plusDays(1).toString(), "enabled" to true))))
+            assertEquals("completed", sharedChange["status"])
+            val sharedChangeId = (MiniJson.parse((sharedChange["result"] as Map<*, *>)["text"] as String) as Map<*, *>)["id"] as String
+            repository.reload()
+            assertEquals(scheme.id, repository.snapshot.scheduleDateRules.single { it.id == "rule" }.timeSchemeId)
+            assertEquals(scheme.id, repository.snapshot.profiles.first { it.id == other }.settings.activeTimeSchemeId)
+            assertEquals("completed", decode(invoke(full, "timetable_import_colors", mapOf("action" to "set", "enabled" to !palette.enabled)))["status"])
+            assertEquals(!palette.enabled, ImportRandomColorStore(colorStore).snapshot().enabled)
+            val noSwitch = connect(listOf(original, other), listOf("timetable", "all_data"))
+            assertEquals(403, invoke(noSwitch, "timetable_profile", mapOf("action" to "switch", "id" to other)).status)
+            assertEquals(403, invoke(noSwitch, "timetable_import", mapOf("source" to "image", "targetId" to other)).status)
+            assertEquals(original, repository.snapshot.activeProfileId)
+            val sharedBefore = repository.snapshot
+            external.revoke(external.grants().single { it.token == full }.id)
+            val newSingle = connect(listOf(original), listOf("timetable"))
+            fun forbiddenOperation(response: Map<*, *>) {
+                assertEquals("failed", response["status"])
+                assertEquals("ai_forbidden", (response["result"] as Map<*, *>)["code"])
+                assertFalse(MiniJson.encode(response).contains("globalDateRules"))
+                assertFalse(MiniJson.encode(response).contains("B confidential"))
+            }
+            forbiddenOperation(decode(invoke(newSingle, "timetable_operation", mapOf("action" to "undo", "id" to sharedChangeId))))
+            forbiddenOperation(decode(invoke(newSingle, "timetable_operation", mapOf("action" to "status", "id" to sharedChangeId))))
+            val privatePreview = changes.prepare(AiProtocol.command("""{"action":"upsert_date_rule","dateRule":{"id":"rule","name":"Private shared preview","timeSchemeId":"${scheme.id}","startDate":"${LocalDate.now()}","endDate":"${LocalDate.now().plusDays(1)}","enabled":true}}"""), LocalDate.now())
+            forbiddenOperation(decode(invoke(newSingle, "timetable_operation", mapOf("action" to "status", "id" to privatePreview.id))))
+            val missingOther = connect(listOf(original), listOf("timetable", "all_data"))
+            forbiddenOperation(decode(invoke(missingOther, "timetable_operation", mapOf("action" to "undo", "id" to sharedChangeId))))
+            val missingDomain = connect(listOf(original, other), listOf("timetable"))
+            forbiddenOperation(decode(invoke(missingDomain, "timetable_operation", mapOf("action" to "undo", "id" to sharedChangeId))))
+            assertEquals(sharedBefore, repository.snapshot)
+            val authorizedHistory = connect(listOf(original, other), listOf("timetable", "all_data"))
+            assertEquals("completed", decode(invoke(authorizedHistory, "timetable_operation", mapOf("action" to "status", "id" to privatePreview.id)))["status"])
+            val revokedDuringWait = connect(listOf(original, other), listOf("timetable", "all_data"))
+            onConfirmation = { confirmation ->
+                if (confirmation.pageId == "ai_timetable_undo") external.revoke(external.grants().single { it.token == revokedDuringWait }.id)
+            }
+            forbiddenOperation(decode(invoke(revokedDuringWait, "timetable_operation", mapOf("action" to "undo", "id" to sharedChangeId))))
+            onConfirmation = {}
+            assertEquals(sharedBefore, repository.snapshot)
+
+            fun publicResult(response: com.mutx163.qingyu.transfer.lan.LanEditHttpResponse): Map<*, *> {
+                assertEquals(200, response.status)
+                val body = response.body.toString(Charsets.UTF_8)
+                assertFalse(body, body.contains("B confidential"))
+                assertFalse(body, body.contains("beforeProfiles"))
+                assertFalse(body, body.contains("afterProfiles"))
+                return decode(response)
+            }
+            fun rpc(token: String, name: String, args: Map<String, Any?>): Map<*, *> {
+                val envelope = publicResult(external.route(request("/mcp", token, MiniJson.encode(mapOf("jsonrpc" to "2.0", "id" to 9,
+                    "method" to "tools/call", "params" to mapOf("name" to name, "arguments" to args)))))!!)["result"] as Map<*, *>
+                assertEquals(false, envelope["isError"])
+                return MiniJson.parse(((envelope["content"] as List<*>).single() as Map<*, *>)["text"] as String) as Map<*, *>
+            }
+            forbiddenOperation(rpc(newSingle, "timetable_operation", mapOf("action" to "undo", "id" to sharedChangeId, "_profileId" to original)))
+            forbiddenOperation(rpc(newSingle, "timetable_operation", mapOf("action" to "status", "id" to privatePreview.id, "_profileId" to original)))
+            assertEquals(sharedBefore, repository.snapshot)
+            val changed = publicResult(invoke(single, "timetable_change", mapOf("action" to "update_course", "id" to "seed", "location" to "A new room")))
+            assertEquals("completed", changed["status"])
+            val changeId = (MiniJson.parse((changed["result"] as Map<*, *>)["text"] as String) as Map<*, *>)["id"] as String
+            publicResult(external.route(request("/api/agent/v1/operations/" + changed["id"], single, method = "GET"))!!)
+            rpc(single, "timetable_operation", mapOf("action" to "status", "id" to changeId, "_profileId" to original))
+            rpc(single, "timetable_operation", mapOf("action" to "undo", "id" to changeId, "_profileId" to original))
+            repository.reload()
+            assertEquals("", repository.snapshot.courses.single { it.id == "seed" }.location)
+
+            val legacy = decode(external.route(request("/api/agent/v1/manage/connections", "admin", "{\"mode\":\"direct\"}"))!!)
+            external.approve(legacy["id"] as String)
+            val legacyToken = legacy["token"] as String
+            val proposal = publicResult(external.route(request("/api/agent/v1/proposals", legacyToken, MiniJson.encode(mapOf("changes" to listOf(
+                mapOf("action" to "update_course", "id" to "seed", "location" to "Legacy room"))))))!!)
+            val proposalId = proposal["id"] as String
+            rpc(legacyToken, "apply_changes", mapOf("id" to proposalId))
+            publicResult(external.route(request("/api/agent/v1/operations/$proposalId", legacyToken, method = "GET"))!!)
+            rpc(legacyToken, "get_operation_result", mapOf("id" to proposalId))
+            rpc(legacyToken, "propose_undo", mapOf("id" to proposalId))
+            repository.reload()
+            assertEquals("", repository.snapshot.courses.single { it.id == "seed" }.location)
+            assertEquals("B confidential room", repository.snapshot.profiles.first { it.id == other }.courses.single().location)
+            assertEquals("completed", rpc(authorizedHistory, "timetable_operation", mapOf("action" to "undo", "id" to sharedChangeId, "_profileId" to original))["status"])
+            repository.reload()
+            assertEquals(beforeShared.profiles.first { it.id == other }, repository.snapshot.profiles.first { it.id == other })
+            assertTrue(repository.snapshot.scheduleDateRules.isEmpty())
+        }
     }
 
 }

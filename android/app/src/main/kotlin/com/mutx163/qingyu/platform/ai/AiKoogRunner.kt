@@ -44,6 +44,7 @@ class AiKoogRunner {
     suspend fun run(endpoint: AiEndpoint, http: QingyuKoogHttpClient, messages: List<AiMessage>, context: AiExecutionContext,
         executor: AiOperationExecutor, host: AiHostActions): String {
         val definitions = executor.definitions(context)
+        val activeProfile = java.util.concurrent.atomic.AtomicReference(context.profileId)
         val completed = mutableMapOf<String, AiOperationResult.Completed>()
         val identities = mutableMapOf<String, String>()
         var querySequence = 0
@@ -73,7 +74,11 @@ class AiKoogRunner {
                             ?: if (mutation) java.util.UUID.nameUUIDFromBytes(signature.toByteArray()).toString() else "query:${++querySequence}"
                         if (mutation && identities.putIfAbsent(identity, signature)?.let { it != signature } == true)
                             return "failed ai_operation_reused: operation ID belongs to different parameters"
-                        val execution = context.copy(operationId = context.requestId + ":" + identity, arguments = arguments)
+                        val execution = context.copy(profileId = activeProfile.get(), operationId = context.requestId + ":" + identity, arguments = arguments,
+                            onProfileActivated = { profileId ->
+                                context.onProfileActivated?.invoke(profileId)
+                                activeProfile.set(profileId)
+                            })
                         val result = if (mutation) completed[identity] ?: executor.execute(definition.name, parameters.toString(), execution)
                             else executor.execute(definition.name, parameters.toString(), execution)
                         val actual = when (result) {

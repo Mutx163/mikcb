@@ -523,6 +523,17 @@ foreach ($sharedFile in $sharedModelFiles) {
 # 收录条件与上面的根包白名单一致：① 文件零 `android.*` / `androidx.compose` / miuix 导入；
 # ② 被本模块真实引用。
 $moduleSourceFiles = @{
+    "ai" = @(
+        "pages/exam/AddExamModel.kt",
+        "pages/exam/ExamStrings.kt",
+        "pages/time_scheme/LocationBuildingClusterModel.kt",
+        "pages/time_scheme/LocationTimeGroupController.kt",
+        "pages/time_scheme/LocationTimeGroupEditorValidation.kt",
+        "pages/time_scheme/LocationTimeMatchModel.kt",
+        "pages/time_scheme/LocationTimeMatchStrings.kt",
+        "pages/time_scheme/TimeSchemeServiceMessages.kt",
+        "pages/time_scheme/TimeSchemeManagementStrings.kt"
+    )
     "sync" = @(
         "pages/transfer/DataTransferApplyLogic.kt",
         "pages/transfer/DataTransferDiffLogic.kt",

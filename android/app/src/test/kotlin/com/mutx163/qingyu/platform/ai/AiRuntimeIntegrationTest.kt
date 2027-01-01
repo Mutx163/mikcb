@@ -156,6 +156,73 @@ class AiRuntimeIntegrationTest {
         assertEquals(2, tasks.map { it.id }.distinct().size)
     }
 
+    @Test fun explicitProfileChangesContinueTheSameRunWhileManualSwitchesStayStale() = runBlocking {
+        for (action in listOf("switch", "create", "duplicate", "delete", "import_existing", "import_new", "manual", "manual_after_switch")) {
+            val owner = AiCalendar.profile(repository.snapshot).copy(id = "owner", name = "Owner", courses = emptyList(), tasks = emptyList())
+            repository.replaceAllProfiles(listOf(owner, owner.copy(id = "target", name = "Target"), owner.copy(id = "third", name = "Third")), owner.id)
+            val approve = object : AiHostActions {
+                override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                    if (request.pageId?.startsWith("ai_import_") == true) {
+                        val payload = MiniJson.parse(request.payloadJson) as Map<*, *>
+                        val imported = requireNotNull(AiImportSessions.find(payload["sessionId"] as String))
+                        val review = requireNotNull(imported.file).draft.withStartDate(LocalDate.of(2027, 1, 4))
+                        assertTrue(imported.confirmation.confirm(requireNotNull(review.confirmation())) is ImportConfirmation.Result.Applied)
+                    }
+                    return AiOperationResult.Completed("confirmed")
+                }
+            }
+            val bindings = AiOperationBindings(application, repository, approve, session, scope)
+            val courses = AiCourseTools(repository, AiChanges(repository, { it }, { it }), approve)
+            val executor = object : AiOperationExecutor by bindings {
+                override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+                    if (name == "timetable_change") return courses.execute(name, argumentsJson, context)
+                    return bindings.execute(name, argumentsJson, context)
+                }
+            }
+            val profileAction = if (action == "manual_after_switch") "switch" else action
+            val transition = when (action) {
+                "import_existing", "import_new" -> "timetable_import" to (mapOf("source" to "paste", "text" to
+                    """{"schema":"mikcb_ai_import_v1","courses":[{"name":"Physics","dayOfWeek":1,"startSection":1,"endSection":2,"customWeeks":[1]}]}""") +
+                    if (action == "import_new") mapOf("newProfileName" to "Imported") else mapOf("targetId" to "target"))
+                else -> "timetable_profile" to mapOf("action" to profileAction, "id" to if (profileAction == "switch") "target" else owner.id, "name" to "Next")
+            }
+            val write = "timetable_change" to mapOf("action" to "add_task", "name" to "Followup", "_operationId" to "task")
+            val steps = if (action == "manual") listOf(write) else listOf(
+                transition.first to (transition.second + mapOf("_operationId" to "transition")),
+                "timetable_query" to mapOf("action" to "query_tasks"), write)
+            val results = mutableListOf<String>()
+            var round = 0
+            val http = QingyuKoogHttpClient(AiEndpoint("s", "s", "https://example.com/v1", "m"), "secret") { spec ->
+                val buffer = Buffer(); spec.body!!.writeTo(buffer)
+                val sent = Json.parseToJsonElement(buffer.readUtf8()).jsonObject
+                results += sent.getValue("messages").jsonArray.filter { it.jsonObject["role"]?.jsonPrimitive?.content == "tool" }
+                    .map { it.jsonObject.getValue("content").jsonPrimitive.content }
+                if (round == 0 && action == "manual") repository.setActiveProfile("third")
+                if (round == 1 && action == "manual_after_switch") repository.setActiveProfile("third")
+                val step = steps.getOrNull(round++)
+                val message = if (step == null) mapOf("role" to "assistant", "content" to "done")
+                    else mapOf("role" to "assistant", "content" to null, "tool_calls" to listOf(mapOf(
+                        "id" to "call_$round", "type" to "function", "function" to mapOf("name" to step.first,
+                            "arguments" to MiniJson.encode(step.second)))))
+                MiniJson.encode(mapOf("id" to "reply_$round", "object" to "chat.completion", "created" to 1, "model" to "m",
+                    "choices" to listOf(mapOf("index" to 0, "message" to message, "finish_reason" to if (step == null) "stop" else "tool_calls"))))
+            }
+            AiKoogRunner().run(AiEndpoint("s", "s", "https://example.com/v1", "m"), http,
+                listOf(AiMessage("user", "Change profile then query and add a task")), execution.copy(profileId = owner.id), executor, approve)
+            repository.reload()
+            if (action in setOf("manual", "manual_after_switch")) {
+                assertTrue(results.toString(), results.any { it.startsWith("failed ai_stale") })
+                assertTrue(repository.snapshot.profiles.all { it.tasks.isEmpty() })
+                continue
+            }
+            assertFalse("$action: $results", results.any { it.startsWith("failed") })
+            val expected = if (action in setOf("create", "duplicate", "import_new")) execution.requestId + ":transition" else "target"
+            assertEquals(action, expected, repository.snapshot.activeProfileId)
+            assertEquals(action, listOf("Followup"), repository.snapshot.profiles.single { it.id == expected }.tasks.map { it.title })
+            assertTrue(repository.snapshot.profiles.filter { it.id != expected }.all { it.tasks.isEmpty() })
+        }
+    }
+
     @Test fun serviceDestinationChangeRequiresOriginalUserRequestAndKeepsStoredAddress() = runBlocking {
         val store = AiLocalStore(application)
         val endpoint = AiEndpoint("s", "service", "https://old.example/v1", "m")

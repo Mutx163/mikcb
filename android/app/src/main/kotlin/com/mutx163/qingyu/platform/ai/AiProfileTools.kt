@@ -18,7 +18,7 @@ class AiProfileTools(private val repository: TimetableRepository, private val ho
         val args = context.arguments ?: MiniJson.parse(argumentsJson) as Map<*, *>
         require(args.keys.all { it in setOf("action", "id", "name") } && args["action"] is String &&
             (args["id"] == null || args["id"] is String) && (args["name"] == null || args["name"] is String)) { "ai_invalid_parameters" }
-        val controller = TimetableProfilesController(repository, idFactory = { context.operationId })
+        val controller = TimetableProfilesController(repository, idFactory = { context.operationId }, onProfileActivated = context.onProfileActivated)
         val before = repository.snapshot
         if (args["action"] == "list") return AiOperationResult.Completed(MiniJson.encode(mapOf("activeProfileId" to before.activeProfileId,
             "profiles" to controller.items().map { item ->
