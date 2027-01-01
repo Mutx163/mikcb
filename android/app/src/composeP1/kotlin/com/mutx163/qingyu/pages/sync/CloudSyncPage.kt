@@ -196,6 +196,7 @@ fun CloudSyncPage(
                                     var baseUrl by remember(viewState.baseUrl) { mutableStateOf(viewState.baseUrl) }
                                     TextField(
                                         value = baseUrl,
+                                        singleLine = true,
                                         onValueChange = {
                                             baseUrl = it
                                             onBaseUrlChange(it)
@@ -209,6 +210,7 @@ fun CloudSyncPage(
                                     }
                                     TextField(
                                         value = remoteFolder,
+                                        singleLine = true,
                                         onValueChange = {
                                             remoteFolder = it
                                             onRemoteFolderChange(it)
@@ -222,6 +224,7 @@ fun CloudSyncPage(
                                     }
                                     TextField(
                                         value = deviceLabel,
+                                        singleLine = true,
                                         onValueChange = {
                                             deviceLabel = it
                                             onDeviceLabelChange(it)
@@ -649,6 +652,7 @@ fun WebdavConnectSheet(
             Spacer(modifier = Modifier.height(14.dp))
             TextField(
                 value = username,
+                singleLine = true,
                 onValueChange = { username = it },
                 label = SyncStrings.cloudSyncUsernameLabel.text,
                 useLabelAsPlaceholder = true,
@@ -657,6 +661,7 @@ fun WebdavConnectSheet(
             Spacer(modifier = Modifier.height(10.dp))
             TextField(
                 value = password,
+                singleLine = true,
                 onValueChange = { password = it },
                 label = SyncStrings.cloudSyncPasswordLabel.text,
                 useLabelAsPlaceholder = true,

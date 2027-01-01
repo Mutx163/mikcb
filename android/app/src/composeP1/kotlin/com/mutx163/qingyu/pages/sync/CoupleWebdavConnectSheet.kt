@@ -127,6 +127,7 @@ fun CoupleWebdavConnectSheet(
                         Spacer(modifier = Modifier.height(16.dp))
                         TextField(
                             value = username,
+                            singleLine = true,
                             onValueChange = { username = it },
                             label = texts.usernameLabel,
                             useLabelAsPlaceholder = true,
@@ -135,6 +136,7 @@ fun CoupleWebdavConnectSheet(
                         Spacer(modifier = Modifier.height(12.dp))
                         TextField(
                             value = password,
+                            singleLine = true,
                             onValueChange = { password = it },
                             label = texts.passwordLabel,
                             useLabelAsPlaceholder = true,

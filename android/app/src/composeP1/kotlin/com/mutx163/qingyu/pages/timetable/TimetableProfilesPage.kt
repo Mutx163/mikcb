@@ -785,6 +785,7 @@ private fun RenameProfileDialog(
         ) {
             TextField(
                 value = nameInput,
+                singleLine = true,
                 onValueChange = { nameInput = it },
                 label = TimetableStrings.timetableNameHint.text,
                 // 发布版这两个弹窗传的是 `hint:`（`hyperos_text_field.dart:47-48`：

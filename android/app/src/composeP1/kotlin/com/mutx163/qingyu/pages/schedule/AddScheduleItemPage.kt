@@ -414,12 +414,14 @@ fun AddScheduleItemPage(
                             )
                             TextField(
                                 value = title,
+                                singleLine = true,
                                 onValueChange = { title = it },
                                 label = ScheduleStrings.scheduleTitleLabel.text,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             TextField(
                                 value = location,
+                                singleLine = true,
                                 onValueChange = { location = it },
                                 label = ScheduleStrings.scheduleLocationLabel.text,
                                 modifier = Modifier.fillMaxWidth(),

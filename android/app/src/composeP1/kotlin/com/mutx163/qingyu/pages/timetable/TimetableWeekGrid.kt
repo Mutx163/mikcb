@@ -46,10 +46,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mutx163.qingyu.components.QingyuWeightDelta
+import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.pages.settings.HomeMaterialRenderSpec
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -414,18 +416,14 @@ private fun WeekAgendaCard(
     val titleFontSize = style.cardTitleFontSize + 1f
     val detailFontSize = style.cardTitleFontSize.coerceIn(7f, 13f)
     val verticalPadding = if (sectionHeight < 64.dp) 3.dp else 5.dp
-    val shape = RoundedCornerShape(WeekCardMetrics.CORNER_RADIUS_DP.dp)
-
-    Box(
+    QingyuCard(
         modifier = Modifier
             .padding(style.cardInsetDp.dp)
             .fillMaxWidth()
-            .fillMaxHeight()
-            .clip(shape)
-            .background(fill.copy(alpha = 0.9f))
-            .pointerInput(model.id) {
-                detectTapGestures(onTap = { onClick() })
-            },
+            .fillMaxHeight(),
+        cornerRadius = WeekCardMetrics.CORNER_RADIUS_DP.dp,
+        colors = CardDefaults.defaultColors(color = fill.copy(alpha = 0.9f), contentColor = ink),
+        onClick = onClick,
     ) {
         Column(
             modifier = Modifier

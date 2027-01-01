@@ -393,6 +393,7 @@ private fun DateSetupContent(
 
                     TextField(
                         value = dateInput,
+                        singleLine = true,
                         onValueChange = {
                             dateInput = it
                             if (SemesterDateCalculator.isValidDateFormat(it)) {

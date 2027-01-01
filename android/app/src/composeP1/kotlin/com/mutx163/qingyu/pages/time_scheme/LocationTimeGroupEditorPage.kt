@@ -4,6 +4,7 @@ import com.mutx163.qingyu.components.LocalAppSnackbar
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -281,6 +282,7 @@ fun LocationTimeGroupEditorPage(
                                 ArrowPreference(
                                     title = LocationTimeMatchStrings.addKeyword.text,
                                     summary = null,
+                                    insideMargin = PaddingValues(vertical = 16.dp),
                                     onClick = {
                                         // 加成功才清空输入框；被拒时保留原文，用户能就地改。
                                         if (addKeyword(newPattern, newMode)) newPattern = ""

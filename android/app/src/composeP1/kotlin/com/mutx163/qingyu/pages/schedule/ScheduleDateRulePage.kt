@@ -379,6 +379,7 @@ GlassDialog(
 
                         TextField(
                             value = name,
+                            singleLine = true,
                             onValueChange = { name = it },
                             label = ScheduleStrings.scheduleDateRuleNameLabel.text,
                             modifier = Modifier.fillMaxWidth(),
@@ -387,12 +388,14 @@ GlassDialog(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextField(
                                 value = startDate,
+                                singleLine = true,
                                 onValueChange = { startDate = it },
                                 label = ScheduleStrings.scheduleDateRuleStartDate.text,
                                 modifier = Modifier.weight(1f),
                             )
                             TextField(
                                 value = endDate,
+                                singleLine = true,
                                 onValueChange = { endDate = it },
                                 label = ScheduleStrings.scheduleDateRuleEndDate.text,
                                 modifier = Modifier.weight(1f),
