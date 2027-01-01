@@ -40,6 +40,7 @@ class AiAppToolsTest {
             scheduleItems = listOf(item("week-two", start.plusWeeks(1)), item("week-four", start.plusWeeks(3))),
             settings = TimetableSettings(semesterStartDate = start, semesterWeekCount = 8),
             currentWeek = 2, createdAt = start, lastUsedAt = start)), "source")
+        source.reload()
         var packet = byteArrayOf()
         var closeWithCancel = false
         val host = object : AiHostActions {
