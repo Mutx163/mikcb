@@ -40,9 +40,16 @@ class DockMenuDragGuardTest {
     }
 
     @Test
-    fun `长按排序有触觉与抬升反馈并支持取消`() {
+    fun `长按排序使用菜单圆角压色保持原始尺寸并支持取消`() {
         assertSourceContains(reorder, "performHapticFeedback(HapticFeedbackType.LongPress)")
-        assertSourceContains(reorder, "shadowElevation")
+        assertSourceContains(reorder, "GlassPopupDefaults.itemPressedColor()")
+        assertSourceContains(reorder, "GlassPopupDefaults.shape(GlassPopupDefaults.ItemPressRadius)")
+        assertSourceLacks(reorder, "scaleX =")
+        assertSourceLacks(reorder, "scaleY =")
+        assertSourceLacks(reorder, "shadowElevation")
+        assertSourceContains(reorder, "onSizeChanged")
+        assertSourceContains(reorder, "dragTargetIndex")
+        assertSourceContains(previews, "displaceNeighbors = settingsModel.homeMenuStyle == HomeMenuStyle.LIST")
         assertSourceContains(reorder, "onDragCancel")
         assertSourceContains(reorder, "draggingIndex = -1")
     }

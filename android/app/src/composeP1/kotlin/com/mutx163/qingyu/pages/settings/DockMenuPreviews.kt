@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -68,7 +69,9 @@ internal fun HomeMenuEditorPreview(
 ) {
     val ids = settingsModel.homeGridMenuActions
     val entries = ids.map { HomeNavIcons.menuItem(it) }
-    val itemModifier = rememberEditorItemModifier(ids, onMove)
+    val itemModifier = rememberEditorItemModifier(
+        ids, onMove, displaceNeighbors = settingsModel.homeMenuStyle == HomeMenuStyle.LIST,
+    )
     if (settingsModel.homeMenuStyle == HomeMenuStyle.GRID) {
         QingyuCard(
             modifier = Modifier.fillMaxWidth().padding(bottom = QingyuSectionGap),
@@ -187,11 +190,15 @@ private fun rememberEditorItemModifier(
     ids: List<String>,
     onMove: (Int, Int) -> Unit,
     horizontal: Boolean = false,
+    displaceNeighbors: Boolean = false,
 ): (Int) -> Modifier {
-    val pitchPx = with(LocalDensity.current) { 64.dp.toPx() }
+    val initialPitchPx = with(LocalDensity.current) { 64.dp.toPx() }
     val hapticFeedback = LocalHapticFeedback.current
     val layoutDirection = LocalLayoutDirection.current
     val currentOnMove by rememberUpdatedState(onMove)
+    val itemPitches = remember(ids, initialPitchPx) { FloatArray(ids.size) { initialPitchPx } }
+    val dragColor = GlassPopupDefaults.itemPressedColor()
+    val dragShape = GlassPopupDefaults.shape(GlassPopupDefaults.ItemPressRadius)
     var draggingIndex by remember(ids) { mutableStateOf(-1) }
     var dragOffset by remember(ids) { mutableStateOf(0f) }
     return { index ->
@@ -201,6 +208,19 @@ private fun rememberEditorItemModifier(
                     true -> 1f
                     false -> 0f
                 },
+            )
+            .onSizeChanged {
+                itemPitches[index] = when (horizontal) {
+                    true -> it.width.toFloat()
+                    false -> it.height.toFloat()
+                }
+            }
+            .background(
+                color = when (index == draggingIndex) {
+                    true -> dragColor
+                    false -> Color.Transparent
+                },
+                shape = dragShape,
             )
             .pointerInput(index, ids, horizontal, layoutDirection) {
                 var acc = 0f
@@ -217,6 +237,7 @@ private fun rememberEditorItemModifier(
                         dragOffset = acc
                     },
                     onDragEnd = {
+                        val pitchPx = itemPitches[index]
                         val pitch = if (horizontal) size.width.toFloat() else pitchPx
                         val direction = if (horizontal && layoutDirection == LayoutDirection.Rtl) -1 else 1
                         val to = (index + (acc / pitch).roundToInt() * direction).coerceIn(0, ids.lastIndex)
@@ -231,12 +252,34 @@ private fun rememberEditorItemModifier(
                 )
             }
             .graphicsLayer {
+                translationX = 0f
+                translationY = 0f
+                if (draggingIndex < 0) return@graphicsLayer
                 if (draggingIndex == index) {
                     translationX = if (horizontal) dragOffset else 0f
                     translationY = if (horizontal) 0f else dragOffset
-                    scaleX = 1.02f
-                    scaleY = 1.02f
-                    shadowElevation = 8.dp.toPx()
+                    return@graphicsLayer
+                }
+                if (!displaceNeighbors) return@graphicsLayer
+                val pitch = itemPitches[draggingIndex]
+                val direction = when (horizontal && layoutDirection == LayoutDirection.Rtl) {
+                    true -> -1
+                    false -> 1
+                }
+                val dragTargetIndex = (draggingIndex + (dragOffset / pitch).roundToInt() * direction)
+                    .coerceIn(0, ids.lastIndex)
+                if (dragTargetIndex > draggingIndex && index in draggingIndex + 1..dragTargetIndex) {
+                    when (horizontal) {
+                        true -> translationX = -pitch * direction
+                        false -> translationY = -pitch
+                    }
+                    return@graphicsLayer
+                }
+                if (dragTargetIndex < draggingIndex && index in dragTargetIndex until draggingIndex) {
+                    when (horizontal) {
+                        true -> translationX = pitch * direction
+                        false -> translationY = pitch
+                    }
                 }
             }
     }
