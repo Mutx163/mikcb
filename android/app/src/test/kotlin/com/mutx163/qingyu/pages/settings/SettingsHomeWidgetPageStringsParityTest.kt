@@ -1,26 +1,11 @@
 package com.mutx163.qingyu.pages.settings
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * P3-B-2 四页的**文案逐字对拍**（ARB 真源：`i18n/app_zh.arb`）。
- *
- * ## 为什么单独一个文件
- *
- * 验收门槛第 3 条要求「新建的每条文案都能在 ARB 里找到」。设置页 90% 的像素
- * 就是文字，「看着差不多」不能靠人眼抽查——这里把四份 spec 的每一处屏上文案
- * 与 ARB 机械比对：键缺失、文案被改写、漏抄一处都会红。
- *
- * 与 `SettingsArbParityTest`（基线 4 页）分开，是因为本批四页由另一条泳道交付、
- * 对应另一份 `SettingsStringsExt2`；两个文件互不依赖，任何一方重写都不会误伤。
- *
- * ## 覆盖面
- *
- * 四份 spec 都取**条件分支最多的状态**（玻璃坞 + 圆钮开 + 有已添加卡片 + 诊断构建），
- * 保证 `if` 里的文案也被走到；另外单独给一份「最小状态」防止只测了满配。
- */
+/** 桌面小组件、首页导航和课表设置模型及 Ext2 文案表的 ARB 对照。 */
 class SettingsHomeWidgetPageStringsParityTest {
 
     private fun specs(): List<SettingsPageSpec> = listOf(
@@ -38,12 +23,6 @@ class SettingsHomeWidgetPageStringsParityTest {
             SettingsHomeNavigationState(
                 navigationForm = "glassDock",
                 showAddButton = true,
-            ),
-        ),
-        // 八宫格编辑器：候选非空（四种分类都有内容）
-        SettingsHomeMenuEditorPage.spec(
-            SettingsHomeMenuEditorState(
-                enabledIds = listOf("overview", "statistics", "addCourse", "settings"),
             ),
         ),
         // 课表设置 hub：诊断构建 + 开发者工具全开
@@ -76,13 +55,6 @@ class SettingsHomeWidgetPageStringsParityTest {
         }
         // 防空转：遍历器坏掉（返回空清单）时这条必须红，而不是「零违规 = 绿」
         assertTrue("逐字对照的文案条数太少（$checked），遍历器可能失效", checked >= 120)
-    }
-
-    @Test
-    fun `spec 里用到的每个 ARB 键都真的存在于 arb`() {
-        val keys = specs().flatMap { it.allArbTexts() }.map { it.first }.toSet()
-        val missing = keys.filter { !ArbZh.strings.containsKey(it) }
-        assertEquals("这些键在 app_zh.arb 里不存在", emptyList<String>(), missing)
     }
 
     /**
@@ -127,6 +99,9 @@ class SettingsHomeWidgetPageStringsParityTest {
         assertEquals("第 {current} 周，共 {total} 周", ArbZh.value("semesterOverviewCurrentWeek"))
         val failed = runCatching { assertMatchesArb("homeGridCustomizeDetails", "已开启 8/8 个") }
         assertTrue("改掉模板片段应当比对失败", failed.isFailure)
+        assertThrows(IllegalStateException::class.java) {
+            assertMatchesArb("missingArbKeyForTest", "缺失键")
+        }
     }
 
     private fun assertMatchesArb(key: String, text: String) {

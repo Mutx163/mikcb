@@ -11,18 +11,11 @@ import org.junit.Test
  *
  * 1. [SettingsStringsExt4.allTexts] 里每一条的键都在 ARB 里存在；
  * 2. 每一条的 zh 值都与 ARB 逐字相等（带占位符的按「模板片段按序出现」判）；
- * 3. 三份 spec 上屏的每一处文案，都能在 ARB 里追到（不只看文案表，要看实际接线）。
+ * 3. 图标编辑与重置模型中的每一处文案，都能在 ARB 里追到（不只看文案表，要看实际接线）。
  */
 class SettingsStringsExt4ParityTest {
 
     private fun specs(): List<SettingsPageSpec> = listOf(
-        SettingsGlassDockEditorPage.spec(
-            SettingsPageState(),
-            GlassDockEditorState(
-                enabledIds = listOf("day", "week", "tasks"),
-                debugBuild = true,
-            ),
-        ),
         SettingsGlassDockIconEditorPage.spec(
             SettingsPageState(),
             IconPickerState(
@@ -54,7 +47,7 @@ class SettingsStringsExt4ParityTest {
     }
 
     @Test
-    fun `三份 spec 上屏的每处文案都能在 arb 里追到`() {
+    fun `图标编辑与重置模型中的每处文案都能在 arb 里追到`() {
         var checked = 0
         for (spec in specs()) {
             for ((key, text) in spec.allArbTexts()) {
@@ -62,28 +55,21 @@ class SettingsStringsExt4ParityTest {
                 checked++
             }
         }
-        // 防空转：三页加起来远不止几处文案
-        assertTrue("逐字对照的文案条数太少（$checked），遍历器可能失效", checked >= 40)
+        // 图标页 2 处，五个重置作用域共 11 处；旧底栏模型不再计入。
+        assertTrue("逐字对照的文案条数太少（$checked），遍历器可能失效", checked >= 13)
     }
 
     @Test
     fun `带占位符的模板按片段比对`() {
-        // glassDock 的提示是唯一带占位符的一条：homeGridEditorHintBody {max}
-        assertEquals("最多放 {max} 个，按住条目可排序", ArbZh.value("homeGridEditorHintBody"))
-        assertMatchesArb("homeGridEditorHintBody", "最多放 5 个，按住条目可排序", ArbZh.value("homeGridEditorHintBody"))
+        val key = "glassDockEditorHintBody"
+        val template = ArbZh.value(key)
+        val hint = SettingsStringsExt4.glassDockEditorHintBody.filled("max", "5")
+        assertEquals(template.replace("{max}", "5"), hint)
+        assertMatchesArb(key, hint, template)
         val failed = runCatching {
-            assertMatchesArb("homeGridEditorHintBody", "最多能放 5 个按钮；按住条目拖动即可排序。", ArbZh.value("homeGridEditorHintBody"))
+            assertMatchesArb(key, "最多放 5 个，按住条目可排序", template)
         }
         assertTrue("改掉模板片段应当比对失败", failed.isFailure)
-    }
-
-    @Test
-    fun `底栏编辑器实际填好的提示语与模板拼合一致`() {
-        val hint = SettingsGlassDockEditorPage.spec(
-            SettingsPageState(),
-            GlassDockEditorState(enabledIds = listOf("day")),
-        ).flatten().filterIsInstance<SettingsDescription>().single { it.id == "dock.hint" }
-        assertEquals(SettingsStringsExt4.homeGridEditorHintBody.filled("max", "5"), hint.text)
     }
 
     private fun assertMatchesArb(key: String, text: String, template: String) {

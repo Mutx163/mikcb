@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.settings
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -94,13 +95,6 @@ class SettingsAppearanceStringsParityTest {
     }
 
     @Test
-    fun `spec 里用到的每个 ARB 键都真的存在于 arb`() {
-        val keys = specs().flatMap { it.allArbTexts() }.map { it.first }.toSet()
-        val missing = keys.filter { !ArbZh.strings.containsKey(it) }
-        assertEquals("这些键在 app_zh.arb 里不存在", emptyList<String>(), missing)
-    }
-
-    @Test
     fun `扩展文案表里每一条都能在 arb 找到且逐字一致`() {
         // SettingsStringsExt1 的每一条都要过一遍（上面的 spec 遍历只覆盖「被页面用到」的）
         val all = ext1Texts()
@@ -141,6 +135,9 @@ class SettingsAppearanceStringsParityTest {
             assertMatchesArb("bingWallpaperAutoApplyStale", "Bing 还没发布今天的图，先用 10 月 5 日 那张顶一下")
         }
         assertTrue("改掉模板片段应当比对失败", failed.isFailure)
+        assertThrows(IllegalStateException::class.java) {
+            assertMatchesArb("missingArbKeyForTest", "缺失键")
+        }
     }
 
     private fun ext1Texts(): List<ArbText> = SettingsStringsExt1::class.java.declaredFields

@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.settings
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -62,13 +63,6 @@ class SettingsArbParityTest {
     }
 
     @Test
-    fun `spec 里用到的每个 ARB 键都真的存在于 arb`() {
-        val keys = specs().flatMap { it.allArbTexts() }.map { it.first }.toSet()
-        val missing = keys.filter { !ArbZh.strings.containsKey(it) }
-        assertEquals("这些键在 app_zh.arb 里不存在", emptyList<String>(), missing)
-    }
-
-    @Test
     fun `占位符模板按片段比对而不是整串相等`() {
         // 人推的反例：themeBasedOnModified 的渲染值是「基于 小米 已修改」，
         // 与模板不同但必须通过；改掉片段（「依据」）必须红。
@@ -77,6 +71,9 @@ class SettingsArbParityTest {
         assertEquals("基于 {baseName} 已修改", template)
         val failed = runCatching { assertMatchesArb("themeBasedOnModified", "依据 小米 已修改") }
         assertTrue("改掉模板片段应当比对失败", failed.isFailure)
+        assertThrows(IllegalStateException::class.java) {
+            assertMatchesArb("missingArbKeyForTest", "缺失键")
+        }
     }
 
     private fun assertMatchesArb(key: String, text: String) {
