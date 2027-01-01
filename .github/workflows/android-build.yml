@@ -97,6 +97,7 @@ jobs:
           if ! grep -q '^> 本次重点' "${notes}"; then
             echo "::warning file=${notes}::没有「> 本次重点」行，更新弹窗会退化成按分类优先级猜前 3 条"
           fi
+          python3 tool/check_release_highlights.py --style "${notes}"
           echo "release metadata OK: v${tag}"
 
       - name: Set up Java 21

@@ -150,6 +150,19 @@ $mirror_files
 EOF
 fi
 
+# 发布说明写法：只检查本次提交的版本正文，内容从索引读取。
+if [ -n "$python_bin" ]; then
+  notes_files=$(printf '%s\n' "$staged" | grep -E '^docs/releases/v[^/]+\.md$' || true)
+  while IFS= read -r f; do
+    [ -z "$f" ] && continue
+    if ! index_blob "$f" | "$python_bin" tool/check_release_highlights.py --style --stdin "$f"; then
+      reject "更新日志写法不合规：$f（规则见 docs/RELEASE.md 第十节）"
+    fi
+  done <<EOF
+$notes_files
+EOF
+fi
+
 # ── 4. 生成物 / 棘轮（读工作区；完整暂存时与索引一致）────────────────────────
 if [ -n "$python_bin" ]; then
   if { [ -n "$arb_files" ] || [ -n "$catalog_touched" ]; }; then

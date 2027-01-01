@@ -394,7 +394,7 @@ class ReleaseNotesDigestTest {
 
         assertTrue(digest.highlightsDeclared)
         assertEquals(
-            listOf("更新日志有了「本次重点」与分类分组", "软件更新页重做", "转场更顺"),
+            listOf("更新日志有了本次重点与分类分组", "软件更新页重做", "转场更顺"),
             digest.highlights.map { it.headline },
         )
         assertEquals(listOf("新增" to 2, "优化" to 8, "修复" to 11), releaseChangeCounts(digest))

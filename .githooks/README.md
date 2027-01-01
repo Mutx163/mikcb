@@ -15,7 +15,7 @@ pwsh -File scripts/safe-gradle.ps1 :app:compileDevDebugKotlin    # L1，分钟�
 |---|---|---|---|
 | 1 | **探针 / canary 文件**：`android/app/src` 下文件名命中 `(?i)canary\|probe` 且不在白名单 ⇒ 拒 | 仅当暂存里有这类文件名 | <0.2s |
 | 2 | **ARB 可解析 + ArbCatalog 同步**：改动的 `i18n/*.arb` 必须能 JSON 解析；碰了 ARB / `ArbCatalog.kt` 跑 `tool/gen_compose_arb_catalog.py --check` | 仅当暂存里有 `*.arb` 或 `ArbCatalog.kt` | ~0.1–0.3s |
-| 3 | **发布说明镜像**：`docs/releases/*.md` ↔ `android/app/src/main/assets/docs/releases/*.md` 同名**逐字节相同**（`v*` 版本说明缺镜像也算错） | 仅当暂存里有 releases 目录的 `.md` | <0.2s |
+| 3 | **发布说明镜像与写法**：同名镜像逐字节相同；版本正文检查功能名称、短标题、分类条数和重点，拦截装饰性括号、箭头、图片等格式 | 仅当暂存里有 releases 目录的 `.md`；写法读索引正文 | 镜像 <0.2s；写法未单独计时 |
 | 4 | **棘轮只降不升**：`i18n-cjk-baseline.py --check`（碰 `.kt`）、`i18n-copy-gap.py --check`（碰 `.arb`） | 按暂存文件类型短路 | ~1.0s / ~0.1s |
 
 **严格路径限定**：每一步都只看 `git diff --cached --name-only --diff-filter=ACMR` 命中的文件，
@@ -56,6 +56,7 @@ python tool/gen_compose_arb_catalog.py --check        # 改了 ARB / ArbCatalog
 python scripts/i18n-cjk-baseline.py --check           # 改了大量中文硬编码
 python scripts/i18n-copy-gap.py --check               # 改了 ARB 键
 # 发布说明镜像：目视或自己 cmp 一遍 docs/releases 与 assets/docs/releases
+python tool/check_release_highlights.py --style docs/releases/v<版本>.md
 ```
 
 ## 工具链缺失时

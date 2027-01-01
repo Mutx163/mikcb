@@ -116,16 +116,76 @@ def parse(text: str) -> tuple[list[str], list[str], bool]:
     return entries, declared, bool(declared)
 
 
+def copy_style_issues(source: str) -> list[str]:
+    if not source.strip():
+        return ["更新日志为空"]
+    modules_source = ROOT / "android/app/src/main/kotlin/com/mutx163/qingyu/pages/about/ReleaseNotesModuleStrings.kt"
+    modules = set(re.findall(r'\w+\("([^"]+)"\)', modules_source.read_text(encoding="utf-8")))
+    problems = []
+    declared_counts = {}
+    actual_counts = {}
+    current_group = None
+    for number, line in enumerate(source.splitlines(), 1):
+        prose = re.sub(r"`[^`]*`", "", line)
+        if any(symbol in prose for symbol in "「」『』【】→←↔⇒⇐➜➡") or " -> " in prose or " <- " in prose:
+            problems.append(f"第 {number} 行：去掉装饰性括号或箭头，改成普通句子")
+        if re.search(r"<[A-Za-z/][^>]*>|!\[", prose) or line.lstrip().startswith(("|", "```", "~~~")):
+            problems.append(f"第 {number} 行：发布正文不放 HTML、图片、表格或代码块")
+        if any(0x1F300 <= ord(character) <= 0x1FAFF for character in prose):
+            problems.append(f"第 {number} 行：图标由应用显示，不写进发布正文")
+        heading = re.fullmatch(r"## (新增|优化|修复|移除) · ([0-9]+)", line)
+        if heading:
+            current_group = heading[1]
+            if current_group in declared_counts:
+                problems.append(f"第 {number} 行：同一分类只保留一个分组")
+            declared_counts[current_group] = int(heading[2])
+            if declared_counts[current_group] == 0:
+                problems.append(f"第 {number} 行：空分类不写分组")
+            actual_counts.setdefault(current_group, 0)
+            continue
+        if line.startswith("## "):
+            current_group = None
+        if not line.startswith("- "):
+            continue
+        entry = re.match(r"([^：]+)：([^。]+)。", line[2:])
+        if entry is None or entry[1] not in modules:
+            problems.append(f"第 {number} 行：使用已登记的功能名称：短标题。具体变化。")
+        if current_group is None:
+            problems.append(f"第 {number} 行：更新条目必须放在新增、优化、修复或移除分组内")
+            continue
+        actual_counts[current_group] += 1
+    if not declared_counts:
+        problems.append("缺少更新分类分组")
+    for group, count in declared_counts.items():
+        if actual_counts[group] != count:
+            problems.append(f"{group} 标注 {count} 项，实际 {actual_counts[group]} 项")
+    return problems
+
+
 def main(argv: list[str]) -> int:
-    if argv:
-        path = Path(argv[0])
+    strict_copy = "--style" in argv
+    from_stdin = "--stdin" in argv
+    paths = [arg for arg in argv if arg not in {"--style", "--stdin"}]
+    if paths:
+        path = Path(paths[0])
     else:
         path = ROOT / "docs" / "releases" / f"{tag_for_version(read_version())}.md"
-    if not path.is_file():
+    if not from_stdin and not path.is_file():
         print(f"FAIL 发版说明不存在：{path}", file=sys.stderr)
         return 2
 
-    entries, declared, has_declared = parse(path.read_text(encoding="utf-8"))
+    source = sys.stdin.buffer.read().decode("utf-8") if from_stdin else path.read_text(encoding="utf-8")
+    if strict_copy:
+        problems = copy_style_issues(source)
+        if problems:
+            print(f"{path} 更新日志写法不合规：", file=sys.stderr)
+            for problem in problems:
+                print(f"  {problem}", file=sys.stderr)
+            return 1
+    entries, declared, has_declared = parse(source)
+    if strict_copy and len(declared) > 3:
+        print(f"{path} 本次重点最多三条，实际 {len(declared)} 条", file=sys.stderr)
+        return 1
     if not has_declared:
         print(f"{path} 没有 `> 本次重点：…` 行：弹窗会退化成按「新增>优化>移除>修复」猜")
         return 0
