@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import com.mutx163.qingyu.testutil.SourceSlice
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import com.mutx163.qingyu.testutil.stripKotlinComments
 
 /**
@@ -37,20 +39,17 @@ class DeviceLabelLegacyPlaceholderGuardTest {
 
     @Test
     fun shell_must_use_resolver_and_persist() {
-        val shell = stripKotlinComments(
-            File(androidSrc(), "main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt").readText(),
+        val shell = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/sync/SyncShellHost.kt",
         )
-        assertEquals(
-            "两个云同步入口都必须走 DeviceLabelResolver（防止一处漏改）",
-            2,
-            Regex("""DeviceLabelResolver\.resolveDeviceLabel\(""").findAll(shell).count(),
-        )
-        assertEquals(
-            "两个入口都必须把改名接到 writeDeviceLabel",
-            2,
-            Regex("""persistDeviceLabel = configStore::writeDeviceLabel""").findAll(shell).count(),
-        )
-        assertTrue("壳层不许再出现带引号的占位名兜底", !shell.contains("\"" + DeviceLabelResolver.LEGACY_PLACEHOLDER + "\""))
+        for (host in listOf("CloudSyncShellHost", "BackupListShellHost")) {
+            val body = SourceSlice.functionBody(shell, "fun $host(")
+            assertTrue(host, "val controller = rememberCloudSyncController(repository)" in body)
+            assertTrue(host, "controller = controller" in body)
+        }
+        val creation = SourceSlice.functionBody(shell, "fun rememberCloudSyncController(")
+        assertTrue("设备名必须排除旧占位名", "DeviceLabelResolver.resolveDeviceLabel(" in creation)
+        assertTrue("改名必须落盘", "persistDeviceLabel = configStore::writeDeviceLabel" in creation)
 
         val controller = File(
             androidSrc(),

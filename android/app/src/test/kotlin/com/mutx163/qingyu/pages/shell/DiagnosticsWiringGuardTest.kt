@@ -251,8 +251,8 @@ class DiagnosticsWiringGuardTest {
             "e.statisticsSettings" to listOf("StatisticsSettingsPage", "StatisticsSettingsLogic.buildViewState"),
             "e.session" to listOf("StatisticsSessionPage", "StatisticsFeed"),
             // -- f --
-            "f.cloudSync" to listOf("CloudSyncController", "CloudBackupDetailHost"),
-            "f.backupList" to listOf("CloudBackupListPage", "CloudBackupDetailHost"),
+            "f.cloudSync" to listOf("CloudSyncShellHost", "onViewAllBackups"),
+            "f.backupList" to listOf("BackupListShellHost", "onRestoreResult"),
             "f.couple" to listOf("CoupleTimetableSettingsHost"),
             // -- g1 --
             "g1.importEntry" to listOf("ImportEntryHost"),

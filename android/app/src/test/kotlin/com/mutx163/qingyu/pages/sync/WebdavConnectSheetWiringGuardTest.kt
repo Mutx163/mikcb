@@ -2,7 +2,8 @@ package com.mutx163.qingyu.pages.sync
 
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
+import com.mutx163.qingyu.testutil.SourceSlice
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 
 /**
  * 连接弹层接线守卫（2026-11-02，防主线程网络闪退回归）。
@@ -23,7 +24,6 @@ class WebdavConnectSheetWiringGuardTest {
 
     @Test
     fun `连接弹层的网络动作必须离开主线程`() {
-        val branch = branchBody("f.cloudSync")
         assertTrue(
             "测试连接没有走 `withContext(Dispatchers.IO)`：真机主线程发同步网络请求会 " +
                 "NetworkOnMainThreadException 闪退（2026-11-02 修复的事故）。",
@@ -41,7 +41,6 @@ class WebdavConnectSheetWiringGuardTest {
 
     @Test
     fun `连接弹层必须接进行中状态`() {
-        val branch = branchBody("f.cloudSync")
         assertTrue(
             "`testing` 没接状态变量（写死 false）：进行中按钮不禁用、不转圈，用户会连点。",
             "testing = sheetTesting" in branch,
@@ -54,7 +53,6 @@ class WebdavConnectSheetWiringGuardTest {
 
     @Test
     fun `只有连接成功才关弹层`() {
-        val branch = branchBody("f.cloudSync")
         val onConfirm = branch
             .substringAfter("onConfirm = { u, p ->")
             .substringBefore("onCancel =")
@@ -80,30 +78,8 @@ class WebdavConnectSheetWiringGuardTest {
         )
     }
 
-    // ── 辅助：从仓库根定位 ShellPageIndex.kt 并截取指定分支体（同 DayViewWiringGuardTest） ──
-
-    private fun branchBody(id: String): String {
-        val source = readSource(
-            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt",
-        )
-        val matches = BRANCH.findAll(source).toList()
-        val index = matches.indexOfFirst { it.groupValues[1] == id }
-        assertTrue("ShellPageIndex.kt 里找不到分支 `$id`", index >= 0)
-        val start = matches[index].range.last + 1
-        val end = matches.getOrNull(index + 1)?.range?.first ?: source.length
-        return source.substring(start, end)
-    }
-
-    /** 从工作目录向上找仓库根再定位文件；找不到仍判失败，守卫不许静默跳过。 */
-    private fun readSource(relative: String): String {
-        var dir: File? = File("").absoluteFile
-        repeat(8) {
-            val candidate = File(dir, relative)
-            if (candidate.isFile) return candidate.readText(Charsets.UTF_8)
-            dir = dir?.parentFile
-        }
-        error("找不到 $relative（工作目录 ${File("").absolutePath}）")
-    }
-
-    private val BRANCH = Regex("""^[ \t]*"([A-Za-z0-9._-]+)"[ \t]*->""", RegexOption.MULTILINE)
+    private val branch = SourceSlice.functionBody(
+        readKotlinSourceNoStrings("android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/sync/SyncShellHost.kt"),
+        "fun CloudSyncShellHost(",
+    )
 }

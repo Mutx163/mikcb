@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.symbol.toImageVector
-import android.os.Build
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -210,18 +209,10 @@ import com.mutx163.qingyu.pages.statistics.StatisticsSettingsPage
 import com.mutx163.qingyu.pages.statistics.StatisticsShareText
 import com.mutx163.qingyu.pages.statistics.WeeklyReportToggleLogic
 import com.mutx163.qingyu.pages.statistics.shareStatisticsExport
-import com.mutx163.qingyu.pages.sync.CloudBackupDetailHost
-import com.mutx163.qingyu.pages.sync.CloudBackupListPage
-import com.mutx163.qingyu.pages.sync.CloudSyncController
-import com.mutx163.qingyu.pages.sync.CloudSyncPage
-import com.mutx163.qingyu.pages.sync.DeviceLabelResolver
+import com.mutx163.qingyu.pages.sync.BackupListShellHost
+import com.mutx163.qingyu.pages.sync.CloudSyncShellHost
 import com.mutx163.qingyu.pages.sync.CoupleTimetableSettingsHost
-import com.mutx163.qingyu.pages.sync.SyncStrings
-import com.mutx163.qingyu.pages.sync.WebdavConnectSheet
-import com.mutx163.qingyu.platform.AppLocalSnapshotStore
-import com.mutx163.qingyu.platform.KeystoreSecretCipher
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
-import com.mutx163.qingyu.platform.WebdavConfigStoreImpl
 import com.mutx163.qingyu.pages.task.AddTaskPage
 // 2026-10-29：任务清单渲染改走宿主 `app/TaskHost.kt`（`TaskListHost`），本文件不再直接引用
 // `TaskListPage` / `TaskListController` / `TaskListViewState` / `TaskDateFilter`。
@@ -2328,135 +2319,16 @@ fun ShellPageContent(
             )
         }
 
-        // ── P3-F 同步与备份 ───────────────────────────────────────────
-        // ── P3-F 同步与备份（控制器驱动；task-22 `f39bcd11`） ─────────────
-        // 以前这里传的是**写死的假 viewState + 16 个空回调** ⇒ 整页是死的。
-        "f.cloudSync" -> {
-            val context = LocalContext.current
-            val configStore = remember(context) {
-                WebdavConfigStoreImpl(
-                    store = PrefsKeyValueStore(context),
-                    cipher = KeystoreSecretCipher(),
-                )
-            }
-            // 设备名取值：用户存过的名字 > 设备型号 > 现成兜底「本机」；旧占位名视同未设置。
-            val deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
-            val deviceLabel = DeviceLabelResolver.resolveDeviceLabel(
-                stored = configStore.readDeviceLabel(),
-                deviceModel = deviceModel,
-                fallback = SyncStrings.cloudBackupDefaultDeviceLabel.text,
-            )
-            val controller = remember(configStore) {
-                CloudSyncController(
-                    store = configStore,
-                    snapshotStore = AppLocalSnapshotStore(context),
-                    deviceLabel = deviceLabel,
-                    // 改名必须落盘（以前只改草稿 ⇒ 下次进页面又读回占位名）。
-                    persistDeviceLabel = configStore::writeDeviceLabel,
-                    repository = wiring.timetable,
-                    passwordProvider = { configStore.readPassword() },
-                )
-            }
-            var showConnect by remember { mutableStateOf(false) }
-            // 2026-10-30（F12）：正在看详情的那条备份（null = 不展示弹层）。
-            var openBackupId by remember { mutableStateOf<String?>(null) }
-            // 2026-11-02：连接弹层的进行中状态 + IO 线程调度。connect / testConnection 是
-            // 同步阻塞网络请求，直接在主线程调会 NetworkOnMainThreadException 闪退；
-            // 写法沿用本仓既有的 scope + withContext(Dispatchers.IO)（同
-            // CoupleTimetableSettingsHost / CloudBackupDetailHost），不自造线程池。
-            var sheetTesting by remember { mutableStateOf(false) }
-            var sheetConnecting by remember { mutableStateOf(false) }
-            val scope = rememberCoroutineScope()
-            CloudSyncPage(
-                controller = controller,
-                onBack = onBack,
-                onConnect = { showConnect = true },
-                // 2026-10-30（F12）：此前点某条备份只弹一句「备份详情尚未开放」——假入口。
-                // 现在打开真详情弹层（设备 / 来源 / 内容 + 恢复 + 删除），
-                // 恢复与删除都落到 `CloudSyncController` 的真动作上。
-                onOpenBackup = { entryId -> openBackupId = entryId },
-                onViewAllBackups = { onOpenPage("f.backupList") },
-            )
-            // 详情弹层（f.cloudSync 与 f.backupList 共用同一个宿主，只是列表来源不同）。
-            CloudBackupDetailHost(
-                controller = controller,
-                entryId = openBackupId,
-                onDismiss = { openBackupId = null },
-            )
-            if (showConnect) {
-                WebdavConnectSheet(
-                    initialUsername = controller.config.username,
-                    testing = sheetTesting,
-                    connecting = sheetConnecting,
-                    onTestConnection = { u, p ->
-                        scope.launch {
-                            sheetTesting = true
-                            val ok = withContext(Dispatchers.IO) { controller.testConnection(u, p) }
-                            sheetTesting = false
-                            if (!ok) {
-                                // 失败不关弹层：错误码已写进 status（页面 lastErrorText 同步可见），
-                                // Toast 沿用本分支既有提示通道给一句本地化的人话。
-                                appSnackbar.show(SyncStrings.localizeSyncError(controller.lastErrorCode))
-                            }
-                        }
-                    },
-                    onConfirm = { u, p ->
-                        scope.launch {
-                            sheetConnecting = true
-                            val result = withContext(Dispatchers.IO) { controller.connect(u, p) }
-                            sheetConnecting = false
-                            if (result.success) {
-                                // 只在成功时关弹层；失败留在弹层里改完重试，错误码已进 status。
-                                showConnect = false
-                            } else {
-                                appSnackbar.show(SyncStrings.localizeSyncError(result.errorCode))
-                            }
-                        }
-                    },
-                    onCancel = { showConnect = false },
-                )
-            }
-        }
-        "f.backupList" -> {
-            val context = LocalContext.current
-            val configStore = remember(context) {
-                WebdavConfigStoreImpl(
-                    store = PrefsKeyValueStore(context),
-                    cipher = KeystoreSecretCipher(),
-                )
-            }
-            // 设备名取值：用户存过的名字 > 设备型号 > 现成兜底「本机」；旧占位名视同未设置。
-            val deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
-            val deviceLabel = DeviceLabelResolver.resolveDeviceLabel(
-                stored = configStore.readDeviceLabel(),
-                deviceModel = deviceModel,
-                fallback = SyncStrings.cloudBackupDefaultDeviceLabel.text,
-            )
-            val controller = remember(configStore) {
-                CloudSyncController(
-                    store = configStore,
-                    snapshotStore = AppLocalSnapshotStore(context),
-                    deviceLabel = deviceLabel,
-                    // 改名必须落盘（以前只改草稿 ⇒ 下次进页面又读回占位名）。
-                    persistDeviceLabel = configStore::writeDeviceLabel,
-                    repository = wiring.timetable,
-                    passwordProvider = { configStore.readPassword() },
-                )
-            }
-            var openBackupId by remember { mutableStateOf<String?>(null) }
-            CloudBackupListPage(
-                controller = controller,
-                onBack = onBack,
-                // 2026-10-30（F12）：同 f.cloudSync，占位提示换成真详情弹层。
-                onOpenBackup = { entryId -> openBackupId = entryId },
-            )
-            CloudBackupDetailHost(
-                controller = controller,
-                entryId = openBackupId,
-                onDismiss = { openBackupId = null },
-                onRestoreResult = onRestoreResult,
-            )
-        }
+        "f.cloudSync" -> CloudSyncShellHost(
+            repository = wiring.timetable,
+            onBack = onBack,
+            onViewAllBackups = { onOpenPage("f.backupList") },
+        )
+        "f.backupList" -> BackupListShellHost(
+            repository = wiring.timetable,
+            onBack = onBack,
+            onRestoreResult = onRestoreResult,
+        )
         // 2026-10-29（C1 收口）：这一屏原先喂 `binding = null` + 默认配置 + 三个空回调
         // ⇒ 永远停在「尚未绑定」、九个按钮点了没反应（审核见
         // `docs/plans/2026-10-29-compose-couple-audit.md` §四）。现在换成真宿主：

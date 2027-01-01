@@ -24,7 +24,12 @@ class TimetableNavigationGuardTest {
         assertTrue("BackupRestoreResult.Success -> onBackToRoot()" in index)
         assertTrue("BackupRestoreResult.Cancelled -> onBack()" in index)
         assertTrue("BackupRestoreResult.Failed -> Unit" in index)
-        for (host in listOf("CloudBackupListPage", "DataTransferHost")) {
+        val sync = readKotlinSourceNormalized(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/sync/SyncShellHost.kt",
+        )
+        val backups = sync.substringAfter("fun BackupListShellHost(", "")
+        assertTrue("onRestoreResult = onRestoreResult" in backups.substringAfter("CloudBackupDetailHost(", ""))
+        for (host in listOf("BackupListShellHost", "DataTransferHost")) {
             assertTrue(host, "onRestoreResult = onRestoreResult" in index.substringAfter("$host(", "").take(550))
         }
     }
