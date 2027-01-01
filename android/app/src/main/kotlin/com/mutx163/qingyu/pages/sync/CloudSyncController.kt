@@ -87,6 +87,7 @@ class CloudSyncController(
      * 进云同步页仍要能看到撤销入口。单测注入独立实例做隔离。
      */
     private val undoStore: CloudSyncUndoStore = CloudSyncUndoStore.shared,
+    private val beforeApply: () -> String? = { null },
 ) {
 
     var config: WebdavSyncConfig = store.loadConfig()
@@ -351,10 +352,12 @@ class CloudSyncController(
             ?: return connectFailure("insecure_url_blocked")
         val connectionError = created.testConnection()
         if (connectionError != null) return connectFailure(connectionError)
+        beforeApply()?.let { return connectFailure(it) }
+        if (store.loadConfig() != config) return connectFailure("sync_config_changed")
 
         store.storePassword(password)
-        transport = created
         persist(CloudSyncLogic.buildConnectConfig(candidate, username))
+        transport = created
         status = status.copy(lastErrorCode = null)
         notifyChanged()
         // 连接成功就把备份列表拉回来：否则首次连接的这一页仍是空的，用户以为云端没备份。
@@ -500,13 +503,24 @@ class CloudSyncController(
      *
      * 没有待裁决冲突时返回 [SyncResultKind.CANCELLED]（幂等，页面重复调用无害）。
      */
-    fun resolveSyncConflict(choice: SyncConflictChoice): SyncResultKind {
-        pendingSyncConflict ?: return SyncResultKind.CANCELLED
+    fun resolveSyncConflict(choice: SyncConflictChoice, requireOriginalVersion: Boolean = false): SyncResultKind {
+        val conflict = pendingSyncConflict ?: return SyncResultKind.CANCELLED
         pendingSyncConflict = null
+        if (choice != SyncConflictChoice.CANCEL && requireOriginalVersion) {
+            beforeApply()?.let { return failWithCode(it) }
+            val coordinator = coordinatorOrNull() ?: return failWithCode("missing_credentials")
+            val meta = coordinator.fetchRemoteMeta(config)
+            val remoteHash = when (meta) {
+                is RemoteMetaFetch.Ok -> meta.contentSha256
+                RemoteMetaFetch.NotFound -> ensureTransport()?.getBytes(config.snapshotRemotePath)?.bytes?.let(WebdavSyncCoordinator::snapshotContentHash)
+                is RemoteMetaFetch.Failed -> return failWithCode(meta.errorCode)
+            }
+            if (remoteHash != conflict.remoteHash) return failWithCode("sync_conflict_changed")
+        }
         return when (choice) {
             SyncConflictChoice.KEEP_LOCAL -> runUpload(CloudBackupSource.AUTO, force = true)
             SyncConflictChoice.KEEP_REMOTE -> downloadApplyAndMark(
-                resolver = { SyncConflictChoice.KEEP_REMOTE },
+                resolver = { if (!requireOriginalVersion || it.remoteHash == conflict.remoteHash && it.localHash == conflict.localHash) SyncConflictChoice.KEEP_REMOTE else SyncConflictChoice.CANCEL },
             )
             SyncConflictChoice.CANCEL -> SyncResultKind.CANCELLED
         }
@@ -795,6 +809,16 @@ class CloudSyncController(
 
     /** 把下载到的字节写回课表。没有注入落点时退回「视为已应用」（仅单测 / 旧路径）。 */
     private fun applyDownloadedSnapshot(bytes: ByteArray?): Boolean {
+        val rejected = beforeApply()
+        if (rejected != null) {
+            status = status.copy(lastErrorCode = rejected)
+            return false
+        }
+        val stored = store.loadConfig()
+        if (stored.baseUrl != config.baseUrl || stored.username != config.username || stored.remoteFolder != config.remoteFolder) {
+            status = status.copy(lastErrorCode = "sync_config_changed")
+            return false
+        }
         if (bytes == null) {
             status = status.copy(lastErrorCode = "backup_not_found")
             return false
@@ -859,6 +883,8 @@ class CloudSyncController(
                 }
             }
         }
+        beforeApply()?.let { return failWithCode(it) }
+        if (store.loadConfig() != config) return failWithCode("sync_config_changed")
         val exportedAtIso = exportedAtIsoOf(bytes)
         status = status.copy(isSyncing = true)
         isCreatingBackup = true
@@ -1190,10 +1216,13 @@ class CloudSyncController(
     private fun persist(next: WebdavSyncConfig) {
         // 先落盘再改内存（2026-11-03）：旧顺序在 `saveConfig` 抛错时会让内存里的
         // `config` 领先于磁盘，下一次启动读回的是旧值而界面显示新值——又是半写状态。
-        store.saveConfig(next)
-        config = next
-        baseUrlDraft = next.baseUrl
-        remoteFolderDraft = next.remoteFolder
+        val changed = next.toJson().filter { (key, value) -> value != config.toJson()[key] }
+        val merged = WebdavSyncConfig.fromJson(store.loadConfig().toJson() + changed)
+        store.saveConfig(merged)
+        if (config.baseUrl != merged.baseUrl || config.username != merged.username || config.remoteFolder != merged.remoteFolder) transport = null
+        config = merged
+        baseUrlDraft = merged.baseUrl
+        remoteFolderDraft = merged.remoteFolder
         notifyChanged()
     }
 
@@ -1220,6 +1249,13 @@ class CloudSyncController(
      * 页面按未连接展示。
      */
     private fun ensureTransport(): WebdavRemoteTransport? {
+        val stored = store.loadConfig()
+        if (stored != config) {
+            transport = null
+            config = stored
+            baseUrlDraft = stored.baseUrl
+            remoteFolderDraft = stored.remoteFolder
+        }
         transport?.let { return it }
         if (config.username.isBlank()) return null
         val password = passwordProvider?.invoke()?.takeIf { it.isNotEmpty() } ?: return null

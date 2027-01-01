@@ -58,6 +58,7 @@ class CoupleTimetableSettingsController(
     private val nowMicros: () -> Long = { System.currentTimeMillis() * 1000L },
     private val packageSalt: () -> Int = { Random.nextInt() },
     private val zone: ZoneId = ZoneId.systemDefault(),
+    private val beforeApply: () -> String? = { null },
 ) {
 
     private var binding: PartnerTimetableBindingModel? = partnerPort.loadBinding()
@@ -140,6 +141,7 @@ class CoupleTimetableSettingsController(
         if (!testConnection(trimmed, password)) {
             return CoupleConnectOutcome(ok = false, pullToast = null)
         }
+        if (beforeApply() != null || configStore.loadConfig() != config) return CoupleConnectOutcome(ok = false, pullToast = null)
         return try {
             configStore.storePassword(password)
             config = config.copyWith(username = trimmed, mySlot = if (mySlot == 2) 2 else 1)
@@ -259,6 +261,8 @@ class CoupleTimetableSettingsController(
                 return CoupleTimetableSettingsLogic.pullToast(CoupleWebdavPullStatus.UNCHANGED, null)
             }
 
+            val rejection = beforeApply() ?: if (configStore.loadConfig() != config) "sync_config_changed" else null
+            if (rejection != null) return CoupleTimetableSettingsLogic.pullToast(CoupleWebdavPullStatus.FAILED, rejection)
             return try {
                 val outcome = partnerPort.importPackage(content)
                 config = config.copyWith(lastPulledAtIso = nowIso(), lastRemoteContentHash = contentHash)
@@ -298,6 +302,8 @@ class CoupleTimetableSettingsController(
             if (folder.isFailed) {
                 return CoupleTimetableSettingsLogic.uploadToast(folder.errorMessage ?: "sync_failed")
             }
+            val rejection = beforeApply() ?: if (configStore.loadConfig() != config) "sync_config_changed" else null
+            if (rejection != null) return CoupleTimetableSettingsLogic.uploadToast(rejection)
             val put = transport.putBytes(
                 config.mineTimetableRemotePath,
                 content.toByteArray(Charsets.UTF_8),
