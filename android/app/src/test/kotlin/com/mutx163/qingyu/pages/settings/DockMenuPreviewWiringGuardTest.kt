@@ -57,6 +57,13 @@ class DockMenuPreviewWiringGuardTest {
         assertSourceContains(previews, "onRemove = onRemove")
         assertSourceContains(previews, "rememberEditorItemModifier(")
         assertSourceContains(previews, "itemOverlay =")
+        assertSourceContains(previews, "GlassPopupDefaults.MinWidth")
+        assertSourceContains(previews, "GlassPopupDefaults.MaxWidth")
+        assertSourceContains(previews, "GlassPopupDefaults.visuals()")
+        assertSourceContains(previews, "glassSurface(")
+        assertSourceContains(previews, "EditorDragHandle(")
+        assertSourceContains(previews, "MiuixIcons.Symbol.Sort.toImageVector()")
+        assertSourceLacks(previews, "PopupLayout(")
         assertSourceLacks(previews, "TimetableTopBar(")
         assertSourceLacks(previews, "store.save(")
     }

@@ -4,11 +4,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +22,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -44,8 +50,11 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.glass.glassSurface
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Sort
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -62,17 +71,18 @@ internal fun HomeMenuEditorPreview(
     val ids = settingsModel.homeGridMenuActions
     val entries = ids.map { HomeNavIcons.menuItem(it) }
     val itemModifier = rememberEditorItemModifier(ids, onMove)
-    QingyuCard(
-        modifier = Modifier.fillMaxWidth().padding(bottom = QingyuSectionGap),
-        insideMargin = PaddingValues(4.dp),
-    ) {
-        if (settingsModel.homeMenuStyle == HomeMenuStyle.GRID) {
+    if (settingsModel.homeMenuStyle == HomeMenuStyle.GRID) {
+        QingyuCard(
+            modifier = Modifier.fillMaxWidth().padding(bottom = QingyuSectionGap),
+            insideMargin = PaddingValues(4.dp),
+        ) {
             TimetableMenuGrid(
                 entries = entries,
                 accent = MiuixTheme.colorScheme.primary,
                 onSelect = {},
                 itemModifier = itemModifier,
                 itemOverlay = { index ->
+                    EditorDragHandle(modifier = Modifier.align(Alignment.TopStart).padding(8.dp))
                     EditorRemoveButton(
                         id = ids[index],
                         canRemove = ids.size > 1,
@@ -82,23 +92,63 @@ internal fun HomeMenuEditorPreview(
                     )
                 },
             )
-            return@QingyuCard
         }
-        entries.forEachIndexed { index, item ->
-            Box(modifier = Modifier.fillMaxWidth().then(itemModifier(index))) {
-                GlassPopupItem(
-                    text = item.label,
-                    showArrow = item.children.isNotEmpty(),
-                    onClick = {},
-                    modifier = Modifier.padding(end = 36.dp),
-                )
-                EditorRemoveButton(
-                    id = item.id,
-                    canRemove = ids.size > 1,
-                    pinnedId = SettingsHomeMenuEditorPage.PINNED_ACTION_ID,
-                    onRemove = onRemove,
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                )
+        return
+    }
+    val chrome = rememberHomeBackdropChrome(settingsModel)
+    val backdrop = rememberLayerBackdrop()
+    val glassAvailable = isRuntimeShaderSupported()
+    val shape = GlassPopupDefaults.shape()
+    val visuals = GlassPopupDefaults.visuals()
+    val surface = glassSurface(backdrop.takeIf { glassAvailable }, visuals)(shape)
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(bottom = QingyuSectionGap),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .widthIn(min = GlassPopupDefaults.MinWidth, max = GlassPopupDefaults.MaxWidth)
+                .width(IntrinsicSize.Max),
+        ) {
+            Box(
+                modifier = Modifier.matchParentSize()
+                    .clip(shape)
+                    .background(chrome.pageColorArgb?.let { Color(it) } ?: MiuixTheme.colorScheme.background)
+                    .then(
+                        when (glassAvailable) {
+                            true -> Modifier.layerBackdrop(backdrop)
+                            false -> Modifier
+                        },
+                    ),
+            ) {
+                chrome.backdrop?.invoke(this)
+            }
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .then(surface)
+                    .padding(vertical = GlassPopupDefaults.ContentPaddingVertical),
+            ) {
+                entries.forEachIndexed { index, item ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().then(itemModifier(index)),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        EditorDragHandle(modifier = Modifier.padding(start = 8.dp))
+                        GlassPopupItem(
+                            text = item.label,
+                            showArrow = item.children.isNotEmpty(),
+                            onClick = {},
+                            modifier = Modifier.weight(1f),
+                        )
+                        EditorRemoveButton(
+                            id = item.id,
+                            canRemove = ids.size > 1,
+                            pinnedId = SettingsHomeMenuEditorPage.PINNED_ACTION_ID,
+                            onRemove = onRemove,
+                            modifier = Modifier.padding(end = 4.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -199,6 +249,16 @@ private fun rememberEditorItemModifier(
                 }
             }
     }
+}
+
+@Composable
+private fun EditorDragHandle(modifier: Modifier = Modifier) {
+    Icon(
+        imageVector = MiuixIcons.Symbol.Sort.toImageVector(),
+        contentDescription = null,
+        tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+        modifier = modifier.size(20.dp),
+    )
 }
 
 @Composable
