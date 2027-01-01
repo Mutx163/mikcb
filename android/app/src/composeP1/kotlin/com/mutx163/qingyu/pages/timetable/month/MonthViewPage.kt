@@ -114,6 +114,8 @@ fun MonthViewPage(
      */
     initialExpandProgress: Float = 1f,
     initialOverview: Boolean = false,
+    requestedDate: LocalDateTime? = null,
+    requestRevision: Int = 0,
     dataRevision: Any? = null,
     showWeekNumbers: Boolean = true,
     onOpenAgendaRow: (MonthAgendaRow) -> Unit = {},
@@ -161,7 +163,7 @@ fun MonthViewPage(
     pageColorArgb: Int? = null,
 ) {
     var selectedDate by rememberSaveable {
-        val initial = initialSelectedDate ?: today.takeIf {
+        val initial = requestedDate ?: initialSelectedDate ?: today.takeIf {
             it.year == initialYear && it.monthValue == initialMonth
         } ?: LocalDateTime.of(initialYear, initialMonth, 1, 0, 0)
         mutableStateOf(initial.toLocalDate().atStartOfDay())
@@ -354,6 +356,7 @@ fun MonthViewPage(
             overview = false
         }
     }
+    LaunchedEffect(requestRevision) { requestedDate?.let(::selectDay) }
 
     fun shiftPage(delta: Int) {
         val base = if (pagerState.isScrollInProgress) pagerState.targetPage else pagerState.currentPage

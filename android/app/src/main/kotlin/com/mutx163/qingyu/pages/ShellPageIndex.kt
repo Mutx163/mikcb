@@ -510,8 +510,9 @@ fun ShellPageContent(
         // 详见 `SettingsTimetableHubLogic`。
         "ai.assistant" -> com.mutx163.qingyu.pages.ai.AiAssistantPage(
             repository = wiring.timetable, onBack = onBack, onSettings = { onOpenPage("ai.settings") },
+            session = wiring.aiSession,
         )
-        "ai.settings" -> com.mutx163.qingyu.pages.ai.AiSettingsPage(onBack = onBack)
+        "ai.settings" -> com.mutx163.qingyu.pages.ai.AiSettingsPage(onBack = onBack, session = wiring.aiSession)
         "b.settingsHome" -> {
             val categoryWidth = settingsPaneWidth()
             var detailRoute by rememberSaveable { mutableStateOf(SettingsTimetablePage.ROUTE_GENERAL) }
@@ -654,7 +655,10 @@ fun ShellPageContent(
             store = wiring.settingsModel,
             repository = wiring.timetable,
             onBack = onBack,
-            onNavigate = { route -> shellPageIdForRoute(route)?.let(onOpenPage) },
+            onNavigate = { route ->
+                wiring.appearanceEditorSessionId = android.net.Uri.parse(route).getQueryParameter("editorSessionId")
+                shellPageIdForRoute(route)?.let(onOpenPage)
+            },
             onBeforeExit = { wiring.settingsRevision++ },
             homeViewMode = wiring.homeViewMode,
             homeSelectedWeek = wiring.homeSelectedWeek,
@@ -673,7 +677,10 @@ fun ShellPageContent(
             store = wiring.settingsModel,
             repository = wiring.timetable,
             onBack = onBack,
-            onNavigate = { route -> shellPageIdForRoute(route)?.let(onOpenPage) },
+            onNavigate = { route ->
+                wiring.appearanceEditorSessionId = android.net.Uri.parse(route).getQueryParameter("editorSessionId")
+                shellPageIdForRoute(route)?.let(onOpenPage)
+            },
             onBeforeExit = { wiring.settingsRevision++ },
             initialMaterialPage = MaterialSheetPages.GENERAL,
             homeViewMode = wiring.homeViewMode,
@@ -687,7 +694,10 @@ fun ShellPageContent(
             store = wiring.settingsModel,
             repository = wiring.timetable,
             onBack = onBack,
-            onNavigate = { route -> shellPageIdForRoute(route)?.let(onOpenPage) },
+            onNavigate = { route ->
+                wiring.appearanceEditorSessionId = android.net.Uri.parse(route).getQueryParameter("editorSessionId")
+                shellPageIdForRoute(route)?.let(onOpenPage)
+            },
             onBeforeExit = { wiring.settingsRevision++ },
             initialMaterialPage = MaterialSheetPages.COURSE_CARD,
             homeViewMode = wiring.homeViewMode,
@@ -706,7 +716,10 @@ fun ShellPageContent(
             store = wiring.settingsModel,
             repository = wiring.timetable,
             onBack = onBack,
-            onNavigate = { route -> shellPageIdForRoute(route)?.let(onOpenPage) },
+            onNavigate = { route ->
+                wiring.appearanceEditorSessionId = android.net.Uri.parse(route).getQueryParameter("editorSessionId")
+                shellPageIdForRoute(route)?.let(onOpenPage)
+            },
             onBeforeExit = { wiring.settingsRevision++ },
             initialWallpaperPage = WallpaperSheetPages.PICKER,
             homeViewMode = wiring.homeViewMode,
@@ -720,6 +733,7 @@ fun ShellPageContent(
         // 换成真宿主：拉 Bing 每日壁纸清单 + 缩略图 + 点一张下载落盘并写设置。
         "b.bingGallery" -> BingGalleryHost(
             store = wiring.settingsModel,
+            editorSessionId = wiring.appearanceEditorSessionId,
             onBack = onBack,
             bingHttp = wiring.bingGalleryHttp,
             bingBinaryHttp = wiring.bingGalleryBinaryHttp,
@@ -728,6 +742,7 @@ fun ShellPageContent(
         // 在 Kotlin 侧没移植）；上一批只补了诚实提示，这批把整页搬过来了。
         "b.wallpaperPosition" -> WallpaperPositionPickerHost(
             store = wiring.settingsModel,
+            editorSessionId = wiring.appearanceEditorSessionId,
             onBack = onBack,
         )
         // 2026-10-31 F20 接线：这一页原先喂空构造 state——屏上恒默认值、6 个开关
@@ -737,6 +752,7 @@ fun ShellPageContent(
             store = wiring.settingsModel,
             repository = wiring.timetable,
             onBack = onBack,
+            initialPreviewType = wiring.widgetPreviewType,
         )
         // 2026-10-28 S2 接线：这两页原先走 no-op SettingsScreen（写死默认状态、点了不动），
         // 改成真宿主：读 TimetableSettingsModel、控件改动经分派器写回并合并落盘。
@@ -936,6 +952,8 @@ fun ShellPageContent(
             )
             MonthViewHost(
                 snapshot = snapshot,
+                requestedDate = wiring.homeMonthDate.atStartOfDay(),
+                requestRevision = wiring.homeNavigationRevision,
                 onMoveDay = { date -> openDayMove(date.toLocalDate()) },
                 // 2026-11-01 F24：月网格的考试 / 日程落格与当日议程都靠这两份。
                 // 不喂时页面画成「这个月没有考试、没有日程」——那是**假空态**，不是空数据。
@@ -1019,6 +1037,7 @@ fun ShellPageContent(
                 embedded = monthEmbedded,
                 onMonthLabelChanged = onMonthLabelChanged ?: {},
                 onSelectedDateChanged = { date ->
+                    if (date != null) wiring.homeMonthDate = date.toLocalDate()
                     moveDate = date?.toLocalDate() ?: LocalDate.now()
                     onMonthSelectedDateChanged?.invoke(date)
                 },
@@ -2518,8 +2537,7 @@ fun ShellPageContent(
             fetch = wiring.warehouseFetch,
         )
         // 2026-11-01 F26：这两页原先只传 onBack，所有按钮都是空回调（点了没反应）。
-        // 自定义调试：保存/删除真落盘（prefs 键与 Dart 同键），执行诚实报「不可用」。
-        "g2.customDebug" -> WarehouseCustomDebugHost(onBack = onBack)
+        "g2.customDebug" -> WarehouseCustomDebugHost(onBack = onBack, repository = wiring.timetable, fetch = wiring.warehouseFetch)
         // 识图导入：剪贴板复制/粘贴、官方提示词弹层、确认导入真写课表（失败回滚并提示）。
         "g2.aiImageImport" -> AiImageCourseImportHost(
             repository = wiring.timetable,
@@ -2653,7 +2671,7 @@ fun ShellPageContent(
         "j.displayBefore" -> LiveDisplayHost(wiring.timetable, forDuringEnd = false, onBack = onBack)
         "j.displayDuring" -> LiveDisplayHost(wiring.timetable, forDuringEnd = true, onBack = onBack)
         // 2026-10-29 F01：原先 `onPersist` 是默认空实现 ⇒ 提醒时机改了不落盘。
-        "j.reminderTiming" -> LiveReminderTimingHost(onBack = onBack)
+        "j.reminderTiming" -> LiveReminderTimingHost(onBack = onBack, timetableRepository = wiring.timetable)
         // 2026-10-28 补口：这一屏原先只有入口行没有落点（台账虚标三处之一）。
         // 走**状态化重载**而不是零参重载：零参重载的探测回调恒返回「未开启」，
         // 那样 L4 只看得到一种状态，「已开启（绿勾 + 整行不可点）」那一支永远对不上。

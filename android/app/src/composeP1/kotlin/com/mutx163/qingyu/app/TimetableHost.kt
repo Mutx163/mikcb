@@ -550,7 +550,7 @@ fun TimetableHost(
     ) {
     var showReminder by remember(snapshot.activeProfileId) { mutableStateOf(false) }
     if (showReminder && snapshot.courses.isNotEmpty()) {
-        LiveReminderTimingHost(onBack = { showReminder = false }, homeSnapshot = snapshot)
+        LiveReminderTimingHost(timetableRepository = repository, onBack = { showReminder = false }, homeSnapshot = snapshot)
     }
     TimetableWeekPage(
         courses = snapshot.scheduledCourses,

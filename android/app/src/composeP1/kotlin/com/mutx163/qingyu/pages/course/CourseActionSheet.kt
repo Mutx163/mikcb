@@ -165,6 +165,9 @@ fun CourseActionSheet(
     onSelectCourse: (Course) -> Unit = {},
     snapshot: TimetableSnapshot? = null,
     onMoveDay: ((Course, Int) -> Unit)? = null,
+    requestedPanel: String? = null,
+    requestRevision: Int = 0,
+    onPanelConsumed: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
@@ -191,12 +194,13 @@ fun CourseActionSheet(
     var relatedExpanded by remember(shownCourse?.id) { mutableStateOf(false) }
     var stage by remember(shownCourse?.id) { mutableStateOf(CourseSheetStage.NONE) }
     var pendingDeleteScope by remember(shownCourse?.id) { mutableStateOf<CourseDeleteScope?>(null) }
-    LaunchedEffect(course?.id) {
+    LaunchedEffect(course?.id, requestRevision) {
         if (course != null) {
             selectedIndex = 0
-            relatedExpanded = false
-            stage = CourseSheetStage.NONE
+            relatedExpanded = requestedPanel == "related"
+            stage = if (requestedPanel == "note") CourseSheetStage.NOTE else CourseSheetStage.NONE
             pendingDeleteScope = null
+            onPanelConsumed()
         }
     }
     val scrollState = rememberScrollState()

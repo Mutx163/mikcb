@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -171,6 +172,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 3. **显示偏好**：由 `TimetableHostLogic` 从设置存档推导，不再用宿主默认值。
  */
 class ShellWiring(context: Context) {
+    lateinit var aiSession: com.mutx163.qingyu.pages.ai.AiSessionViewModel
 
     /** 应用上下文：宿主需要它读系统侧状态（例如周报开关、通知权限）。 */
     val context: Context = context.applicationContext
@@ -190,7 +192,7 @@ class ShellWiring(context: Context) {
      * （仓储只写 `timetable_settings` 的 core 4 键，本模型写另外那批显示键），
      * 且都走 `saveSettingsPatch` 的读-合并-写，所以谁都不会覆盖谁。
      */
-    val settingsModel: TimetableSettingsModelStore = TimetableSettingsModelStore(timetableStore)
+    val settingsModel: TimetableSettingsModelStore = TimetableSettingsModelStore(timetableStore, timetable)
 
     /**
      * 启动时 **settings → native pref 单向对账**（Lead 授权的行为接线）。
@@ -370,6 +372,15 @@ class ShellWiring(context: Context) {
     var backExitDirection: BackExitDirection by mutableStateOf(navBackPrefs.backExitDirection)
         private set
 
+    fun reloadNavigationBackPrefs(): Boolean {
+        val predictiveChanged = enablePredictiveBack != navBackPrefs.enablePredictiveBack
+        enablePredictiveBack = navBackPrefs.enablePredictiveBack
+        enableSwipeBack = navBackPrefs.enableSwipeBack
+        backAnimationMode = navBackPrefs.backAnimationMode
+        backExitDirection = navBackPrefs.backExitDirection
+        return predictiveChanged
+    }
+
     /** 导航跳转防连点锁（对齐 XMillet `CardClickLock`）。 */
     val cardClickLock = CardClickLock()
 
@@ -476,6 +487,13 @@ class ShellWiring(context: Context) {
     var homeSelectedDayOfWeek: Int by mutableIntStateOf(
         initialSettings.timetableLastViewedDayOfWeek.coerceIn(1, 7),
     )
+    var homeMonthDate by mutableStateOf(LocalDate.now())
+    var homeNavigationRevision by mutableIntStateOf(0)
+    var pendingCourseDetailId by mutableStateOf<String?>(null)
+    var courseDetailPanel by mutableStateOf<String?>(null)
+    var overviewSortMode by mutableStateOf(com.mutx163.qingyu.pages.course.CourseOverviewSortMode.ADDED)
+    var widgetPreviewType by mutableStateOf<String?>(null)
+    var appearanceEditorSessionId by mutableStateOf<String?>(null)
 
     /** 设置落盘串行、离屏（整份档案 JSON 的重编码很贵，不能堵主线程）。 */
     private val homeViewPersistScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -944,10 +962,18 @@ class ShellWiring(context: Context) {
  */
 @Composable
 fun rememberShellWiring(): ShellWiring {
-    val context = LocalContext.current.applicationContext
-    val wiring = remember { ShellWiring(context) }
+    val activity = LocalContext.current as androidx.activity.ComponentActivity
+    val provider = androidx.lifecycle.ViewModelProvider(activity)
+    val wiring = provider[ShellWiringViewModel::class.java].wiring
+    val aiSession = provider[com.mutx163.qingyu.pages.ai.AiSessionViewModel::class.java]
+    wiring.aiSession = aiSession
+    aiSession.bind(wiring.timetable) { wiring.holiday.snapshot.logs }
     com.mutx163.qingyu.platform.ReportSceneMonitor.Bind(wiring)
     return wiring
+}
+
+class ShellWiringViewModel(application: android.app.Application) : androidx.lifecycle.AndroidViewModel(application) {
+    val wiring = ShellWiring(application)
 }
 
 /**
@@ -1005,6 +1031,12 @@ fun TimetableWithCourseActions(
     val inactiveDock = LocalQingyuPageIsRootEntry.current == true && !wiring.homeDockActive
     var actionTarget by remember(snapshot.activeProfileId, snapshot.currentWeek, wiring.homeViewMode, inactiveDock) {
         mutableStateOf<Course?>(null)
+    }
+    LaunchedEffect(wiring.pendingCourseDetailId, wiring.homeNavigationRevision, inactiveDock) {
+        if (inactiveDock) return@LaunchedEffect
+        val id = wiring.pendingCourseDetailId ?: return@LaunchedEffect
+        actionTarget = repository.snapshot.courses.firstOrNull { it.id == id }
+        wiring.pendingCourseDetailId = null
     }
     val context = LocalContext.current
     val week = snapshot.currentWeek
@@ -1508,6 +1540,9 @@ fun TimetableWithCourseActions(
             }
             CourseActionSheet(
                 course = course,
+                requestedPanel = wiring.courseDetailPanel,
+                requestRevision = wiring.homeNavigationRevision,
+                onPanelConsumed = { wiring.courseDetailPanel = null },
                 snapshot = snapshot,
                 onMoveDay = { selected, sourceWeek ->
                     openDayMove(
@@ -1675,7 +1710,7 @@ fun TimetableWithCourseActions(
  * ⚠️ 已知缺口：本表覆盖的是设置族 4 页当前会发出的路由 + 一批常用路由；
  * 没列到的路由会静默 no-op。下一刀接更多设置页时，**先来这里补表**，别在页面里硬编码。
  */
-fun shellPageIdForRoute(route: String?): String? = when (route) {
+fun shellPageIdForRoute(route: String?): String? = when (route?.substringBefore('?')) {
     "/ai/assistant" -> "ai.assistant"
     "/ai/settings" -> "ai.settings"
     // —— 设置族（4 页当前出站 + 兄弟页）——

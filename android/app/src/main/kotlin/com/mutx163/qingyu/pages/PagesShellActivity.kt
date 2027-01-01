@@ -1142,6 +1142,90 @@ private fun PagesShell(
     fun openPage(target: String) {
         if (HomeDockNavModel.zoomsFromHome(target)) openZoomFromWeek(target) else pushPage(target)
     }
+    com.mutx163.qingyu.pages.ai.AiActionHost(wiring.aiSession, wiring.timetable, ::openPage) { request ->
+        val arguments = com.mutx163.qingyu.core.MiniJson.parse(request.payloadJson) as Map<*, *>
+        val week = (arguments["week"] as? Number)?.toInt()
+        val day = (arguments["dayOfWeek"] as? Number)?.toInt()
+        val action = arguments["action"] as? String
+        val today = java.time.LocalDate.now()
+        val date = when (action) {
+            "today", "current_week" -> today
+            "previous_month" -> wiring.homeMonthDate.minusMonths(1)
+            "next_month" -> wiring.homeMonthDate.plusMonths(1)
+            else -> (arguments["date"] as? String)?.let(java.time.LocalDate::parse)
+        }
+        if (date != null) {
+            val settings = wiring.timetable.snapshot.settings
+            val selectedWeek = com.mutx163.qingyu.core.WeekCalculator.weekForDate(date.atStartOfDay(), settings.semesterStartDate, settings.semesterWeekCount, wiring.timetable.snapshot.currentWeek)
+            wiring.timetable.setCurrentWeek(selectedWeek)
+            wiring.setHomeSelection(selectedWeek, date.dayOfWeek.value)
+            wiring.homeMonthDate = date
+            wiring.homeNavigationRevision++
+        }
+        if (week != null) wiring.timetable.setCurrentWeek(week)
+        if (week != null || day != null) wiring.setHomeSelection(week ?: wiring.timetable.snapshot.currentWeek, day ?: wiring.homeSelectedDayOfWeek)
+        val view = arguments["view"] as? String ?: when (action) {
+            "previous_month", "next_month" -> "month"
+            "current_week" -> "week"
+            else -> null
+        }
+        view?.let { wiring.switchHomeViewMode(com.mutx163.qingyu.app.TimetableHomeViewMode.valueOf(it.uppercase())) }
+        (arguments["courseId"] as? String)?.let {
+            if (arguments["coursePanel"] == "task") {
+                wiring.pendingTaskForEdit = null
+                wiring.pendingTaskCourse = wiring.timetable.snapshot.courses.first { course -> course.id == it }
+                wiring.pendingTaskWeek = wiring.timetable.snapshot.currentWeek
+            }
+            wiring.switchHomeViewMode(com.mutx163.qingyu.app.TimetableHomeViewMode.WEEK)
+            wiring.pendingCourseDetailId = it.takeUnless { arguments["coursePanel"] in setOf("task", "conflicts") }
+            wiring.courseDetailPanel = arguments["coursePanel"] as? String
+            wiring.homeNavigationRevision++
+        }
+        (arguments["overviewSort"] as? String)?.let { wiring.overviewSortMode = com.mutx163.qingyu.pages.course.CourseOverviewSortMode.valueOf(it) }
+        if (request.pageId == "b.homeWidget") wiring.widgetPreviewType = arguments["type"] as? String
+        if (request.pageId == "__back") { backStack.removeLastOrNull() }
+        if (request.pageId != "__back") openPage(requireNotNull(request.pageId))
+    }
+    DisposableEffect(wiring) {
+        val preferences = context.getSharedPreferences(PrefsKeyValueStore.PREFS_NAME, Context.MODE_PRIVATE)
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            val logical = key?.let(FrozenValueCodec::logicalKey)
+            if (logical == TimetableStore.KEY_SETTINGS) pagerAnimScope.launch {
+                val fresh = withContext(Dispatchers.IO) { wiring.settingsModel.load() }
+                onReloadSettings(fresh)
+                wiring.pageTransitionSpeed = fresh.pageTransitionSpeed
+                wiring.enableHaptics = fresh.enableHaptics
+                wiring.settingsRevision++
+            }
+            if (logical?.startsWith("weather_") == true) pagerAnimScope.launch { withContext(Dispatchers.IO) { wiring.weather.reloadCached() } }
+            if (logical == "custom_holidays" || logical?.startsWith("holiday_data_") == true)
+                pagerAnimScope.launch { withContext(Dispatchers.IO) { wiring.holiday.reloadCached() } }
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        val navigation = context.getSharedPreferences("qingyu_nav_back_prefs", Context.MODE_PRIVATE)
+        val navigationListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> pagerAnimScope.launch {
+            if (wiring.reloadNavigationBackPrefs()) {
+                PredictiveBackController.applyPredictiveBackEnabled(context.applicationContext as android.app.Application, wiring.enablePredictiveBack)
+                (context as? android.app.Activity)?.recreate()
+            }
+        } }
+        navigation.registerOnSharedPreferenceChangeListener(navigationListener)
+        val repositoryListener = wiring.timetable.observe { pagerAnimScope.launch {
+            val fresh = withContext(Dispatchers.IO) { wiring.settingsModel.load() }
+            wiring.pageTransitionSpeed = fresh.pageTransitionSpeed
+            wiring.enableHaptics = fresh.enableHaptics
+            onReloadSettings(fresh)
+            com.mutx163.qingyu.app.AiLivePreviewRefresh.refresh(context, wiring.timetable)
+            wiring.settingsRevision++
+        } }
+        val coupleListener = com.mutx163.qingyu.pages.sync.CoupleDomainChanges.observe { pagerAnimScope.launch { wiring.coupleOverlayRevision++ } }
+        onDispose {
+            preferences.unregisterOnSharedPreferenceChangeListener(listener)
+            navigation.unregisterOnSharedPreferenceChangeListener(navigationListener)
+            repositoryListener.close()
+            coupleListener.close()
+        }
+    }
 
     // 外部文件单独入栈，即使同类文件页已打开也要消费这一份 payload。
     ShellExternalEntryEffect(onOpenPage = { target ->

@@ -26,7 +26,7 @@ import com.mutx163.qingyu.pages.course.CourseOverviewSortMode
  * |---|---|
  * | 课程列表 | `repository.snapshot.courses`（订阅 [TimetableRepository.observe]，先读 snapshot 拿初值） |
  * | 冲突索引 | `CourseDomain.buildConflictMap(courses)`（week=null，与 Dart `provider.courseConflictMap` 同口径） |
- * | 排序档 | 本页 `remember { mutableStateOf(ADDED) }`（Dart `_sortMode` 的 State；离开页面即复位） |
+ * | 排序档 | 壳会话 `overviewSortMode`，手动与助手共用当前排序 |
  * | 顶栏「+」/ 空态按钮 | `clearAddCourseIntent()` → 进 `d1.addCourse`（新建） |
  * | 点课程组 | `pendingEditGroup = group` → 进 `d1.addCourse`（**组编辑**，Dart `AddCourseScreen(courseGroup:)`） |
  * | 冲突入口 | 进 `k.conflict`（冲突详情页，已接真数据） |
@@ -55,8 +55,8 @@ fun CourseOverviewHost(
         onDispose { subscription.close() }
     }
 
-    // 排序档是**纯 UI 状态**（Dart `_sortMode`）：离开本页即回到默认「按添加顺序」。
-    var sortMode by remember { mutableStateOf(CourseOverviewSortMode.ADDED) }
+    // 手动选择与助手导航共用 Activity 会话的排序状态。
+    var sortMode by wiring::overviewSortMode
 
     val viewState = remember(snapshot, sortMode) {
         CourseOverviewLogic.buildViewState(
