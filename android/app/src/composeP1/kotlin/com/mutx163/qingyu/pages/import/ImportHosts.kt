@@ -516,7 +516,7 @@ internal fun FileReviewHost(
 }
 
 /** csv 走模型自带的编码探测；xlsx 先解容器再走同一条 `parseRows`。 */
-private fun parseSpreadsheet(
+internal fun parseSpreadsheet(
     bytes: ByteArray,
     fileName: String,
     settings: TimetableSettings,

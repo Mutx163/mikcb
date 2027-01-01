@@ -27,6 +27,7 @@ import com.mutx163.qingyu.pages.ai.AiAgentRuntime
 import com.mutx163.qingyu.pages.ai.AiChanges
 import com.mutx163.qingyu.pages.ai.AiGlobalOperations
 import com.mutx163.qingyu.pages.ai.AiLanOperationGateway
+import com.mutx163.qingyu.pages.import.parseSpreadsheet
 import com.mutx163.qingyu.platform.KeystoreSecretCipher
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.share.LanAddressScoring
@@ -34,6 +35,7 @@ import com.mutx163.qingyu.share.LanEditSession
 import com.mutx163.qingyu.transfer.lan.LanEditApiRouter
 import com.mutx163.qingyu.transfer.lan.LanEditHttpServer
 import com.mutx163.qingyu.transfer.lan.LanEditRepositoryHost
+import com.mutx163.qingyu.transfer.lan.LanEditSpreadsheetParse
 import com.mutx163.qingyu.transfer.lan.LanEditStaticAssets
 import com.mutx163.qingyu.transfer.lan.LanTransferUndoStore
 import com.mutx163.qingyu.transfer.lan.TimetableStoreLanSettings
@@ -298,6 +300,10 @@ object LanEditServiceRuntime {
                     host = LanEditRepositoryHost(
                         repository,
                         undoStore = LanTransferUndoStore.shared,
+                        parseSpreadsheet = { bytes, fileName, settings ->
+                            val parsed = parseSpreadsheet(bytes, fileName, settings)
+                            LanEditSpreadsheetParse(parsed.courses, parsed.warnings, parsed.format)
+                        },
                         settingsStore = settingsStore,
                     ),
                     session = newSession,

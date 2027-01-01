@@ -39,7 +39,7 @@ private const val CUSTOM_DEBUG_LOG_TAG = "WarehouseCustomDebugHost"
 fun WarehouseCustomDebugHost(
     onBack: () -> Unit,
     repository: com.mutx163.qingyu.app.TimetableRepository? = null,
-    fetch: WarehouseFetch = com.mutx163.qingyu.platform.OkHttpWarehouseFetch(),
+    fetch: WarehouseFetch,
     aiRequest: com.mutx163.qingyu.pages.ai.AiUserActionRequest? = null,
     onRun: ((WarehouseCustomDebugRecord) -> Unit)? = null,
 ) {
