@@ -1,6 +1,6 @@
 # 全应用 AI 操作覆盖台账
 
-状态：源代码交叉核对已登记；完整交付尚未通过。97 项是操作族检查点，不是字段叶项总数。首批修后正常定向109项中3项Runtime失败；日程与帮助等九文件独立审查通过，助手清密钥后配置保存另有P2待修。C10目标自定义放假约束和七项检查失败已分配收口；完整新架构、真实模型及设备均未验收。
+状态：源代码交叉核对已登记；完整交付尚未通过。97 项是操作族检查点，不是字段叶项总数。首批修后正常定向124项全部通过，核心21文件已提交878c90585，日程与帮助九文件已独审并提交c8f9a74cd。C10与助手转写配置修复已纳本次通过并经全新独审，分别提交ecad48c95与15a9fb213；七项检查仍在收口。完整新架构、真实模型及设备均未验收。
 
 实施依据：[全应用计划](../superpowers/plans/2027-01-01-full-app-ai-assistant.md)。页面来源：[页面索引](page-index.md)。十八类范围分四包实现，新增能力必须有真实业务接线；各包独立核验状态及证据边界如下。
 
@@ -12,10 +12,10 @@
 
 | 包 | 已确认的接入 | 交付前仍需处理 |
 |---|---|---|
-| A | 原第二轮四项及单次导入新档续接独立通过；ab5b90805 的整轮迁档和 242f99277 的官方参数映树纳入 G73，Runtime15 项通过；fa739ff4 最终指定范围 Spec/Quality 独立通过；目录普通118项、诊断121项 | 本次交叉核对另发现 A05/A11 工具叶项缺失，见 IC-01/02；真实模型和系统交互未验 |
+| A | 原第二轮四项及单次导入新档续接独立通过；ab5b90805 的整轮迁档和 242f99277 的官方参数映树纳入 G73，Runtime15 项通过；fa739ff4 最终指定范围 Spec/Quality 独立通过；目录普通118项、诊断121项 | A05/A11转写配置、responseFormat与真实图片测试已由15a9fb213补齐，R1清钥后更新经G124和全新独审；真实模型与系统交互未验 |
 | B | 首轮修复及第二轮三项修复均已提交；全新独立核验确认三根因关闭，可交集成 | 全应用联调、真实模型选择和系统组件/通知等实际效果待验 |
-| C | 前轮八项已独立关闭；fb0e519fc 普通取消/可信元数据、八种整轮迁档、L0九纯源与混合域完整迁移经 review-C-profile-round4.md 指定范围 Spec/Quality 独立通过；G73 Runtime15、TimetableTools22 项通过 | 历史1035是当时共享集合，不与旧1073相加；日程快捷模板缺项见 IC-03，真实识图与教务未验；指定范围通过不等于 C01–C26 每个叶项通过 |
-| D | 结果修复2ed6a4693的四项生产实现已独立核实；安全复验 review-D-safety-round3.md 对 D2-01/03/07/08 及 LAN onFinished 剥离五项 Spec/Quality 均通过；QR夹具7aa7e8db9纳入本次 AppTools7 项通过，Controller15、LAN2 项通过 | 安全结论限该五项；帮助/展示/启动遗漏见 IC-04/05/06，不能据定向测试宣布 D 全部叶项或全应用完成；模型与系统效果未验 |
+| C | 前轮八项已独立关闭；fb0e519fc 普通取消/可信元数据、八种整轮迁档、L0九纯源与混合域完整迁移经 review-C-profile-round4.md 指定范围 Spec/Quality 独立通过；G73 Runtime15、TimetableTools22 项通过 | 历史1035是当时共享集合，不与旧1073相加；日程快捷模板已由c8f9a74cd补齐并经Timetable23项及独审；真实识图与教务未验；指定范围通过不等于 C01–C26 每个叶项通过 |
+| D | 结果修复2ed6a4693的四项生产实现已独立核实；安全复验 review-D-safety-round3.md 对 D2-01/03/07/08 及 LAN onFinished 剥离五项 Spec/Quality 均通过；QR夹具7aa7e8db9纳入本次 AppTools7 项通过，Controller15、LAN2 项通过 | 安全结论限该五项；帮助/展示/启动遗漏已由c8f9a74cd补齐并经九文件独审，不能据定向测试宣布 D 全部叶项或全应用完成；模型与系统效果未验 |
 
 下表逐操作族列出当前真实工具、action/operationId、执行入口和证据。字段清单及宿主索引在表后；“自动验证通过”仅指所列反例或场景，不覆盖同族其他叶项。当前已有统一正常 devDebug 定向验证，仍缺完整叶项接入、真实模型与真机验收。
 
@@ -31,7 +31,7 @@ D 修复至 2faed6553，正常 devDebug 的 AiAppToolsTest、AiLanOperationGatew
 
 两处真实失败分别为二维码测试未重新加载学期设置导致日程被正确裁剪，以及 Runner 将 Koog 参数树转为字符串后重解析、破坏导入文本中的引号转义。该轮已有档导入失败后，新档导入及两种手动切档场景未执行，不能追认该轮通过。该次 HEAD 前后均为 ab5b90805，但运行期间无关暂存变化使 wrapper 标记 WITHHELD，因此不作为稳定树验收；原始 JUnit 失败仍保留。后续 26a755e39 是其他会话清理旧测试的提交，不将其计作本任务成果。
 
-最新正常验证 **G73**：`.agents/diag/auto-20270101-174817-5218674fa.log`，BUILD SUCCESSFUL in 8s；10 份原始 XML 与摘要在 `.agents/diag/20270101-174817-5218674fa-testDevDebugUnitTest/`，73 tests、0 failures、0 errors、0 skipped。Runtime15、AppTools7、Controller15、TimetableTools22、LAN2、Runner4、Transcription1、SettingsScope1、Voice2、Async4 均通过；Runtime stdout 仍为普通118、诊断121工具，八种整轮迁档场景循环完整运行。摘要 aggregate SHA256 为 `463905617bd79cd16b9b9ca965dcbc6b0553a86aef58156724fbfc30202d614c`。
+此前正常验证 **G73**：`.agents/diag/auto-20270101-174817-5218674fa.log`，BUILD SUCCESSFUL in 8s；10 份原始 XML 与摘要在 `.agents/diag/20270101-174817-5218674fa-testDevDebugUnitTest/`，73 tests、0 failures、0 errors、0 skipped。Runtime15、AppTools7、Controller15、TimetableTools22、LAN2、Runner4、Transcription1、SettingsScope1、Voice2、Async4 均通过；Runtime stdout 仍为普通118、诊断121工具，八种整轮迁档场景循环完整运行。摘要 aggregate SHA256 为 `463905617bd79cd16b9b9ca965dcbc6b0553a86aef58156724fbfc30202d614c`。
 
 G73 的 HEAD 前后均为5218674fa，STATUS前后同为6条，没有 WITHHELD。实际版本是该 HEAD 加 Runner 官方映树两行补丁、QR测试 reload 一行和四份原他人UI修改；不是干净 HEAD、prod或全量测试验收。两补丁随后分别提交 **242f99277**（Runner）和 **7aa7e8db9**（QR），本次已核真实提交范围，内容对应已测补丁，不据提交后的文档变化重跑或扩大结论。外部审计已退出，fa739ff4 已提交最终 `review-C-profile-round4.md`：C3-01、可信metadata、八种整轮迁档、L0九纯源与混合域迁移、Runner/QR交界 Spec/Quality 均通过。
 
@@ -43,7 +43,13 @@ G73 的 HEAD 前后均为5218674fa，STATUS前后同为6条，没有 WITHHELD。
 
 首批修后正常定向（尚未GREEN）：`.agents/diag/auto-20270101-182225-ba8b4e91d.log`，109项、3失败、0错误/跳过，12份原XML已归档至同前缀 `-testDevDebugUnitTest`。Runtime31/3fail，分别为mixedAppToolsSeparateCurrentTargetsFromGlobalRetries（回执含WorkManager未初始化）、phoneChatActionsKeepExternalWaitAndRejectLateExternalToken（期望CANCELLED实际RUNNING）、phoneStopPreservesExternalPreviewButRollsBackPhoneOwnedFields；需区分异步时序、JVM环境和真实事实边界，不弱化断言。其余106过，包括AppTools11、Timetable23、Controller15、Runner4、Async4、LAN2及SettingsOperations9/SessionRegression6。HEAD前后ba8b4e91d，40条STATUS前后一致、无WITHHELD；对应共享补丁树，不是干净HEAD。原描述超时与旧ai_import_running两项本次已过。
 
-本次全新独审：日程/帮助/展示/启动九文件IC03–06的Spec/Quality通过，未发现重要缺陷；助手IC01/02独审不通过，新增R1为清除独立转写密钥后model/timeout-only无法保存，11项旧绿色未覆盖该状态。核心RI/I2/I3独审进行中；三项Runtime失败由核心包继续处理。多LAN授权主体隔离、事实/聊天分离、组合根、结构化上下文及预览回执生命周期未完成，目录单计算小补丁不代表整体架构交付。
+本次全新独审：日程/帮助/展示/启动九文件IC03–06的Spec/Quality通过，未发现重要缺陷；助手IC01/02独审不通过，新增R1为清除独立转写密钥后model/timeout-only无法保存，11项旧绿色未覆盖该状态。核心RI/I2/I3独审未通过：保存或预览已改变后，运行态刷新异常会丢失提交事实，已交全新修复者处理；另修测试等待终态与窄刷新环境边界，保留精确取消和回滚断言。多LAN授权主体隔离、事实/聊天分离、组合根、结构化上下文及预览回执生命周期未完成，目录单计算小补丁不代表整体架构交付。
+
+补充反例已取得真实失败：C10 标准 AI L0 日志 `.agents/diag/l0-ai-20270101-182909-ba8b4e91d.log`，80项中2失败，目标自设放假时prepare及预览后变更假期的apply均未拒绝；法定假日、来源放假、取消旧调课及撤销的保护用例通过。助手R1正常定向日志 `.agents/diag/auto-20270101-183127-2d44abbef.log`，AppTools11项中1失败，清除独立转写密钥后非敏感model-only配置抛ai_invalid_key；编译通过、HEAD/46条STATUS前后一致。这两份为修前证据；修后结果见下一段G124，不沿旧G73或109项中的其他通过项背书。
+
+最新首批正常 GREEN（G124）：`.agents/diag/auto-20270101-183824-2d44abbef.log`，BUILD SUCCESSFUL in 23s，124 tests、0 failures、0 errors、0 skipped。13份原XML已原样复制至 `.agents/diag/20270101-183824-2d44abbef-testDevDebugUnitTest/`，aggregate SHA256为 `c7a8ea830d76b43d404c9a2d3b8e0a3bc84bb4640b85703eb160df21ac254da4`。Runtime32、AppTools11、Timetable23、AiChanges14、Controller15、Voice2、Runner4、Async4、LAN2、SettingsScope1、Transcription1、SettingsOperations9、SessionRegression6全过。此前三Runtime失败均已通过；新增刷新异常回归验证真实保存事实与重试，C10三个行为用例的全部参数组合及R1清钥后更新均通过。
+
+本次HEAD前后2d44abbef、52条STATUS前后一致、无WITHHELD；主控另核全部修改路径SHA256前后零变化。结果对应共享补丁树，包含四原他人UI，不是干净HEAD、prod、全量或设备验收。核心21路径随后精确提交878c90585（638增132删）；领域九路径经原独审哈希与本次输入哈希双重一致核对后提交c8f9a74cd（272增63删）。核心全新复审与C10/助手修后全新复审均已通过，分别核完核心21及数据/助手10路径，尚不宣布完整交付。操作事实与聊天历史分离已正式交新owner实施，共用文件按批串行。
 
 ## 证据口径
 
@@ -143,7 +149,7 @@ G73 的 HEAD 前后均为5218674fa，STATUS前后同为6条，没有 WITHHELD。
 | C07 | 连续/指定周、全选/单/双周、模板填充、简称生成 | AddCourseFormModel、AddCourseTemplateModel | `timetable_course_form.action=weeks(startWeek,endWeek,parity=all/odd/even)/template(templateId)/short_name(name)` → `AddCourseFormLogic/AddCourseTemplateLogic`；自定义weeks或weekExpression经 `timetable_change` 保存。G73 formGenerationUsesTheActualCourseFormRules 自动通过；草稿不是已保存 |
 | C08 | 单次或系列修改、调课、停复课、删除和教室变更 | CourseActionDispatcher、CourseFollowupSheets | `timetable_change.action=update_course/move_course/suspend_course/resume_course/delete_course/delete_course_group`；sourceDate/weeks分单次与行/组，location改教室 → `CourseActionDispatcher/TimetableCourseService`。已接未验；单次范围已有EC域证据，不泛化实机 |
 | C09 | 整课备注、单次备注及关联任务 | CourseNoteSheet、CourseActionDispatcher | `timetable_change.action=set_course_notes/update_course/add_task/update_task`；description整课、sourceDate/note/hasHomework单次、courseId/sourceWeek关联任务；`clearFields`清空。`AiChanges → saveCourseNotes/任务服务`。已接未验，非只打开备注页 |
-| C10 | 整日调课预览、冲突与确认 | DayMoveSheet | `timetable_change.action=day_move(from,to)/cancel_day_move(from)` → `DayMoveSchedule.preview/AiChanges`；发现P1：AI固定传dayOff=false绕目标自设放假隐藏约束，已交新修复者785782c7。验收含单条/批量/预览后假期变化的真实保存、普通法定假日允许、原日假期与取消不误拦及撤销；当前未有新反例与修后证据，旧G73不覆盖 |
+| C10 | 整日调课预览、冲突与确认 | DayMoveSheet | `timetable_change.action=day_move(from,to)/cancel_day_move(from)` → `DayMoveSchedule.preview/AiChanges`；P1已由ecad48c95修复：AI与手动共用目标自设假期shouldHideCourses及preview，apply重核新增调课目标。单条/批量、预览后假期改变拒写、法定假日允许、来源放假/取消不误拦和精确撤销经AiChanges14项、AI L080项与全新独审；设备点击未验 |
 | C11 | 任务全字段增改删、完成/未完、课程和日期筛选、逾期 | TaskHost、TaskListController | `timetable_change.action=add_task/update_task/delete_task`；name/note/courseId/sourceWeek/date/startTime/minutes/completed及clearFields。`timetable_query.action=query_tasks` 的courseFilter=row/group/unlinked、courseId/from/to/overdue/completed/name（F-C）。G73真实新增/去重/迁档任务归属通过；其余已接未验 |
 | C12 | 日程全字段增改删、启停、颜色、跨天、重复、单次/系列 | ScheduleHost、ScheduleItemService | `timetable_change.action=add_schedule/update_schedule/delete_schedule` → `ScheduleItemService`；name/location/note/date/to/startTime/endTime/color/enabled/taskId/reminderMinutesBefore/recurrence，sourceDate区分单次/系列，clearFields清空。已接未验；手动10种快捷模板缺目录/原窗口计算入口，见IC-03 |
 | C13 | 考试名称/课程/日期时间/地点/座位/备注、增改删 | AddExamFormReducer、ExamListPage | `timetable_change.action=add_exam/update_exam/delete_exam` → `TimetableExamService/AddExamLogic`；name/courseId/date/startTime/endTime/location/seatNumber/note/reminderPreset/customReminderMinutes/clearFields。G73旧HTTP/MCP考试title/date合同通过；全字段与真实提醒已接未验 |
@@ -179,13 +185,13 @@ G73 的 HEAD 前后均为5218674fa，STATUS前后同为6条，没有 WITHHELD。
 | D12 | 每周报告开关与真实调度 | StatisticsSettingsPage | `statistics_weekly_report/set_weekly_report(enabled)` → `WeeklyReportToggleLogic/WeeklyReportScheduler` 保存/调度，启用前请求并复核通知权限。已接未验；等待用户授权，真实定时触发和通知未验 |
 | D13 | 更新检查、版本说明/历史、下载取消、安装确认入口 | AboutUpdateHost | `update_status/check/download/cancel_download`、`update_history(version)` → 既有manifest检查/下载器/校验/安装启动与bundled日志。已接未验；下载安装仅waiting_system_confirmation、installed=null，系统安装等待用户且未验 |
 | D14 | 更新提示/预发布/渠道/下载器/镜像自定义/测速 | AdvancedOptionsPage | `update_configure(channel,source,includePrerelease,promptEnabled,useSystemDownloader,mirrorPreset,mirrorUrlPrefix)`、`update_probe_mirrors` → `AppUpdateSettings/原mirror probe`。已接未验；当前枚举/URL规范化见F-D，不把测速目录当真实网络通过 |
-| D15 | 功能搜索、指南引导、贡献者/许可/仓库/支持和反馈 | UserGuideHost、MoreFeaturesPage、AboutStaticPage | `help_features(query)/help_search(query)/help_guide(action=state/page/next/back/permission/refresh)/help_about(action=licenses/contributors/support/feedback/guide/repository/feedback_open/feedback_copy)` 及 `app_navigate` → 原数据/页会话。已有查询/链接已接未验；支持二维码/仓库部分动作缺IC-04，启动设置完成缺IC-06，不能整族标完成 |
+| D15 | 功能搜索、指南引导、贡献者/许可/仓库/支持和反馈 | UserGuideHost、MoreFeaturesPage、AboutStaticPage | `help_features(query)/help_search(query)/help_guide(action=state/page/next/back/permission/refresh)/help_about(action=licenses/contributors/support/feedback/guide/repository/feedback_open/feedback_copy)` 及 `app_navigate` → 原数据/页会话。已有查询/链接已接未验；支持二维码/仓库及启动state/finish已由c8f9a74cd补齐并独审，见IC-04/06；设备效果未验，不能整族标完成 |
 | D16 | 取件码等既有外部应用入口，区分发起与完成 | PickupCodesHost | `pickup_codes.action=list/open(entry)` → `AiPickupActionHost/PickupCodeRunner/PickupCodeLauncher` 既有route。ED最后启动核权/即时事实独立通过；已接未验设备行为，pickupCompleted=null，不能称取件完成 |
 | D17 | 问题记录启停标记、列表、课表附件、保存分享及提交 | ProblemReportHost | `diagnostics_record_problem(enabled)/mark_problem/problem_records/problem_report(fileName,action=preview/save/submit,includeTimetable,includeScreenshots)` → 原ReportSceneMonitor/ProblemReportHost/ZIP/GitHubIssueApi。G73真实报告API已知/未知结果及凭据/上传URL通过；附件选择、绑定凭据、分享送达/公网提交等待用户且未验 |
 | D18 | 错误上报、本地诊断记录、自检自动刷新独立开关 | LiveSelfCheckHost、DiagnosticsSettingsHost | `diagnostics_reporting_status/set_reporting(enabled)`、`diagnostics_recording_status/set_recording(enabled)`、`diagnostics_self_check_refresh/set_self_check_refresh(enabled)` → `AiDiagnosticsPreferences` 与 `AiSelfCheckSession` 原setter。错误上报须下次启动生效，记录按档；已接未验，三个开关独立 |
 | D19 | 日志级别/网络/视图/排序/展开/更早记录/刷新/复制/导出/清空 | DiagnosticsLogHost | `diagnostics_logs(level,order,source,limit,offset,networkOnly,view)` 读真实记录；`diagnostics_view(page=logs,action=state/set/refresh/copy/load_earlier/export/clear,expandedIds,deviceInfoExpanded等)` → `AiDiagnosticsPageSession.logs/DiagnosticsLogHost`；另export_logs/clear_logs。ED结果修复独立核实；已接未验，详F-D |
 | D20 | 内存刷新自动刷新/复制；性能刷新/原始数据/导出/清理 | MemoryStatsHost、PerfReportHost | `diagnostics_view(page=memory/performance,action=state/set/refresh/copy/export/clear,autoRefresh,showRaw,format)` → `MemoryStatsHost/PerfReportHost` 原会话；memory不接export/clear，`diagnostics_memory`读实际快照。仅诊断构建；已接未验，真实内存/性能页和设备采样未验 |
-| D21 | 假期覆盖、选课/通知测试、临时课、崩溃卡顿、组件展示 | LiveSelfCheckHost、LiveTestingFixtureHost | `diagnostics_test.action=status/start_session/cancel_session/start_course/stop_course/fixture_install/fixture_clear/fixture_trigger/holiday_override/showcase`；DEBUG再有crash/anr；`help_showcase.action=state/search/category/remove_history/clear_history/interact` → 原LiveTestTrigger/FixtureActions/Miuix会话。HyperOS交互缺IC-05；构建/字段见F-D，设备效果未验 |
+| D21 | 假期覆盖、选课/通知测试、临时课、崩溃卡顿、组件展示 | LiveSelfCheckHost、LiveTestingFixtureHost | `diagnostics_test.action=status/start_session/cancel_session/start_course/stop_course/fixture_install/fixture_clear/fixture_trigger/holiday_override/showcase`；DEBUG再有crash/anr；`help_showcase.action=state/search/category/remove_history/clear_history/interact` → 原LiveTestTrigger/FixtureActions/Miuix会话。HyperOS交互已由c8f9a74cd补齐并与手动构建门控统一；见IC-05/F-D，设备效果未验 |
 | D22 | 创建批准撤销连接、权限范围、预览回执及撤销 | AiAgentController、LanEditPage、agent.js | 创建/批准/撤销连接走 `AiAgentController.manage` 的session-admin HTTP及 `LanEditHost` 手机approve/revoke；这是用户授权管理，Agent Token不可自行管理。展开范围profileIds/appDomains/allowedOperations/allowProfileSwitch；原变更预览/回执/撤销仍真实业务。G73授权/撤权/混合域回执通过；创建批准等待用户，真实控制台未验 |
 | D23 | MCP初始化/目录/调用，HTTP旧合同；长流程非阻塞回执查询 | AiAgentController、LanEditHttpServer | `/mcp.initialize/tools/list/tools/call` 与 `/api/agent/v1/execute/operations/{id}` → `AiAgentController → AiLanOperationGateway → AiGlobalOperations.gateway → Bindings`；`get_operation_result/cancel_operation`非阻塞轮询。G73 Controller15/LAN2/Async4及混合域HTTP/MCP自动通过；真实网络客户端未验 |
 | D24 | 旧单档Token保持原范围，新全局多档授权不自动扩大 | AiAgentController | 旧 `expanded=false` Token保留单档、活动档及旧tools；新expanded授权才使用共用目录与范围。`sharedDefinitions/authorizeArguments/authorizeOperation` 执行和提交前核实际grant。G73 legacyGrantNeverInheritsSharedDirectory/旧HTTP/MCP考试合同/混合域隔离通过；ED五项独立通过，真实客户端未验 |
@@ -225,7 +231,7 @@ G73 的 HEAD 前后均为5218674fa，STATUS前后同为6条，没有 WITHHELD。
 |---|---|---|
 | 课程/课程组 | C05–C09所列字段，以及note/sessionNotes[week].text/hasHomework、clearFields；weeks或weekExpression二选一；courseNature=required/elective | AddCourseFormModel/TemplateModel、CourseActionDispatcher、TimetableCourseService；同课多排课用完整group changes集合，单次sourceDate走原拆分语义 |
 | 任务 | name/note/completed/courseId/sourceWeek/date/startTime/minutes；clearFields能清关联/期限/时间/预计用时；query_tasks能筛课程组或unlinked、逾期、完成及日期 | 真实任务服务与原isOverdue；删除关联学习日程遵循AiChanges已有行为，不另造筛选页状态 |
-| 日程 | name/location/note/date/to/startTime/endTime/color/enabled/taskId/reminderMinutesBefore/recurrence=none/daily/weekly；sourceDate定位单次，省略按原系列；clearFields清提醒等nullable值 | ScheduleItemService原增改/单次更新删除；跨天由date/to表达。手动快捷预设尚缺IC-03，不能称“全表单及辅助操作全部完成” |
+| 日程 | name/location/note/date/to/startTime/endTime/color/enabled/taskId/reminderMinutesBefore/recurrence=none/daily/weekly；sourceDate定位单次，省略按原系列；clearFields清提醒等nullable值 | ScheduleItemService原增改/单次更新删除；跨天由date/to表达。手动快捷预设已由schedule_presets/schedule_preset复用并经真实日末保存回归，见IC-03；其余表单字段不因该例自动宣称全验 |
 | 考试 | name/courseId/date/startTime/endTime/location/seatNumber/note/reminderPreset/customReminderMinutes；nullable字段用clearFields | AddExamLogic校验和TimetableExamService；reminderPreset=none/min_30/hour_1/hour_1_and_min_30/day_1/day_1_and_hour_1/custom，与手动ExamReminderPreset一致 |
 | 作息quick | morningCount/afternoonCount/eveningCount、morningStartTime/afternoonStartTime/eveningStartTime、classDurationMinutes/breakDurationMinutes、breakOverrideRules(afterSection,breakDurationMinutes) | 与完整sections互斥，复用TimeSchemeQuickGeneratePreset；引用、共享影响和删除拒绝由原仓储/UsageIndex判定 |
 | 教务控制 | `timetable_warehouse_records.action=control`，command完整集合为status/refresh/desktop/execute_import/copy_login_url/copy_script_path/copy_current_url/copy_web_debug_report/record_start/record_pause/record_resume/record_stop/record_save/record_discard/replay_cancel/replay_retry/replay_continue/manual | sessionId来自active_sessions，只能控制原档存活的 [AiWarehouseControls](../../android/app/src/main/kotlin/com/mutx163/qingyu/pages/import/warehouse/AiWarehouseControls.kt)，实际回调在WarehouseWebLoginHost，登录验证码保持手动 |
@@ -238,21 +244,21 @@ G73 的 HEAD 前后均为5218674fa，STATUS前后同为6条，没有 WITHHELD。
 - 更新 `channel=github/gitcode/pgyer`、`source=original/mirror`、`mirrorPreset=ghfast/gh_llkk/gh_proxy_com/ghproxy_net/custom`；自定义prefix走原normalizeMirrorUrlPrefix。下载后的系统安装不返回installed=true。
 - `diagnostics_logs` 支持level=all/error/warn/info/debug/verbose、source=app/native/merged、order=asc/desc、view=structured/raw、offset/limit(1..500)、networkOnly；`diagnostics_view(page=logs)` 可改networkOnly/view/order/level/expandedIds/deviceInfoExpanded，调用同一个手动排序保存和条目/设备展开状态。autoRefresh只由内存页消费，不把provider共用字段当作日志页功能。内存页只state/set/refresh/copy，性能页另含showRaw/export/clear及format=text/json。
 - `diagnostics_test` 只在MemoryStatsCollector.isDiagnosticsPackage提供；crash/anr还需BuildConfig.DEBUG并确认。fixture_install/clear保留原确认，fixture_trigger的sectionNumber来自当前真实节次数，stage来自LiveCourseTestStage，leadMinutes为1..30。启动回执不证明通知送达或崩溃/卡顿已发生。
-- `help_showcase.interact` 目前实际作用于Miuix展示册，叶field为button/wifi/bluetooth/airplane/remember/autoLogin/triState/radio/slider/steppedSlider/range/verticalSlider/username/location/themeMode/brightness/fontSize/dropdown/spinner/hour/minute/colorSpace/date/basicDialog/confirmDialog/snackbar/progress/resetProgress/bottomSheet/actionSheet/increment/decrement/tab/contourTab/navigation/seedColor/paletteStyle/darkTheme/blurRadius/saturation/squircleRadius/hapticType；字段对应 [MiuixShowcasePage](../../android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/showcase/MiuixShowcasePage.kt) 的真实ShowcaseInteractionState。只查到Miuix不等于HyperOS已覆盖；AiNavigationTools对展示页实际ID的门控与手动developerToolsVisibility还不一致，见IC-05。
+- `help_showcase.interact` 目前实际作用于Miuix展示册，叶field为button/wifi/bluetooth/airplane/remember/autoLogin/triState/radio/slider/steppedSlider/range/verticalSlider/username/location/themeMode/brightness/fontSize/dropdown/spinner/hour/minute/colorSpace/date/basicDialog/confirmDialog/snackbar/progress/resetProgress/bottomSheet/actionSheet/increment/decrement/tab/contourTab/navigation/seedColor/paletteStyle/darkTheme/blurRadius/saturation/squircleRadius/hapticType；字段对应 [MiuixShowcasePage](../../android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/showcase/MiuixShowcasePage.kt) 的真实ShowcaseInteractionState。HyperOS另由target=hyperos、独立页会话及本页真实状态承接，导航/工具/分派均复用手动developerToolsVisibility，见IC-05；设备未验。
 - 页面索引的帮助/关于尾部另逐项核对UserGuideHost、StartupFlowHost、AboutStaticPage、ContributorsPage、OpenSourceLicensesPage、SupportCreatorPage、MoreFeaturesPage、HyperosShowcasePage。指南同意隐私及系统授权仍由用户操作；启动完成、支持二维码和仓库细项见IC-04/06，不能由help_about或app_navigate宽泛覆盖。
 
-## 本次交叉核对发现的遗漏叶项
+## 本次遗漏叶项与修复结果
 
-下列为当前源码缺口，已交主控另派全新修复者；本次仅更新文档。精确手动行号、用户后果及最小修复文件范围见 `.superpowers/sdd/2027-01-01-full-app-ai-assistant/integration-coverage-review.md`。修复前不以模型猜参数或打开页算已接。
+下列为本次核对发现并已实施修复的六组入口；保留原缺口与当前接线、自动证据边界。精确手动行号、用户后果及最小修复文件范围见 `.superpowers/sdd/2027-01-01-full-app-ai-assistant/integration-coverage-review.md`。修复前不以模型猜参数或打开页算已接。
 
-| 编号/操作族 | 手动真实入口 | 当前缺少的契约或执行入口 |
+| 编号/操作族 | 手动真实入口 | 当前修复与验证 |
 |---|---|---|
-| IC-01 / A11 | AiTranscriptionSettings的完整URL/model/凭据引用/独立密钥保存 | ai_manage无转写配置读取/修改action；EDIT_SERVICE仅承接聊天表单，转写保存不完成原请求。敏感项仍须用户，非敏感配置也不能记已接 |
-| IC-02 / A05 | AiSettingsPage的responseFormat开关与run(true,true)视觉测试 | ai_manage schema未列responseFormat；test_service只验Koog工具调用，vision=true也不执行视觉测试 |
-| IC-03 / C12 | AddScheduleItemPage的10种快捷模板及resolveSchedulePresetWindow | 无预设目录/presetId或草稿生成动作；现有add_schedule能存字段，但不能发现/调用原标题、颜色、时长和日末裁剪规则 |
-| IC-04 / D15 | 支持页微信/支付宝二维码预览及保存相册；关于/贡献者页主/教务仓库打开和复制 | help_about.support只读鸣谢/开页；repository只固定开主仓库；没有二维码操作或明确仓库目标与复制动作 |
-| IC-05 / D21 | 手动可见构建的HyperosShowcasePage开关/复选/单选/滑杆/输入/1..30选值/手风琴/色板 | help_showcase只开i2.showcase并操作Miuix会话；HyperOS页无动作桥；导航还漏筛正式隐藏的两个展示页，而工具仅诊断包又漏DEBUG_ONLY手动可见构建。须统一原可见性；空回调不算功能 |
-| IC-06 / D15、C04 | i.startup的日期/周数确认，随后真实学期/当前周保存及has_completed_onboarding回读 | help_guide只接i.userGuide；普通学期修改不执行启动完成动作。当前未达迁移分支和隐私同意不纳自动化补项 |
+| IC-01 / A11 | AiTranscriptionSettings的完整URL/model/凭据引用/独立密钥保存 | 15a9fb213增加read/configure/edit/clear_transcription_key，转写表单沿原request/token完成真实保存；敏感地址/引用仍审批，清钥后model/timeout可更新且hasKey=false。AppTools11及新独审通过，设备未验 |
+| IC-02 / A05 | AiSettingsPage的responseFormat开关与run(true,true)视觉测试 | 15a9fb213发布responseFormat并真实保存；vision=true复用固定PNG与真实HTTP格式的识图测试入口。AppTools11及新独审通过，真实远端识图未验 |
+| IC-03 / C12 | AddScheduleItemPage的10种快捷模板及resolveSchedulePresetWindow | c8f9a74cd增加schedule_presets/schedule_preset，复用原标题、颜色、时长及日末规则，原timetable_change确认后保存；Timetable23及九文件独审通过 |
+| IC-04 / D15 | 支持页微信/支付宝二维码预览及保存相册；关于/贡献者页主/教务仓库打开和复制 | c8f9a74cd增加二维码state/select/preview/save及主/教务仓库open/copy，复用真实页面状态和原MediaStore保存；九文件独审通过，图库/系统浏览剪贴板未验 |
+| IC-05 / D21 | 手动可见构建的HyperosShowcasePage开关/复选/单选/滑杆/输入/1..30选值/手风琴/色板 | c8f9a74cd分开Miuix/HyperOS会话，HyperOS动作写本页真实控件状态；目录、执行及壳分支统一手动developerToolsVisibility。九文件独审通过，不同构建设备未验 |
+| IC-06 / D15、C04 | i.startup的日期/周数确认，随后真实学期/当前周保存及has_completed_onboarding回读 | c8f9a74cd增加help_startup(state/finish)，手动与AI共用日期、周数、当前周及onboarding标记保存回读；原确认保留，九文件独审通过，实际启动流程未验；隐私仍用户操作 |
 
 新增request identity与interaction ownership架构调研由其他独立会话负责（`review-request-identity.md`、`review-interaction-ownership.md`）。本次不重复其跨档同参去重、缓存stale/撤权、busy/新草稿、LAN手机等待归属、外观取消细查；不把调研假设写成现场复现，也不改变G73实际通过范围及C/D已通过的局部裁决。
 
@@ -272,7 +278,7 @@ G73 的 HEAD 前后均为5218674fa，STATUS前后同为6条，没有 WITHHELD。
 | 备份恢复后主题、菜单、提醒、组件 | G73真实QR局部恢复保护包外数据/原日期通过；设置运行期接线已核。全数据恢复后的主题、导航、通知、桌面一致性未验 |
 | 等待时切档/退出/重建 | G73 attachment迟到、stale手动切档、普通VM关闭pending、Async终态、LAN桥过期/解绑通过；真实Activity/进程重建、文件与学校登录全流程未验 |
 | 部分事实、取消及迟到回调 | G73普通Cancelled收尾、已存课程/宏/绑定事实、报告已知/未知提交、已存任务停止后保留通过。未覆盖所有多工具组合、网络断开或设备时序 |
-| 目录、字段与手动交叉映射 | 本次97族逐行替换旧状态，并登记F-B/F-L/F-C/F-D和IC-01～06。尚有六组缺口，不能标全接入、叶项总数或完整覆盖率；G73目录118/121仅证明模型请求没有截断 |
-| 全新独立审阅和修复 | 原A/B/C/D指定修复范围已有独立通过记录；本次六组新覆盖缺口需主控交新的修复者并复验。request identity/interaction ownership另由指定独立会话调研，尚不在本次通过声明中 |
+| 目录、字段与手动交叉映射 | 本次97族逐行替换旧状态，并登记F-B/F-L/F-C/F-D和IC-01～06。六组入口已修复提交并独审，仍不能据此发布完整叶项总数或覆盖率；G124目录普通120/诊断122仅证明该次实际工具目录进入模型请求，真实模型/设备未验 |
+| 全新独立审阅和修复 | 原A/B/C/D指定修复范围已有独立通过记录；六组入口、request identity/interaction ownership与C10均已由新修复者交付并获新独审；guard收口及事实/聊天分离等已批准后续批次仍在实施，不纳首批通过声明 |
 
-本次整包覆盖审阅结论：**Spec不通过，Quality不通过（限全应用接入与交付完整性）**，依据为已确认的遗漏叶项，不是宣称既有73项回归失败或局部安全修复失效。覆盖台账与忽略审阅报告已形成可审阅交付；生产修复、真实模型、系统与设备结果仍依各自实际证据更新。本次没有运行应用测试或设备操作，没有提交文档。
+当前完整交付仍未验收：原六组入口和首批行为缺陷已修复、正常G124及指定范围新独审通过；后续架构与guard收口仍在实施，真实模型、系统和设备结果未验。此表只认可各行明确列出的证据，不把目录数量、源码接线或指定用例通过扩大成全应用验证。
