@@ -87,14 +87,22 @@ object AiCalendar {
         val to = command.to ?: from.plusDays(6)
         require(to >= from && java.time.temporal.ChronoUnit.DAYS.between(from, to) <= 30) { "ai_date_range" }
         val profile = profile(snapshot)
+        val selectedCourseIds = when (command.courseFilter) {
+            "group" -> {
+                val name = profile.courses.firstOrNull { it.id == command.courseId }?.name ?: error("ai_target_missing")
+                profile.courses.filter { it.name == name }.map { it.id }.toSet()
+            }
+            else -> command.courseId?.let { setOf(it) }
+        }
         val result = when (command.action) {
             "query_courses" -> profile.courses.filter { command.name == null || it.name.contains(command.name, ignoreCase = true) }.map { it.toJson() }
             "query_agenda" -> mapOf("tasks" to profile.tasks.map { it.toJson() }, "exams" to profile.exams.map { it.toJson() },
                 "schedules" to profile.scheduleItems.map { it.toJson() }, "dayMoves" to profile.dayMoves.map { it.toJson() })
             "query_tasks" -> profile.tasks.filter { (command.from == null && command.to == null || it.dueDate?.toLocalDate()?.let { date -> date in from..to } == true) &&
-                (command.courseId == null || command.courseId == it.courseId) && (command.completed == null || command.completed == it.isCompleted) &&
+                (selectedCourseIds == null || it.courseId in selectedCourseIds) && (command.courseFilter != "unlinked" || it.courseId == null) &&
+                (command.overdue == null || it.isOverdue(today.atStartOfDay()) == command.overdue) && (command.completed == null || command.completed == it.isCompleted) &&
                 (command.name == null || it.title.contains(command.name, ignoreCase = true)) }.map { mapOf("id" to it.id, "courseId" to it.courseId, "title" to it.title,
-                    "dueDate" to it.dueDate?.toLocalDate()?.toString(), "dueTime" to it.dueTime, "estimatedMinutes" to it.estimatedMinutes, "completed" to it.isCompleted, "note" to it.note) }
+                    "dueDate" to it.dueDate?.toLocalDate()?.toString(), "dueTime" to it.dueTime, "estimatedMinutes" to it.estimatedMinutes, "completed" to it.isCompleted, "note" to it.note, "sourceWeek" to it.sourceWeek, "overdue" to it.isOverdue(today.atStartOfDay())) }
             "query_settings" -> profile.settings.toJson() + mapOf("timeSchemes" to snapshot.timeSchemes.map { it.toJson() }, "dateRules" to snapshot.scheduleDateRules.map { it.toJson() },
                 "locationTimeGroups" to snapshot.locationTimeGroups.map { it.toJsonMap() })
             "query_statistics" -> mapOf("courses" to profile.courses.size, "tasks" to profile.tasks.count { !it.isCompleted },

@@ -69,7 +69,7 @@ All writes are proposals only. The application will preview and confirm them. Do
             "taskId", "minimumMinutes", "recurrence", "sections", "schemeId", "dateRule", "locationGroup",
             "shortName", "description", "color", "textColor", "courseNature", "credit", "courseId", "sourceWeek",
             "hasHomework", "seatNumber", "reminderPreset", "customReminderMinutes", "reminderMinutesBefore", "enabled",
-            "hasCustomTime", "clearFields", "sessionNotes", "templateId", "weekExpression") }) { "ai_invalid_response" }
+            "hasCustomTime", "clearFields", "sessionNotes", "templateId", "weekExpression", "courseFilter", "overdue") }) { "ai_invalid_response" }
         fun text(key: String) = map[key]?.let { require(it is String) { "ai_invalid_response" }; it }
         fun number(key: String, range: IntRange): Int? = map[key]?.let {
             require(it is Number && it.toDouble() == it.toInt().toDouble() && it.toInt() in range) { "ai_invalid_response" }
@@ -89,6 +89,8 @@ All writes are proposals only. The application will preview and confirm them. Do
                 require(selected.isNotEmpty() && selected.all { week -> week in 1..30 }) { "ai_weeks_missing" }
             }
         }
+        val courseFilter = text("courseFilter")?.also { require(it in setOf("row", "group", "unlinked")) { "ai_invalid_parameters" } }
+        require(courseFilter != "group" || map["courseId"] is String) { "ai_information_missing" }
         val children = map["changes"]?.let { require(it is List<*>) { "ai_invalid_response" }; it }?.also { require(it.size <= 100) { "ai_batch_too_large" } }
             ?.map { decode(it as? Map<*, *> ?: error("ai_invalid_response"), depth + 1) }.orEmpty()
         require(depth == 0 || children.isEmpty()) { "ai_invalid_response" }
@@ -142,6 +144,6 @@ All writes are proposals only. The application will preview and confirm them. Do
                     require(week in 1..30) { "ai_invalid_response" }
                     week to com.mutx163.qingyu.core.CourseSessionNote.fromJson(entry.value as? Map<*, *> ?: error("ai_invalid_response"))
                 }
-            }, templateId = text("templateId"), locationGroupFields = (map["locationGroup"] as? Map<*, *>)?.keys?.map { it as String }?.toSet().orEmpty())
+            }, templateId = text("templateId"), courseFilter = courseFilter, overdue = boolean("overdue"), locationGroupFields = (map["locationGroup"] as? Map<*, *>)?.keys?.map { it as String }?.toSet().orEmpty())
     }
 }

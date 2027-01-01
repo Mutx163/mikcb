@@ -10,12 +10,19 @@ import java.util.UUID
 
 data class AiProposal(val id: String, val baseline: TimetableSnapshot, val before: TimetableProfile,
     val after: TimetableProfile, val changes: List<AiCommand>, val settingsPatch: Map<String, String>, val conflicts: List<Pair<AiTimeBlock, AiTimeBlock>>,
-    val dateRules: List<ScheduleDateRule> = baseline.scheduleDateRules, val locationGroups: List<LocationTimeGroup> = baseline.locationTimeGroups) {
+    val dateRules: List<ScheduleDateRule> = baseline.scheduleDateRules, val locationGroups: List<LocationTimeGroup> = baseline.locationTimeGroups,
+    val afterProfiles: List<TimetableProfile> = baseline.profiles.map { if (it.id == after.id) after else it },
+    val previousDateRuleSignature: String? = null, val dateRuleSignature: String? = null,
+    val dateRuleOutcome: String? = null) {
     fun toJson() = mapOf("id" to id, "profileId" to after.id, "before" to before.toJson(), "after" to after.toJson(),
-        "diff" to (buildAiDiff(before, after, settingsPatch) + buildAiRuleDiff(baseline.scheduleDateRules, dateRules, baseline.locationTimeGroups, locationGroups)).map(AiDiffRow::toJson),
+        "diff" to (buildAiDiff(before, after, settingsPatch) + afterProfiles.filter { it.id != after.id }.flatMap { profile ->
+            val old = baseline.profiles.firstOrNull { it.id == profile.id } ?: before
+            buildAiDiff(old, profile, emptyMap()).map { row -> row.copy(name = profile.name + " · " + row.name) }
+        } + buildAiRuleDiff(baseline.scheduleDateRules, dateRules, baseline.locationTimeGroups, locationGroups)).map(AiDiffRow::toJson),
         "globalDateRules" to dateRules.takeIf { it != baseline.scheduleDateRules }?.map(ScheduleDateRule::toJson),
         "globalLocationGroups" to locationGroups.takeIf { it != baseline.locationTimeGroups }?.map(LocationTimeGroup::toJsonMap),
-        "affectedProfiles" to baseline.profiles.map { mapOf("id" to it.id, "name" to it.name) }.takeIf { dateRules != baseline.scheduleDateRules || locationGroups != baseline.locationTimeGroups },
+        "affectedProfiles" to afterProfiles.filter { profile -> (baseline.profiles.firstOrNull { it.id == profile.id } ?: before) != profile }.map { mapOf("id" to it.id, "name" to it.name) },
+        "dateRuleOutcome" to dateRuleOutcome,
         "conflicts" to conflicts.map { mapOf("left" to it.first.toJson(), "right" to it.second.toJson()) }, "status" to "pending")
 }
 
@@ -43,23 +50,45 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
             true -> WeekCalculator.calendarWeekForDate(today.atStartOfDay(), prepared.settings.semesterStartDate, 1).toLong()
             false -> prepared.currentWeek
         }
-        val after = prepared.copy(currentWeek = clampCurrentWeekToSettings(week, prepared.settings),
+        val preparedAfter = prepared.copy(currentWeek = clampCurrentWeekToSettings(week, prepared.settings),
             courses = TimeSchemeLogic.syncCoursesWithEffectiveTimeSchemes(prepared.courses,
             baseline.timeSchemes, prepared.settings, draft.groups, draft.rules))
-        val from = minOf(before.settings.semesterStartDate?.toLocalDate() ?: today, after.settings.semesterStartDate?.toLocalDate() ?: today)
-        val end = maxOf((before.settings.semesterStartDate?.toLocalDate() ?: today).plusWeeks(before.settings.semesterWeekCount.toLong()),
-            (after.settings.semesterStartDate?.toLocalDate() ?: today).plusWeeks(after.settings.semesterWeekCount.toLong())).minusDays(1)
-        val existing = when (before.settings.semesterStartDate) {
-            null -> emptySet()
-            else -> AiCalendar.conflicts(AiCalendar.blocks(baseline, from, end)).map { it.first.id to it.second.id }.toSet()
+        val signatureKey = TimetableStore.KEY_DATE_RULE_SIGNATURE
+        val oldSignature = repository.rawStoredJson(signatureKey)?.takeIf { it.isNotBlank() }
+        val rulePort = DateRuleDraftPort(baseline, draft.rules, draft.groups,
+            baseline.profiles.ifEmpty { listOf(before) }.map { profile ->
+                val target = if (profile.id == preparedAfter.id) preparedAfter else profile
+                if (target.isPartnerImported) return@map target
+                target.copy(courses = TimeSchemeLogic.syncCoursesWithEffectiveTimeSchemes(target.courses,
+                    baseline.timeSchemes, target.settings, draft.groups, draft.rules))
+            }, oldSignature)
+        val ruleResult = when (draft.rules == baseline.scheduleDateRules) {
+            true -> null
+            false -> com.mutx163.qingyu.calendar.ScheduleDateRuleAutoApply.applyDue(rulePort, today.atStartOfDay()).also {
+                require(!it.failedWhileDue) { "ai_time_unknown" }
+            }
         }
-        val next = baseline.copy(profiles = baseline.profiles.filterNot { it.id == after.id } + after, courses = after.courses,
-            scheduleItems = after.scheduleItems, settings = after.settings, scheduleDateRules = draft.rules, locationTimeGroups = draft.groups)
-        val conflicts = when (after.settings.semesterStartDate) {
-            null -> emptyList()
-            else -> AiCalendar.conflicts(AiCalendar.blocks(next, from, end)).filter { (it.first.id to it.second.id) !in existing }
+        val after = rulePort.allProfiles.first { it.id == preparedAfter.id }
+        val conflicts = rulePort.allProfiles.flatMap { profile ->
+            val old = baseline.profiles.firstOrNull { it.id == profile.id } ?: before
+            if (old == profile && draft.rules == baseline.scheduleDateRules && draft.groups == baseline.locationTimeGroups) return@flatMap emptyList()
+            val from = minOf(old.settings.semesterStartDate?.toLocalDate() ?: today, profile.settings.semesterStartDate?.toLocalDate() ?: today)
+            val end = maxOf((old.settings.semesterStartDate?.toLocalDate() ?: today).plusWeeks(old.settings.semesterWeekCount.toLong()),
+                (profile.settings.semesterStartDate?.toLocalDate() ?: today).plusWeeks(profile.settings.semesterWeekCount.toLong())).minusDays(1)
+            fun blocks(target: TimetableProfile, rules: List<ScheduleDateRule>, groups: List<LocationTimeGroup>): List<AiTimeBlock> {
+                if (target.settings.semesterStartDate == null) return emptyList()
+                val snapshot = baseline.copy(activeProfileId = target.id, profiles = listOf(target), courses = target.courses,
+                    scheduleItems = target.scheduleItems, settings = target.settings, scheduleDateRules = rules, locationTimeGroups = groups)
+                return AiCalendar.blocks(snapshot, from, end)
+            }
+            val existing = AiCalendar.conflicts(blocks(old, baseline.scheduleDateRules, baseline.locationTimeGroups)).map { setOf(it.first.id, it.second.id) }.toSet()
+            AiCalendar.conflicts(blocks(profile, draft.rules, draft.groups)).filter { setOf(it.first.id, it.second.id) !in existing }.map {
+                it.first.copy(id = profile.id + ":" + it.first.id) to it.second.copy(id = profile.id + ":" + it.second.id)
+            }
         }
-        val result = AiProposal(UUID.randomUUID().toString(), baseline, before, after, changes, patch, conflicts, draft.rules, draft.groups)
+        val result = AiProposal(UUID.randomUUID().toString(), baseline, before, after, changes, patch, conflicts, draft.rules, draft.groups,
+            rulePort.allProfiles, oldSignature, rulePort.scheduleDateRuleLastAppliedSignature,
+            ruleResult?.outcome?.name)
         proposals[result.id] = result
         return result
     }
@@ -69,13 +98,20 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
         repository.rawStoredJson("ai_operation:$id")?.let { return decrypt(it) ?: error("ai_receipt_unavailable") }
         require(allowConflict || proposal.conflicts.isEmpty()) { "ai_conflict" }
         val receipt = MiniJson.encode(mapOf("id" to id, "status" to "applied", "profileId" to proposal.after.id,
-            "before" to proposal.before.toJson(), "after" to proposal.after.toJson(), "settingsPatch" to proposal.settingsPatch,
+            "before" to proposal.before.toJson(), "after" to proposal.after.toJson(),
+            "beforeProfiles" to proposal.baseline.profiles.ifEmpty { listOf(proposal.before) }.map(TimetableProfile::toJson), "afterProfiles" to proposal.afterProfiles.map(TimetableProfile::toJson),
+            "previousDateRuleSignature" to proposal.previousDateRuleSignature, "dateRuleSignature" to proposal.dateRuleSignature,
+            "settingsPatch" to proposal.settingsPatch,
             "beforeRules" to proposal.baseline.scheduleDateRules.map(ScheduleDateRule::toJson), "afterRules" to proposal.dateRules.map(ScheduleDateRule::toJson),
             "beforeGroups" to proposal.baseline.locationTimeGroups.map(LocationTimeGroup::toJsonMap), "afterGroups" to proposal.locationGroups.map(LocationTimeGroup::toJsonMap),
             "previousPatch" to proposal.settingsPatch.mapValues { (key, _) -> repository.settingsJson()[key]?.toString() ?: when (key) { "liveEnableBeforeClass" -> "true"; else -> "20" } }))
+        if (proposal.dateRuleSignature != proposal.previousDateRuleSignature) {
+            require(repository.rawStoredJson(TimetableStore.KEY_DATE_RULE_SIGNATURE)?.takeIf { it.isNotBlank() } == proposal.previousDateRuleSignature) { "ai_stale" }
+        }
         require(repository.commitAgentProfile(proposal.baseline, proposal.after, id, encrypt(receipt), proposal.settingsPatch,
             proposal.dateRules.takeIf { it != proposal.baseline.scheduleDateRules },
-            proposal.locationGroups.takeIf { it != proposal.baseline.locationTimeGroups })) { "ai_stale" }
+            proposal.locationGroups.takeIf { it != proposal.baseline.locationTimeGroups },
+            affectedProfiles = proposal.afterProfiles.takeIf { proposal.baseline.profiles.isNotEmpty() }, dateRuleSignature = proposal.dateRuleSignature.orEmpty().takeIf { proposal.dateRuleSignature != proposal.previousDateRuleSignature })) { "ai_stale" }
         return receipt
     }
 
@@ -113,51 +149,67 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
                 val right = json(saved)
                 val currentFields = json(actual)
                 val fields = (left.keys + right.keys).filter { left[it] != right[it] && it != "updatedAt" }
-                require(fields.all { currentFields[it] == right[it] }) { "ai_stale" }
-                decode(currentFields + fields.associateWith { left[it] })
+                val restoredFields = fields.associateWith { field ->
+                    if (field != "sessionNotes") {
+                        require(currentFields[field] == right[field]) { "ai_stale" }
+                        return@associateWith left[field]
+                    }
+                    val oldNotes = left[field] as? Map<*, *> ?: emptyMap<String, Nothing>()
+                    val savedNotes = right[field] as? Map<*, *> ?: emptyMap<String, Nothing>()
+                    val currentNotes = currentFields[field] as? Map<*, *> ?: emptyMap<String, Nothing>()
+                    val changedWeeks = (oldNotes.keys + savedNotes.keys).filter { oldNotes[it] != savedNotes[it] }
+                    require(changedWeeks.all { currentNotes[it] == savedNotes[it] }) { "ai_stale" }
+                    val notes = currentNotes.filterKeys { it !in changedWeeks } + changedWeeks.filter { it in oldNotes }.associateWith { oldNotes[it] }
+                    notes.takeIf { it.isNotEmpty() }
+                }
+                decode(currentFields + restoredFields)
             }
             return now.mapNotNull { if (identity(it) in changed) restored[identity(it)] else it } +
                 old.filter { identity(it) in changed && identity(it) !in nowMap }
         }
-        val restored = current.copy(courses = restore(before.courses, after.courses, current.courses, { it.id }, Course::toJson, Course::fromJson),
-            tasks = restore(before.tasks, after.tasks, current.tasks, { it.id }, CourseTask::toJson, CourseTask::fromJson),
-            exams = restore(before.exams, after.exams, current.exams, { it.id }, Exam::toJson, Exam::fromJson),
-            scheduleItems = restore(before.scheduleItems, after.scheduleItems, current.scheduleItems, { it.id }, ScheduleItem::toJson, ScheduleItem::fromJson),
-            dayMoves = restore(before.dayMoves, after.dayMoves, current.dayMoves, { it.from.toString() }, DayMove::toJson, { DayMove(LocalDate.parse(it["from"] as String), LocalDate.parse(it["to"] as String)) }),
-            currentWeek = when (before.currentWeek != after.currentWeek) {
-                true -> { require(current.currentWeek == after.currentWeek) { "ai_stale" }; before.currentWeek }
-                false -> current.currentWeek
+        fun restoreProfile(old: TimetableProfile, applied: TimetableProfile, actual: TimetableProfile) = actual.copy(courses = restore(old.courses, applied.courses, actual.courses, { it.id }, Course::toJson, Course::fromJson),
+            tasks = restore(old.tasks, applied.tasks, actual.tasks, { it.id }, CourseTask::toJson, CourseTask::fromJson),
+            exams = restore(old.exams, applied.exams, actual.exams, { it.id }, Exam::toJson, Exam::fromJson),
+            scheduleItems = restore(old.scheduleItems, applied.scheduleItems, actual.scheduleItems, { it.id }, ScheduleItem::toJson, ScheduleItem::fromJson),
+            dayMoves = restore(old.dayMoves, applied.dayMoves, actual.dayMoves, { it.from.toString() }, DayMove::toJson, { DayMove(LocalDate.parse(it["from"] as String), LocalDate.parse(it["to"] as String)) }),
+            currentWeek = when (old.currentWeek != applied.currentWeek) {
+                true -> { require(actual.currentWeek == applied.currentWeek) { "ai_stale" }; old.currentWeek }
+                false -> actual.currentWeek
             },
-            settings = when (before.settings != after.settings) {
+            settings = when (old.settings != applied.settings) {
                 true -> {
-                    val old = before.settings.toJson()
-                    val applied = after.settings.toJson()
-                    val actual = current.settings.toJson()
+                    val old = old.settings.toJson()
+                    val applied = applied.settings.toJson()
+                    val actual = actual.settings.toJson()
                     val changed = (old.keys + applied.keys).filter { old[it] != applied[it] }
                     require(changed.all { actual[it] == applied[it] }) { "ai_stale" }
                     TimetableSettings.fromJson(actual + changed.associateWith { old[it] })
                 }
-                false -> current.settings
+                false -> actual.settings
             })
+        fun profileList(key: String, fallback: TimetableProfile): List<TimetableProfile> = (receipt[key] as? List<*>)?.map {
+            TimetableProfile.fromJson((it as Map<*, *>).entries.associate { entry -> entry.key as String to entry.value })
+        } ?: listOf(fallback)
+        val oldProfiles = profileList("beforeProfiles", before).associateBy { it.id }
+        val appliedProfiles = profileList("afterProfiles", after).associateBy { it.id }
+        val restoredProfiles = baseline.profiles.map { target ->
+            val old = oldProfiles[target.id]
+            val applied = appliedProfiles[target.id]
+            if (old == applied) return@map target
+            require(old != null && applied != null) { "ai_stale" }
+            restoreProfile(old, applied, TimetableProfile.fromJson(target.toJson()))
+        }
+        val restored = restoredProfiles.first { it.id == current.id }
         val removedCourses = current.courses.map { it.id }.toSet() - restored.courses.map { it.id }.toSet()
         val removedTasks = current.tasks.map { it.id }.toSet() - restored.tasks.map { it.id }.toSet()
         require(restored.tasks.none { it.courseId in removedCourses } && restored.exams.none { it.courseId in removedCourses }) { "ai_stale" }
         require(restored.scheduleItems.none { it.taskId in removedTasks }) { "ai_stale" }
+        require(restored.scheduleItems.filter { it !in current.scheduleItems }.all { item -> item.taskId == null || restored.tasks.any { it.id == item.taskId } ||
+            current.scheduleItems.any { it.id == item.id && it.taskId == item.taskId } }) { "ai_stale" }
         require(restored.tasks.filter { it !in current.tasks }.all { task -> task.courseId == null || restored.courses.any { it.id == task.courseId } ||
             current.tasks.any { it.id == task.id && it.courseId == task.courseId } }) { "ai_stale" }
         require(restored.exams.filter { it !in current.exams }.all { exam -> restored.courses.any { it.id == exam.courseId } ||
             current.exams.any { it.id == exam.id && it.courseId == exam.courseId } }) { "ai_stale" }
-        if (restored.settings.semesterStartDate != null) {
-            val from = restored.settings.semesterStartDate.toLocalDate()
-            val to = from.plusWeeks(restored.settings.semesterWeekCount.toLong()).minusDays(1)
-            fun conflictKeys(profile: TimetableProfile): Set<Set<String>> {
-                val snapshot = baseline.copy(profiles = baseline.profiles.filterNot { it.id == profile.id } + profile,
-                    courses = profile.courses, scheduleItems = profile.scheduleItems, settings = profile.settings)
-                return AiCalendar.conflicts(AiCalendar.blocks(snapshot, from, to)).map { setOf(it.first.id, it.second.id) }.toSet()
-            }
-            val permitted = conflictKeys(current) + conflictKeys(before)
-            require(conflictKeys(restored).all { it in permitted }) { "ai_conflict" }
-        }
         val patch = (receipt["settingsPatch"] as Map<*, *>).entries.associate { it.key as String to it.value as String }
         require(patch.all { repository.settingsJson()[it.key]?.toString() == it.value }) { "ai_stale" }
         val previous = (receipt["previousPatch"] as Map<*, *>).entries.associate { it.key as String to it.value as String }
@@ -168,10 +220,40 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
         val afterGroups = maps("afterGroups").map(LocationTimeGroup::fromJson)
         val rules = restore(beforeRules, afterRules, baseline.scheduleDateRules, { it.id }, ScheduleDateRule::toJson, ScheduleDateRule::fromJson)
         val groups = restore(beforeGroups, afterGroups, baseline.locationTimeGroups, { it.id }, LocationTimeGroup::toJsonMap, LocationTimeGroup::fromJson)
-        require(com.mutx163.qingyu.calendar.ScheduleDateRuleLogic.validateRules(rules) == null) { "ai_conflict" }
+        if (rules != baseline.scheduleDateRules) {
+            require(com.mutx163.qingyu.calendar.ScheduleDateRuleLogic.validateRules(rules) == null) { "ai_conflict" }
+            require(rules.filter { rule -> baseline.scheduleDateRules.none { it.id == rule.id && it.timeSchemeId == rule.timeSchemeId } }
+                .all { rule -> baseline.timeSchemes.any { it.id == rule.timeSchemeId } }) { "ai_target_missing" }
+        }
+        for (group in groups.filter { group -> baseline.locationTimeGroups.none { it == group } }) {
+            val controller = com.mutx163.qingyu.pages.time_scheme.LocationTimeGroupController(groups,
+                baseline.timeSchemes.map { com.mutx163.qingyu.pages.time_scheme.LocationTimeSchemeOption(it.id, it.name) })
+            require(controller.save(com.mutx163.qingyu.pages.time_scheme.LocationTimeGroupDraft(group.id, group.name,
+                group.timeSchemeId, group.enabled, group.keywords)) is com.mutx163.qingyu.pages.time_scheme.LocationTimeGroupChange.Applied) { "ai_conflict" }
+        }
+        for (target in restoredProfiles) {
+            val actual = baseline.profiles.first { it.id == target.id }
+            val old = oldProfiles[target.id] ?: continue
+            if (target == actual && rules == baseline.scheduleDateRules && groups == baseline.locationTimeGroups) continue
+            val from = listOfNotNull(old.settings.semesterStartDate, actual.settings.semesterStartDate, target.settings.semesterStartDate).minOrNull()?.toLocalDate() ?: continue
+            val to = listOf(old, actual, target).mapNotNull { it.settings.semesterStartDate?.toLocalDate()?.plusWeeks(it.settings.semesterWeekCount.toLong()) }.max().minusDays(1)
+            fun conflictKeys(profile: TimetableProfile, dateRules: List<ScheduleDateRule>, locationGroups: List<LocationTimeGroup>): Set<Set<String>> {
+                if (profile.settings.semesterStartDate == null) return emptySet()
+                val snapshot = baseline.copy(activeProfileId = profile.id, profiles = listOf(profile), courses = profile.courses,
+                    scheduleItems = profile.scheduleItems, settings = profile.settings, scheduleDateRules = dateRules, locationTimeGroups = locationGroups)
+                return AiCalendar.conflicts(AiCalendar.blocks(snapshot, from, to)).map { setOf(it.first.id, it.second.id) }.toSet()
+            }
+            val permitted = conflictKeys(actual, baseline.scheduleDateRules, baseline.locationTimeGroups) + conflictKeys(old, beforeRules, beforeGroups)
+            require(conflictKeys(target, rules, groups).all { it in permitted }) { "ai_conflict" }
+        }
+        val previousSignature = receipt["previousDateRuleSignature"] as? String
+        val appliedSignature = receipt["dateRuleSignature"] as? String
+        val signatureChanged = previousSignature != appliedSignature
+        if (signatureChanged) require(repository.rawStoredJson(TimetableStore.KEY_DATE_RULE_SIGNATURE)?.takeIf { it.isNotBlank() } == appliedSignature) { "ai_stale" }
         val result = MiniJson.encode(mapOf("id" to undoId, "status" to "undone", "profileId" to current.id))
         require(repository.commitAgentProfile(baseline, restored, undoId, encrypt(result), previous,
-            rules.takeIf { it != baseline.scheduleDateRules }, groups.takeIf { it != baseline.locationTimeGroups })) { "ai_stale" }
+            rules.takeIf { it != baseline.scheduleDateRules }, groups.takeIf { it != baseline.locationTimeGroups },
+            affectedProfiles = restoredProfiles, dateRuleSignature = previousSignature.orEmpty().takeIf { signatureChanged })) { "ai_stale" }
         return result
     }
 
@@ -352,7 +434,12 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
             }
             "suspend_course", "resume_course" -> {
                 val course = id?.let(port::getCourseById) ?: throw IllegalArgumentException("ai_target_missing")
-                val weeks = change.weeks ?: throw IllegalArgumentException("ai_weeks_missing")
+                require(change.sourceDate == null || change.weeks == null) { "ai_invalid_parameters" }
+                val weeks = change.sourceDate?.let { date ->
+                    val semester = port.settings.semesterStartDate ?: error("ai_calendar_missing")
+                    require(date.dayOfWeek.value == course.dayOfWeek) { "ai_invalid_parameters" }
+                    listOf(WeekCalculator.getWeekIndex(date.atStartOfDay(), semester)?.toInt() ?: 0)
+                } ?: change.weeks ?: throw IllegalArgumentException("ai_weeks_missing")
                 require(weeks.isNotEmpty() && weeks.all { it <= port.semesterWeekCount && course.isInWeek(it) }) { "ai_weeks_missing" }
                 val suspended = when (change.action) { "suspend_course" -> (course.suspendedWeeks.orEmpty() + weeks).distinct(); else -> course.suspendedWeeks.orEmpty() - weeks.toSet() }
                 TimetableCourseService.update(port, course.copy(suspendedWeeks = suspended.takeIf { it.isNotEmpty() }))
@@ -480,6 +567,31 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
             "delete_location_group" -> { require(port.groups.any { it.id == id }) { "ai_target_missing" }; port.groups = port.groups.filterNot { it.id == id } }
             else -> throw IllegalArgumentException("ai_unknown_action")
         }
+    }
+
+    private class DateRuleDraftPort(
+        private val baseline: TimetableSnapshot,
+        override val scheduleDateRules: List<ScheduleDateRule>,
+        override val locationTimeGroups: List<LocationTimeGroup>,
+        initialProfiles: List<TimetableProfile>,
+        initialSignature: String?,
+    ) : com.mutx163.qingyu.calendar.ScheduleDateRuleAutoApplyPort {
+        var allProfiles = initialProfiles
+            private set
+        override val profiles get() = allProfiles.filterNot { it.isPartnerImported }
+        override val activeProfileId get() = baseline.activeProfileId
+        override val timeSchemes get() = baseline.timeSchemes
+        override val courses get() = allProfiles.first { it.id == activeProfileId }.courses
+        override val settings get() = allProfiles.first { it.id == activeProfileId }.settings
+        override var scheduleDateRuleLastAppliedSignature = initialSignature
+        override fun persistTimetableState(profiles: List<TimetableProfile>, settings: TimetableSettings) {
+            val updates = profiles.associateBy { it.id }
+            allProfiles = allProfiles.map { updates[it.id] ?: it }
+        }
+        override fun saveScheduleDateRuleLastAppliedSignature(signature: String) { scheduleDateRuleLastAppliedSignature = signature }
+        override fun notifySyncDataChanged() = Unit
+        override fun notifyStateChanged() = Unit
+        override fun clearCurrentLiveCourseId() = Unit
     }
 
     private class DraftPort(repository: TimetableRepository, val snapshot: TimetableSnapshot, private val original: TimetableProfile) :

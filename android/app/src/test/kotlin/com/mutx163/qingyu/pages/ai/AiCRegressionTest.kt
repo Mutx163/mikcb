@@ -133,4 +133,102 @@ class AiCRegressionTest {
         changes.undo(proposal.id)
         assertEquals(listOf("A", "B"), repo.snapshot.scheduleDateRules.map { it.name })
     }
+    @Test fun undoOneSessionNoteKeepsAnotherWeekNote() {
+        val repo = repo()
+        val changes = AiChanges(repo, { it }, { it })
+        val proposal = changes.prepare(AiCommand("set_course_notes", id = "c", sourceDate = date, note = "AI"), date)
+        changes.apply(proposal.id)
+        repo.updateCourse(repo.snapshot.courses.single().copy(sessionNotes = mapOf(
+            1 to CourseSessionNote(text = "AI"), 2 to CourseSessionNote(text = "later"))))
+        changes.undo(proposal.id)
+        repo.reload()
+        assertEquals("old", repo.snapshot.courses.single().sessionNoteForWeek(1)?.text)
+        assertEquals("later", repo.snapshot.courses.single().sessionNoteForWeek(2)?.text)
+    }
+
+    @Test fun suspendAndResumeAcceptExactOccurrenceDate() {
+        val repo = repo()
+        val changes = AiChanges(repo, { it }, { it })
+        changes.apply(changes.prepare(AiProtocol.command("""{"action":"suspend_course","id":"c","sourceDate":"2027-01-04"}"""), date).id)
+        assertFalse(repo.snapshot.courses.single().isActiveInWeek(1))
+        assertTrue(repo.snapshot.courses.single().isActiveInWeek(2))
+        changes.apply(changes.prepare(AiCommand("resume_course", id = "c", sourceDate = date), date).id)
+        assertTrue(repo.snapshot.courses.single().isActiveInWeek(1))
+        assertThrows(IllegalArgumentException::class.java) { changes.prepare(AiCommand("suspend_course", id = "c", sourceDate = date.plusDays(1)), date) }
+    }
+
+    @Test fun taskQueryExposesOriginAndUsesRealOverdueAndGroupFilters() {
+        val repo = repo()
+        repo.addCourse(repo.snapshot.courses.single().copy(id = "c2", dayOfWeek = 2))
+        val old = CourseTask("task", "Work", courseId = "c2", sourceWeek = 2, dueDate = date.minusDays(1).atStartOfDay(),
+            createdAt = date.atStartOfDay(), updatedAt = date.atStartOfDay())
+        repo.replaceActiveProfileContent(repo.snapshot.courses, listOf(old, old.copy(id = "unlinked", courseId = null)), emptyList())
+        val command = AiProtocol.command("""{"action":"query_tasks","courseId":"c","courseFilter":"group","overdue":true}""")
+        val result = (MiniJson.parse(AiCalendar.query(repo.snapshot, command, date)) as Map<*, *>)["result"] as List<*>
+        val row = result.single() as Map<*, *>
+        assertEquals("task", row["id"])
+        assertEquals(2L, row["sourceWeek"])
+        assertEquals(true, row["overdue"])
+        val unlinked = (MiniJson.parse(AiCalendar.query(repo.snapshot,
+            AiProtocol.command("""{"action":"query_tasks","courseFilter":"unlinked"}"""), date)) as Map<*, *>)["result"] as List<*>
+        assertEquals("unlinked", (unlinked.single() as Map<*, *>)["id"])
+    }
+
+    @Test fun dateRuleCommitsAllEditableProfilesSignatureAndReceiptTogetherAndUndoKeepsLaterFields() {
+        val actual = InMemoryKeyValueStore()
+        var failCommit = false
+        var committedKeys = emptySet<String>()
+        val store = object : KeyValueStore by actual, BatchKeyValueStore {
+            override fun putBatch(values: Map<String, StoredValue>) {
+                if (values.keys.any { it.startsWith("ai_operation:") }) {
+                    if (failCommit) throw java.io.IOException("disk")
+                    committedKeys = values.keys.toSet()
+                }
+                actual.putBatch(values)
+            }
+        }
+        val repo = TimetableRepository(TimetableStore(store))
+        val base = repo.createTimeScheme("Base", listOf(SectionTime("08:00", "08:45")))
+        val special = repo.createTimeScheme("Special", listOf(SectionTime("10:00", "10:45")))
+        val settings = repo.snapshot.settings.copy(activeTimeSchemeId = base.id, sections = base.sections, semesterStartDate = date.atStartOfDay())
+        val course = Course("c", "Math", teacher = "", location = "", dayOfWeek = 1, startSection = 1, endSection = 1,
+            startTime = "08:00", endTime = "08:45", customWeeks = listOf(1))
+        repo.replaceAllProfiles(listOf("a", "b", "partner").map { id ->
+            TimetableProfile(id, id, courses = listOf(course), settings = settings, currentWeek = 1,
+                createdAt = date.atStartOfDay(), lastUsedAt = date.atStartOfDay(),
+                profileKind = if (id == "partner") TimetableProfileKind.PARTNER_IMPORTED else TimetableProfileKind.NORMAL)
+        }, "a")
+        repo.reload()
+        repo.settingsJson()
+        val before = repo.snapshot
+        val beforeDisk = actual.rawSnapshot()
+        val rule = ScheduleDateRule("rule", "Special", special.id, date.toString(), date.plusDays(2).toString())
+        val changes = AiChanges(repo, { it }, { it })
+        val proposal = changes.prepare(AiCommand("upsert_date_rule", dateRule = rule), date)
+        assertEquals(setOf("a", "b"), proposal.afterProfiles.filter { it.settings.activeTimeSchemeId == special.id }.map { it.id }.toSet())
+        failCommit = true
+        assertThrows(java.io.IOException::class.java) { changes.apply(proposal.id) }
+        assertEquals(beforeDisk, actual.rawSnapshot())
+        assertEquals(before, repo.snapshot)
+        failCommit = false
+        changes.apply(proposal.id)
+        assertTrue(committedKeys.containsAll(setOf(TimetableStore.KEY_PROFILES, TimetableStore.KEY_SCHEDULE_DATE_RULES,
+            TimetableStore.KEY_DATE_RULE_SIGNATURE, "ai_operation:" + proposal.id)))
+        repo.reload()
+        assertEquals(com.mutx163.qingyu.calendar.ScheduleDateRuleLogic.appliedSignature(rule), actual.getString(TimetableStore.KEY_DATE_RULE_SIGNATURE))
+        assertEquals("10:00", repo.snapshot.profiles.first { it.id == "b" }.courses.single().startTime)
+        assertEquals(before.profiles.first { it.id == "partner" }, repo.snapshot.profiles.first { it.id == "partner" })
+        repo.setActiveProfile("b")
+        repo.updateCourse(repo.snapshot.courses.single().copy(description = "later"))
+        repo.setActiveProfile("a")
+        changes.undo(proposal.id)
+        repo.reload()
+        val b = repo.snapshot.profiles.first { it.id == "b" }
+        assertEquals(base.id, b.settings.activeTimeSchemeId)
+        assertEquals("08:00", b.courses.single().startTime)
+        assertEquals("later", b.courses.single().description)
+        assertNull(actual.getString(TimetableStore.KEY_DATE_RULE_SIGNATURE))
+        assertTrue(repo.snapshot.scheduleDateRules.isEmpty())
+    }
+
 }

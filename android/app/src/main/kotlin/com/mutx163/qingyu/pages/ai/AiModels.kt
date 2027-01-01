@@ -99,6 +99,8 @@ data class AiCommand(
     val sessionNotes: Map<Int, com.mutx163.qingyu.core.CourseSessionNote>? = null,
     val templateId: String? = null,
     val locationGroupFields: Set<String> = emptySet(),
+    val courseFilter: String? = null,
+    val overdue: Boolean? = null,
 )
 
 data class AiReply(val text: String, val command: AiCommand? = null, val tokens: Long? = null)
