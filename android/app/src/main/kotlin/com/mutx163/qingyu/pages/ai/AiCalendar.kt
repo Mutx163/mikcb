@@ -92,6 +92,7 @@ object AiCalendar {
             "query_agenda" -> mapOf("tasks" to profile.tasks.map { it.toJson() }, "exams" to profile.exams.map { it.toJson() },
                 "schedules" to profile.scheduleItems.map { it.toJson() }, "dayMoves" to profile.dayMoves.map { it.toJson() })
             "query_tasks" -> profile.tasks.filter { (command.from == null && command.to == null || it.dueDate?.toLocalDate()?.let { date -> date in from..to } == true) &&
+                (command.courseId == null || command.courseId == it.courseId) && (command.completed == null || command.completed == it.isCompleted) &&
                 (command.name == null || it.title.contains(command.name, ignoreCase = true)) }.map { mapOf("id" to it.id, "courseId" to it.courseId, "title" to it.title,
                     "dueDate" to it.dueDate?.toLocalDate()?.toString(), "dueTime" to it.dueTime, "estimatedMinutes" to it.estimatedMinutes, "completed" to it.isCompleted, "note" to it.note) }
             "query_settings" -> profile.settings.toJson() + mapOf("timeSchemes" to snapshot.timeSchemes.map { it.toJson() }, "dateRules" to snapshot.scheduleDateRules.map { it.toJson() },
@@ -100,8 +101,9 @@ object AiCalendar {
                 "minutes" to blocks(snapshot, from, to).filter { it.kind == "course" }.sumOf { Duration.between(it.start, it.end).toMinutes() })
             "find_free_slots" -> freeSlots(blocks(snapshot, from, to), from, to, command.minutes ?: 60).map(AiTimeBlock::toJson)
             "check_conflicts" -> conflicts(blocks(snapshot, from, to)).map { mapOf("left" to it.first.toJson(), "right" to it.second.toJson()) }
-            "query_exams" -> profile.exams.filter { it.dateTime.toLocalDate() in from..to }.map { mapOf("id" to it.id, "courseId" to it.courseId,
-                "title" to it.name, "date" to it.dateTime.toLocalDate().toString(), "startTime" to it.startTime, "endTime" to it.endTime, "location" to it.location) }
+            "query_exams" -> profile.exams.filter { it.dateTime.toLocalDate() in from..to && (command.courseId == null || it.courseId == command.courseId) }.map {
+                it.toJson() + mapOf("title" to it.name, "date" to it.dateTime.toLocalDate().toString())
+            }
             "query_schedule" -> blocks(snapshot, from, to).filter { command.name == null || it.title.contains(command.name, ignoreCase = true) }.map(AiTimeBlock::toJson)
             else -> throw IllegalArgumentException("ai_unknown_action")
         }

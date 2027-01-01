@@ -98,6 +98,7 @@ data class AiCommand(
     val clearFields: Set<String> = emptySet(),
     val sessionNotes: Map<Int, com.mutx163.qingyu.core.CourseSessionNote>? = null,
     val templateId: String? = null,
+    val locationGroupFields: Set<String> = emptySet(),
 )
 
 data class AiReply(val text: String, val command: AiCommand? = null, val tokens: Long? = null)
