@@ -89,6 +89,7 @@ import kotlin.math.sign
 import kotlin.math.sin
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.blur
@@ -458,6 +459,10 @@ fun GlassDockNavigationBar(
      * 以前这里不问类型就地挪，退出外观编辑页后底栏还亮着那一格（2026-11-01 用户报）。
      */
     fun activateTab(index: Int) {
+        if (editing) {
+            onSelectUpdated(index)
+            return
+        }
         if (!isTabUpdated(index)) {
             onSelectUpdated(index)
             dampedDrag.animateToValue(currentIndex.toFloat())
@@ -530,56 +535,66 @@ fun GlassDockNavigationBar(
                     },
                 ),
             ) {
-                Column(
-                    modifier = Modifier
-                        .semantics(mergeDescendants = true) {
-                            selected = hasSelection && index == currentIndex
-                            role = Role.Tab
-                            // 只在**没有可见文字**时才回退到 contentDescription：
-                            // mergeDescendants 会把子 Text 合并进来，两样都给读屏就念两遍
-                            // （"课表，课表"）。demo 一项都不设，只靠 Text 说话。
-                            if (item.label == null) {
-                                item.contentDescription?.let { contentDescription = it }
+                val tabContent: @Composable () -> Unit = {
+                    Column(
+                        modifier = Modifier
+                            .semantics(mergeDescendants = true) {
+                                selected = hasSelection && index == currentIndex
+                                role = Role.Tab
+                                // 只在**没有可见文字**时才回退到 contentDescription：
+                                // mergeDescendants 会把子 Text 合并进来，两样都给读屏就念两遍
+                                // （"课表，课表"）。demo 一项都不设，只靠 Text 说话。
+                                if (item.label == null) {
+                                    item.contentDescription?.let { contentDescription = it }
+                                }
+                                onClick {
+                                    activateTab(index)
+                                    true
+                                }
                             }
-                            onClick {
-                                activateTab(index)
-                                true
-                            }
-                        }
-                        .fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(
-                        GlassDockGeometry.IconLabelGapDp.dp,
-                        Alignment.CenterVertically,
-                    ),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    // 图标与文字共用这一份 [itemInk]（判据只有 DockInkRule 一处）：
-                    // 以前图标吃的是 `LocalContentColor` 的主题墨色、文字有时被另一层
-                    // provider 覆盖，于是会出现「图标还行、字发灰」。
-                    CompositionLocalProvider(LocalContentColor provides itemInk) {
-                        Icon(
-                            modifier = Modifier.size(GlassDockGeometry.GlassIconSizeDp.dp),
-                            imageVector = item.icon,
-                            // 装饰性：相邻的文字已经说明了这一项是什么，
-                            // 这里再给 contentDescription 会让读屏念两遍。
-                            contentDescription = null,
-                        )
-                        val label = item.label
-                        if (label != null) {
-                            Text(
-                                text = label,
-                                style = labelStyle.shiftWeight(
-                                    if (hasSelection && index == currentIndex) {
-                                        QingyuWeightDelta.SEMIBOLD
-                                    } else {
-                                        0
-                                    },
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                            .fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(
+                            GlassDockGeometry.IconLabelGapDp.dp,
+                            Alignment.CenterVertically,
+                        ),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        // 图标与文字共用这一份 [itemInk]（判据只有 DockInkRule 一处）：
+                        // 以前图标吃的是 `LocalContentColor` 的主题墨色、文字有时被另一层
+                        // provider 覆盖，于是会出现「图标还行、字发灰」。
+                        CompositionLocalProvider(LocalContentColor provides itemInk) {
+                            Icon(
+                                modifier = Modifier.size(GlassDockGeometry.GlassIconSizeDp.dp),
+                                imageVector = item.icon,
+                                // 装饰性：相邻的文字已经说明了这一项是什么，
+                                // 这里再给 contentDescription 会让读屏念两遍。
+                                contentDescription = null,
                             )
+                            val label = item.label
+                            if (label != null) {
+                                Text(
+                                    text = label,
+                                    style = labelStyle.shiftWeight(
+                                        if (hasSelection && index == currentIndex) {
+                                            QingyuWeightDelta.SEMIBOLD
+                                        } else {
+                                            0
+                                        },
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
+                }
+                when (editing && editorControls) {
+                    true -> IconButton(
+                        onClick = { activateTab(index) },
+                        modifier = Modifier.fillMaxSize(),
+                        content = tabContent,
+                    )
+                    false -> tabContent()
                 }
                 if (editorControls) itemOverlay?.invoke(this, index)
             }

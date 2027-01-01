@@ -3,13 +3,11 @@ package com.mutx163.qingyu.pages.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,9 +28,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.mutx163.qingyu.app.HomeBackdropChrome
 import com.mutx163.qingyu.app.HomeMenuStyle
 import com.mutx163.qingyu.app.HomeNavigationForm
 import com.mutx163.qingyu.app.TimetableHomeViewMode
@@ -40,13 +36,13 @@ import com.mutx163.qingyu.app.TimetableSettingsModel
 import com.mutx163.qingyu.app.rememberHomeBackdropChrome
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuSectionGap
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.pages.shell.HomeDockNavModel
 import com.mutx163.qingyu.pages.shell.HomeGlassDock
 import com.mutx163.qingyu.pages.shell.HomeNavIcons
 import com.mutx163.qingyu.pages.shellTimetableMenuSupported
 import com.mutx163.qingyu.pages.timetable.TimetableMenuGrid
-import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
@@ -169,30 +165,18 @@ internal fun GlassDockEditorPreview(
         TimetableHomeViewMode.DAY -> HomeDockNavModel.ACTION_DAY
         TimetableHomeViewMode.MONTH -> "monthView"
     }
-    EditorPreviewSurface(previewModel, 160.dp) { chrome, backdrop ->
-        HomeGlassDock(
-            settingsModel = previewModel,
-            selectedId = selectedId,
-            isNavigable = ::shellTimetableMenuSupported,
-            onSelect = {},
-            onRoundButton = {},
-            backdrop = backdrop,
-            wallpaperLuminance = chrome.bands?.dock,
-            semesterStartDate = timetableSettings.semesterStartDate?.toLocalDate(),
-            semesterWeekCount = timetableSettings.semesterWeekCount,
-            modifier = Modifier.align(Alignment.BottomCenter),
-            itemModifier = itemModifier,
-            itemOverlay = { index ->
-                EditorRemoveButton(
-                    id = ids[index],
-                    canRemove = ids.size > 1,
-                    pinnedId = null,
-                    onRemove = onRemove,
-                    modifier = Modifier.align(Alignment.TopEnd),
-                )
-            },
-        )
-    }
+    HomeGlassDock(
+        settingsModel = previewModel,
+        selectedId = selectedId,
+        isNavigable = ::shellTimetableMenuSupported,
+        onSelect = onRemove,
+        onRoundButton = {},
+        backdrop = LocalQingyuPageBackdrop.current,
+        overWallpaper = false,
+        semesterStartDate = timetableSettings.semesterStartDate?.toLocalDate(),
+        semesterWeekCount = timetableSettings.semesterWeekCount,
+        itemModifier = itemModifier,
+    )
 }
 
 /** 菜单行、宫格和底栏共用已有的长按后纵向排序口径。 */
@@ -287,35 +271,5 @@ private fun EditorRemoveButton(
             },
             modifier = Modifier.size(18.dp),
         )
-    }
-}
-
-/** 录制实际壁纸，供顶栏按钮或玻璃坞采样。 */
-@Composable
-private fun EditorPreviewSurface(
-    settingsModel: TimetableSettingsModel,
-    height: Dp,
-    content: @Composable BoxScope.(HomeBackdropChrome, Backdrop?) -> Unit,
-) {
-    val chrome = rememberHomeBackdropChrome(settingsModel)
-    val backdrop = rememberLayerBackdrop()
-    val glassAvailable = isRuntimeShaderSupported()
-    QingyuCard(modifier = Modifier.fillMaxWidth().padding(bottom = QingyuSectionGap)) {
-        Box(
-            modifier = Modifier.fillMaxWidth().height(height)
-                .background(chrome.pageColorArgb?.let { Color(it) } ?: MiuixTheme.colorScheme.background),
-        ) {
-            Box(
-                modifier = Modifier.matchParentSize().then(
-                    when (glassAvailable) {
-                        true -> Modifier.layerBackdrop(backdrop)
-                        false -> Modifier
-                    },
-                ),
-            ) {
-                chrome.backdrop?.invoke(this)
-            }
-            content(chrome, backdrop.takeIf { glassAvailable })
-        }
     }
 }

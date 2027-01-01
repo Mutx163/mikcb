@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -24,6 +25,10 @@ import com.mutx163.qingyu.components.QingyuSectionGap
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -98,6 +103,7 @@ fun GlassDockEditorScreen(
 
     EditorPage(
         title = SettingsStringsExt4.glassDockCustomizeTitle.text,
+        floatingEnabled = true,
         enabledContent = {
             GlassDockEditorPreview(
                 settingsModel = settingsModel.copy(glassDockActions = enabled),
@@ -194,10 +200,26 @@ private fun EditorPage(
     onBack: () -> Unit,
     onAdd: (String) -> Unit,
     onReset: () -> Unit,
+    floatingEnabled: Boolean = false,
 ) {
-    QingyuPageScaffold(title = title, onBack = onBack) {
+    val backdrop = when (floatingEnabled && isRuntimeShaderSupported()) {
+        true -> rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.background)
+        false -> null
+    }
+    QingyuPageScaffold(
+        title = title,
+        onBack = onBack,
+        bottomBar = {
+            if (floatingEnabled) {
+                CompositionLocalProvider(LocalQingyuPageBackdrop provides backdrop) {
+                    enabledContent()
+                }
+            }
+        },
+    ) {
         QingyuPageList(
             innerPadding = innerPadding,
+            modifier = backdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier,
             scrollBehavior = scrollBehavior,
             // 横向 12dp + 卡片内 Preference 风格 16dp = 文字左缘 28dp，与 SmallTitle 对齐。
             horizontalPadding = QingyuPageCardMargin,
@@ -208,11 +230,13 @@ private fun EditorPage(
             item(key = "editor.hint") {
                 EditorDescription(hintText)
             }
-            item(key = "editor.enabled.title") {
-                QingyuSectionTitle(text = enabledTitle)
-            }
-            item(key = "editor.enabled.list") {
-                enabledContent()
+            if (!floatingEnabled) {
+                item(key = "editor.enabled.title") {
+                    QingyuSectionTitle(text = enabledTitle)
+                }
+                item(key = "editor.enabled.list") {
+                    enabledContent()
+                }
             }
             sections.forEachIndexed { index, section ->
                 item(key = "editor.section.$index.title") {

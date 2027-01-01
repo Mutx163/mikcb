@@ -57,6 +57,24 @@ class DockMenuDragGuardTest {
     }
 
     @Test
+    fun `底栏固定在页面底部并直接点击移除`() {
+        val dockEditor = editor.substringBefore("fun HomeMenuEditorScreen(")
+        assertSourceContains(dockEditor, "floatingEnabled = true")
+        val footer = editor.substringAfter("bottomBar = {").substringBefore("QingyuPageList(")
+        assertSourceContains(footer, "if (floatingEnabled)")
+        assertSourceContains(footer, "enabledContent()")
+        val list = editor.substringAfter("QingyuPageList(")
+        assertSourceContains(list, "if (!floatingEnabled)")
+        val dockPreview = previews.substringAfter("internal fun GlassDockEditorPreview(")
+            .substringBefore("private fun rememberEditorItemModifier(")
+        assertSourceContains(dockPreview, "onSelect = onRemove")
+        assertSourceContains(dockPreview, "backdrop = LocalQingyuPageBackdrop.current")
+        assertSourceContains(dockPreview, "overWallpaper = false")
+        assertSourceLacks(dockPreview, "EditorRemoveButton(")
+        assertSourceLacks(dockPreview, "EditorPreviewSurface(")
+    }
+
+    @Test
     fun `底栏编辑时不用首页的滑动选择手势`() {
         val dock = readKotlinSourceNormalized(
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/shell/GlassDockNavigationBar.kt",
@@ -66,6 +84,12 @@ class DockMenuDragGuardTest {
         assertSourceContains(dock, "when (editing)")
         assertSourceContains(dock, "false -> dampedDrag.modifier")
         assertSourceContains(dock, "if (editorControls) itemOverlay?.invoke(this, index)")
+        val activation = dock.substringAfter("fun activateTab(index: Int) {")
+            .substringBefore("if (!isTabUpdated(index))")
+        assertSourceContains(activation, "if (editing)")
+        assertSourceContains(activation, "onSelectUpdated(index)")
+        assertSourceContains(dock, "when (editing && editorControls)")
+        assertSourceContains(dock, "true -> IconButton(")
         val host = readKotlinSourceNormalized(
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/shell/HomeGlassDock.kt",
         )
