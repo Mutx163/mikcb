@@ -48,6 +48,9 @@ object TimeSchemeManagementStrings {
     val schemeReview = TimeSchemeManagementText("schemeReview", "确认上课时间")
     val schemeSelect = TimeSchemeManagementText("schemeSelect", "换用作息")
     val schemeAllSections = TimeSchemeManagementText("schemeAllSections", "查看全部节次")
+    val schemeOthers = TimeSchemeManagementText("schemeOthers", "其他作息")
+    val schemeAutoSwitch = TimeSchemeManagementText("schemeAutoSwitch", "自动切换")
+    val schemeCollapse = TimeSchemeManagementText("aboutUpdateCollapseAction", "收起")
     val previewAction = TimeSchemeManagementText("previewAction", "预览")
     val liveExpandedDetailFieldTime = TimeSchemeManagementText("liveExpandedDetailFieldTime", "上课时间")
     val importReviewFixed = TimeSchemeManagementText("importReviewFixed", "这门课使用固定时间")
@@ -193,7 +196,7 @@ object TimeSchemeManagementStrings {
         "sectionTimesSubtitle",
         "如果当前课表正在使用这套模板，节次数量不能小于已使用的最大节次",
     )
-    val quickGenerateAction = TimeSchemeManagementText("quickGenerateAction", "快捷生成")
+    val quickGenerateAction = TimeSchemeManagementText("quickGenerateAction", "批量设置")
     val addSectionAction = TimeSchemeManagementText("addSectionAction", "新增一节")
     val removeLastSectionAction = TimeSchemeManagementText("removeLastSectionAction", "删除末节")
     val resetDefaultAction = TimeSchemeManagementText("resetDefaultAction", "恢复默认")
@@ -214,7 +217,7 @@ object TimeSchemeManagementStrings {
     val copiedSchemeNameTemplate = TimeSchemeManagementText("themeDuplicateCopyName", "{name} 副本")
 
     // ── 快捷生成弹层（TimeSchemeQuickGenerateSheet，契约变更 4） ──
-    val quickGenerateTimeSchemeTitle = TimeSchemeManagementText("quickGenerateTimeSchemeTitle", "快捷生成课表时间")
+    val quickGenerateTimeSchemeTitle = TimeSchemeManagementText("quickGenerateTimeSchemeTitle", "批量设置上课时间")
     val morningSectionCountLabel = TimeSchemeManagementText("morningSectionCountLabel", "上午几节")
     val morningFirstSectionTimeLabel = TimeSchemeManagementText("morningFirstSectionTimeLabel", "早上第一节时间")
     val afternoonSectionCountLabel = TimeSchemeManagementText("afternoonSectionCountLabel", "下午几节")
@@ -279,6 +282,9 @@ object TimeSchemeManagementStrings {
             schemeReview,
             schemeSelect,
             schemeAllSections,
+            schemeOthers,
+            schemeAutoSwitch,
+            schemeCollapse,
             previewAction,
             liveExpandedDetailFieldTime,
             importReviewFixed,

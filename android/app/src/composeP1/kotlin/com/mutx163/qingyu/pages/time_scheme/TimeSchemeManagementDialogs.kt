@@ -867,19 +867,22 @@ internal fun TimeSchemeImpactSheet(
                 Text(strings.schemeSharedNote.text)
                 management.blockers(draft.schemeId).forEach { Text(it, style = MiuixTheme.textStyles.body2) }
             }
-            if (scope == TimeSchemeScope.TEMPLATE) Text(strings.schemeNoChange.text)
+            val templateOnly = scope == TimeSchemeScope.TEMPLATE
+            if (templateOnly) Text(strings.schemeNoChange.text, color = MiuixTheme.colorScheme.primary)
             val original = management.row(draft.schemeId)?.scheme.takeIf { scope == TimeSchemeScope.SHARED }
             val previous = original?.sections ?: management.currentSections
             val source = original?.name ?: management.currentName
             val target = current.name(scope)
-            val heading = "$source → $target".takeUnless { scope == TimeSchemeScope.TEMPLATE || source == target } ?: target
+            val heading = "$source → $target".takeUnless { templateOnly || source == target } ?: target
             Text(heading, style = MiuixTheme.textStyles.title4)
-            repeat(maxOf(previous.size, draft.sections.size)) { index ->
+            val count = draft.sections.size.takeIf { templateOnly } ?: maxOf(previous.size, draft.sections.size)
+            repeat(count) { index ->
                 val old = previous.getOrNull(index)?.displayText ?: "–"
                 val new = draft.sections.getOrNull(index)?.displayText ?: "–"
-                if (index > 0 && old == new) return@repeat
+                if (!templateOnly && index > 0 && old == new) return@repeat
                 val label = strings.sectionLabel.filled("section", index + 1)
-                Text("$label   $old → $new", style = MiuixTheme.textStyles.body2)
+                val times = "$old → $new".takeUnless { templateOnly || old == new } ?: new
+                Text("$label   $times", style = MiuixTheme.textStyles.body1)
             }
             val changes = impacts ?: return@Column
             changes.groupBy { it.clockChanged }.toSortedMap(reverseOrder()).forEach { (changed, entries) ->
@@ -910,7 +913,7 @@ internal fun TimeSchemeImpactSheet(
             if (validation != null) Text(validation, color = MiuixTheme.colorScheme.error)
             if (validation == null) {
                 val confirm = when (scope) {
-                    TimeSchemeScope.CURRENT -> strings.saveAction
+                    TimeSchemeScope.CURRENT -> strings.schemeCurrentOnly
                     TimeSchemeScope.TEMPLATE -> strings.schemeTemplateOnly
                     TimeSchemeScope.SHARED -> strings.schemeSharedEdit
                     TimeSchemeScope.SWITCH -> strings.applyToCurrentTimetable
@@ -935,10 +938,15 @@ internal fun TimeSchemeSavedDialog(
     QingyuSheet(show = saved != null, title = strings.schemeUnapplied.text, onDismissRequest = onDismiss) {
         if (shown == null) return@QingyuSheet
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(listOfNotNull(current.profileName, current.currentName, current.currentSections.firstOrNull()?.displayText)
-                .joinToString(" · "))
-            Text(listOfNotNull(shown.name, shown.sections.firstOrNull()?.displayText).joinToString(" · "))
+            Text(current.profileName, style = MiuixTheme.textStyles.title3)
+            Text(
+                listOfNotNull(strings.usingNow.text, current.currentName, current.currentSections.firstOrNull()?.displayText)
+                    .joinToString(" · "),
+                color = MiuixTheme.colorScheme.primary,
+            )
             Text(strings.schemeNoChange.text, style = MiuixTheme.textStyles.body2)
+            Text(shown.name, style = MiuixTheme.textStyles.title4)
+            shown.sections.firstOrNull()?.let { Text(it.displayText, style = MiuixTheme.textStyles.title3) }
             TextButton(text = strings.schemeSelect.text, onClick = { onPreview(shown.id) }, modifier = Modifier.fillMaxWidth())
             TextButton(text = strings.schemeBack.text, onClick = onReturn, modifier = Modifier.fillMaxWidth())
         }

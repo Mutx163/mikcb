@@ -5,12 +5,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,26 +25,39 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.components.QingyuCardDefaults
+import com.mutx163.qingyu.components.QingyuColorChipSize
+import com.mutx163.qingyu.components.QingyuColorChips
 import com.mutx163.qingyu.components.QingyuPageCardMargin
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageScaffold
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionGap
+import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.pages.about.AboutUpdatePageStrings
 import com.mutx163.qingyu.pages.guide.GuideSettingsMapping
 import com.mutx163.qingyu.pages.guide.GuideSettingsPatch
 import com.mutx163.qingyu.pages.guide.GuideSettingsSnapshot
 import com.mutx163.qingyu.pages.guide.GuideStrings
 import com.mutx163.qingyu.pages.guide.GuideThemeMode
+import com.mutx163.qingyu.pages.timetable.day.calculateCardInk
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -47,13 +66,13 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.ListView
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.navBackStackOf
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -77,21 +96,29 @@ internal fun FirstRunAppearanceContent(
             title = GuideStrings.guidePersonalizePageTitle.text,
             onBack = onSkip,
             smallTopBar = true,
-            bottomBar = {
-                Row(
-                    Modifier.fillMaxWidth().navigationBarsPadding().padding(QingyuPageCardMargin),
-                    horizontalArrangement = Arrangement.spacedBy(QingyuSectionGap),
+            actions = {
+                Button(
+                    onClick = onSkip,
+                    insideMargin = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                    colors = ButtonDefaults.buttonColors(color = Color.Transparent),
                 ) {
-                    Button(onClick = onSkip, modifier = Modifier.weight(1f)) {
-                        Text(AboutUpdatePageStrings.laterAction)
-                    }
-                    Button(
-                        onClick = onApply,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColorsPrimary(),
-                    ) {
-                        Text(SettingsStrings.themeApply.text, color = MiuixTheme.colorScheme.onPrimary)
-                    }
+                    Text(
+                        AboutUpdatePageStrings.laterAction,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurface,
+                    )
+                }
+            },
+            bottomBar = {
+                Button(
+                    onClick = onApply,
+                    modifier = Modifier.fillMaxWidth()
+                        .background(MiuixTheme.colorScheme.background)
+                        .navigationBarsPadding()
+                        .padding(QingyuPageCardMargin),
+                    colors = ButtonDefaults.buttonColorsPrimary(),
+                ) {
+                    Text(SettingsStrings.themeApply.text, color = calculateCardInk(MiuixTheme.colorScheme.primary))
                 }
             },
         ) {
@@ -105,56 +132,117 @@ internal fun FirstRunAppearanceContent(
                     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         val width = config.screenWidthDp.dp
                         val height = config.screenHeightDp.dp
-                        val scale = minOf(maxWidth / width, 0.5f)
+                        // 首屏给色板标题和第一行色块留位，短屏仍保留可读的整周缩略图。
+                        val bars = innerPadding.calculateTopPadding() + innerPadding.calculateBottomPadding()
+                        val scale = minOf(maxWidth / width, ((height - bars - 116.dp) / height).coerceAtLeast(0.55f))
                         QingyuCard(Modifier.size(width * scale, height * scale).clearAndSetSemantics {}) {
-                            Box(Modifier.consumeAllPointerEvents()) {
+                            Box(Modifier.fillMaxSize()) {
                                 ScaledFullScreenPage(scale, width, height, preview)
+                                // 命中这层而非课表，拖动仍交给外层列表。
+                                Spacer(Modifier.matchParentSize().pointerInput(Unit) {})
                             }
                         }
                     }
                 }
                 item {
-                    QingyuCard {
-                        val seeds = GuideSettingsMapping.seedOptions()
-                        WindowDropdownPreference(
-                            title = GuideStrings.guidePersonalizeSeedColorTitle.text,
-                            items = seeds.map { it.label },
-                            selectedIndex = seeds.indexOfFirst { it.hex == settings.seedHex },
-                            onSelectedIndexChange = { onChange(GuideSettingsPatch.SeedColor(seeds[it].hex)) },
+                    QingyuCard(insideMargin = QingyuCardDefaults.ContentInsideMargin) {
+                        val seeds = GuideSettingsMapping.seedOptions().associate { it.hex to it.label }
+                        Row(
+                            Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                GuideStrings.guidePersonalizeSeedColorTitle.text,
+                                modifier = Modifier.weight(1f),
+                                style = MiuixTheme.textStyles.body1,
+                            )
+                            Text(
+                                seeds.getValue(settings.seedHex),
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                        QingyuColorChips(
+                            colors = seeds.keys.toList(),
+                            selectedHex = settings.seedHex,
+                            onSelect = { onChange(GuideSettingsPatch.SeedColor(it)) },
+                            size = QingyuColorChipSize.Settings,
+                            contentDescriptionFor = seeds::getValue,
                         )
-                        WindowDropdownPreference(
+                        FirstRunOptions(
                             title = GuideStrings.guidePersonalizeThemeModeTitle.text,
-                            items = listOf(
+                            labels = listOf(
                                 GuideStrings.themeModeSystem.text,
                                 GuideStrings.themeModeLight.text,
                                 GuideStrings.themeModeDark.text,
                             ),
                             selectedIndex = settings.themeMode.ordinal,
-                            onSelectedIndexChange = { onChange(GuideSettingsPatch.ThemeMode(GuideThemeMode.entries[it])) },
-                        )
-                        WindowDropdownPreference(
+                        ) { onChange(GuideSettingsPatch.ThemeMode(GuideThemeMode.entries[it])) }
+                        FirstRunOptions(
                             title = GuideStrings.frostedGlassModeLabel.text,
-                            items = listOf(
+                            labels = listOf(
                                 GuideStrings.frostedGlassModeLiquid.text,
                                 GuideStrings.guidePersonalizeVisualEffectSolid.text,
                             ),
                             selectedIndex = listOf(false, true).indexOf(settings.materialSolid),
-                            onSelectedIndexChange = { onChange(GuideSettingsPatch.MaterialSolid(it == 1)) },
-                        )
-                        WindowDropdownPreference(
+                        ) { onChange(GuideSettingsPatch.MaterialSolid(it == 1)) }
+                        FirstRunOptions(
                             title = GuideStrings.guidePersonalizeMenuStyleTitle.text,
-                            startAction = {
-                                val icon = when (settings.homeMenuGrid) {
-                                    true -> MiuixIcons.Symbol.GridView.toImageVector()
-                                    false -> MiuixIcons.Symbol.ListView.toImageVector()
-                                }
-                                Icon(imageVector = icon, contentDescription = null, tint = MiuixTheme.colorScheme.primary)
-                            },
-                            items = listOf(GuideStrings.homeMenuStyleList.text, GuideStrings.homeMenuStyleGrid.text),
+                            labels = listOf(GuideStrings.homeMenuStyleList.text, GuideStrings.homeMenuStyleGrid.text),
                             selectedIndex = listOf(false, true).indexOf(settings.homeMenuGrid),
-                            onSelectedIndexChange = { onChange(GuideSettingsPatch.HomeMenuGrid(it == 1)) },
-                        )
+                            icons = listOf(
+                                MiuixIcons.Symbol.ListView.toImageVector(),
+                                MiuixIcons.Symbol.GridView.toImageVector(),
+                            ),
+                        ) { onChange(GuideSettingsPatch.HomeMenuGrid(it == 1)) }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FirstRunOptions(
+    title: String,
+    labels: List<String>,
+    selectedIndex: Int,
+    icons: List<ImageVector>? = null,
+    onSelect: (Int) -> Unit,
+) {
+    QingyuSectionTitle(title, insideMargin = PaddingValues(top = 16.dp, bottom = 8.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        labels.forEachIndexed { index, label ->
+            val chosen = selectedIndex == index
+            val colors = MiuixTheme.colorScheme
+            Button(
+                onClick = { onSelect(index) },
+                modifier = Modifier.weight(1f).fillMaxHeight().semantics {
+                    role = Role.RadioButton
+                    selected = chosen
+                },
+                minHeight = 48.dp,
+                insideMargin = PaddingValues(horizontal = 6.dp, vertical = 10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    color = when (chosen) {
+                        true -> colors.primary.copy(alpha = 0.14f)
+                        false -> colors.surface
+                    },
+                ),
+            ) {
+                icons?.let { Icon(it[index], null, Modifier.size(20.dp), tint = colors.onSurface) }
+                Text(
+                    text = label,
+                    modifier = Modifier.weight(1f, fill = false).padding(horizontal = 2.dp),
+                    style = MiuixTheme.textStyles.body2,
+                    color = colors.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+                if (chosen) {
+                    Icon(MiuixIcons.Symbol.Ok.toImageVector(), null, Modifier.size(16.dp), tint = colors.onSurface)
                 }
             }
         }
