@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.ai
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -15,7 +16,13 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Show
+import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.icon.symbol.ListView
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 import java.util.UUID
 
 @Composable
@@ -38,6 +45,10 @@ fun AiSettingsPage(onBack: () -> Unit) {
     var json by remember(selected) { mutableStateOf(selected?.responseFormat == "json_object") }
     var vision by remember(selected) { mutableStateOf(store.selected(true)?.id == selected?.id) }
     var advanced by remember { mutableStateOf(false) }
+    var permissionsExpanded by remember { mutableStateOf(false) }
+    var testsExpanded by remember { mutableStateOf(false) }
+    var managementExpanded by remember { mutableStateOf(false) }
+    var pickingService by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var client by remember { mutableStateOf<OkHttpAiClient?>(null) }
     var showKey by remember { mutableStateOf(false) }
@@ -87,76 +98,152 @@ fun AiSettingsPage(onBack: () -> Unit) {
             finally { busy = false; client = null }
         }
     }
-    QingyuPageScaffold(title = AiStrings.services.text, onBack = onBack) {
+    fun getModels() {
+        if (busy) return
+        scope.launch {
+            busy = true
+            try {
+                val draft = endpoint()
+                availableModels = withContext(Dispatchers.IO) { OkHttpAiClient().models(draft, key) }
+            } catch (error: Exception) {
+                snackbar.show(AiStrings.error(error.message))
+            } finally {
+                busy = false
+            }
+        }
+    }
+    QingyuPageScaffold(
+        title = AiStrings.services.text,
+        onBack = onBack,
+        bottomBar = {
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Button(onClick = { run(false) }, enabled = !busy, modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColorsPrimary()) { Text(AiStrings.save.text) }
+            }
+        },
+    ) {
         QingyuPageList(innerPadding = innerPadding, scrollBehavior = scrollBehavior,
             contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
+                QingyuSectionTitle(AiStrings.currentService.text)
                 QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
-                    entries.forEach { entry -> ArrowPreference(title = entry.name, summary = entry.model, onClick = { selected = entry }) }
-                    ArrowPreference(title = AiStrings.newService.text, onClick = { selected = null })
+                    ArrowPreference(title = selected?.name ?: AiStrings.newService.text, summary = selected?.model,
+                        enabled = !busy, onClick = { pickingService = true })
                 }
             }
             item {
+                QingyuSectionTitle(AiStrings.connectionConfig.text)
                 QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         AiTextField(name, { name = it }, label = AiStrings.serviceName.text, singleLine = true, modifier = Modifier.fillMaxWidth())
                         AiTextField(address, { address = it }, label = AiStrings.address.text, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        AiTextField(model, { model = it }, label = AiStrings.model.text, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        AiTextField(key, { key = it }, label = AiStrings.key.text, visualTransformation = when (showKey) { true -> androidx.compose.ui.text.input.VisualTransformation.None; false -> PasswordVisualTransformation() }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        Text(AiStrings.requestNotice.text, style = MiuixTheme.textStyles.body2)
+                        AiTextField(model, { model = it }, label = AiStrings.model.text, singleLine = true,
+                            modifier = Modifier.fillMaxWidth(), trailingIcon = {
+                                IconButton(onClick = ::getModels, enabled = !busy) {
+                                    Icon(MiuixIcons.Symbol.ListView.toImageVector(), contentDescription = AiStrings.getModels.text)
+                                }
+                            })
+                        AiTextField(key, { key = it }, label = AiStrings.key.text,
+                            visualTransformation = if (showKey) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
+                            singleLine = true, modifier = Modifier.fillMaxWidth(), trailingIcon = {
+                                IconButton(onClick = { showKey = !showKey }) {
+                                    Icon(if (showKey) MiuixIcons.Symbol.Hide.toImageVector() else MiuixIcons.Symbol.Show.toImageVector(),
+                                        contentDescription = AiStrings.showKey.text)
+                                }
+                            })
                     }
                     SwitchPreference(title = AiStrings.visionModel.text, checked = vision, onCheckedChange = { vision = it })
-                    SwitchPreference(title = AiStrings.showKey.text, checked = showKey, onCheckedChange = { showKey = it })
-                    SwitchPreference(title = AiStrings.advanced.text, checked = advanced, onCheckedChange = { advanced = it })
+                }
+                Text(AiStrings.requestNotice.text, Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
+                    style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            }
+            item {
+                QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
+                    ArrowPreference(title = AiStrings.advanced.text, onClick = { advanced = !advanced })
                     if (advanced) Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AiTextField(temperature, { temperature = it }, label = AiStrings.temperature.text, singleLine = true)
-                        AiTextField(topP, { topP = it }, label = AiStrings.topP.text, singleLine = true)
-                        AiTextField(tokens, { tokens = it }, label = AiStrings.tokenLimit.text, singleLine = true)
-                        AiTextField(timeout, { timeout = it }, label = AiStrings.timeout.text, singleLine = true)
-                        ArrowPreference(title = AiStrings.tokenParameter.text, summary = parameter, onClick = {
-                            parameter = when (parameter) { "max_tokens" -> "max_completion_tokens"; else -> "max_tokens" }
-                        })
-                        SwitchPreference(title = AiStrings.outputFormat.text, summary = "JSON", checked = json, onCheckedChange = { json = it })
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            AiTextField(temperature, { temperature = it }, label = AiStrings.temperature.text, singleLine = true, modifier = Modifier.weight(1f))
+                            AiTextField(topP, { topP = it }, label = AiStrings.topP.text, singleLine = true, modifier = Modifier.weight(1f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            AiTextField(tokens, { tokens = it }, label = AiStrings.tokenLimit.text, singleLine = true, modifier = Modifier.weight(1f))
+                            AiTextField(timeout, { timeout = it }, label = AiStrings.timeout.text, singleLine = true, modifier = Modifier.weight(1f))
+                        }
+                    }
+                    if (advanced) {
+                        ArrowPreference(title = AiStrings.tokenParameter.text, summary = parameter,
+                            onClick = { parameter = if (parameter == "max_tokens") "max_completion_tokens" else "max_tokens" })
+                        SwitchPreference(title = AiStrings.outputFormat.text, summary = "JSON", checked = json,
+                            onCheckedChange = { json = it })
                     }
                 }
             }
             item {
                 QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
-                    SwitchPreference(title = AiStrings.readTimetable.text, checked = readPermission, onCheckedChange = { allowed ->
-                        scope.launch { withContext(Dispatchers.IO) { store.savePermission("read", allowed) }; readPermission = allowed }
-                    })
-                    SwitchPreference(title = AiStrings.readSettings.text, checked = settingsPermission, onCheckedChange = { allowed ->
-                        scope.launch { withContext(Dispatchers.IO) { store.savePermission("settings", allowed) }; settingsPermission = allowed }
-                    })
-                    SwitchPreference(title = AiStrings.writeChanges.text, checked = writePermission, onCheckedChange = { allowed ->
-                        scope.launch { withContext(Dispatchers.IO) { store.savePermission("write", allowed) }; writePermission = allowed }
-                    })
+                    ArrowPreference(title = AiStrings.permissions.text, onClick = { permissionsExpanded = !permissionsExpanded })
+                    if (permissionsExpanded) {
+                        SwitchPreference(title = AiStrings.readTimetable.text, checked = readPermission, onCheckedChange = { allowed ->
+                            scope.launch { withContext(Dispatchers.IO) { store.savePermission("read", allowed) }; readPermission = allowed }
+                        })
+                        SwitchPreference(title = AiStrings.readSettings.text, checked = settingsPermission, onCheckedChange = { allowed ->
+                            scope.launch { withContext(Dispatchers.IO) { store.savePermission("settings", allowed) }; settingsPermission = allowed }
+                        })
+                        SwitchPreference(title = AiStrings.writeChanges.text, checked = writePermission, onCheckedChange = { allowed ->
+                            scope.launch { withContext(Dispatchers.IO) { store.savePermission("write", allowed) }; writePermission = allowed }
+                        })
+                    }
                 }
             }
             item {
-                Row(Modifier.padding(horizontal = QingyuPageCardMargin), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = { run(false) }, enabled = !busy, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColorsPrimary()) { Text(AiStrings.save.text) }
-                    Button(onClick = { run(true) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(AiStrings.test.text) }
-                }
-                if (busy) TextButton(text = AiStrings.stop.text, onClick = { client?.cancel() })
-                TextButton(text = AiStrings.testVision.text, onClick = { run(true, true) }, enabled = !busy)
-                TextButton(text = AiStrings.getModels.text, enabled = !busy, onClick = {
-                    scope.launch {
-                        busy = true
-                        try { val endpoint = endpoint(); availableModels = withContext(Dispatchers.IO) { OkHttpAiClient().models(endpoint, key) } }
-                        catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
-                        finally { busy = false }
+                QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
+                    ArrowPreference(title = AiStrings.connectionTests.text, onClick = { testsExpanded = !testsExpanded })
+                    if (testsExpanded) {
+                        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Button(onClick = { run(true) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(AiStrings.test.text) }
+                            Button(onClick = { run(true, true) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(AiStrings.testVision.text) }
+                        }
                     }
-                })
-                availableModels.forEach { item -> TextButton(text = item, onClick = { model = item; availableModels = emptyList() }) }
-                selected?.let { entry -> TextButton(text = AiStrings.clearKey.text, onClick = {
-                    scope.launch { try { withContext(Dispatchers.IO) { store.clearKey(entry.id) }; key = "" } catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) } }
-                }) }
-                selected?.let { entry -> TextButton(text = AiStrings.delete.text, onClick = {
-                    scope.launch { try { withContext(Dispatchers.IO) { store.delete(entry.id) }; entries = store.endpoints(); selected = null }
-                    catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) } }
-                }) }
+                    if (busy) TextButton(text = AiStrings.stop.text, onClick = { client?.cancel() }, modifier = Modifier.fillMaxWidth())
+                }
             }
+            item {
+                QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
+                    ArrowPreference(title = AiStrings.manageService.text, onClick = { managementExpanded = !managementExpanded })
+                    if (managementExpanded) {
+                        TextButton(text = AiStrings.newService.text, enabled = !busy, onClick = { selected = null }, modifier = Modifier.fillMaxWidth())
+                        selected?.let { entry -> TextButton(text = AiStrings.clearKey.text, onClick = {
+                            scope.launch { try { withContext(Dispatchers.IO) { store.clearKey(entry.id) }; key = "" } catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) } }
+                        }, enabled = !busy, modifier = Modifier.fillMaxWidth()) }
+                        selected?.let { entry -> TextButton(text = AiStrings.delete.text, onClick = {
+                            scope.launch { try { withContext(Dispatchers.IO) { store.delete(entry.id) }; entries = store.endpoints(); selected = null }
+                            catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) } }
+                        }, enabled = !busy, modifier = Modifier.fillMaxWidth()) }
+                    }
+                }
+            }
+        }
+    }
+    QingyuSheet(show = pickingService, title = AiStrings.currentService.text, onDismissRequest = { pickingService = false }) {
+        QingyuCard(Modifier.fillMaxWidth()) {
+            entries.forEach { entry ->
+                ArrowPreference(title = entry.name, summary = entry.model, enabled = !busy,
+                    onClick = { selected = entry; pickingService = false })
+            }
+            ArrowPreference(title = AiStrings.newService.text, enabled = !busy,
+                onClick = { selected = null; pickingService = false })
+        }
+    }
+    var shownModels by remember { mutableStateOf(availableModels) }
+    if (availableModels.isNotEmpty()) shownModels = availableModels
+    QingyuSheet(show = availableModels.isNotEmpty(), title = AiStrings.model.text,
+        contentScrolls = true, maxHeightFraction = 0.65f, onDismissRequest = { availableModels = emptyList() }) {
+        Column(Modifier.fillMaxWidth()) {
+            LazyColumn(Modifier.weight(1f, fill = false).overScrollVertical()) {
+                shownModels.forEach { entry -> item(key = entry) {
+                    ArrowPreference(title = entry, onClick = { model = entry; availableModels = emptyList() })
+                } }
+            }
+            Spacer(Modifier.height(bottomInset))
         }
     }
 }

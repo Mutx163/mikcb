@@ -1,23 +1,27 @@
 package com.mutx163.qingyu.pages.ai
 
 import com.mutx163.qingyu.core.TimetableProfile
+import com.mutx163.qingyu.core.Course
 
-data class AiDiffRow(val name: String, val before: String?, val after: String?) {
+data class AiDiffRow(val name: String, val before: String?, val after: String?,
+    val beforeCourse: Course? = null, val afterCourse: Course? = null) {
     fun toJson() = mapOf("name" to name, "before" to before, "after" to after)
 }
 
 fun buildAiDiff(before: TimetableProfile, after: TimetableProfile, patch: Map<String, String>): List<AiDiffRow> {
-    fun <T> compare(left: List<T>, right: List<T>, id: (T) -> String, title: (T) -> String, summary: (T) -> String): List<AiDiffRow> {
+    fun <T> compare(left: List<T>, right: List<T>, id: (T) -> String, title: (T) -> String,
+        course: ((T) -> Course)? = null, summary: (T) -> String): List<AiDiffRow> {
         val old = left.associateBy(id)
         val next = right.associateBy(id)
         return (old.keys + next.keys).mapNotNull { key ->
             val from = old[key]
             val to = next[key]
             if (from == to) return@mapNotNull null
-            AiDiffRow(to?.let(title) ?: title(requireNotNull(from)), from?.let(summary), to?.let(summary))
+            AiDiffRow(to?.let(title) ?: title(requireNotNull(from)), from?.let(summary), to?.let(summary),
+                beforeCourse = from?.let { course?.invoke(it) }, afterCourse = to?.let { course?.invoke(it) })
         }
     }
-    val courses = compare(before.courses, after.courses, { it.id }, { it.name }) {
+    val courses = compare(before.courses, after.courses, { it.id }, { it.name }, course = { it }) {
         listOf(it.name, "${it.dayOfWeek} · ${it.startSection}–${it.endSection}", it.activeWeeks.joinToString(","),
             "${it.startTime}–${it.endTime}", it.teacher, it.location, it.description.orEmpty(), it.note.orEmpty()).filter(String::isNotBlank).joinToString(" · ")
     }
