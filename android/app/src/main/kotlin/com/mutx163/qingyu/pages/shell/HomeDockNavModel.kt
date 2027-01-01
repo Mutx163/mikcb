@@ -108,6 +108,7 @@ object HomeDockNavModel {
      * 以及各种设置子页（`generalSettings` / `appearanceSettings` / …）。
      */
     val ROOT_CAPABLE_IDS: Set<String> = setOf(
+        "aiAssistant",
         // 功能入口
         "overview",
         "pickupCode",

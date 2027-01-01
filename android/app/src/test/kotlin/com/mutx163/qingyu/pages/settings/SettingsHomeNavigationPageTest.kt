@@ -18,6 +18,12 @@ import org.junit.Test
  *    不是直接读存储值。
  */
 class SettingsHomeNavigationPageTest {
+    @Test
+    fun aiAssistantCanBeAddedToTopMenu() {
+        val candidates = SettingsHomeMenuEditorPage.candidatesFor("features", listOf("settings"), false)
+        assertEquals("aiAssistantTitle", candidates.single { it.id == "aiAssistant" }.label.key)
+        assertEquals(listOf("settings", "aiAssistant"), SettingsHomeNavigationPage.resolveGridEntryIds(listOf("settings", "aiAssistant"), false))
+    }
 
     private fun spec(state: SettingsHomeNavigationState = SettingsHomeNavigationState()) =
         SettingsHomeNavigationPage.spec(state)
@@ -406,7 +412,7 @@ class SettingsHomeNavigationPageTest {
                 "importCourses", "courseRecolor", "shareTimetable", "tasks", "addExam",
                 "addTask", "addScheduleItem", "scheduleList", "courseConflict",
                 "locationTimeMatch", "scheduleDateRule", "icsExport", "monthView",
-                "timeSchemes", "profiles", "quickSwitchTimetable", "more", "dataTransfer",
+                "timeSchemes", "profiles", "quickSwitchTimetable", "aiAssistant", "more", "dataTransfer",
                 "cloudSync", "lanEdit", "coupleTimetable", "settings", "homeNavigation",
                 "generalSettings", "appearanceSettings", "appearanceEditor", "timetablePageSettings",
                 "courseCardSettings", "weatherSettings", "liveSettings", "holidaySettings",
@@ -418,7 +424,7 @@ class SettingsHomeNavigationPageTest {
         )
         // 正式版可见的少一个 memoryStats。
         assertEquals(
-            47,
+            48,
             catalog.count { it.visible(diagnosticsBuild = false) },
         )
         assertEquals(

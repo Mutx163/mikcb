@@ -35,7 +35,7 @@ class ShellPageCatalogTest {
 
     @Test
     fun `总数与四档合计对得上`() {
-        assertEquals("目录总条数", 88, ShellPageCatalog.totalCount)
+        assertEquals("目录总条数", 90, ShellPageCatalog.totalCount)
 
         val sum = ShellPageDataKind.entries.sumOf { ShellPageCatalog.countOf(it) }
         assertEquals("四档数量之和必须等于总数（kind 不许漏档）", ShellPageCatalog.totalCount, sum)
@@ -43,7 +43,7 @@ class ShellPageCatalogTest {
 
     @Test
     fun `可进入与不可用的数量`() {
-        assertEquals("可进入条数", 87, ShellPageCatalog.openable.size)
+        assertEquals("可进入条数", 89, ShellPageCatalog.openable.size)
         assertEquals("暂不可用条数", 0, ShellPageCatalog.countOf(ShellPageDataKind.UNAVAILABLE))
         assertEquals("常驻条数（底部玻璃坞自身）", 1, ShellPageCatalog.countOf(ShellPageDataKind.ALWAYS_VISIBLE))
     }
@@ -168,7 +168,7 @@ class ShellPageCatalogTest {
 
     @Test
     fun `可点判据只有直连与演示数据两档`() {
-        assertEquals(87, ShellPageCatalog.all.count { it.isOpenable })
+        assertEquals(89, ShellPageCatalog.all.count { it.isOpenable })
 
         val clickable = ShellPageCatalog.all.filter { it.isOpenable }
         assertTrue(

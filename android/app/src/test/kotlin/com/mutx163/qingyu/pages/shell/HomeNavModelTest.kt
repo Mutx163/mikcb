@@ -175,6 +175,7 @@ class HomeNavModelTest {
         assertTrue(HomeDockNavModel.isViewAction("monthView"))
         // 内嵌页（Dart 的 inlineDockPages）：底栏常驻。
         assertTrue(HomeDockNavModel.rendersAsRoot("tasks"))
+        assertTrue(HomeDockNavModel.rendersAsRoot("aiAssistant"))
         assertTrue(HomeDockNavModel.rendersAsRoot("scheduleList"))
         assertTrue(HomeDockNavModel.rendersAsRoot("settings"))
         assertTrue(HomeDockNavModel.rendersAsRoot("statistics"))

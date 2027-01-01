@@ -76,7 +76,7 @@ internal object ReportActionTrail {
         "g3.lanEdit", "g3.pickupCodes", "g3.qrScan", "g3.qrSend", "h.fixture", "h.log",
         "h.memory", "h.perfReport", "i.hyperosShowcase", "i.more", "i.moreSearch", "i.startup",
         "i.userGuide", "i2.showcase", "j.displayBefore", "j.displayDuring", "j.keepAlive", "j.live",
-        "j.reminderTiming", "j.weatherCity", "k.conflict", "k.feedback",
+        "j.reminderTiming", "j.weatherCity", "k.conflict", "k.feedback", "ai.assistant", "ai.settings",
         "c1.week", "c2.month", "c3.day", "index",
         "external.entry", "external.notification", "external.widget", "g3.restoreFile",
     )

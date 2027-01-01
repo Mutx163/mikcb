@@ -234,6 +234,7 @@ object HomeNavIcons {
 
     /** 该 id 的图标。未登记的一律 [MiuixIcons.Symbol.More.toImageVector()]。 */
     fun iconOf(id: String): ImageVector = when (id) {
+        "aiAssistant" -> MiuixIcons.Symbol.MessagesFill.toImageVector()
         // 开发壳的页面索引（「全部」语义最接近）。
         HomeDockNavModel.DEV_INDEX_ID -> MiuixIcons.Symbol.All.toImageVector()
         // ── 视图动作（Dart `glassDockActionIcon`）──

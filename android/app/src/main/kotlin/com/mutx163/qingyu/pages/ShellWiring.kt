@@ -1791,6 +1791,7 @@ fun shellTimetableMenuSupported(id: String): Boolean =
  * 表里的目标 id 必须在 `ShellPageCatalog` 里存在且可进入（同一条守卫会查）。
  */
 fun shellTimetableMenuPageId(id: String): String? = when (id) {
+    "aiAssistant" -> "ai.assistant"
     // —— 顶栏「更多」菜单原有的 9 条 ——
     "overview" -> "d1.overview"
     "statistics" -> "e.statistics"

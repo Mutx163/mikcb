@@ -440,6 +440,7 @@ object SettingsHomeNavigationPage {
         CatalogEntry("timeSchemes", SettingsStringsExt2.timeSchemeTitle, "features"),
         CatalogEntry("profiles", SettingsStringsExt2.timetableProfilesTitle, "features"),
         CatalogEntry("quickSwitchTimetable", SettingsStringsExt2.switchTimetableTitle, "features"),
+        CatalogEntry("aiAssistant", ArbText("aiAssistantTitle", "AI \u8bfe\u8868\u52a9\u624b"), "features"),
         CatalogEntry("more", SettingsStringsExt2.homeMenuMoreTitle, "features"),
         // ── 数据与同步（data）──────────────────────────────────────
         CatalogEntry("dataTransfer", SettingsStringsExt2.dataTransferEntryTitle, "data"),

@@ -116,6 +116,14 @@ object ShellPageCatalog {
 
     val batches: List<ShellPageBatch> = listOf(
         ShellPageBatch(
+            code = "AI",
+            title = "AI",
+            pages = listOf(
+                page("AI", "assistant", "AI \u8bfe\u8868\u52a9\u624b", ShellPageDataKind.DIRECT),
+                page("AI", "settings", "AI \u670d\u52a1\u8bbe\u7f6e", ShellPageDataKind.DIRECT),
+            ),
+        ),
+        ShellPageBatch(
             code = "P3-A",
             title = "关于与说明",
             pages = listOf(

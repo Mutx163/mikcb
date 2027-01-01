@@ -94,6 +94,7 @@ object SettingsGlassDockEditorPage {
         DockCatalogEntry("timeSchemes", SettingsStringsExt4.timeSchemeTitle, DockCategory.FEATURES),
         DockCatalogEntry("profiles", SettingsStringsExt4.timetableProfilesTitle, DockCategory.FEATURES),
         DockCatalogEntry("quickSwitchTimetable", SettingsStringsExt4.switchTimetableTitle, DockCategory.FEATURES),
+        DockCatalogEntry("aiAssistant", ArbText("aiAssistantTitle", "AI \u8bfe\u8868\u52a9\u624b"), DockCategory.FEATURES),
         DockCatalogEntry("more", SettingsStringsExt4.homeMenuMoreTitle, DockCategory.FEATURES),
         // 开发壳「页面索引」：用户拿它当预览导航，必须能在底栏编辑器里加 / 删。
         // 它不是 Dart 的目录项（`HomeDockNavModel.DEV_INDEX_ID`），渲染分支在

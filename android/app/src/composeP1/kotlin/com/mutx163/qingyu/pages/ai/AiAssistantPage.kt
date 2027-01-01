@@ -51,6 +51,7 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
     var showMenu by remember { mutableStateOf(false) }
     var showSource by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    val bottomClearance = LocalGlassDockScrollRelief.current
     var busy by remember { mutableStateOf(false) }
     var client by remember { mutableStateOf<OkHttpAiClient?>(null) }
     var requestId by remember { mutableStateOf("") }
@@ -207,7 +208,8 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
             }
         },
         bottomBar = {
-            Box(Modifier.fillMaxWidth().navigationBarsPadding().imePadding()) {
+            Box(Modifier.fillMaxWidth().padding(bottom = bottomClearance)
+                .then(when (bottomClearance == 0.dp) { true -> Modifier.navigationBarsPadding(); false -> Modifier }).imePadding()) {
                 Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().align(Alignment.TopCenter)
                     .padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (images.isNotEmpty()) {

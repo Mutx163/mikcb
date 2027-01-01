@@ -19,6 +19,13 @@ import org.junit.Test
  * 伪分组（日/周是动作不是页面）与四个目录分类的未启用条目；最后是「恢复默认排列」。
  */
 class SettingsGlassDockEditorPageTest {
+    @Test
+    fun aiAssistantCanBeAddedToDockAndSurvivesReload() {
+        val added = SettingsGlassDockEditorPage.add(GlassDockEditorState(enabledIds = listOf("day", "week")), "aiAssistant")
+        assertEquals(listOf("day", "week", "aiAssistant"), added.enabledIds)
+        assertEquals(added.enabledIds, SettingsGlassDockEditorPage.sanitize(added.enabledIds, false))
+        assertEquals("aiAssistantTitle", SettingsGlassDockEditorPage.labelOf("aiAssistant").key)
+    }
 
     private fun spec(
         ids: List<String> = SettingsGlassDockEditorPage.DEFAULT_ACTIONS,
@@ -237,10 +244,10 @@ class SettingsGlassDockEditorPageTest {
     }
 
     @Test
-    fun `目录里共 48 个条目 四个分类都有内容`() {
+    fun `目录里共 49 个条目 四个分类都有内容`() {
         // 47 条 Dart `kHomeMenuCatalog` + 1 条开发壳「页面索引」（用户拿它当预览导航，
         // 必须能在底栏编辑器里加 / 删，否则只能在空表时被追加、永远删不掉）。
-        assertEquals(48, SettingsGlassDockEditorPage.catalog.size)
+        assertEquals(49, SettingsGlassDockEditorPage.catalog.size)
         DockCategory.entries.forEach { category ->
             assertTrue(
                 "分类 $category 在目录里没有条目",
@@ -252,7 +259,7 @@ class SettingsGlassDockEditorPageTest {
             SettingsGlassDockEditorPage.catalog.any { it.id == "index" },
         )
         // 分类计数也钉住，防止「归类挪错」这种静默变化
-        assertEquals(24, SettingsGlassDockEditorPage.catalog.count { it.category == DockCategory.FEATURES })
+        assertEquals(25, SettingsGlassDockEditorPage.catalog.count { it.category == DockCategory.FEATURES })
         assertEquals(4, SettingsGlassDockEditorPage.catalog.count { it.category == DockCategory.DATA })
         assertEquals(13, SettingsGlassDockEditorPage.catalog.count { it.category == DockCategory.PREFERENCES })
         assertEquals(7, SettingsGlassDockEditorPage.catalog.count { it.category == DockCategory.ABOUT })
