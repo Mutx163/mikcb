@@ -29,14 +29,6 @@ class DataTransferImportLogicTest {
     }
 
     @Test
-    fun `作息创建失败必须走外层回滚`() {
-        val reconcile = host.substringAfter("private fun reconcileTimeSchemes(", "")
-            .substringBefore("private fun undoImport(")
-        assertSourceContains(reconcile, "repository.createTimeScheme(")
-        assertSourceLacks(reconcile, "getOrNull()")
-    }
-
-    @Test
     fun `选文件和预览都能取消且只有写入完成才回传成功`() {
         val picker = host.substringAfter("ActivityResultContracts.OpenDocument()", "").substringBefore("LaunchedEffect(")
         assertSourceContains(picker, "BackupRestoreResult.Cancelled")

@@ -17,6 +17,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.mutx163.qingyu.app.InMemoryKeyValueStore
+import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.app.TimetableStore
+import com.mutx163.qingyu.core.MiniJson
+import com.mutx163.qingyu.pages.ai.AiOperationResult
+import com.mutx163.qingyu.share.TransferChannel
 
 /**
  * 导入落盘与撤销的纯逻辑（2026-10-29 审核补）。
@@ -551,6 +557,127 @@ class DataTransferApplyLogicTest {
     }
 
     // ── 构造器 ──────────────────────────────────────────────────────
+
+    @Test fun aiRestoreUndoCannotWriteAnotherProfileAndConsumesTheOriginalTokenOnce() {
+        val repository = TimetableRepository(TimetableStore(InMemoryKeyValueStore()))
+        val original = requireNotNull(repository.snapshot.activeProfileId)
+        repository.addCourse(course("old", "Original"))
+        val other = profile("other", "Private").copy(courses = listOf(course("private", "Private")))
+        repository.replaceAllProfiles(repository.snapshot.profiles + other, original)
+        val ledger = AiTransferRestoreLedger(repository)
+        val pending = PendingImport(TransferImportPackageInfo(TransferScope.CURRENT_TIMETABLE, TransferChannel.FILE, "package", false, "Incoming", 1, 1, 0),
+            singleProfilePlan(listOf(course("new", "Imported"))), ImportEntry.FILE_PICK)
+        val result = ledger.apply("restore-1", "grant", original, "overwrite", ledger.state(), pending, "overwrite") { null } as AiOperationResult.Completed
+        val id = (MiniJson.parse(result.text) as Map<*, *>)["undoId"] as String
+        repository.reload()
+        assertEquals("Imported", repository.snapshot.courses.single().name)
+        assertEquals(result, ledger.previous("restore-1", "grant", original, "overwrite"))
+        repository.setActiveProfile(other.id)
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { ledger.undo(id, "grant", other.id, "current_timetable") { null } }
+        repository.reload()
+        assertEquals("Private", repository.snapshot.courses.single().name)
+        repository.setActiveProfile(original)
+        assertTrue(ledger.undo(id, "grant", original, "current_timetable") { null } is AiOperationResult.Completed)
+        assertTrue(ledger.undo(id, "grant", original, "current_timetable") { null } is AiOperationResult.Failed)
+        repository.reload()
+        assertEquals("Original", repository.snapshot.courses.single().name)
+        assertEquals("Private", repository.snapshot.profiles.first { it.id == other.id }.courses.single().name)
+    }
+
+    @Test fun realAsNewRestorePreservesOriginalPreferencesAndUndoRemovesItsProfileAndTemplates() {
+        val repository = TimetableRepository(TimetableStore(InMemoryKeyValueStore()))
+        repository.addCourse(course("old", "Original"))
+        repository.updateSettingsPatch(mapOf("appThemeMode" to "dark", "hideBottomBarOnScroll" to true))
+        val before = repository.snapshot
+        val pending = PendingImport(TransferImportPackageInfo(TransferScope.CURRENT_TIMETABLE, TransferChannel.FILE, "package", false, "Incoming", 1, 1, 0),
+            singleProfilePlan(listOf(course("new", "Imported"))), ImportEntry.EXTERNAL_OPEN)
+        val applied = applyImportAsNew(repository, pending) as ApplyOutcome.Applied
+        repository.reload()
+        assertEquals(before.profiles.size + 1, repository.snapshot.profiles.size)
+        assertEquals("Original", repository.snapshot.profiles.first { it.id == before.activeProfileId }.courses.single().name)
+        assertEquals("Imported", repository.snapshot.courses.single().name)
+        assertEquals("dark", repository.readRawSettings()["appThemeMode"])
+        assertEquals(TransferUndoScope.FULL_PROFILES, requireNotNull(applied.token).snapshot.kind)
+        assertTrue(undoImport(repository, applied.token))
+        repository.reload()
+        assertEquals(before.activeProfileId, repository.snapshot.activeProfileId)
+        assertEquals(before.timeSchemes, repository.snapshot.timeSchemes)
+        assertEquals(before.profiles.map { it.id }, repository.snapshot.profiles.map { it.id })
+        assertEquals(true, repository.readRawSettings()["hideBottomBarOnScroll"])
+    }
+
+    @Test fun realRuleRestoreCapturesAllProfilesAndLeavesExistingTemplatesUnchanged() {
+        val repository = TimetableRepository(TimetableStore(InMemoryKeyValueStore()))
+        repository.addCourse(course("old", "Original"))
+        val original = requireNotNull(repository.snapshot.activeProfileId)
+        repository.replaceAllProfiles(repository.snapshot.profiles + profile("other", "Other").copy(courses = listOf(course("private", "Private"))), original)
+        val local = repository.createTimeScheme("Local", sectionsA)
+        repository.reload()
+        val before = repository.snapshot
+        val incoming = scheme("incoming", "Incoming", sectionsB)
+        val plan = singleProfilePlan(listOf(course("new", "Imported"))).copy(timeSchemes = listOf(local.copy(name = "Must not replace", sections = sectionsB), incoming),
+            locationTimeGroups = listOf(LocationTimeGroup("location", "Lab", incoming.id)))
+        val pending = PendingImport(TransferImportPackageInfo(TransferScope.CURRENT_TIMETABLE, TransferChannel.FILE, "package", false, "Incoming", 1, 1, 0), plan, ImportEntry.FILE_PICK)
+        val applied = applyImport(repository, pending, TransferApplyMode.OVERWRITE) as ApplyOutcome.Applied
+        assertEquals(before.timeSchemes.first { it.id == local.id }, repository.snapshot.timeSchemes.first { it.id == local.id })
+        val token = requireNotNull(applied.token)
+        assertEquals(TransferUndoScope.FULL_PROFILES, token.snapshot.kind)
+        assertEquals(before.profiles, token.snapshot.profiles)
+        assertTrue(undoImport(repository, token))
+        repository.reload()
+        assertEquals(before.timeSchemes, repository.snapshot.timeSchemes)
+        assertEquals(before.locationTimeGroups, repository.snapshot.locationTimeGroups)
+        assertEquals("Private", repository.snapshot.profiles.first { it.id == "other" }.courses.single().name)
+    }
+
+    @Test fun actualTemplateWriteFailureRollsBackAndUndoContinuesAfterAnIndependentWriteFailure() {
+        val backing = InMemoryKeyValueStore()
+        var templateWriteFailures = 0
+        val store = object : com.mutx163.qingyu.app.KeyValueStore by backing {
+            override fun putString(key: String, value: String) {
+                if (templateWriteFailures > 0 && key == TimetableStore.KEY_TIME_SCHEMES) {
+                    templateWriteFailures--
+                    throw java.io.IOException("template_write_failed")
+                }
+                backing.putString(key, value)
+            }
+        }
+        val repository = TimetableRepository(TimetableStore(store))
+        repository.addCourse(course("old", "Original"))
+        val before = repository.snapshot
+        val pending = PendingImport(TransferImportPackageInfo(TransferScope.CURRENT_TIMETABLE, TransferChannel.FILE, "package", false, "Incoming", 1, 1, 0),
+            singleProfilePlan(listOf(course("new", "Imported"))).copy(timeSchemes = listOf(scheme("incoming", "Incoming", sectionsB))), ImportEntry.FILE_PICK)
+        templateWriteFailures = 2
+        assertEquals("import_rollback_incomplete", (applyImport(repository, pending, TransferApplyMode.OVERWRITE) as ApplyOutcome.Failed).code)
+        repository.reload()
+        assertEquals("Original", repository.snapshot.courses.single().name)
+        assertEquals(before.timeSchemes, repository.snapshot.timeSchemes)
+        val applied = applyImport(repository, pending, TransferApplyMode.OVERWRITE) as ApplyOutcome.Applied
+        templateWriteFailures = 1
+        assertFalse(undoImport(repository, requireNotNull(applied.token)))
+        repository.reload()
+        assertEquals("Original", repository.snapshot.courses.single().name)
+    }
+
+    @Test fun aiRestoreRejectsRevocationAndPreservesSettingsChangedAfterItsPreviewOrRestore() {
+        val repository = TimetableRepository(TimetableStore(InMemoryKeyValueStore()))
+        val original = repository.snapshot.activeProfileId
+        val ledger = AiTransferRestoreLedger(repository)
+        val pending = PendingImport(TransferImportPackageInfo(TransferScope.CURRENT_TIMETABLE, TransferChannel.FILE, "package", false, "Incoming", 1, 1, 0),
+            singleProfilePlan(listOf(course("new", "Imported"))), ImportEntry.FILE_PICK)
+        val before = ledger.state()
+        assertTrue(ledger.apply("revoked", "grant", original, "overwrite", before, pending, "overwrite") { AiOperationResult.Failed("revoked", "revoked") } is AiOperationResult.Failed)
+        assertEquals(before, ledger.state())
+        repository.updateSettingsPatch(mapOf("hideBottomBarOnScroll" to true))
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { ledger.apply("stale", "grant", original, "overwrite", before, pending, "overwrite") { null } }
+        val result = ledger.apply("restored", "grant", original, "overwrite", ledger.state(), pending, "overwrite") { null } as AiOperationResult.Completed
+        val id = (MiniJson.parse(result.text) as Map<*, *>)["undoId"] as String
+        repository.updateSettingsPatch(mapOf("hideBottomBarOnScroll" to false))
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { ledger.undo(id, "grant", original, "current_timetable") { null } }
+        repository.reload()
+        assertEquals(false, repository.readRawSettings()["hideBottomBarOnScroll"])
+        assertEquals("Imported", repository.snapshot.courses.single().name)
+    }
 
     private fun singleProfilePlan(courses: List<Course>) = TransferImportPlan(
         profiles = emptyList(),
