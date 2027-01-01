@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.pages.topbar
 
 import com.mutx163.qingyu.testutil.stripKotlinComments
+import com.mutx163.qingyu.testutil.SourceSlice
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -38,7 +40,7 @@ class TopBarActionGlassGuardTest {
         ),
         "pages/course/AddCoursePage.kt" to listOf(
             ExpectedAction("MiuixIcons.Symbol.Ok.toImageVector()", "AddCourseStrings.saveAction.text"),
-            ExpectedAction("MiuixIcons.Symbol.More.toImageVector()", "AddCourseStrings.moreActionsTooltip.text"),
+            ExpectedAction(null, "AddCourseStrings.moreActionsTooltip.text"),
         ),
         "pages/course/CourseOverviewPage.kt" to listOf(
             ExpectedAction("MiuixIcons.Symbol.Sort1.toImageVector()", "CourseOverviewStrings.sortAction.text"),
@@ -187,6 +189,25 @@ class TopBarActionGlassGuardTest {
             "仅在内容压到顶栏下方时显示圆底",
             uses("""val\s+(\w+)\s*=\s*if\s*\(\s*LocalQingyuBackButtonGlass\.current\s*\)\s*1f\s+else\s+0f\b[\s\S]*?surfaceAlpha\s*=\s*\1\b"""),
         )
+    }
+
+    @Test
+    fun `课程更多键内容槽保留原图标且能拦截错误图标`() {
+        val code = codeOf(File(composeRoot(), "pages/course/AddCoursePage.kt").readText())
+        assertCourseMenuIcon(code)
+        assertThrows(AssertionError::class.java) {
+            assertCourseMenuIcon(code.replace("MiuixIcons.Symbol.More.toImageVector()", "MiuixIcons.Symbol.Delete.toImageVector()"))
+        }
+        assertThrows(AssertionError::class.java) {
+            assertCourseMenuIcon(code.replace("courseMenuIcon()", "differentIcon()"))
+        }
+    }
+
+    private fun assertCourseMenuIcon(code: String) {
+        val icon = SourceSlice.functionBody(code, "val courseMenuIcon:")
+        assertTrue("课程更多键须保留原更多图标", "imageVector = MiuixIcons.Symbol.More.toImageVector()" in icon)
+        val actions = SourceSlice.functionBody(code, "actions =")
+        assertTrue("图标内容槽须使用已验证的更多图标", "courseMenuIcon()" in actions)
     }
 
     /** 顶栏里本守卫要看的两个槽。 */

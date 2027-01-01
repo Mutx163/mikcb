@@ -134,7 +134,7 @@ class PageScaffoldGuardTest {
             .mapIndexedNotNull { index, line ->
                 val code = line.substringBefore("//").trimStart()
                 val isComment = code.startsWith("*") || code.startsWith("/*")
-                val mentionsBar = "TopAppBar" in code && "SmallTopAppBar" !in code
+                val mentionsBar = Regex("""(?<![A-Za-z0-9_])TopAppBar(?![A-Za-z0-9_])""").containsMatchIn(code)
                 if (!isComment && !code.startsWith("import ") && mentionsBar) index + 1 else null
             }
             .toList()
@@ -212,6 +212,18 @@ class PageScaffoldGuardTest {
         "about/PagesCommon.kt",
         "import/ImportCommon.kt",
     )
+
+    @Test
+    fun `顶栏覆盖自检识别独立名称并排除默认值对象`() {
+        assertTrue(barMentionLines("TopAppBar(title = title)").isNotEmpty())
+        assertTrue(barMentionLines("TopAppBar (title = title)").isNotEmpty())
+        assertTrue(barMentionLines("basic.TopAppBar\n(title = title)").isNotEmpty())
+        assertTrue(barMentionLines("GlassTopAppBarDefaults.ButtonSize / 2").isEmpty())
+        assertTrue(barMentionLines("TopAppBarDefaults.ButtonSize").isEmpty())
+        assertTrue(barMentionLines("SmallTopAppBar(title = title)").isEmpty())
+        assertTrue(barMentionLines("// TopAppBar(title = title)").isEmpty())
+        assertTrue(barMentionLines("import basic.TopAppBar").isEmpty())
+    }
 
     /** 本次受管的 9 个页面（P3-A 三页 + P3-D2 五页 + 共用骨架），钉历史那三条坑。 */
     private val guardedPages = listOf(
