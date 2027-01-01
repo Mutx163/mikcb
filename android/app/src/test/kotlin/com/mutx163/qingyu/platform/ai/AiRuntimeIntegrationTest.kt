@@ -6,12 +6,14 @@ import android.content.SharedPreferences
 import androidx.lifecycle.ViewModelStore
 import com.mutx163.qingyu.app.*
 import com.mutx163.qingyu.core.MiniJson
+import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.pages.ai.*
 import com.mutx163.qingyu.pages.live.LiveDisplayCodec
 import com.mutx163.qingyu.pages.import.AiImportSessions
 import com.mutx163.qingyu.pages.import.ImportConfirmation
 import com.mutx163.qingyu.pages.import.warehouse.WarehouseMacroRecord
 import com.mutx163.qingyu.pages.import.warehouse.WarehouseMacroStore
+import com.mutx163.qingyu.pages.import.warehouse.WarehouseBoundCourseCheckStore
 import com.mutx163.qingyu.platform.AiLocalStore
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import java.lang.reflect.Proxy
@@ -440,7 +442,8 @@ class AiRuntimeIntegrationTest {
                     macros.saveMacro(WarehouseMacroRecord("school", targetId, "School", "Adapter", "https://example.com",
                         "school", "a.js", emptyList(), createdAt = now, updatedAt = now))
                     request.recordCommitted!!.invoke(AiOperationResult.Completed(MiniJson.encode(
-                        mapOf("status" to "macro_saved", "macroSaved" to macros.hasMacro("school", targetId), "adapterId" to targetId))))
+                        mapOf("status" to "macro_saved", "macroStatus" to "saved", "bindingStatus" to "offered",
+                            "macroSaved" to macros.hasMacro("school", targetId), "adapterId" to targetId))))
                     throw CancellationException("stop after macro save")
                 }
             }
@@ -456,9 +459,75 @@ class AiRuntimeIntegrationTest {
             assertEquals(targetId, facts["profileId"])
             assertEquals(1, (facts["importedCount"] as Number).toInt())
             assertEquals(true, facts["macroSaved"])
+            assertEquals("saved", facts["macroStatus"])
+            assertEquals("cancelled", facts["bindingStatus"])
             repository.reload()
             assertEquals("Physics", repository.snapshot.profiles.first { it.id == targetId }.courses.single().name)
             assertTrue(macros.hasMacro("school", targetId))
+        }
+    }
+
+    @Test fun ordinaryViewModelCloseFinishesRecordingAndSavedImportPendingStepsWithoutSavingAgain() = runBlocking {
+        for (saveCourses in listOf(false, true)) {
+            val actual = InMemoryKeyValueStore()
+            var profileSaves = 0
+            val countingStore = object : KeyValueStore by actual, BatchKeyValueStore {
+                override fun putBatch(values: Map<String, StoredValue>) {
+                    if (TimetableStore.KEY_PROFILES in values) profileSaves += 1
+                    actual.putBatch(values)
+                }
+            }
+            repository = TimetableRepository(TimetableStore(countingStore))
+            val viewModel = AiSessionViewModel(application)
+            val owner = ViewModelStore(); owner.put("ordinary-import-close", viewModel)
+            val bindings = AiOperationBindings(application, repository, viewModel, session, scope)
+            val commits = AiOperationCommitState()
+            val arguments = when (saveCourses) {
+                false -> """{"source":"warehouse","mode":"record"}"""
+                true -> MiniJson.encode(mapOf("source" to "paste", "text" to
+                    """{"schema":"mikcb_ai_import_v1","courses":[{"name":"Physics","dayOfWeek":1,"startSection":1,"endSection":2,"customWeeks":[1]}]}"""))
+            }
+            val operation = async(commits) { bindings.execute("timetable_import", arguments, execution) }
+            try {
+                withTimeout(2000) { while (AiLocalStore(application).pendingAction() == null) yield() }
+                val request = requireNotNull(viewModel.pending)
+                val imported = requireNotNull(AiImportSessions.find(request.id))
+                request.recordCommitted!!.invoke(AiOperationResult.Completed("""{"macroStatus":"recording"}"""))
+                val scheme = if (saveCourses) {
+                    val event = requireNotNull(requireNotNull(imported.file).draft.withStartDate(LocalDate.of(2027, 1, 4)).confirmation())
+                    assertTrue(imported.confirmation.confirm(event) is ImportConfirmation.Result.Applied)
+                    val saved = repository.createTimeScheme("Saved shared clock", listOf(SectionTime("10:00", "10:45")))
+                    request.recordCommitted.invoke(AiOperationResult.Completed(MiniJson.encode(mapOf(
+                        "macroStatus" to "awaiting_save", "bindingStatus" to "offered",
+                        "sharedSteps" to mapOf("clock" to mapOf("status" to "saved", "schemeId" to saved.id))))))
+                    saved
+                } else null
+                val savesBeforeClose = profileSaves
+                val diskBeforeClose = actual.rawSnapshot()
+                assertTrue(viewModel.complete(request.id, AiOperationResult.Cancelled("outer sheet closed"), viewModel.actionToken))
+                val result = withTimeout(2000) { operation.await() } as AiOperationResult.Completed
+                assertEquals(result, commits.committed)
+                val facts = MiniJson.parse(result.text) as Map<*, *>
+                assertEquals("cancelled", facts["macroStatus"])
+                assertEquals("cancelled", facts["interactionStatus"])
+                assertEquals(if (saveCourses) "saved" else "not_applied", facts["courseStatus"])
+                assertEquals(if (saveCourses) "cancelled" else "not_offered", facts["bindingStatus"])
+                assertNotEquals(true, facts["macroSaved"])
+                assertNotEquals(true, facts["autoRefreshBound"])
+                assertEquals(savesBeforeClose, profileSaves)
+                assertEquals(diskBeforeClose, actual.rawSnapshot())
+                assertNull(viewModel.pending)
+                assertNull(AiImportSessions.find(request.id))
+                repository.reload()
+                assertEquals(if (saveCourses) listOf("Physics") else emptyList<String>(), repository.snapshot.courses.map { it.name })
+                assertTrue(WarehouseMacroStore(PrefsKeyValueStore(application)).getAllMacroEntries().isEmpty())
+                assertNull(WarehouseBoundCourseCheckStore(PrefsKeyValueStore(application)).binding(repository.snapshot))
+                if (saveCourses) {
+                    assertEquals(1, (facts["importedCount"] as Number).toInt())
+                    assertEquals(scheme!!.id, ((facts["sharedSteps"] as Map<*, *>)["clock"] as Map<*, *>)["schemeId"])
+                    assertEquals(scheme.id, repository.snapshot.timeSchemes.single { it.name == "Saved shared clock" }.id)
+                }
+            } finally { operation.cancelAndJoin(); owner.clear() }
         }
     }
 

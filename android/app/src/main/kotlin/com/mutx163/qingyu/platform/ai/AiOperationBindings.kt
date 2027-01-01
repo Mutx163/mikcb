@@ -22,6 +22,7 @@ class AiOperationBindings(context: Context, private val repository: TimetableRep
             }, authorizeSharedWrite = { authorization?.checkShared?.invoke() ?: request.authorizeSharedWrite?.invoke() })
             protected.authorize?.invoke()?.let { return it }
             val result = gateway.awaitUserAction(protected) { host.perform(protected) }
+            request.onFinished?.invoke(result)
             commits?.committed?.let { return it }
             protected.authorize?.invoke()?.let { return it }
             return result

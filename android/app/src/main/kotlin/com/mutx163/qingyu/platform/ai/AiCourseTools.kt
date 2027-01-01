@@ -56,6 +56,7 @@ class AiCourseTools(
             val args = context.arguments ?: MiniJson.parse(argumentsJson) as Map<*, *>
             require(args.keys.all { it in setOf("action", "id") } && args["id"] is String) { "ai_invalid_parameters" }
             val id = args["id"] as String
+            context.authorizeOperation?.invoke(changes.operationImpact(id))?.let { return it }
             val receipt = MiniJson.parse(changes.operation(id)) as Map<*, *>
             require(receipt["profileId"] == context.profileId) { "ai_stale" }
             return when (args["action"]) {
@@ -64,6 +65,7 @@ class AiCourseTools(
                     val confirmation = host.perform(AiUserActionRequest(context.operationId + ":undo", AiUserActionKind.CONFIRM, "ai_timetable_undo",
                         AiStrings.undo.text, MiniJson.encode(receipt), context.profileId))
                     if (confirmation !is AiOperationResult.Completed) return confirmation
+                    context.authorizeOperation?.invoke(changes.operationImpact(id))?.let { return it }
                     context.commit { AiOperationResult.Completed(changes.undo(id)) }
                 }
                 else -> AiOperationResult.Failed("ai_unknown_action", AiStrings.error.text)

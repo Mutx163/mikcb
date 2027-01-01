@@ -24,7 +24,11 @@ class AiCRegressionTest {
             courses = a.courses.map { it.copy(name = "Secret course") })), a.id)
         val changes = AiChanges(repo, { "encrypted:$it" }, { it.removePrefix("encrypted:") })
         val proposal = changes.prepare(AiCommand("update_course", id = "c", location = "New room"), date)
+        val impact = changes.operationImpact(proposal.id)
+        assertEquals(setOf(a.id), impact.profileIds)
+        assertTrue(impact.sharedDomains.isEmpty())
         val applied = changes.apply(proposal.id)
+        assertEquals(impact, AiChanges(repo, { "encrypted:$it" }, { it.removePrefix("encrypted:") }).operationImpact(proposal.id))
         assertEquals(a.id, (MiniJson.parse(applied) as Map<*, *>)["profileId"])
         for (text in listOf(applied, changes.operation(proposal.id), changes.apply(proposal.id))) {
             assertFalse(text.contains("Secret course"))
@@ -33,6 +37,7 @@ class AiCRegressionTest {
         }
         assertTrue(repo.rawStoredJson("ai_operation:" + proposal.id)!!.startsWith("encrypted:"))
         changes.undo(proposal.id)
+        assertEquals(impact, changes.operationImpact("undo:" + proposal.id))
         repo.reload()
         assertEquals("A", repo.snapshot.courses.single().location)
         assertEquals("Secret course", repo.snapshot.profiles.single { it.id == "private-b" }.courses.single().name)
@@ -178,7 +183,12 @@ class AiCRegressionTest {
             sourceSchoolId = "school", keywords = listOf(LocationKeyword("A")))))
         val changes = AiChanges(repo, { it }, { it })
         val edit = AiProtocol.command("""{"action":"upsert_location_group","locationGroup":{"id":"g","name":"Updated","timeSchemeId":"${scheme.id}","keywords":[{"pattern":"B"}]}}""")
-        changes.apply(changes.prepare(edit, date).id)
+        val proposal = changes.prepare(edit, date)
+        val impact = changes.operationImpact(proposal.id)
+        assertEquals(setOf(AiSharedOperationDomain.LOCATION_GROUPS), impact.sharedDomains)
+        assertEquals(setOf(scheme.id), impact.timeSchemeIds)
+        changes.apply(proposal.id)
+        assertEquals(impact, AiChanges(repo, { it }, { it }).operationImpact(proposal.id))
         assertEquals(8, repo.snapshot.locationTimeGroups.single().priority)
         assertEquals("school", repo.snapshot.locationTimeGroups.single().sourceSchoolId)
         assertThrows(IllegalArgumentException::class.java) { changes.prepare(AiCommand("upsert_location_group",
@@ -271,6 +281,11 @@ class AiCRegressionTest {
         val rule = ScheduleDateRule("rule", "Special", special.id, date.toString(), date.plusDays(2).toString())
         val changes = AiChanges(repo, { it }, { it })
         val proposal = changes.prepare(AiCommand("upsert_date_rule", dateRule = rule), date)
+        val impact = changes.operationImpact(proposal.id)
+        assertEquals("a", impact.profileId)
+        assertEquals(setOf("a", "b"), impact.profileIds)
+        assertEquals(setOf(AiSharedOperationDomain.DATE_RULES), impact.sharedDomains)
+        assertEquals(setOf(base.id, special.id), impact.timeSchemeIds)
         assertEquals(setOf("a", "b"), proposal.afterProfiles.filter { it.settings.activeTimeSchemeId == special.id }.map { it.id }.toSet())
         failCommit = true
         assertThrows(java.io.IOException::class.java) { changes.apply(proposal.id) }
@@ -280,6 +295,7 @@ class AiCRegressionTest {
         changes.apply(proposal.id)
         assertTrue(committedKeys.containsAll(setOf(TimetableStore.KEY_PROFILES, TimetableStore.KEY_SCHEDULE_DATE_RULES,
             TimetableStore.KEY_DATE_RULE_SIGNATURE, "ai_operation:" + proposal.id)))
+        assertEquals(impact, AiChanges(repo, { it }, { it }).operationImpact(proposal.id))
         repo.reload()
         assertEquals(com.mutx163.qingyu.calendar.ScheduleDateRuleLogic.appliedSignature(rule), actual.getString(TimetableStore.KEY_DATE_RULE_SIGNATURE))
         assertEquals("10:00", repo.snapshot.profiles.first { it.id == "b" }.courses.single().startTime)

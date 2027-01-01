@@ -119,6 +119,44 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
         ?: repository.rawStoredJson("ai_operation:$id")?.let { publicReceipt(decrypt(it) ?: error("ai_receipt_unavailable")) }
         ?: MiniJson.encode(proposal(id).toJson())
 
+    @Synchronized fun operationImpact(id: String): AiOperationImpact {
+        val originalId = id.removePrefix("undo:")
+        val raw = repository.rawStoredJson("ai_operation:$originalId")
+        val original = raw?.let { MiniJson.parse(decrypt(it) ?: error("ai_receipt_unavailable")) as Map<*, *> }
+            ?: proposal(originalId).let { proposal ->
+                mapOf("profileId" to proposal.after.id, "before" to proposal.before.toJson(), "after" to proposal.after.toJson(),
+                    "beforeProfiles" to proposal.baseline.profiles.ifEmpty { listOf(proposal.before) }.map(TimetableProfile::toJson),
+                    "afterProfiles" to proposal.afterProfiles.map(TimetableProfile::toJson),
+                    "beforeRules" to proposal.baseline.scheduleDateRules.map(ScheduleDateRule::toJson),
+                    "afterRules" to proposal.dateRules.map(ScheduleDateRule::toJson),
+                    "beforeGroups" to proposal.baseline.locationTimeGroups.map(LocationTimeGroup::toJsonMap),
+                    "afterGroups" to proposal.locationGroups.map(LocationTimeGroup::toJsonMap),
+                    "previousDateRuleSignature" to proposal.previousDateRuleSignature, "dateRuleSignature" to proposal.dateRuleSignature)
+            }
+        fun profiles(key: String, fallback: String) = ((original[key] as? List<*>) ?: listOf(original[fallback]))
+            .map { it as Map<*, *> }.associateBy { it["id"] as String }
+        val before = profiles("beforeProfiles", "before")
+        val after = profiles("afterProfiles", "after")
+        val changedProfiles = (before.keys + after.keys).filter { before[it] != after[it] }.toSet()
+        val shared = buildSet {
+            if (original["beforeRules"] != original["afterRules"] || original["previousDateRuleSignature"] != original["dateRuleSignature"])
+                add(AiSharedOperationDomain.DATE_RULES)
+            if (original["beforeGroups"] != original["afterGroups"]) add(AiSharedOperationDomain.LOCATION_GROUPS)
+        }
+        fun changedSchemes(beforeKey: String, afterKey: String): Set<String> {
+            fun rows(key: String) = (original[key] as? List<*>).orEmpty().map { it as Map<*, *> }.associateBy { it["id"] }
+            val old = rows(beforeKey)
+            val saved = rows(afterKey)
+            return (old.keys + saved.keys).filter { old[it] != saved[it] }
+                .flatMap { listOfNotNull(old[it]?.get("timeSchemeId") as? String, saved[it]?.get("timeSchemeId") as? String) }.toSet()
+        }
+        val schemeIds = changedSchemes("beforeRules", "afterRules") + changedSchemes("beforeGroups", "afterGroups") +
+            changedProfiles.flatMap { id -> listOfNotNull(
+                (before[id]?.get("settings") as? Map<*, *>)?.get("activeTimeSchemeId") as? String,
+                (after[id]?.get("settings") as? Map<*, *>)?.get("activeTimeSchemeId") as? String) }
+        return AiOperationImpact(original["profileId"] as String, changedProfiles + (original["profileId"] as String), shared, schemeIds)
+    }
+
     private fun publicReceipt(receipt: String): String {
         val stored = MiniJson.parse(receipt) as Map<*, *>
         return MiniJson.encode(mapOf("id" to stored["id"], "status" to stored["status"], "profileId" to stored["profileId"]))

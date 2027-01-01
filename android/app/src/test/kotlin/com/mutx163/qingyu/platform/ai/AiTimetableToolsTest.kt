@@ -261,6 +261,45 @@ class AiTimetableToolsTest {
         }
     }
 
+    @Test fun operationAuthorizationGuardsPrivatePreviewAndRechecksUndoAfterConfirmation() {
+        val repo = repo()
+        val changes = AiChanges(repo, { it }, { it })
+        val proposal = changes.prepare(AiCommand("add_task", name = "Private task"), date)
+        var allowed = false
+        var revokeOnConfirm = true
+        var confirmations = 0
+        var checks = 0
+        val host = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                confirmations += 1
+                if (revokeOnConfirm) allowed = false
+                return AiOperationResult.Completed("confirmed")
+            }
+        }
+        val tools = AiCourseTools(repo, changes, host)
+        val ctx = context(repo).copy(authorizeOperation = { impact ->
+            checks += 1
+            assertEquals(setOf(repo.snapshot.activeProfileId), impact.profileIds)
+            if (allowed) null else AiOperationResult.Failed("ai_forbidden", "ai_forbidden")
+        })
+        val status = MiniJson.encode(mapOf("action" to "status", "id" to proposal.id))
+        assertEquals("ai_forbidden", (run { tools.execute("timetable_operation", status, ctx) } as AiOperationResult.Failed).code)
+        assertEquals(0, confirmations)
+        changes.apply(proposal.id)
+        allowed = true
+        val undo = MiniJson.encode(mapOf("action" to "undo", "id" to proposal.id))
+        assertEquals("ai_forbidden", (run { tools.execute("timetable_operation", undo, ctx) } as AiOperationResult.Failed).code)
+        repo.reload()
+        assertEquals("Private task", AiCalendar.profile(repo.snapshot).tasks.single().title)
+        assertEquals(3, checks)
+        allowed = true
+        revokeOnConfirm = false
+        assertTrue(run { tools.execute("timetable_operation", undo, ctx) } is AiOperationResult.Completed)
+        repo.reload()
+        assertTrue(AiCalendar.profile(repo.snapshot).tasks.isEmpty())
+        assertEquals(2, confirmations)
+    }
+
     @Test fun refreshSettingsUseExistingStoreAndExplicitValuesAreStable() {
         val repo = repo()
         val store = InMemoryKeyValueStore()

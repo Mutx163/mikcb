@@ -12,6 +12,16 @@ data class AiExecutionContext(
     val recordResult: (suspend (String, AiOperationResult.Completed) -> Unit)? = null,
     val activateImportTarget: ((String) -> Unit)? = null,
     val authorizeSharedWrite: (() -> AiOperationResult.Failed?)? = null,
+    val authorizeOperation: ((AiOperationImpact) -> AiOperationResult.Failed?)? = null,
+)
+
+enum class AiSharedOperationDomain { DATE_RULES, LOCATION_GROUPS, TIME_SCHEMES }
+
+data class AiOperationImpact(
+    val profileId: String,
+    val profileIds: Set<String>,
+    val sharedDomains: Set<AiSharedOperationDomain>,
+    val timeSchemeIds: Set<String>,
 )
 
 enum class AiCapabilityScope { APP, PROFILE, INTERACTION }
@@ -54,6 +64,7 @@ data class AiUserActionRequest(
     val authorize: (() -> AiOperationResult.Failed?)? = null,
     val recordCommitted: ((AiOperationResult.Completed) -> Unit)? = null,
     val authorizeSharedWrite: (() -> AiOperationResult.Failed?)? = null,
+    val onFinished: ((AiOperationResult) -> Unit)? = null,
 )
 
 enum class AiUserActionKind { OPEN_PAGE, PICK_FILE, PICK_IMAGE, LOGIN, SHARE, REQUEST_PERMISSION, CONFIRM, EDIT_SERVICE }

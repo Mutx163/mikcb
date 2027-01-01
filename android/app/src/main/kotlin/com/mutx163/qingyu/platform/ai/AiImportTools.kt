@@ -68,7 +68,7 @@ class AiImportTools(
             val pending = facts.filter { (key, value) ->
                 key == "macroStatus" && value in setOf("recording", "awaiting_save") || key == "bindingStatus" && value == "offered"
             }.mapValues { status }
-            if (pending.isNotEmpty()) record(pending)
+            if (pending.isNotEmpty()) record(pending + mapOf("interactionStatus" to status))
         }
         val confirmation = ImportConfirmation(repository, targetId, draft,
             authorize = { context.authorize?.invoke()?.code }, onApplied = { result ->
@@ -110,7 +110,10 @@ class AiImportTools(
             val request = AiUserActionRequest(sessionId, when (source) { "warehouse" -> AiUserActionKind.LOGIN; else -> AiUserActionKind.CONFIRM },
                 "ai_import_$source", AiStrings.changesTitle.text, MiniJson.encode(args + mapOf("sessionId" to sessionId, "targetId" to targetId, "ownerProfileId" to context.profileId)), targetId,
                 authorize = context.authorize, recordCommitted = { record(MiniJson.parse(it.text) as Map<*, *>) },
-                authorizeSharedWrite = context.authorizeSharedWrite)
+                authorizeSharedWrite = context.authorizeSharedWrite, onFinished = { result ->
+                    if (result is AiOperationResult.Cancelled) finishWaiting("cancelled")
+                    if (result is AiOperationResult.Failed) finishWaiting("failed")
+                })
             val result = host.perform(request)
             if (result is AiOperationResult.Cancelled) finishWaiting("cancelled")
             if (result is AiOperationResult.Failed) finishWaiting("failed")
