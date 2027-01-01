@@ -11,7 +11,7 @@ import com.mutx163.qingyu.pages.import.ImportConfirmation
 import com.mutx163.qingyu.pages.import.ImportReviewDraft
 import com.mutx163.qingyu.pages.import.ImportWeekAlignment
 import com.mutx163.qingyu.pages.import.ImportWeekAlignment.SemesterStart
-import com.mutx163.qingyu.pages.time_scheme.TimeSchemePreview
+import com.mutx163.qingyu.app.TimeSchemePreview
 import com.mutx163.qingyu.transfer.buildExpandedSections
 import com.mutx163.qingyu.transfer.replaceImportedCoursesPreservingLocalFields
 import com.mutx163.qingyu.transfer.syncImportedCourses

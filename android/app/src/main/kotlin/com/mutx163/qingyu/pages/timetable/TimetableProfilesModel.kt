@@ -1,14 +1,6 @@
 package com.mutx163.qingyu.pages.timetable
 
-import com.mutx163.qingyu.core.TimetableSettings
 import java.time.LocalDateTime
-
-data class TimetableProfileDraft(
-    val id: String,
-    val name: String,
-    val sourceProfileId: String?,
-    val settings: TimetableSettings,
-)
 
 /**
  * 课表档案项数据结构（对应 `lib/models/timetable_profile.dart`）。

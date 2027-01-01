@@ -6,7 +6,7 @@ import com.mutx163.qingyu.core.TimeSchemeLogic
 import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.pages.import.ImportWeekAlignment.Need
 import com.mutx163.qingyu.pages.import.ImportWeekAlignment.SemesterStart
-import com.mutx163.qingyu.pages.time_scheme.TimeSchemePreview
+import com.mutx163.qingyu.app.TimeSchemePreview
 import java.time.LocalDate
 import java.time.LocalDateTime
 

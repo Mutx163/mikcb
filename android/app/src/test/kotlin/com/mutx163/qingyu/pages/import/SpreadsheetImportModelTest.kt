@@ -4,8 +4,8 @@ import com.mutx163.qingyu.app.InMemoryKeyValueStore
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.core.TimetableSettings
-import com.mutx163.qingyu.pages.time_scheme.TimeSchemePreview
-import com.mutx163.qingyu.pages.timetable.TimetableProfileDraft
+import com.mutx163.qingyu.app.TimeSchemePreview
+import com.mutx163.qingyu.core.TimetableProfileDraft
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

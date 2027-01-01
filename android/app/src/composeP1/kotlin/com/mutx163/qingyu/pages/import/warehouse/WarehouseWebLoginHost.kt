@@ -50,7 +50,7 @@ import com.mutx163.qingyu.pages.import.ImportReviewConfirmation
 import com.mutx163.qingyu.pages.import.ImportReviewDraft
 import com.mutx163.qingyu.pages.import.ImportReviewMode
 import com.mutx163.qingyu.pages.import.ImportReviewPage
-import com.mutx163.qingyu.pages.timetable.TimetableProfileDraft
+import com.mutx163.qingyu.core.TimetableProfileDraft
 import com.mutx163.qingyu.pages.import.ImportFlowModel
 import com.mutx163.qingyu.pages.import.ImportRandomColorStore
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeServiceMessages

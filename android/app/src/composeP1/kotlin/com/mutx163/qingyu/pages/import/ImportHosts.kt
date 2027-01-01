@@ -34,8 +34,8 @@ import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.pages.ShellExternalEntryHub
 import com.mutx163.qingyu.pages.import.warehouse.ImportCompletionCounter
 import com.mutx163.qingyu.pages.shell.ShellExternalEntry
-import com.mutx163.qingyu.pages.time_scheme.TimeSchemePreview
-import com.mutx163.qingyu.pages.timetable.TimetableProfileDraft
+import com.mutx163.qingyu.app.TimeSchemePreview
+import com.mutx163.qingyu.core.TimetableProfileDraft
 import com.mutx163.qingyu.platform.AndroidImportDocumentReader
 import com.mutx163.qingyu.platform.AndroidImportTemplateSharer
 import com.mutx163.qingyu.platform.PrefsKeyValueStore

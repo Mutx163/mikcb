@@ -43,10 +43,10 @@ import com.mutx163.qingyu.pages.import.warehouse.WarehouseStrings
 import com.mutx163.qingyu.pages.settings.SemesterSettingsLogic
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt2
 import com.mutx163.qingyu.pages.statistics.StatisticsStrings
-import com.mutx163.qingyu.pages.time_scheme.CourseTimeSource
+import com.mutx163.qingyu.app.CourseTimeSource
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeDraftEditor
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeEditorModel
-import com.mutx163.qingyu.pages.time_scheme.TimeSchemePreview
+import com.mutx163.qingyu.app.TimeSchemePreview
 import com.mutx163.qingyu.pages.timetable.day.DayViewStrings
 import com.mutx163.qingyu.transfer.dedupeImportedCourses
 import top.yukonga.miuix.kmp.basic.Text

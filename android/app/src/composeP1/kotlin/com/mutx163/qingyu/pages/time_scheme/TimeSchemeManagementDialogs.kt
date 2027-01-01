@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.time_scheme
 
+import com.mutx163.qingyu.app.CourseTimeImpact
+import com.mutx163.qingyu.app.CourseTimeSource
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.symbol.toImageVector

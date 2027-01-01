@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.timetable
 
+import com.mutx163.qingyu.core.TimetableProfileDraft
 import com.mutx163.qingyu.app.AppGlobalSettingsStore
 import com.mutx163.qingyu.app.TimetableHostLogic
 import com.mutx163.qingyu.app.TimetableRepository

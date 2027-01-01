@@ -2,7 +2,7 @@ package com.mutx163.qingyu.pages
 
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.pages.guide.TimetableEntry
-import com.mutx163.qingyu.pages.timetable.TimetableProfileDraft
+import com.mutx163.qingyu.core.TimetableProfileDraft
 import top.yukonga.miuix.kmp.nav.core.NavKey
 
 /** 跟随本次操作入栈。切换来源保留目标，外部文件不继承栈中草稿。 */

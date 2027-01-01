@@ -11,7 +11,7 @@ import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.pages.import.warehouse.SemesterWeekUplift
 import com.mutx163.qingyu.transfer.MAX_ALLOWED_SEMESTER_WEEK_COUNT
-import com.mutx163.qingyu.pages.timetable.TimetableProfileDraft
+import com.mutx163.qingyu.core.TimetableProfileDraft
 import java.time.LocalDateTime
 import kotlin.random.Random
 import org.junit.Assert.assertEquals

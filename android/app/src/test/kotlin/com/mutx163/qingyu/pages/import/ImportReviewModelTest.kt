@@ -8,7 +8,7 @@ import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.pages.import.ImportWeekAlignment.Draft
 import com.mutx163.qingyu.pages.import.ImportWeekAlignment.SemesterStart
-import com.mutx163.qingyu.pages.time_scheme.TimeSchemePreview
+import com.mutx163.qingyu.app.TimeSchemePreview
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

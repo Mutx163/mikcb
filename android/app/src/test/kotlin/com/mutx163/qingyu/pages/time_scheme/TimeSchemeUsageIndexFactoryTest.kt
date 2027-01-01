@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.time_scheme
 
+import com.mutx163.qingyu.app.TimeSchemePreview
+import com.mutx163.qingyu.app.CourseTimeSource
 import com.mutx163.qingyu.app.TimetableSnapshot
 import com.mutx163.qingyu.calendar.ScheduleDateRuleLogic
 import com.mutx163.qingyu.core.Course

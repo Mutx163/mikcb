@@ -13,7 +13,7 @@ import com.mutx163.qingyu.pages.import.ImportReviewConfirmation
 import com.mutx163.qingyu.pages.import.ImportReviewDraft
 import com.mutx163.qingyu.pages.import.ImportWeekAlignment
 import com.mutx163.qingyu.pages.import.ImportWeekAlignment.SemesterStart
-import com.mutx163.qingyu.pages.time_scheme.TimeSchemePreview
+import com.mutx163.qingyu.app.TimeSchemePreview
 import com.mutx163.qingyu.transfer.MAX_ALLOWED_SEMESTER_WEEK_COUNT
 import com.mutx163.qingyu.transfer.buildExpandedSections
 import java.time.LocalDate

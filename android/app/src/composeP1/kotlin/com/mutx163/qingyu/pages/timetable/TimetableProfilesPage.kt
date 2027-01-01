@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.timetable
 
+import com.mutx163.qingyu.core.TimetableProfileDraft
 import androidx.compose.animation.AnimatedVisibility
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.glass.GlassDialog

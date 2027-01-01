@@ -12,7 +12,7 @@ import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.core.TimeScheme
 import com.mutx163.qingyu.pages.import.ImportConfirmation
-import com.mutx163.qingyu.pages.timetable.TimetableProfileDraft
+import com.mutx163.qingyu.core.TimetableProfileDraft
 import java.time.LocalDate
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals

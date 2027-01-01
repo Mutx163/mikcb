@@ -1,6 +1,5 @@
-package com.mutx163.qingyu.pages.time_scheme
+package com.mutx163.qingyu.app
 
-import com.mutx163.qingyu.app.TimetableSnapshot
 import com.mutx163.qingyu.calendar.ScheduleDateRuleLogic
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.LocationTimeMatchLogic

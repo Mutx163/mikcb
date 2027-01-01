@@ -133,6 +133,7 @@ object SettingsStringsExt2 {
     val glassDockButtonIconTitle = ArbText("glassDockButtonIconTitle", "圆钮图标")
     val glassDockButtonIconDefault = ArbText("glassDockButtonIconDefault", "默认 加号")
     val homeMenuAddCourseTitle = ArbText("homeMenuAddCourseTitle", "添加")
+    val dayMoveTitle = ArbText("dayMoveTitle", "整天调课")
     val homeMenuCustomizeSectionTitle = ArbText("homeMenuCustomizeSectionTitle", "右上角菜单")
     val homeMenuStyleLabel = ArbText("homeMenuStyleLabel", "右上角菜单样式")
     val homeMenuStyleList = ArbText("homeMenuStyleList", "列表菜单")
@@ -291,7 +292,7 @@ object SettingsStringsExt2 {
         homeTitleStyleBrandLabel, glassDockTabDay, glassDockTabWeek, appTitle, defaultTimetablePreviewName, homeGridEditorEnabledTitle,
         homeGridEditorHintBody, homeGridEditorAllAdded, homeGridEditorMaxReached, homeGridEditorPinnedTooltip, homeGridEditorRemoveTooltip, homeGridEditorResetAction,
         homeMenuCategoryFeatures, homeMenuCategoryData, homeMenuCategoryPreferences, homeMenuCategoryAbout, homeMenuUpdateTitle, pickupCodeEntryTitle,
-        homeMenuOverviewTitle, homeMenuStatisticsTitle, examListTitle, homeMenuImportTitle, homeMenuShareTimetableTitle, homeMenuTasksTitle,
+        homeMenuOverviewTitle, homeMenuStatisticsTitle, dayMoveTitle, examListTitle, homeMenuImportTitle, homeMenuShareTimetableTitle, homeMenuTasksTitle,
         addExam, addTask, addScheduleTitle, scheduleListTitle, courseConflictDetailTitle, locationTimeMatchTitle,
         scheduleDateRuleSectionTitle, icsExportTitle, monthViewTitle, timeSchemeTitle, timetableProfilesTitle, switchTimetableTitle,
         homeMenuMoreTitle, dataTransferEntryTitle, cloudSyncTitle, lanEditTitle, coupleTimetableTitle, homeMenuSettingsTitle,

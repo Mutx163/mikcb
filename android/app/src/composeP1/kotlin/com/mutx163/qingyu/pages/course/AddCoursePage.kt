@@ -77,7 +77,7 @@ import com.mutx163.qingyu.pages.import.ImportReviewPage
 import com.mutx163.qingyu.pages.import.ImportStrings
 import com.mutx163.qingyu.pages.import.ImportWeekAlignment
 import com.mutx163.qingyu.pages.import.ImportWeekAlignment.SemesterStart
-import com.mutx163.qingyu.pages.time_scheme.TimeSchemePreview
+import com.mutx163.qingyu.app.TimeSchemePreview
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
