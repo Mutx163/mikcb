@@ -83,7 +83,7 @@ class WarehouseImportLogEntryGuardTest {
         val moreMenu = SourceSlice.between(
             hostSource,
             "GlassTransformPopup(",
-            "private fun WarehouseWebLoginMissingUrlPage(",
+            "private fun warehouseExecutionStageHint(",
         )
         assertSourceContains(
             moreMenu,
@@ -144,7 +144,10 @@ class WarehouseImportLogEntryGuardTest {
     /** ④ 超时弹窗第三颗按钮：三颗都在，第三颗引「查看日志」并打开同一个面板。 */
     @Test
     fun `timeout dialog has three buttons including view log`() {
-        val dialog = SourceSlice.functionBody(hostSource, "private fun WarehouseExecutionTimeoutDialog(")
+        val feedback = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginFeedback.kt",
+        )
+        val dialog = SourceSlice.functionBody(feedback, "internal fun WarehouseExecutionTimeoutDialog(")
         assertSourceContains(dialog, "onRetry", "timeout dialog (button 1)")
         assertSourceContains(dialog, "onSwitchToManual", "timeout dialog (button 2)")
         assertSourceContains(dialog, "onViewLog", "timeout dialog (button 3)")

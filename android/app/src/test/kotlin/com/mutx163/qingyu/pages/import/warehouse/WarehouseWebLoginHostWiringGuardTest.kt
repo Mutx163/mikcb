@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
+import com.mutx163.qingyu.testutil.readKotlinSourceNormalized
 import com.mutx163.qingyu.testutil.stripKotlinComments as stripSourceComments
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -23,6 +24,26 @@ class WarehouseWebLoginHostWiringGuardTest {
 
     private val hostSource: String by lazy { stripKotlinComments(readHostSource()) }
     private val adapterSource: String by lazy { stripKotlinComments(readAdapterSource()) }
+    private val interactionSource by lazy {
+        readKotlinSourceNormalized(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginInteraction.kt",
+        )
+    }
+    private val feedbackSource by lazy {
+        readKotlinSourceNormalized(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginFeedback.kt",
+        )
+    }
+    private val executionSource by lazy {
+        readKotlinSourceNormalized(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginImportExecution.kt",
+        )
+    }
+    private val recordingSource by lazy {
+        readKotlinSourceNormalized(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginMacroRecording.kt",
+        )
+    }
 
     @Test
     fun `判据必须剥掉注释 注释掉的接线不算接线`() {
@@ -57,23 +78,27 @@ class WarehouseWebLoginHostWiringGuardTest {
         )
         assertTrue(
             "空态文案取 ARB 的 noValidWarehouseLoginUrl",
-            hostSource.contains("noValidWarehouseLoginUrl"),
+            feedbackSource.contains("noValidWarehouseLoginUrl"),
         )
     }
 
     @Test
     fun `执行导入必须真拉脚本 并包垫片后注入`() {
         assertTrue(
+            "宿主必须调用独立的脚本注入流程",
+            blockAfter(hostSource, "is WarehouseScriptExecutionPlan.Ready ->").contains("injectWarehouseAdapterScript("),
+        )
+        assertTrue(
             "必须调用仓库拉脚本（loadAdapterScript）",
-            hostSource.contains("loadAdapterScript("),
+            executionSource.contains("loadAdapterScript("),
         )
         assertTrue(
             "注入前必须包 AndroidBridge 垫片（warehouseImportScriptWrapper）",
-            hostSource.contains("warehouseImportScriptWrapper("),
+            executionSource.contains("warehouseImportScriptWrapper("),
         )
         assertTrue(
             "必须把脚本注入真 WebView 控制器",
-            hostSource.contains("controller.injectJavaScript("),
+            executionSource.contains("controller.injectJavaScript("),
         )
         assertTrue(
             "执行前必须过 planWarehouseScriptExecution 判定（页面没加载完不许注入）",
@@ -117,7 +142,7 @@ class WarehouseWebLoginHostWiringGuardTest {
     fun `宏录制接线必须钉住 事件分发 自动录制消费一次 保存询问`() {
         assertTrue(
             "macro:event 必须分发到 handleMacroEvent（录制态收事件进缓冲）",
-            hostSource.contains("\"macro:event\" -> handleMacroEvent(raw)"),
+            hostSource.contains("\"macro:event\" -> macroRecording.handleMacroEvent(raw)"),
         )
         assertTrue(
             "首次导入自动录制必须消费一次意图（读后即清：回到本页不得再自动开录）",
@@ -244,13 +269,13 @@ class WarehouseWebLoginHostWiringGuardTest {
         val playbackErrorExit = blockAfter(hostSource, "fun finishPlaybackWaitingWithError(")
         assertTrue("取不到统一错误出口（守卫自身失效，先修守卫）", playbackErrorExit.isNotEmpty())
         listOf(
-            "执行闸门被挡" to "is WarehouseScriptExecutionPlan.Blocked ->",
-            "适配脚本拉取失败" to "is WarehouseLoad.Failed ->",
-            "脚本自报 error" to "\"error\" ->",
-            "上一轮脚本还在跑" to "WAREHOUSE_IMPORT_RUNNING_PROBE_JS",
-            "两步确认取消" to "fun cancelCoursesImport(",
-        ).forEach { (label, marker) ->
-            val block = blockAfter(hostSource, marker)
+            Triple("执行闸门被挡", hostSource, "is WarehouseScriptExecutionPlan.Blocked ->"),
+            Triple("适配脚本拉取失败", executionSource, "is WarehouseLoad.Failed ->"),
+            Triple("脚本自报 error", hostSource, "\"error\" ->"),
+            Triple("上一轮脚本还在跑", executionSource, "WAREHOUSE_IMPORT_RUNNING_PROBE_JS"),
+            Triple("两步确认取消", hostSource, "fun cancelCoursesImport("),
+        ).forEach { (label, source, marker) ->
+            val block = blockAfter(source, marker)
             assertTrue("取不到 $label 的代码块（守卫自身失效，先修守卫）", block.isNotEmpty())
             assertTrue(
                 "$label 必须走 finishPlaybackWaitingWithError：只弹 toast 的出口会让覆盖层永远停在「正在执行导入脚本」",
@@ -307,13 +332,15 @@ class WarehouseWebLoginHostWiringGuardTest {
         // ---- 时刻 B ----
         val ready = blockAfter(hostSource, "is WarehouseScriptExecutionPlan.Ready ->")
         assertTrue("取不到 Ready 分支（守卫自身失效，先修守卫）", ready.isNotEmpty())
+        assertTrue("Ready 分支必须调用脚本注入流程", ready.contains("injectWarehouseAdapterScript("))
+        val injection = blockAfter(executionSource, "fun injectWarehouseAdapterScript(")
         assertTrue(
             "注入前必须先探网页里的运行哨兵（WAREHOUSE_IMPORT_RUNNING_PROBE_JS）",
-            ready.contains("WAREHOUSE_IMPORT_RUNNING_PROBE_JS"),
+            injection.contains("WAREHOUSE_IMPORT_RUNNING_PROBE_JS"),
         )
         assertTrue(
             "哨兵为真时必须走统一收尾并给可行动文案（不许静默返回、不许新开状态分支）",
-            ready.contains("endScriptWindow(") && ready.contains("courseImportScriptStillRunning"),
+            injection.contains("endScriptWindow(") && injection.contains("courseImportScriptStillRunning"),
         )
         assertTrue(
             "哨兵常量必须集中定义（宿主探针与 wrapper 置位同名同源，不能各写一份字符串）",
@@ -411,7 +438,7 @@ class WarehouseWebLoginHostWiringGuardTest {
      */
     @Test
     fun `保存后只在仍停在登录页时才回填`() {
-        val save = blockAfter(hostSource, "fun saveRememberedLogin(")
+        val save = blockAfter(interactionSource, "fun saveRememberedLogin(")
         assertTrue("取不到 saveRememberedLogin（守卫自身失效，先修守卫）", save.isNotEmpty())
         assertTrue("回填前必须确认当前页仍有密码框", save.contains("session.hasPasswordField"))
         assertTrue("回填前必须确认文档仍是触发卡片的那一页", save.contains("warehouseDocumentKey("))
@@ -451,7 +478,7 @@ class WarehouseWebLoginHostWiringGuardTest {
             "必须排除录制/回放（它们各有收尾）",
             done.contains("WarehouseMacroActionState.RECORDING") && done.contains("playbackFinishing"),
         )
-        val discard = blockAfter(hostSource, "fun discardCurrentMacro(")
+        val discard = blockAfter(recordingSource, "fun discardCurrentMacro(")
         assertTrue("取不到 discardCurrentMacro（守卫自身失效）", discard.isNotEmpty())
         assertTrue(
             "不保存宏只在「导入成功自动完成」那一次回首页（手动停止不保存要留在原页）",
@@ -589,7 +616,7 @@ class WarehouseWebLoginHostWiringGuardTest {
             "偏好必须由 readWarehouseFetchOptions 读设置（与两个列表页同一口径，不许另写一份）",
             hostSource.contains("readWarehouseFetchOptions(PrefsKeyValueStore(context))"),
         )
-        val failed = blockAfter(hostSource, "is WarehouseLoad.Failed ->")
+        val failed = blockAfter(executionSource, "is WarehouseLoad.Failed ->")
         assertTrue("取不到脚本拉取失败分支（守卫自身失效，先修守卫）", failed.isNotEmpty())
         assertTrue(
             "拉脚本失败提示必须带出试过的源（warehouseScriptLoadFailedMessage）",
@@ -658,7 +685,7 @@ class WarehouseWebLoginHostWiringGuardTest {
     @Test
     fun savingRecordingDoesNotReadWebViewOnBackgroundThread() {
         val source = readKotlinSourceNoStrings(
-            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginHost.kt",
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginMacroRecording.kt",
         )
         val saving = blockAfter(source, "fun saveCurrentMacro(")
         val background = blockAfter(saving, "withContext(Dispatchers.IO)")

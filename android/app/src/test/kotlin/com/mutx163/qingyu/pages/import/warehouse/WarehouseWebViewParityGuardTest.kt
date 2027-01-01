@@ -106,11 +106,14 @@ class WarehouseWebViewParityGuardTest {
         val menuSection = SourceSlice.between(
             loginHost,
             "text = WarehouseStrings.webDebugReportCopyAction.text",
-            "private fun WarehouseWebLoginMissingUrlPage(",
+            "private fun warehouseExecutionStageHint(",
         )
         assertSourceContains(menuSection, "copyWebDebugReport()", "menu button calls copyWebDebugReport")
 
-        val fnBody = SourceSlice.functionBody(loginHost, "fun copyWebDebugReport(")
+        val interaction = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginInteraction.kt",
+        )
+        val fnBody = SourceSlice.functionBody(interaction, "fun copyWebDebugReport(")
         assertSourceContains(fnBody, "WAREHOUSE_DEBUG_SNAPSHOT_JS", "snapshot js used")
         assertSourceContains(fnBody, "buildWarehouseWebDebugReport(", "report formatter used")
         assertSourceContains(fnBody, "stripWarehouseUrlQuery(", "session url query stripped")

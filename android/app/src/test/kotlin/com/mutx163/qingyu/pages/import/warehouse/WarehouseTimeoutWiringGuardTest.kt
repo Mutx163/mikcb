@@ -35,6 +35,11 @@ class WarehouseTimeoutWiringGuardTest {
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginHost.kt",
         )
     }
+    private val feedbackSource by lazy {
+        readKotlinSourceNormalized(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginFeedback.kt",
+        )
+    }
 
     @Test
     fun `判据先自证读到了源码`() {
@@ -130,16 +135,20 @@ class WarehouseTimeoutWiringGuardTest {
             "executeStageAwaitInput",
             "executeStageFetching",
             "executeStageSlowNetwork",
+        ).forEach { key ->
+            assertSourceContains(hostSource, key, label = "宿主引用 ARB 键 $key")
+        }
+        listOf(
             "executeTimeoutTitle",
             "executeTimeoutAdvice",
             "executeSwitchToManualAction",
             // 重试按钮复用快捷导入的既有键（不为同一件事再起一个新键）。
             "quickImportRetryAction",
         ).forEach { key ->
-            assertSourceContains(hostSource, key, label = "宿主引用 ARB 键 $key")
+            assertSourceContains(feedbackSource, key, label = "登录反馈引用 ARB 键 $key")
         }
         // 超时标题必须把秒数填进去（`{seconds}` 留在屏上就是模板泄漏）。
-        assertSourceContains(hostSource, "filled(\"seconds\"", label = "超时标题占位符")
+        assertSourceContains(feedbackSource, "filled(\"seconds\"", label = "超时标题占位符")
     }
 
     /**
@@ -151,7 +160,7 @@ class WarehouseTimeoutWiringGuardTest {
      */
     @Test
     fun `查看日志必须接上`() {
-        assertSourceContains(hostSource, "executeViewLogAction", label = "宿主超时弹窗（第三颗按钮）")
+        assertSourceContains(feedbackSource, "executeViewLogAction", label = "登录反馈超时弹窗（第三颗按钮）")
         assertSourceContains(hostSource, "onViewLog = { showImportLog = true }", label = "宿主（统一面板状态）")
     }
 }

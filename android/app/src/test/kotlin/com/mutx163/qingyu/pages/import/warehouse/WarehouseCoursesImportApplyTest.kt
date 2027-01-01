@@ -457,9 +457,11 @@ class WarehouseCoursesImportApplyTest {
     @Test
     fun `宿主配色走共享件派生且不出现写死的色值`() {
         val source = readSource("WarehouseWebLoginHost.kt")
+        val execution = readSource("WarehouseWebLoginImportExecution.kt")
+        assertTrue("宿主必须调用独立的课程解析流程", source.contains("parseWarehouseCoursesImport("))
         assertTrue(
             "配色必须走共享件（ImportFlowModel → ImportSharedModel 色板派生）",
-            source.contains("ImportFlowModel.coursesWithOptionalRandomColors("),
+            execution.contains("ImportFlowModel.coursesWithOptionalRandomColors("),
         )
         assertTrue(
             "覆盖导入的本地色语义必须把本次随机配色开关交给共用确认逻辑",
@@ -467,7 +469,7 @@ class WarehouseCoursesImportApplyTest {
         )
         // R5 反例：宿主源码里出现任何写死的十六进制色值都算违规——
         // 把配色换成写死色必红，颜色只能来自色板与主题。
-        val hits = Regex("\"#[0-9A-Fa-f]{6}\"").findAll(source).toList()
+        val hits = Regex("\"#[0-9A-Fa-f]{6}\"").findAll(source + execution).toList()
         assertTrue("宿主源码出现写死色值：${hits.map { it.value }}", hits.isEmpty())
     }
 

@@ -4,16 +4,10 @@ import com.mutx163.qingyu.platform.readWarehouseFetchOptions
 
 import android.os.Build
 import com.mutx163.qingyu.components.LocalAppSnackbar
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import android.os.SystemClock
 import android.util.Log
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,30 +22,19 @@ import top.yukonga.miuix.kmp.glass.GlassTransformPopup
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.BuildConfig
-import com.mutx163.qingyu.components.QingyuCard
-import com.mutx163.qingyu.components.QingyuCardDefaults
-import com.mutx163.qingyu.components.QingyuPageCardMargin
-import com.mutx163.qingyu.components.QingyuPageList
-import com.mutx163.qingyu.components.QingyuPageScaffold
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.pages.import.ImportConfirmation
 import com.mutx163.qingyu.pages.import.ImportReviewConfirmation
-import com.mutx163.qingyu.pages.import.ImportReviewDraft
 import com.mutx163.qingyu.pages.import.ImportReviewMode
 import com.mutx163.qingyu.pages.import.ImportReviewPage
 import com.mutx163.qingyu.core.TimetableProfileDraft
-import com.mutx163.qingyu.pages.import.ImportFlowModel
 import com.mutx163.qingyu.pages.ai.AiStrings
-import com.mutx163.qingyu.pages.import.ImportRandomColorStore
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeServiceMessages
 import com.mutx163.qingyu.platform.KeystoreSecretCipher
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
-import com.mutx163.qingyu.transfer.MAX_ALLOWED_SEMESTER_WEEK_COUNT
 import com.mutx163.qingyu.transfer.SchoolCourseApply
 import com.mutx163.qingyu.transfer.SchoolCourseUpdate
 import kotlinx.coroutines.CancellationException
@@ -63,14 +46,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.IOException
-import java.time.LocalDateTime
-import java.util.UUID
 
 /**
  * `g2.webLogin` 的**真宿主**（F28，补派工大表 I2 的最后一段壳侧缺口）。
@@ -111,15 +89,6 @@ import java.util.UUID
  * 5. 真机未验：仓库能不能拉到脚本、教务站能不能登录并通过脚本抓课，只有用户真机可见。
  */
 
-/**
- * 录制完成后的保存询问载荷：转出的步骤 + 来自哪个入口（自动完成 / 手动停止）。
- * 正文文案与 successfulImportCount 都按它区分（Dart widget.autoRecord 同语义）。
- */
-private class WarehouseMacroSavePrompt(
-    val steps: List<WarehouseMacroStep>,
-    val autoRecord: Boolean,
-)
-
 private const val LOG_TAG = "WarehouseWebLogin"
 
 /**
@@ -132,7 +101,7 @@ private const val LOG_TAG = "WarehouseWebLogin"
  * 新模型见 [WarehouseExecutionTimerPolicy] 文件头：预算挂在「没有用户交互」的时间上，
  * 暂停期间不走表。60 秒仍是硬上限（网页真挂死时必须有反馈），只是不再替用户读弹窗。
  */
-private const val SCRIPT_EXECUTION_TIMEOUT_MS = 60_000L
+internal const val SCRIPT_EXECUTION_TIMEOUT_MS = 60_000L
 
 /** 执行预算的轮询间隔：每拍问一次 [WarehouseExecutionTimerPolicy.shouldFire]。 */
 private const val EXECUTION_TIMER_POLL_INTERVAL_MS = 250L
@@ -144,14 +113,6 @@ private const val EXECUTION_TIMER_POLL_INTERVAL_MS = 250L
  * 「网络较慢时会久一些，请再等一下」——让他知道是慢、不是卡住，而不是等到超时才说。
  */
 private const val EXECUTION_SLOW_NETWORK_REMAINING_MS = 10_000L
-
-private data class WarehouseCoursesImportSession(
-    val draft: ImportReviewDraft,
-    val randomColorsEnabled: Boolean,
-    val receivedCount: Int,
-    val droppedCount: Int,
-    val weeksTrimmedCount: Int,
-)
 
 /**
  * @param state 选校/适配器暂存（壳里 `remember { WarehouseShellState() }`）
@@ -238,9 +199,10 @@ fun WarehouseWebLoginHost(
     // 国内网络 raw 被丢包，而列表页走 GitCode 是通的。
     val fetchOptions = remember(context) { readWarehouseFetchOptions(PrefsKeyValueStore(context)) }
     val service = remember(fetch, fetchOptions) { WarehouseRepositoryService(fetch, options = fetchOptions) }
-    var session by remember(target.loginUrl) {
+    val sessionState = remember(target.loginUrl) {
         mutableStateOf(initialWarehouseWebLoginSession(target))
     }
+    var session by sessionState
     var isExecuting by remember { mutableStateOf(false) }
     // 课程落库（写盘）窗口：交给页面禁掉主按钮 + 换「导入中……」（`importWriting` 契约）。
     // 发布版 `_isExecutingImport` 一直保持到写成功——不接的话写盘期间还能再点一次，
@@ -298,7 +260,8 @@ fun WarehouseWebLoginHost(
     // 已记住的凭据（内存镜像）：站点门禁、保存后回填、提示卡都要它。
     // 与 session.rememberedAccount 分开存是因为「门禁挡住自动填充」时仍要知道
     // 「这个适配器已经记过账号」——那决定保存提示问不问。
-    var storedLogin by remember { mutableStateOf<WarehouseRememberedLogin?>(null) }
+    val storedLoginState = remember { mutableStateOf<WarehouseRememberedLogin?>(null) }
+    var storedLogin by storedLoginState
     var rememberedLoginLoaded by remember(adapter.id) { mutableStateOf(false) }
     /**
      * 触发「记住密码」卡片时所在的文档（`warehouseDocumentKey`）。
@@ -307,7 +270,8 @@ fun WarehouseWebLoginHost(
      * 才允许把凭据回填进页面。否则（登录后落地页，哪怕同 host）只落盘、不注入，
      * 避免把学号写进搜索框 / 个人中心表单。
      */
-    var savePromptDocumentKey by remember(adapter.id) { mutableStateOf<String?>(null) }
+    val savePromptDocumentKeyState = remember(adapter.id) { mutableStateOf<String?>(null) }
+    var savePromptDocumentKey by savePromptDocumentKeyState
     // 「更多」菜单（发布版 `HyperosAnchorMenuPopup` 的 Compose 等价形态）：顶栏那颗
     // 图标只回调 `onMoreOptions`，菜单本体与动作都落在宿主（页面不碰凭据）。
     var showMoreMenu by remember { mutableStateOf(false) }
@@ -318,9 +282,10 @@ fun WarehouseWebLoginHost(
     val trustedLoginHosts = remember(adapter.importUrl, customUrl) {
         warehouseTrustedLoginHosts(adapter.importUrl, customUrl)
     }
-    // 自动填充门禁：URL 一变就重算（跨站导航后立刻收回权限）。
-    fun autofillAllowedOn(url: String?, login: WarehouseRememberedLogin?): Boolean =
-        rememberedLoginAllowsUrl(login, url, trustedLoginHosts)
+    val webInteraction = WarehouseWebLoginInteraction(
+        context, scope, controller, appSnackbar, adapter.id, trustedLoginHosts,
+        rememberedStore, sessionState, storedLoginState, savePromptDocumentKeyState,
+    )
 
     // 读已记凭据：解密与磁盘 IO 都放 IO 线程（密钥库首次取密钥在部分机型上不便宜）。
     LaunchedEffect(adapter.id) {
@@ -328,7 +293,7 @@ fun WarehouseWebLoginHost(
         storedLogin = loaded
         session = session.copy(
             rememberedAccount = loaded,
-            autofillHostAllowed = autofillAllowedOn(controller.liveUrl() ?: session.currentUrl, loaded),
+            autofillHostAllowed = webInteraction.autofillAllowedOn(controller.liveUrl() ?: session.currentUrl, loaded),
         )
         rememberedLoginLoaded = true
     }
@@ -343,115 +308,33 @@ fun WarehouseWebLoginHost(
     // ---- 宏录制（P1）：录制态 / 事件缓冲 / 弹窗应答存入 ----
     // 存储与适配器列表宿主同一套键（Dart SharedPreferences 同键共读，D1）。
     val macroStore = remember(context) { WarehouseMacroStore(PrefsKeyValueStore(context)) }
-    var macroState by remember { mutableStateOf(WarehouseMacroActionState.IDLE) }
-    var recordedStepsCount by remember { mutableIntStateOf(0) }
-    var macroRawEvents by remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
-    // 弹窗应答（N6 存入侧）：用户作答后写入，保存时进 record.dialogResponses。
-    val macroDialogResponses = remember { LinkedHashMap<String, Any?>() }
-    // 当前挂起弹层的应答 key（录制态收到对话框请求时算好，作答时用）。
-    var pendingDialogResponseKey by remember { mutableStateOf<String?>(null) }
-    // 保存询问（0 步骤不问；对齐 Dart _completeMacroAndPop / _stopMacroRecording 的确认框）。
-    var macroSavePrompt by remember { mutableStateOf<WarehouseMacroSavePrompt?>(null) }
-    var macroBusy by remember { mutableStateOf(false) }
-    var recordingPaused by remember { mutableStateOf(false) }
-
-    // ---- 宏录制方法（P1，对齐 Dart _startMacroRecording / _stopMacroRecording / _completeMacroAndPop）----
-    // 注意：这段必须声明在 confirmCoursesImport / finalizeCoursesImport 之前——
-    // Kotlin 局部函数只能使用在声明点之前已声明的符号（导入成功的自动完成是前向调用）。
-
-    fun resetMacroRecording() {
-        macroState = WarehouseMacroActionState.IDLE
-        recordingPaused = false
-        recordedStepsCount = 0
-        macroRawEvents = emptyList()
-        macroDialogResponses.clear()
-        pendingDialogResponseKey = null
-    }
+    val macroRecordingState = WarehouseMacroRecordingState(
+        macroState = remember { mutableStateOf(WarehouseMacroActionState.IDLE) },
+        recordedStepsCount = remember { mutableIntStateOf(0) },
+        macroRawEvents = remember { mutableStateOf<List<Map<String, Any?>>>(emptyList()) },
+        macroDialogResponses = remember { LinkedHashMap<String, Any?>() },
+        pendingDialogResponseKey = remember { mutableStateOf<String?>(null) },
+        macroSavePrompt = remember { mutableStateOf<WarehouseMacroSavePrompt?>(null) },
+        macroBusy = remember { mutableStateOf(false) },
+        recordingPaused = remember { mutableStateOf(false) },
+    )
+    val macroState by macroRecordingState.macroState
+    val recordedStepsCount by macroRecordingState.recordedStepsCount
+    val macroDialogResponses = macroRecordingState.macroDialogResponses
+    val macroSavePrompt by macroRecordingState.macroSavePrompt
+    val macroBusy by macroRecordingState.macroBusy
+    var recordingPaused by macroRecordingState.recordingPaused
+    val macroRecording = WarehouseWebLoginMacroRecording(
+        macroRecordingState, sessionState, controller, macroStore, school, adapter, target,
+        scope, appSnackbar, aiAuthorize, aiRecordCommitted, onImported,
+    )
 
     fun recordImportFact(values: Map<String, Any?>) {
         aiRecordCommitted?.invoke(com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(MiniJson.encode(values)))
     }
     fun startMacroRecording(autoRecord: Boolean) {
         if (courseCheck != null || courseCheckParsing != null || courseUpdate != null || importWriting) return
-        if (macroState == WarehouseMacroActionState.RECORDING || macroBusy) return
-        macroState = WarehouseMacroActionState.RECORDING
-        recordImportFact(mapOf("macroStatus" to "recording"))
-        recordedStepsCount = 0
-        macroRawEvents = emptyList()
-        // 每次录制从干净的应答表开始：上次「停止但不保存」（或同一 WebView 上重录）
-        // 不能把旧应答泄漏进新宏（Dart _startMacroRecording 的防泄漏注释同款）。
-        macroDialogResponses.clear()
-        controller.injectJavaScript(WarehouseMacroRecorderJs.INJECT_SCRIPT)
-        controller.injectJavaScript("window.__qingyuMacroRecordedSteps = []; window.__qingyuMacroRecorderPaused = false;")
-        recordingPaused = false
-        appSnackbar.show(
-            if (autoRecord) {
-                WarehouseStrings.courseImportAutoRecordingStartedTip.text
-            } else {
-                WarehouseStrings.courseImportRecordingStartedTip.text
-            },
-        )
-    }
-
-    /** dump 补收：把页面缓冲里的尾部事件并进已收列表（桥不可用时的兜底，失败留痕不中断）。 */
-    fun dumpRecordedEvents(onDone: () -> Unit) {
-        controller.evaluateJavaScript(WarehouseMacroRecorderJs.DUMP_SCRIPT) { result ->
-            if (!result.isNullOrEmpty() && result != "[]") {
-                val decoded = MiniJson.tryParse(result)
-                if (decoded is List<*>) {
-                    val merged = macroRawEvents.toMutableList()
-                    for (item in decoded) {
-                        val map = item as? Map<*, *> ?: continue
-                        val event = LinkedHashMap<String, Any?>()
-                        for ((k, v) in map) {
-                            if (k is String) event[k] = v
-                        }
-                        merged.add(event)
-                    }
-                    macroRawEvents = merged
-                }
-            }
-            onDone()
-        }
-    }
-
-    fun stopMacroRecording() {
-        if (macroState != WarehouseMacroActionState.RECORDING || macroBusy) return
-        macroState = WarehouseMacroActionState.STOPPED
-        macroBusy = true
-        dumpRecordedEvents {
-            val steps = WarehouseMacroRecordingConverter.convert(macroRawEvents)
-            macroBusy = false
-            if (steps.isEmpty()) {
-                // 未录到任何操作：回 IDLE + 提示，不问保存（Dart 同款）。
-                resetMacroRecording()
-                appSnackbar.show(WarehouseStrings.courseImportRecordingEmptyTip.text)
-                recordImportFact(mapOf("macroStatus" to "empty"))
-            } else {
-                macroSavePrompt = WarehouseMacroSavePrompt(steps = steps, autoRecord = false)
-                recordImportFact(mapOf("macroStatus" to "awaiting_save"))
-            }
-        }
-    }
-
-    /** 导入成功自动完成：0 步骤直接退出不打扰（导入本身已成功），有步骤则问保存。 */
-    fun completeMacroAndPop() {
-        if (macroState != WarehouseMacroActionState.RECORDING || macroBusy) return
-        macroState = WarehouseMacroActionState.STOPPED
-        macroBusy = true
-        dumpRecordedEvents {
-            val steps = WarehouseMacroRecordingConverter.convert(macroRawEvents)
-            macroBusy = false
-            if (steps.isEmpty()) {
-                resetMacroRecording()
-                // 导入成功自动完成：没有步骤也直接回首页（发布版 `_completeMacroAndPop` 同口径）。
-                recordImportFact(mapOf("macroStatus" to "empty"))
-                onImported()
-            } else {
-                macroSavePrompt = WarehouseMacroSavePrompt(steps = steps, autoRecord = true)
-                recordImportFact(mapOf("macroStatus" to "awaiting_save"))
-            }
-        }
+        macroRecording.startMacroRecording(autoRecord)
     }
 
     fun recordSharedStep(step: String, status: String, details: Map<String, Any?> = emptyMap()) {
@@ -465,114 +348,6 @@ fun WarehouseWebLoginHost(
             ?: return com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("ai_forbidden", AiStrings.permissionDenied.text)
         return authorize()
     }
-    fun saveCurrentMacro(authorize: (() -> com.mutx163.qingyu.pages.ai.AiOperationResult.Failed?)? = aiAuthorize, onCommitted: (() -> Unit)? = null, onSaved: ((Boolean) -> Unit)? = null) {
-        val prompt = macroSavePrompt ?: return
-        if (authorize?.invoke() != null) { recordImportFact(mapOf("macroStatus" to "denied")); onSaved?.invoke(false); return }
-        macroBusy = true
-        scope.launch {
-            val scriptPageUrl = sanitizeWarehouseScriptPageUrl(
-                controller.liveUrl() ?: session.currentUrl.ifEmpty { target.loginUrl },
-            )
-            val desktopMode = controller.isDesktopMode
-            val saved = withContext(Dispatchers.IO) {
-                try {
-                    if (authorize?.invoke() != null) { recordImportFact(mapOf("macroStatus" to "denied")); return@withContext false }
-                    val now = LocalDateTime.now()
-                    macroStore.saveMacro(
-                        WarehouseMacroRecord(
-                            schoolId = school.id,
-                            adapterId = adapter.id,
-                            schoolName = school.name,
-                            adapterName = adapter.adapterName,
-                            importUrl = target.loginUrl,
-                            // 脚本页地址按旧版同款脱敏（session id 之类不进宏 / 不进云同步）。
-                            scriptPageUrl = scriptPageUrl,
-                            schoolResourceFolder = school.resourceFolder,
-                            adapterAssetJsPath = adapter.script,
-                            steps = prompt.steps,
-                            dialogResponses = LinkedHashMap<String, Any?>(macroDialogResponses),
-                            createdAt = now,
-                            updatedAt = now,
-                            // 自动完成（导入成功）计一次成功；手动停止保存不计（Dart 同口径）。
-                            successfulImportCount = if (prompt.autoRecord) 1 else 0,
-                            useDesktopMode = desktopMode,
-                        ),
-                    )
-                    val completed = com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(MiniJson.encode(mapOf(
-                        "macroStatus" to "saved", "macroSaved" to true, "schoolId" to school.id, "adapterId" to adapter.id)))
-                    aiRecordCommitted?.invoke(completed)
-                    onCommitted?.invoke()
-                    true
-                } catch (error: Exception) {
-                    if (error is kotlinx.coroutines.CancellationException) throw error
-                    recordImportFact(mapOf("macroStatus" to "failed"))
-                    Log.w(LOG_TAG, "macro save failed: ${error.javaClass.simpleName}")
-                    false
-                }
-            }
-            onSaved?.invoke(saved)
-            macroBusy = false
-            macroSavePrompt = null
-            resetMacroRecording()
-            if (saved) {
-                appSnackbar.show(
-                    WarehouseStrings.courseImportRecordingSavedStatus
-                        .filled("count", prompt.steps.size.toString()),
-                )
-                // 只有「导入成功自动完成」（autoRecord=true）才回首页；
-                // 手动停止录制保存宏不离开原页——用户可能还要继续操作。
-                if (prompt.autoRecord) onImported()
-            } else {
-                appSnackbar.show(WarehouseStrings.saveFailed.text)
-            }
-        }
-    }
-
-    fun discardCurrentMacro() {
-        // 发布版两种问答去向不同：导入成功自动完成那一问，存不存都回首页；
-        // 手动停止录制那一问，不保存就留在原页继续操作（用户实报的误弹回首页）。
-        val leaveAfterImport = macroSavePrompt?.autoRecord == true
-        recordImportFact(mapOf("macroStatus" to "discarded", "macroDiscarded" to true))
-        macroSavePrompt = null
-        resetMacroRecording()
-        if (leaveAfterImport) onImported()
-    }
-
-    /** `macro:event` 分支：录制态收事件进缓冲（坏 payload 丢这一条，不中断录制）。 */
-    fun handleMacroEvent(raw: String) {
-        if (macroState != WarehouseMacroActionState.RECORDING || recordingPaused) return
-        val event = parseWarehouseMacroEventPayload(raw) ?: return
-        macroRawEvents = macroRawEvents + event
-        recordedStepsCount += 1
-    }
-
-    /** 录制态把挂起弹层的应答 key 算好（key 口径与 Dart warehouseDialogResponseKey 逐字一致）。 */
-    fun rememberPendingDialogKey(raw: String) {
-        if (macroState != WarehouseMacroActionState.RECORDING) {
-            pendingDialogResponseKey = null
-            return
-        }
-        val message = MiniJson.tryParse(raw) as? Map<*, *>
-        val type = warehouseBridgeMessageType(raw)
-        pendingDialogResponseKey = if (message == null || type == null) {
-            null
-        } else {
-            warehouseDialogResponseKey(type, message)
-        }
-    }
-
-    /**
-     * 用户作答后把应答存进录制表：confirm 存 bool（取消也是 false）；
-     * prompt 存文本（取消 null 不存）；单选存「所选项文字」（宿主日后调整
-     * 选项顺序也不会选错，回放时还原成下标属 P2）。
-     */
-    fun recordMacroDialogResponse(value: Any?) {
-        if (macroState != WarehouseMacroActionState.RECORDING || recordingPaused) return
-        val key = pendingDialogResponseKey ?: return
-        if (value == null) return
-        macroDialogResponses[key] = value
-    }
-
     // ---- 宏回放（P2，对齐 Dart _startPlayback / PlaybackUiState / 完成处置）----
     // 本会话要回放的宏（快捷导入入口从适配器列表/课程导入页带来，消费一次即清）。
     var playbackMacroRecord by remember { mutableStateOf<WarehouseMacroRecord?>(null) }
@@ -1177,78 +952,25 @@ fun WarehouseWebLoginHost(
                 lastImportedPresetSchemeId = null
                 lastImportedBaseSchemeName = ""
                 scope.launch {
-                    // 时刻 B：网页里的上一轮脚本可能还活着。取消回放只停宿主侧的计时与 stage，
-                    // **网页里没有取消原语** —— 旧脚本仍在抓数据、仍可能自己弹原生对话框。
-                    // 此时直接注入 = 同一页面两个脚本实例并发跑：
-                    //   ① 各回一条 courses，`coursesSession` 在解析窗口内挡不住第二条；
-                    //   ② 两个实例各弹一次 confirm，第二条会被「同刻已有挂起」的兜底**自动答 true**
-                    //      —— 用户从没见过的那句确认被原生替他点了。
-                    // 所以注入前先问网页里的运行哨兵（wrapper 置位、脚本收尾时复位），为真就跳过本轮。
-                    if (evalJsNormalized(WAREHOUSE_IMPORT_RUNNING_PROBE_JS) == "true") {
-                        Log.w(LOG_TAG, "execute import skipped: previous script instance still running")
-                        val message = WarehouseStrings.courseImportScriptStillRunning.text
-                        WarehouseImportLogLifecycle.recordFailure("script.previous-instance-running")
-                        WarehouseImportLogLifecycle.failIfOpen("previous-script-running")
-                        endScriptWindow(message)
-                        // 回放等课程阶段的「上一轮脚本还活着」也是失败出口之一：
-                        // 只弹 toast 的话覆盖层会一直转（W1 / P0-1 同类）。
-                        finishPlaybackWaitingWithError(message)
-                        appSnackbar.show(message)
-                        isExecuting = false
-                        return@launch
-                    }
-                    val loaded = withContext(Dispatchers.IO) {
-                        debugScript?.let { WarehouseLoad.Ok(it, "custom-debug", 0) } ?: service.loadAdapterScript(school, adapter)
-                    }
-                    if (check != null && courseCheck !== check) {
-                        isExecuting = false
-                        return@launch
-                    }
-                    when (loaded) {
-                        is WarehouseLoad.Ok -> {
-                            // 对齐 Dart：脚本外面要包一层 AndroidBridge / shiguangBridge 垫片，
-                            // 否则上游脚本找不到桥对象会直接抛错。
-                            importPage = controller.liveUrl().orEmpty()
-                            controller.injectJavaScript(
-                                warehouseImportScriptWrapper(
-                                    script = loaded.value,
-                                    confirmText = WarehouseStrings.confirmImportAction.text,
-                                ),
-                            )
+                    injectWarehouseAdapterScript(
+                        controller = controller,
+                        service = service,
+                        school = school,
+                        adapter = adapter,
+                        fetchOptions = fetchOptions,
+                        debugScript = debugScript,
+                        evalJsNormalized = ::evalJsNormalized,
+                        isCurrent = { check == null || courseCheck === check },
+                        onInjecting = { importPage = it },
+                        onInjected = {
                             session = session.withStage(WarehouseWebLoginStage.EXECUTING)
                             scriptActive = true
-                            // 执行预算：脚本挂死时必须有反馈，且要能把 stage 放回
-                            // LOADED（否则用户连重试都被闸门拒掉）。
                             armImportTimeout()
-                        }
-
-                        is WarehouseLoad.Failed -> {
-                            Log.w(
-                                LOG_TAG,
-                                "adapter script load failed code=${loaded.code} attempts=${loaded.attempts}",
-                            )
-                            // 脚本没拉下来 = 这一轮的真实失败原因，必须进日志（以前只有 Log.w，
-                            // 用户导出后只看得到 table 头和一个 running）。
-                            WarehouseImportLogLifecycle.recordFailure(
-                                "script.load-failed",
-                                "detail" to loaded.code,
-                                "attempts" to loaded.attempts.toString(),
-                            )
-                            WarehouseImportLogLifecycle.failIfOpen("script-load-failed")
-                            // 拉脚本失败也走统一收尾：stage 回到 LOADED（页面本身是好的），
-                            // 网络恢复后用户可以直接再点一次，不用先刷新页面。
-                            //
-                            // 文案带出**试过哪些源**（2026-11-10 用户报「不知道选了哪个」）：
-                            // attempts + 偏好快照能还原「GitHub 直连 / GitCode 渠道 + N 个镜像」，
-                            // 比原来那句光秃秃的「脚本执行失败」能指导处置（换网络还是换渠道）。
-                            val message = warehouseScriptLoadFailedMessage(fetchOptions, loaded.attempts)
-                            endScriptWindow(message)
-                            // 回放等课程阶段拉脚本失败：覆盖层收掉再提示（以前只 toast，
-                            // 覆盖层永远停在「正在执行导入脚本」——W1 / P0-1 第 1 条）。
-                            finishPlaybackWaitingWithError(message)
-                            appSnackbar.show(message)
-                        }
-                    }
+                        },
+                        endScriptWindow = { endScriptWindow(it) },
+                        finishPlaybackWaitingWithError = ::finishPlaybackWaitingWithError,
+                        showMessage = { appSnackbar.show(it) },
+                    )
                     isExecuting = false
                 }
             }
@@ -1304,38 +1026,6 @@ fun WarehouseWebLoginHost(
 
     // ---- 登录态观察（「记住账号 / 密码」的数据源，对齐 Dart `_handleLoginStateMessage`）----
 
-    /**
-     * `loginState`：页面里的观察脚本回传「用户正在敲的账号密码 + 有没有密码框」。
-     *
-     * 只更新**候选账号**（内存），不落盘、不进日志（里面有口令）；同时按当前页 host
-     * 重算自动填充权限——跨站页面永远拿不到填充资格（钓鱼页防护）。
-     */
-    fun handleLoginState(raw: String) {
-        val snapshot = warehouseLoginStateSnapshot(raw) ?: return
-        val liveUrl = controller.liveUrl() ?: session.currentUrl
-        // 登录提交后的新页面也会立刻 collect() 一次（通常没有密码框 ⇒ 空口令）。
-        // 已提交、未作答的候选由模型层钉住，否则「记住密码」卡片会闪一下就消失。
-        val incoming = WarehouseRememberedLogin(
-            username = snapshot.username,
-            password = snapshot.password,
-            // 采集当时就带密码框 = 当前真在登录页：把宿主 host 一起记下。
-            // 卡片会活到跳转之后，保存时不能再按「当时页面」算 host：统一认证常从
-            // `cas.x` 跳到 `jw.x`，按跳转后的页面绑会让下次在登录页的填充永远被门禁拒掉。
-            host = if (snapshot.hasPasswordField) warehouseUrlHost(liveUrl) else "",
-        )
-        val candidate = warehouseLoginCandidateAfterState(
-            previous = session.candidateAccount,
-            incoming = incoming,
-            hasLoginAttempt = session.hasLoginAttempt,
-            hasPromptedSave = session.hasPromptedSave,
-        )
-        session = session.copy(
-            candidateAccount = candidate,
-            hasPasswordField = snapshot.hasPasswordField,
-            autofillHostAllowed = autofillAllowedOn(liveUrl, storedLogin),
-        )
-    }
-
     /** `loginAttempt`：用户真的点了登录 / 提交表单——从现在起才问「要不要记住密码」。 */
     fun handleLoginAttempt() {
         finishedProbeUrl = null
@@ -1343,164 +1033,6 @@ fun WarehouseWebLoginHost(
         if (session.hasLoginAttempt) return
         savePromptDocumentKey = warehouseDocumentKey(controller.liveUrl() ?: session.currentUrl)
         session = session.copy(hasLoginAttempt = true)
-    }
-
-    /** 「自动填充」：把记住的凭据填进页面；**先过站点门禁**，跨站一律拒绝。 */
-    fun fillRememberedLogin() {
-        val login = storedLogin
-        if (login == null) {
-            session = session.copy(hasPromptedAutofill = true)
-            return
-        }
-        val liveUrl = controller.liveUrl() ?: session.currentUrl
-        if (!autofillAllowedOn(liveUrl, login)) {
-            // 钓鱼页 / 换站：宁可什么都不填，也不把口令送出去。
-            Log.w(LOG_TAG, "autofill refused: current host is not the credential's bound host")
-            session = session.copy(hasPromptedAutofill = true)
-            return
-        }
-        controller.injectJavaScript(warehouseAutofillLoginScript(login))
-        session = session.copy(hasPromptedAutofill = true)
-    }
-
-    /** 「暂不填充」：只记下问过，别一直追着问。 */
-    fun dismissAutofillPrompt() {
-        session = session.copy(hasPromptedAutofill = true)
-    }
-
-    /**
-     * 「记住并自动填充」：候选凭据绑**采集时**的站点 host 后加密落盘。
-     *
-     * 回填自带来源校验：卡片会活到跳转之后，只有当前文档仍是触发卡片的那一页
-     * （[savePromptDocumentKey]）且这页确实还有密码框时才注入，避免在登录后的
-     * 落地页把学号写进搜索框 / 个人中心表单（发布版弹模态框时人还在登录页，
-     * 所以它没有这个后置问题）。
-     */
-    fun saveRememberedLogin() {
-        val candidate = session.candidateAccount
-        val liveUrl = controller.liveUrl() ?: session.currentUrl
-        val promptKey = savePromptDocumentKey
-        if (candidate.username.isEmpty() || candidate.password.isEmpty()) {
-            session = session.copy(hasPromptedSave = true)
-            // 页面上还没填账号/密码（菜单「记住当前输入」被点、或卡片弹出后用户把输入
-            // 清空了）：给一句实话，否则点了没反应（发布版 `noUsernameOrPasswordRecognized`）。
-            appSnackbar.show(WarehouseStrings.noUsernameOrPasswordRecognized.text)
-            return
-        }
-        // 已绑定的 host 保持不变（同一份凭据不因为换了子域就悄悄改绑）；新凭据绑当前页 host。
-        val bound = if (candidate.host.isNotEmpty()) {
-            candidate
-        } else {
-            candidate.copy(host = warehouseUrlHost(liveUrl))
-        }
-        session = session.copy(
-            hasPromptedSave = true,
-            // 作答即结束这次「登录尝试」：把口令从会话状态里抹掉，并记下「自动填充问过」，
-            // 免得卡片刚消失又弹一张「要不要帮你填」。
-            hasLoginAttempt = false,
-            hasPromptedAutofill = true,
-            candidateAccount = candidate.copy(password = ""),
-        )
-        scope.launch {
-            withContext(Dispatchers.IO) { rememberedStore.saveRememberedLogin(adapter.id, bound) }
-            storedLogin = bound
-            session = session.copy(rememberedAccount = bound)
-            val nowUrl = controller.liveUrl() ?: session.currentUrl
-            if (session.hasPasswordField &&
-                promptKey != null &&
-                promptKey == warehouseDocumentKey(nowUrl) &&
-                autofillAllowedOn(nowUrl, bound)
-            ) {
-                controller.injectJavaScript(warehouseAutofillLoginScript(bound))
-            }
-            appSnackbar.show(WarehouseStrings.rememberedCurrentLoginSuccess.text)
-        }
-    }
-
-    /** 「不记住」：这次不问而已；盘上已有的凭据保持原样（清除是另一条明确动作）。 */
-    fun dismissSavePrompt() {
-        session = session.copy(
-            hasPromptedSave = true,
-            // 作答即结束这次尝试：口令不再留在会话状态里，也不再追问自动填充。
-            hasLoginAttempt = false,
-            hasPromptedAutofill = true,
-            candidateAccount = session.candidateAccount.copy(password = ""),
-        )
-    }
-
-    /**
-     * 「清除已记住账号」：菜单里的显式动作（发布版 `_clearRememberedLogin`）。
-     *
-     * 为什么必须有：换号、借别人电脑、教务密码改过之后，用户没有别的入口把密文凭据
-     * 删掉——存储层的 [WarehouseRememberedLoginStore.clearRememberedLogin] 之前全仓
-     * 没有调用方（2026-11-10 审核「已记住账号没有管理入口」）。
-     */
-    fun clearRememberedLogin() {
-        scope.launch {
-            withContext(Dispatchers.IO) { rememberedStore.clearRememberedLogin(adapter.id) }
-            storedLogin = null
-            session = session.copy(
-                rememberedAccount = null,
-                // 清完不追问自动填充：否则卡片刚消失又弹一句「要不要帮你填」。
-                hasPromptedAutofill = true,
-            )
-            appSnackbar.show(WarehouseStrings.clearedRememberedLoginSuccess.text)
-        }
-    }
-
-    /** 菜单「复制当前地址」：与顶栏那颗「更多」同一份来源（liveUrl 优先，其次会话地址）。 */
-    fun copyCurrentWarehouseUrl(): Boolean {
-        val url = controller.liveUrl() ?: session.currentUrl
-        if (url.isBlank()) {
-            toastUnavailable(appSnackbar, "copy address: empty current url")
-            return false
-        }
-        copyTextToClipboard(context, "warehouse-current-url", url)
-        appSnackbar.show(WarehouseStrings.copiedCurrentAddress.text)
-        return true
-    }
-
-    /**
-     * 「更多」菜单「复制网页调试报告」（2026-12-28 用户要求）：现场采一次当前网页几何/样式/命中栈，
-     * 连同原生 WebView 尺寸缩放与近期日志组装成 AI 可直接阅读的脱敏报告复制到剪贴板。
-     * 1.5s 超时兜底：若页面 JS 主线程卡死导致 `evaluateJavaScript` 不回调，照样复制原生状态与日志。
-     */
-    fun copyWebDebugReport(
-        authorize: (() -> com.mutx163.qingyu.pages.ai.AiOperationResult.Failed?)? = null,
-        onCopied: ((Boolean) -> Unit)? = null,
-    ) {
-        val safeSessionUrl = stripWarehouseUrlQuery(session.currentUrl)
-        val pageContext = listOf(
-            "sessionStage=${session.stage.name}",
-            "sessionUrl=$safeSessionUrl",
-            "loadingProgress=${controller.loadingProgress}",
-            "sessionError=${session.errorMessage?.take(120) ?: "none"}",
-        ) + controller.nativeWebViewDebugInfo().map { (k, v) -> "$k=$v" }
-        val recentLogs = WarehouseImportLog.snapshot().runs
-            .flatMap { it.entries }
-            .sortedBy { it.tsMs }
-            .takeLast(40)
-            .map { WarehouseImportLogView.formatEntryLine(it) }
-        var finished = false
-        val deliver: (String?) -> Unit = deliver@{ json ->
-            if (!finished) {
-                finished = true
-                val denied = try { authorize?.invoke() } catch (_: CancellationException) {
-                    onCopied?.invoke(false)
-                    return@deliver
-                }
-                if (denied != null) { onCopied?.invoke(false); return@deliver }
-                val report = buildWarehouseWebDebugReport(json, pageContext, recentLogs)
-                copyTextToClipboard(context, "qingyu-web-debug-report", report)
-                appSnackbar.show(WarehouseStrings.webDebugReportCopiedTip.text)
-                onCopied?.invoke(true)
-            }
-        }
-        controller.evaluateJavaScript(WAREHOUSE_DEBUG_SNAPSHOT_JS, deliver)
-        scope.launch {
-            delay(1_500L)
-            deliver(null)
-        }
     }
 
     fun cancelCoursesImport(interrupted: Boolean = false) {
@@ -1528,33 +1060,6 @@ fun WarehouseWebLoginHost(
         Log.i(LOG_TAG, "courses import cancelled by user interrupted=$interrupted")
         showToasts(listOf(message))
         onConfirmationCancelled?.invoke()
-    }
-
-    /** 完成提示（Done 文案口径与旧写回层一致，计数来自本次会话）。 */
-    fun doneMessagesFor(plan: WarehouseCoursesImportSession, importedCount: Int): List<String> {
-        val messages = mutableListOf<String>()
-        messages.add(
-            when {
-                importedCount == 0 -> WarehouseStrings.importNoCourseChanges.text
-                !plan.draft.showImportChoice || plan.draft.replaceExisting ->
-                    WarehouseStrings.importOverwriteCount.filled("count", importedCount.toString())
-                else -> WarehouseStrings.importUpdatedCount.filled("count", importedCount.toString())
-            },
-        )
-        if (plan.droppedCount > 0) {
-            messages.add(
-                WarehouseStrings.importCourseRecordsDropped.filled(
-                    "imported" to plan.receivedCount.toString(),
-                    "dropped" to plan.droppedCount.toString(),
-                ),
-            )
-        }
-        if (plan.weeksTrimmedCount > 0) {
-            messages.add(
-                WarehouseStrings.importCourseWeeksTrimmed.filled("count", plan.weeksTrimmedCount.toString()),
-            )
-        }
-        return messages
     }
 
     fun finalizeCoursesImport(review: ImportReviewConfirmation) {
@@ -1600,51 +1105,15 @@ fun WarehouseWebLoginHost(
                             courseChecks?.offerBinding(school, adapter, importPage)
                         }
                         Log.i(LOG_TAG, "courses import done importedCount=${result.importedCount}")
-                        // 轻屿专属教学楼/校区作息：必须在课程落库之后套用（课程教室分组据此把每门课分到对应作息）。
-                        // 必须在 onImported() 离开页面前完成；失败只记日志，绝不把已成功导入的课程翻成失败。
-                        val qingyuOnlyFile = adapter.timeSchemesFile
-                        if (qingyuOnlyFile.isNotEmpty()) {
-                            try {
-                                val scriptSections = lastImportedPresetSections.ifEmpty {
-                                    repo.snapshot.settings.sections
-                                }
-                                val qoResult = withContext(Dispatchers.IO) {
-                                    val fetched = service.fetchQingyuOnlyFile(school, qingyuOnlyFile)
-                                    if (fetched is WarehouseLoad.Failed) {
-                                        recordSharedStep("school_time_schemes", "failed", mapOf("code" to fetched.code))
-                                        return@withContext QingyuOnlyApplyResult.Failed(fetched.code)
-                                    }
-                                    applyQingyuOnlyTimeSchemesJson(
-                                        repository = repo,
-                                        jsonText = (fetched as WarehouseLoad.Ok).value,
-                                        scriptSections = scriptSections,
-                                        schoolId = school.id,
-                                        beforeWrite = { authorizeSharedWrite()?.code },
-                                        onSaved = { step, details -> recordSharedStep("school_time_schemes:$step", "saved", details) },
-                                    ).also { applied ->
-                                        when (applied) {
-                                            is QingyuOnlyApplyResult.Applied -> recordSharedStep("school_time_schemes", "saved",
-                                                mapOf("campusId" to applied.campusId, "schemeCount" to applied.schemeCount, "groupCount" to applied.groupCount))
-                                            is QingyuOnlyApplyResult.Skipped -> recordSharedStep("school_time_schemes", "skipped", mapOf("code" to applied.code))
-                                            is QingyuOnlyApplyResult.Failed -> recordSharedStep("school_time_schemes", "failed", mapOf("code" to applied.code))
-                                            null -> recordSharedStep("school_time_schemes", "skipped")
-                                        }
-                                    }
-                                }
-                                Log.i(
-                                    LOG_TAG,
-                                    "qingyu_only time schemes result=${qoResult?.javaClass?.simpleName ?: "null"}",
-                                )
-                            } catch (error: Exception) {
-                                if (error is CancellationException) throw error
-                                recordSharedStep("school_time_schemes", "failed", mapOf("code" to "qingyu_only_apply_exception"))
-                                Log.w(LOG_TAG, "qingyu_only time schemes skipped: ${error.javaClass.simpleName}")
-                            }
-                        }
+                        applyWarehouseImportedTimeSchemes(
+                            repo, service, school, adapter, lastImportedPresetSections,
+                            authorizeWrite = { authorizeSharedWrite()?.code },
+                            recordStep = ::recordSharedStep,
+                        )
                         // 写库成功 = 这一轮的真正终点（complete 可能先到或后到，两边都用
                         // endIfOpen，已定局时是 no-op——N10 的「迟到 complete 不改写」）。
                         if (WarehouseImportLogLifecycle.endIfOpen("complete")) persistImportLog()
-                        showToasts(doneMessagesFor(plan, result.importedCount))
+                        showToasts(warehouseCoursesImportDoneMessages(plan, result.importedCount))
                         // 普通导入成功（非录制、非回放）：对齐发布版 `navigator.pop(true)`，
                         // 立即离开网页页。录制/回放各有自己的收尾（保存询问 / 完成 sheet），
                         // 不在这里抢跑；`importedCount == 0` 也不返回（发布版同口径）。
@@ -1660,7 +1129,7 @@ fun WarehouseWebLoginHost(
                         // 导入成功（写回课程数 > 0）且正在录制：自动完成录制并询问保存
                         // （对齐 Dart `importedCount > 0 && recording → _completeMacroAndPop`）。
                         if (result.importedCount > 0 && macroState == WarehouseMacroActionState.RECORDING) {
-                            completeMacroAndPop()
+                            macroRecording.completeMacroAndPop()
                         }
                         // 回放成功收尾（对齐 Dart `_markMacroImportCompleted`）：记账
                         // （成功计数 +1、scriptPageUrl 更新为本次脱敏地址；**绝不抛**——
@@ -1670,7 +1139,7 @@ fun WarehouseWebLoginHost(
                             playbackWaitingForCourses = false
                             quickResultHandled = true
                             playbackUiState = WarehousePlaybackUiState.FINISHED
-                            finishedScriptStatus = doneMessagesFor(plan, result.importedCount)
+                            finishedScriptStatus = warehouseCoursesImportDoneMessages(plan, result.importedCount)
                                 .joinToString(separator = " ")
                             scope.launch {
                                 val scriptPageUrl = sanitizeWarehouseScriptPageUrl(controller.liveUrl() ?: target.loginUrl)
@@ -1776,31 +1245,7 @@ fun WarehouseWebLoginHost(
         val firstWeek = webFirstWeek
         scope.launch {
             val parsed = withContext(Dispatchers.IO) {
-                val decoded = MiniJson.tryParse(payload)
-                if (decoded !is List<*>) return@withContext null
-                var dropped = 0
-                var trimmed = 0
-                val courses = WarehouseCourseImportLogic.parse(
-                    rawCourses = decoded,
-                    idFactory = { UUID.randomUUID().toString() },
-                    unknownTeacher = WarehouseStrings.unknownTeacher.text,
-                    unknownLocation = WarehouseStrings.unknownLocation.text,
-                    maxWeek = MAX_ALLOWED_SEMESTER_WEEK_COUNT,
-                ) { reason, _, _ ->
-                    when (reason) {
-                        WarehouseCourseImportLogic.SkipReason.MALFORMED,
-                        WarehouseCourseImportLogic.SkipReason.UNUSABLE,
-                        -> dropped += 1
-
-                        WarehouseCourseImportLogic.SkipReason.PARTIAL_WEEKS -> trimmed += 1
-                    }
-                }
-                val colors = ImportRandomColorStore(PrefsKeyValueStore(context)).snapshot()
-                val draft = WarehouseCoursesImportApply.review(
-                    writer, ImportFlowModel.coursesWithOptionalRandomColors(courses, colors),
-                    config, firstWeek, recorded,
-                ) ?: return@withContext null
-                WarehouseCoursesImportSession(draft, colors.enabled, courses.size + dropped, dropped, trimmed)
+                parseWarehouseCoursesImport(context, payload, writer, config, firstWeek, recorded)
             }
             courseParsing = false
             if (parsed == null) {
@@ -2235,7 +1680,7 @@ fun WarehouseWebLoginHost(
                                 // 不进挂起弹层（门禁后、分发前，对齐方案 §4.12）。
                                 resolveReplayDialogAnswer(replayRecord, raw)
                             } else {
-                                rememberPendingDialogKey(raw)
+                                macroRecording.rememberPendingDialogKey(raw)
                                 pendingDialog = request
                                 // 弹窗挡住用户了：执行预算从这里开始暂停（用户读多久都不算），
                                 // 直到 answerAndClose / cancelPendingDialog 清掉它再恢复。
@@ -2265,7 +1710,7 @@ fun WarehouseWebLoginHost(
 
             // 宏录制事件（P1）：门禁已按录制态放行，这里再自检一道（纵深防御，
             // 与 Dart `_handleMacroEvent` 开头的状态判断同口径）。
-            "macro:event" -> handleMacroEvent(raw)
+            "macro:event" -> macroRecording.handleMacroEvent(raw)
 
             "complete" -> {
                 cancelPendingDialog("complete")
@@ -2326,7 +1771,7 @@ fun WarehouseWebLoginHost(
             }
 
             // 登录态观察（记住账号 / 密码）：账号口令只进内存做判定，不落盘、不进日志。
-            "loginState" -> handleLoginState(raw)
+            "loginState" -> webInteraction.handleLoginState(raw)
 
             "sessionProbe" -> probe = probe.receive(raw, controller.liveUrl() ?: session.currentUrl)
 
@@ -2358,12 +1803,12 @@ fun WarehouseWebLoginHost(
                     result("copied").also { control.recordCommitted?.invoke(it) }
                 }
                 "copy_current_url" -> {
-                    if (!copyCurrentWarehouseUrl()) return@withContext com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("ai_target_missing", WarehouseStrings.scriptEmpty.text)
+                    if (!webInteraction.copyCurrentWarehouseUrl()) return@withContext com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("ai_target_missing", WarehouseStrings.scriptEmpty.text)
                     result("copied").also { control.recordCommitted?.invoke(it) }
                 }
                 "copy_web_debug_report" -> {
                     val copied = kotlinx.coroutines.suspendCancellableCoroutine<Boolean> { continuation ->
-                        copyWebDebugReport(authorize = check@{
+                        webInteraction.copyWebDebugReport(authorize = check@{
                             if (!continuation.isActive) return@check com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("ai_cancelled", AiStrings.cancelled.text)
                             aiAuthorize?.invoke() ?: control.authorize?.invoke()
                         }, onCopied = { copied ->
@@ -2394,14 +1839,14 @@ fun WarehouseWebLoginHost(
                 }
                 "record_stop" -> {
                     require(macroState == WarehouseMacroActionState.RECORDING && !macroBusy) { "ai_recording_inactive" }
-                    stopMacroRecording()
+                    macroRecording.stopMacroRecording()
                     snapshotFlow { macroBusy }.first { !it }
                     result(if (macroSavePrompt == null) "empty" else "awaiting_save")
                 }
                 "record_save" -> {
                     require(macroSavePrompt != null && !macroBusy) { "ai_recording_not_stopped" }
                     val saved = kotlinx.coroutines.suspendCancellableCoroutine<Boolean> { continuation ->
-                        saveCurrentMacro(authorize = { aiAuthorize?.invoke() ?: control.authorize?.invoke() }, onCommitted = {
+                        macroRecording.saveCurrentMacro(authorize = { aiAuthorize?.invoke() ?: control.authorize?.invoke() }, onCommitted = {
                             control.recordCommitted?.invoke(com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(MiniJson.encode(mapOf("status" to "macro_saved"))))
                         }, onSaved = { saved ->
                             if (continuation.isActive) continuation.resumeWith(Result.success(saved))
@@ -2410,7 +1855,7 @@ fun WarehouseWebLoginHost(
                     if (!saved) return@withContext com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("ai_save_failed", WarehouseStrings.saveFailed.text)
                     result("saved")
                 }
-                "record_discard" -> { require(!macroBusy); discardCurrentMacro(); result("discarded") }
+                "record_discard" -> { require(!macroBusy); macroRecording.discardCurrentMacro(); result("discarded") }
                 "replay_cancel" -> { cancelMacroPlayback(); result("cancelled") }
                 "replay_retry" -> { retryMacroPlayback(); result("retry_requested") }
                 "replay_continue" -> { val gate = requireNotNull(pauseGate) { "ai_replay_not_paused" }; gate(true); result("continued") }
@@ -2540,7 +1985,7 @@ fun WarehouseWebLoginHost(
                 controller.injectJavaScript(WarehouseLoginWatcherJs.INSTALL_SCRIPT)
                 // 页面换站后立刻重算自动填充权限：跨站必须收回（钓鱼页防护）。
                 session = session.copy(
-                    autofillHostAllowed = autofillAllowedOn(url, storedLogin),
+                    autofillHostAllowed = webInteraction.autofillAllowedOn(url, storedLogin),
                 )
             },
             onWebError = { error ->
@@ -2577,13 +2022,13 @@ fun WarehouseWebLoginHost(
                 moreMenuIcon = icon
             },
             // ---- 记住账号 / 密码的四条回调（以前全是页面默认空实现 ⇒ 两张卡永远不出现）----
-            onAutofillLogin = { fillRememberedLogin() },
-            onDismissAutofill = { dismissAutofillPrompt() },
-            onSaveRememberedLogin = { saveRememberedLogin() },
-            onDismissSaveLogin = { dismissSavePrompt() },
+            onAutofillLogin = { webInteraction.fillRememberedLogin() },
+            onDismissAutofill = { webInteraction.dismissAutofillPrompt() },
+            onSaveRememberedLogin = { webInteraction.saveRememberedLogin() },
+            onDismissSaveLogin = { webInteraction.dismissSavePrompt() },
             onToggleMacroRecording = {
                 if (macroState == WarehouseMacroActionState.RECORDING) {
-                    stopMacroRecording()
+                    macroRecording.stopMacroRecording()
                 } else {
                     startMacroRecording(autoRecord = false)
                 }
@@ -2609,19 +2054,19 @@ fun WarehouseWebLoginHost(
                             // 录制态：confirm 的取消也记成 false（Dart 同口径）；
                             // prompt / 单选的取消不记（Dart 只在结果非 null 时存）。
                             if (pending is WarehouseBridgeDialogRequest.Confirm) {
-                                recordMacroDialogResponse(false)
+                                macroRecording.recordMacroDialogResponse(false)
                             }
                             answerAndClose(warehouseBridgeDialogCancelAnswer(pending))
                         }
                     }
 
                     is WarehouseBridgeDialogUserAction.Confirm -> {
-                        recordMacroDialogResponse(action.confirmed)
+                        macroRecording.recordMacroDialogResponse(action.confirmed)
                         answerAndClose(warehouseBridgeConfirmAnswer(action.requestId, action.confirmed))
                     }
 
                     is WarehouseBridgeDialogUserAction.Prompt -> {
-                        recordMacroDialogResponse(action.text)
+                        macroRecording.recordMacroDialogResponse(action.text)
                         answerAndClose(warehouseBridgePromptAnswer(action.requestId, action.text))
                     }
 
@@ -2631,7 +2076,7 @@ fun WarehouseWebLoginHost(
                         if (pending is WarehouseBridgeDialogRequest.SingleSelection &&
                             action.index in pending.options.indices
                         ) {
-                            recordMacroDialogResponse(pending.options[action.index])
+                            macroRecording.recordMacroDialogResponse(pending.options[action.index])
                         }
                         answerAndClose(warehouseBridgeSelectionAnswer(action.requestId, action.index))
                     }
@@ -2689,8 +2134,8 @@ fun WarehouseWebLoginHost(
             show = savePrompt != null,
             stepCount = savePrompt?.steps?.size ?: 0,
             autoRecord = savePrompt?.autoRecord ?: false,
-            onSave = { saveCurrentMacro() },
-            onDiscard = { discardCurrentMacro() },
+            onSave = { macroRecording.saveCurrentMacro() },
+            onDiscard = { macroRecording.discardCurrentMacro() },
         )
 
         // 回放过程覆盖层（P2 / N11）：常驻组合、内容按 uiState 渲染，hidden（null）不出内容。
@@ -2787,7 +2232,7 @@ fun WarehouseWebLoginHost(
                 enabled = showMoreMenu,
                 onClick = {
                     showMoreMenu = false
-                    saveRememberedLogin()
+                    webInteraction.saveRememberedLogin()
                 },
             )
             GlassPopupItem(
@@ -2796,7 +2241,7 @@ fun WarehouseWebLoginHost(
                 enabled = showMoreMenu && storedLogin != null,
                 onClick = {
                     showMoreMenu = false
-                    fillRememberedLogin()
+                    webInteraction.fillRememberedLogin()
                 },
             )
             GlassPopupItem(
@@ -2805,7 +2250,7 @@ fun WarehouseWebLoginHost(
                 enabled = showMoreMenu && storedLogin != null,
                 onClick = {
                     showMoreMenu = false
-                    clearRememberedLogin()
+                    webInteraction.clearRememberedLogin()
                 },
             )
             GlassPopupItem(
@@ -2813,7 +2258,7 @@ fun WarehouseWebLoginHost(
                 enabled = showMoreMenu,
                 onClick = {
                     showMoreMenu = false
-                    copyCurrentWarehouseUrl()
+                    webInteraction.copyCurrentWarehouseUrl()
                 },
             )
             // 导入执行日志：文案复用面板标题那一个键（不新增 ARB），面板状态即
@@ -2831,77 +2276,9 @@ fun WarehouseWebLoginHost(
                 enabled = showMoreMenu,
                 onClick = {
                     showMoreMenu = false
-                    copyWebDebugReport()
+                    webInteraction.copyWebDebugReport()
                 },
             )
-        }
-    }
-}
-
-/**
- * 没有任何可用登录地址时的诚实空态（不加载空白 WebView）。
- *
- * 骨架/列表/卡片全部走共享套件（R1/R2/R3）；文案取 ARB 原文，不在 Kotlin 里另写。
- */
-@Composable
-private fun WarehouseWebLoginMissingUrlPage(onBack: () -> Unit) {
-    QingyuPageScaffold(
-        title = WarehouseStrings.webLoginImport.text,
-        onBack = onBack,
-    ) {
-        QingyuPageList(
-            innerPadding = innerPadding,
-            scrollBehavior = scrollBehavior,
-        ) {
-            item(key = "missing-url") {
-                QingyuCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = QingyuPageCardMargin, vertical = 12.dp),
-                    insideMargin = QingyuCardDefaults.ContentInsideMargin,
-                ) {
-                    Text(
-                        text = WarehouseStrings.noValidWarehouseLoginUrl.text,
-                        style = MiuixTheme.textStyles.body1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * 宿主拿不到「学校 / 适配器」时的诚实空态（只可能从页面清单直接点进来）。
- *
- * 为什么不跳回选校页：用户实报「点网页导入，回答学校列表页面」——静默跳转既不解释、
- * 又像点错了地方。这里留在原页，给一句「该去哪选」+ 返回键，行为可预期。
- * 文案复用既有键（`warehouseSchoolTapHint`），不新增 ARB。
- */
-@Composable
-internal fun WarehouseNoTargetPage(title: String, onBack: () -> Unit) {
-    QingyuPageScaffold(
-        title = title,
-        onBack = onBack,
-    ) {
-        QingyuPageList(
-            innerPadding = innerPadding,
-            scrollBehavior = scrollBehavior,
-        ) {
-            item(key = "no-target") {
-                QingyuCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = QingyuPageCardMargin, vertical = 12.dp),
-                    insideMargin = QingyuCardDefaults.ContentInsideMargin,
-                ) {
-                    Text(
-                        text = WarehouseStrings.warehouseSchoolTapHint.text,
-                        style = MiuixTheme.textStyles.body1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
-            }
         }
     }
 }
@@ -2940,70 +2317,4 @@ private fun warehouseExecutionStageHint(
         stage == WarehouseWebLoginStage.INJECTING_SCRIPT -> WarehouseStrings.executeStageWaitingPage
 
     else -> null
-}
-
-/**
- * 执行窗口超时的用户可见出口：标题带秒数、正文给建议、**三个真按钮**。
- *
- * ## 为什么是弹窗而不是 Toast（2026-11-13）
- *
- * 超时的语义是「这一轮结束了，你选下一步」：重试 / 改用手动导入 / 查看日志。一句话的 Toast
- * 既留不下可点的东西，也会在用户低头看网页时自己消失。老实现的 Toast 与
- * `executeFailedWithError` 的错误行一起弹，用户看到的是「导入失败：timeout」加一句英文样的
- * 东西，学不到任何对策。
- *
- * ## 为什么现在有三颗
- *
- * 前两颗是「继续这一轮」（重试 / 改用手动导入），第三颗「查看日志」（`executeViewLogAction`）
- * 打开 `WarehouseImportLogPage` —— 超时最常见的原因是脚本卡在某一步，用户先看日志里的
- * 桥事件与 console 再决定重试还是手动，比盲点重试有用。顶栏那颗日志图标打开的是同一个面板，
- * 两处入口共用宿主里的一个 `showImportLog`，不是两套实现。
- *
- * ## 为什么挡住点外部关闭
- *
- * `onDismissRequest` 给空实现：点遮罩就让弹窗自己消失的话，用户会停在「超时了但什么都没选」
- * 的状态，看不出还可以重试。要离开必须点一个真按钮。
- */
-@Composable
-private fun WarehouseExecutionTimeoutDialog(
-    show: Boolean,
-    onRetry: () -> Unit,
-    onSwitchToManual: () -> Unit,
-    onViewLog: () -> Unit,
-) {
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
-        insideMargin = DpSize(16.dp, 16.dp),
-        show = show,
-        // 秒数与预算常量同源：改预算这里跟着变，不会出现「文案 30 秒、实际 60 秒」。
-        title = WarehouseStrings.executeTimeoutTitle
-            .filled("seconds", (SCRIPT_EXECUTION_TIMEOUT_MS / 1000L).toString()),
-        summary = WarehouseStrings.executeTimeoutAdvice.text,
-        onDismissRequest = {},
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            // 主按钮 = 重试（复用快捷导入的同一条重试路径，文案也是同一个键）。
-            Button(
-                onClick = onRetry,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColorsPrimary(),
-            ) {
-                Text(text = WarehouseStrings.quickImportRetryAction.text)
-            }
-            TextButton(
-                modifier = Modifier.fillMaxWidth(),
-                text = WarehouseStrings.executeSwitchToManualAction.text,
-                onClick = onSwitchToManual,
-            )
-            // 第三颗 = 查看日志（面板已落地：打开 `WarehouseImportLogPage`，不是占位按钮）。
-            TextButton(
-                modifier = Modifier.fillMaxWidth(),
-                text = WarehouseStrings.executeViewLogAction.text,
-                onClick = onViewLog,
-            )
-        }
-    }
 }

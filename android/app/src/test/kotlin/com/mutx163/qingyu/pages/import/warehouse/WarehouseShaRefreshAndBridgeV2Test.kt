@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import com.mutx163.qingyu.testutil.assertSourceContains
+import com.mutx163.qingyu.testutil.readKotlinSourceNormalized
 import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
@@ -184,11 +185,14 @@ adapters:
         assertSourceContains(stripped, "\"saveComboSchedule\" ->")
         assertSourceContains(stripped, "WarehouseComboScheduleWriteBack.applyPayload(")
         assertSourceContains(stripped, "if (comboScheduleSavedInSession) {")
-        assertSourceContains(stripped, "applyQingyuOnlyTimeSchemesJson(")
-        assertSourceContains(stripped, "service.fetchQingyuOnlyFile(school, qingyuOnlyFile)")
+        val execution = readKotlinSourceNormalized(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginImportExecution.kt",
+        )
+        assertSourceContains(execution, "applyQingyuOnlyTimeSchemesJson(")
+        assertSourceContains(execution, "service.fetchQingyuOnlyFile(school, qingyuOnlyFile)")
         // qingyu_only 套用必须出现在 courses import done 之后（课程先落库再按教学楼分作息）
         val doneIdx = stripped.indexOf("is WarehouseCoursesImportApply.Result.Done ->")
-        val qoIdx = stripped.indexOf("applyQingyuOnlyTimeSchemesJson(", doneIdx)
+        val qoIdx = stripped.indexOf("applyWarehouseImportedTimeSchemes(", doneIdx)
         assertTrue("必须能在 Done 分支找到 qingyu_only 调用", doneIdx >= 0 && qoIdx > doneIdx)
 
         val importHosts = stripKotlinComments(
