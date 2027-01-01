@@ -9,6 +9,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AiKoogRunnerTest {
+    @Test fun stoppedConnectionNeverStartsAnotherModelRequest() = runBlocking {
+        val endpoint = AiEndpoint("service", "service", "https://example.com/v1", "model")
+        var requests = 0
+        val http = QingyuKoogHttpClient(endpoint, "key") { requests++; error("request after stop") }
+        http.close()
+        val failure = runCatching { AiKoogRunner().verifyToolSupport(endpoint, http) }.exceptionOrNull()
+        assertEquals(0, requests)
+        assertTrue(generateSequence(failure) { it.cause }.any { it.message == "ai_cancelled" })
+    }
     @Test fun ordinaryTextDoesNotPassToolSupportTest() = runBlocking {
         val endpoint = AiEndpoint("service", "service", "https://example.com/v1", "model")
         val http = QingyuKoogHttpClient(endpoint, "key") { response("""{"role":"assistant","content":"OK"}""", "stop") }

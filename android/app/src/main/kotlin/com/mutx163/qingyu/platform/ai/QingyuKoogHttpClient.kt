@@ -27,6 +27,7 @@ class QingyuKoogHttpClient(
     override val clientName = "qingyu-ai"
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
     private val calls = java.util.concurrent.ConcurrentHashMap.newKeySet<QingyuHttp.HttpCall>()
+    @Volatile private var closed = false
 
     @Suppress("UNCHECKED_CAST")
     private fun <T : Any> serializer(type: KClass<T>) = json.serializersModule.serializer(type.starProjectedType) as KSerializer<T>
@@ -52,13 +53,14 @@ class QingyuKoogHttpClient(
     }
 
     private suspend fun request(url: String, method: String, body: String?, parameters: Map<String, String>, headers: Map<String, String>): String {
+        check(!closed) { "ai_cancelled" }
         val target = url.toHttpUrl().newBuilder().apply {
             parameters.forEach { (name, value) -> addQueryParameter(name, value) }
         }.build().toString()
         val spec = QingyuHttp.HttpCallSpec(target, method, headers + mapOf("Authorization" to "Bearer $key", "Accept" to "application/json"),
             body?.let(QingyuHttp::jsonBody), connectTimeoutMs = 20_000, readTimeoutMs = endpoint.timeoutSeconds * 1000L,
             maxBytes = 2 * 1024 * 1024, followRedirects = false)
-        transport?.let { return it(spec) }
+        transport?.let { return it(spec).also { check(!closed) { "ai_cancelled" } } }
         return withContext(Dispatchers.IO) {
             val bytes = ByteArrayOutputStream()
             val job = currentCoroutineContext()[Job]
@@ -69,10 +71,11 @@ class QingyuKoogHttpClient(
                 val (_, response) = QingyuHttp.stream(spec, { chunk, count -> bytes.write(chunk, 0, count) }, onCallStarted = { started ->
                     handle = started
                     calls.add(started)
-                    if (job?.isActive == false) started.cancel()
+                    if (closed || job?.isActive == false) started.cancel()
                     timer.schedule(object : java.util.TimerTask() { override fun run() { started.cancel() } }, endpoint.timeoutSeconds * 1000L)
                 })
                 currentCoroutineContext().ensureActive()
+                check(!closed) { "ai_cancelled" }
                 check(response.isSuccess) { "ai_http_${response.status ?: response.failure}" }
                 bytes.toString(Charsets.UTF_8.name())
             } finally {
@@ -89,5 +92,5 @@ class QingyuKoogHttpClient(
     override fun <T : Any> lines(path: String, requestBody: T, requestBodyType: KClass<T>, parameters: Map<String, String>, headers: Map<String, String>): Flow<String> =
         flow { error("ai_streaming_not_enabled") }
 
-    override fun close() { calls.forEach { it.cancel() }; calls.clear() }
+    override fun close() { closed = true; calls.forEach { it.cancel() }; calls.clear() }
 }
