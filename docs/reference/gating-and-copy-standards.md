@@ -1,7 +1,7 @@
 # 门禁与文案口径（可验证事实清单）
 
-> 本文只记录**能从代码/脚本现场验证的事实**：路径、命令、当前数值、判定位置。
-> 不记录流程偏好与团队习惯（那些在 `AGENTS.md`，它不在仓库里）。
+> 本文只记录**能从代码/脚本现场验证的事实**：路径、命令、带日期的数值、判定位置。
+> 文案规范见 [界面文案规范](copy-style.md)；流程偏好与团队习惯在本地 `AGENTS.md`。
 > 所有数字与断言均标注实测日期与复核命令；与代码不一致时以代码为准，并回来改本文。
 >
 > 2026-12-22 校准：更新文案缺口、当前版本和本地检查入口；其余标注 2026-11-12/13 的数字仍是历史快照。
@@ -63,8 +63,8 @@ Kotlin 侧允许缺口基线清零。防空转检查仍要求六份 ARB 各有�
 
 逐字核对过的排除项：`scripts/typecheck-compose.ps1:245-248` 里的 `17` 全是 Maven 版本号（写法是 `v = "17.3.0"` / `v = "17.0.0"`，不是宽度）；**`11` 在该脚本里没有找到，无法核实**。
 
-- 口径正文在 `AGENTS.md`「界面文案风格」段（标题 ≤11、说明 ≤17、渲染宽度算法：汉字 1 / 全角标点 1 / 半角 0.55 / 占位符整体 3）。**该文件不在仓库里**（见 §4）。
-- Kotlin 侧 `CopyWidthMirror`（`SettingsSpecTestSupport.kt:138`）是**测试镜像**，不是第二处定义。
+- 口径正文在 [界面文案规范](copy-style.md)（标题 ≤11、说明 ≤17、渲染宽度算法：汉字 1 / 全角标点 1 / 半角 0.55 / 占位符整体 3），随仓库维护；本地 `AGENTS.md` 只保留摘要。
+- Kotlin 侧 `CopyWidthMirror`（`SettingsSpecTestSupport.kt:138`）是**测试镜像**，规范定义在上述文档。
 
 ## 4. 已删除的 Dart 时代判据
 
@@ -73,7 +73,7 @@ Kotlin 侧允许缺口基线清零。防空转检查仍要求六份 ARB 各有�
 | `tool/copy_style_rules.dart` | 不存在（`Test-Path` = False）；`tool/` 下已无任何 `.dart` |
 | `test/architecture/copy_style_guard_test.dart` | 不存在 |
 
-它们随去 Flutter 化 P4-C 删除。历史上引用过它们的位置已改为指向 `AGENTS.md` 文案段（`SettingsSpecTestSupport.kt`、`SettingsCopyWidthTest.kt`）。
+它们随去 Flutter 化 P4-C 删除。历史上引用过它们的位置已改为指向 `AGENTS.md` 文案段（`SettingsSpecTestSupport.kt`、`SettingsCopyWidthTest.kt`）；现行完整口径已迁至 [界面文案规范](copy-style.md)，本地规则保留摘要。
 
 ## 5. 发版工具链（可验证事实，2026-11-13 实读/实跑）
 
