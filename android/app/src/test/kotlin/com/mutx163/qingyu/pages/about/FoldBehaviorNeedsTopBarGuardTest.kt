@@ -21,6 +21,9 @@ import java.io.File
  *   （`TopAppBar.kt:483-495`）——limit 无限大 ⇒ 每一段向上滚动都被整段吃掉；
  * - 于是内容不满一屏时看不出问题，一展开更新说明、内容超过一屏，就表现为「滑不动」。
  *
+ * 当前版本更新页已有骨架内的官方固定玻璃顶栏，会把 heightOffsetLimit 钉到 0。
+ * 列表应复用骨架提供的滚动行为，让顶栏收到 contentOffset 驱动渐变模糊；仍禁止另建无顶栏的行为。
+ *
  * ## 判据
  *
  * `android/app/src/composeP1` 下任何 Kotlin 源码（**先剥注释**）出现
@@ -99,7 +102,7 @@ class FoldBehaviorNeedsTopBarGuardTest {
     }
 
     @Test
-    fun `版本更新页不挂折叠行为（事故棘轮）`() {
+    fun `版本更新页复用固定顶栏的滚动行为驱动模糊`() {
         val page = File(
             repoRoot(),
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/AboutUpdatePage.kt",
@@ -108,13 +111,27 @@ class FoldBehaviorNeedsTopBarGuardTest {
         val code = stripKotlinComments(page.readText())
         assertTrue("版本更新页应使用固定单行顶栏", "smallTopBar = true" in code)
         assertFalse(
-            "版本更新页又建了折叠行为：固定顶栏没有折叠内容，会让「更新说明滑不动」复发" +
-                "（2026-11-10 用户真机事故）。列表保持不传 scrollBehavior。",
+            "版本更新页不能另建没有顶栏负责高度的滚动行为，应复用骨架提供的同一实例。",
             behaviorToken in code,
         )
+        val listCall = code.substringAfter("QingyuPageList(", "").substringBefore(") {")
+        assertTrue("版本更新页列表调用未读到", listCall.isNotBlank())
+        val sharedBehavior = Regex("""\bscrollBehavior\s*=\s*scrollBehavior\s*,""")
+        assertTrue(
+            "版本更新页列表未连接骨架的滚动行为，固定玻璃顶栏收不到滚动信号，渐变模糊不会显示。",
+            sharedBehavior.containsMatchIn(listCall),
+        )
         assertFalse(
-            "版本更新页又把 scrollBehavior 传给列表了：固定顶栏不参与折叠。",
-            Regex("""QingyuPageList\([\s\S]{0,400}?scrollBehavior\s*=""").containsMatchIn(code),
+            "缺失接线的失败样本未被拦截",
+            sharedBehavior.containsMatchIn("innerPadding = innerPadding, state = listState,"),
+        )
+        assertFalse(
+            "注释掉接线的失败样本未被拦截",
+            sharedBehavior.containsMatchIn(stripKotlinComments("// scrollBehavior = scrollBehavior,")),
+        )
+        assertFalse(
+            "另建滚动行为的失败样本未被拦截",
+            sharedBehavior.containsMatchIn("scrollBehavior = rememberQingyuScrollBehavior(),"),
         )
     }
 }

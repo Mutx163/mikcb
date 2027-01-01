@@ -110,6 +110,7 @@ fun AboutUpdatePage(
             QingyuPageList(
                 innerPadding = innerPadding,
                 state = listState,
+                scrollBehavior = scrollBehavior,
                 contentPadding = PaddingValues(bottom = AboutPageListBottomPadding),
                 verticalArrangement = AboutPageListSpacing,
             ) {
