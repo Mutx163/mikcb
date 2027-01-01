@@ -183,6 +183,7 @@ fun CloudBackupListPage(
                             insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                         ) {
                             Button(
+                                colors = ButtonDefaults.buttonColorsPrimary(),
                                 onClick = onCreateBackup,
                                 enabled = !viewState.isCreatingBackup,
                                 modifier = Modifier.fillMaxWidth(),

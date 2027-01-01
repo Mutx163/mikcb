@@ -556,32 +556,32 @@ fun LiveSelfCheckHost(
 
     // 选课测试：先选课程，再选阶段。两步都是**底部弹层**（发布版同形态，
     // 见下方两个 composable 的 KDoc），不是居中对话框。
-    if (pickingCourse) {
-        CourseTestPickerDialog(
-            courses = timetableRepository.snapshot.courses
-                .distinctBy { Triple(it.name, it.teacher, it.location) },
-            onDismiss = { pickingCourse = false },
-            onPick = { course ->
-                pickingCourse = false
-                stageCourse = course
-            },
-        )
-    }
-    val pickedCourse = stageCourse
-    if (pickedCourse != null) {
-        CourseTestStageDialog(
-            courseName = pickedCourse.name,
-            onDismiss = { stageCourse = null },
-            onPick = { stage ->
-                stageCourse = null
-                notificationController.trigger(
-                    rowId = LiveSelfCheckNotificationRows.COURSE_TEST,
-                    courseId = pickedCourse.id,
-                    stage = stage,
-                )
-            },
-        )
-    }
+    CourseTestPickerDialog(
+        show = pickingCourse,
+        courses = timetableRepository.snapshot.courses
+            .distinctBy { Triple(it.name, it.teacher, it.location) },
+        onDismiss = { pickingCourse = false },
+        onPick = { course ->
+            pickingCourse = false
+            stageCourse = course
+        },
+    )
+    var shownCourse by remember { mutableStateOf(stageCourse) }
+    if (stageCourse != null) shownCourse = stageCourse
+    val pickedCourse = shownCourse
+    CourseTestStageDialog(
+        show = stageCourse != null,
+        courseName = pickedCourse?.name.orEmpty(),
+        onDismiss = { stageCourse = null },
+        onPick = { stage ->
+            stageCourse = null
+            notificationController.trigger(
+                rowId = LiveSelfCheckNotificationRows.COURSE_TEST,
+                courseId = requireNotNull(pickedCourse).id,
+                stage = stage,
+            )
+        },
+    )
 }
 
 /**
@@ -602,11 +602,12 @@ fun LiveSelfCheckHost(
  */
 @Composable
 private fun CourseTestPickerDialog(
+    show: Boolean,
     courses: List<Course>,
     onDismiss: () -> Unit,
     onPick: (Course) -> Unit,
 ) {
-    QingyuSheet(show = true, onDismissRequest = onDismiss) {
+    QingyuSheet(show = show, onDismissRequest = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = SettingsStringsExt3.liveTestingCourseTestPickerTitle.text,
@@ -717,11 +718,12 @@ private fun CoursePickerRow(course: Course, onPick: () -> Unit) {
  */
 @Composable
 private fun CourseTestStageDialog(
+    show: Boolean,
     courseName: String,
     onDismiss: () -> Unit,
     onPick: (LiveCourseTestStage) -> Unit,
 ) {
-    QingyuSheet(show = true, onDismissRequest = onDismiss) {
+    QingyuSheet(show = show, onDismissRequest = onDismiss) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = SettingsStringsExt3.liveTestingCourseTestStageTitle.text,

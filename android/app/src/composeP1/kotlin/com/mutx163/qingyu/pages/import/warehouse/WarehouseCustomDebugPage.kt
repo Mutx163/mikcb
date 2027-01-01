@@ -196,6 +196,7 @@ fun WarehouseCustomDebugPage(
                                     ),
                                 )
                                 Button(
+                                    colors = ButtonDefaults.buttonColorsPrimary(),
                                     onClick = ::submitForm,
                                     modifier = Modifier.weight(1f),
                                     content = { Text(text = WarehouseStrings.saveDebugRecordAction.text) },
@@ -217,6 +218,7 @@ fun WarehouseCustomDebugPage(
                         description = WarehouseStrings.noSavedDebugRecordsHint.text,
                         action = {
                             Button(
+                                colors = ButtonDefaults.buttonColorsPrimary(),
                                 onClick = { openEditor(null) },
                                 content = { Text(text = WarehouseStrings.addDebugRecordAction.text) },
                             )
@@ -265,6 +267,7 @@ fun WarehouseCustomDebugPage(
                                 // 借三钮布局的 weight 自动铺满整行，无需另调排版。
                                 if (showRunButton) {
                                     Button(
+                                        colors = ButtonDefaults.buttonColorsPrimary(),
                                         onClick = { onRunDebug(record) },
                                         modifier = Modifier.weight(1.2f),
                                         content = { Text(text = WarehouseStrings.startDebugAction.text) },

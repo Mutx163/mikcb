@@ -13,6 +13,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.basic.IconButtonDefaults
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -111,6 +118,10 @@ fun WarehouseCourseImportPage(
     listState: LazyListState = rememberLazyListState(),
 ) {
     var showMoreMenu by remember { mutableStateOf(false) }
+    val menuAnchor = rememberGlassPopupAnchor()
+    val menuIcon: @Composable () -> Unit = {
+        Icon(imageVector = MiuixIcons.Symbol.More.toImageVector(), contentDescription = WarehouseStrings.moreActionsTooltip.text)
+    }
 
     val filteredSchools = remember(allSchools, searchQuery, adapterMatches) {
         filterWarehouseSchools(allSchools, searchQuery, adapterMatches)
@@ -133,8 +144,11 @@ fun WarehouseCourseImportPage(
         title = WarehouseStrings.importMethodWarehouseTitle.text,
         onBack = onBack,
         actions = {
-            IconButton(onClick = { showMoreMenu = !showMoreMenu }) {
-                Icon(imageVector = MiuixIcons.Symbol.More.toImageVector(), contentDescription = WarehouseStrings.moreActionsTooltip.text)
+            IconButton(
+                onClick = { showMoreMenu = true },
+                modifier = Modifier.glassPopupAnchor(menuAnchor, cornerRadius = IconButtonDefaults.MinHeight / 2),
+            ) {
+                Box(Modifier.glassPopupAnchorContent(menuAnchor)) { menuIcon() }
             }
         },
     ) {
@@ -324,6 +338,32 @@ fun WarehouseCourseImportPage(
                     }
                 }
             }
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        GlassTransformPopup(
+            show = showMoreMenu,
+            anchor = menuAnchor,
+            anchorContent = menuIcon,
+            backdrop = null,
+            onDismissRequest = { showMoreMenu = false },
+        ) {
+            GlassPopupItem(
+                text = WarehouseStrings.warehouseFeedbackMissingSchoolTitle.text,
+                enabled = showMoreMenu,
+                onClick = {
+                    showMoreMenu = false
+                    onFeedbackClick()
+                },
+            )
+            GlassPopupItem(
+                text = WarehouseStrings.warehouseCustomDebugTitle.text,
+                enabled = showMoreMenu,
+                onClick = {
+                    showMoreMenu = false
+                    onCustomDebugClick()
+                },
+            )
         }
     }
 }

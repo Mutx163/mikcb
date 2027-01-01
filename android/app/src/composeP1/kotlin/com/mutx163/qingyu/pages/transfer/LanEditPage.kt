@@ -139,7 +139,7 @@ fun LanEditPage(
                                     contentColor = MiuixTheme.colorScheme.onSurfaceVariantActions,
                                 )
                             } else {
-                                ButtonDefaults.buttonColors()
+                                ButtonDefaults.buttonColorsPrimary()
                             },
                             content = { Text(text = model.primaryActionLabel) },
                         )

@@ -2421,32 +2421,31 @@ fun WarehouseWebLoginHost(
             },
         )
 
-        courseUpdate?.let { update ->
-            WarehouseSchoolCourseUpdateSheet(
-                update = update,
-                onDismiss = { courseUpdate = null },
-                onApply = { selected ->
-                    val repo = requireNotNull(repository)
-                    courseUpdate = null
-                    importWriting = true
-                    scope.launch {
-                        try {
-                            val result = withContext(Dispatchers.IO) { repo.applySchoolCourseUpdate(update, selected) }
-                            appSnackbar.show(when (result) {
-                                SchoolCourseApply.APPLIED -> WarehouseStrings.schoolCheckApplied.text
-                                SchoolCourseApply.STALE -> WarehouseStrings.schoolCheckStale.text
-                                SchoolCourseApply.UNCHANGED -> WarehouseStrings.schoolCheckUnchanged.text
-                            })
-                        } catch (failure: IOException) {
-                            courseUpdate = update
-                            appSnackbar.show(WarehouseStrings.saveFailed.text)
-                        } finally {
-                            importWriting = false
-                        }
+        WarehouseSchoolCourseUpdateSheet(
+            update = courseUpdate,
+            onDismiss = { courseUpdate = null },
+            onApply = { selected ->
+                val update = requireNotNull(courseUpdate)
+                val repo = requireNotNull(repository)
+                courseUpdate = null
+                importWriting = true
+                scope.launch {
+                    try {
+                        val result = withContext(Dispatchers.IO) { repo.applySchoolCourseUpdate(update, selected) }
+                        appSnackbar.show(when (result) {
+                            SchoolCourseApply.APPLIED -> WarehouseStrings.schoolCheckApplied.text
+                            SchoolCourseApply.STALE -> WarehouseStrings.schoolCheckStale.text
+                            SchoolCourseApply.UNCHANGED -> WarehouseStrings.schoolCheckUnchanged.text
+                        })
+                    } catch (failure: IOException) {
+                        courseUpdate = update
+                        appSnackbar.show(WarehouseStrings.saveFailed.text)
+                    } finally {
+                        importWriting = false
                     }
-                },
-            )
-        }
+                }
+            },
+        )
         val importSession = coursesSession
         if (importSession != null && !importWriting) {
             ImportReviewPage(

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ internal enum class ReportSubmitUiState { Idle, Submitting, Done, FailedAuth, Fa
 
 @Composable
 internal fun ProblemReportSheet(
+    show: Boolean,
     bundle: ProblemReportBundle,
     includeTimetable: Boolean,
     onIncludeTimetable: (Boolean) -> Unit,
@@ -67,6 +69,19 @@ internal fun ProblemReportSheet(
     val submitting = submitState == ReportSubmitUiState.Submitting
     val done = submitState == ReportSubmitUiState.Done
     val busy = exporting || binding || submitting
+    LaunchedEffect(show) {
+        if (show) {
+            editing = false
+            title = ""
+            actual = ""
+            steps = ""
+            expected = ""
+            tokenDialog = false
+            tokenInput = ""
+            tokenError = null
+            bound = GitHubTokenStore.token(context) != null
+        }
+    }
     val error = when {
         submitting || done -> null
         reportUploaded && submitState == ReportSubmitUiState.FailedAuth ->
@@ -88,7 +103,7 @@ internal fun ProblemReportSheet(
     }
 
     QingyuSheet(
-        show = true,
+        show = show,
         onDismissRequest = {
             if (!busy) when {
                 tokenDialog -> closeBinding()

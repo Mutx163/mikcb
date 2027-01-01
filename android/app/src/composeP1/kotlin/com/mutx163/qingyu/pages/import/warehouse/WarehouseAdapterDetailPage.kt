@@ -97,6 +97,7 @@ fun WarehouseAdapterDetailPage(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 Button(
+                    colors = ButtonDefaults.buttonColorsPrimary(),
                     onClick = onOpenWebLogin,
                     modifier = Modifier.fillMaxWidth(),
                     content = { Text(text = WarehouseStrings.openLoginInAppAction.text) },
@@ -224,6 +225,7 @@ fun WarehouseAdapterDetailPage(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Button(
+                                colors = ButtonDefaults.buttonColorsPrimary(),
                                 onClick = { onSaveCustomUrl(editUrl) },
                                 modifier = Modifier.weight(1f),
                                 content = { Text(text = WarehouseStrings.saveAction.text) },

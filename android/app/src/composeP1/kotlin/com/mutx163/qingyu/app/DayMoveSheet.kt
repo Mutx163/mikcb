@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,11 +39,15 @@ internal fun rememberDayMoveLauncher(
     holidays: () -> List<HolidayEntry>,
 ): (LocalDate) -> Unit {
     var source by remember(snapshot.activeProfileId) { mutableStateOf<LocalDate?>(null) }
+    var show by remember(snapshot.activeProfileId) { mutableStateOf(false) }
     source?.let { date ->
         val customHolidays = remember(date) { holidays() }
-        DayMoveSheet(repository, snapshot, date, customHolidays, onDismiss = { source = null })
+        DayMoveSheet(repository, snapshot, date, customHolidays, show = show, onDismiss = { show = false })
     }
-    return { source = it }
+    return {
+        source = it
+        show = true
+    }
 }
 
 @Composable
@@ -52,6 +57,7 @@ internal fun DayMoveSheet(
     initial: LocalDate,
     holidays: List<HolidayEntry>,
     onDismiss: () -> Unit,
+    show: Boolean,
 ) {
     val strings = TimetableStrings
     val scope = rememberCoroutineScope()
@@ -77,26 +83,20 @@ internal fun DayMoveSheet(
         DayMoveIssue.STALE -> strings.dayMoveStale
         null -> null
     }
-    val picker = picking
-    if (picker != null) {
-        ExportDatePickerSheet(
-            show = true,
-            title = if (picker == DayMoveDateField.SOURCE) strings.dayMoveSource.text else strings.dayMoveTarget.text,
-            initial = if (picker == DayMoveDateField.SOURCE) from else to ?: from,
-            onConfirm = { date ->
-                when (picker) {
-                    DayMoveDateField.SOURCE -> from = date
-                    DayMoveDateField.TARGET -> to = date
-                }
-                picking = null
-            },
-            onDismiss = { picking = null },
-        )
-        return
+    var shownPicker by remember { mutableStateOf(picking) }
+    if (picking != null) shownPicker = picking
+    LaunchedEffect(show, initial) {
+        if (show) {
+            from = existingMove?.from ?: initial
+            to = existingMove?.to
+            picking = null
+        }
     }
+    val picker = shownPicker
+
     fun dateLabel(date: LocalDate) = "$date ${strings.formatWeekday(date.dayOfWeek.value)}"
     QingyuSheet(
-        show = true,
+        show = show && picking == null,
         title = if (cancel) strings.dayMoveView.text else strings.dayMoveTitle.text,
         onDismissRequest = { if (!saving) onDismiss() },
         maxHeightFraction = 0.8f,
@@ -163,4 +163,18 @@ internal fun DayMoveSheet(
             ) { Text(if (cancel) strings.dayMoveUndo.text else strings.dayMoveApply.text) }
         }
     }
+    ExportDatePickerSheet(
+        show = show && picking != null,
+        title = if (picker == DayMoveDateField.SOURCE) strings.dayMoveSource.text else strings.dayMoveTarget.text,
+        initial = if (picker == DayMoveDateField.SOURCE) from else to ?: from,
+        onConfirm = { date ->
+            when (picker) {
+                DayMoveDateField.SOURCE -> from = date
+                DayMoveDateField.TARGET -> to = date
+                null -> Unit
+            }
+            picking = null
+        },
+        onDismiss = { picking = null },
+    )
 }

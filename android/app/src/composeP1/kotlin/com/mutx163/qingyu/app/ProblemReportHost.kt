@@ -276,36 +276,32 @@ internal fun ProblemReportHost(
         }
     })
 
-    val savedList = recentList
-    if (savedList != null) {
-        RecentReportsSheet(
-            items = savedList,
-            onDismiss = { recentList = null },
-            onSelect = { item ->
-                if (busy) return@RecentReportsSheet
-                busy = true
-                scope.launch {
-                    try {
-                        val report = withContext(Dispatchers.IO) {
-                            val recording = ReportSceneMonitor.read(item.file)
-                            val shotBytes = ReportScreenshotStore.listForRecording(item.file)
-                                .map { (zipName, f) -> zipName to f.readBytes() }
-                            ProblemReportBundle.fromRecording(recording, shotBytes)
-                        }
-                        recentList = null
-                        preview = report
-                    } catch (_: IOException) {
-                        snackbar.show(DiagnosticsStrings.problemReportReadFailed.text)
-                    } finally {
-                        busy = false
+    RecentReportsSheet(
+        items = recentList,
+        onDismiss = { recentList = null },
+        onSelect = { item ->
+            if (busy) return@RecentReportsSheet
+            busy = true
+            scope.launch {
+                try {
+                    val report = withContext(Dispatchers.IO) {
+                        val recording = ReportSceneMonitor.read(item.file)
+                        val shotBytes = ReportScreenshotStore.listForRecording(item.file)
+                            .map { (zipName, f) -> zipName to f.readBytes() }
+                        ProblemReportBundle.fromRecording(recording, shotBytes)
                     }
+                    recentList = null
+                    preview = report
+                } catch (_: IOException) {
+                    snackbar.show(DiagnosticsStrings.problemReportReadFailed.text)
+                } finally {
+                    busy = false
                 }
-            },
-        )
-    }
+            }
+        },
+    )
 
-    val bundle = preview ?: return
-    ProblemReportBundleSheet(bundle = bundle, onDismiss = { preview = null })
+    ProblemReportBundleSheet(bundleOrNull = preview, onDismiss = { preview = null })
 }
 
 private data class SavedReportSummary(
@@ -318,13 +314,15 @@ private data class SavedReportSummary(
 
 @Composable
 private fun RecentReportsSheet(
-    items: List<SavedReportSummary>,
+    items: List<SavedReportSummary>?,
     onDismiss: () -> Unit,
     onSelect: (SavedReportSummary) -> Unit,
 ) {
     val formatter = remember { SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US) }
+    var shownItems by remember { mutableStateOf(items.orEmpty()) }
+    if (items != null) shownItems = items
     QingyuSheet(
-        show = true,
+        show = items != null,
         onDismissRequest = onDismiss,
         title = SettingsStringsExt3.problemReportListTitle.text,
         maxHeightFraction = 0.72f,
@@ -333,7 +331,7 @@ private fun RecentReportsSheet(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items.forEach { item ->
+            shownItems.forEach { item ->
                 val seconds = ((item.toMillis - item.fromMillis).coerceAtLeast(0L) / 1000L).toInt()
                 val summary = DiagnosticsStrings.problemReportSummaryLine.filled(
                     "seconds" to seconds.toString(),
@@ -405,9 +403,12 @@ internal fun buildProblemReportBundle(
 
 @Composable
 internal fun ProblemReportBundleSheet(
-    bundle: ProblemReportBundle,
+    bundleOrNull: ProblemReportBundle?,
     onDismiss: () -> Unit,
 ) {
+    var shownBundle by remember { mutableStateOf(bundleOrNull) }
+    if (bundleOrNull != null) shownBundle = bundleOrNull
+    val bundle = shownBundle ?: return
     val context = LocalContext.current
     val snackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
@@ -421,8 +422,18 @@ internal fun ProblemReportBundleSheet(
 
     var pendingGist by remember(bundle) { mutableStateOf<GitHubIssueSubmitter.UploadedGist?>(null) }
     var includeTimetable by remember(bundle) { mutableStateOf(false) }
+    LaunchedEffect(bundleOrNull) {
+        if (bundleOrNull != null) {
+            exporting = false
+            submitState = ReportSubmitUiState.Idle
+            createdIssueUrl = null
+            pendingGist = null
+            includeTimetable = false
+        }
+    }
     val export = remember(bundle, includeTimetable) { bundle.forExport(includeTimetable) }
     ProblemReportSheet(
+        show = bundleOrNull != null,
         bundle = bundle,
         includeTimetable = includeTimetable,
         onIncludeTimetable = {

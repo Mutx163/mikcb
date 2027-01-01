@@ -53,6 +53,7 @@ import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.theme.QingyuIconColors
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -459,11 +460,10 @@ private fun CourseOverviewActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Button(onClick = onClick, modifier = modifier, enabled = enabled) {
+    Button(onClick = onClick, modifier = modifier, enabled = enabled, colors = ButtonDefaults.buttonColorsPrimary()) {
         Text(
             text = text,
             style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.MEDIUM),
-            color = MiuixTheme.colorScheme.onPrimary,
         )
     }
 }

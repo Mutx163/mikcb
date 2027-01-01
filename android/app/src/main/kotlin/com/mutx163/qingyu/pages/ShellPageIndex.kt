@@ -407,23 +407,24 @@ fun ShellPageContent(
         return
     }
     var movedDetail by remember(pageId) { mutableStateOf<Course?>(null) }
-    movedDetail?.let { course ->
+    var shownDetail by remember(pageId) { mutableStateOf(movedDetail) }
+    if (movedDetail != null) shownDetail = movedDetail
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
+        insideMargin = DpSize(16.dp, 16.dp),
+        show = movedDetail != null,
+        title = shownDetail?.name,
+        onDismissRequest = { movedDetail = null },
+    ) {
+        val course = shownDetail ?: return@GlassDialog
         val move = requireNotNull(course.dayMove)
-        GlassDialog(
-            backdrop = LocalQingyuPageBackdrop.current,
-            insideMargin = DpSize(16.dp, 16.dp),
-            show = true,
-            title = course.name,
-            onDismissRequest = { movedDetail = null },
-        ) {
-            Text(listOfNotNull(
-                "${move.from} → ${move.to}", "${course.startTime}–${course.endTime}",
-                course.location, course.teacher, course.note, course.sessionNoteForWeek(course.startWeek)?.text,
-                com.mutx163.qingyu.app.CourseActionStrings.dayMoveReadOnly.text,
-            ).filter { it.isNotBlank() }.joinToString("\n"))
-            Button(onClick = { movedDetail = null }, modifier = Modifier.fillMaxWidth()) {
-                Text(com.mutx163.qingyu.app.CourseActionStrings.confirmAction.text)
-            }
+        Text(listOfNotNull(
+            "${move.from} → ${move.to}", "${course.startTime}–${course.endTime}",
+            course.location, course.teacher, course.note, course.sessionNoteForWeek(course.startWeek)?.text,
+            com.mutx163.qingyu.app.CourseActionStrings.dayMoveReadOnly.text,
+        ).filter { it.isNotBlank() }.joinToString("\n"))
+        Button(onClick = { movedDetail = null }, modifier = Modifier.fillMaxWidth()) {
+            Text(com.mutx163.qingyu.app.CourseActionStrings.confirmAction.text)
         }
     }
     val runListAction: (() -> Unit) -> Unit = listAction ?: { it() }
@@ -755,17 +756,16 @@ fun ShellPageContent(
                 preview = { SettingsTimetablePreviewSlot(wiring, it) },
                 onRecolorRequested = { showRecolorSheet = true },
             )
-            if (showRecolorSheet) {
-                CourseRecolorSheetHost(
-                    repository = wiring.timetable,
-                    colorStore = recolorColorStore,
-                    historyStore = recolorHistoryStore,
-                    onDismiss = { showRecolorSheet = false },
-                    onToast = { message ->
-                        appSnackbar.show(message)
-                    },
-                )
-            }
+            CourseRecolorSheetHost(
+                show = showRecolorSheet,
+                repository = wiring.timetable,
+                colorStore = recolorColorStore,
+                historyStore = recolorHistoryStore,
+                onDismiss = { showRecolorSheet = false },
+                onToast = { message ->
+                    appSnackbar.show(message)
+                },
+            )
         }
         // 2026-10-28 补口：这一屏原先只有入口行没有落点（台账虚标三处之一）。
         // S2 第二批：改真宿主——密度/浮钮不透明度读模型并合并落盘；背景/材质/字色待扩模型。
@@ -916,17 +916,16 @@ fun ShellPageContent(
             // 点它们会没反应（2026-11-10 评审尾巴）。配色用与课程卡片页同一份颜色仓储；
             // 分享按本周周图，与发布版从非首页入口进入时的兜底口径一致。
             var showRecolorSheet by remember { mutableStateOf(false) }
-            if (showRecolorSheet) {
-                CourseRecolorSheetHost(
-                    repository = wiring.timetable,
-                    colorStore = recolorColorStore,
-                    historyStore = recolorHistoryStore,
-                    onDismiss = { showRecolorSheet = false },
-                    onToast = { message ->
-                        appSnackbar.show(message)
-                    },
-                )
-            }
+            CourseRecolorSheetHost(
+                show = showRecolorSheet,
+                repository = wiring.timetable,
+                colorStore = recolorColorStore,
+                historyStore = recolorHistoryStore,
+                onDismiss = { showRecolorSheet = false },
+                onToast = { message ->
+                    appSnackbar.show(message)
+                },
+            )
             MonthViewHost(
                 snapshot = snapshot,
                 onMoveDay = { date -> openDayMove(date.toLocalDate()) },
@@ -1056,17 +1055,16 @@ fun ShellPageContent(
                 ?: remember(wiring.settingsRevision) { wiring.settingsModel.load() }
             // 八宫格里的「弹层动作」：与月/周视图同一判别（见上面月视图同一段注释）。
             var showRecolorSheet by remember { mutableStateOf(false) }
-            if (showRecolorSheet) {
-                CourseRecolorSheetHost(
-                    repository = wiring.timetable,
-                    colorStore = recolorColorStore,
-                    historyStore = recolorHistoryStore,
-                    onDismiss = { showRecolorSheet = false },
-                    onToast = { message ->
-                        appSnackbar.show(message)
-                    },
-                )
-            }
+            CourseRecolorSheetHost(
+                show = showRecolorSheet,
+                repository = wiring.timetable,
+                colorStore = recolorColorStore,
+                historyStore = recolorHistoryStore,
+                onDismiss = { showRecolorSheet = false },
+                onToast = { message ->
+                    appSnackbar.show(message)
+                },
+            )
             // ── 首页壁纸 / 材质 / 顶栏墨色（2026-11-01）──
             // 与周视图同一条推导（`rememberHomeBackdropChrome` 是唯一出口）：
             // 不接这一层时，日视图是一块不透明主题底 —— 用户在周视图看到的壁纸与玻璃

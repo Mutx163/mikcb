@@ -135,6 +135,7 @@ fun AiImageCourseImportPage(
                         )
                     )
                     Button(
+                        colors = ButtonDefaults.buttonColorsPrimary(),
                         onClick = {
                             parseCurrentInput()
                             parseResult?.let { onConfirmImport(it) }

@@ -227,18 +227,15 @@ internal fun ProblemReportShotOverlayBox(
                     },
             )
         }
-        val bundle = preview
-        if (bundle != null) {
-            // 悬浮窗位于 PagesShell 的根 Scaffold 之外；仅在展示报告弹窗时补一层透明 Scaffold 托管弹层。
-            Scaffold(
-                containerColor = Color.Transparent,
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            ) { _ ->
-                ProblemReportBundleSheet(
-                    bundle = bundle,
-                    onDismiss = { preview = null },
-                )
-            }
+        // 悬浮窗位于 PagesShell 的根 Scaffold 之外；透明 Scaffold 保持组合，托管报告的进场和退场。
+        Scaffold(
+            containerColor = Color.Transparent,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        ) { _ ->
+            ProblemReportBundleSheet(
+                bundleOrNull = preview,
+                onDismiss = { preview = null },
+            )
         }
     }
 }

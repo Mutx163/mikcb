@@ -241,6 +241,7 @@ fun CloudSyncPage(
                                     )
                                     Spacer(modifier = Modifier.height(10.dp))
                                     Button(
+                                        colors = ButtonDefaults.buttonColorsPrimary(),
                                         onClick = onSaveAdvanced,
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
@@ -588,6 +589,7 @@ private fun LoadingButton(
     onClick: () -> Unit,
 ) {
     Button(
+        colors = ButtonDefaults.buttonColorsPrimary(),
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),

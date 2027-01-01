@@ -158,50 +158,53 @@ internal fun WarehouseCheckHost(checks: WarehouseChecks, fetch: WarehouseFetch, 
             }
         }
     }
-    checks.offer?.let { (binding, school) ->
-        if (!checks.manual && binding.matches(snapshot)) {
-            GlassDialog(
-                backdrop = LocalQingyuPageBackdrop.current,
-                insideMargin = DpSize(16.dp, 16.dp), show = true,
-                title = WarehouseStrings.schoolBind.text,
-                onDismissRequest = { checks.offer = null },
-            ) {
-                Column {
-                    Text(WarehouseStrings.schoolBindHint.filled(
-                        "school" to school,
-                        "profile" to snapshot.profiles.first { it.id == binding.profileId }.name,
-                        "date" to LocalDate.ofEpochDay(binding.semesterStart).toString(),
-                    ))
-                    TextButton(text = WarehouseStrings.schoolBind.text, onClick = {
-                        write {
-                            store.bind(binding)
-                            checks.offer = null
-                        }
-                    })
-                    TextButton(text = WarehouseStrings.cancelAction.text, onClick = { checks.offer = null })
+    val offer = checks.offer
+    var shownOffer by remember { mutableStateOf(offer) }
+    if (offer != null) shownOffer = offer
+    GlassDialog(
+        backdrop = LocalQingyuPageBackdrop.current,
+        insideMargin = DpSize(16.dp, 16.dp),
+        show = offer != null && !checks.manual && offer.first.matches(snapshot),
+        title = WarehouseStrings.schoolBind.text,
+        onDismissRequest = { checks.offer = null },
+    ) {
+        val (binding, school) = shownOffer ?: return@GlassDialog
+        Column {
+            Text(WarehouseStrings.schoolBindHint.filled(
+                "school" to school,
+                "profile" to snapshot.profiles.first { it.id == binding.profileId }.name,
+                "date" to LocalDate.ofEpochDay(binding.semesterStart).toString(),
+            ))
+            TextButton(text = WarehouseStrings.schoolBind.text, onClick = {
+                write {
+                    store.bind(binding)
+                    checks.offer = null
                 }
-            }
+            })
+            TextButton(text = WarehouseStrings.cancelAction.text, onClick = { checks.offer = null })
         }
     }
-    reviewing?.let { update ->
-        WarehouseSchoolCourseUpdateSheet(
-            update = update,
-            onDismiss = { reviewing = null },
-            onIgnore = { write { store.ignore(update); reviewing = null } },
-            onApply = { selected ->
-                write {
-                    val result = withContext(Dispatchers.IO) { repo.applySchoolCourseUpdate(update, selected) }
-                    store.clearDraft(requireNotNull(update.baseline.activeProfileId))
-                    reviewing = null
-                    snackbar.show(when (result) {
-                        SchoolCourseApply.APPLIED -> WarehouseStrings.schoolCheckApplied.text
-                        SchoolCourseApply.STALE -> WarehouseStrings.schoolCheckStale.text
-                        SchoolCourseApply.UNCHANGED -> WarehouseStrings.schoolCheckUnchanged.text
-                    })
-                }
-            },
-        )
-    }
+    WarehouseSchoolCourseUpdateSheet(
+        update = reviewing,
+        onDismiss = { reviewing = null },
+        onIgnore = {
+            val update = requireNotNull(reviewing)
+            write { store.ignore(update); reviewing = null }
+        },
+        onApply = { selected ->
+            val update = requireNotNull(reviewing)
+            write {
+                val result = withContext(Dispatchers.IO) { repo.applySchoolCourseUpdate(update, selected) }
+                store.clearDraft(requireNotNull(update.baseline.activeProfileId))
+                reviewing = null
+                snackbar.show(when (result) {
+                    SchoolCourseApply.APPLIED -> WarehouseStrings.schoolCheckApplied.text
+                    SchoolCourseApply.STALE -> WarehouseStrings.schoolCheckStale.text
+                    SchoolCourseApply.UNCHANGED -> WarehouseStrings.schoolCheckUnchanged.text
+                })
+            }
+        },
+    )
     checks.run?.let { run ->
         key(run) {
             ReadSchoolCourses(run, checks.prefs, fetch) { update ->

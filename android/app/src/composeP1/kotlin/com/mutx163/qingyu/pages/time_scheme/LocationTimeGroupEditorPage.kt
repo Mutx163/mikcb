@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.time_scheme
 
 import com.mutx163.qingyu.components.LocalAppSnackbar
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,6 +36,12 @@ import com.mutx163.qingyu.core.LocationKeywordMatchMode
 import com.mutx163.qingyu.core.LocationTimeGroup
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Clear
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextField
@@ -248,14 +253,15 @@ fun LocationTimeGroupEditorPage(
                                                 color = Color(QingyuTheme.primaryText(dark)),
                                                 modifier = Modifier.weight(1f),
                                             )
-                                            Text(
-                                                text = "✕",
-                                                style = MiuixTheme.textStyles.footnote1,
-                                                color = Color(QingyuTheme.secondaryText(dark)),
-                                                modifier = Modifier
-                                                    .clickable { keywords = keywords.filterIndexed { i, _ -> i != index } }
-                                                    .padding(horizontal = 8.dp, vertical = 2.dp),
-                                            )
+                                            IconButton(
+                                                onClick = { keywords = keywords.filterIndexed { i, _ -> i != index } },
+                                            ) {
+                                                Icon(
+                                                    imageVector = MiuixIcons.Symbol.Clear.toImageVector(),
+                                                    contentDescription = LocationTimeMatchStrings.deleteAction.text,
+                                                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -267,19 +273,11 @@ fun LocationTimeGroupEditorPage(
                                     singleLine = true,
                                 )
                                 // 匹配模式三选一
-                                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    for (mode in LocationKeywordMatchMode.entries) {
-                                        val selected = mode == newMode
-                                        Text(
-                                            text = model.modeLabel(mode),
-                                            style = MiuixTheme.textStyles.footnote1.shiftWeight(
-                                                if (selected) QingyuWeightDelta.BOLD else 0,
-                                            ),
-                                            color = Color(if (selected) QingyuTheme.primary(dark = dark) else QingyuTheme.secondaryText(dark)),
-                                            modifier = Modifier.clickable { newMode = mode },
-                                        )
-                                    }
-                                }
+                                TabRow(
+                                    tabs = LocationKeywordMatchMode.entries.map { model.modeLabel(it) },
+                                    selectedTabIndex = LocationKeywordMatchMode.entries.indexOf(newMode),
+                                    onTabSelected = { newMode = LocationKeywordMatchMode.entries[it] },
+                                )
                                 ArrowPreference(
                                     title = LocationTimeMatchStrings.addKeyword.text,
                                     summary = null,
@@ -372,13 +370,10 @@ private fun ClusterCard(cluster: BuildingCluster, onAdd: () -> Unit) {
                 style = MiuixTheme.textStyles.footnote2,
                 color = Color(QingyuTheme.secondaryText(dark)),
             )
-            Text(
+            TextButton(
                 text = LocationTimeMatchStrings.addBuilding.text,
-                style = MiuixTheme.textStyles.body2,
-                color = Color(QingyuTheme.primary(dark = dark)),
-                modifier = Modifier
-                    .clickable { onAdd() }
-                    .padding(vertical = 4.dp),
+                colors = ButtonDefaults.textButtonColorsPrimary(),
+                onClick = onAdd,
             )
         }
     }

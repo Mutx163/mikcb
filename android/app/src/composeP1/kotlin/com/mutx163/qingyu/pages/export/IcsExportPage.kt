@@ -258,6 +258,7 @@ fun IcsExportPage(
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Button(
+                                colors = ButtonDefaults.buttonColorsPrimary(),
                                 onClick = onSyncCalendar,
                                 enabled = !viewState.isSyncing,
                                 modifier = Modifier.fillMaxWidth(),
@@ -290,6 +291,7 @@ fun IcsExportPage(
                     ) {
                         val menuBackdrop = LocalQingyuPageBackdrop.current
                         Button(
+                            colors = ButtonDefaults.buttonColorsPrimary(),
                             onClick = {
                                 exportBackdrop = menuBackdrop
                                 onExport()

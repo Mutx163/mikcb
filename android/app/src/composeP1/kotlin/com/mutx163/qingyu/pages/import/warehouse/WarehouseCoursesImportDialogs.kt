@@ -44,17 +44,23 @@ import java.time.YearMonth
 
 @Composable
 internal fun WarehouseSchoolCourseUpdateSheet(
-    update: SchoolCourseUpdate,
+    update: SchoolCourseUpdate?,
     onDismiss: () -> Unit,
     onApply: (Set<Int>) -> Unit,
     onIgnore: (() -> Unit)? = null,
 ) {
-    var selected by remember(update) { mutableStateOf(emptySet<Int>()) }
-    val baseline = update.baseline
+    var shown by remember { mutableStateOf(update) }
+    if (update != null) shown = update
+    val current = shown ?: return
+    var selected by remember(current) { mutableStateOf(emptySet<Int>()) }
+    LaunchedEffect(update) {
+        if (update != null) selected = emptySet()
+    }
+    val baseline = current.baseline
     val profile = baseline.profiles.firstOrNull { it.id == baseline.activeProfileId }?.name.orEmpty()
     val date = LocalDate.ofEpochDay(requireNotNull(baseline.semesterStartEpochDay))
     QingyuSheet(
-        show = true,
+        show = update != null,
         title = WarehouseStrings.schoolCheckAction.text,
         onDismissRequest = onDismiss,
         maxHeightFraction = 0.8f,
@@ -65,8 +71,8 @@ internal fun WarehouseSchoolCourseUpdateSheet(
                 item {
                     Text(WarehouseStrings.schoolCheckScope.filled("profile" to profile, "date" to date.toString()))
                 }
-                items(update.changes.size) { index ->
-                    val change = update.changes[index]
+                items(current.changes.size) { index ->
+                    val change = current.changes[index]
                     CheckboxPreference(
                         title = change.after.name,
                         summary = if (change.before == null) {
@@ -81,8 +87,8 @@ internal fun WarehouseSchoolCourseUpdateSheet(
                         onCheckedChange = { checked -> selected = if (checked) selected + index else selected - index },
                     )
                 }
-                items(update.review.size) { index ->
-                    val course = update.review[index]
+                items(current.review.size) { index ->
+                    val course = current.review[index]
                     Text(WarehouseStrings.schoolCheckReview.filled(
                         "name" to course.name, "course" to schoolCourseDescription(course),
                     ))
@@ -90,7 +96,7 @@ internal fun WarehouseSchoolCourseUpdateSheet(
             }
             Button(
                 onClick = { onApply(selected) },
-                enabled = selected.isNotEmpty(),
+                enabled = update != null && selected.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColorsPrimary(),
             ) { Text(CourseFollowupStrings.confirmAction.text) }

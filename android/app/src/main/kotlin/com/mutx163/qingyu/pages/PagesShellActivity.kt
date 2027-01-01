@@ -1152,15 +1152,14 @@ private fun PagesShell(
     // 底栏「弹层动作」的落地：与八宫格共用同一份白名单
     // （[HomeMenuNavModel.MENU_ACTION_IDS]）。之前在底栏解析里被「没有页面」丢掉，
     // 现在条目能出现在坞上，点下来在这里执行。
-    if (pendingMenuAction == HomeMenuNavModel.ACTION_COURSE_RECOLOR) {
-        CourseRecolorSheetHost(
-            repository = wiring.timetable,
-            colorStore = recolorColorStore,
-            historyStore = recolorHistoryStore,
-            onDismiss = { pendingMenuAction = null },
-            onToast = { message -> appSnackbar.show(message) },
-        )
-    }
+    CourseRecolorSheetHost(
+        show = pendingMenuAction == HomeMenuNavModel.ACTION_COURSE_RECOLOR,
+        repository = wiring.timetable,
+        colorStore = recolorColorStore,
+        historyStore = recolorHistoryStore,
+        onDismiss = { pendingMenuAction = null },
+        onToast = { message -> appSnackbar.show(message) },
+    )
     // 分享是「一次性动作」：定位到本周周图、发起系统分享，然后把待办动作清掉。
     LaunchedEffect(pendingMenuAction) {
         if (pendingMenuAction == HomeMenuNavModel.ACTION_SHARE_TIMETABLE) {

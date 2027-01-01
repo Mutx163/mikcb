@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -160,9 +162,7 @@ fun AboutUpdatePage(
                 }
             }
 
-            if (download != null) {
-                DownloadProgressDialog(download = download, onCancel = onCancelDownload)
-            }
+            DownloadProgressDialog(download = download, onCancel = onCancelDownload)
         }
     }
 }
@@ -328,20 +328,23 @@ private fun NotesSection(blocks: List<MdBlock>, modifier: Modifier) {
  * 改成标准弹窗后：下载中弹、下完自动消失，不能点外面关（写盘还在继续），只能按“取消下载”。
  */
 @Composable
-private fun DownloadProgressDialog(download: AboutUpdateDownloadUi, onCancel: () -> Unit) {
+private fun DownloadProgressDialog(download: AboutUpdateDownloadUi?, onCancel: () -> Unit) {
+    var shown by remember { mutableStateOf(download) }
+    if (download != null) shown = download
+    val current = shown ?: return
     val colors = MiuixTheme.colorScheme
-    val progress = resolveDownloadProgress(download.downloadedBytes, download.totalBytes)
+    val progress = resolveDownloadProgress(current.downloadedBytes, current.totalBytes)
     val fraction = progress.fraction?.toFloat()
     val title = when {
-        download.cancelling -> AboutUpdatePageStrings.downloadCancelling
+        current.cancelling -> AboutUpdatePageStrings.downloadCancelling
         progress.fraction != null ->
             AboutUpdatePageStrings.downloadingPercent(String.format(Locale.US, "%.1f", progress.fraction * 100))
-        else -> AboutUpdatePageStrings.downloadingBytes(formatBytes(download.downloadedBytes))
+        else -> AboutUpdatePageStrings.downloadingBytes(formatBytes(current.downloadedBytes))
     }
 
     GlassDialog(
         backdrop = LocalQingyuPageBackdrop.current,
-        show = true,
+        show = download != null,
         // 16dp 口径见 ComposeSheetGuardTest S1D（官方默认 24dp 与本仓不一致）：
         insideMargin = DpSize(16.dp, 16.dp),
         title = title,
@@ -356,7 +359,7 @@ private fun DownloadProgressDialog(download: AboutUpdateDownloadUi, onCancel: ()
                 progress = fraction,
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (fraction == null && download.downloadedBytes > 0) {
+            if (fraction == null && current.downloadedBytes > 0) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = AboutUpdatePageStrings.mirrorUnknownSizeHint,
@@ -370,13 +373,13 @@ private fun DownloadProgressDialog(download: AboutUpdateDownloadUi, onCancel: ()
                 horizontalArrangement = Arrangement.End,
             ) {
                 TextButton(
-                    text = if (download.cancelling) {
+                    text = if (current.cancelling) {
                         AboutUpdatePageStrings.downloadCancelling
                     } else {
                         AboutUpdatePageStrings.cancelDownloadAction
                     },
                     onClick = onCancel,
-                    enabled = !download.cancelling,
+                    enabled = download != null && !current.cancelling,
                 )
             }
         }

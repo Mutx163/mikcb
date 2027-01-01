@@ -1435,15 +1435,14 @@ fun TimetableWithCourseActions(
 
     // 「课表重新配色」：直接弹面板（Dart `home_menu_catalog.dart:92-100`），不推页。
     // 空课表的 toast 由面板自己给（Dart 同口径）。
-    if (showRecolorSheet) {
-        CourseRecolorSheetHost(
-            repository = wiring.timetable,
-            colorStore = recolorColorStore,
-            historyStore = recolorHistoryStore,
-            onDismiss = { showRecolorSheet = false },
-            onToast = { message -> appSnackbar.show(message) },
-        )
-    }
+    CourseRecolorSheetHost(
+        show = showRecolorSheet,
+        repository = wiring.timetable,
+        colorStore = recolorColorStore,
+        historyStore = recolorHistoryStore,
+        onDismiss = { showRecolorSheet = false },
+        onToast = { message -> appSnackbar.show(message) },
+    )
 
     /**
      * 「取消已设提醒」（Dart `removeClassReminder`）：从 classReminders 删掉

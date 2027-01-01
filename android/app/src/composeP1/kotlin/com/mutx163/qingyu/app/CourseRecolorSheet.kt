@@ -122,6 +122,7 @@ import kotlin.random.Random
  */
 @Composable
 fun CourseRecolorSheetHost(
+    show: Boolean,
     repository: TimetableRepository,
     colorStore: ImportRandomColorStore,
     historyStore: CourseRecolorHistoryStore,
@@ -141,13 +142,19 @@ fun CourseRecolorSheetHost(
     var pickingGroup by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
-    // 空课表：Dart 只 toast、不弹层。这里在画弹层之前就退出，避免闪一下空面板。
-    if (snapshot.courses.isEmpty()) {
-        LaunchedEffect(Unit) {
+    // 空课表只在请求打开时提示，隐藏面板不触发关闭回调。
+    LaunchedEffect(show, snapshot.courses.isEmpty()) {
+        if (show && snapshot.courses.isEmpty()) {
             onToast(SettingsStrings.courseRecolorNoCoursesToast.text)
             onDismiss()
         }
-        return
+    }
+    LaunchedEffect(show) {
+        if (show) {
+            history = historyStore.load(profileScope)
+            groupId = colorStore.groupId()
+            pickingGroup = false
+        }
     }
 
     fun applyNewBatch() {
@@ -252,7 +259,7 @@ fun CourseRecolorSheetHost(
     // 选组页与主页面**共用同一个弹层**（见 KDoc「刻意不同 1」）：只换标题与正文，
     // 不卸载面板——否则切组时整块弹层会重新进场一次，观感就是闪。
     QingyuSheet(
-        show = true,
+        show = show && snapshot.courses.isNotEmpty(),
         onDismissRequest = {
             if (pickingGroup) pickingGroup = false else onDismiss()
         },
