@@ -1,0 +1,43 @@
+package com.mutx163.qingyu.platform
+
+import android.content.Context
+import com.mutx163.qingyu.core.MiniJson
+import com.mutx163.qingyu.pages.ai.AiEndpoint
+import com.mutx163.qingyu.pages.ai.AiConversation
+import com.mutx163.qingyu.pages.ai.AiMessage
+import java.time.LocalDate
+import java.io.IOException
+
+class AiLocalStore(context: Context) {
+    private val prefs = context.getSharedPreferences("qingyu_ai_private", Context.MODE_PRIVATE)
+    private val cipher = KeystoreSecretCipher("qingyu_ai_credentials")
+    fun endpoints(): List<AiEndpoint> = (MiniJson.tryParse(prefs.getString("endpoints", null)) as? List<*>)
+        ?.map { AiEndpoint.fromJson(it as Map<*, *>) }.orEmpty()
+    fun selected(vision: Boolean = false): AiEndpoint? = endpoints().let { entries ->
+        entries.firstOrNull { it.id == prefs.getString(when (vision) { true -> "vision"; false -> "selected" }, null) } ?: entries.firstOrNull()
+    }
+    fun key(id: String): String = prefs.getString("key:$id", null)?.let(cipher::decrypt).orEmpty()
+    fun save(endpoint: AiEndpoint, key: String, vision: Boolean) {
+        require(key.isNotBlank() && key.none(Char::isISOControl)) { "ai_invalid_key" }
+        val entries = endpoints().filterNot { it.id == endpoint.id } + endpoint
+        val editor = prefs.edit().putString("endpoints", MiniJson.encode(entries.map(AiEndpoint::toJson)))
+            .putString("key:${endpoint.id}", cipher.encrypt(key)).putString("selected", endpoint.id)
+        if (vision) editor.putString("vision", endpoint.id)
+        if (!editor.commit()) throw IOException("ai_save_failed")
+    }
+    fun delete(id: String) {
+        if (!prefs.edit().putString("endpoints", MiniJson.encode(endpoints().filterNot { it.id == id }.map(AiEndpoint::toJson)))
+                .remove("key:$id").commit()) throw IOException("ai_save_failed")
+    }
+    fun conversations(profileId: String): List<AiConversation> = (MiniJson.tryParse(prefs.getString("history:$profileId", null)) as? List<*>)
+        ?.map { entry ->
+            val map = entry as Map<*, *>
+            AiConversation(map["id"] as String, profileId, map["title"] as String, LocalDate.parse(map["date"] as String),
+                (map["messages"] as List<*>).map { raw -> val message = raw as Map<*, *>; AiMessage(message["role"] as String, message["text"] as String) })
+        }.orEmpty()
+    fun saveConversation(conversation: AiConversation) {
+        val entries = (conversations(conversation.profileId).filterNot { it.id == conversation.id } + conversation).takeLast(50)
+        if (!prefs.edit().putString("history:${conversation.profileId}", "[${entries.joinToString(",") { it.encode() }}]").commit()) throw IOException("ai_save_failed")
+    }
+    fun clearHistory(profileId: String) { if (!prefs.edit().remove("history:$profileId").commit()) throw IOException("ai_save_failed") }
+}

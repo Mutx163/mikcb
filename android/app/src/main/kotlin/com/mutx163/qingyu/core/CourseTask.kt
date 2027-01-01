@@ -33,6 +33,8 @@ data class CourseTask(
     val isUserEdited: Boolean = false,
     val createdAt: LocalDateTime,
     val updatedAt: LocalDateTime,
+    val dueTime: String? = null,
+    val estimatedMinutes: Int? = null,
 ) {
     val hasDueDate: Boolean get() = dueDate != null
 
@@ -61,6 +63,8 @@ data class CourseTask(
         )
         // 只在 true 时写出：保持旧档案与既有导出文件的字节不变（缺键读回 false）。
         if (isUserEdited) map["isUserEdited"] = true
+        dueTime?.let { map["dueTime"] = it }
+        estimatedMinutes?.let { map["estimatedMinutes"] = it }
         map["createdAt"] = DartTime.toIso(createdAt)
         map["updatedAt"] = DartTime.toIso(updatedAt)
         return map
@@ -114,6 +118,8 @@ data class CourseTask(
                 isUserEdited = json["isUserEdited"] is Boolean && json["isUserEdited"] as Boolean,
                 createdAt = DartTime.tryParseIso(json["createdAt"]?.toString()) ?: now,
                 updatedAt = DartTime.tryParseIso(json["updatedAt"]?.toString()) ?: now,
+                dueTime = (json["dueTime"] as? String)?.also { java.time.LocalTime.parse(it) },
+                estimatedMinutes = (json["estimatedMinutes"] as? Number)?.toInt()?.also { require(it > 0) },
             )
         }
 

@@ -60,6 +60,31 @@ class TimetableStore(
     private val nowMicros: () -> Long = { System.currentTimeMillis() * 1000L },
 ) {
 
+    internal fun saveAgentProfile(profiles: List<TimetableProfile>, target: TimetableProfile,
+        operationId: String, encryptedReceipt: String, settingsPatch: Map<String, String>) {
+        val previous = embeddedSettingsById()
+        val patch = settingsPatch.mapValues { (key, value) ->
+            when (key) {
+                "liveEnableBeforeClass" -> value.toBooleanStrict()
+                "liveShowBeforeClassMinutes" -> value.toInt()
+                else -> value
+            }
+        }
+        val payload = profiles.map { profile ->
+            val settings = previous[profile.id].orEmpty() + profile.settings.toJson() +
+                when (profile.id == target.id) { true -> patch; false -> emptyMap() }
+            profile.toJson() + mapOf("settings" to settings)
+        }
+        val values = linkedMapOf(
+            KEY_PROFILES to StoredValue.Text(MiniJson.encode(payload)),
+            KEY_ACTIVE_PROFILE_ID to StoredValue.Text(target.id),
+            KEY_PROFILES_SCHEMA_VERSION to StoredValue.Integer(1),
+            KEY_SETTINGS to StoredValue.Text(MiniJson.encode(loadSettingsJson() + target.settings.toJson() + patch)),
+            "ai_operation:$operationId" to StoredValue.Text(encryptedReceipt),
+        )
+        (store as BatchKeyValueStore).putBatch(values)
+    }
+
     /** 课表全量数组的解析结果（含损坏留档信息）。 */
     data class ProfilesLoadResult(
         val profiles: List<TimetableProfile>,

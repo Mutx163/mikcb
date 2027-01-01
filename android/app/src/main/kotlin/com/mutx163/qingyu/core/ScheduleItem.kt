@@ -52,6 +52,7 @@ data class ScheduleItem(
     val seriesId: String? = null,
     /** 系列里被改掉的原日期（override 语义）。 */
     val occurrenceDate: LocalDateTime? = null,
+    val taskId: String? = null,
 ) {
     val isRecurring: Boolean get() = recurrence != ScheduleRecurrence.NONE
     val isSeriesOverride: Boolean get() = seriesId != null
@@ -93,7 +94,7 @@ data class ScheduleItem(
         "occurrenceDate" to occurrenceDate?.let { formatCalendarDate(it) },
         "reminderMinutesBefore" to reminderMinutesBefore,
         "enabled" to enabled,
-    )
+    ).let { value -> when (taskId) { null -> value; else -> value + mapOf("taskId" to taskId) } }
 
     fun toJsonString(): String = MiniJson.encode(toJson())
 
@@ -204,6 +205,7 @@ data class ScheduleItem(
                 exceptionDates = normalizeDateList(parseDateList(rawExceptions)),
                 seriesId = rawSeriesId?.takeIf { it.trim().isNotEmpty() },
                 occurrenceDate = parsedOccurrenceDate?.let { dateOnly(it) },
+                taskId = json["taskId"] as? String,
                 reminderMinutesBefore = parseReminderMinutes(rawReminder),
                 // 字符串 'false' 没有合理真值（不能替用户决定 true/false），按缺省 true。
                 enabled = if (json["enabled"] is Boolean) json["enabled"] as Boolean else true,

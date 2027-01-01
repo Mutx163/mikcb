@@ -41,10 +41,36 @@ import java.io.IOException
  *    服务的快照回滚与宿主的失败提示才有机会生效。`KeyValueStore` 的签名是冻结的
  *    （不能改成返回 Boolean / Result），异常是唯一不破坏签名又能被上层感知的通道。
  */
-class PrefsKeyValueStore(context: Context) : KeyValueStore {
+class PrefsKeyValueStore(context: Context) : KeyValueStore, com.mutx163.qingyu.app.BatchKeyValueStore {
 
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    override fun putBatch(values: Map<String, com.mutx163.qingyu.app.StoredValue>) {
+        val previous = prefs.all
+        val editor = prefs.edit()
+        for ((key, value) in values) {
+            val physical = FrozenValueCodec.physicalKey(key)
+            when (value) {
+                is com.mutx163.qingyu.app.StoredValue.Text -> editor.putString(physical, value.value)
+                is com.mutx163.qingyu.app.StoredValue.Integer -> editor.putLong(physical, value.value)
+            }
+        }
+        if (editor.commit()) return
+        val rollback = prefs.edit()
+        for (key in values.keys) {
+            val physical = FrozenValueCodec.physicalKey(key)
+            when (val old = previous[physical]) {
+                is String -> rollback.putString(physical, old)
+                is Long -> rollback.putLong(physical, old)
+                is Int -> rollback.putInt(physical, old)
+                null -> rollback.remove(physical)
+                else -> throw IOException("ai_batch_rollback_type")
+            }
+        }
+        if (!rollback.commit()) throw IOException("ai_batch_rollback_failed")
+        throw IOException("ai_save_failed")
+    }
 
     override fun getString(key: String): String? =
         prefs.getString(FrozenValueCodec.physicalKey(key), null)

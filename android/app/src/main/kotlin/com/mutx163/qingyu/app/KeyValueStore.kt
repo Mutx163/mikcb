@@ -125,10 +125,20 @@ object FrozenValueCodec {
  */
 class InMemoryKeyValueStore(
     initial: Map<String, String> = emptyMap(),
-) : KeyValueStore {
+) : KeyValueStore, BatchKeyValueStore {
 
     /** 落盘 key → 原始字符串值（与真实现一致：只存字符串）。 */
     private val raw = LinkedHashMap<String, String>()
+
+    override fun putBatch(values: Map<String, StoredValue>) {
+        val encoded = values.mapKeys { FrozenValueCodec.physicalKey(it.key) }.mapValues {
+            when (val value = it.value) {
+                is StoredValue.Text -> value.value
+                is StoredValue.Integer -> value.value.toString()
+            }
+        }
+        synchronized(raw) { raw.putAll(encoded) }
+    }
 
     init {
         initial.forEach { (key, value) ->

@@ -250,6 +250,24 @@ class TimetableRepository(
      */
     fun embeddedSettingsById(): Map<String, Map<String, Any?>> = store.embeddedSettingsById()
 
+    fun commitAgentProfile(baseline: TimetableSnapshot, profile: TimetableProfile, operationId: String,
+        encryptedReceipt: String, settingsPatch: Map<String, String> = emptyMap()): Boolean {
+        synchronized(this) {
+            if (store.rawJson("ai_operation:$operationId") != null) return true
+            if (baseline != snapshot || profile.id != activeProfile.id || profile.isPartnerImported) return false
+            val profiles = upsertProfile(profile)
+            store.saveAgentProfile(profiles, profile, operationId, encryptedReceipt, settingsPatch)
+            loadedProfiles = profiles
+            loadedSettings = profile.settings
+            courseImportGeneration++
+            currentLiveCourseId = null
+            pendingNotify = true
+        }
+        drainPendingNotify()
+        syncExamReminders()
+        return true
+    }
+
     // ---------- 对外只读视图 ----------
 
     val snapshot: TimetableSnapshot

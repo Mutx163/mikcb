@@ -1,0 +1,84 @@
+package com.mutx163.qingyu.pages.ai
+
+import com.mutx163.qingyu.core.MiniJson
+import java.net.URI
+import java.time.LocalDate
+import java.util.UUID
+
+data class AiEndpoint(
+    val id: String,
+    val name: String,
+    val baseUrl: String,
+    val model: String,
+    val temperature: Double? = null,
+    val topP: Double? = null,
+    val maxTokens: Int? = null,
+    val tokenParameter: String = "max_completion_tokens",
+    val responseFormat: String = "prompt",
+    val timeoutSeconds: Int = 120,
+) {
+    init {
+        val uri = URI(baseUrl.trim())
+        require(uri.scheme == "https" && !uri.host.isNullOrBlank() && uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null) { "ai_invalid_address" }
+        require(model.isNotBlank() && model.length <= 160 && model.none(Char::isISOControl)) { "ai_invalid_model" }
+        require(temperature == null || temperature.isFinite() && temperature in 0.0..2.0) { "ai_invalid_parameters" }
+        require(topP == null || topP.isFinite() && topP > 0 && topP <= 1) { "ai_invalid_parameters" }
+        require(maxTokens == null || maxTokens in 1..131072) { "ai_invalid_parameters" }
+        require(tokenParameter in setOf("max_tokens", "max_completion_tokens")) { "ai_invalid_parameters" }
+        require(responseFormat in setOf("prompt", "json_object") && timeoutSeconds in 10..600) { "ai_invalid_parameters" }
+    }
+    val completionUrl get() = baseUrl.trim().trimEnd('/').let { when (it.endsWith("/chat/completions")) { true -> it; false -> "$it/chat/completions" } }
+    val modelsUrl get() = completionUrl.removeSuffix("/chat/completions") + "/models"
+    fun toJson() = linkedMapOf("id" to id, "name" to name, "baseUrl" to baseUrl, "model" to model,
+        "temperature" to temperature, "topP" to topP, "maxTokens" to maxTokens, "tokenParameter" to tokenParameter,
+        "responseFormat" to responseFormat, "timeoutSeconds" to timeoutSeconds)
+
+    companion object {
+        fun fromJson(value: Map<*, *>) = AiEndpoint(
+            value["id"] as String, value["name"] as String, value["baseUrl"] as String, value["model"] as String,
+            (value["temperature"] as? Number)?.toDouble(), (value["topP"] as? Number)?.toDouble(),
+            (value["maxTokens"] as? Number)?.toInt(), value["tokenParameter"] as? String ?: "max_completion_tokens",
+            value["responseFormat"] as? String ?: "prompt", (value["timeoutSeconds"] as? Number)?.toInt() ?: 120,
+        )
+    }
+}
+
+data class AiMessage(val role: String, val text: String, val imageUrls: List<String> = emptyList()) {
+    fun toJson() = mapOf("role" to role, "content" to when (imageUrls.isEmpty()) {
+        true -> text
+        false -> listOf(mapOf("type" to "text", "text" to text)) + imageUrls.map { mapOf("type" to "image_url", "image_url" to mapOf("url" to it)) }
+    })
+}
+
+data class AiCommand(
+    val action: String,
+    val id: String? = null,
+    val name: String? = null,
+    val teacher: String? = null,
+    val location: String? = null,
+    val note: String? = null,
+    val from: LocalDate? = null,
+    val to: LocalDate? = null,
+    val sourceDate: LocalDate? = null,
+    val date: LocalDate? = null,
+    val startTime: String? = null,
+    val endTime: String? = null,
+    val dayOfWeek: Int? = null,
+    val startSection: Int? = null,
+    val endSection: Int? = null,
+    val weeks: List<Int>? = null,
+    val minutes: Int? = null,
+    val completed: Boolean? = null,
+    val changes: List<AiCommand> = emptyList(),
+    val setting: String? = null,
+    val value: String? = null,
+    val reply: String = "",
+)
+
+data class AiReply(val text: String, val command: AiCommand? = null, val tokens: Long? = null)
+
+data class AiConversation(val id: String = UUID.randomUUID().toString(), val profileId: String, val title: String,
+    val date: LocalDate, val messages: List<AiMessage> = emptyList()) {
+    fun encode() = MiniJson.encode(mapOf("id" to id, "profileId" to profileId, "title" to title,
+        "date" to date.toString(), "messages" to messages.map { mapOf("role" to it.role, "text" to it.text) }))
+}
