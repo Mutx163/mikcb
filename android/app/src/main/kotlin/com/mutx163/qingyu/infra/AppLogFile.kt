@@ -130,8 +130,7 @@ fun composeAppLogText(header: String, body: String): String {
 fun extractAppLogBody(text: String): String = extractDiagnosticsLogBody(text)
 
 /**
- * 超限截断（Dart `_trimIfNeeded` :499-513）：超过 [maxBytes] 时保留**后一半**字符、
- * 去掉前导空白，原地重写文件。
+ * 超限时在一半字节预算内保留最新的完整记录，不切断 UTF-8 字符或日志段落。
  *
  * 返回是否真的截断过（调用方日志/测试都靠它）。文件不存在、读失败、写失败一律
  * 返回 false 且**不抛**——日志系统的故障不能反向打断业务。
@@ -144,19 +143,26 @@ fun trimAppLogIfNeeded(file: File, maxBytes: Int = appLogMaxBytes): Boolean {
         return false
     }
     return try {
-        val text = file.readText()
-        val retainLength = maxBytes / 2
-        val retained = if (text.length <= retainLength) {
-            text
-        } else {
-            text.substring(text.length - retainLength)
+        val sections = file.readText().split(Regex("\\r?\\n\\r?\\n"))
+        val retained = ArrayDeque<String>()
+        var retainedBytes = 0
+        for (section in sections.asReversed()) {
+            if (section.isBlank()) continue
+            val record = section + "\n\n"
+            val size = record.toByteArray(Charsets.UTF_8).size
+            if (retainedBytes + size > maxBytes / 2) break
+            retained.addFirst(record)
+            retainedBytes += size
         }
-        file.writeText(retained.trimStart())
+        file.writeText(retained.joinToString(""), Charsets.UTF_8)
         true
     } catch (t: Throwable) {
         false
     }
 }
+
+/** 查看器读取的应用与原生日志文件快照。 */
+data class AppLogSnapshot(val appText: String, val nativeText: String)
 
 /**
  * 合并源（Dart `readMergedLogsText` :266-290）：应用日志正文 + 原生超级岛诊断日志正文，

@@ -29,7 +29,7 @@ import java.io.File
  *
  * - 写失败**不抛**（日志不能破坏业务流），连续失败只是返回 false 给调用方；
  * - 写与截断在同一把锁里（Dart 的 `_writeQueue` 串行化等价物），避免截断和追加交错；
- * - 读不加锁（Dart 也不加），文件半写时最多读到半条，解析侧按段落容错。
+ * - 查看器读取与两份文件的写入共用锁，读取失败交给页面保留旧快照并提示。
  */
 object AppLogStore {
 
@@ -43,7 +43,7 @@ object AppLogStore {
     private var appVersion: String? = null
 
     /** 写串行化（替代 Dart `_writeQueue`）。 */
-    private val writeLock = Any()
+    internal val writeLock = Any()
 
     /** Maximum time an explicit report recording can stay active. */
     const val REPORT_RECORDING_MAX_MILLIS: Long = 30L * 60L * 1000L
@@ -225,6 +225,19 @@ object AppLogStore {
     internal fun recordScheduleDecision(decision: String) = ReportCapture.scheduleDecision(decision)
 
     // ---------- 读 ----------
+
+    /** 严格读取同一份文件快照；失败交给查看器处理，不以空串代替。 */
+    fun readViewerSnapshot(includeApp: Boolean = true): AppLogSnapshot = synchronized(writeLock) {
+        val header = buildAppLogHeader(appVersion, false, System.currentTimeMillis())
+        val appFile = logFile
+        val nativeFile = nativeLogFile
+        val appBody = if (includeApp && appFile != null && appFile.exists()) appFile.readText() else ""
+        val nativeBody = if (nativeFile != null && nativeFile.exists()) nativeFile.readText() else ""
+        AppLogSnapshot(
+            appText = composeAppLogText(header, appBody),
+            nativeText = nativeBody,
+        )
+    }
 
     /** 应用日志全文（头部 + 正文，Dart `readAppLogsText` :250-264）。 */
     fun readText(forExport: Boolean = false): String {

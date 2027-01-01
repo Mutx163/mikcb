@@ -4,6 +4,8 @@ import com.mutx163.qingyu.infra.DiagnosticsLogSnapshot
 import com.mutx163.qingyu.infra.appendDiagnosticsLogBody
 import com.mutx163.qingyu.infra.extractAppLogBody
 import com.mutx163.qingyu.infra.parseDiagnosticsLog
+import com.mutx163.qingyu.infra.parseDiagnosticsLogHeader
+import com.mutx163.qingyu.infra.buildFilteredDiagnosticsRawText
 
 /**
  * 日志查看器的**数据喂入状态机**（源：`lib/screens/live_diagnostics_log_viewer_screen.dart`
@@ -47,13 +49,18 @@ object DiagnosticsLogFeedLogic {
         current: DiagnosticsLogFeedState,
         loaded: String,
         fallbackTitle: String,
+        idPrefix: String = "",
     ): DiagnosticsLogFeedState {
         val body = extractAppLogBody(loaded)
         if (body == current.body) {
-            if (current.isInitializing || current.isParsing) {
-                return current.copy(isInitializing = false, isParsing = false, loadError = null)
-            }
-            return current
+            if (loaded.trim() == current.parsed.fullText && !current.isInitializing &&
+                !current.isParsing && current.loadError == null) return current
+            return current.copy(
+                parsed = parseDiagnosticsLogHeader(loaded, fallbackTitle).copy(entries = current.parsed.entries),
+                isInitializing = false,
+                isParsing = false,
+                loadError = null,
+            )
         }
         val previousBody = current.body
         val isAppend = previousBody.isNotEmpty() &&
@@ -67,19 +74,30 @@ object DiagnosticsLogFeedLogic {
                     current = current.parsed,
                     appendedBody = appended,
                     mergedFullText = loaded,
+                    idPrefix = idPrefix,
                 ),
                 isInitializing = false,
                 isParsing = false,
                 loadError = null,
             )
         }
-        val parsed = parseDiagnosticsLog(loaded, fallbackTitle)
+        val parsed = parseDiagnosticsLog(loaded, fallbackTitle, idPrefix)
         return current.copy(
             body = body,
             parsed = if (parsed.title.isEmpty()) parsed.copy(title = fallbackTitle) else parsed,
             isInitializing = false,
             isParsing = false,
             loadError = null,
+        )
+    }
+
+    fun merge(app: DiagnosticsLogFeedState, native: DiagnosticsLogFeedState): DiagnosticsLogFeedState {
+        val entries = app.parsed.entries + native.parsed.entries
+        val parsed = app.parsed.copy(entries = entries)
+        val fullText = buildFilteredDiagnosticsRawText(parsed, entries)
+        return app.copy(
+            body = extractAppLogBody(fullText),
+            parsed = parsed.copy(fullText = fullText),
         )
     }
 

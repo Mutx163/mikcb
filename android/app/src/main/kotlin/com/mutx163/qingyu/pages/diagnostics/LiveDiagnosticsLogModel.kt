@@ -318,17 +318,19 @@ fun prettyDiagnosticsFieldLabel(key: String): String = when (key) {
 }
 
 /**
- * 值里的毫秒时间戳渲染成可读时间，其余原样（Dart `_inlineValue` 1519-1522 行）。
+ * 只把已知时间字段转成日期；版本、计数、状态码等数字原样显示。
  */
-fun inlineDiagnosticsValue(value: String): String =
-    formatDiagnosticsMillis(value) ?: value
+fun inlineDiagnosticsValue(value: String, key: String = ""): String =
+    if (key == "time" || key == "exportedAt" || key == "untilMillis") {
+        formatDiagnosticsMillis(value) ?: value
+    } else value
 
 /** 设备与导出信息（表头 kv）→ 展示行，保持解析顺序。 */
 fun buildDiagnosticsHeaderRows(parsed: DiagnosticsLogSnapshot): List<DiagnosticsKeyValueRow> =
     parsed.headerEntries.map { (key, value) ->
         DiagnosticsKeyValueRow(
             label = prettyDiagnosticsFieldLabel(key),
-            value = inlineDiagnosticsValue(value),
+            value = inlineDiagnosticsValue(value, key),
         )
     }
 
@@ -365,7 +367,7 @@ fun buildDiagnosticsLogEntryView(
         detailRows = entry.detailEntries.map { (key, value) ->
             DiagnosticsKeyValueRow(
                 label = prettyDiagnosticsFieldLabel(key),
-                value = inlineDiagnosticsValue(value),
+                value = inlineDiagnosticsValue(value, key),
             )
         },
         isExpanded = expanded,

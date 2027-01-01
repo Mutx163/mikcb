@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.util.Log
 import com.mutx163.qingyu.infra.AppLogStore
+import com.mutx163.qingyu.infra.trimAppLogIfNeeded
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsStrings
 import org.json.JSONObject
 import java.io.File
@@ -411,13 +412,11 @@ object UmengDiagnosticReporter {
         val file = diagnosticLogFile(context)
         val timestamp = System.currentTimeMillis()
         if (!regular || !isLiveDiagnosticsEnabled(context)) return
-        file.parentFile?.mkdirs()
-        if (file.exists() && file.length() > MAX_LOG_BYTES) {
-            val existing = file.readText()
-            val retained = existing.takeLast((MAX_LOG_BYTES / 2).toInt())
-            file.writeText(retained)
+        synchronized(AppLogStore.writeLock) {
+            file.parentFile?.mkdirs()
+            trimAppLogIfNeeded(file, MAX_LOG_BYTES.toInt())
+            file.appendText("time=$timestamp\n$payload\n\n")
         }
-        file.appendText("time=$timestamp\n$payload\n\n")
     }
 
     private fun diagnosticLogFile(context: Context): File {

@@ -150,12 +150,10 @@ class AppLogFileTest {
     }
 
     @Test
-    fun `超限保留后一半字符并去掉前导空白`() {
-        // maxBytes=6 ⇒ 保留后 3 个字符；前导换行被 trimStart 去掉（Dart `retained.trimLeft()`）。
+    fun `单条记录超过保留预算时清除整条而不是保留残片`() {
         val file = File(tempDir, "big.log").apply { writeText("0123\n56789") }
         assertTrue(trimAppLogIfNeeded(file, maxBytes = 6))
-        // "0123\n56789" 的后 3 个字符是 "789"
-        assertEquals("789", file.readText())
+        assertEquals("", file.readText())
     }
 
     @Test

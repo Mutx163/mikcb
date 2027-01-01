@@ -126,11 +126,10 @@ class DiagnosticsLogFeedTest {
             title,
         )
         assertFalse(DiagnosticsLogFeedLogic.shouldPopOnEmpty(loaded, popsOnEmpty = true))
-        // 只有头部、没有正文：正文非空（Dart `_extractBody` 没有 `----` 分隔时整份当正文），
-        // 所以**不**触发空态退出——与 Dart 一致。
+        // 只有头部、没有正文也属于空日志。
         val headerOnly = DiagnosticsLogFeedLogic.onLoaded(DiagnosticsLogFeedState.INITIAL, header(), title)
         assertTrue(headerOnly.parsed.entries.isEmpty())
-        assertFalse(DiagnosticsLogFeedLogic.shouldPopOnEmpty(headerOnly, popsOnEmpty = true))
+        assertTrue(DiagnosticsLogFeedLogic.shouldPopOnEmpty(headerOnly, popsOnEmpty = true))
     }
 
     @Test

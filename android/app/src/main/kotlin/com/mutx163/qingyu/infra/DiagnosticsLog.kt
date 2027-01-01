@@ -16,7 +16,7 @@ import java.time.ZoneId
 
 enum class DiagnosticsLogLevel { ALL, ERROR, WARN, INFO, DEBUG, VERBOSE }
 
-private val bodySeparatorRegex = Regex("\\n----\\n|\\r\\n----\\r\\n|\\n----\\r\\n|\\r\\n----\\n")
+private val bodySeparatorRegex = Regex("(?m)^[ \\t]*----[ \\t]*\\r?$")
 private val logLineSplitRegex = Regex("\\r?\\n")
 private val logKvLineRegex = Regex("^([A-Za-z0-9_.-]+)=(.*)$")
 private val logErrorHintRegex = Regex("\\b(error|exception|crash|fatal|failed|failure)\\b")
@@ -29,6 +29,8 @@ data class DiagnosticsLogEntry(
     val fields: Map<String, String>,
     val level: DiagnosticsLogLevel,
     val isLevelInferred: Boolean,
+    val occurrence: Int = 0,
+    val idPrefix: String = "",
 ) {
     val category: String get() = fields["category"]?.trim() ?: ""
 
@@ -63,7 +65,7 @@ data class DiagnosticsLogEntry(
                 it.key != "level" && it.key != "severity" && it.key != "source"
         }
 
-    val stableId: String get() = "$timeMillis|${category.hashCode()}|${message.hashCode()}"
+    val stableId: String get() = "$idPrefix\u0000$rawBlock\u0000$occurrence"
 }
 
 data class DiagnosticsLogSnapshot(
@@ -84,7 +86,7 @@ data class DiagnosticsLogSnapshot(
     }
 }
 
-fun parseDiagnosticsLog(rawLog: String, fallbackTitle: String = ""): DiagnosticsLogSnapshot {
+fun parseDiagnosticsLogHeader(rawLog: String, fallbackTitle: String = ""): DiagnosticsLogSnapshot {
     val normalizedText = rawLog.trim()
     if (normalizedText.isEmpty()) {
         return DiagnosticsLogSnapshot(
@@ -95,13 +97,10 @@ fun parseDiagnosticsLog(rawLog: String, fallbackTitle: String = ""): Diagnostics
             entries = emptyList(),
         )
     }
-    val lines = normalizedText.split(logLineSplitRegex)
-    val separatorIndex = lines.indexOfFirst { it.trim() == "----" }
-    val headerLines = if (separatorIndex >= 0) lines.take(separatorIndex) else emptyList()
-    val bodyLines = if (separatorIndex >= 0) lines.drop(separatorIndex + 1) else lines
+    val separator = bodySeparatorRegex.find(normalizedText)
+    val headerLines = separator?.let { normalizedText.substring(0, it.range.first).trimEnd().split(logLineSplitRegex) }
+        ?: emptyList()
     val headerEntries = parseIndentedKeyValueBlock(headerLines.drop(1))
-    val rawSections = splitDiagnosticSections(bodyLines)
-    val entries = rawSections.mapNotNull { parseDiagnosticsLogEntry(it) }
     return DiagnosticsLogSnapshot(
         title = if (headerLines.isNotEmpty()) {
             headerLines.first().trim()
@@ -113,8 +112,29 @@ fun parseDiagnosticsLog(rawLog: String, fallbackTitle: String = ""): Diagnostics
         rawHeader = headerLines.joinToString("\n").trim(),
         fullText = normalizedText,
         headerEntries = headerEntries,
-        entries = entries,
+        entries = emptyList(),
     )
+}
+
+fun parseDiagnosticsLog(
+    rawLog: String,
+    fallbackTitle: String = "",
+    idPrefix: String = "",
+): DiagnosticsLogSnapshot = parseDiagnosticsLogHeader(rawLog, fallbackTitle).copy(
+    entries = identifyDiagnosticsEntries(parseDiagnosticsLogSections(extractDiagnosticsLogBody(rawLog)), idPrefix),
+)
+
+private fun identifyDiagnosticsEntries(
+    entries: List<DiagnosticsLogEntry>,
+    idPrefix: String,
+    previous: List<DiagnosticsLogEntry> = emptyList(),
+): List<DiagnosticsLogEntry> {
+    val counts = previous.groupingBy { it.rawBlock }.eachCount().toMutableMap()
+    return entries.map { entry ->
+        val occurrence = counts[entry.rawBlock] ?: 0
+        counts[entry.rawBlock] = occurrence + 1
+        entry.copy(occurrence = occurrence, idPrefix = idPrefix)
+    }
 }
 
 fun parseDiagnosticsLogSections(bodyText: String): List<DiagnosticsLogEntry> {
@@ -131,26 +151,25 @@ fun extractDiagnosticsLogBody(text: String): String {
     if (normalized.isEmpty()) {
         return ""
     }
-    val parts = normalized.split(bodySeparatorRegex)
-    if (parts.size <= 1) {
-        return normalized
-    }
-    return parts.drop(1).joinToString("\n----\n").trim()
+    val separator = bodySeparatorRegex.find(normalized) ?: return normalized
+    return normalized.substring(separator.range.last + 1).trim()
 }
 
 fun appendDiagnosticsLogBody(
     current: DiagnosticsLogSnapshot,
     appendedBody: String,
     mergedFullText: String,
+    idPrefix: String = "",
 ): DiagnosticsLogSnapshot {
-    if (appendedBody.trim().isEmpty()) {
-        return current.copy(fullText = mergedFullText)
-    }
-    val newEntries = parseDiagnosticsLogSections(appendedBody)
-    if (newEntries.isEmpty()) {
-        return current.copy(fullText = mergedFullText)
-    }
-    return current.copy(fullText = mergedFullText, entries = current.entries + newEntries)
+    val metadata = parseDiagnosticsLogHeader(mergedFullText, current.title)
+    if (appendedBody.isBlank()) return metadata.copy(entries = current.entries)
+    // 文件快照可能停在任意字符上。重读最后一段，把续写接回原记录；更早条目保持原对象。
+    val startsNewBlock = appendedBody.startsWith("\n\n") || appendedBody.startsWith("\r\n\r\n") ||
+        appendedBody.startsWith("time=")
+    val previous = if (startsNewBlock) current.entries else current.entries.dropLast(1)
+    val tail = if (startsNewBlock) appendedBody else current.entries.lastOrNull()?.rawBlock.orEmpty() + appendedBody
+    val entries = identifyDiagnosticsEntries(parseDiagnosticsLogSections(tail), idPrefix, previous)
+    return metadata.copy(entries = previous + entries)
 }
 
 fun buildFilteredDiagnosticsRawText(
