@@ -1,6 +1,16 @@
 (function () {
   const I18N = {
     en: {
+      agentAllData: 'All timetables and shared data',
+      agentExpanded: 'Choose additional capabilities',
+      agentProfiles: 'Authorized timetables',
+      agentDomains: 'Application capability domains',
+      agentTools: 'Allowed operations (select explicitly)',
+      agentSwitchProfile: 'Allow switching the active timetable',
+      agentScopeNotice: 'An existing token keeps its original single-timetable access. A new scope always needs phone approval. Select timetables, application domains and individual operations separately.',
+      agentWaitingAction: 'Waiting for action on the phone',
+      agentConfirmOperation: 'Confirm this operation',
+      agentCancelOperation: 'Cancel this operation',
       agentClientNotice: "Configuration syntax varies by agent. Use the URL, Streamable HTTP and Bearer token. Examples contain no real token.",
       agentJson: "JSON configuration example",
       agentGeneric: "Generic MCP / HTTP",
@@ -280,6 +290,16 @@
       logCourseCreated: 'Created course [{0}]',
     },
     zh: {
+      agentAllData: '全部课表与共享数据',
+      agentExpanded: '选择更多功能授权',
+      agentProfiles: '允许访问的课表',
+      agentDomains: '应用功能域',
+      agentTools: '允许执行的操作（逐项选择）',
+      agentSwitchProfile: '允许切换当前课表',
+      agentScopeNotice: '旧 Token 保持原来的单课表范围。新增范围均需手机确认，课表、应用功能域和具体操作分别授权。',
+      agentWaitingAction: '等待在手机完成操作',
+      agentConfirmOperation: '确认本次操作',
+      agentCancelOperation: '取消本次操作',
       agentClientNotice: "不同 Agent 的配置格式可能不同。通用项是地址、Streamable HTTP 和 Bearer 凭据；示例不包含真实凭据。",
       agentJson: "JSON 配置示例",
       agentGeneric: "通用 MCP / HTTP",

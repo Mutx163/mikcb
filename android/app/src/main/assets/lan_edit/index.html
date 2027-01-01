@@ -410,6 +410,17 @@
                 <p data-i18n="agentIntro"></p>
                 <label for="agent-name" data-i18n="agentName"></label>
                 <input id="agent-name" class="input" value="Agent" maxlength="80">
+                <label><input id="agent-expanded" type="checkbox"> <span data-i18n="agentExpanded"></span></label>
+                <div id="agent-scope-fields" class="stack hidden">
+                  <label for="agent-profiles" data-i18n="agentProfiles"></label>
+                  <select id="agent-profiles" class="select" multiple size="4"></select>
+                  <label for="agent-domains" data-i18n="agentDomains"></label>
+                  <select id="agent-domains" class="select" multiple size="4"></select>
+                  <label for="agent-tools" data-i18n="agentTools"></label>
+                  <select id="agent-tools" class="select" multiple size="8"></select>
+                  <label><input id="agent-switch-profile" type="checkbox"> <span data-i18n="agentSwitchProfile"></span></label>
+                  <p data-i18n="agentScopeNotice"></p>
+                </div>
                 <label for="agent-mode" data-i18n="agentMode"></label>
                 <select id="agent-mode" class="select"><option value="read" data-i18n="agentRead"></option><option value="confirm" data-i18n="agentConfirm"></option><option value="direct" data-i18n="agentDirect"></option></select>
                 <button id="agent-create" class="btn btn-primary" type="button" data-i18n="agentCreate"></button>

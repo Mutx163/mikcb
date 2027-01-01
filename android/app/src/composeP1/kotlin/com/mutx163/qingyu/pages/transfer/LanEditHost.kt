@@ -118,6 +118,7 @@ fun LanEditHost(
             if (tick % 5 == 0) {
                 withContext(Dispatchers.IO) { LanEditServiceRuntime.refreshAddresses(appContext) }
             }
+            keepAlive = withContext(Dispatchers.IO) { store.getBool(LanEditPageLogic.KEEP_ALIVE_PREF_KEY, LanEditPageLogic.DEFAULT_KEEP_ALIVE_WHEN_LEAVING) }
             tick++
         }
     }
@@ -126,7 +127,7 @@ fun LanEditHost(
     // 不是首次组合时的那份快照。
     DisposableEffect(Unit) {
         onDispose {
-            if (LanEditPageLogic.shouldStopOnLeave(keepAlive)) {
+            if (LanEditPageLogic.shouldStopOnLeave(store.getBool(LanEditPageLogic.KEEP_ALIVE_PREF_KEY, LanEditPageLogic.DEFAULT_KEEP_ALIVE_WHEN_LEAVING))) {
                 LanEditServiceRuntime.stop()
             }
         }
@@ -147,6 +148,17 @@ fun LanEditHost(
             controller?.grants()?.forEach { grant ->
                 com.mutx163.qingyu.components.QingyuCard {
                     top.yukonga.miuix.kmp.basic.Text("${grant.name} · ${grant.mode}")
+                    if (grant.expanded) {
+                        top.yukonga.miuix.kmp.basic.Text(
+                            com.mutx163.qingyu.app.ArbText("aiGrantProfiles", "Authorized timetables").text + "\n" +
+                                grant.profileIds.joinToString("、") { id -> repository.snapshot.profiles.firstOrNull { it.id == id }?.name ?: id },
+                        )
+                        top.yukonga.miuix.kmp.basic.Text(com.mutx163.qingyu.app.ArbText("aiGrantDomains", "Application domains").text + "\n" + grant.appDomains.joinToString("、") {
+                            if (it == "all_data") com.mutx163.qingyu.pages.transfer.TransferStrings.exportAllData.text else it
+                        })
+                        top.yukonga.miuix.kmp.basic.Text(com.mutx163.qingyu.app.ArbText("aiGrantOperations", "Allowed operations").text + "\n" + grant.allowedOperations.joinToString("\n"))
+                        top.yukonga.miuix.kmp.basic.Text(com.mutx163.qingyu.app.ArbText("aiGrantSwitchProfile", "Allow timetable switching").text + " · " + grant.allowProfileSwitch)
+                    }
                     if (!grant.approved) top.yukonga.miuix.kmp.basic.TextButton(
                         text = com.mutx163.qingyu.pages.ai.AiStrings.confirm.text,
                         onClick = { controller.approve(grant.id); tick++ },
@@ -290,6 +302,8 @@ object LanEditServiceRuntime {
                         com.mutx163.qingyu.pages.ai.AiChanges(repository,
                             com.mutx163.qingyu.platform.KeystoreSecretCipher("qingyu_ai_operations")::encrypt,
                             com.mutx163.qingyu.platform.KeystoreSecretCipher("qingyu_ai_operations")::decrypt),
+                        gateway = com.mutx163.qingyu.pages.ai.AiLanOperationGateway(),
+                        definitions = { execution -> com.mutx163.qingyu.pages.ai.AiGlobalOperations.executor?.definitions(execution).orEmpty() },
                     ).also { com.mutx163.qingyu.pages.ai.AiAgentRuntime.controller = it }::route,
                     // 控制台页面与静态资源：不传这一项，电脑浏览器打开地址就是一片空白
                     // （`/` 落到路由层是 404，而 `/api/v1/*` 全通，现象上很难反推）。
@@ -331,6 +345,7 @@ object LanEditServiceRuntime {
     }
 
     private fun stopLocked() {
+        com.mutx163.qingyu.pages.ai.AiAgentRuntime.controller?.close()
         com.mutx163.qingyu.pages.ai.AiAgentRuntime.controller = null
         val active = server
         val context = appContext
