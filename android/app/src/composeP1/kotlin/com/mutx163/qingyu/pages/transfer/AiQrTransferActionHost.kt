@@ -3,6 +3,11 @@ package com.mutx163.qingyu.pages.transfer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.pages.ai.AiOperationResult
 import com.mutx163.qingyu.pages.ai.AiUserActionRequest
 
@@ -16,13 +21,26 @@ fun AiQrTransferActionHost(request: AiUserActionRequest, onResult: (AiOperationR
     val outbound = session.outbound
     if (outbound != null) {
         val send = remember(request.id) { QrTransferSendSession.prepare(outbound) }
+        var authorized by remember(request.id) { mutableStateOf(false) }
         LaunchedEffect(request.id) {
             request.authorize?.invoke()?.let { onResult(it); return@LaunchedEffect }
-            request.recordCommitted?.invoke(AiOperationResult.Completed("{\"status\":\"sending_started\",\"receivedByPeer\":null}"))
+            authorized = true
+        }
+        if (!authorized) return
+        fun stop() {
+            authorized = false
+            val result = AiOperationResult.Completed(MiniJson.encode(session.stopSending()))
+            request.recordCommitted?.invoke(result)
+            onResult(result)
+        }
+        DisposableEffect(request.id) {
+            request.recordCommitted?.invoke(AiOperationResult.Completed(MiniJson.encode(session.startSending())))
+            onDispose {
+                session.stopSending()?.let { request.recordCommitted?.invoke(AiOperationResult.Completed(MiniJson.encode(it))) }
+            }
         }
         QrTransferSendHost(send,
-            onBack = { onResult(AiOperationResult.Completed("{\"status\":\"stopped\",\"receivedByPeer\":null}")) },
-            onStop = { onResult(AiOperationResult.Completed("{\"status\":\"stopped\",\"receivedByPeer\":null}")) })
+            onBack = ::stop, onStop = ::stop)
         return
     }
     QrTransferScanHost(onBack = { onResult(AiOperationResult.Cancelled("scan_cancelled")) }, onImportFullBackup = { bytes ->

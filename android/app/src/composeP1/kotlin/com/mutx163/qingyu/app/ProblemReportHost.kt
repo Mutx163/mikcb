@@ -32,6 +32,7 @@ import com.mutx163.qingyu.infra.ReportActionTrail
 import com.mutx163.qingyu.platform.IcsShareResultReceiver
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsStrings
 import com.mutx163.qingyu.pages.diagnostics.ProblemReportBundle
+import com.mutx163.qingyu.pages.diagnostics.ProblemReportProgress
 import com.mutx163.qingyu.platform.ReportSceneMonitor
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt3
 import com.mutx163.qingyu.pages.diagnostics.ProblemReportSheet
@@ -411,12 +412,14 @@ internal fun ProblemReportBundleSheet(
     initialIncludeTimetable: Boolean = false,
     authorize: () -> Boolean = { true },
     onOutcome: ((com.mutx163.qingyu.pages.ai.AiOperationResult) -> Unit)? = null,
-    onCommitted: (com.mutx163.qingyu.pages.ai.AiOperationResult.Completed) -> Unit = {},
+    progress: ProblemReportProgress? = null,
     saveOverride: ((ProblemReportBundle) -> Unit)? = null,
 ) {
     var shownBundle by remember { mutableStateOf(bundleOrNull) }
     if (bundleOrNull != null) shownBundle = bundleOrNull
     val bundle = shownBundle ?: return
+    val localProgress = remember(bundle) { ProblemReportProgress() }
+    val reportProgress = progress ?: localProgress
     val context = LocalContext.current
     val snackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
@@ -461,7 +464,8 @@ internal fun ProblemReportBundleSheet(
                     val chooser = withContext(Dispatchers.IO) { problemReportShareIntent(context, export) }
                     if (!authorize()) return@launch
                     share.launch(chooser)
-                    onOutcome?.invoke(com.mutx163.qingyu.pages.ai.AiOperationResult.Completed("{\"status\":\"external_started\",\"delivered\":null}"))
+                    reportProgress.shared()
+                    onOutcome?.invoke(com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(com.mutx163.qingyu.core.MiniJson.encode(reportProgress.facts())))
                 } catch (_: IOException) {
                     onOutcome?.invoke(com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("share_failed", "share_failed"))
                     snackbar.show(DiagnosticsStrings.problemReportExportFailed.text)
@@ -494,7 +498,7 @@ internal fun ProblemReportBundleSheet(
                 val error = withContext(Dispatchers.IO) {
                     val login = GitHubIssueApi.verifyToken(token) ?: return@withContext DiagnosticsStrings.problemReportTokenInvalid
                     if (!authorize()) return@withContext DiagnosticsStrings.problemReportTokenSaveFailed
-                    if (!GitHubTokenStore.save(context, token, login)) return@withContext DiagnosticsStrings.problemReportTokenSaveFailed
+                    if (!GitHubTokenStore.save(context, token, login, reportProgress)) return@withContext DiagnosticsStrings.problemReportTokenSaveFailed
                     null
                 }
                 if (error == null) {
@@ -513,13 +517,7 @@ internal fun ProblemReportBundleSheet(
             scope.launch {
                 val previousGist = pendingGist
                 val result = withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
-                    GitHubIssueApi.submitReport(context, export, description, previousGist, authorize = authorize, onStarted = { phase ->
-                        onCommitted(com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(com.mutx163.qingyu.core.MiniJson.encode(mapOf("status" to "request_started", "phase" to phase, "completed" to null))))
-                    }, onUploaded = { url ->
-                        onCommitted(com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(com.mutx163.qingyu.core.MiniJson.encode(mapOf("status" to "attachments_uploaded", "attachmentUrl" to url, "issueSubmitted" to false))))
-                    }).also {
-                        if (it is GitHubIssueApi.SubmitResult.Success) onCommitted(com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(com.mutx163.qingyu.core.MiniJson.encode(mapOf("submitted" to true, "issueUrl" to it.issueUrl))))
-                    }
+                    GitHubIssueApi.submitReport(context, export, description, previousGist, authorize = authorize, progress = reportProgress)
                 }
                 when (result) {
                     is GitHubIssueApi.SubmitResult.Success -> {
@@ -527,7 +525,7 @@ internal fun ProblemReportBundleSheet(
                         createdIssueUrl = result.issueUrl
                         submitState = ReportSubmitUiState.Done
                         snackbar.show(DiagnosticsStrings.problemReportSubmitDone.text)
-                        onOutcome?.invoke(com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(com.mutx163.qingyu.core.MiniJson.encode(mapOf("submitted" to true, "issueUrl" to result.issueUrl))))
+                        onOutcome?.invoke(com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(com.mutx163.qingyu.core.MiniJson.encode(reportProgress.facts())))
                     }
                     is GitHubIssueApi.SubmitResult.Failure -> {
                         pendingGist = result.uploadedGist
@@ -536,7 +534,7 @@ internal fun ProblemReportBundleSheet(
                         } else {
                             ReportSubmitUiState.FailedNetwork
                         }
-                        onOutcome?.invoke(com.mutx163.qingyu.pages.ai.AiOperationResult.Failed(result.reason, com.mutx163.qingyu.core.MiniJson.encode(mapOf("reason" to result.reason, "issueSubmitted" to false, "attachmentUrl" to result.uploadedGist?.url))))
+                        onOutcome?.invoke(com.mutx163.qingyu.pages.ai.AiOperationResult.Failed(result.reason, com.mutx163.qingyu.core.MiniJson.encode(reportProgress.facts())))
                     }
                 }
             }

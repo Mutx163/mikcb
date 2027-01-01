@@ -43,9 +43,9 @@ internal class AiTransferTools(
     })
 
     override fun definitions(context: AiExecutionContext) = listOf(
-        appTool("transfer_export", "Build a current timetable, all_data or time_template backup. destination=content/save/share/qr; QR supports selectedCourseIds.", true,
+        appTool("transfer_export", "Build a backup with the original transfer packager. scope=current_timetable/all_data/time_template/week_timetable/selected_courses/selected_course; destination=content/save/share/qr. selectedCourseIds with omitted/current_timetable scope creates a selected_courses partial package; explicit selected scopes require existing course IDs (selected_course exactly one). Other scopes reject course IDs. selectedTimeSchemeIds is only for time_template. week_timetable uses the current displayed week and original date/attachment filtering.", true,
             mapOf("scope" to "string", "destination" to "string", "selectedCourseIds" to "array", "selectedTimeSchemeIds" to "array", "includeSharedRules" to "boolean"),
-            choices = mapOf("scope" to listOf("current_timetable", "all_data", "time_template"), "destination" to listOf("content", "save", "share", "qr"))),
+            choices = mapOf("scope" to TransferScope.entries.map { it.value }, "destination" to listOf("content", "save", "share", "qr"))),
         appTool("transfer_restore", "Select and preview a real backup. source=file/qr; scope defaults current_timetable and must match the package. Other scopes include all_data/time_template/selected_courses/selected_course/week_timetable. includeSharedRules defaults false and requires explicit full-data authorization. mode=overwrite/merge/new.", true, mapOf("mode" to "string", "scope" to "string", "source" to "string", "includeSharedRules" to "boolean"),
             choices = mapOf("mode" to listOf("overwrite", "merge", "new"), "source" to listOf("file", "qr"), "scope" to TransferScope.entries.map { it.value })),
         appTool("transfer_undo", "Undo the restore using its receipt id and scope. Reject changed targets, wrong owners and intervening modifications.", true, mapOf("id" to "string", "scope" to "string"), listOf("id", "scope")),
@@ -120,20 +120,27 @@ internal class AiTransferTools(
     }
 
     private suspend fun export(args: Map<*, *>, execution: AiExecutionContext): AiOperationResult {
-        val scope = (args["scope"] as? String)?.let { value -> TransferScope.entries.first { it.value == value } } ?: TransferScope.CURRENT_TIMETABLE
+        val requestedScope = (args["scope"] as? String)?.let { value -> TransferScope.entries.first { it.value == value } } ?: TransferScope.CURRENT_TIMETABLE
+        val courseIds = (args["selectedCourseIds"] as? List<*>)?.map { it as String }?.toSet().orEmpty()
+        val schemeIds = (args["selectedTimeSchemeIds"] as? List<*>)?.map { it as String }?.toSet().orEmpty()
+        val scope = if (courseIds.isNotEmpty() && requestedScope == TransferScope.CURRENT_TIMETABLE) TransferScope.SELECTED_COURSES else requestedScope
+        require(courseIds.isEmpty() || scope in setOf(TransferScope.SELECTED_COURSE, TransferScope.SELECTED_COURSES)) { "ai_scope_mismatch" }
+        require(scope !in setOf(TransferScope.SELECTED_COURSE, TransferScope.SELECTED_COURSES) || courseIds.isNotEmpty()) { "no_selected_courses" }
+        require(scope != TransferScope.SELECTED_COURSE || courseIds.size == 1) { "ai_scope_mismatch" }
+        require(schemeIds.isEmpty() || scope == TransferScope.TIME_TEMPLATE) { "ai_scope_mismatch" }
         val destination = args["destination"] as? String ?: "share"
         require(destination in setOf("content", "save", "share", "qr"))
         val built = withContext(Dispatchers.IO) {
             require(repository.snapshot.activeProfileId == execution.profileId) { "ai_stale" }
             val snapshot = repository.snapshot
+            require(snapshot.courses.map { it.id }.containsAll(courseIds)) { "course_not_found" }
             val packageSnapshot = if (scope == TransferScope.ALL_DATA || scope == TransferScope.TIME_TEMPLATE || args["includeSharedRules"] == true) snapshot
                 else snapshot.copy(scheduleDateRules = emptyList(), locationTimeGroups = emptyList(),
                     timeSchemes = snapshot.timeSchemes.filter { scheme -> scheme.id == snapshot.activeTimeSchemeId ||
                         snapshot.courses.any { it.timeSchemeIdOverride == scheme.id } })
             DataTransferPackageLogic.build(packageSnapshot, TransferPackageRequest(scope,
                 if (destination == "qr") TransferChannel.QR else TransferChannel.FILE, TransferEnvelope.newPackageId(), LocalDateTime.now(),
-                (args["selectedCourseIds"] as? List<*>)?.map { it as String }?.toSet().orEmpty(),
-                (args["selectedTimeSchemeIds"] as? List<*>)?.map { it as String }?.toSet().orEmpty()),
+                courseIds, schemeIds),
                 repository.readRawSettings(), repository.embeddedSettingsById())
         }
         if (built is TransferPackageResult.Failure) return AiOperationResult.Failed(built.code, built.code)
@@ -141,11 +148,18 @@ internal class AiTransferTools(
         if (destination == "content") return appCompleted(mapOf("fileName" to built.fileName, "content" to built.json))
         if (destination == "qr") {
             val bytes = built.json.toByteArray(Charsets.UTF_8)
-            val session = withContext(Dispatchers.IO) { QrTransferSendSession.prepare(bytes) }
-            if (session.overResourceLimit) return AiOperationResult.Failed("qr_resource_limit", TransferStrings.qrTransferResourceLimit.text)
+            val prepared = withContext(Dispatchers.IO) { QrTransferSendSession.prepare(bytes) }
+            if (prepared.overResourceLimit) return AiOperationResult.Failed("qr_resource_limit", TransferStrings.qrTransferResourceLimit.text)
+            val session = AiQrTransferSession(bytes)
+            val commits = currentCoroutineContext()[AiOperationCommitState]
+            fun recordStopped() { session.stopSending()?.let { commits?.record(appCompleted(it)) } }
             val request = appRequest(execution, AiUserActionKind.SHARE, built.shareSubject, "{\"action\":\"send\"}").copy(pageId = "ai.transfer.qr")
-            AiQrTransferSession.register(request.id, AiQrTransferSession(bytes))
-            return try { host.perform(request) } finally { AiQrTransferSession.remove(request.id) }
+                .copy(onFinished = { recordStopped() })
+            AiQrTransferSession.register(request.id, session)
+            return try { host.perform(request) } finally {
+                recordStopped()
+                AiQrTransferSession.remove(request.id)
+            }
         }
         return shareAppFile(context, host, execution, built.fileName, built.json, built.shareText, destination == "save")
     }

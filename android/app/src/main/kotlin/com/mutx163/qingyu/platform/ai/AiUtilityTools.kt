@@ -32,7 +32,7 @@ internal class AiUtilityTools(private val androidContext: Context, private val r
             choices = mapOf("action" to listOf("preview", "save", "submit"))),
         appTool("diagnostics_view", "Operate the actual diagnostic page session. page=logs/memory/performance; action=state/set/refresh/copy/load_earlier/export/clear. Build visibility applies.", true,
             mapOf("page" to "string", "action" to "string", "autoRefresh" to "boolean", "showRaw" to "boolean", "networkOnly" to "boolean",
-                "view" to "string", "order" to "string", "level" to "string", "expandedIds" to "array", "format" to "string"), listOf("page", "action"),
+                "view" to "string", "order" to "string", "level" to "string", "expandedIds" to "array", "deviceInfoExpanded" to "boolean", "format" to "string"), listOf("page", "action"),
             actionAccess = listOf("state", "set", "refresh", "copy", "load_earlier", "export", "clear").associateWith { action ->
                 AiToolAccess(setOf(AiDataPermission.READ_TIMETABLE, AiDataPermission.READ_SETTINGS) + if (action == "state") emptySet() else setOf(AiDataPermission.WRITE), action != "state")
             }, choices = mapOf("page" to listOf("logs", "memory", "performance"), "view" to listOf("structured", "raw"), "order" to listOf("asc", "desc"), "format" to listOf("text", "json"),
@@ -82,8 +82,14 @@ internal class AiUtilityTools(private val androidContext: Context, private val r
             val request = appRequest(context, AiUserActionKind.EDIT_SERVICE, DiagnosticsStrings.problemReportSummaryLine.text, MiniJson.encode(mapOf(
                 "action" to action, "fileName" to file.name, "includeTimetable" to includeTimetable, "files" to bundle.forExport(includeTimetable).files.map { it.name },
                 "screenshots" to bundle.attachments.map { it.name }))).copy(pageId = "ai.problem.report")
-            AiProblemReportSession.register(request.id, AiProblemReportSession(bundle, includeTimetable, action == "save", context, currentCoroutineContext()[AiOperationCommitState]))
-            return try { host.perform(request) } finally { AiProblemReportSession.remove(request.id) }
+            val session = AiProblemReportSession(bundle, includeTimetable, action == "save", context, currentCoroutineContext()[AiOperationCommitState])
+            AiProblemReportSession.register(request.id, session)
+            return try {
+                host.perform(request.copy(onFinished = session::finished))
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                session.finished(AiOperationResult.Cancelled("report_cancelled"))
+                throw cancelled
+            } finally { AiProblemReportSession.remove(request.id) }
         }
         if (name == "diagnostics_view") {
             val page = args["page"] as String

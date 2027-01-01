@@ -9,6 +9,33 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GitHubIssueSubmitterTest {
+    @Test fun reportSaveRecordsActualStreamFailureAndClosePreservesEarlierEffects() {
+        val bundle = ProblemReportBundle.build(ReportRecording.recent("message=save", 10, 20),
+            ReportEnvironment("test", "Phone", 36), TimetableSettingsModel(), TimetableSettings())
+        val changes = mutableListOf<Map<String, Any?>>()
+        val progress = ProblemReportProgress { changes.add(it) }
+        progress.credentialsBound("alice")
+        progress.uploaded("https://gist.github.com/alice/report")
+        assertFalse(progress.saveZip(bundle) { null })
+        assertEquals(null, changes[changes.lastIndex - 1]["saved"])
+        assertEquals(false, changes.last()["saved"])
+        assertEquals("output_stream_unavailable", changes.last()["saveError"])
+        assertFalse(progress.saveZip(bundle) { throw java.io.IOException("disk_full") })
+        assertEquals("disk_full", changes.last()["saveError"])
+        progress.finished("cancelled", "report_closed")
+        assertEquals(false, changes.last()["saved"])
+        assertEquals("https://gist.github.com/alice/report", changes.last()["attachmentUrl"])
+        assertEquals(true, changes.last()["credentialBound"])
+        val bytes = java.io.ByteArrayOutputStream()
+        assertTrue(progress.saveZip(bundle) { bytes })
+        assertEquals(true, changes.last()["saved"])
+        assertEquals(null, changes.last()["saveError"])
+        val names = java.util.zip.ZipInputStream(bytes.toByteArray().inputStream()).use { zip ->
+            generateSequence { zip.nextEntry }.map { it.name }.toList()
+        }
+        assertEquals(bundle.files.map { it.name }.toSet(), names.toSet())
+    }
+
     @Test fun retryReusesUploadedReportOnlyForTheSameAccount() {
         val first = GitHubIssueSubmitter.uploadOrReuse("alice", null) { "https://gist.github.com/alice/first" }
         val retry = GitHubIssueSubmitter.uploadOrReuse("alice", first) { error("duplicate upload") }

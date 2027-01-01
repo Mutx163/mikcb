@@ -133,6 +133,16 @@ fun DiagnosticsLogHost(
     // 「加载更早」后的视口锚定：记下点之前第一可见条目的 id 与像素偏移。
     var pendingAnchor by remember { mutableStateOf<Pair<String, Int>?>(null) }
 
+    fun setTimeSort(sort: DiagnosticsLogTimeSort) {
+        if (sort == timeSort) return
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString("$PREFS_KEY_PREFIX$DIAGNOSTICS_LOG_TIME_SORT_KEY", timeSortPreferenceValue(sort))
+            .apply()
+        timeSort = sort
+        viewport = viewport.copy(pinnedStartIndex = null, windowEndPin = null)
+    }
+
     androidx.compose.runtime.DisposableEffect(source) {
         val perform: suspend (Map<*, *>) -> com.mutx163.qingyu.pages.ai.AiOperationResult = perform@{ arguments ->
             val authorization = kotlin.coroutines.coroutineContext[com.mutx163.qingyu.pages.ai.AiOperationAuthorization]
@@ -142,8 +152,9 @@ fun DiagnosticsLogHost(
                 (arguments["level"] as? String)?.let { selectedLevel = DiagnosticsLogLevel.valueOf(it.uppercase()) }
                 (arguments["networkOnly"] as? Boolean)?.let { networkOnly = it }
                 (arguments["view"] as? String)?.let { viewMode = DiagnosticsLogViewMode.valueOf(it.uppercase()) }
-                (arguments["order"] as? String)?.let { timeSort = if (it == "asc") DiagnosticsLogTimeSort.ASCENDING else DiagnosticsLogTimeSort.DESCENDING }
+                (arguments["order"] as? String)?.let { setTimeSort(if (it == "asc") DiagnosticsLogTimeSort.ASCENDING else DiagnosticsLogTimeSort.DESCENDING) }
                 (arguments["expandedIds"] as? List<*>)?.let { expandedEntryIds = it.map { id -> id as String }.toSet() }
+                (arguments["deviceInfoExpanded"] as? Boolean)?.let { deviceInfoExpanded = it }
                 viewport = DiagnosticsLogViewport()
             }
             if (action == "refresh") {
@@ -182,7 +193,7 @@ fun DiagnosticsLogHost(
             if (action == "load_earlier") viewport = DiagnosticsLogPaging.loadEarlier(resolved)
             com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(com.mutx163.qingyu.core.MiniJson.encode(mapOf(
                 "level" to selectedLevel.name, "networkOnly" to networkOnly, "view" to viewMode.name, "order" to timeSort.name,
-                "expandedIds" to expandedEntryIds.toList(), "loadedEntries" to feed.parsed.entries.size,
+                "expandedIds" to expandedEntryIds.toList(), "deviceInfoExpanded" to deviceInfoExpanded, "loadedEntries" to feed.parsed.entries.size,
                 "window" to mapOf("stickToLatest" to viewport.stickToLatest, "pinnedStartIndex" to viewport.pinnedStartIndex,
                     "windowEndPin" to viewport.windowEndPin, "startIndex" to viewport.currentStartIndex,
                     "visibleCount" to viewport.visibleCount, "hasEarlierEntries" to viewport.hasEarlierEntries),
@@ -401,24 +412,6 @@ fun DiagnosticsLogHost(
         }
         pendingAnchor = anchor
         viewport = DiagnosticsLogPaging.loadEarlier(resolvedViewport)
-    }
-
-    fun setTimeSort(sort: DiagnosticsLogTimeSort) {
-        if (sort == timeSort) {
-            return
-        }
-        timeSort = sort
-        // Dart `_setTimeSort` 137-139：换排序解钉，回到贴最新端。
-        viewport = resolvedViewport.copy(pinnedStartIndex = null, windowEndPin = null)
-        scope.launch(Dispatchers.IO) {
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit()
-                .putString(
-                    "$PREFS_KEY_PREFIX$DIAGNOSTICS_LOG_TIME_SORT_KEY",
-                    timeSortPreferenceValue(sort),
-                )
-                .apply()
-        }
     }
 
     fun copyLogs() {

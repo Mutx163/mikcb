@@ -6,6 +6,7 @@ import com.mutx163.qingyu.infra.ReportActionTrail
 import com.mutx163.qingyu.pages.diagnostics.GitHubIssueDescription
 import com.mutx163.qingyu.pages.diagnostics.GitHubIssueSubmitter
 import com.mutx163.qingyu.pages.diagnostics.ProblemReportBundle
+import com.mutx163.qingyu.pages.diagnostics.ProblemReportProgress
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 
@@ -19,12 +20,12 @@ internal object GitHubTokenStore {
     fun login(context: Context): String? =
         PrefsKeyValueStore(context.applicationContext).getString(KEY_LOGIN)?.takeIf { it.isNotBlank() }
 
-    fun save(context: Context, token: String, login: String): Boolean =
+    fun save(context: Context, token: String, login: String, progress: ProblemReportProgress? = null): Boolean =
         context.applicationContext.getSharedPreferences(PrefsKeyValueStore.PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(FrozenValueCodec.physicalKey(KEY_TOKEN), token)
             .putString(FrozenValueCodec.physicalKey(KEY_LOGIN), login)
-            .commit()
+            .commit().also { if (it) progress?.credentialsBound(login) }
 
     fun clear(context: Context) {
         val prefs = PrefsKeyValueStore(context.applicationContext)
@@ -50,11 +51,14 @@ internal object GitHubIssueApi {
         description: GitHubIssueDescription,
         previousGist: GitHubIssueSubmitter.UploadedGist?,
         authorize: () -> Boolean = { true },
-        onUploaded: (String) -> Unit = {},
-        onStarted: (String) -> Unit = {},
+        progress: ProblemReportProgress = ProblemReportProgress(),
+        send: (QingyuHttp.HttpCallSpec) -> QingyuHttp.HttpResult = QingyuHttp::getText,
     ): SubmitResult {
         val token = GitHubTokenStore.token(context)
-        if (token.isNullOrBlank()) return SubmitResult.Failure(null, "unauthorized")
+        if (token.isNullOrBlank()) {
+            progress.submissionFailed(null, "unauthorized")
+            return SubmitResult.Failure(null, "unauthorized")
+        }
         val jsonType = "application/json; charset=utf-8".toMediaType()
         val headers = mapOf(
             "Authorization" to "Bearer $token",
@@ -63,9 +67,12 @@ internal object GitHubIssueApi {
         )
 
         val gist = GitHubIssueSubmitter.uploadOrReuse(GitHubTokenStore.login(context), previousGist) {
-            if (!authorize()) return SubmitResult.Failure(null, "authorization_changed")
-            onStarted("attachments_upload")
-            val gistRes = QingyuHttp.getText(
+            if (!authorize()) {
+                progress.submissionFailed(null, "authorization_changed")
+                return SubmitResult.Failure(null, "authorization_changed")
+            }
+            progress.uploadStarted()
+            val gistRes = send(
                 QingyuHttp.HttpCallSpec(
                     url = "https://api.github.com/gists",
                     method = "POST",
@@ -78,17 +85,21 @@ internal object GitHubIssueApi {
             val gistUrl = gistRes.body?.let(GitHubIssueSubmitter::parseGistHtmlUrl)
             if (!gistRes.isSuccess || gistUrl == null) {
                 val detail = gistRes.body?.let(GitHubIssueSubmitter::parseErrorMessage)
+                progress.submissionFailed(gistRes.status, if (gistRes.status == 401 || gistRes.status == 403) "unauthorized" else "network")
                 ReportActionTrail.action("github_submit", phase = "result", result = "failed", detail = "gist_${gistRes.status ?: 0}")
                 return SubmitResult.Failure(gistRes.status, if (gistRes.status == 401 || gistRes.status == 403) "unauthorized" else "network", detail)
             }
             gistUrl
         }
-        onUploaded(gist.url)
-        if (!authorize()) return SubmitResult.Failure(null, "authorization_changed", uploadedGist = gist)
-        onStarted("issue_submit")
+        progress.uploaded(gist.url)
+        if (!authorize()) {
+            progress.submissionFailed(null, "authorization_changed")
+            return SubmitResult.Failure(null, "authorization_changed", uploadedGist = gist)
+        }
+        progress.issueStarted()
 
         val issueUrlApi = "https://api.github.com/repos/${GitHubIssueSubmitter.OWNER}/${GitHubIssueSubmitter.REPO}/issues"
-        val issueRes = QingyuHttp.getText(
+        val issueRes = send(
             QingyuHttp.HttpCallSpec(
                 url = issueUrlApi,
                 method = "POST",
@@ -101,6 +112,7 @@ internal object GitHubIssueApi {
         val issueHtml = issueRes.body?.let(GitHubIssueSubmitter::parseIssueHtmlUrl)
         if (!issueRes.isSuccess || issueHtml == null) {
             val detail = issueRes.body?.let(GitHubIssueSubmitter::parseErrorMessage)
+            progress.submissionFailed(issueRes.status, if (issueRes.status == 401 || issueRes.status == 403) "unauthorized" else "network")
             ReportActionTrail.action("github_submit", phase = "result", result = "failed", detail = "issue_${issueRes.status ?: 0}")
             return SubmitResult.Failure(
                 issueRes.status,
@@ -110,6 +122,7 @@ internal object GitHubIssueApi {
             )
         }
 
+        progress.submitted(issueHtml)
         ReportActionTrail.action("github_submit", phase = "result", result = "created")
         return SubmitResult.Success(issueHtml)
     }

@@ -15,8 +15,138 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
 import com.mutx163.qingyu.pages.import.*
 import com.mutx163.qingyu.pages.timetable.TimetableProfilesController
+import com.mutx163.qingyu.pages.transfer.*
+import com.mutx163.qingyu.pages.diagnostics.*
+import com.mutx163.qingyu.platform.GitHubIssueApi
+import com.mutx163.qingyu.platform.GitHubTokenStore
+import com.mutx163.qingyu.platform.QingyuHttp
+import com.mutx163.qingyu.share.TransferApplyMode
+import com.mutx163.qingyu.share.TransferChannel
 
 class AiAppToolsTest {
+    @Test fun realQrExportThenReceiverOverwritePreservesOutOfScopeDataAndOriginalWeekDates() = runBlocking {
+        val application = AiRuntimeIntegrationTest.TestApplication()
+        val source = TimetableRepository(TimetableStore(InMemoryKeyValueStore()))
+        val start = LocalDateTime.of(2027, 1, 4, 0, 0)
+        fun course(id: String, week: Int) = Course(id, id, teacher = "", location = "", dayOfWeek = 1,
+            startSection = 1, endSection = 1, startTime = "08:00", endTime = "08:45", startWeek = week, endWeek = week)
+        fun task(id: String) = CourseTask("task-$id", id, courseId = id, createdAt = start, updatedAt = start)
+        fun exam(id: String) = Exam("exam-$id", id, id, start, "08:00", "08:45", createdAt = start, updatedAt = start)
+        fun item(id: String, date: LocalDateTime) = ScheduleItem(id, id, startDate = date, endDate = date,
+            startTime = "10:00", endTime = "11:00", createdAt = start, updatedAt = start)
+        source.replaceAllProfiles(listOf(TimetableProfile("source", "Source",
+            courses = listOf(course("a", 2), course("b", 4)), tasks = listOf(task("a"), task("b")),
+            exams = listOf(exam("a"), exam("b")),
+            scheduleItems = listOf(item("week-two", start.plusWeeks(1)), item("week-four", start.plusWeeks(3))),
+            settings = TimetableSettings(semesterStartDate = start, semesterWeekCount = 8),
+            currentWeek = 2, createdAt = start, lastUsedAt = start)), "source")
+        var packet = byteArrayOf()
+        var closeWithCancel = false
+        val host = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                assertEquals("ai.transfer.qr", request.pageId)
+                val session = requireNotNull(AiQrTransferSession.find(request.id))
+                packet = requireNotNull(session.outbound)
+                currentCoroutineContext()[AiOperationCommitState]?.record(appCompleted(session.startSending()))
+                if (closeWithCancel) return AiOperationResult.Cancelled("qr_closed")
+                return appCompleted(session.stopSending())
+            }
+        }
+        val provider = AiTransferTools(application, source, host)
+        val execution = AiExecutionContext("qr-partial", "source", LocalDate.of(2027, 1, 11))
+        try {
+            for (arguments in listOf(
+                mapOf("selectedCourseIds" to listOf("a")),
+                mapOf("scope" to "current_timetable", "selectedCourseIds" to listOf("a")),
+                mapOf("scope" to "selected_courses", "selectedCourseIds" to listOf("a")),
+                mapOf("scope" to "week_timetable"),
+            )) {
+                val commits = AiOperationCommitState()
+                withContext(commits) { provider.execute("transfer_export", MiniJson.encode(arguments + ("destination" to "qr")), execution) }
+                val stopped = MiniJson.parse(requireNotNull(commits.committed).text) as Map<*, *>
+                assertEquals("stopped", stopped["status"])
+                assertEquals(true, stopped["sendingStarted"])
+                assertEquals(true, stopped["stopped"])
+                assertTrue(stopped.containsKey("receivedByPeer"))
+                assertNull(stopped["receivedByPeer"])
+                val parsed = DataTransferLegacyBackupLogic.parseCompatible(packet.toString(Charsets.UTF_8), TransferChannel.QR) as TransferImportParseResult.Valid
+                val store = InMemoryKeyValueStore()
+                val receiver = TimetableRepository(TimetableStore(store))
+                receiver.replaceAllProfiles(listOf(TimetableProfile("receiver", "Receiver", courses = listOf(course("local", 5)),
+                    tasks = listOf(task("local")), exams = listOf(exam("local")), scheduleItems = listOf(item("local-item", start.plusWeeks(5))),
+                    currentWeek = 1, createdAt = start, lastUsedAt = start)), "receiver")
+                assertTrue(applyImport(receiver, PendingImport(parsed.info, parsed.plan, ImportEntry.QR), TransferApplyMode.OVERWRITE) is ApplyOutcome.Applied)
+                val restored = TimetableRepository(TimetableStore(store))
+                assertEquals(setOf("local", "a"), restored.snapshot.courses.map { it.id }.toSet())
+                assertEquals(setOf("task-local", "task-a"), restored.tasks.map { it.id }.toSet())
+                assertEquals(setOf("exam-local", "exam-a"), restored.exams.map { it.id }.toSet())
+                assertEquals(setOf("local-item", "week-two"), restored.snapshot.scheduleItems.map { it.id }.toSet())
+                assertEquals(start.plusWeeks(1), restored.snapshot.scheduleItems.single { it.id == "week-two" }.startDate)
+                closeWithCancel = true
+            }
+            for (arguments in listOf(mapOf("scope" to "selected_courses"),
+                mapOf("scope" to "all_data", "selectedCourseIds" to listOf("a")),
+                mapOf("scope" to "week_timetable", "selectedCourseIds" to listOf("a")),
+                mapOf("scope" to "selected_course", "selectedCourseIds" to listOf("a", "b")))) {
+                try {
+                    provider.execute("transfer_export", MiniJson.encode(arguments + ("destination" to "qr")), execution)
+                    fail("Ambiguous scope/ID combination was accepted: $arguments")
+                } catch (_: IllegalArgumentException) { }
+            }
+        } finally { application.directory.deleteRecursively() }
+    }
+
+    @Test fun realReportApiKeepsUploadedUrlCredentialsAndKnownVersusUnknownIssueResult() {
+        val application = AiRuntimeIntegrationTest.TestApplication()
+        val bundle = ProblemReportBundle.build(ReportRecording.recent("message=report", 10, 20),
+            ReportEnvironment("test", "Phone", 36), TimetableSettingsModel(), TimetableSettings())
+        val description = requireNotNull(GitHubIssueDescription.fromInput("Report", "Actual", "Steps", "Expected"))
+        val gist = "https://gist.github.com/alice/report"
+        try {
+            for (response in listOf(
+                QingyuHttp.HttpResult(status = 403, failure = "http_status"),
+                QingyuHttp.HttpResult(failure = "network"),
+                QingyuHttp.HttpResult(status = 201, body = """{"html_url":"https://github.com/Mutx163/mikcb/issues/42"}"""),
+            )) {
+                val commits = AiOperationCommitState()
+                val session = AiProblemReportSession(bundle, false, false, AiExecutionContext("report", null, LocalDate.of(2027, 1, 1)), commits)
+                assertTrue(GitHubTokenStore.save(application, "local-test-token", "alice", session.progress))
+                assertEquals("local-test-token", GitHubTokenStore.token(application))
+                val calls = mutableListOf<String>()
+                val result = GitHubIssueApi.submitReport(application, bundle, description, null, progress = session.progress, send = { request ->
+                    calls += request.url
+                    assertEquals("POST", request.method)
+                    if (request.url.endsWith("/gists")) return@submitReport QingyuHttp.HttpResult(status = 201, body = """{"html_url":"$gist"}""")
+                    val beforeResponse = MiniJson.parse(requireNotNull(commits.committed).text) as Map<*, *>
+                    assertEquals(gist, beforeResponse["attachmentUrl"])
+                    assertEquals(true, beforeResponse["issueSubmitStarted"])
+                    assertNull(beforeResponse["issueSubmitted"])
+                    if (response.status == null) {
+                        session.finished(AiOperationResult.Cancelled("report_closed"))
+                        val closed = MiniJson.parse(requireNotNull(commits.committed).text) as Map<*, *>
+                        assertEquals("cancelled", closed["flowStatus"])
+                        assertEquals(gist, closed["attachmentUrl"])
+                        assertNull(closed["issueSubmitted"])
+                        assertEquals(true, closed["credentialBound"])
+                    }
+                    response
+                })
+                assertEquals(2, calls.size)
+                session.finished(if (result is GitHubIssueApi.SubmitResult.Success) AiOperationResult.Completed("done") else AiOperationResult.Failed("submit_failed", "failed"))
+                val facts = MiniJson.parse(requireNotNull(commits.committed).text) as Map<*, *>
+                assertEquals(gist, facts["attachmentUrl"])
+                assertEquals(listOf(gist), facts["attachmentUrls"])
+                assertEquals(true, facts["credentialBound"])
+                assertEquals("alice", facts["login"])
+                assertEquals(when { response.status == 403 -> false; response.failure != null -> null; else -> true }, facts["issueSubmitted"])
+                if (response.status == 403) {
+                    assertEquals(403L, facts["submitStatusCode"])
+                    assertEquals("unauthorized", facts["submitReason"])
+                }
+            }
+        } finally { application.directory.deleteRecursively() }
+    }
+
     private val definition = appTool("diagnostics_set_reporting", "Reporting", true, mapOf("enabled" to "boolean"), listOf("enabled"))
     @Test fun falseRemainsFalseAtTheToolBoundary() {
         assertEquals(false, appArguments("""{"enabled":false}""", definition)["enabled"])
