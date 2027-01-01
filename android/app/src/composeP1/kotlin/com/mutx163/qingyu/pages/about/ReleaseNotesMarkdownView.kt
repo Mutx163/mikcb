@@ -41,9 +41,12 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 主入口；发布说明里的链接点击属低频，避免为此引入 Text 的 LinkAnnotation 兼容问题）。
  */
 @Composable
-fun ReleaseNotesMarkdownView(blocks: List<MdBlock>, moduleColumn: Boolean = false) {
+fun ReleaseNotesMarkdownView(blocks: List<MdBlock>, moduleColumn: Boolean = false, releaseNotesStyle: Boolean = true) {
     val colors = MiuixTheme.colorScheme
-    val base = MiuixTheme.textStyles.body2.copy(lineHeight = 22.sp)
+    val base = when (releaseNotesStyle) {
+        true -> MiuixTheme.textStyles.body2.copy(lineHeight = 22.sp)
+        false -> MiuixTheme.textStyles.body1
+    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         var first = true
@@ -84,15 +87,24 @@ fun ReleaseNotesMarkdownView(blocks: List<MdBlock>, moduleColumn: Boolean = fals
                         previousModule = null
                         continue
                     }
+                    val headingStyle = when {
+                        releaseNotesStyle -> base
+                        block.kind == MdBlockKind.HEADING1 -> MiuixTheme.textStyles.title3
+                        block.kind == MdBlockKind.HEADING2 -> MiuixTheme.textStyles.title4
+                        else -> base
+                    }
                     Text(
                         text = annotated(block.spans, colors),
-                        style = base.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                        style = headingStyle.shiftWeight(QingyuWeightDelta.SEMIBOLD),
                         color = colors.onSurface,
                     )
                 }
 
                 MdBlockKind.BULLET -> {
-                    val entry = splitReleaseNotesModuleEntry(block.spans.joinToString("") { it.text })
+                    val entry = when (releaseNotesStyle) {
+                        true -> splitReleaseNotesModuleEntry(block.spans.joinToString("") { it.text })
+                        false -> null
+                    }
                     if (entry != null) {
                         if (moduleColumn && previousModule != null) {
                             HorizontalDivider(

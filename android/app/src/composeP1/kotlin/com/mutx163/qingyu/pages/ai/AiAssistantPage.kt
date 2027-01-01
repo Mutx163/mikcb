@@ -270,7 +270,10 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                             }
                         }
                         if (message.role == "assistant") {
-                            Text(message.text, Modifier.fillMaxWidth(), style = MiuixTheme.textStyles.body1)
+                            val blocks = remember(message.text) {
+                                com.mutx163.qingyu.pages.about.buildReleaseNotesMarkdownBlocks(message.text, stripVersionHeading = false)
+                            }
+                            com.mutx163.qingyu.pages.about.ReleaseNotesMarkdownView(blocks, releaseNotesStyle = false)
                         }
                     }
                 }
