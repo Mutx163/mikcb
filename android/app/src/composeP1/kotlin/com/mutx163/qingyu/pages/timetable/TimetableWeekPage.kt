@@ -1,10 +1,7 @@
 package com.mutx163.qingyu.pages.timetable
 
 import com.mutx163.qingyu.infra.ReportActionTrail as Trail
-
 import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -12,13 +9,10 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -30,12 +24,10 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import com.mutx163.qingyu.pages.timetable.month.LocalMonthNavigation
@@ -43,7 +35,6 @@ import com.mutx163.qingyu.pages.timetable.month.LocalMonthWallpaper
 import com.mutx163.qingyu.pages.timetable.month.MonthNavigation
 import com.mutx163.qingyu.pages.timetable.month.MonthViewHeading
 import com.mutx163.qingyu.pages.timetable.month.monthFrostEnabled
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
@@ -66,32 +57,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import androidx.core.view.WindowCompat
 import com.mutx163.qingyu.app.HomeMenuStyle
 import com.mutx163.qingyu.app.HomeTitleStyle
 import com.mutx163.qingyu.app.TimetableHomeViewMode
 import com.mutx163.qingyu.components.BackToTodayFab
-import com.mutx163.qingyu.components.QingyuCard
-import com.mutx163.qingyu.components.QingyuWeightDelta
-import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.components.FAB_SHADOW_REACH_DP
 import com.mutx163.qingyu.components.glass.rememberCombinedBackdrop
 import com.mutx163.qingyu.components.rememberQingyuWindowAdaptive
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseSessionNote
 import com.mutx163.qingyu.pages.live.ReminderTimingStrings
-import com.mutx163.qingyu.pages.time_scheme.TimeSchemeManagementStrings
 import com.mutx163.qingyu.pages.settings.HomeMaterialRenderSpec
 import com.mutx163.qingyu.pages.settings.SettingsMaterialModel
 import com.mutx163.qingyu.pages.settings.SurfaceMaterialState
@@ -117,15 +99,9 @@ import com.mutx163.qingyu.widgetdata.CoupleOverlay
 import kotlin.math.max
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Alarm
-import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
@@ -134,12 +110,11 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import java.time.LocalDate
 import java.time.LocalDateTime
 import androidx.compose.ui.tooling.preview.Preview
 import com.mutx163.qingyu.components.QingyuPageTheme
+
 /**
  * 课表周视图完整页面（对应 Flutter `lib/screens/timetable_screen.dart` 的周视图部分）。
  *
@@ -1519,258 +1494,6 @@ fun TimetableWeekPage(
     )
 }
 
-@Composable
-private fun EmptyTimetableActions(
-    profileName: String,
-    onEmptyAction: (String) -> Unit,
-    onTimeSchemes: () -> Unit,
-) {
-    QingyuCard(
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
-        insideMargin = PaddingValues(16.dp),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(
-                imageVector = MiuixIcons.Symbol.GridView.toImageVector(),
-                contentDescription = null,
-                modifier = Modifier.size(40.dp),
-                tint = MiuixTheme.colorScheme.primary,
-            )
-            Text(
-                text = TimetableStrings.dayViewEmptyTitle.text,
-                style = MiuixTheme.textStyles.main.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-            )
-            if (profileName.isNotBlank()) {
-                Text(
-                    text = profileName,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            Button(
-                onClick = { onEmptyAction("importCourses") },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColorsPrimary(),
-            ) {
-                Text(TimetableStrings.importTimetableTitle.text)
-            }
-            Button(onClick = { onEmptyAction("addCourse:course") }, modifier = Modifier.fillMaxWidth()) {
-                Text(TimetableStrings.timetableManual.text)
-            }
-            Button(
-                onClick = onTimeSchemes,
-                colors = ButtonDefaults.buttonColors(
-                    color = Color.Transparent,
-                    contentColor = MiuixTheme.colorScheme.primary,
-                ),
-            ) {
-                Text(TimeSchemeManagementStrings.liveExpandedDetailFieldTime.text)
-            }
-        }
-    }
-}
-
-/**
- * pager 里的一周：可纵向滚动的时间列 + 网格。
- *
- * 星期栏已经提到共享玻璃带里（见 [TimetableWeekPage]），这里不再画栏、也不占栏高。
- * 节高在这里定：`weekSectionHeight` 要拿到实际可用高度才能算「自动充满」。
- */
-@Composable
-private fun WeekPageContent(
-    pageWeek: Int,
-    /**
-     * 这一周的纵向滚动控制器，由 [TimetableWeekPage] 按周次持有（见 `weekScrollStates`）。
-     * pager 离屏后会销毁页内容，控制器必须活在页外，翻走再翻回来才停在同一节。
-     */
-    scrollState: ScrollState,
-    semesterStart: LocalDate?,
-    /** 已设单节课提醒键（`courseId|yyyy-MM-dd`），空集 = 真的没设过。 */
-    reminderKeys: Set<String> = emptySet(),
-    visibleDays: List<Int>,
-    courses: List<Course>,
-    /** 情侣叠加（非 null 时周网格叠 TA 课，三色优先于统一色）。 */
-    coupleOverlay: CoupleOverlay? = null,
-    style: WeekViewStyle,
-    sectionTimes: List<SectionTime>,
-    sectionCount: Int,
-    exams: List<Exam>,
-    scheduleItems: List<ScheduleItem>,
-    now: LocalDateTime,
-    bottomInset: Dp,
-    holidayOf: (week: Int, dayOfWeek: Int) -> Boolean,
-    weatherOf: ((week: Int, dayOfWeek: Int, Course) -> String?)?,
-    /** 天气还没到手：转给网格，卡上天气行画小圈（见 [TimetableWeekPage.weatherAwaiting]）。 */
-    weatherAwaiting: Boolean = false,
-    onCourseClick: (Course) -> Unit,
-    onAgendaClick: (WeekAgendaCardModel) -> Unit,
-    onLongPressEmptySlot: (dayOfWeek: Int, section: Int) -> Unit,
-    onLongPressEmptySlotSpan: ((dayOfWeek: Int, startSection: Int, endSection: Int) -> Unit)? = null,
-    material: HomeMaterialRenderSpec? = null,
-    /**
-     * 课卡液态档的背景采样源（整页共享）。null = 走各卡原有的透明度填充。
-     * 非空时它要么是「整屏预糊层」（σ > 0），要么是原壁纸录像层（清澈档 σ = 0），
-     * 由 [TimetableWeekPage] 一次性算好，这里只往下透传。
-     */
-    cardGlassBackdrop: Backdrop? = null,
-    /** 时间列那档壁纸亮度；null = 没壁纸（保持设置里的字色）。 */
-    wallpaperLuminance: Double? = null,
-    /** 底部避让余量；预览里传 0，避免 64dp 坞避让把网格撑出框。 */
-    bottomClearanceDp: Dp = 0.dp,
-    /**
-     * 节高算「自动充满」时的可用高基准（dp）；null = 用自己盒子的高（真页面口径）。
-     *
-     * 只有设置页预览传值（2026-11-08）：预览窗口只有 4 行高，但行高必须与首页一致，
-     * 所以把「首页网格可用高」当基准传进来。真页面的盒子就是首页那个盒子，传 null 即可。
-     */
-    sectionHeightBasisDp: Dp? = null,
-    /**
-     * 网格向上顶进玻璃带底下的高度（dp，= 带子高）。
-     *
-     * 非 0 时，滚动内容顶部补一个等高 `Spacer`，第 1 节仍停在带子下沿；同时节高
-     * 「自动充满」的可用高要**减回这一截**——视口被接高了，不减就会把每一节撑高
-     * （与座标同错）。预览不传（默认 0）。
-     */
-    underlapHeightDp: Dp = 0.dp,
-    /**
-     * 带子下沿与第一节课卡之间的缝（dp）：与日视图首个列表项那道缝**同一个数值**
-     * （`DAY_VIEW_TOP_SEAM_DP` = 14dp），由调用方传入，本函数不另写数字。
-     *
-     * 为什么必须有：玻璃带第二遍玻璃会比带子多录 24dp（`TIMETABLE_BAND_STRIP_MARGIN_DP`）。
-     * 第 1 节紧贴带下沿时，那 24dp 正好录到第 1 节课卡（饱和底色 + 文字），于是
-     * ① 带子下半截被卡片的颜色染上（切周/日视图时玻璃颜色会变）；
-     * ② 卡片被带下沿横切，玻璃里是糊的卡、玻璃底下还透着一份锐利的卡边。
-     * 日视图首卡离带下沿 14dp，切割线落在空白上，所以从来没有这个观感。
-     *
-     * **只加在留白里，不参与 [underlapHeightDp] 的节高基准**（见 `weekGridSectionBasisDp`）。
-     * 0 = 不留缝（预览 / 带子不画玻璃时）。
-     */
-    topSeamDp: Dp = 0.dp,
-    emptyContent: (@Composable () -> Unit)? = null,
-    /** 内容层外壳（缓存图层挂在这里，见 pager 调用处的说明）。 */
-    modifier: Modifier = Modifier,
-) {
-    val cardsByDay = remember(courses, pageWeek, style, visibleDays, weatherOf, reminderKeys, semesterStart, coupleOverlay) {
-        if (coupleOverlay == null) {
-            WeekGridCourseMapping.cardsForWeek(
-                courses = courses,
-                week = pageWeek,
-                style = style,
-                visibleDays = visibleDays,
-                weatherOf = weatherOf,
-                reminderKeys = reminderKeys,
-                semesterStartDate = semesterStart,
-            )
-        } else {
-            // 情侣叠加（B1 第二阶段）：情侣三色优先于统一卡片颜色，见该函数 KDoc。
-            WeekGridCourseMapping.cardsForWeekWithCoupleOverlay(
-                courses = courses,
-                week = pageWeek,
-                style = style,
-                overlay = coupleOverlay,
-                visibleDays = visibleDays,
-                weatherOf = weatherOf,
-                reminderKeys = reminderKeys,
-                semesterStartDate = semesterStart,
-            )
-        }
-    }
-    val agendaByDay = remember(exams, scheduleItems, pageWeek, style, visibleDays, semesterStart) {
-        buildAgendaByDay(
-            week = pageWeek,
-            semesterStart = semesterStart,
-            visibleDays = visibleDays,
-            sectionTimes = sectionTimes,
-            exams = exams,
-            scheduleItems = scheduleItems,
-            now = now,
-            style = style,
-        )
-    }
-
-    // 星期栏已经提到共享玻璃带里（见 [TimetableWeekPage]），这里只剩网格。
-    // `weekdayHeaderHeightDp = 0`：本 Box 的 maxHeight 已经不含星期栏，
-    // 再减一次 40 会把节高压扁（旧结构里栏在页内、却又减了一遍栏高）。
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val sectionHeight = weekSectionHeight(
-            style = style,
-            // 预览：用壳给的首页基准；真页面：就用这个盒子的高。
-            // 下穿那一截是**多出来**的视口（在带子底下），不属于可见网格区，减回去。
-            // ⚠️ 只减下穿带高，**不减** [topSeamDp] —— 缝是留白里的额外空间，
-            // 在这里再减一次会让每节矮 14dp（算式与理由见 `weekGridSectionBasisDp`）。
-            availableHeightDp = sectionHeightBasisDp?.value
-                ?: weekGridSectionBasisDp(
-                    contentHeightDp = maxHeight.value,
-                    bandUnderlapDp = underlapHeightDp.value,
-                ),
-            weekdayHeaderHeightDp = 0f,
-            sectionCount = sectionCount,
-        ).dp
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                // 滚动反馈对齐日视图（`DayViewScrollContent.kt:117` 同款顺序）：
-                // 滑到顶/底有一档 miuix 拉伸回弹 + 滚动结束触感，周网格与日议程列表手感一致。
-                .scrollEndHaptic()
-                .overScrollVertical()
-                .verticalScroll(scrollState),
-        ) {
-            // 下穿留白：视口被接到屏幕顶部了，这截把第 1 节顶回带子下沿（可滚走）。
-            if (underlapHeightDp > 0.dp) {
-                Spacer(modifier = Modifier.height(underlapHeightDp))
-                // 带下沿缝（与日视图同口径）：让玻璃第二遍的切割线落在空白上，
-                // 而不是横切第 1 节课卡。理由见参数 [topSeamDp] 的 KDoc。
-                if (topSeamDp > 0.dp) {
-                    Spacer(modifier = Modifier.height(topSeamDp))
-                }
-            }
-            emptyContent?.invoke()
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    // 底部留白 = 手势条高度 + 底坞避让余量（最后一行能滑到坞上方）。
-                    // 预览里 bottomClearanceDp = 0，不预留坞避让（否则会把网格撑出预览框）。
-                    .padding(bottom = bottomInset + bottomClearanceDp),
-            ) {
-                TimetableTimeColumn(
-                    sectionCount = sectionCount,
-                    sectionTimes = sectionTimes,
-                    sectionHeight = sectionHeight,
-                    timeColumnWidth = style.timeColumnWidthDp.dp,
-                    style = style,
-                    wallpaperLuminance = wallpaperLuminance,
-                )
-                TimetableWeekGrid(
-                    cardsByDay = cardsByDay,
-                    agendaByDay = agendaByDay,
-                    visibleDays = visibleDays,
-                    sectionCount = sectionCount,
-                    sectionHeight = sectionHeight,
-                    style = style,
-                    // 之前这个参数没人传（恒 { false }），假期压淡与「假」角标永远不出现。
-                    holidayForDay = { dayOfWeek -> holidayOf(pageWeek, dayOfWeek) },
-                    onCourseClick = onCourseClick,
-                    onAgendaClick = onAgendaClick,
-                    onLongPressEmptySlot = onLongPressEmptySlot,
-                    onLongPressEmptySlotSpan = onLongPressEmptySlotSpan,
-                    modifier = Modifier.weight(1f),
-                    material = material,
-                    cardGlassBackdrop = cardGlassBackdrop,
-                    weatherAwaiting = weatherAwaiting,
-                )
-            }
-        }
-    }
-}
-
 // 周网格底部避让：改用共享坞避让（LocalGlassDockScrollRelief）+ 今浮钮动态避让，
 // 不再无条件留固定的 64dp（那会在本周/无浮钮时也顶出空隙）。
 
@@ -1856,143 +1579,6 @@ private fun DayContentHost(content: @Composable () -> Unit) {
     Box(modifier = Modifier.fillMaxSize()) {
         content()
     }
-}
-
-/**
- * 日视图展开面板的几何（高度 + 圆角裁剪），**读数后移到测量期 / 绘制期**。
- *
- * 改前这两项都在组合期算：`heightFactor` / `cornerDp` 直接由 `dayExpand.value` 换算，
- * 于是 360ms 转场里外层组合体逐帧重组、日视图整棵子树每帧重新测量。
- * 这里把「高度」放进 measure 块、「圆角」放进 graphicsLayer 块：
- * 每帧只重新测量一层、重绘一层，不再牵动组合。
- *
- * 几何与 `Modifier.height(maxHeight * max(0.04f, p))` + `Modifier.clip(RoundedCornerShape(corner.dp))`
- * 逐项等价：高度同样夹到 `max(0.04f, p)`，圆角同样是 `28f * homeViewExpandCornerRadiusFactor(p)`，
- * 且两者都用**缓动后**的进度 `p`（与改前一致，不是夹过的 heightFactor）。
- *
- * [underlap] 是面板向上多占的带高（日页下穿用）：面板总高 = 可视内容高 + 带高，
- * 顶部那一截被顶栏玻璃盖住，下沿仍按进度长（见 [dayPanelHeightPx]）。
- *
- * [easedProgress] 必须在 measure / draw 阶段调用（本函数就是这么用的）——若在组合期先求
- * 值再传进来，就退化成改前的每帧重组，等于没改。
- */
-private fun Modifier.expandPanelGeometry(
-    easedProgress: () -> Float,
-    maxHeight: Dp,
-    underlap: Dp = 0.dp,
-): Modifier = this
-    .layout { measurable, constraints ->
-        val progress = easedProgress()
-        val totalPx = maxHeight.toPx()
-        val overlapPx = underlap.toPx().coerceIn(0f, totalPx)
-        val heightPx = dayPanelHeightPx(
-            totalHeightPx = totalPx,
-            underlapPx = overlapPx,
-            progress = progress,
-        )
-        val placeable = measurable.measure(
-            constraints.copy(minHeight = heightPx, maxHeight = heightPx),
-        )
-        layout(placeable.width, heightPx) { placeable.place(0, 0) }
-    }
-    .graphicsLayer {
-        val progress = easedProgress()
-        shape = RoundedCornerShape((28f * homeViewExpandCornerRadiusFactor(progress)).dp)
-        clip = true
-    }
-
-/** 某周某天的真实日期（Dart `timetable_weekday_header.dart:_dateForWeekDay`）。 */
-fun dateForWeekDay(semesterStart: LocalDate?, week: Int, dayOfWeek: Int): LocalDate? =
-    TimetableDateLogic.dateForWeekDay(semesterStart, week, dayOfWeek)
-
-/**
- * 按开学日算出的「真实当前周」；学期未配置或超出周数范围返回 null。
- *
- * 对齐 Dart `_resolveCurrentSemesterWeek`：开学日先归一化到周一，
- * `(今天 - 周一)/7 + 1`，越界即 null（此时「回本周」浮钮不出现）。
- */
-fun currentSemesterWeek(semesterStart: LocalDate?, totalWeeks: Int, today: LocalDate): Int? =
-    TimetableDateLogic.currentSemesterWeek(semesterStart, totalWeeks, today)
-
-/**
- * 整周的考试/日程落格（Dart `_agendaEntriesFor`）：逐天算日期再映射节次。
- *
- * 学期开始日未设置时返回空——与星期栏圆点同口径，避免「有点没卡」或
- * 「有卡没点」两边打架。
- */
-fun buildAgendaByDay(
-    week: Int,
-    semesterStart: LocalDate?,
-    visibleDays: List<Int>,
-    sectionTimes: List<SectionTime>,
-    exams: List<Exam>,
-    scheduleItems: List<ScheduleItem>,
-    now: LocalDateTime,
-    style: WeekViewStyle,
-): Map<Int, List<WeekAgendaCardModel>> {
-    if (semesterStart == null) return emptyMap()
-    if (!style.showWeekGridExams && !style.showWeekGridSchedules) return emptyMap()
-    return visibleDays.associateWith { dayOfWeek ->
-        val date = dateForWeekDay(semesterStart, week, dayOfWeek)
-            ?: return@associateWith emptyList()
-        WeekAgendaLogic.resolve(
-            date = date,
-            sections = sectionTimes,
-            exams = exams,
-            scheduleItems = scheduleItems,
-            now = now,
-            showExams = style.showWeekGridExams,
-            showSchedules = style.showWeekGridSchedules,
-        )
-    }
-}
-
-/**
- * 在本页停留期间把状态栏图标切成浅色 / 深色，离开时还原。
- *
- * 为什么是命令式：Compose 没有 `AnnotatedRegion<SystemUiOverlayStyle>` 的等价物，
- * 系统栏外观的唯一入口是窗口的 insets controller。壳只在自己的明暗主题变化时设置
- * 一次（`PagesShellActivity.applyShellSystemBars` / `ComposeP1Activity`），不区分
- * 当前是哪一页、也不知道壁纸颜色 —— 所以首页要把「壁纸上的墨色」临时覆盖上去，
- * 并在 `onDispose` 还原，否则去别的页面后状态栏会一直停在壁纸那一档。
- *
- * 做法与设置页 `AppearanceEditorScreen.ApplyLightSystemBarIcons` 相同（那一份是
- * private，跨不了文件）；这里不另造机制。
- *
- * @param lightIcons 图标是否用深色（= 浅底）。
- * @param themeDark 只作为「重新应用」的触发键：主题切换时 Activity 会按主题重设一次
- *   系统栏，而有壁纸时 [lightIcons] 不随主题变，不重挂就会被覆盖回去。
- */
-@Composable
-private fun ApplyStatusBarInk(lightIcons: Boolean, themeDark: Boolean) {
-    val view = LocalView.current
-    val context = LocalContext.current
-    DisposableEffect(view, lightIcons, themeDark) {
-        val window = context.findHostActivity()?.window
-        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        val previous = controller?.isAppearanceLightStatusBars
-        controller?.isAppearanceLightStatusBars = lightIcons
-        onDispose {
-            if (controller != null && previous != null) {
-                controller.isAppearanceLightStatusBars = previous
-            }
-        }
-    }
-}
-
-/**
- * 从 `LocalContext` 往上找宿主 `Activity`。
- *
- * 不能直接 `context as? Activity`：Activity 里的 Compose 上下文经常是
- * `ContextThemeWrapper`（主题包了一层），直接转型会得到 null、系统栏一句话都设不上。
- */
-private fun Context.findHostActivity(): Activity? {
-    var current: Context? = this
-    while (current is ContextWrapper) {
-        if (current is Activity) return current
-        current = current.baseContext
-    }
-    return null
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

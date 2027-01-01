@@ -4,6 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 
 /**
  * 周网格「顶进星期栏底下」接线守卫（2026-11-08）。
@@ -40,7 +41,9 @@ class TimetableBandUnderlapGuardTest {
         )
         assertTrue(
             "WeekPageContent 里没有顶部等高留白 —— 下穿以后第 1 节位置会错。",
-            weekPageSource.contains("Spacer(modifier = Modifier.height(underlapHeightDp))"),
+            readKotlinSourceNoStrings(
+                "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekContent.kt",
+            ).contains("Spacer(modifier = Modifier.height(underlapHeightDp))"),
         )
     }
 

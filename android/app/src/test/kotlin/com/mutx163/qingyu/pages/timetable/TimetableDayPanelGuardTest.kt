@@ -1,6 +1,6 @@
 package com.mutx163.qingyu.pages.timetable
 
-import java.io.File
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,10 +14,12 @@ import org.junit.Test
  */
 class TimetableDayPanelGuardTest {
 
-    private val weekPage: String by lazy { strip(read(WEEK_PAGE)) }
-    private val motion: String by lazy { strip(read(MOTION)) }
-    private val dayPage: String by lazy { strip(read(DAY_PAGE)) }
-    private val bandUnderlap: String by lazy { strip(read(BAND_UNDERLAP)) }
+    private val weekPage: String by lazy {
+        readKotlinSourceNoStrings(WEEK_PAGE) + "\n" + readKotlinSourceNoStrings(WEEK_EFFECTS)
+    }
+    private val motion: String by lazy { readKotlinSourceNoStrings(MOTION) }
+    private val dayPage: String by lazy { readKotlinSourceNoStrings(DAY_PAGE) }
+    private val bandUnderlap: String by lazy { readKotlinSourceNoStrings(BAND_UNDERLAP) }
 
     @Test
     fun `面板公式在场`() {
@@ -164,7 +166,7 @@ class TimetableDayPanelGuardTest {
     @Test
     fun `展开层读数时机后移到测量与绘制期`() {
         fun ok(s: String): Boolean =
-            s.contains("private fun Modifier.expandPanelGeometry(") &&
+            s.contains("internal fun Modifier.expandPanelGeometry(") &&
                 // 高度：在 layout 的 measure 块里把缓动进度交给纯函数（公式本体在
                 // TimetableBandUnderlap.kt，仍受上面的 `bandUnderlap` 断言约束）。
                 s.contains("val heightPx = dayPanelHeightPx(") &&
@@ -199,23 +201,11 @@ class TimetableDayPanelGuardTest {
         )
     }
 
-    private fun read(rel: String): String {
-        var dir: File? = File("").absoluteFile
-        while (dir != null) {
-            val candidate = File(dir, rel)
-            if (candidate.isFile) return candidate.readText(Charsets.UTF_8)
-            dir = dir.parentFile
-        }
-        throw AssertionError("找不到 $rel —— 守卫无法验证，按失败处理")
-    }
-
-    private fun strip(src: String): String =
-        Regex("/\\*[\\s\\S]*?\\*/").replace(src, " ")
-            .lineSequence().joinToString("\n") { it.substringBefore("//") }
-
     private companion object {
         const val WEEK_PAGE =
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekPage.kt"
+        const val WEEK_EFFECTS =
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekEffects.kt"
         const val MOTION =
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/timetable/HomeViewExpandMotion.kt"
         const val DAY_PAGE =

@@ -40,9 +40,12 @@ class WeekViewCoupleOverlayWiringGuardTest {
         val page = read(
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekPage.kt",
         )
+        val content = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekContent.kt",
+        )
         assertTrue(
-            "页面必须在 overlay 非空时调用 cardsForWeekWithCoupleOverlay",
-            page.contains("cardsForWeekWithCoupleOverlay"),
+            "网格内容必须在 overlay 非空时调用 cardsForWeekWithCoupleOverlay",
+            content.contains("cardsForWeekWithCoupleOverlay"),
         )
         assertTrue(
             "页面必须把 coupleOverlay 透传给 WeekPageContent",

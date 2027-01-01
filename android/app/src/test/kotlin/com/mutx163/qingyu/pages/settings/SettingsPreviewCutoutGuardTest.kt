@@ -246,7 +246,8 @@ class SettingsPreviewCutoutGuardTest {
         )
 
         val page = codeOf(
-            sourceOf("composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekPage.kt"),
+            sourceOf("composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekPage.kt") + "\n" +
+                sourceOf("composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekContent.kt"),
         )
         assertEquals(
             "预览分支不许再用 maxHeight / sectionCount 覆盖节高（会静默拉伸行高、掩盖估值偏差）",

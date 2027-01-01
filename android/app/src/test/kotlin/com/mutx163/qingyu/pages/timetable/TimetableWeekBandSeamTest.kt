@@ -38,7 +38,9 @@ class TimetableWeekBandSeamTest {
 
     @Test
     fun `缝必须排在带高留白之后 且真的画出来`() {
-        val source = weekPageSource()
+        val source = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekContent.kt",
+        )
         val bandSpacer = "Spacer(modifier = Modifier.height(underlapHeightDp))"
         val seamSpacer = "Spacer(modifier = Modifier.height(topSeamDp))"
         assertSourceContains(source, seamSpacer, WEEK_PAGE_PATH)

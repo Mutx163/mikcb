@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.timetable
 
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -133,12 +134,19 @@ class EmptySlotLongPressGuardTest {
     fun `拖出的起止节次必须从页面一路贯通到加课页`() {
         // 2026-12-02 审计：网格回传了三参跨度，但页面只暴露两参、宿主只接两参、壳不带止节，
         // 用户拖成 4 节的框到加课页永远是「起节 +1」两节。四层任一断开都会复发。
-        val page = stripKotlinComments(readAndroidSource(PAGE_PATH))
-        assertTrue(
-            "TimetableWeekPage 没把三参跨度转给内容层和网格（应出现两次 " +
-                "`onLongPressEmptySlotSpan = onLongPressEmptySlotSpan`）——网格的跨度回传落空。",
-            Regex("""onLongPressEmptySlotSpan\s*=\s*onLongPressEmptySlotSpan""").findAll(page).count() >= 2,
+        val page = readKotlinSourceNoStrings(PAGE_PATH)
+        val content = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekContent.kt",
         )
+        val pageCall = callBlock(page.substringAfter("HorizontalPager("), "WeekPageContent(")
+        val gridCall = callBlock(content, "TimetableWeekGrid(")
+        listOf("周页到内容层" to pageCall, "内容层到网格" to gridCall).forEach { (label, call) ->
+            assertNotNull("$label 缺少调用", call)
+            assertTrue(
+                "$label 没有传递长按拖出的起止节次",
+                call!!.contains("onLongPressEmptySlotSpan = onLongPressEmptySlotSpan"),
+            )
+        }
 
         val host = stripKotlinComments(readAndroidSource(HOST_PATH))
         val hostSpan = lambdaArg(host, "onLongPressEmptySlotSpan = {")
