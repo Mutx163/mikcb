@@ -13,6 +13,7 @@ import com.mutx163.qingyu.pages.about.*
 import com.mutx163.qingyu.pages.diagnostics.*
 import com.mutx163.qingyu.pages.guide.MoreFeaturesModel
 import com.mutx163.qingyu.pages.guide.UserGuideModel
+import com.mutx163.qingyu.pages.shell.ShellPageCatalog
 import com.mutx163.qingyu.pages.feedback.*
 import com.mutx163.qingyu.platform.OkHttpAboutHttp
 import com.mutx163.qingyu.pages.transfer.PickupCodesModel
@@ -26,6 +27,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal class AiUtilityTools(private val androidContext: Context, private val repository: TimetableRepository, private val host: AiHostActions) : AiToolProvider {
+    private fun showcaseVisible() = ShellPageCatalog.isVisible("i2.showcase", !com.mutx163.qingyu.BuildConfig.DEBUG, MemoryStatsCollector.isDiagnosticsPackage(androidContext))
     override fun definitions(context: AiExecutionContext) = listOf(
         appTool("diagnostics_problem_report", "Select a recording by fileName with optional timetable and screenshots. action=preview/save/submit uses the actual report sheet, ZIP writer, credential binding and issue submission.", true,
             mapOf("fileName" to "string", "action" to "string", "includeTimetable" to "boolean", "includeScreenshots" to "boolean"), listOf("fileName", "action"),
@@ -41,31 +43,59 @@ internal class AiUtilityTools(private val androidContext: Context, private val r
         appTool("help_guide", "Operate the actual guide: state/page/next/back/permission/refresh. Pages are zero-based. permission uses Notification/PromotedIsland/AutoStart/Battery/KeepAliveAccessibility/DoNotDisturbAccess. Privacy consent remains manual. System permission launch is not a grant.", true,
             mapOf("action" to "string", "page" to "integer", "permission" to "string"), listOf("action"),
             actionAccess = listOf("state", "page", "next", "back", "permission", "refresh").associateWith { action -> AiToolAccess(setOf(AiDataPermission.READ_SETTINGS) + if (action == "state") emptySet() else setOf(AiDataPermission.WRITE), action != "state") }),
-        appTool("help_showcase", "Operate the visible diagnostics showcase session: state/search/category/remove_history/clear_history/interact. interact field: button,wifi,bluetooth,airplane,remember,autoLogin,triState,radio,slider,steppedSlider,range,verticalSlider,username,location,themeMode,brightness,fontSize,dropdown,spinner,hour,minute,colorSpace,date,basicDialog,confirmDialog,snackbar,progress,resetProgress,bottomSheet,actionSheet,increment,decrement,tab,contourTab,navigation,seedColor,paletteStyle,darkTheme,blurRadius,saturation,squircleRadius,hapticType. Numeric controls use value (range also end), text/date/color use text, dialogs use enabled. This changes demo state only.", true,
-            mapOf("action" to "string", "query" to "string", "category" to "string", "field" to "string", "value" to "number", "end" to "number", "text" to "string", "enabled" to "boolean"), listOf("action"),
-            actionAccess = listOf("state", "search", "category", "remove_history", "clear_history", "interact").associateWith { action -> AiToolAccess(setOf(AiDataPermission.READ_SETTINGS) + if (action == "state") emptySet() else setOf(AiDataPermission.WRITE), action != "state") }),
-        appTool("help_about", "Read actual licenses, contributors, support, feedback channels or guide FAQ. open=true additionally opens the page. repository launches the repository; feedback_open/feedback_copy with channel uses the real contact plan. refresh=true reloads contributors from its actual feed.", true,
-            properties = mapOf("action" to "string", "open" to "boolean", "query" to "string", "refresh" to "boolean", "channel" to "string"), required = listOf("action"),
-            actionAccess = listOf("licenses", "contributors", "support", "feedback", "guide", "repository", "feedback_open", "feedback_copy").associateWith { action ->
-                AiToolAccess(setOf(AiDataPermission.READ_SETTINGS) + if (action in setOf("repository", "feedback_open", "feedback_copy")) setOf(AiDataPermission.WRITE) else emptySet(), action in setOf("repository", "feedback_open", "feedback_copy"))
-            }),
+        appTool("help_showcase", "Operate the visible showcase target=miuix(default)/hyperos. HyperOS supports state/interact with field switch,checkbox,accordion1,accordion2 (enabled), radio (text S/M/L), slider (value 0..1), input (text), picker (value integer 1..30), color (value index 0..4). Miuix supports state/search/category/remove_history/clear_history/interact; its fields remain button,wifi,bluetooth,airplane,remember,autoLogin,triState,radio,slider,steppedSlider,range,verticalSlider,username,location,themeMode,brightness,fontSize,dropdown,spinner,hour,minute,colorSpace,date,basicDialog,confirmDialog,snackbar,progress,resetProgress,bottomSheet,actionSheet,increment,decrement,tab,contourTab,navigation,seedColor,paletteStyle,darkTheme,blurRadius,saturation,squircleRadius,hapticType. Numeric controls use value (range also end), text/date/color use text, dialogs use enabled. Demo state only; manual build visibility applies.", true,
+            mapOf("action" to "string", "target" to "string", "query" to "string", "category" to "string", "field" to "string", "value" to "number", "end" to "number", "text" to "string", "enabled" to "boolean"), listOf("action"),
+            actionAccess = listOf("state", "search", "category", "remove_history", "clear_history", "interact").associateWith { action -> AiToolAccess(setOf(AiDataPermission.READ_SETTINGS) + if (action == "state") emptySet() else setOf(AiDataPermission.WRITE), action != "state") },
+            choices = mapOf("target" to listOf("miuix", "hyperos"))),
+        appTool("help_startup", "Read actual startup settings (state), or finish startup date setup with explicit date YYYY-MM-DD and weeks 1..40 after confirmation. Saves the existing semester settings/current week and verifies onboardingCompleted. Does not accept privacy consent or migration actions.", true,
+            mapOf("action" to "string", "date" to "string", "weeks" to "integer"), listOf("action"), scope = AiCapabilityScope.PROFILE,
+            actionAccess = mapOf("state" to AiToolAccess(setOf(AiDataPermission.READ_SETTINGS)),
+                "finish" to AiToolAccess(setOf(AiDataPermission.READ_SETTINGS, AiDataPermission.WRITE), true)),
+            bounds = mapOf("weeks" to 1..40)).copy(identityUsesProfile = { it["action"] == "finish" }),
+        appTool("help_about", "Read actual licenses, contributors, support donors, feedback or FAQ. open=true additionally opens the page. repository/repository_copy use fixed target=main(default)/warehouse. support_qr_state/select/preview/save operate the actual support page, optional method=wechat/alipay (otherwise current); save reports actual gallery result, never payment. feedback_open/feedback_copy use channel. refresh reloads contributors.", true,
+            properties = mapOf("action" to "string", "open" to "boolean", "query" to "string", "refresh" to "boolean", "channel" to "string", "target" to "string", "method" to "string"), required = listOf("action"),
+            actionAccess = listOf("licenses", "contributors", "support", "feedback", "guide", "repository", "repository_copy", "support_qr_state", "support_qr_select", "support_qr_preview", "support_qr_save", "feedback_open", "feedback_copy").associateWith { action ->
+                val mutating = action in setOf("repository", "repository_copy", "support_qr_select", "support_qr_preview", "support_qr_save", "feedback_open", "feedback_copy")
+                AiToolAccess(setOf(AiDataPermission.READ_SETTINGS) + if (mutating) setOf(AiDataPermission.WRITE) else emptySet(), mutating)
+            }, choices = mapOf("target" to listOf("main", "warehouse"), "method" to listOf("wechat", "alipay"))),
         appTool("update_history", "Read bundled release history. Without version list available versions; with version return the full release body.", properties = mapOf("version" to "string")),
         appTool("pickup_codes", "action=list lists pickup-code entries; action=open with entry launches an existing external route. Report launch only.", true, properties = mapOf("action" to "string", "entry" to "string"), required = listOf("action"),
             actionAccess = mapOf("list" to AiToolAccess(setOf(AiDataPermission.READ_SETTINGS)), "open" to AiToolAccess(setOf(AiDataPermission.READ_SETTINGS, AiDataPermission.WRITE), true))),
-    ).filter { it.name != "help_showcase" || MemoryStatsCollector.isDiagnosticsPackage(androidContext) }
+    ).filter { it.name != "help_showcase" || showcaseVisible() }
 
     override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
-        val args = appArguments(argumentsJson, definitions(context).first { it.name == name }, context.arguments)
+        if (name == "help_showcase" && !showcaseVisible()) return AiOperationResult.Failed("ai_forbidden", "showcase_build_required")
+        val definition = definitions(context).first { it.name == name }
+        val args = appArguments(argumentsJson, definition, context.arguments)
         context.checkpoint()?.let { return it }
-        if (name in setOf("help_guide", "help_showcase")) {
-            if (name == "help_showcase" && !MemoryStatsCollector.isDiagnosticsPackage(androidContext)) return AiOperationResult.Failed("ai_forbidden", "diagnostics_build_required")
-            val opened = host.perform(appRequest(context, AiUserActionKind.OPEN_PAGE, AiStrings.permissions.text, "{}").copy(pageId = if (name == "help_guide") "i.userGuide" else "i2.showcase"))
+        if (name in setOf("help_guide", "help_showcase", "help_startup") || name == "help_about" && (args["action"] as String).startsWith("support_qr_")) {
+            val pageId = when (name) {
+                "help_guide" -> "i.userGuide"
+                "help_startup" -> "i.startup"
+                "help_about" -> "a.support"
+                else -> if (args["target"] == "hyperos") "i.hyperosShowcase" else "i2.showcase"
+            }
+            if (name == "help_startup" && args["action"] == "finish") {
+                require(args.keys.containsAll(listOf("date", "weeks"))) { "ai_information_missing" }
+                val confirmed = host.perform(appRequest(context, AiUserActionKind.CONFIRM, com.mutx163.qingyu.pages.guide.GuideStrings.setSemesterStartDateAction.text, MiniJson.encode(args)))
+                if (confirmed !is AiOperationResult.Completed) return confirmed
+                context.checkpoint()?.let { return it }
+            }
+            val opened = host.perform(appRequest(context, AiUserActionKind.OPEN_PAGE, AiStrings.permissions.text, "{}").copy(pageId = pageId))
             if (opened !is AiOperationResult.Completed) return opened
             return withContext(Dispatchers.Main) {
-                val perform = withTimeoutOrNull(5_000) { snapshotFlow { if (name == "help_guide") AiDomainPageSessions.guide else AiDomainPageSessions.showcase }.filterNotNull().first() }
+                val perform = withTimeoutOrNull(5_000) { snapshotFlow { when (pageId) {
+                    "i.userGuide" -> AiDomainPageSessions.guide
+                    "i.startup" -> AiDomainPageSessions.startup
+                    "a.support" -> AiDomainPageSessions.support
+                    "i.hyperosShowcase" -> AiDomainPageSessions.hyperos
+                    else -> AiDomainPageSessions.showcase
+                } }.filterNotNull().first() }
                     ?: return@withContext AiOperationResult.Failed("page_session_unavailable", "page_session_unavailable")
                 context.checkpoint()?.let { return@withContext it }
-                perform(args).also { result -> if (args["action"] != "state" && result is AiOperationResult.Completed) kotlin.coroutines.coroutineContext[AiOperationCommitState]?.record(result) }
+                perform(args).also { result ->
+                    if (definition.accessFor(args).mutating && result is AiOperationResult.Completed) kotlin.coroutines.coroutineContext[AiOperationCommitState]?.record(result)
+                }
             }
         }
         if (name == "diagnostics_problem_report") {
@@ -132,12 +162,17 @@ internal class AiUtilityTools(private val androidContext: Context, private val r
         }
         if (name == "help_about") {
             val action = args["action"] as String
-            val page = when (action) { "licenses" -> "a.licenses"; "contributors" -> "a.contributors"; "support" -> "a.support"; "feedback", "feedback_open", "feedback_copy" -> "k.feedback"; "guide" -> "i.userGuide"; "repository" -> null; else -> error("ai_invalid_request") }
-            if (action == "repository") return withContext(Dispatchers.Main) {
+            val page = when (action) { "licenses" -> "a.licenses"; "contributors" -> "a.contributors"; "support" -> "a.support"; "feedback", "feedback_open", "feedback_copy" -> "k.feedback"; "guide" -> "i.userGuide"; "repository", "repository_copy" -> null; else -> error("ai_invalid_request") }
+            if (action in setOf("repository", "repository_copy")) return withContext(Dispatchers.Main) {
+                val url = if (args["target"] == "warehouse") AboutRepositoryStrings.warehouseRepoUrl else AboutRepositoryStrings.mainRepoUrl
                 context.checkpoint()?.let { return@withContext it }
+                if (action == "repository_copy") return@withContext context.commit {
+                    (androidContext.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText(AboutRepositoryStrings.copyAddress, url))
+                    appCompleted(mapOf("copied" to true, "value" to url))
+                }
                 try {
-                    androidContext.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(com.mutx163.qingyu.statistics.StatisticsExportBrand.GITHUB_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    appCompleted(mapOf("status" to "external_started", "completedExternally" to null)).also { kotlin.coroutines.coroutineContext[AiOperationCommitState]?.record(it) }
+                    androidContext.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    appCompleted(mapOf("status" to "external_started", "url" to url, "completedExternally" to null)).also { kotlin.coroutines.coroutineContext[AiOperationCommitState]?.record(it) }
                 } catch (_: android.content.ActivityNotFoundException) { AiOperationResult.Failed("no_handler", "no_handler") }
             }
             if (action in setOf("feedback_open", "feedback_copy")) return withContext(Dispatchers.Main) {

@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.shell
 
+import com.mutx163.qingyu.pages.settings.SettingsTimetablePage
+
 /**
  * 壳内「页面索引」的**清单数据**——纯 Kotlin，不含 Compose 依赖，因此能在 JVM 上直接测。
  *
@@ -90,6 +92,9 @@ data class ShellPageBatch(
  * 顺序 = L4 清单里的批次顺序，不按拼音重排：对照时要能照着清单一行行走。
  */
 object ShellPageCatalog {
+    fun isVisible(id: String, releaseBuild: Boolean, diagnosticsBuild: Boolean): Boolean =
+        id !in setOf("i.hyperosShowcase", "i2.showcase") ||
+            SettingsTimetablePage.developerToolsVisibility(releaseBuild, diagnosticsBuild) != SettingsTimetablePage.DeveloperToolsVisibility.HIDDEN
 
     /** 索引里显示在行尾的短标签。 */
     fun badgeOf(kind: ShellPageDataKind): String? = when (kind) {

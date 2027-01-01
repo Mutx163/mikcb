@@ -29,6 +29,39 @@ class AiTimetableToolsTest {
         updateSettings(snapshot.settings.copy(semesterStartDate = date.atStartOfDay()))
     }
 
+    @Test fun schedulePresetAtDayEndIsOnlySavedAfterOriginalTimetableConfirmation() {
+        val repo = repo()
+        var confirmations = 0
+        val host = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                assertEquals("ai_timetable_change", request.pageId)
+                assertTrue(repo.snapshot.scheduleItems.isEmpty())
+                confirmations++
+                return AiOperationResult.Completed("confirmed")
+            }
+        }
+        val tools = AiCourseTools(repo, AiChanges(repo, { it }, { it }), host)
+        val draft = run { tools.execute("timetable_course_form",
+            """{"action":"schedule_preset","presetId":"interview","date":"2027-01-04","startTime":"23:50"}""", context(repo)) }
+        assertTrue(draft.toString(), draft is AiOperationResult.Completed)
+        assertEquals(0, confirmations)
+        assertTrue(repo.snapshot.scheduleItems.isEmpty())
+        val command = (MiniJson.parse((draft as AiOperationResult.Completed).text) as Map<*, *>)["draft"] as Map<*, *>
+        assertEquals("add_schedule", command["action"])
+        assertEquals("23:29", command["startTime"])
+        assertEquals("23:59", command["endTime"])
+        val saved = run { tools.execute("timetable_change", MiniJson.encode(command), context(repo)) }
+        assertTrue(saved.toString(), saved is AiOperationResult.Completed)
+        assertEquals(1, confirmations)
+        repo.reload()
+        val item = repo.snapshot.scheduleItems.single()
+        assertEquals("面试", item.title)
+        assertEquals("#D946EF", item.color)
+        assertEquals(date, item.startDate.toLocalDate())
+        assertEquals("23:29", item.startTime)
+        assertEquals("23:59", item.endTime)
+    }
+
     @Test fun warehouseDetailsAndCopyUseTheLoadedSchoolScriptAddress() {
         val repo = repo()
         val fetch = object : WarehouseFetch {

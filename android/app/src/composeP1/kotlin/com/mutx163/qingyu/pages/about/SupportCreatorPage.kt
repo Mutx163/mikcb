@@ -7,6 +7,7 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.compose.foundation.Image
@@ -31,10 +32,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +55,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.app.AiDomainPageSessions
+import com.mutx163.qingyu.core.MiniJson
+import com.mutx163.qingyu.pages.ai.AiOperationResult
 import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuGlassIconButton
 import com.mutx163.qingyu.components.QingyuLoadingCenter
@@ -158,6 +164,30 @@ fun SupportCreatorPage(
 
     val assetPath = if (method == SupportMethod.WECHAT) wechatQrAsset else alipayQrAsset
     val fileName = if (method == SupportMethod.WECHAT) wechatQrFileName else alipayQrFileName
+    val context = LocalContext.current
+    val supportAction by rememberUpdatedState<suspend (Map<*, *>) -> AiOperationResult>(support@{ args ->
+        val selected = when (args["method"]) {
+            "wechat" -> SupportMethod.WECHAT
+            "alipay" -> SupportMethod.ALIPAY
+            null -> method
+            else -> error("ai_invalid_request")
+        }
+        val op = (args["action"] as String).removePrefix("support_qr_")
+        require(op in setOf("state", "select", "preview", "save")) { "ai_invalid_request" }
+        if (op != "state") method = selected
+        if (op == "preview") previewOpen = true
+        if (op != "save") return@support AiOperationResult.Completed(MiniJson.encode(mapOf("method" to method.name.lowercase(), "previewOpen" to previewOpen)))
+        val uri = saveQrToGallery(context,
+            if (selected == SupportMethod.WECHAT) wechatQrAsset else alipayQrAsset,
+            if (selected == SupportMethod.WECHAT) wechatQrFileName else alipayQrFileName)
+            ?: return@support AiOperationResult.Failed("gallery_save_failed", SupportCreatorStrings.saveToGalleryFailed)
+        AiOperationResult.Completed(MiniJson.encode(mapOf("method" to selected.name.lowercase(), "saved" to true, "uri" to uri.toString())))
+    })
+    val supportSession: suspend (Map<*, *>) -> AiOperationResult = remember { { args -> supportAction(args) } }
+    DisposableEffect(supportSession) {
+        AiDomainPageSessions.support = supportSession
+        onDispose { if (AiDomainPageSessions.support === supportSession) AiDomainPageSessions.support = null }
+    }
 
     QingyuPageScaffold(
         title = SupportCreatorStrings.pageTitle,
@@ -915,18 +945,19 @@ private fun saveQrAndToast(
     assetPath: String,
     fileName: String,
 ) {
-    val ok = saveQrToGallery(context, assetPath, fileName)
+    val ok = saveQrToGallery(context, assetPath, fileName) != null
     appSnackbar.show(if (ok) SupportCreatorStrings.savedToGallery else SupportCreatorStrings.saveToGalleryFailed)
 }
 
 /** 保存二维码到相册（MediaStore，minSdk 33 直接插 `Pictures/qingyu`）。 */
-private fun saveQrToGallery(context: Context, assetPath: String, fileName: String): Boolean =
+private fun saveQrToGallery(context: Context, assetPath: String, fileName: String): Uri? =
     runCatching {
         val bitmap = context.assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
-            ?: return false
+            ?: return null
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.IS_PENDING, 1)
             put(
                 MediaStore.Images.Media.RELATIVE_PATH,
                 Environment.DIRECTORY_PICTURES + "/qingyu",
@@ -935,12 +966,24 @@ private fun saveQrToGallery(context: Context, assetPath: String, fileName: Strin
         val uri = context.contentResolver.insert(
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
             values,
-        ) ?: return false
-        context.contentResolver.openOutputStream(uri)?.use { output ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
-        } ?: return false
-        true
-    }.getOrDefault(false)
+        ) ?: return null
+        var saved = false
+        try {
+            val written = context.contentResolver.openOutputStream(uri)?.use { output ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+            } == true
+            if (!written) return null
+            val published = context.contentResolver.update(uri, ContentValues().apply {
+                put(MediaStore.Images.Media.IS_PENDING, 0)
+            }, null, null)
+            if (published != 1) return null
+            saved = true
+            uri
+        } finally {
+            bitmap.recycle()
+            if (!saved) context.contentResolver.delete(uri, null, null)
+        }
+    }.getOrNull()
 
 // 2026-11-02 资产迁移：二维码与图标落主 assets，不再读 flutter_assets/（删 Flutter 后不再生成）。
 // 2026-11-03 修路径：AssetManager 的路径本就相对 APK 的 assets 根，写 `assets/donate/…`

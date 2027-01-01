@@ -24,11 +24,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +41,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.app.AiDomainPageSessions
+import com.mutx163.qingyu.core.MiniJson
+import com.mutx163.qingyu.pages.ai.AiOperationResult
 import com.mutx163.qingyu.components.QingyuColorChips
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageScaffold
@@ -98,6 +103,48 @@ fun HyperosShowcasePage(
         QingyuIconColors.PURPLE,
         QingyuIconColors.RED,
     ).map { "#" + (it and 0xFFFFFF).toString(16).padStart(6, '0').uppercase() }
+
+    val hyperosAction by rememberUpdatedState<suspend (Map<*, *>) -> AiOperationResult>({ args ->
+        require(args["action"] in setOf("state", "interact")) { "ai_invalid_request" }
+        if (args["action"] == "interact") {
+            when (args["field"]) {
+                "switch" -> switchState = args["enabled"] as Boolean
+                "checkbox" -> checkboxState = args["enabled"] as Boolean
+                "radio" -> {
+                    val value = args["text"] as String
+                    require(value in listOf("S", "M", "L")) { "ai_invalid_request" }
+                    selectedRadio = value
+                }
+                "slider" -> {
+                    val value = (args["value"] as Number).toFloat()
+                    require(value in 0f..1f) { "ai_invalid_request" }
+                    sliderValue = value
+                }
+                "input" -> sampleInputText = args["text"] as String
+                "picker", "color" -> {
+                    val value = args["value"] as Number
+                    val range = if (args["field"] == "picker") 1..30 else presetColorHex.indices
+                    require(value.toDouble() == value.toInt().toDouble() && value.toInt() in range) { "ai_invalid_request" }
+                    if (args["field"] == "picker") pickerValue = value.toInt()
+                    if (args["field"] == "color") selectedColorIndex = value.toInt()
+                }
+                "accordion1" -> accordionExpanded1 = args["enabled"] as Boolean
+                "accordion2" -> accordionExpanded2 = args["enabled"] as Boolean
+                else -> error("ai_invalid_request")
+            }
+        }
+        AiOperationResult.Completed(MiniJson.encode(mapOf(
+            "target" to "hyperos", "switch" to switchState, "checkbox" to checkboxState,
+            "radio" to selectedRadio, "slider" to sliderValue, "input" to sampleInputText,
+            "picker" to pickerValue, "accordion1" to accordionExpanded1, "accordion2" to accordionExpanded2,
+            "color" to selectedColorIndex, "colors" to presetColorHex,
+        )))
+    })
+    val hyperosSession: suspend (Map<*, *>) -> AiOperationResult = remember { { args -> hyperosAction(args) } }
+    DisposableEffect(hyperosSession) {
+        AiDomainPageSessions.hyperos = hyperosSession
+        onDispose { if (AiDomainPageSessions.hyperos === hyperosSession) AiDomainPageSessions.hyperos = null }
+    }
 
     // 共享骨架：官方 TopAppBar + 标准返回键 + 顶栏毛玻璃；大标题可折叠
     // （Dart 原件 hyperos_showcase_screen.dart:92 走 HyperosSubpage 默认）。

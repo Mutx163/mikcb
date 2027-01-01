@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -59,6 +60,9 @@ import com.mutx163.qingyu.app.TimetableHost
 import com.mutx163.qingyu.app.AppearanceEditorHost
 import com.mutx163.qingyu.app.FirstRunAppearanceHost
 import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.app.AiDomainPageSessions
+import com.mutx163.qingyu.core.MiniJson
+import com.mutx163.qingyu.pages.ai.AiOperationResult
 import com.mutx163.qingyu.app.DiagnosticsLogHost
 import com.mutx163.qingyu.app.rememberMonthHolidayState
 import com.mutx163.qingyu.app.rememberHomeBackdropChrome
@@ -2658,10 +2662,20 @@ fun ShellPageContent(
                 }
             },
         )
-        "i.hyperosShowcase" -> HyperosShowcasePage(onBack = onBack)
+        "i.hyperosShowcase" -> {
+            val context = LocalContext.current
+            if (ShellPageCatalog.isVisible(pageId, !com.mutx163.qingyu.BuildConfig.DEBUG, com.mutx163.qingyu.MemoryStatsCollector.isDiagnosticsPackage(context))) {
+                HyperosShowcasePage(onBack = onBack)
+            }
+        }
 
         // ── P3-I2 Miuix 展示册 ───────────────────────────────────────
-        "i2.showcase" -> MiuixShowcasePage(onBack = onBack)
+        "i2.showcase" -> {
+            val context = LocalContext.current
+            if (ShellPageCatalog.isVisible(pageId, !com.mutx163.qingyu.BuildConfig.DEBUG, com.mutx163.qingyu.MemoryStatsCollector.isDiagnosticsPackage(context))) {
+                MiuixShowcasePage(onBack = onBack)
+            }
+        }
 
         // ── P3-J 实时活动与天气 ──────────────────────────────────────
         // 2026-10-29 F01：这三条原先调**状态化重载**，`initialState` 恒为默认值、
@@ -3153,6 +3167,38 @@ private fun StartupFlowHost(
     // 与 `ShellWiring` 里的 `keyValueStore` 同一个 SharedPreferences 文件（按名字缓存，进程内一份）。
     val preferences = remember(context) { StartupFlowPreferences(PrefsKeyValueStore(context)) }
     val current = snapshot.value
+    fun startupState() = AiOperationResult.Completed(MiniJson.encode(mapOf(
+        "semesterStartDate" to TimetableSettings.formatSemesterStartDateText(repository.snapshot.settings.semesterStartDate),
+        "semesterWeekCount" to repository.snapshot.settings.semesterWeekCount,
+        "currentWeek" to repository.snapshot.currentWeek, "onboardingCompleted" to preferences.isOnboardingCompleted(),
+    )))
+    fun finishStartupFlow(date: String, weeks: Int): AiOperationResult {
+        val plan = planStartupSemesterWrite(date, weeks)
+            ?: return AiOperationResult.Failed("ai_invalid_parameters", GuideStrings.saveFailed.text)
+        val saved = runCatching {
+            repository.updateSettings(repository.snapshot.settings.copy(
+                semesterStartDate = plan.semesterStartDate, semesterWeekCount = plan.semesterWeekCount,
+            ))
+            repository.setCurrentWeek(plan.currentWeek)
+            preferences.markOnboardingCompletedAndVerify()
+        }.getOrDefault(false)
+        if (!saved) return AiOperationResult.Failed("startup_save_failed", GuideStrings.saveFailed.text)
+        val result = startupState()
+        onBack()
+        return result
+    }
+    val startupAction by rememberUpdatedState<suspend (Map<*, *>) -> AiOperationResult>({ args ->
+        when (args["action"]) {
+            "state" -> startupState()
+            "finish" -> finishStartupFlow(args["date"] as String, (args["weeks"] as Number).toInt())
+            else -> error("ai_invalid_request")
+        }
+    })
+    val startupSession: suspend (Map<*, *>) -> AiOperationResult = remember { { args -> startupAction(args) } }
+    DisposableEffect(startupSession) {
+        AiDomainPageSessions.startup = startupSession
+        onDispose { if (AiDomainPageSessions.startup === startupSession) AiDomainPageSessions.startup = null }
+    }
 
     StartupFlowPage(
         // 初始值取真仓储：用户在 `b.semester` 改过开学日期/周数，这里必须看到改后的值，
@@ -3172,32 +3218,7 @@ private fun StartupFlowHost(
         },
         onGoImportBackup = { onOpenPage("f.backupList") },
         onFinishStartupFlow = { date, weeks ->
-            val plan = planStartupSemesterWrite(date, weeks)
-            if (plan == null) {
-                // 非法输入不写半截数据：页面上的确认按钮本身有校验，这里是兜底。
-                appSnackbar.show(GuideStrings.saveFailed.text)
-            } else {
-                val saved = runCatching {
-                    // 与学期设置页同一个写入入口（没有第二条通道）。
-                    val settings = repository.snapshot.settings
-                    repository.updateSettings(
-                        settings.copy(
-                            semesterStartDate = plan.semesterStartDate,
-                            semesterWeekCount = plan.semesterWeekCount,
-                        ),
-                    )
-                    repository.setCurrentWeek(plan.currentWeek)
-                    // 落盘 + 立刻回读；只有读回来真的是 true，才算引导走完。
-                    preferences.markOnboardingCompletedAndVerify()
-                }.getOrDefault(false)
-                if (!saved) {
-                    // 写不进去就**不许**显示成功：否则用户下次启动又被拉来重填，
-                    // 而且这次他还以为自己已经设好了。
-                    appSnackbar.show(GuideStrings.saveFailed.text)
-                } else {
-                    onBack()
-                }
-            }
+            if (finishStartupFlow(date, weeks) is AiOperationResult.Failed) appSnackbar.show(GuideStrings.saveFailed.text)
         },
     )
 }

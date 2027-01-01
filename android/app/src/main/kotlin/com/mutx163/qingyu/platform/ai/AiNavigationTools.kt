@@ -9,7 +9,8 @@ import com.mutx163.qingyu.pages.shell.isOpenable
 
 class AiNavigationTools(private val context: Context, private val repository: TimetableRepository, private val host: AiHostActions) : AiToolProvider {
     private fun pages() = ShellPageCatalog.openable.filter { entry ->
-        com.mutx163.qingyu.MemoryStatsCollector.isDiagnosticsPackage(context) || !entry.id.startsWith("h.") && !entry.id.startsWith("showcase.")
+        ShellPageCatalog.isVisible(entry.id, !com.mutx163.qingyu.BuildConfig.DEBUG, com.mutx163.qingyu.MemoryStatsCollector.isDiagnosticsPackage(context)) &&
+            (com.mutx163.qingyu.MemoryStatsCollector.isDiagnosticsPackage(context) || !entry.id.startsWith("h.") && !entry.id.startsWith("showcase."))
     }
     override fun definitions(context: AiExecutionContext) = listOf(
         AiToolDefinition("app_list_pages", "List available pages with stable IDs. Open a page only when the user requests viewing it; use business tools for saving, importing or other actions.", "{\"type\":\"object\",\"properties\":{}}", AiCapabilityScope.APP, access = AiToolAccess(emptySet())),

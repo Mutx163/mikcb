@@ -5,6 +5,11 @@ import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.pages.ai.*
 import com.mutx163.qingyu.pages.course.AddCourseFormLogic
 import com.mutx163.qingyu.pages.course.AddCourseTemplateLogic
+import com.mutx163.qingyu.pages.schedule.kScheduleQuickPresets
+import com.mutx163.qingyu.pages.schedule.resolveSchedulePresetWindow
+import com.mutx163.qingyu.pages.schedule.scheduleQuickPresetTitle
+import java.time.LocalDate
+import java.time.LocalTime
 
 class AiCourseTools(
     private val repository: TimetableRepository,
@@ -18,13 +23,14 @@ class AiCourseTools(
         AiToolDefinition("timetable_change", "Edit all course fields, multiple meeting rows, notes and homework, tasks, exams, schedules, semester, day moves and date/location rules through the original confirmed batch transaction. sourceDate targets one occurrence; omit for a row or series. Shared fields broadcast to the course group. clearFields explicitly clears nullable fields. Group actions use a representative original course id and a complete changes array of add_course/update_course rows. All writes require preview confirmation.", schema, AiCapabilityScope.PROFILE, true,
             access = AiToolAccess(setOf(AiDataPermission.READ_TIMETABLE, AiDataPermission.WRITE), true),
             actionAccess = (AiProtocol.actions - queries - "reply").associateWith { AiToolAccess(
-                when (it) { "update_setting", "set_sections", "apply_time_scheme", "upsert_date_rule", "delete_date_rule", "upsert_location_group", "delete_location_group", "propose_changes" -> AiDataPermission.entries.toSet(); else -> setOf(AiDataPermission.READ_TIMETABLE, AiDataPermission.WRITE) }, true) }),
+                when (it) { "update_setting", "set_sections", "apply_time_scheme", "upsert_date_rule", "delete_date_rule", "upsert_location_group", "delete_location_group", "propose_changes" -> AiDataPermission.entries.toSet(); else -> setOf(AiDataPermission.READ_TIMETABLE, AiDataPermission.WRITE) }, true) },
+            identityUsesProfile = { true }),
         AiToolDefinition("timetable_operation", "Read status or undo a completed timetable change while preserving unrelated later changes.",
             """{"type":"object","properties":{"action":{"enum":["status","undo"]},"id":{"type":"string"}},"required":["action","id"],"additionalProperties":false}""", AiCapabilityScope.PROFILE, true,
             actionAccess = mapOf("status" to AiToolAccess(setOf(AiDataPermission.READ_TIMETABLE, AiDataPermission.READ_SETTINGS)),
-                "undo" to AiToolAccess(AiDataPermission.entries.toSet(), true))),
-        AiToolDefinition("timetable_course_form", "Use existing course form computations to generate a short name, fill shared fields from an existing course template, or select all/odd/even teaching weeks. These return a draft; save with timetable_change.",
-            """{"type":"object","properties":{"action":{"enum":["short_name","template","weeks"]},"name":{"type":"string"},"templateId":{"type":"string"},"startWeek":{"type":"integer","minimum":1,"maximum":30},"endWeek":{"type":"integer","minimum":1,"maximum":30},"parity":{"enum":["all","odd","even"]}},"required":["action"],"additionalProperties":false}""", AiCapabilityScope.PROFILE,
+                "undo" to AiToolAccess(AiDataPermission.entries.toSet(), true)), identityUsesProfile = { it["action"] == "undo" }),
+        AiToolDefinition("timetable_course_form", "Use existing form computations: short_name, template, weeks; schedule_presets lists the built-in schedule templates, schedule_preset requires presetId/date/startTime and returns a draft with the original day-end time adjustment. Save the returned draft with timetable_change for preview confirmation.",
+            """{"type":"object","properties":{"action":{"enum":["short_name","template","weeks","schedule_presets","schedule_preset"]},"name":{"type":"string"},"templateId":{"type":"string"},"presetId":{"type":"string"},"date":{"type":"string","format":"date"},"startTime":{"type":"string","pattern":"^([01][0-9]|2[0-3]):[0-5][0-9]$"},"startWeek":{"type":"integer","minimum":1,"maximum":30},"endWeek":{"type":"integer","minimum":1,"maximum":30},"parity":{"enum":["all","odd","even"]}},"required":["action"],"additionalProperties":false}""", AiCapabilityScope.PROFILE,
             access = AiToolAccess(setOf(AiDataPermission.READ_TIMETABLE))),
     )
 
@@ -33,8 +39,23 @@ class AiCourseTools(
         if (context.profileId != profile.id) return AiOperationResult.Failed("ai_stale", AiStrings.stale.text)
         if (name == "timetable_course_form") {
             val args = context.arguments ?: MiniJson.parse(argumentsJson) as Map<*, *>
-            require(args.keys.all { it in setOf("action", "name", "templateId", "startWeek", "endWeek", "parity") }) { "ai_invalid_parameters" }
+            require(args.keys.all { it in setOf("action", "name", "templateId", "startWeek", "endWeek", "parity", "presetId", "date", "startTime") }) { "ai_invalid_parameters" }
             return when (args["action"]) {
+                "schedule_presets" -> AiOperationResult.Completed(MiniJson.encode(kScheduleQuickPresets.map {
+                    mapOf("id" to it.id, "title" to scheduleQuickPresetTitle(it.id), "color" to it.colorHex, "durationMinutes" to it.durationMinutes)
+                }))
+                "schedule_preset" -> {
+                    val preset = kScheduleQuickPresets.firstOrNull { it.id == args["presetId"] } ?: error("ai_target_missing")
+                    val date = LocalDate.parse(args["date"] as String)
+                    val start = LocalTime.parse(args["startTime"] as String)
+                    val window = resolveSchedulePresetWindow(start.hour * 60 + start.minute, preset.durationMinutes)
+                    AiOperationResult.Completed(MiniJson.encode(mapOf("draft" to mapOf(
+                        "action" to "add_schedule", "name" to scheduleQuickPresetTitle(preset.id), "color" to preset.colorHex,
+                        "date" to date.toString(),
+                        "startTime" to LocalTime.of(window.startMinutes / 60, window.startMinutes % 60).toString(),
+                        "endTime" to LocalTime.of(window.endMinutes / 60, window.endMinutes % 60).toString(),
+                    ))))
+                }
                 "short_name" -> AiOperationResult.Completed(MiniJson.encode(mapOf("shortName" to AddCourseFormLogic.autofillShortName(args["name"] as String))))
                 "template" -> {
                     val template = profile.courses.firstOrNull { it.id == args["templateId"] } ?: error("ai_target_missing")
