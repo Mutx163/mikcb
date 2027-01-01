@@ -125,16 +125,9 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
         val submitted = input
         val attachments = images
         val selectedPage = pdfPage.toIntOrNull() ?: 0
-        busy = true
-        scope.launch {
-            try {
-                val urls = withContext(Dispatchers.IO) { attachments.map { AndroidAiAttachments(context).read(it, selectedPage) } }
-                session.submit(endpoint, AiMessage("user", submitted.ifBlank { AiStrings.chooseImage.text }, urls), initialCourseId)
-                session.sourceImages = attachments
-                session.sourcePreviews = urls
-                images = emptyList()
-            } catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
-            finally { busy = session.busy }
+        val applicationContext = context.applicationContext
+        session.submit(endpoint, AiMessage("user", submitted.ifBlank { AiStrings.chooseImage.text }), initialCourseId) {
+            attachments.map { AndroidAiAttachments(applicationContext).read(it, selectedPage) }
         }
     }
     fun apply(allowConflict: Boolean) {

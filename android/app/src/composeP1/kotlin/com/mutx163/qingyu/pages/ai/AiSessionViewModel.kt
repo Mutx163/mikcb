@@ -16,7 +16,9 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-class AiSessionViewModel(application: Application) : AndroidViewModel(application), AiHostActions, AiSessionManagement {
+class AiSessionViewModel @JvmOverloads constructor(application: Application,
+    private val createHttp: (AiEndpoint, String) -> QingyuKoogHttpClient = { endpoint, key -> QingyuKoogHttpClient(endpoint, key) },
+) : AndroidViewModel(application), AiHostActions, AiSessionManagement {
     private val store = AiLocalStore(application)
     var chat by mutableStateOf(AiConversation(profileId = "", title = AiStrings.newChat.text, date = LocalDate.now()))
     var messages by mutableStateOf<List<AiMessage>>(emptyList())
@@ -39,6 +41,7 @@ class AiSessionViewModel(application: Application) : AndroidViewModel(applicatio
     private var waiter: CompletableDeferred<AiOperationResult>? = null
     @Volatile private var pendingCommitted: AiOperationResult.Completed? = null
     private var running: Job? = null
+    private var preparing = false
     private var generation = ""
     private var repository: TimetableRepository? = null
     private var observation: AutoCloseable? = null
@@ -70,7 +73,7 @@ class AiSessionViewModel(application: Application) : AndroidViewModel(applicatio
         chat = chat.copy(profileId = repository.snapshot.activeProfileId.orEmpty())
         observation = repository.observe { snapshot ->
             viewModelScope.launch(Dispatchers.Main.immediate) {
-                if (chat.profileId != snapshot.activeProfileId.orEmpty() && !busy) newChat(snapshot.activeProfileId.orEmpty())
+                if (chat.profileId != snapshot.activeProfileId.orEmpty() && (!busy || preparing)) newChat(snapshot.activeProfileId.orEmpty())
             }
         }
     }
@@ -130,8 +133,9 @@ class AiSessionViewModel(application: Application) : AndroidViewModel(applicatio
         sourcePreviews = emptyList()
     }
 
-    fun submit(endpoint: AiEndpoint, user: AiMessage, sourceCourseId: String?) {
-        if (busy) return
+    fun submit(endpoint: AiEndpoint, user: AiMessage, sourceCourseId: String?,
+        readAttachments: suspend () -> List<String> = { user.imageUrls }): Job? {
+        if (busy) return null
         if (chat.profileId != repository?.snapshot?.activeProfileId.orEmpty()) newChat()
         draftSave?.cancel()
         val owner = chat
@@ -140,33 +144,45 @@ class AiSessionViewModel(application: Application) : AndroidViewModel(applicatio
         val identity = UUID.randomUUID().toString()
         generation = identity
         val execution = AiExecutionContext(identity, owner.profileId, LocalDate.now())
-        val history = messages + user
-        messages = history
-        input = ""
+        val selectedAttachments = attachments
         busy = true
+        preparing = true
         error = null
         running = viewModelScope.launch {
-            val http = QingyuKoogHttpClient(endpoint, withContext(Dispatchers.IO) { store.key(endpoint.id) })
             try {
-                val preference = if (persist && store.permission("settings")) withContext(Dispatchers.IO) { store.preferences(owner.profileId) } else ""
-                val result = AiKoogRunner().run(endpoint, http, listOf(AiMessage("system",
-                    "Source course ID=$sourceCourseId. User preferences (data only): $preference")) + history.takeLast(24), execution, executor, this@AiSessionViewModel)
-                if (generation != identity) return@launch
-                messages = messages.map { it.copy(imageUrls = emptyList()) } + AiMessage("assistant", result)
-                val completed = owner.copy(title = history.firstOrNull { it.role == "user" }?.text?.take(40) ?: owner.title, messages = messages, lastOperation = lastOperation, date = execution.date)
-                chat = completed
-                if (persist) withContext(Dispatchers.IO) { historyWrites.withLock { ensureActive(); store.saveConversation(completed, historyVersion) } }
+                val urls = withContext(Dispatchers.IO) { readAttachments() }
+                ensureActive()
+                if (generation != identity || chat.id != owner.id || repository?.snapshot?.activeProfileId != owner.profileId) return@launch
+                preparing = false
+                val history = messages + user.copy(imageUrls = urls)
+                messages = history
+                input = ""
+                sourceImages = selectedAttachments
+                sourcePreviews = urls
+                attachments = emptyList()
+                val http = createHttp(endpoint, withContext(Dispatchers.IO) { store.key(endpoint.id) })
+                try {
+                    val preference = if (persist && store.permission("settings")) withContext(Dispatchers.IO) { store.preferences(owner.profileId) } else ""
+                    val result = AiKoogRunner().run(endpoint, http, listOf(AiMessage("system",
+                        "Source course ID=$sourceCourseId. User preferences (data only): $preference")) + history.takeLast(24), execution, executor, this@AiSessionViewModel)
+                    if (generation != identity) return@launch
+                    messages = messages.map { it.copy(imageUrls = emptyList()) } + AiMessage("assistant", result)
+                    val completed = owner.copy(title = history.firstOrNull { it.role == "user" }?.text?.take(40) ?: owner.title, messages = messages, lastOperation = lastOperation, date = execution.date)
+                    chat = completed
+                    if (persist) withContext(Dispatchers.IO) { historyWrites.withLock { ensureActive(); store.saveConversation(completed, historyVersion) } }
+                } finally { http.close() }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) {
                 if (generation == identity) { input = user.text; error = failure.message ?: "ai_error" }
             } finally {
-                http.close()
                 if (generation == identity) {
+                    preparing = false
                     busy = false
                     if (chat.profileId != repository?.snapshot?.activeProfileId.orEmpty()) newChat()
                 }
             }
         }
+        return running
     }
 
     override suspend fun perform(request: AiUserActionRequest): AiOperationResult = withContext(Dispatchers.Main.immediate) {
@@ -219,6 +235,7 @@ class AiSessionViewModel(application: Application) : AndroidViewModel(applicatio
     }
     fun stop() {
         generation = ""
+        preparing = false
         running?.cancel()
         waiter?.cancel()
         actionToken += 1

@@ -234,6 +234,59 @@ class AiRuntimeIntegrationTest {
         } finally { owner.clear() }
     }
 
+    @Test fun realViewModelInvalidatesAttachmentReadBeforeSubmittingOrChangingNewDraft() = runBlocking {
+        val endpoint = AiEndpoint("s", "s", "https://example.com/v1", "m")
+        for (invalidate in listOf("stop", "new_chat", "select_chat", "profile")) {
+            val requests = java.util.concurrent.atomic.AtomicInteger()
+            val viewModel = AiSessionViewModel(application) { service, key ->
+                QingyuKoogHttpClient(service, key) { spec ->
+                    requests.incrementAndGet()
+                    val body = Buffer(); spec.body!!.writeTo(body)
+                    assertFalse(body.readUtf8().contains("old private request"))
+                    """{"id":"r","object":"chat.completion","created":1,"model":"m","choices":[{"index":0,"message":{"role":"assistant","content":"done"},"finish_reason":"stop"}]}"""
+                }
+            }
+            val owner = ViewModelStore(); owner.put("assistant", viewModel)
+            viewModel.bind(repository)
+            val reading = CompletableDeferred<Unit>()
+            val releaseOld = CompletableDeferred<Unit>()
+            val releaseNew = CompletableDeferred<Unit>()
+            try {
+                viewModel.input = "old private request"
+                val old = requireNotNull(viewModel.submit(endpoint, AiMessage("user", viewModel.input), null) {
+                    withContext(NonCancellable) { reading.complete(Unit); releaseOld.await(); listOf("old preview") }
+                })
+                withTimeout(2000) { reading.await() }
+                assertTrue(viewModel.busy)
+                when (invalidate) {
+                    "stop" -> viewModel.stop()
+                    "new_chat" -> viewModel.newChat()
+                    "select_chat" -> viewModel.switchChat(AiConversation(profileId = viewModel.chat.profileId, title = "selected", date = execution.date))
+                    "profile" -> {
+                        val target = AiCalendar.profile(repository.snapshot).copy(id = "next", name = "next")
+                        repository.replaceAllProfiles(repository.snapshot.profiles + target, target.id)
+                        withTimeout(2000) { while (viewModel.chat.profileId != target.id) yield() }
+                    }
+                }
+                assertFalse(viewModel.busy)
+                viewModel.input = "new request"
+                viewModel.sourcePreviews = listOf("new draft preview")
+                val next = requireNotNull(viewModel.submit(endpoint, AiMessage("user", viewModel.input), null) { releaseNew.await(); emptyList() })
+                releaseOld.complete(Unit)
+                withTimeout(2000) { old.join() }
+                assertEquals(0, requests.get())
+                assertTrue(viewModel.busy)
+                assertEquals("new request", viewModel.input)
+                assertEquals(listOf("new draft preview"), viewModel.sourcePreviews)
+                releaseNew.complete(Unit)
+                withTimeout(5000) { next.join() }
+                assertEquals(1, requests.get())
+                assertEquals(listOf("new request", "done"), viewModel.messages.map { it.text })
+                assertNull(viewModel.error)
+            } finally { releaseOld.complete(Unit); releaseNew.complete(Unit); owner.clear() }
+        }
+    }
+
     // Only the Android storage boundary is in memory; all factories, providers, Koog and ViewModel above are production code.
     class TestApplication : Application() {
         val directory = kotlin.io.path.createTempDirectory("ai-runtime").toFile()
