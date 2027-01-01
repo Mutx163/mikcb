@@ -88,6 +88,9 @@ object AiCalendar {
         require(to >= from && java.time.temporal.ChronoUnit.DAYS.between(from, to) <= 30) { "ai_date_range" }
         val profile = profile(snapshot)
         val result = when (command.action) {
+            "query_courses" -> profile.courses.filter { command.name == null || it.name.contains(command.name, ignoreCase = true) }.map { it.toJson() }
+            "query_agenda" -> mapOf("tasks" to profile.tasks.map { it.toJson() }, "exams" to profile.exams.map { it.toJson() },
+                "schedules" to profile.scheduleItems.map { it.toJson() }, "dayMoves" to profile.dayMoves.map { it.toJson() })
             "query_tasks" -> profile.tasks.filter { (command.from == null && command.to == null || it.dueDate?.toLocalDate()?.let { date -> date in from..to } == true) &&
                 (command.name == null || it.title.contains(command.name, ignoreCase = true)) }.map { mapOf("id" to it.id, "courseId" to it.courseId, "title" to it.title,
                     "dueDate" to it.dueDate?.toLocalDate()?.toString(), "dueTime" to it.dueTime, "estimatedMinutes" to it.estimatedMinutes, "completed" to it.isCompleted, "note" to it.note) }

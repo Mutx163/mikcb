@@ -86,7 +86,8 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
         val before = read("before")
         val after = read("after")
         val baseline = repository.snapshot
-        val current = AiCalendar.profile(baseline)
+        // 回执经序列化保存，当前值按同一精度及旧备注兼容口径比较。
+        val current = TimetableProfile.fromJson(AiCalendar.profile(baseline).toJson())
         require(current.id == after.id) { "ai_stale" }
         fun <T> restore(old: List<T>, applied: List<T>, now: List<T>, identity: (T) -> String): List<T> {
             val oldMap = old.associateBy(identity)
@@ -100,7 +101,17 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
             tasks = restore(before.tasks, after.tasks, current.tasks) { it.id }, exams = restore(before.exams, after.exams, current.exams) { it.id },
             scheduleItems = restore(before.scheduleItems, after.scheduleItems, current.scheduleItems) { it.id },
             dayMoves = restore(before.dayMoves, after.dayMoves, current.dayMoves) { it.from.toString() },
-            settings = when (before.settings != after.settings) { true -> { require(current.settings == after.settings) { "ai_stale" }; before.settings }; false -> current.settings })
+            settings = when (before.settings != after.settings) {
+                true -> {
+                    val old = before.settings.toJson()
+                    val applied = after.settings.toJson()
+                    val actual = current.settings.toJson()
+                    val changed = (old.keys + applied.keys).filter { old[it] != applied[it] }
+                    require(changed.all { actual[it] == applied[it] }) { "ai_stale" }
+                    TimetableSettings.fromJson(actual + changed.associateWith { old[it] })
+                }
+                false -> current.settings
+            })
         require(restored.tasks.all { task -> task.courseId == null || restored.courses.any { it.id == task.courseId } } &&
             restored.exams.all { exam -> restored.courses.any { it.id == exam.courseId } }) { "ai_stale" }
         require(restored.scheduleItems.all { item -> item.taskId == null || restored.tasks.any { it.id == item.taskId } }) { "ai_stale" }
@@ -195,8 +206,17 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
                     startSection = start, endSection = end, startTime = "", endTime = "")).copy(name = name,
                     teacher = change.teacher ?: old?.teacher.orEmpty(), location = change.location ?: old?.location.orEmpty(),
                     dayOfWeek = day, startSection = start, endSection = end, startWeek = weeks.first(), endWeek = weeks.last(), customWeeks = weeks,
-                    note = change.note ?: old?.note, startTime = change.startTime ?: old?.startTime.orEmpty(), endTime = change.endTime ?: old?.endTime.orEmpty(),
-                    hasCustomTime = change.startTime != null && change.endTime != null || old?.hasCustomTime == true && !changedSections)
+                    startTime = change.startTime ?: old?.startTime.orEmpty(), endTime = change.endTime ?: old?.endTime.orEmpty(),
+                    hasCustomTime = change.hasCustomTime ?: (change.startTime != null && change.endTime != null || old?.hasCustomTime == true && !changedSections),
+                    shortName = when ("shortName" in change.clearFields) { true -> null; false -> change.shortName ?: old?.shortName },
+                    description = when ("description" in change.clearFields) { true -> null; false -> change.description ?: old?.description },
+                    textColor = when ("textColor" in change.clearFields) { true -> null; false -> change.textColor ?: old?.textColor },
+                    note = when ("note" in change.clearFields) { true -> null; false -> change.note ?: old?.note },
+                    color = change.color ?: old?.color ?: "#2196F3", courseNature = change.courseNature ?: old?.courseNature ?: CourseNature.REQUIRED,
+                    credit = change.credit ?: old?.credit.orEmpty(),
+                    timeSchemeIdOverride = when ("schemeId" in change.clearFields) { true -> null; false -> change.schemeId ?: old?.timeSchemeIdOverride },
+                    sessionNotes = when ("sessionNotes" in change.clearFields) { true -> null; false -> change.sessionNotes ?: old?.sessionNotes })
+                require(course.timeSchemeIdOverride == null || port.snapshot.timeSchemes.any { it.id == course.timeSchemeIdOverride }) { "ai_target_missing" }
                 if (occurrenceWeek != null) {
                     val original = requireNotNull(old)
                     CourseActionDispatcher.deleteOccurrence(port, original.id, occurrenceWeek)
@@ -206,7 +226,61 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
                 }
                 when (old) { null -> TimetableCourseService.add(port, course); else -> TimetableCourseService.update(port, course) }
             }
-            "delete_course" -> { require(id != null && port.getCourseById(id) != null) { "ai_target_missing" }; TimetableCourseService.delete(port, id) }
+            "delete_course" -> {
+                val course = id?.let(port::getCourseById) ?: throw IllegalArgumentException("ai_target_missing")
+                val date = change.sourceDate
+                if (date == null) { TimetableCourseService.delete(port, course.id); return }
+                require(date.dayOfWeek.value == course.dayOfWeek) { "ai_target_missing" }
+                val semester = port.settings.semesterStartDate ?: error("ai_calendar_missing")
+                CourseActionDispatcher.deleteOccurrence(port, course.id, WeekCalculator.getWeekIndex(date.atStartOfDay(), semester)?.toInt() ?: 0)
+            }
+            "add_course_group", "update_course_group" -> {
+                require(change.changes.isNotEmpty() && change.changes.all { it.action in setOf("add_course", "update_course") }) { "ai_information_missing" }
+                val original = id?.let(port::getCourseById)
+                if (change.action == "update_course_group") require(original != null) { "ai_target_missing" }
+                val before = port.courses
+                val originalGroup = original?.let { CourseDomain.coursesSharingName(before, it.name) }.orEmpty()
+                require(change.changes.mapNotNull { it.id }.distinct().size == change.changes.mapNotNull { it.id }.size) { "ai_invalid_parameters" }
+                require(change.changes.all { it.id == null || originalGroup.any { course -> course.id == it.id } }) { "ai_target_missing" }
+                val ids = change.changes.map { entry ->
+                    val existingIds = port.courses.map { it.id }.toSet()
+                    applyDraft(port, entry.copy(action = when (entry.id) { null -> "add_course"; else -> "update_course" },
+                        name = change.name ?: original?.name ?: entry.name, shortName = change.shortName ?: entry.shortName,
+                        description = change.description ?: entry.description, color = change.color ?: entry.color,
+                        courseNature = change.courseNature ?: entry.courseNature), today, patch)
+                    entry.id ?: port.courses.single { it.id !in existingIds }.id
+                }
+                val courses = ids.map { target -> port.getCourseById(target) ?: error("ai_target_missing") }
+                port.courses = before
+                when (original) { null -> TimetableCourseService.addGroup(port, courses); else -> TimetableCourseService.updateGroup(port, original.name, courses) }
+            }
+            "delete_course_group" -> {
+                val course = id?.let(port::getCourseById) ?: error("ai_target_missing")
+                TimetableCourseService.deleteGroup(port, course.name)
+            }
+            "apply_course_template" -> {
+                val target = id?.let(port::getCourseById) ?: error("ai_target_missing")
+                val template = change.templateId?.let(port::getCourseById) ?: error("ai_target_missing")
+                val group = CourseDomain.coursesSharingName(port.courses, target.name)
+                TimetableCourseService.updateGroup(port, target.name, group.map {
+                    CourseDomain.applySharedFields(it, template).copy(teacher = template.teacher, location = template.location)
+                })
+            }
+            "set_course_notes" -> {
+                val course = id?.let(port::getCourseById) ?: error("ai_target_missing")
+                val date = change.sourceDate ?: error("ai_information_missing")
+                val semester = port.settings.semesterStartDate ?: error("ai_calendar_missing")
+                val week = WeekCalculator.getWeekIndex(date.atStartOfDay(), semester)?.toInt() ?: 0
+                require(course.dayOfWeek == date.dayOfWeek.value && course.isInWeek(week)) { "ai_target_missing" }
+                CourseActionDispatcher.saveCourseNotes(port, course.id, week,
+                    when ("description" in change.clearFields) { true -> null; false -> change.description ?: course.description },
+                    when ("note" in change.clearFields) { true -> null; false -> change.note ?: course.sessionNoteForWeek(week)?.text })
+                if (change.hasHomework != null) {
+                    val updated = requireNotNull(port.getCourseById(course.id))
+                    val note = (updated.sessionNoteForWeek(week) ?: CourseSessionNote()).copy(hasHomework = change.hasHomework)
+                    TimetableCourseService.update(port, updated.copy(sessionNotes = updated.withSessionNote(week, note.normalizedOrNull)))
+                }
+            }
             "move_course" -> {
                 val source = change.sourceDate ?: throw IllegalArgumentException("ai_information_missing")
                 val target = change.date ?: throw IllegalArgumentException("ai_information_missing")
@@ -232,9 +306,14 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
                 val old = port.tasks.firstOrNull { it.id == id }
                 if (change.action == "update_task") require(old != null) { "ai_target_missing" }
                 val task = (old ?: CourseTask(UUID.randomUUID().toString(), "", courseId = id,
-                    createdAt = now, updatedAt = now)).copy(title = change.name ?: old?.title.orEmpty(), note = change.note ?: old?.note,
-                    dueDate = change.date?.atStartOfDay() ?: old?.dueDate, dueTime = change.startTime ?: old?.dueTime,
-                    estimatedMinutes = change.minutes ?: old?.estimatedMinutes, isCompleted = change.completed ?: old?.isCompleted ?: false,
+                    createdAt = now, updatedAt = now)).copy(title = change.name ?: old?.title.orEmpty(),
+                    isCompleted = change.completed ?: old?.isCompleted ?: false,
+                    courseId = when ("courseId" in change.clearFields) { true -> null; false -> change.courseId ?: old?.courseId ?: id.takeIf { old == null } },
+                    sourceWeek = when ("sourceWeek" in change.clearFields) { true -> null; false -> change.sourceWeek?.toLong() ?: old?.sourceWeek },
+                    note = when ("note" in change.clearFields) { true -> null; false -> change.note ?: old?.note },
+                    dueDate = when ("date" in change.clearFields) { true -> null; false -> change.date?.atStartOfDay() ?: old?.dueDate },
+                    dueTime = when ("startTime" in change.clearFields || "date" in change.clearFields) { true -> null; false -> change.startTime ?: old?.dueTime },
+                    estimatedMinutes = when ("minutes" in change.clearFields) { true -> null; false -> change.minutes ?: old?.estimatedMinutes },
                     isUserEdited = true, updatedAt = now)
                 require(task.title.isNotBlank()) { "ai_information_missing" }
                 require(task.dueTime == null || task.dueDate != null) { "ai_information_missing" }
@@ -253,7 +332,13 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
                 val exam = (old ?: Exam(UUID.randomUUID().toString(), id ?: "", change.name.orEmpty(), now, "", "", createdAt = now, updatedAt = now))
                     .copy(name = change.name ?: old?.name.orEmpty(), dateTime = change.date?.atStartOfDay() ?: old?.dateTime ?: now,
                         startTime = change.startTime ?: old?.startTime ?: throw IllegalArgumentException("ai_information_missing"),
-                        endTime = change.endTime ?: old?.endTime ?: throw IllegalArgumentException("ai_information_missing"), location = change.location ?: old?.location, note = change.note ?: old?.note)
+                        endTime = change.endTime ?: old?.endTime ?: throw IllegalArgumentException("ai_information_missing"),
+                        courseId = change.courseId ?: old?.courseId ?: id.orEmpty(),
+                        location = when ("location" in change.clearFields) { true -> null; false -> change.location ?: old?.location },
+                        note = when ("note" in change.clearFields) { true -> null; false -> change.note ?: old?.note },
+                        seatNumber = when ("seatNumber" in change.clearFields) { true -> null; false -> change.seatNumber ?: old?.seatNumber },
+                        reminderPreset = change.reminderPreset ?: old?.reminderPreset ?: ExamReminderPreset.DAY_1_AND_HOUR_1,
+                        customReminderMinutes = change.customReminderMinutes ?: old?.customReminderMinutes.orEmpty(), updatedAt = now)
                 require(change.date != null || old != null) { "ai_information_missing" }
                 when (old) { null -> service.addExam(exam); else -> service.updateExam(exam) }
             }
@@ -269,8 +354,13 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
                 val item = (old ?: ScheduleItem(UUID.randomUUID().toString(), "", startDate = date, endDate = date, startTime = "", endTime = "", createdAt = now, updatedAt = now))
                     .copy(title = change.name ?: old?.title.orEmpty(), startDate = date, endDate = change.to?.atStartOfDay() ?: old?.endDate ?: date,
                         startTime = change.startTime ?: old?.startTime ?: throw IllegalArgumentException("ai_information_missing"),
-                        endTime = change.endTime ?: old?.endTime ?: throw IllegalArgumentException("ai_information_missing"), location = change.location ?: old?.location,
-                        note = change.note ?: old?.note, taskId = change.taskId ?: old?.taskId,
+                        endTime = change.endTime ?: old?.endTime ?: throw IllegalArgumentException("ai_information_missing"),
+                        note = when ("note" in change.clearFields) { true -> null; false -> change.note ?: old?.note },
+                        location = when ("location" in change.clearFields) { true -> null; false -> change.location ?: old?.location },
+                        taskId = when ("taskId" in change.clearFields) { true -> null; false -> change.taskId ?: old?.taskId },
+                        color = change.color ?: old?.color ?: "#5B9CF6",
+                        reminderMinutesBefore = when ("reminderMinutesBefore" in change.clearFields) { true -> null; false -> change.reminderMinutesBefore?.toLong() ?: old?.reminderMinutesBefore },
+                        enabled = change.enabled ?: old?.enabled ?: true, updatedAt = now,
                         recurrence = change.recurrence?.let(ScheduleRecurrence::fromValue) ?: old?.recurrence ?: ScheduleRecurrence.NONE)
                 require(item.title.isNotBlank() && item.endDate >= item.startDate) { "ai_information_missing" }
                 require(item.taskId == null || port.tasks.any { it.id == item.taskId }) { "ai_target_missing" }
@@ -288,6 +378,10 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
                 else -> throw IllegalArgumentException("ai_unknown_setting")
             }
             "day_move" -> { val move = DayMove(requireNotNull(change.from), requireNotNull(change.to)); require(DayMoveSchedule(port.courses, port.settings, port.moves, port.snapshot.timeSchemes, port.snapshot.scheduleDateRules, port.snapshot.locationTimeGroups).preview(move, false).issue == null) { "ai_conflict" }; port.moves = port.moves + move }
+            "cancel_day_move" -> {
+                require(port.moves.any { it.from == change.from }) { "ai_target_missing" }
+                port.moves = port.moves.filterNot { it.from == change.from }
+            }
             "set_sections" -> {
                 val sections = change.sections ?: error("ai_information_missing")
                 require(validateSectionTimes(sections) == null && port.courses.filterNot { it.hasCustomTime || it.timeSchemeIdOverride != null }.all { it.endSection <= sections.size }) { "ai_time_unknown" }
