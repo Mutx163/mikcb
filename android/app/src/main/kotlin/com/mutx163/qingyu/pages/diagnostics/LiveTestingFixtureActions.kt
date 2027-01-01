@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.diagnostics
 
+import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.TimetableSettings
@@ -14,9 +15,7 @@ import java.time.LocalDateTime
  *
  * Dart 侧同一套写法：服务自己声明窄端口 [LiveTestingFixtureHost]，宿主适配器
  * （`lib/providers/live_testing_fixture_access.dart`）在 providers 层实现它。
- * Kotlin 侧照搬——`pages/` 是纯 Kotlin 目录（L0 单测的 classpath 里没有 android.jar），
- * 不能 import 仓储，于是这里只声明自己需要的那几件事，由 `app/LiveTestingFixtureHost.kt`
- * 用 [com.mutx163.qingyu.app.TimetableRepository] 实现。
+ * Kotlin 侧由 [RepositoryFixtureHost] 适配纯 Kotlin 仓储，JVM 测试直接验证真实读写。
  *
  * ## 已移植 / 未移植（诚实清单）
  *
@@ -25,7 +24,7 @@ import java.time.LocalDateTime
  * | `removeAllFixtureCourses`（:398-410） | [clear] | 只删 `live_test_` 前缀的课；**用户真课原样留下** |
  * | `installSectionGrid`（:414-442） | [installGrid] | 24 段整点节次 + 每节一门夹具课 |
  * | `upsertTimedFixtureCourse`（:444-480） | [upsertTimed] | 只挪钟点、节次下标不动（周网格位置稳定） |
- * | `ensureHourlyTimeScheme`（:142-178） | **未移植** | Kotlin 仓储没有 `createTimeScheme` / `updateTimeScheme`，见 [LiveTestingFixtureHost.applySections] 的说明 |
+ * | `ensureHourlyTimeScheme`（:142-178） | [RepositoryFixtureHost.applySections] | 独立测试作息，清除时恢复原作息 |
  * | `triggerLiveUpdateTestForSectionSlot`（`live_testing_trigger.dart`） | **写课半步在本文件** | 生产刷新半步（快照同步 + reschedule）在 `app/LiveTestTriggerNative.kt` 的 [LiveTestTrigger.productionRefresh]，宿主按 Dart 顺序（写课 → 刷新）串接 |
  */
 object LiveFixtureActions {
@@ -56,9 +55,11 @@ object LiveFixtureActions {
     fun clear(host: LiveTestingFixtureHost): Int {
         val courses = host.courses()
         val fixtureIds = courses.filter { LiveTestingFixtureData.isFixtureCourse(it) }.map { it.id }
-        if (fixtureIds.isEmpty()) return 0
-        val (_, userCourses) = splitCourses(courses)
-        host.replaceCourses(userCourses)
+        if (fixtureIds.isNotEmpty()) {
+            val (_, userCourses) = splitCourses(courses)
+            host.replaceCourses(userCourses)
+        }
+        host.restoreSections()
         return fixtureIds.size
     }
 
@@ -67,11 +68,7 @@ object LiveFixtureActions {
      *
      * 顺序与 Dart 一致：先清旧夹具课 → 套用 24 段整点节次 → 每节装一门夹具课。
      *
-     * 与 Dart 的一处差异：Dart 先建（或更新）一个名叫 [TIME_SCHEME_NAME] 的时间方案再
-     * **套用**它（`activeTimeSchemeId` 也指向它）；Kotlin 仓储没有方案写入口，
-     * 所以这里只把**节次表**套进当前设置（见 [LiveTestingFixtureHost.applySections]）。
-     * 效果上「左栏时间与课程对得上」这条目的达成，但方案列表里不会多出那一条——
-     * 已登记在 `.agents/compose-phase3/claims/_DIAG-settings-fixture-gaps.md`。
+     * 由宿主创建或复用独立测试作息，并保存原作息供清除时恢复。
      *
      * @return 装入的测试课门数
      */
@@ -82,6 +79,7 @@ object LiveFixtureActions {
     ): Int {
         // 1. 先清旧夹具（Dart :416；装两次不会翻倍）。
         clear(host)
+        val (_, userCourses) = splitCourses(host.courses())
         // 2. 24 段整点节次（Dart buildHourlySections，:116-126）。
         val sections = LiveTestingFixtureData.buildHourlySections()
         if (sections.isEmpty()) throw IllegalStateException(EMPTY_SECTIONS_FOR_INSTALL)
@@ -98,7 +96,6 @@ object LiveFixtureActions {
             )
         }
         // 5. 一次落盘：用户原有的课一门不动，只把夹具课追加在后面（Dart replaceExisting:false）。
-        val (_, userCourses) = splitCourses(host.courses())
         host.replaceCourses(userCourses + grid)
         return grid.size
     }
@@ -165,8 +162,7 @@ object LiveFixtureActions {
 /**
  * 夹具安装/清理/触发需要的宿主窄面（Dart `LiveTestingFixtureHost`，:15-48）。
  *
- * 刻意只暴露这 6 个成员——比 Dart 那 11 个少，因为 Kotlin 的仓储没有作息方案写入口
- * （见 [applySections]）。宿主实现见 `app/LiveTestingFixtureHost.kt`。
+ * 仓储实现见 [RepositoryFixtureHost]，页面只负责调用动作并显示结果。
  */
 interface LiveTestingFixtureHost {
 
@@ -191,16 +187,75 @@ interface LiveTestingFixtureHost {
      */
     fun replaceCourses(courses: List<Course>)
 
-    /**
-     * 把节次表套进当前设置（Dart `applyTimeScheme` 的**节次部分**）。
-     *
-     * ⚠️ 与 Dart 的差异：Dart 会先把 24 时段方案创建/更新进方案列表、再把
-     * `activeTimeSchemeId` 指向它。Kotlin 仓储（`TimetableRepository`）目前只有
-     * `updateSettings`，没有 `createTimeScheme` / `updateTimeScheme` / `applyTimeScheme`，
-     * 所以这里只能保证「节次表与课程一致」，方案列表里不会多出一条。
-     *
-     * 是否调用它属于**实现方的判断**：宿主实现可以只在「当前节次表与 24 段整点不一致」
-     * 时真的写盘，避免每次装课都无谓落一次盘。
-     */
+    /** 套用独立测试作息，并保存当前档案的原作息。 */
     fun applySections(sections: List<SectionTimeData>)
+
+    /** 清除测试课程后恢复原作息，保留用户后来主动切换的作息。 */
+    fun restoreSections()
+}
+
+internal class RepositoryFixtureHost(
+    private val repository: TimetableRepository,
+) : LiveTestingFixtureHost {
+    override fun courses(): List<Course> = repository.snapshot.courses
+
+    override fun settings(): TimetableSettings = repository.snapshot.settings
+
+    override fun addCourse(course: Course) {
+        repository.addCourse(course)
+    }
+
+    override fun updateCourse(course: Course) {
+        repository.updateCourse(course)
+    }
+
+    override fun replaceCourses(courses: List<Course>) {
+        repository.replaceActiveProfileContent(courses, repository.tasks, repository.exams)
+    }
+
+    override fun applySections(sections: List<SectionTimeData>) {
+        val current = repository.snapshot
+        val next = sections.map { SectionTime(it.startTime, it.endTime) }
+        val scheme = current.timeSchemes.firstOrNull {
+            it.name == LiveFixtureActions.TIME_SCHEME_NAME && it.sections == next
+        } ?: repository.createTimeScheme(LiveFixtureActions.TIME_SCHEME_NAME, next)
+        repository.updateSettingsPatch(
+            mapOf(
+                RESTORE_KEY to mapOf(
+                    "settings" to current.settings.toJsonString(),
+                    "schemeId" to scheme.id,
+                ),
+            ),
+        )
+        repository.applyTimeScheme(scheme.id)?.let { error(it) }
+    }
+
+    override fun restoreSections() {
+        val current = repository.snapshot
+        val saved = repository.settingsJson()[RESTORE_KEY] as? Map<*, *>
+        if (saved == null) {
+            // 旧版夹具只改节次，清除时仍可由原作息 ID 找回模板。
+            val original = current.timeSchemes.firstOrNull { it.id == current.activeTimeSchemeId } ?: return
+            if (current.settings.sections == original.sections) return
+            repository.applyTimeScheme(original.id)?.let { error(it) }
+            return
+        }
+        if (current.activeTimeSchemeId == saved["schemeId"]) {
+            val original = TimetableSettings.fromJsonString(saved["settings"] as String)
+            repository.updateSettings(
+                current.settings.copy(
+                    sections = original.sections,
+                    activeTimeSchemeId = original.activeTimeSchemeId?.takeIf { id ->
+                        current.timeSchemes.any { it.id == id }
+                    },
+                ),
+            )
+            replaceCourses(courses().map(repository::syncCourseWithEffectiveTimeScheme))
+        }
+        repository.updateSettingsPatch(mapOf(RESTORE_KEY to null))
+    }
+
+    private companion object {
+        const val RESTORE_KEY = "liveTestingFixtureTimeSchemeRestore"
+    }
 }

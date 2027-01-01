@@ -1,5 +1,8 @@
 package com.mutx163.qingyu.pages.diagnostics
 
+import com.mutx163.qingyu.app.InMemoryKeyValueStore
+import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.TimetableSettings
@@ -8,6 +11,7 @@ import com.mutx163.qingyu.widgetdata.SectionTimeData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
@@ -73,6 +77,8 @@ class LiveTestingFixtureActionsTest {
                 sections = sections.map { SectionTime(it.startTime, it.endTime) },
             )
         }
+
+        override fun restoreSections() = Unit
     }
 
     private fun userCourse(id: String, name: String = "高等数学"): Course = Course(
@@ -226,6 +232,100 @@ class LiveTestingFixtureActionsTest {
             24,
             host.courses().count { LiveTestingFixtureData.isFixtureCourse(it) },
         )
+    }
+
+    @Test
+    fun repositoryFixtureReusesOwnSchemeAndRestoresAfterReload() {
+        val storage = InMemoryKeyValueStore()
+        val repository = TimetableRepository(TimetableStore(storage))
+        val originalScheme = repository.createTimeScheme(
+            "Original", TimetableSettings.DEFAULT_SECTIONS, applyToActiveProfile = true,
+        )
+        repository.addCourse(userCourse("user"))
+        repository.addCourse(userCourse("custom").copy(
+            hasCustomTime = true, startTime = "07:05", endTime = "07:50",
+        ))
+        val original = repository.snapshot
+        val host = RepositoryFixtureHost(repository)
+
+        LiveFixtureActions.installGrid(host, now, 18)
+        LiveFixtureActions.installGrid(host, now, 18)
+
+        val installed = repository.snapshot
+        assertEquals(2, installed.timeSchemes.size)
+        assertEquals(originalScheme, installed.timeSchemes.first { it.id == originalScheme.id })
+        assertEquals(
+            LiveFixtureActions.TIME_SCHEME_NAME,
+            installed.timeSchemes.first { it.id == installed.activeTimeSchemeId }.name,
+        )
+        assertEquals(24, installed.settings.sections.size)
+        assertEquals(original.courses, installed.courses.filterNot(LiveTestingFixtureData::isFixtureCourse))
+        val reopened = TimetableRepository(TimetableStore(storage))
+        reopened.updateSettings(reopened.snapshot.settings.copy(semesterWeekCount = 25))
+
+        assertEquals(24, LiveFixtureActions.clear(RepositoryFixtureHost(reopened)))
+
+        val restored = TimetableRepository(TimetableStore(storage)).snapshot
+        assertEquals(original.activeTimeSchemeId, restored.activeTimeSchemeId)
+        assertEquals(original.settings.sections, restored.settings.sections)
+        assertEquals(original.courses, restored.courses)
+        assertEquals(25, restored.settings.semesterWeekCount)
+    }
+
+    @Test
+    fun repositoryFixtureRestoresSectionsWithoutAnOriginalScheme() {
+        val storage = InMemoryKeyValueStore()
+        val repository = TimetableRepository(TimetableStore(storage))
+        val sections = listOf(SectionTime("08:10", "08:50"), SectionTime("09:10", "09:50"))
+        repository.updateSettings(repository.snapshot.settings.copy(sections = sections))
+        repository.addCourse(userCourse("user"))
+        val original = repository.snapshot
+        LiveFixtureActions.installGrid(RepositoryFixtureHost(repository), now, 18)
+
+        val reopened = TimetableRepository(TimetableStore(storage))
+        LiveFixtureActions.clear(RepositoryFixtureHost(reopened))
+
+        val restored = TimetableRepository(TimetableStore(storage)).snapshot
+        assertNull(restored.activeTimeSchemeId)
+        assertEquals(sections, restored.settings.sections)
+        assertEquals(original.courses, restored.courses)
+    }
+
+    @Test
+    fun repositoryFixtureRestoresLegacyGridFromOriginalScheme() {
+        val repository = TimetableRepository(TimetableStore(InMemoryKeyValueStore()))
+        val original = repository.createTimeScheme(
+            "Original", TimetableSettings.DEFAULT_SECTIONS, applyToActiveProfile = true,
+        )
+        repository.addCourse(userCourse("user"))
+        val courses = repository.snapshot.courses
+        repository.updateSettings(repository.snapshot.settings.copy(
+            sections = LiveTestingFixtureData.buildHourlySections().map { SectionTime(it.startTime, it.endTime) },
+        ))
+        repository.replaceActiveProfileContent(courses + fixtureCourse(24), repository.tasks, repository.exams)
+
+        assertEquals(1, LiveFixtureActions.clear(RepositoryFixtureHost(repository)))
+
+        assertEquals(original.id, repository.snapshot.activeTimeSchemeId)
+        assertEquals(original.sections, repository.snapshot.settings.sections)
+        assertEquals(courses, repository.snapshot.courses)
+    }
+
+    @Test
+    fun repositoryFixtureClearPreservesUserSelectedScheme() {
+        val repository = TimetableRepository(TimetableStore(InMemoryKeyValueStore()))
+        val sections = LiveTestingFixtureData.buildHourlySections().map { SectionTime(it.startTime, it.endTime) }
+        val selected = repository.createTimeScheme("Selected", sections)
+        repository.addCourse(userCourse("user"))
+        LiveFixtureActions.installGrid(RepositoryFixtureHost(repository), now, 18)
+        assertNull(repository.applyTimeScheme(selected.id))
+        val selectedCourses = repository.snapshot.courses.filterNot(LiveTestingFixtureData::isFixtureCourse)
+
+        LiveFixtureActions.clear(RepositoryFixtureHost(repository))
+
+        assertEquals(selected.id, repository.snapshot.activeTimeSchemeId)
+        assertEquals(sections, repository.snapshot.settings.sections)
+        assertEquals(selectedCourses, repository.snapshot.courses)
     }
 
     // ---------- 触发（只挪钟点）----------

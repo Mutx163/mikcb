@@ -529,6 +529,7 @@ $warehouseAiSourceFiles = @(
     "pages/ai/AiStrings.kt"
 )
 $moduleSourceFiles = @{
+    "diagnostics" = @("pages/guide/AnalyticsOptOutPreferences.kt")
     # AiWarehouseControls 引用 AiOperationResult，父域与教务子域都需要这些纯 Kotlin 依赖。
     "import" = $warehouseAiSourceFiles
     "import/warehouse" = $warehouseAiSourceFiles

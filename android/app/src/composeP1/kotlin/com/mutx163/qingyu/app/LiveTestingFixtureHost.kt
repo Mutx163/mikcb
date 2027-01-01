@@ -11,18 +11,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.R
 import com.mutx163.qingyu.components.LocalAppSnackbar
-import com.mutx163.qingyu.core.Course
-import com.mutx163.qingyu.core.SectionTime
-import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.pages.diagnostics.DEFAULT_FIXTURE_LEAD_MINUTES
 import com.mutx163.qingyu.pages.diagnostics.LiveFixtureActions
 import com.mutx163.qingyu.pages.diagnostics.LiveFixtureMessages
-import com.mutx163.qingyu.pages.diagnostics.LiveTestingFixtureHost as FixtureHostPort
 import com.mutx163.qingyu.pages.diagnostics.LiveTestingFixturePage
+import com.mutx163.qingyu.pages.diagnostics.RepositoryFixtureHost
 import com.mutx163.qingyu.pages.diagnostics.buildLiveFixtureViewState
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.widgetdata.MILESTONE_RECENT_END_LABEL_KEY
-import com.mutx163.qingyu.widgetdata.SectionTimeData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -51,12 +47,7 @@ import java.time.LocalDateTime
  * `snapshot.timeSchemes` 里 `id == activeTimeSchemeId` 的那条。仓储 `observe` 一变就重组，
  * 所以装完课页面立刻显示「已装 / 已装 24 门」。
  *
- * ## 未完成（不假装）
- *
- * **24 时段方案条目**：仓储有 `createTimeScheme/applyTimeScheme` 可补，但本批没接——
- * 装网格只套**节次表**（[RepositoryFixtureHost.applySections]），方案列表里不会多出
- * 「超级岛测试24时段」那条。效果上「左栏时间与课程对得上」已达成，
- * 仍登记在 `.agents/compose-phase3/claims/_DIAG-settings-fixture-gaps.md`。
+ * 安装时套用独立测试作息；清除时恢复当前档案原作息，恢复信息随档案保存。
  *
  * @param repository 课表仓储（壳里是 `wiring.timetable`）
  * @param onBack 返回
@@ -213,62 +204,4 @@ fun LiveTestingFixtureHost(
         onSelectLead = { minutes -> leadMinutes = minutes },
         onTriggerSection = { sectionNumber, source -> trigger(sectionNumber, source) },
     )
-}
-
-/**
- * [FixtureHostPort] 在 [TimetableRepository] 上的实现（Dart `LiveFixtureProviderAccess`
- * 的 Kotlin 对应物，`lib/providers/live_testing_fixture_access.dart`）。
- *
- * 成员一律一行转发：装课/清空的**时序**（先清旧、再套节次、再写入）全在
- * [LiveFixtureActions] 里，这里只回答「怎么落到仓储」。
- */
-internal class RepositoryFixtureHost(
-    private val repository: TimetableRepository,
-) : FixtureHostPort {
-
-    override fun courses(): List<Course> = repository.snapshot.courses
-
-    override fun settings(): TimetableSettings = repository.snapshot.settings
-
-    override fun addCourse(course: Course) {
-        repository.addCourse(course)
-    }
-
-    override fun updateCourse(course: Course) {
-        repository.updateCourse(course)
-    }
-
-    /**
-     * 一次性替换活动档案的课程（保留作业 / 考试 / 日程）。
-     *
-     * 为什么不是逐条 `deleteCourse` / `addCourse`：Dart 装课走 `importParsedCourses`
-     * （一次写一次通知），逐条写 24 门会让界面闪 24 次，也会让「清空只删夹具课」
-     * 这条硬要求散落在调用点的循环里，单测钉不住。
-     */
-    override fun replaceCourses(courses: List<Course>) {
-        repository.replaceActiveProfileContent(
-            courses = courses,
-            tasks = repository.tasks,
-            exams = repository.exams,
-        )
-    }
-
-    /**
-     * 把节次表套进当前设置（Dart `applyTimeScheme` 的节次部分）。
-     *
-     * 与 Dart 的差异：Dart 会先创建/更新名叫「超级岛测试24时段」的方案、再把
-     * `activeTimeSchemeId` 指过去。Kotlin 仓储只有 `updateSettings`，
-     * 没有方案写入口 ⇒ 这里**只写 `sections`，不动 `activeTimeSchemeId`**。
-     *
-     * 为什么不动方案 id：把它指向一个不存在的方案会让「按方案解析节次」这条路悬空；
-     * 保持原 id 至少让用户原来的方案还在，之后在作息方案页重新套用一次就恢复原状。
-     *
-     * 节次表已经一致时不写盘（避免每次装课都无谓落一次）。
-     */
-    override fun applySections(sections: List<SectionTimeData>) {
-        val current = repository.snapshot.settings
-        val next = sections.map { SectionTime(startTime = it.startTime, endTime = it.endTime) }
-        if (current.sections == next) return
-        repository.updateSettings(current.copy(sections = next))
-    }
 }

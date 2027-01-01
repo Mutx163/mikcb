@@ -11,6 +11,7 @@ import com.mutx163.qingyu.app.*
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.pages.ai.*
 import com.mutx163.qingyu.pages.diagnostics.LiveFixtureActions
+import com.mutx163.qingyu.pages.diagnostics.RepositoryFixtureHost
 import com.mutx163.qingyu.pages.live.LiveCourseTestStage
 import com.mutx163.qingyu.pages.live.LiveDisplayStore
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
