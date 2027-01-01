@@ -30,6 +30,26 @@ class SettingsHomeMenuEditorPageTest {
 
     private fun defaultState() = SettingsHomeMenuEditorState(enabledIds = defaultIds)
 
+    @Test
+    fun `整天调课可选且移除后不再出现在菜单`() {
+        val initial = TimetableSettingsModel(homeGridMenuActions = defaultIds)
+        assertFalse("dayMove" in SettingsHomeMenuEditorPage.DEFAULT_ACTIONS)
+        val candidate = SettingsHomeMenuEditorPage.candidatesFor("features", defaultIds, false)
+            .single { it.id == "dayMove" }
+        assertEquals("dayMoveTitle", candidate.label.key)
+
+        val added = SettingsActionDispatcher.dispatch(
+            SettingsActionKind.WRITE_SETTING, "dayMove", SettingsActionDispatcher.ROW_MENU_ADD, initial,
+        ) as SettingsDispatch.Write
+        assertEquals(defaultIds + "dayMove", added.model.homeGridMenuActions)
+        assertEquals(defaultIds + "dayMove", SettingsHomeMenuEditorPage.editorSeed(added.model.homeGridMenuActions))
+
+        val removed = SettingsActionDispatcher.dispatch(
+            SettingsActionKind.WRITE_SETTING, "dayMove", SettingsActionDispatcher.ROW_MENU_REMOVE, added.model,
+        ) as SettingsDispatch.Write
+        assertEquals(defaultIds, removed.model.homeGridMenuActions)
+    }
+
     // ------------------------------------------------------------ 页面骨架
 
     @Test

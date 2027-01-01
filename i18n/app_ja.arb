@@ -6154,6 +6154,7 @@
   "schoolChanged": "一般設定で時間割の変更を確認できます",
   "dayMoveReadOnly": "この授業を編集するには、先に日程の移動を取り消してください。",
   "dayMoveTitle": "一日分の授業移動",
+  "dayMoveView": "振替を確認",
   "dayMoveSource": "元の授業日",
   "dayMoveTarget": "振替日",
   "dayMoveApply": "移動する",

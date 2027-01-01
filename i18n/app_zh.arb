@@ -6499,6 +6499,7 @@
   "schoolChanged": "教务课表有变化，请在通用设置中确认",
   "dayMoveReadOnly": "补课仅供查看，修改课程请先取消整天调课",
   "dayMoveTitle": "整天调课",
+  "dayMoveView": "查看调课",
   "dayMoveSource": "原上课日",
   "dayMoveTarget": "补课日",
   "dayMoveApply": "确认调课",

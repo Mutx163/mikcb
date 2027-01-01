@@ -396,13 +396,13 @@ class SettingsHomeNavigationPageTest {
     // ------------------------------------------------------------ 纯函数行为
 
     @Test
-    fun `候选目录顺序与分类与 Dart 目录一致`() {
+    fun `候选目录保留原顺序并加入整天调课`() {
         // catalog() 返回全表（含当前构建不可见的条目）；可见性由 visible() 门控，
         // 这与 Dart 侧 homeMenuEntryById（全表）+ resolve*（门控）的分工一致。
         val catalog = SettingsHomeNavigationPage.catalog(diagnosticsBuild = false)
         assertEquals(
             listOf(
-                "update", "pickupCode", "overview", "statistics", "addCourse", "exams",
+                "update", "pickupCode", "overview", "statistics", "addCourse", "dayMove", "exams",
                 "importCourses", "courseRecolor", "shareTimetable", "tasks", "addExam",
                 "addTask", "addScheduleItem", "scheduleList", "courseConflict",
                 "locationTimeMatch", "scheduleDateRule", "icsExport", "monthView",
@@ -416,9 +416,9 @@ class SettingsHomeNavigationPageTest {
             ),
             catalog.map { it.id },
         )
-        // 正式版可见的少一个 memoryStats（47 条目录 - 1 = 46）
+        // 正式版可见的少一个 memoryStats。
         assertEquals(
-            46,
+            47,
             catalog.count { it.visible(diagnosticsBuild = false) },
         )
         assertEquals(

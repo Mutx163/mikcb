@@ -95,6 +95,7 @@ fun MonthPanelCard(
     actionLabel: String,
     onAction: () -> Unit,
     listMaxHeight: Dp = Dp.Unspecified,
+    extraAction: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
     val ink = MonthPanelSurface.ink()
@@ -114,6 +115,7 @@ fun MonthPanelCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.width(6.dp))
+                extraAction()
                 TextButton(
                     text = actionLabel,
                     onClick = onAction,

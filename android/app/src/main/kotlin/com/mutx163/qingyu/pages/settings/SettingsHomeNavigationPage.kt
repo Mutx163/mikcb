@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.settings
 
+import com.mutx163.qingyu.pages.timetable.TimetableStrings
+
 /**
  * 首页与导航设置页（`lib/screens/settings/settings_home_navigation.dart`，380 行）
  * 结构模型。
@@ -287,7 +289,7 @@ object SettingsHomeNavigationPage {
             option("addCourse", SettingsStringsExt2.homeMenuAddCourseTitle),
         )
         catalog(diagnosticsBuild).forEach { entry ->
-            if (entry.id == "addCourse") return@forEach
+            if (entry.id == "addCourse" || entry.id == "dayMove") return@forEach
             out += option(entry.id, entry.label)
         }
         return out
@@ -422,6 +424,7 @@ object SettingsHomeNavigationPage {
         CatalogEntry("overview", SettingsStringsExt2.homeMenuOverviewTitle, "features"),
         CatalogEntry("statistics", SettingsStringsExt2.homeMenuStatisticsTitle, "features"),
         CatalogEntry("addCourse", SettingsStringsExt2.homeMenuAddCourseTitle, "features"),
+        CatalogEntry("dayMove", TimetableStrings.dayMoveTitle, "features"),
         CatalogEntry("exams", SettingsStringsExt2.examListTitle, "features"),
         CatalogEntry("importCourses", SettingsStringsExt2.homeMenuImportTitle, "features"),
         CatalogEntry("courseRecolor", SettingsStrings.courseRecolorTileTitle, "features"),

@@ -15,6 +15,7 @@ object TimetableStrings {
 
     // ── 课表档案管理 ──
     val dayMoveTitle = ArbText("dayMoveTitle", "整天调课")
+    val dayMoveView = ArbText("dayMoveView", "查看调课")
     val dayMoveSource = ArbText("dayMoveSource", "原上课日")
     val dayMoveTarget = ArbText("dayMoveTarget", "补课日")
     val dayMoveApply = ArbText("dayMoveApply", "确认调课")
@@ -368,6 +369,7 @@ object TimetableStrings {
     val arbTexts: List<ArbText> by lazy {
         listOf(
             dayMoveTitle,
+            dayMoveView,
             dayMoveSource,
             dayMoveTarget,
             dayMoveApply,

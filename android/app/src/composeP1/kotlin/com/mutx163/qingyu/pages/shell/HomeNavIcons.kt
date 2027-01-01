@@ -6,6 +6,7 @@ import com.mutx163.qingyu.pages.SHELL_PAGE_INDEX_TITLE
 import com.mutx163.qingyu.pages.settings.SettingsGlassDockEditorPage
 import com.mutx163.qingyu.pages.timetable.TimetableMenuDefaults
 import com.mutx163.qingyu.pages.timetable.TimetableMenuItem
+import com.mutx163.qingyu.pages.timetable.TimetableStrings
 import java.time.LocalDate
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
@@ -226,6 +227,7 @@ object HomeNavIcons {
      * 标题取自索引页自己的常量（`SHELL_PAGE_INDEX_TITLE`），两边不会各叫各的。
      */
     fun labelOf(id: String): String = when (id) {
+        HomeMenuNavModel.ACTION_DAY_MOVE -> TimetableStrings.dayMoveTitle.text
         HomeDockNavModel.DEV_INDEX_ID -> SHELL_PAGE_INDEX_TITLE
         else -> SettingsGlassDockEditorPage.labelOf(id).text
     }
@@ -260,7 +262,7 @@ object HomeNavIcons {
         "monthView" -> MiuixIcons.Symbol.Months.toImageVector()
         "timeSchemes" -> MiuixIcons.Symbol.Timer.toImageVector()
         "profiles" -> MiuixIcons.Symbol.Layers.toImageVector()
-        "quickSwitchTimetable" -> MiuixIcons.Symbol.Replace.toImageVector()
+        "quickSwitchTimetable", HomeMenuNavModel.ACTION_DAY_MOVE -> MiuixIcons.Symbol.Replace.toImageVector()
         "more" -> MiuixIcons.Symbol.More.toImageVector()
 
         // ── 数据与同步 ──

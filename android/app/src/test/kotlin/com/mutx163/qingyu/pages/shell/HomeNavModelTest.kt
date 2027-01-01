@@ -204,6 +204,16 @@ class HomeNavModelTest {
     // ---------------------------------------------------------------- 更多菜单
 
     @Test
+    fun `整天调课按用户菜单排列出现`() {
+        assertTrue(HomeMenuNavModel.isMenuAction("dayMove"))
+        val selected = listOf("settings", "dayMove", "overview")
+        assertEquals(selected, HomeMenuNavModel.resolveIds(selected) {
+            it == "settings" || it == "overview" || HomeMenuNavModel.isMenuAction(it)
+        })
+        assertEquals(listOf("settings", "overview"), HomeMenuNavModel.resolveIds(listOf("settings", "overview")) { true })
+    }
+
+    @Test
     fun `菜单空排列回退默认八项`() {
         // 发布 tag v2.1.4.1 `HomeGridMenu.defaultActions`（timetable_settings_enums.dart:170-178）
         assertEquals(

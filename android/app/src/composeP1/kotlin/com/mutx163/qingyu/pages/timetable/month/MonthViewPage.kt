@@ -118,6 +118,7 @@ fun MonthViewPage(
     showWeekNumbers: Boolean = true,
     onOpenAgendaRow: (MonthAgendaRow) -> Unit = {},
     onAddCourse: (LocalDateTime) -> Unit = {},
+    dayAction: @Composable (LocalDateTime) -> Unit = {},
     homeTitleStyle: HomeTitleStyle = HomeTitleStyle.CLASSIC,
     profileName: String? = null,
     showTopBar: Boolean = true,
@@ -427,6 +428,7 @@ fun MonthViewPage(
             onDayTap = ::selectDay,
             onOpenAgendaRow = onOpenAgendaRow,
             onAddCourse = onAddCourse,
+            dayAction = dayAction,
             scroll = scroll,
             calendarExpanded = { calendarExpanded },
             onToggleCalendar = {
@@ -582,6 +584,7 @@ private fun MonthViewBody(
     onDayTap: (LocalDateTime) -> Unit,
     onOpenAgendaRow: (MonthAgendaRow) -> Unit,
     onAddCourse: (LocalDateTime) -> Unit,
+    dayAction: @Composable (LocalDateTime) -> Unit,
     scroll: MonthScrollConnection,
     /** 日历是否算展开（读屏动作的文案据此取「收起 / 展开」）。lambda：只在拉杆语义里读。 */
     calendarExpanded: () -> Boolean,
@@ -789,6 +792,7 @@ private fun MonthViewBody(
                 onDaySelect = onDayTap,
                 onOpenAgendaRow = onOpenAgendaRow,
                 onAddCourse = onAddCourse,
+                dayAction = dayAction,
                 modifier = panelModifier.padding(horizontal = MonthMetrics.CARD_INSET.dp),
             )
         }
@@ -817,6 +821,7 @@ private fun MonthPanelContent(
     onDaySelect: (LocalDateTime) -> Unit,
     onOpenAgendaRow: (MonthAgendaRow) -> Unit,
     onAddCourse: (LocalDateTime) -> Unit,
+    dayAction: @Composable (LocalDateTime) -> Unit,
     modifier: Modifier,
 ) {
     SideEffect { MonthScrollProbe.bump(MonthScrollProbe.C_PANEL_COMPOSE) }
@@ -840,6 +845,7 @@ private fun MonthPanelContent(
                         onRowTap = onOpenAgendaRow,
                         onAddCourse = { onAddCourse(selectedDate) },
                         onOverview = onToggleOverview,
+                        dayAction = { dayAction(selectedDate) },
                     )
                 }
             }

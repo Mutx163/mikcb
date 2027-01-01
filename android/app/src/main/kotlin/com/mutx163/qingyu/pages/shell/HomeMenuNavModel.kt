@@ -71,8 +71,10 @@ object HomeMenuNavModel {
     /** 「分享课表图片」：点了当场分享当前视图，不是一个页面。 */
     const val ACTION_SHARE_TIMETABLE = "shareTimetable"
 
+    const val ACTION_DAY_MOVE = "dayMove"
+
     /** 弹层动作白名单（见上面的常量注释）。 */
-    val MENU_ACTION_IDS: Set<String> = setOf(ACTION_COURSE_RECOLOR, ACTION_SHARE_TIMETABLE)
+    val MENU_ACTION_IDS: Set<String> = setOf(ACTION_COURSE_RECOLOR, ACTION_SHARE_TIMETABLE, ACTION_DAY_MOVE)
 
     /** 该 id 是「弹层动作」而不是页面。 */
     fun isMenuAction(id: String): Boolean = id in MENU_ACTION_IDS

@@ -897,6 +897,10 @@ fun ShellPageContent(
                 val subscription = repository.observe { snapshot = it }
                 onDispose { subscription.close() }
             }
+            val openDayMove = com.mutx163.qingyu.app.rememberDayMoveLauncher(repository, snapshot) {
+                wiring.holiday.customHolidaysOrNull().orEmpty()
+            }
+            var moveDate by remember(snapshot.activeProfileId) { mutableStateOf(LocalDate.now()) }
             // 设置存储没有变更通道：把壳的变更序号读进组合，回到主屏时才会重读一次盘
             // （详见 `ShellWiring.settingsRevision`）。
             val appSettings = remember(wiring.settingsRevision) { wiring.settingsModel.load() }
@@ -925,6 +929,7 @@ fun ShellPageContent(
             }
             MonthViewHost(
                 snapshot = snapshot,
+                onMoveDay = { date -> openDayMove(date.toLocalDate()) },
                 // 2026-11-01 F24：月网格的考试 / 日程落格与当日议程都靠这两份。
                 // 不喂时页面画成「这个月没有考试、没有日程」——那是**假空态**，不是空数据。
                 exams = repository.exams,
@@ -1006,13 +1011,17 @@ fun ShellPageContent(
                 homeMenuItems = homeTopMenuItems(appSettings),
                 embedded = monthEmbedded,
                 onMonthLabelChanged = onMonthLabelChanged ?: {},
-                onSelectedDateChanged = onMonthSelectedDateChanged ?: {},
+                onSelectedDateChanged = { date ->
+                    moveDate = date?.toLocalDate() ?: LocalDate.now()
+                    onMonthSelectedDateChanged?.invoke(date)
+                },
                 // 「添加课程」要带当前浏览周与今天星期几（Dart `openCourseForm`，
                 // `timetable_screen.dart:1745-1752`）；其余项按「页面映射 ∪ 弹层动作」分流。
                 // 2026-11-10：月/日视图补上动作通道，与周视图同一判别 —— 只查页面映射会让
                 // 用户排进八宫格的「课程重新配色 / 分享课表」在这里点了没反应。
                 onHomeMenuSelect = { id ->
                     when {
+                        id == HomeMenuNavModel.ACTION_DAY_MOVE -> openDayMove(moveDate)
                         id == HomeMenuNavModel.ACTION_COURSE_RECOLOR -> showRecolorSheet = true
                         id == HomeMenuNavModel.ACTION_SHARE_TIMETABLE ->
                             wiring.shareCurrentWeekImage(recolorContext)
@@ -1032,6 +1041,9 @@ fun ShellPageContent(
             DisposableEffect(repository) {
                 val subscription = repository.observe { snapshot = it }
                 onDispose { subscription.close() }
+            }
+            val openDayMove = com.mutx163.qingyu.app.rememberDayMoveLauncher(repository, snapshot) {
+                wiring.holiday.customHolidaysOrNull().orEmpty()
             }
             // 设置存储没有变更通道：读壳的变更序号，回到主屏时才重读一次盘
             // （详见 `ShellWiring.settingsRevision`；也供下面的「上次看的是哪天」用）。
@@ -1079,6 +1091,15 @@ fun ShellPageContent(
             // 否则关掉日视图再开时会拿到已清空的值）。
             val dayIntent = remember(dayOverlay) {
                 if (dayOverlay == null) wiring.consumeDayViewDayOfWeek() else null
+            }
+            var moveDate by remember(snapshot.activeProfileId) {
+                mutableStateOf(
+                    TimetableDateLogic.dateForWeekDay(
+                        snapshot.settings.semesterStartDate?.toLocalDate(),
+                        dayOverlay?.initialWeek ?: snapshot.currentWeek.coerceAtLeast(1),
+                        dayOverlay?.initialDayOfWeek ?: dayIntent ?: appSettings.timetableLastViewedDayOfWeek,
+                    ) ?: LocalDate.now(),
+                )
             }
             // 翻页停稳后把「看的是哪一天」写回存档（Dart `persistHomeViewState` 的日那半边）。
             // 不写它会有两个可感知的后果：① 从底栏再进日视图回到今天而不是上次看的那天；
@@ -1181,6 +1202,7 @@ fun ShellPageContent(
                 // 用户排进八宫格的「课程重新配色 / 分享课表」在这里点了没反应。
                 onHomeMenuSelect = { id ->
                     when {
+                        id == HomeMenuNavModel.ACTION_DAY_MOVE -> openDayMove(moveDate)
                         id == HomeMenuNavModel.ACTION_COURSE_RECOLOR -> showRecolorSheet = true
                         id == HomeMenuNavModel.ACTION_SHARE_TIMETABLE ->
                             wiring.shareCurrentWeekImage(recolorContext)
@@ -1342,6 +1364,9 @@ fun ShellPageContent(
                 //   同口径。外观编辑页的日预览与下次进入日视图的初始日都读这个键。
                 //   只在真的变了才写（首帧停稳也会上报一次），写盘在 IO 上串行。
                 onPageChanged = { week, dayOfWeek ->
+                    moveDate = TimetableDateLogic.dateForWeekDay(
+                        snapshot.settings.semesterStartDate?.toLocalDate(), week, dayOfWeek,
+                    ) ?: LocalDate.now()
                     if (snapshot.currentWeek != week) repository.setCurrentWeek(week)
                     // 作为首页展开层时，翻到哪一天要立刻回写首页（星期栏高亮、收起后的
                     // 落点都读它）。独立路由时 dayOverlay 为 null，不额外绕路。

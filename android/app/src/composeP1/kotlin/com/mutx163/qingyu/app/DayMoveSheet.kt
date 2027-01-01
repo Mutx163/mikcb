@@ -32,6 +32,20 @@ import top.yukonga.miuix.kmp.basic.TextButton
 private enum class DayMoveDateField { SOURCE, TARGET }
 
 @Composable
+internal fun rememberDayMoveLauncher(
+    repository: TimetableRepository,
+    snapshot: TimetableSnapshot,
+    holidays: () -> List<HolidayEntry>,
+): (LocalDate) -> Unit {
+    var source by remember(snapshot.activeProfileId) { mutableStateOf<LocalDate?>(null) }
+    source?.let { date ->
+        val customHolidays = remember(date) { holidays() }
+        DayMoveSheet(repository, snapshot, date, customHolidays, onDismiss = { source = null })
+    }
+    return { source = it }
+}
+
+@Composable
 internal fun DayMoveSheet(
     repository: TimetableRepository,
     snapshot: TimetableSnapshot,
@@ -42,8 +56,9 @@ internal fun DayMoveSheet(
     val strings = TimetableStrings
     val scope = rememberCoroutineScope()
     val snackbar = LocalAppSnackbar.current
-    var from by remember { mutableStateOf(initial) }
-    var to by remember { mutableStateOf<LocalDate?>(null) }
+    val existingMove = remember(initial) { snapshot.dayMoves.firstOrNull { it.contains(initial) } }
+    var from by remember { mutableStateOf(existingMove?.from ?: initial) }
+    var to by remember { mutableStateOf(existingMove?.to) }
     var picking by remember { mutableStateOf<DayMoveDateField?>(null) }
     var saving by remember { mutableStateOf(false) }
     val move = to?.let { DayMove(from, it) }
@@ -82,7 +97,7 @@ internal fun DayMoveSheet(
     fun dateLabel(date: LocalDate) = "$date ${strings.formatWeekday(date.dayOfWeek.value)}"
     QingyuSheet(
         show = true,
-        title = strings.dayMoveTitle.text,
+        title = if (cancel) strings.dayMoveView.text else strings.dayMoveTitle.text,
         onDismissRequest = { if (!saving) onDismiss() },
         maxHeightFraction = 0.8f,
         contentScrolls = true,
@@ -92,10 +107,12 @@ internal fun DayMoveSheet(
                 item {
                     TextButton(
                         text = "${strings.dayMoveSource.text}   ${dateLabel(from)}",
+                        enabled = !saving && !cancel,
                         onClick = { if (!saving) picking = DayMoveDateField.SOURCE },
                     )
                     TextButton(
                         text = listOfNotNull(strings.dayMoveTarget.text, to?.let(::dateLabel)).joinToString("   "),
+                        enabled = !saving && !cancel,
                         onClick = { if (!saving) picking = DayMoveDateField.TARGET },
                     )
                     if (issue != null) Text(issue.text)

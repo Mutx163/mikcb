@@ -163,6 +163,7 @@ fun CourseActionSheet(
     weekCourses: List<Course> = emptyList(),
     onSelectCourse: (Course) -> Unit = {},
     snapshot: TimetableSnapshot? = null,
+    onMoveDay: ((Course, Int) -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
@@ -374,6 +375,13 @@ fun CourseActionSheet(
             weekdayLabels = details.weekdayLabels,
             sectionTimes = details.sectionTimes,
             locationSuggestions = locationSuggestions,
+            onMoveDay = onMoveDay?.let { open ->
+                {
+                    stage = CourseSheetStage.NONE
+                    onDismiss()
+                    open(rescheduleCourse, week)
+                }
+            },
             onDismiss = { stage = CourseSheetStage.NONE },
             onConfirm = { target ->
                 stage = CourseSheetStage.NONE

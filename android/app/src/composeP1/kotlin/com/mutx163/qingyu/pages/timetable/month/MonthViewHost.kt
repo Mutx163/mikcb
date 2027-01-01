@@ -17,6 +17,11 @@ import com.mutx163.qingyu.core.ScheduleItem
 import com.mutx163.qingyu.pages.settings.HomeMaterialRenderSpec
 import com.mutx163.qingyu.pages.shell.HomeInkPolarity
 import com.mutx163.qingyu.pages.timetable.TimetableMenuItem
+import com.mutx163.qingyu.pages.timetable.TimetableStrings
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.Duration
 import java.time.LocalDateTime
 import kotlinx.coroutines.delay
@@ -76,6 +81,7 @@ fun MonthViewHost(
     embedded: Boolean = false,
     onOpenAgendaRow: (MonthAgendaRow) -> Unit = {},
     onAddCourse: (LocalDateTime) -> Unit = {},
+    onMoveDay: ((LocalDateTime) -> Unit)? = null,
     homeTitleStyle: HomeTitleStyle = HomeTitleStyle.CLASSIC,
     profileName: String? = null,
     homeMenuStyle: HomeMenuStyle = HomeMenuStyle.LIST,
@@ -152,6 +158,21 @@ fun MonthViewHost(
         showWeekNumbers = showWeekNumbers,
         onOpenAgendaRow = onOpenAgendaRow,
         onAddCourse = onAddCourse,
+        dayAction = { date ->
+            if (onMoveDay != null) {
+                TextButton(
+                    text = when {
+                        snapshot.dayMoves.any { it.contains(date.toLocalDate()) } -> TimetableStrings.dayMoveView.text
+                        else -> TimetableStrings.dayMoveTitle.text
+                    },
+                    onClick = { onMoveDay(date) },
+                    minWidth = 0.dp,
+                    minHeight = 28.dp,
+                    insideMargin = PaddingValues(horizontal = 10.dp),
+                    textStyle = MiuixTheme.textStyles.footnote1,
+                )
+            }
+        },
         homeTitleStyle = homeTitleStyle,
         profileName = profileName,
         onBack = onBack,

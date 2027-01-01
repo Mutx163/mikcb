@@ -6301,6 +6301,7 @@
   "schoolChanged": "Timetable changes available in General settings",
   "dayMoveReadOnly": "To edit this class, undo the day move first.",
   "dayMoveTitle": "Move classes",
+  "dayMoveView": "View move",
   "dayMoveSource": "Original date",
   "dayMoveTarget": "New date",
   "dayMoveApply": "Move classes",

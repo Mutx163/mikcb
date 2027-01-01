@@ -109,6 +109,7 @@ fun MonthDayAgenda(
     onOverview: () -> Unit,
     modifier: Modifier = Modifier,
     onAddCourse: (() -> Unit)? = null,
+    dayAction: @Composable () -> Unit = {},
 ) {
     val ink = MonthPanelSurface.ink()
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
@@ -118,6 +119,7 @@ fun MonthDayAgenda(
             title = DayViewStrings.dateWithWeekday(date.monthValue, date.dayOfMonth, date.dayOfWeek.value),
             actionLabel = MonthViewStrings.monthOverviewTitle.text,
             onAction = onOverview,
+            extraAction = dayAction,
             listMaxHeight = if (rows.isEmpty()) 80.dp else rowHeight * rows.size,
         ) {
             if (MonthDayAgendaModel.isEmpty(rows)) {

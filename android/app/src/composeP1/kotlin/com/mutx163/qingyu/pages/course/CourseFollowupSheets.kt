@@ -737,6 +737,7 @@ fun CourseRescheduleSheet(
     weekdayLabels: List<String>,
     sectionTimes: List<SectionTime>,
     locationSuggestions: List<String> = emptyList(),
+    onMoveDay: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onConfirm: (CourseRescheduleTarget) -> Unit,
 ) {
@@ -786,11 +787,20 @@ fun CourseRescheduleSheet(
             ) {
                 item {
                     // ── 标题 + 副题（Dart `:571-582`）──
-                    Text(
-                        text = view.title,
-                        style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-                        color = primaryText,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = view.title,
+                            style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.SEMIBOLD),
+                            color = primaryText,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (onMoveDay != null) {
+                            TextButton(
+                                text = com.mutx163.qingyu.pages.timetable.TimetableStrings.dayMoveTitle.text,
+                                onClick = onMoveDay,
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = view.subtitle,

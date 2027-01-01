@@ -111,6 +111,7 @@ fun TimetableHost(
     // 顶栏「轻屿课表」+ 右上角「更多」菜单：条目与选中回调由壳注入（页面不认识路由）。
     homeMenuItems: List<TimetableMenuItem> = emptyList(),
     onHomeMenuSelect: (String) -> Unit = {},
+    onOpenDayMove: (LocalDate) -> Unit = {},
     // 天气：设备级 provider 只在壳里（`ShellWiring` 那一份）。不传 = 课卡不出现天气行
     //（Dart `weatherShowOnWeekCard` 默认开，但没有数据时同样不画）。
     weatherProvider: WeatherProvider? = null,
@@ -516,10 +517,6 @@ fun TimetableHost(
     // （判据在 [TimetableHostLogic.shouldAppendShareTimetableEntry]，JVM 单测钉住；
     // 图标/文案走 [HomeNavIcons] 与底栏/全部功能页同一份解析，零新增文案）。
     // 追加位置在列表末尾：壳过滤时已丢掉它在用户排列里的原位，这里是补偿不是复刻。
-    var moveSource by remember(snapshot.activeProfileId) { mutableStateOf<LocalDate?>(null) }
-    moveSource?.let { date ->
-        DayMoveSheet(repository, snapshot, date, customHolidays, onDismiss = { moveSource = null })
-    }
     val conflict = remember(snapshot) {
         snapshot.dayMoves.firstOrNull { move ->
             snapshot.daySchedule.preview(move, dayOff = false, existing = true).issue == com.mutx163.qingyu.core.DayMoveIssue.OCCUPIED
@@ -626,9 +623,7 @@ fun TimetableHost(
         homeTitleStyle = settingsModel?.homeTitleStyle ?: HomeTitleStyle.CLASSIC,
         // 菜单形态取自用户存档（Dart `homeMenuStyle`，:1489 默认 list）；壳没传就走默认。
         homeMenuStyle = settingsModel?.homeMenuStyle ?: HomeMenuStyle.LIST,
-        homeMenuItems = if (previewMode) menuItemsWithShare else menuItemsWithShare + TimetableMenuItem(
-            "dayMove", TimetableStrings.dayMoveTitle.text, HomeNavIcons.iconOf("quickSwitchTimetable"),
-        ),
+        homeMenuItems = menuItemsWithShare,
         // 顶栏菜单「分享课表图片」在宿主拦截（Dart timetable_screen.dart:966-968 同口径：
         // 分享要带「当前可见周」与周/日视图，只有首页这一层知道，不走壳的推页映射）。
         // 周视图分享仓储当前周（翻页落定时已写回，见 shareCurrentView 注释）；日视图
@@ -636,12 +631,13 @@ fun TimetableHost(
         onHomeMenuSelect = menu@{ id ->
             if (id == "dayMove") {
                 val today = LocalDate.now()
-                moveSource = when {
+                val date = when {
                     monthMode -> monthSelectedDate?.toLocalDate()
                     homeViewMode == TimetableHomeViewMode.DAY ->
                         TimetableDateLogic.dateForWeekDay(semesterStart, selectedWeek, selectedDayOfWeek)
                     else -> TimetableDateLogic.dateForWeekDay(semesterStart, currentWeek, today.dayOfWeek.value)
                 } ?: today
+                if (!previewMode) onOpenDayMove(date)
                 return@menu
             }
             if (id == TimetableHostLogic.SHARE_TIMETABLE_MENU_ID) {

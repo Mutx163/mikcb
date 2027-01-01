@@ -6301,6 +6301,7 @@
   "schoolChanged": "教務課表有變化，請在一般設定中確認",
   "dayMoveReadOnly": "補課僅供查看，修改課程請先取消整天調課",
   "dayMoveTitle": "整天調課",
+  "dayMoveView": "查看調課",
   "dayMoveSource": "原上課日",
   "dayMoveTarget": "補課日",
   "dayMoveApply": "確認調課",

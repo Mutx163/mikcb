@@ -59,6 +59,7 @@ import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.pages.import.CourseRecolorHistoryStore
 import com.mutx163.qingyu.pages.import.ImportRandomColorStore
 import com.mutx163.qingyu.pages.timetable.TimetableMenuDefaults
+import com.mutx163.qingyu.pages.timetable.TimetableDateLogic
 import com.mutx163.qingyu.pages.timetable.TimetableShareImageModel
 import com.mutx163.qingyu.pages.timetable.TimetableShareRequests
 import com.mutx163.qingyu.pages.timetable.TimetableStyleMapping
@@ -998,6 +999,9 @@ fun TimetableWithCourseActions(
         onDispose { subscription.close() }
     }
 
+    val openDayMove = com.mutx163.qingyu.app.rememberDayMoveLauncher(repository, snapshot) {
+        wiring.holiday.customHolidaysOrNull().orEmpty()
+    }
     val inactiveDock = LocalQingyuPageIsRootEntry.current == true && !wiring.homeDockActive
     var actionTarget by remember(snapshot.activeProfileId, snapshot.currentWeek, wiring.homeViewMode, inactiveDock) {
         mutableStateOf<Course?>(null)
@@ -1231,6 +1235,7 @@ fun TimetableWithCourseActions(
     val timetable: @Composable () -> Unit = {
         TimetableHost(
             repository = repository,
+            onOpenDayMove = openDayMove,
             onEmptyTimetableAction = { entry, profileId, action ->
                 shellTimetableMenuPageId(action)?.let { id ->
                     startTimetable(id, ShellTimetableTarget(entry, profileId))
@@ -1505,6 +1510,13 @@ fun TimetableWithCourseActions(
             CourseActionSheet(
                 course = course,
                 snapshot = snapshot,
+                onMoveDay = { selected, sourceWeek ->
+                    openDayMove(
+                        TimetableDateLogic.dateForWeekDay(
+                            snapshot.settings.semesterStartDate?.toLocalDate(), sourceWeek, selected.dayOfWeek,
+                        ) ?: LocalDate.now(),
+                    )
+                },
                 paneWidth = paneWidth,
                 weekCourses = weekCourses,
                 onSelectCourse = { actionTarget = it },
