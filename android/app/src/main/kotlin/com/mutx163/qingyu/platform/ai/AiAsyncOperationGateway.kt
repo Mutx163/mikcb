@@ -6,7 +6,11 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.*
 
-class AiAsyncOperationGateway(private val executor: AiOperationExecutor, private val host: AiHostActions, private val scope: CoroutineScope) : AiExternalOperationGateway {
+class AiAsyncOperationGateway(
+    private val executor: AiOperationExecutor,
+    private val host: AiHostActions,
+    private val scope: CoroutineScope,
+) : AiExternalOperationGateway, AiLanReceiptObserver {
     private class Execution(val id: String) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<Execution>
     }
@@ -15,6 +19,7 @@ class AiAsyncOperationGateway(private val executor: AiOperationExecutor, private
     }
     private val receipts = ConcurrentHashMap<String, AiOperationReceipt>()
     private val jobs = ConcurrentHashMap<String, Job>()
+    private val observers = mutableMapOf<String, (AiOperationReceipt) -> Unit>()
     private val requests = ConcurrentHashMap<String, List<String?>>()
     private val forgotten = ConcurrentHashMap.newKeySet<String>()
 
@@ -31,41 +36,53 @@ class AiAsyncOperationGateway(private val executor: AiOperationExecutor, private
     }
 
     @Synchronized override fun submit(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationReceipt {
-        if (!scope.isActive) return AiOperationReceipt(context.requestId, name, AiOperationResult.Failed("ai_session_ended", "ai_session_ended"))
         if (context.requestId in forgotten) return AiOperationReceipt(context.requestId, name, AiOperationResult.Failed("ai_request_expired", "ai_request_expired"))
-        val request = listOf(name, argumentsJson, context.profileId, context.date.toString(), context.operationId)
-        val prior = requests.putIfAbsent(context.requestId, request)
+        val request = listOf(name, argumentsJson, context.profileId, context.date.toString(), context.operationId, context.grantId)
+        val prior = requests[context.requestId]
         if (prior != null && prior != request) return AiOperationReceipt(context.requestId, name, AiOperationResult.Failed("ai_request_reused", "ai_request_reused"))
         receipts[context.requestId]?.let { return it }
+        if (!scope.isActive) return AiOperationReceipt(context.requestId, name, AiOperationResult.Failed("ai_session_ended", "ai_session_ended"))
         val receipt = AiOperationReceipt(context.requestId, name)
-        val existing = receipts.putIfAbsent(context.requestId, receipt)
-        if (existing != null) return existing
+        requests[context.requestId] = request
+        receipts[context.requestId] = receipt
         val commits = AiOperationCommitState()
         val job = scope.launch(Execution(context.requestId) + commits, start = CoroutineStart.LAZY) {
             val result = try {
                 val result = executor.execute(name, argumentsJson, context)
                 if (result is AiOperationResult.NeedsUserAction) awaitUserAction(result.request) { host.perform(result.request) } else result
             } catch (cancelled: CancellationException) { commits.committed ?: AiOperationResult.Cancelled("ai_cancelled") }
-            catch (error: Exception) { AiOperationResult.Failed("ai_execution_failed", error.message ?: "ai_execution_failed") }
-            receipts.computeIfPresent(context.requestId) { _, current ->
+            catch (error: Exception) { commits.committed ?: AiOperationResult.Failed("ai_execution_failed", error.message ?: "ai_execution_failed") }
+            receipts.computeIfPresent(context.requestId) { _, _ ->
                 AiOperationReceipt(context.requestId, name, result)
             }
-            jobs.remove(context.requestId)
         }
         jobs[context.requestId] = job
         job.invokeOnCompletion {
-            receipts.computeIfPresent(context.requestId) { _, current ->
+            val terminal = receipts.computeIfPresent(context.requestId) { _, current ->
                 if (current.status in setOf(AiOperationStatus.RUNNING, AiOperationStatus.WAITING))
                     AiOperationReceipt(context.requestId, name, commits.committed ?: AiOperationResult.Cancelled("ai_cancelled"))
                 else current
             }
             jobs.remove(context.requestId, job)
+            val receive = synchronized(observers) { observers.remove(context.requestId) }
+            if (terminal != null) receive?.invoke(terminal)
         }
         job.start()
         return receipt
     }
 
     override fun status(requestId: String) = receipts[requestId]
+
+    override fun onTerminal(requestId: String, receive: (AiOperationReceipt) -> Unit) {
+        synchronized(observers) {
+            if (jobs.containsKey(requestId)) {
+                observers[requestId] = receive
+                return
+            }
+        }
+        receipts[requestId]?.let(receive)
+    }
+
     @Synchronized override fun forget(requestId: String) {
         receipts.computeIfPresent(requestId) { _, receipt ->
             if (receipt.status in setOf(AiOperationStatus.RUNNING, AiOperationStatus.WAITING)) return@computeIfPresent receipt

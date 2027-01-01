@@ -43,9 +43,8 @@ class AiWeatherHolidayTools(private val androidContext: Context, private val rep
             "type" to mapOf("type" to "string", "enum" to listOf("vacation", "adjusted_workday"))), listOf("action")),
     )
 
-    override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+    override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
         return try {
-            val arguments = context.settingsArguments(argumentsJson)
             context.checkpoint()?.let { return it }
             val job = currentCoroutineContext()
             val beforeWrite = {

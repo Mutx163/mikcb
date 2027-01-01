@@ -47,11 +47,10 @@ internal fun appTool(name: String, description: String, mutating: Boolean = fals
         else -> setOf(AiDataPermission.READ_SETTINGS)
     } + if (mutating) setOf(AiDataPermission.WRITE) else emptySet(), mutating), actionAccess = actionAccess)
 
-internal fun appArguments(json: String, definition: AiToolDefinition, parsed: Map<*, *>? = null): Map<*, *> {
-    val arguments = parsed ?: MiniJson.parse(json) as? Map<*, *> ?: error("ai_invalid_request")
+internal fun appArguments(arguments: Map<String, Any?>, definition: AiToolDefinition): Map<String, Any?> {
     val schema = MiniJson.parse(definition.inputSchema) as Map<*, *>
     val properties = schema["properties"] as Map<*, *>
-    require((schema["required"] as List<*>).all { it in arguments }) { "ai_invalid_request" }
+    require((schema["required"] as List<*>).all { (it as String) in arguments }) { "ai_invalid_request" }
     require(arguments.keys.all { it in properties }) { "ai_invalid_request" }
     arguments.forEach { (key, value) ->
         val property = properties[key] as Map<*, *>
@@ -120,8 +119,8 @@ internal class AiAppTools(private val context: Context, private val repository: 
         appTool("help_search", "Search existing user guide questions and answers.", properties = mapOf("query" to "string")),
     ).filter { it.name != "diagnostics_memory" || MemoryStatsCollector.isDiagnosticsPackage(this.context) }
 
-    override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
-        val args = appArguments(argumentsJson, definitions(context).first { it.name == name }, context.arguments)
+    override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
+        val args = appArguments(arguments, definitions(context).first { it.name == name })
         context.checkpoint()?.let { return it }
         if (name == "diagnostics_self_check_refresh") return withContext(Dispatchers.Main) { appCompleted(mapOf("active" to (AiSelfCheckSession.setAutoRefresh != null), "enabled" to AiSelfCheckSession.autoRefresh)) }
         if (name == "diagnostics_set_self_check_refresh") {

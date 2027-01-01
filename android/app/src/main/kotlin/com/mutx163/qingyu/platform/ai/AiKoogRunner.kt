@@ -31,7 +31,7 @@ class AiKoogRunner {
             override fun definitions(context: AiExecutionContext) = listOf(AiToolDefinition("ai_connection_probe",
                 "Verify the connection by calling this tool once. It has no side effects.",
                 """{"type":"object","properties":{},"additionalProperties":false}""", AiCapabilityScope.APP, access = AiToolAccess(emptySet())))
-            override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+            override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
                 invoked = true
                 return AiOperationResult.Completed("tools_supported")
             }
@@ -67,7 +67,7 @@ class AiKoogRunner {
                     override suspend fun execute(args: JSONObject): String {
                         val raw = args.toKotlinxJsonObject()
                         val parameters = JsonObject(raw - "_operationId")
-                        val arguments = MiniJson.parse(parameters.toString()) as Map<*, *>
+                        val arguments = decodeAiArguments(parameters.toString())
                         val mutation = if (definition.actionAccess.isEmpty()) definition.mutating || definition.access.mutating
                             else definition.accessFor(arguments).mutating
                         val profileId = activeProfile.get()
@@ -75,16 +75,16 @@ class AiKoogRunner {
                             if (definition.identityUsesProfile(arguments)) listOf(profileId) else emptyList<String>()))
                         val identity = raw["_operationId"]?.jsonPrimitive?.content
                             ?: if (mutation) java.util.UUID.nameUUIDFromBytes(signature.toByteArray()).toString() else "query:${++querySequence}"
-                        val execution = context.copy(profileId = profileId, operationId = context.requestId + ":" + identity, arguments = arguments,
+                        val execution = context.copy(profileId = profileId, operationId = context.requestId + ":" + identity,
                             onProfileActivated = { profileId ->
                                 context.onProfileActivated?.invoke(profileId)
                                 activeProfile.set(profileId)
                             })
                         val cached = if (mutation) completed[identity] else null
-                        val denied = if (cached != null) executor.authorizeCached(definition.name, parameters.toString(), execution) else null
+                        val denied = if (cached != null) executor.authorizeCached(definition.name, arguments, execution) else null
                         val reused = mutation && identities.putIfAbsent(identity, signature)?.let { it != signature } == true
                         val result = denied ?: if (reused) AiOperationResult.Failed("ai_operation_reused", "operation ID belongs to different parameters or target")
-                            else cached ?: executor.execute(definition.name, parameters.toString(), execution)
+                            else cached ?: executor.execute(definition.name, arguments, execution)
                         val actual = when (result) {
                             is AiOperationResult.NeedsUserAction -> host.perform(result.request)
                             else -> result

@@ -31,8 +31,8 @@ internal class AiStatisticsTools(private val context: Context, private val repos
         appTool("statistics_set_weekly_report", "Set weekly reports using the native scheduler. Request notification permission before enabling; reject when delivery remains unavailable.", true, mapOf("enabled" to "boolean"), listOf("enabled"), AiCapabilityScope.PROFILE).copy(identityUsesProfile = { true }),
     )
 
-    override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult = withContext(Dispatchers.IO) {
-        val args = appArguments(argumentsJson, definitions(context).first { it.name == name }, context.arguments)
+    override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult = withContext(Dispatchers.IO) {
+        val args = appArguments(arguments, definitions(context).first { it.name == name })
         val snapshot = repository.snapshot
         context.checkpoint()?.let { return@withContext it }
         val profile = AiCalendar.profile(snapshot)

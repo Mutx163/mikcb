@@ -32,8 +32,8 @@ class AiImportTools(
                 setOf("set_url", "delete_macro", "delete_debug", "save_debug", "control", "copy_log", "export_log").associateWith { AiToolAccess(setOf(AiDataPermission.READ_SETTINGS, AiDataPermission.WRITE), true) }),
     )
 
-    override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
-        val args = context.arguments ?: MiniJson.parse(argumentsJson) as Map<*, *>
+    override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
+        val args = arguments
         if (name == "timetable_import_template") {
             require(args.isEmpty()) { "ai_invalid_parameters" }
             context.checkpoint()?.let { return it }

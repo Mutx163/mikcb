@@ -33,7 +33,8 @@ internal class AiTransferRestoreLedger(private val repository: TimetableReposito
     }
 
     @Synchronized fun apply(operationId: String, owner: String, profileId: String?, arguments: String, baseline: String,
-        pending: PendingImport, mode: String, authorize: () -> AiOperationResult.Failed?): AiOperationResult = synchronized(repository) {
+        pending: PendingImport, mode: String, onProfileActivated: ((String?) -> Unit)? = null,
+        authorize: () -> AiOperationResult.Failed?): AiOperationResult = synchronized(repository) {
         previous(operationId, owner, profileId, arguments)?.let { return@synchronized it }
         require(retired.size < 2_000) { "ai_operation_limit" }
         authorize()?.let { return@synchronized it }
@@ -44,12 +45,15 @@ internal class AiTransferRestoreLedger(private val repository: TimetableReposito
         if (applied is ApplyOutcome.Failed) return@synchronized AiOperationResult.Failed(applied.code, applied.code)
         applied as ApplyOutcome.Applied
         val token = applied.token
+        val target = applied.createdProfileId ?: profileId
+        // 手机下一轮从新档发起撤销，LAN 只能用原授权档案和原回执。
+        val undoProfileId = if (owner == "local") target else profileId
         if (token != null) {
             if (undo.size >= 200) undo.remove(undo.keys.first())
-            undo[token.id] = Undo(token, owner, profileId, repository.snapshot.activeProfileId, state())
+            undo[token.id] = Undo(token, owner, undoProfileId, applied.createdProfileId ?: repository.snapshot.activeProfileId, state())
         }
-        val result = AiOperationResult.Completed(MiniJson.encode(mapOf("restored" to true, "undoId" to token?.id,
-            "undo" to token?.let { mapOf("tool" to "transfer_undo", "profileId" to profileId,
+        val result = AiOperationResult.Completed(MiniJson.encode(mapOf("restored" to true, "profileId" to target, "undoId" to token?.id,
+            "undo" to token?.let { mapOf("tool" to "transfer_undo", "profileId" to undoProfileId,
                 "arguments" to mapOf("id" to it.id, "scope" to if (it.snapshot.kind == TransferUndoScope.FULL_PROFILES) "all_data" else "current_timetable")) })))
         if (completed.size >= 200) {
             val expired = completed.keys.first()
@@ -57,16 +61,20 @@ internal class AiTransferRestoreLedger(private val repository: TimetableReposito
             retired.add(expired)
         }
         completed[operationId] = Restore(owner, profileId, arguments, result)
+        applied.createdProfileId?.let { onProfileActivated?.invoke(it) }
         result
     }
 
-    @Synchronized fun undo(id: String, owner: String, profileId: String?, scope: String, authorize: () -> AiOperationResult.Failed?): AiOperationResult = synchronized(repository) {
+    @Synchronized fun undo(id: String, owner: String, profileId: String?, scope: String,
+        onProfileActivated: ((String?) -> Unit)? = null, authorize: () -> AiOperationResult.Failed?): AiOperationResult = synchronized(repository) {
         val record = undo[id] ?: return@synchronized AiOperationResult.Failed("undo_unavailable", "undo_unavailable")
         authorize()?.let { return@synchronized it }
         require(record.owner == owner && record.profileId == profileId && repository.snapshot.activeProfileId == record.activeAfter && state() == record.after) { "ai_stale" }
         require(scope == if (record.token.snapshot.kind == TransferUndoScope.FULL_PROFILES) "all_data" else "current_timetable") { "ai_forbidden" }
         undo.remove(id)
         if (!undoImport(repository, record.token)) return@synchronized AiOperationResult.Failed("undo_failed", "undo_failed")
-        AiOperationResult.Completed(MiniJson.encode(mapOf("undone" to true, "profileId" to profileId)))
+        val restoredProfileId = record.token.snapshot.activeProfileId ?: profileId
+        if (restoredProfileId != record.activeAfter) onProfileActivated?.invoke(restoredProfileId)
+        AiOperationResult.Completed(MiniJson.encode(mapOf("undone" to true, "profileId" to restoredProfileId)))
     }
 }

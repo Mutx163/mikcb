@@ -19,9 +19,9 @@ class AiClassAlarmTools(private val repository: TimetableRepository, private val
             "set" to AiToolAccess(setOf(AiDataPermission.READ_TIMETABLE, AiDataPermission.READ_SETTINGS, AiDataPermission.WRITE), true),
             "open_clock" to AiToolAccess(emptySet()))))
 
-    override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+    override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
         return try {
-        val args = context.settingsArguments(argumentsJson)
+        val args = arguments
         context.checkpoint()?.let { return it }
         val action = args.text("action")
         if (action == "open_clock") return settingsInteraction(host, context, AiUserActionKind.OPEN_PAGE, "ai-class-alarm",

@@ -4,6 +4,7 @@ import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.core.*
 import com.mutx163.qingyu.pages.ai.*
 import com.mutx163.qingyu.pages.time_scheme.*
+import java.util.concurrent.CancellationException
 
 class AiTimeSchemeTools(private val repository: TimetableRepository, private val host: AiHostActions,
     private val changes: AiChanges? = null,
@@ -15,9 +16,9 @@ class AiTimeSchemeTools(private val repository: TimetableRepository, private val
         identityUsesProfile = { it["action"] in setOf("apply", "apply_location_rules") },
         requiresActiveProfile = { it["action"] != "list" }))
 
-    override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+    override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
         require(name == "timetable_time_scheme") { "ai_unknown_action" }
-        val args = context.arguments ?: MiniJson.parse(argumentsJson) as Map<*, *>
+        val args = arguments
         require(args.keys.all { it in setOf("action", "id", "name", "sections", "quick") }) { "ai_invalid_parameters" }
         val action = args["action"] as? String ?: error("ai_invalid_parameters")
         require(args["name"] == null || args["name"] is String && (args["name"] as String).isNotBlank()) { "ai_information_missing" }
@@ -41,10 +42,20 @@ class AiTimeSchemeTools(private val repository: TimetableRepository, private val
             if (updates.isEmpty()) return AiOperationResult.Completed(MiniJson.encode(mapOf("updated" to 0, "overflow" to plan.stats.sectionOverflow)))
             val executor = changes ?: return AiOperationResult.Failed("ai_unavailable", AiStrings.continuationUnavailable.text)
             val proposal = executor.prepare(AiCommand("propose_changes", changes = updates), context.date)
-            val approval = host.perform(AiUserActionRequest(proposal.id, AiUserActionKind.CONFIRM, "ai_timetable_change",
-                AiStrings.changesTitle.text, MiniJson.encode(proposal.toJson()), context.profileId))
-            if (approval !is AiOperationResult.Completed) return approval
-            return context.commit { AiOperationResult.Completed(executor.apply(proposal.id, allowConflict = true)) }
+            try {
+                val approval = host.perform(AiUserActionRequest(proposal.id, AiUserActionKind.CONFIRM, "ai_timetable_change",
+                    AiStrings.changesTitle.text, MiniJson.encode(proposal.toJson()), context.profileId))
+                if (approval !is AiOperationResult.Completed) {
+                    if (approval !is AiOperationResult.NeedsUserAction) executor.discard(proposal.id)
+                    return approval
+                }
+                return context.commit { AiOperationResult.Completed(executor.apply(proposal.id, allowConflict = true)) }.also {
+                    if (it !is AiOperationResult.Completed) executor.discard(proposal.id)
+                }
+            } catch (cancelled: CancellationException) {
+                executor.discard(proposal.id)
+                throw cancelled
+            }
         }
         context.checkpoint()?.let { return it }
         val commitState = kotlin.coroutines.coroutineContext[AiOperationCommitState]
@@ -72,7 +83,7 @@ class AiTimeSchemeTools(private val repository: TimetableRepository, private val
         }
         if (action == "delete") {
             val confirmation = host.perform(AiUserActionRequest(context.operationId, AiUserActionKind.CONFIRM, "ai_time_scheme_change",
-                AiStrings.delete.text, MiniJson.encode(requireNotNull(original).toJson()), context.profileId))
+                AiStrings.delete.text, MiniJson.encode(requireNotNull(original).toJson() + ("action" to action)), context.profileId))
             if (confirmation !is AiOperationResult.Completed) return confirmation
             if (repository.snapshot != before) return AiOperationResult.Failed("ai_stale", AiStrings.stale.text)
             context.checkpoint()?.let { return it }
@@ -113,8 +124,15 @@ class AiTimeSchemeTools(private val repository: TimetableRepository, private val
             com.mutx163.qingyu.app.TimeSchemePreview(before).impact(profile, com.mutx163.qingyu.app.TimeSchemePreview(proposed),
                 when (action) { "apply" -> profile.settings.copy(activeTimeSchemeId = scheme.id, sections = sections); else -> profile.settings })
         }
+        val changed = impact.filter { it.clockChanged }
+        val courses = changed.distinctBy { it.profileId to it.course.id }
         val confirmation = host.perform(AiUserActionRequest(context.operationId, AiUserActionKind.CONFIRM, "ai_time_scheme_change",
-            AiStrings.changesTitle.text, MiniJson.encode(mapOf("before" to scheme.toJson(), "after" to next.toJson(), "affectedCourses" to impact.map { it.toString() })), context.profileId))
+            AiStrings.changesTitle.text, MiniJson.encode(mapOf(
+                "action" to action, "before" to scheme.toJson(), "after" to next.toJson(),
+                "affectedCourses" to courses.map { it.course.name }, "affectedCourseCount" to courses.size,
+                "affectedOccurrenceCount" to changed.size,
+                "affectedProfiles" to before.profiles.filter { profile -> courses.any { it.profileId == profile.id } }.map { it.name },
+            )), context.profileId))
         if (confirmation !is AiOperationResult.Completed) return confirmation
         if (repository.snapshot != before) return AiOperationResult.Failed("ai_stale", AiStrings.stale.text)
         context.checkpoint()?.let { return it }

@@ -11,12 +11,12 @@ import org.junit.Test
 class AiLanOperationGatewayTest {
     private val execution = AiExecutionContext("lan-operation", "original", LocalDate.of(2027, 1, 1))
 
-    @Test fun dynamicBridgeKeepsActualCommitAfterUnbindAndForwardsForgetToOriginalGateway() = runBlocking {
+    @Test fun revokingDuringCommitKeepsActualResultAfterUnbindAndReleasesOriginalReceipt() = runBlocking {
         val committed = CompletableDeferred<Unit>()
         val release = CountDownLatch(1)
         val executor = object : AiOperationExecutor {
             override fun definitions(context: AiExecutionContext) = emptyList<AiToolDefinition>()
-            override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult = withContext(Dispatchers.IO) {
+            override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult = withContext(Dispatchers.IO) {
                 context.commit {
                     committed.complete(Unit)
                     release.await()
@@ -30,15 +30,15 @@ class AiLanOperationGatewayTest {
         AiGlobalOperations.gateway = gateway
         val bridge = AiLanOperationGateway()
         try {
-            bridge.submit("save", "{}", execution)
+            bridge.submit("save", "{}", execution.copy(grantId = "sender"))
             committed.await()
             AiGlobalOperations.gateway = null
-            scope.cancel()
+            bridge.cancel(execution.requestId)
+            bridge.revokePreview("sender")
             release.countDown()
-            withTimeout(3000) { while (bridge.status(execution.requestId)?.status == AiOperationStatus.RUNNING) yield() }
+            withTimeout(3000) { while (gateway.status(execution.requestId) != null) yield() }
             assertEquals(AiOperationResult.Completed("actually_saved"), bridge.status(execution.requestId)?.result)
             bridge.forget(execution.requestId)
-            assertNull(gateway.status(execution.requestId))
             assertNull(bridge.status(execution.requestId))
         } finally { release.countDown(); scope.cancel(); AiGlobalOperations.gateway = previous }
     }
@@ -49,7 +49,7 @@ class AiLanOperationGatewayTest {
         var writes = 0
         val executor = object : AiOperationExecutor {
             override fun definitions(context: AiExecutionContext) = emptyList<AiToolDefinition>()
-            override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+            override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
                 if (name == "wait") return AiOperationResult.NeedsUserAction(AiUserActionRequest("confirmation", AiUserActionKind.CONFIRM,
                     null, "Confirm", "{}", context.profileId, authorize = { null }, recordCommitted = {}, authorizeSharedWrite = { null }, onFinished = {}))
                 writes++
@@ -81,12 +81,26 @@ class AiLanOperationGatewayTest {
             bridge.submit("save", "{}", id)
             next.forget(id.requestId)
             current = null
-            val expired = bridge.status(id.requestId)?.result as AiOperationResult.Failed
+            val saved = AiOperationResult.Completed("saved")
+            assertEquals(saved, bridge.status(id.requestId)?.result)
+            current = next
+            assertEquals(saved, bridge.submit("save", "{}", id).result)
+            bridge.forget(id.requestId)
+            current = gateway
+            assertEquals("ai_request_expired", (bridge.submit("save", "{}", id).result as AiOperationResult.Failed).code)
+            assertEquals(1, writes)
+
+            current = object : AiExternalOperationGateway by next {}
+            val unobserved = execution.copy(requestId = "poll-only")
+            bridge.submit("save", "{}", unobserved)
+            next.forget(unobserved.requestId)
+            current = null
+            val expired = bridge.status(unobserved.requestId)?.result as AiOperationResult.Failed
             assertEquals("ai_operation_expired", expired.code)
             assertEquals(true, (MiniJson.parse(expired.message) as Map<*, *>)["outcomeUnknown"])
             current = next
-            assertEquals(expired, bridge.submit("save", "{}", id).result)
-            assertEquals(1, writes)
+            assertEquals(expired, bridge.submit("save", "{}", unobserved).result)
+            assertEquals(2, writes)
         } finally { nextScope.cancel() }
     }
 

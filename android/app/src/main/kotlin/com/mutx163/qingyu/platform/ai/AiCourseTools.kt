@@ -10,6 +10,7 @@ import com.mutx163.qingyu.pages.schedule.resolveSchedulePresetWindow
 import com.mutx163.qingyu.pages.schedule.scheduleQuickPresetTitle
 import java.time.LocalDate
 import java.time.LocalTime
+import java.util.concurrent.CancellationException
 
 class AiCourseTools(
     private val repository: TimetableRepository,
@@ -34,11 +35,11 @@ class AiCourseTools(
             access = AiToolAccess(setOf(AiDataPermission.READ_TIMETABLE))),
     )
 
-    override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+    override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
         val profile = AiCalendar.profile(repository.snapshot)
         if (context.profileId != profile.id) return AiOperationResult.Failed("ai_stale", AiStrings.stale.text)
         if (name == "timetable_course_form") {
-            val args = context.arguments ?: MiniJson.parse(argumentsJson) as Map<*, *>
+            val args = arguments
             require(args.keys.all { it in setOf("action", "name", "templateId", "startWeek", "endWeek", "parity", "presetId", "date", "startTime") }) { "ai_invalid_parameters" }
             return when (args["action"]) {
                 "schedule_presets" -> AiOperationResult.Completed(MiniJson.encode(kScheduleQuickPresets.map {
@@ -74,25 +75,32 @@ class AiCourseTools(
             }
         }
         if (name == "timetable_operation") {
-            val args = context.arguments ?: MiniJson.parse(argumentsJson) as Map<*, *>
+            val args = arguments
             require(args.keys.all { it in setOf("action", "id") } && args["id"] is String) { "ai_invalid_parameters" }
             val id = args["id"] as String
-            context.authorizeOperation?.invoke(changes.operationImpact(id))?.let { return it }
+            val baseline = repository.snapshot
+            val impact = changes.operationImpact(id, baseline.takeIf { args["action"] == "undo" })
+            context.authorizeOperation?.invoke(impact)?.let { return it }
             val receipt = MiniJson.parse(changes.operation(id)) as Map<*, *>
             require(receipt["profileId"] == context.profileId) { "ai_stale" }
             return when (args["action"]) {
                 "status" -> AiOperationResult.Completed(MiniJson.encode(receipt))
                 "undo" -> {
+                    val profiles = baseline.profiles.filter { it.id in impact.profileIds }.map { it.name }
                     val confirmation = host.perform(AiUserActionRequest(context.operationId + ":undo", AiUserActionKind.CONFIRM, "ai_timetable_undo",
-                        AiStrings.undo.text, MiniJson.encode(receipt), context.profileId))
+                        AiStrings.undo.text, MiniJson.encode(receipt + mapOf("affectedProfiles" to profiles,
+                            "sharedDomains" to impact.sharedDomains.map { it.name })), context.profileId))
                     if (confirmation !is AiOperationResult.Completed) return confirmation
-                    context.authorizeOperation?.invoke(changes.operationImpact(id))?.let { return it }
-                    context.commit { AiOperationResult.Completed(changes.undo(id)) }
+                    val current = repository.snapshot
+                    val currentImpact = changes.operationImpact(id, current)
+                    context.authorizeOperation?.invoke(currentImpact)?.let { return it }
+                    if (currentImpact != impact) return AiOperationResult.Failed("ai_stale", AiStrings.stale.text)
+                    context.commit { AiOperationResult.Completed(changes.undo(id, current)) }
                 }
                 else -> AiOperationResult.Failed("ai_unknown_action", AiStrings.error.text)
             }
         }
-        val command = AiProtocol.command(context.arguments ?: MiniJson.parse(argumentsJson) as Map<*, *>)
+        val command = AiProtocol.command(arguments)
         if (name == "timetable_query") {
             require(command.action in queries) { "ai_unknown_action" }
             return AiOperationResult.Completed(AiCalendar.query(repository.snapshot, command, context.date))
@@ -106,23 +114,41 @@ class AiCourseTools(
                 command.changes.any(::hasGlobalRules)
         val authorizedPermissions = permissions(command)
         val authorizedGlobalRules = hasGlobalRules(command)
-        var commandJson = context.arguments?.let(MiniJson::encode) ?: argumentsJson
-        var draft = command
-        while (true) {
-            if (repository.snapshot.activeProfileId != context.profileId) return AiOperationResult.Failed("ai_stale", AiStrings.stale.text)
-            val proposal = changes.prepare(draft, context.date)
-            val confirmation = host.perform(AiUserActionRequest(proposal.id, AiUserActionKind.CONFIRM, "ai_timetable_change",
-                AiStrings.changesTitle.text, MiniJson.encode(proposal.toJson() + mapOf("command" to MiniJson.parse(commandJson))), context.profileId))
-            if (confirmation !is AiOperationResult.Completed) return confirmation
-            context.checkpoint()?.let { return it }
-            val edited = (MiniJson.tryParse(confirmation.text) as? Map<*, *>)?.get("editedCommand")
-            if (edited == null) return context.commit { AiOperationResult.Completed(changes.apply(proposal.id, allowConflict = true)) }
-            commandJson = MiniJson.encode(edited)
-            draft = AiProtocol.command(commandJson)
-            require(draft.action !in queries && draft.action != "reply") { "ai_unknown_action" }
-            if (!authorizedPermissions.containsAll(permissions(draft)) || hasGlobalRules(draft) && !authorizedGlobalRules) {
-                return AiOperationResult.Failed("ai_forbidden", AiStrings.permissionDenied.text)
+        var commandPayload: Map<*, *> = arguments
+        var proposal = changes.prepare(command, context.date)
+        try {
+            while (true) {
+                if (repository.snapshot.activeProfileId != context.profileId) {
+                    changes.discard(proposal.id)
+                    return AiOperationResult.Failed("ai_stale", AiStrings.stale.text)
+                }
+                val confirmation = host.perform(AiUserActionRequest(proposal.id, AiUserActionKind.CONFIRM, "ai_timetable_change",
+                    AiStrings.changesTitle.text, MiniJson.encode(proposal.toJson() + mapOf("command" to commandPayload)), context.profileId))
+                if (confirmation !is AiOperationResult.Completed) {
+                    if (confirmation !is AiOperationResult.NeedsUserAction) changes.discard(proposal.id)
+                    return confirmation
+                }
+                context.checkpoint()?.let { changes.discard(proposal.id); return it }
+                val edited = (MiniJson.tryParse(confirmation.text) as? Map<*, *>)?.get("editedCommand")
+                if (edited == null) return context.commit { AiOperationResult.Completed(changes.apply(proposal.id, allowConflict = true)) }.also {
+                    if (it !is AiOperationResult.Completed) changes.discard(proposal.id)
+                }
+                require(edited is Map<*, *>) { "ai_invalid_parameters" }
+                commandPayload = edited
+                val editedCommand = AiProtocol.command(edited)
+                val draft = editedCommand.changes.singleOrNull()?.takeIf { row ->
+                    editedCommand.action == "propose_changes" && command.action in setOf("add_course", "update_course") &&
+                        row.action == command.action && row.id == command.id && row.sourceDate == command.sourceDate
+                } ?: editedCommand
+                require(draft.action !in queries && draft.action != "reply") { "ai_unknown_action" }
+                if (!authorizedPermissions.containsAll(permissions(draft)) || hasGlobalRules(draft) && !authorizedGlobalRules) {
+                    return AiOperationResult.Failed("ai_forbidden", AiStrings.permissionDenied.text)
+                }
+                proposal = changes.replace(proposal.id, draft, context.date)
             }
+        } catch (cancelled: CancellationException) {
+            changes.discard(proposal.id)
+            throw cancelled
         }
     }
 

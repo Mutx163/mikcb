@@ -29,17 +29,16 @@ class AiAssistantTools(private val store: AiLocalStore, private val session: AiS
                 AiToolAccess(if (action == "permissions") emptySet() else if (mutation) setOf(read, AiDataPermission.WRITE) else setOf(read), mutation)
             }, identityUsesProfile = { it["action"] in setOf("save_preferences", "clear_history", "select_conversation") }))
 
-    override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
-        val args = context.arguments ?: MiniJson.parse(argumentsJson) as Map<*, *>
-        val action = args["action"] as String
-        val id = args["id"] as? String
+    override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
+        val action = arguments["action"] as String
+        val id = arguments["id"] as? String
         if (action in setOf("edit_service", "clear_key", "permissions", "edit_transcription", "clear_transcription_key") ||
-            action == "configure_service" && args.containsKey("baseUrl") ||
-            action == "configure_transcription" && (store.transcription() == null || args.containsKey("url") || args.containsKey("credentialServiceId"))) return host.perform(AiUserActionRequest(
-            context.operationId + ":service", AiUserActionKind.EDIT_SERVICE, "ai.settings", AiStrings.services.text, argumentsJson, context.profileId))
+            action == "configure_service" && arguments.containsKey("baseUrl") ||
+            action == "configure_transcription" && (store.transcription() == null || arguments.containsKey("url") || arguments.containsKey("credentialServiceId"))) return host.perform(AiUserActionRequest(
+            context.operationId + ":service", AiUserActionKind.EDIT_SERVICE, "ai.settings", AiStrings.services.text, MiniJson.encode(arguments), context.profileId))
         if (action in setOf("delete_service", "clear_history")) {
             val approval = host.perform(AiUserActionRequest(context.operationId + ":confirm", AiUserActionKind.CONFIRM, null,
-                if (action == "clear_history") AiStrings.clearHistory.text else AiStrings.delete.text, argumentsJson, context.profileId))
+                if (action == "clear_history") AiStrings.clearHistory.text else AiStrings.delete.text, MiniJson.encode(arguments), context.profileId))
             if (approval !is AiOperationResult.Completed) return approval
         }
         context.checkpoint()?.let { return it }
@@ -61,22 +60,22 @@ class AiAssistantTools(private val store: AiLocalStore, private val session: AiS
                 "read_transcription" -> MiniJson.encode(store.transcriptionState())
                 "configure_transcription" -> {
                     val endpoint = requireNotNull(store.transcription())
-                    val changed = AiTranscriptionEndpoint.fromJson(endpoint.toJson() + args.entries.associate { it.key as String to it.value })
+                    val changed = AiTranscriptionEndpoint.fromJson(endpoint.toJson() + arguments)
                     return@withContext context.commit {
                         store.updateTranscription(changed)
                         AiOperationResult.Completed(MiniJson.encode(store.transcriptionState()))
                     }
                 }
-                "select_service" -> return@withContext context.commit { store.select(requireNotNull(id), args["vision"] == true); AiOperationResult.Completed("selected") }
+                "select_service" -> return@withContext context.commit { store.select(requireNotNull(id), arguments["vision"] == true); AiOperationResult.Completed("selected") }
                 "delete_service" -> return@withContext context.commit { store.delete(requireNotNull(id)); AiOperationResult.Completed("deleted") }
                 "configure_service" -> {
                     val endpoint = store.endpoints().first { it.id == id }
-                    val changed = AiEndpoint.fromJson(endpoint.toJson() + args.entries.associate { it.key as String to it.value }.filterKeys { it != "action" })
+                    val changed = AiEndpoint.fromJson(endpoint.toJson() + (arguments - "action"))
                     return@withContext context.commit { store.update(changed); AiOperationResult.Completed(MiniJson.encode(changed.toJson())) }
                 }
                 "test_service" -> {
                     val endpoint = store.endpoints().first { it.id == id }
-                    if (args["vision"] == true) return@withContext AiOperationResult.Completed(serviceRequest {
+                    if (arguments["vision"] == true) return@withContext AiOperationResult.Completed(serviceRequest {
                         verifyAiVision(it, endpoint, store.key(endpoint.id))
                         "vision_supported"
                     })
@@ -85,14 +84,14 @@ class AiAssistantTools(private val store: AiLocalStore, private val session: AiS
                 }
                 "list_models" -> { val endpoint = store.endpoints().first { it.id == id }; serviceRequest { MiniJson.encode(it.models(endpoint, store.key(endpoint.id))) } }
                 "list_conversations" -> MiniJson.encode(store.conversations(requireNotNull(context.profileId)).map { mapOf("id" to it.id, "title" to it.title, "date" to it.date.toString()) })
-                "new_conversation" -> { withContext(Dispatchers.Main.immediate) { session.newConversation(args["temporary"] == true) }; "created" }
+                "new_conversation" -> { withContext(Dispatchers.Main.immediate) { session.newConversation(arguments["temporary"] == true) }; "created" }
                 "select_conversation" -> {
                     val conversation = store.conversations(requireNotNull(context.profileId)).first { it.id == id }
                     withContext(Dispatchers.Main.immediate) { session.selectConversation(conversation) }
                     "selected"
                 }
                 "read_preferences" -> store.preferences(requireNotNull(context.profileId))
-                "save_preferences" -> return@withContext context.commit { store.savePreferences(requireNotNull(context.profileId), args["text"] as String); AiOperationResult.Completed("saved") }
+                "save_preferences" -> return@withContext context.commit { store.savePreferences(requireNotNull(context.profileId), arguments["text"] as String); AiOperationResult.Completed("saved") }
                 else -> return@withContext AiOperationResult.Failed("ai_unknown_action", "ai_unknown_action")
             }
             AiOperationResult.Completed(result)
@@ -108,7 +107,7 @@ class AiAssistantTools(private val store: AiLocalStore, private val session: AiS
     }
 }
 
-internal fun verifyAiVision(client: OkHttpAiClient, endpoint: AiEndpoint, key: String) {
+internal fun verifyAiVision(client: AiClient, endpoint: AiEndpoint, key: String) {
     val response = client.complete(endpoint, key, listOf(AiMessage("user",
         "Read the text in this image. Reply as JSON: {\"action\":\"reply\",\"reply\":\"exact image text\"}",
         listOf("data:image/png;base64," + AI_VISION_TEST_IMAGE))))

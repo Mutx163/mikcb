@@ -15,9 +15,9 @@ class AiProfileTools(private val repository: TimetableRepository, private val ho
         identityUsesProfile = { it["action"] in setOf("rename", "clear_courses") && it["id"] == null },
         requiresActiveProfile = { it["action"] != "list" }))
 
-    override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+    override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
         require(name == "timetable_profile") { "ai_unknown_action" }
-        val args = context.arguments ?: MiniJson.parse(argumentsJson) as Map<*, *>
+        val args = arguments
         require(args.keys.all { it in setOf("action", "id", "name") } && args["action"] is String &&
             (args["id"] == null || args["id"] is String) && (args["name"] == null || args["name"] is String)) { "ai_invalid_parameters" }
         val controller = TimetableProfilesController(repository, idFactory = { context.operationId }, onProfileActivated = context.onProfileActivated)
@@ -35,7 +35,7 @@ class AiProfileTools(private val repository: TimetableRepository, private val ho
         if (action != "create") require(controller.items().any { it.id == id }) { "ai_target_missing" }
         if (action in setOf("delete", "clear_courses")) {
             val confirmation = host.perform(AiUserActionRequest(context.operationId, AiUserActionKind.CONFIRM, "ai_profile_change",
-                AiStrings.confirm.text, argumentsJson, id))
+                AiStrings.confirm.text, MiniJson.encode(arguments), id))
             if (confirmation !is AiOperationResult.Completed) return confirmation
             if (repository.snapshot != before) return AiOperationResult.Failed("ai_stale", AiStrings.stale.text)
         }

@@ -9,7 +9,7 @@ import com.mutx163.qingyu.pages.ai.AiOperationResult
 import com.mutx163.qingyu.pages.ai.AiUserActionRequest
 import com.mutx163.qingyu.pages.import.warehouse.AiImageCourseImportHost
 import com.mutx163.qingyu.pages.import.warehouse.AiWarehouseImportHost
-import com.mutx163.qingyu.platform.OkHttpWarehouseFetch
+import com.mutx163.qingyu.pages.import.warehouse.WarehouseFetch
 import com.mutx163.qingyu.pages.ai.AiStrings
 
 /** 壳的待操作面板直接嵌入本宿主；返回值只来自原确认的真实落盘结果。 */
@@ -17,6 +17,7 @@ import com.mutx163.qingyu.pages.ai.AiStrings
 fun AiImportActionHost(
     request: AiUserActionRequest,
     repository: TimetableRepository,
+    warehouseFetch: WarehouseFetch,
     onResult: (AiOperationResult) -> Unit,
     onOpenAssistant: (() -> Unit)? = null,
     onRecognizeAttachment: ((String) -> Unit)? = null,
@@ -102,7 +103,7 @@ fun AiImportActionHost(
             }
         }
         "paste" -> AiImageCourseImportHost(repository, ::cancel, onOpenAssistant, session.confirmation, ::imported)
-        "warehouse" -> AiWarehouseImportHost(request, repository, session.confirmation, androidx.compose.runtime.remember { OkHttpWarehouseFetch() }, onResult)
+        "warehouse" -> AiWarehouseImportHost(request, repository, session.confirmation, warehouseFetch, onResult)
         else -> LaunchedEffect(request.id) { onResult(AiOperationResult.Failed("ai_import_host_required", AiStrings.continuationUnavailable.text)) }
     }
 }

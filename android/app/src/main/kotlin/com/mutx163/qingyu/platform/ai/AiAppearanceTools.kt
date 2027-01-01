@@ -60,19 +60,17 @@ class AiAppearanceTools(private val androidContext: Context, private val reposit
             mapOf("enabled" to mapOf("type" to "boolean")), scope = AiCapabilityScope.INTERACTION, identityUsesProfile = { it["enabled"] == true }, requiresActiveProfile = { it["enabled"] == true }),
     )
 
-    override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+    override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
         return try {
-            val arguments = context.settingsArguments(argumentsJson)
             context.checkpoint()?.let { return it }
             if (name == "appearance_course_recolor") return recolor(arguments, context)
             if (name == "appearance_preview_edit") {
-                val external = AiAsyncOperationGateway.currentExecutionId() != null
                 val action = arguments.text("action")
                 return context.commit {
                 when (action) {
-                    "begin" -> operations.beginPreview(context.profileId, external)
-                    "save" -> operations.finishPreview(context.profileId, true)
-                    "cancel" -> operations.finishPreview(context.profileId, false)
+                    "begin" -> operations.beginPreview(context.profileId, context.grantId)
+                    "save" -> operations.finishPreview(context.profileId, true, context.grantId)
+                    "cancel" -> operations.finishPreview(context.profileId, false, context.grantId)
                     else -> error("invalid_preview_action")
                 }
                 AiOperationResult.Completed(MiniJson.encode(mapOf("previewAction" to action, "runtimeRefreshed" to false)))
@@ -119,7 +117,7 @@ class AiAppearanceTools(private val androidContext: Context, private val reposit
             }
             if (name == "appearance_wallpaper") return wallpaper(arguments, context)
             return context.commit {
-            operations.update(context.profileId) { model ->
+            operations.update(context.profileId, context.grantId) { model ->
                 when (name) {
                     "appearance_theme_edit" -> {
                         val result = when (arguments.text("action")) {
@@ -209,7 +207,7 @@ class AiAppearanceTools(private val androidContext: Context, private val reposit
         val candidates = mutableListOf(downloaded.file.absolutePath)
         try {
             return context.commit {
-                operations.update(context.profileId) { model ->
+                operations.update(context.profileId, context.grantId) { model ->
                     val planned = BingGalleryApplyPlanner.settingsAfterApply(model, downloaded.file.absolutePath,
                         profilesJson = repository.rawStoredJson(TimetableStore.KEY_PROFILES))
                     candidates.addAll(planned.filesToDelete)
@@ -243,7 +241,7 @@ class AiAppearanceTools(private val androidContext: Context, private val reposit
         picked?.let(candidates::add)
         try {
         return context.commit {
-        operations.update(context.profileId) { model ->
+        operations.update(context.profileId, context.grantId) { model ->
             when (action) {
                 "pick" -> requireNotNull(WallpaperHistoryLedger.applyPicked(model, requireNotNull(picked))).let {
                     candidates.addAll(it.evictedPaths); it.settings

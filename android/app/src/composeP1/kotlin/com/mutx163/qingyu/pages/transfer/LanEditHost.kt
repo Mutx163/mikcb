@@ -22,6 +22,12 @@ import com.mutx163.qingyu.app.KeyValueStore
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.pages.ShellWiring
+import com.mutx163.qingyu.pages.ai.AiAgentController
+import com.mutx163.qingyu.pages.ai.AiAgentRuntime
+import com.mutx163.qingyu.pages.ai.AiChanges
+import com.mutx163.qingyu.pages.ai.AiGlobalOperations
+import com.mutx163.qingyu.pages.ai.AiLanOperationGateway
+import com.mutx163.qingyu.platform.KeystoreSecretCipher
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.share.LanAddressScoring
 import com.mutx163.qingyu.share.LanEditSession
@@ -277,9 +283,10 @@ object LanEditServiceRuntime {
      */
     fun start(repository: TimetableRepository, context: Context): String? {
         synchronized(lock) {
-            if (server != null) return null
-            var startedServer: LanEditHttpServer? = null
-            appContext = context.applicationContext
+            if (server?.isRunning == true) return null
+            if (server != null) stopLocked("idle_timeout")
+            val application = context.applicationContext
+            appContext = application
             return try {
                 val newSession = LanEditSession.create()
                 // 设置要按 Dart 的 250+ 键整份读写：走仓储的带锁通道（readRawSettings /
@@ -295,23 +302,22 @@ object LanEditServiceRuntime {
                     ),
                     session = newSession,
                 )
+                val cipher = KeystoreSecretCipher("qingyu_ai_operations")
+                val controller = AiAgentController(
+                    repository, newSession, AiChanges(repository, cipher::encrypt, cipher::decrypt),
+                    gateway = AiLanOperationGateway(),
+                    definitions = { execution -> AiGlobalOperations.executor?.definitions(execution).orEmpty() },
+                )
+                AiAgentRuntime.controller = controller
                 val newServer = LanEditHttpServer(
                     router = router,
-                    extensionRoute = com.mutx163.qingyu.pages.ai.AiAgentController(
-                        repository, newSession,
-                        com.mutx163.qingyu.pages.ai.AiChanges(repository,
-                            com.mutx163.qingyu.platform.KeystoreSecretCipher("qingyu_ai_operations")::encrypt,
-                            com.mutx163.qingyu.platform.KeystoreSecretCipher("qingyu_ai_operations")::decrypt),
-                        gateway = com.mutx163.qingyu.pages.ai.AiLanOperationGateway(),
-                        definitions = { execution -> com.mutx163.qingyu.pages.ai.AiGlobalOperations.executor?.definitions(execution).orEmpty() },
-                    ).also { com.mutx163.qingyu.pages.ai.AiAgentRuntime.controller = it }::route,
+                    extensionRoute = controller::route,
                     // 控制台页面与静态资源：不传这一项，电脑浏览器打开地址就是一片空白
                     // （`/` 落到路由层是 404，而 `/api/v1/*` 全通，现象上很难反推）。
-                    staticAssets = LanEditStaticAssets { assetPath -> readConsoleAsset(context, assetPath) },
+                    staticAssets = LanEditStaticAssets { assetPath -> readConsoleAsset(application, assetPath) },
                 )
-                newServer.start()
-                startedServer = newServer
                 server = newServer
+                newServer.start()
                 session = newSession
                 readLanAddress(context)
 
@@ -326,12 +332,7 @@ object LanEditServiceRuntime {
                     null
                 }
             } catch (error: Throwable) {
-                runCatching { startedServer?.stop("start_failed") }
-                server = null
-                session = null
-                lanAddress = null
-                runCatching { appContext?.let { stopForegroundService(it) } }
-                appContext = null
+                stopLocked("start_failed")
                 error.message?.takeIf { it.isNotBlank() } ?: (error::class.simpleName ?: "start_failed")
             }
         }
@@ -344,16 +345,17 @@ object LanEditServiceRuntime {
         }
     }
 
-    private fun stopLocked() {
-        com.mutx163.qingyu.pages.ai.AiAgentRuntime.controller?.close()
-        com.mutx163.qingyu.pages.ai.AiAgentRuntime.controller = null
+    private fun stopLocked(reason: String = "manual") {
+        val controller = AiAgentRuntime.controller
+        AiAgentRuntime.controller = null
         val active = server
         val context = appContext
         server = null
         session = null
         lanAddress = null
         appContext = null
-        runCatching { active?.stop("manual") }
+        controller?.close()
+        runCatching { active?.stop(reason) }
         if (context != null) {
             runCatching { stopForegroundService(context) }
         }

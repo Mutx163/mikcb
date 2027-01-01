@@ -47,7 +47,7 @@ internal class AiTransferTools(
             mapOf("scope" to "string", "destination" to "string", "selectedCourseIds" to "array", "selectedTimeSchemeIds" to "array", "includeSharedRules" to "boolean"),
             choices = mapOf("scope" to TransferScope.entries.map { it.value }, "destination" to listOf("content", "save", "share", "qr")))
             .copy(identityUsesProfile = { it["scope"] !in setOf("all_data", "time_template") }, requiresActiveProfile = { true }),
-        appTool("transfer_restore", "Select and preview a real backup. source=file/qr; scope defaults current_timetable and must match the package. Other scopes include all_data/time_template/selected_courses/selected_course/week_timetable. includeSharedRules defaults false and requires explicit full-data authorization. mode=overwrite/merge/new.", true, mapOf("mode" to "string", "scope" to "string", "source" to "string", "includeSharedRules" to "boolean"),
+        appTool("transfer_restore", "Select and preview a real backup. source=file/qr; scope defaults current_timetable and must match the package. Other scopes include all_data/time_template/selected_courses/selected_course/week_timetable. includeSharedRules defaults false and requires explicit full-data authorization. mode=overwrite/merge/new. New activates the imported timetable and always excludes shared date rules and location groups.", true, mapOf("mode" to "string", "scope" to "string", "source" to "string", "includeSharedRules" to "boolean"),
             choices = mapOf("mode" to listOf("overwrite", "merge", "new"), "source" to listOf("file", "qr"), "scope" to TransferScope.entries.map { it.value }))
             .copy(identityUsesProfile = { it["mode"] != "new" && it["scope"] !in setOf("all_data", "time_template") }, requiresActiveProfile = { true }),
         appTool("transfer_undo", "Undo the restore using its receipt id and scope. Reject changed targets, wrong owners and intervening modifications.", true, mapOf("id" to "string", "scope" to "string"), listOf("id", "scope")),
@@ -61,14 +61,11 @@ internal class AiTransferTools(
         appTool("lan_copy_address", "Copy the current actual LAN editor address.", true),
     )
 
-    override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
-        val args = appArguments(argumentsJson, definitions(context).first { it.name == name }, context.arguments)
+    override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
+        val args = appArguments(arguments, definitions(context).first { it.name == name })
         context.checkpoint()?.let { return it }
         val commit = currentCoroutineContext()[AiOperationCommitState]
-        if (name == "transfer_restore") return restoreMutex.withLock {
-            restores.previous(context.operationId, context.requestId.substringBefore(':', "local"), context.profileId, MiniJson.encode(args))?.let { return@withLock it }
-            restore(args, context)
-        }
+        if (name == "transfer_restore") return restoreMutex.withLock { restore(args, context) }
         if (name == "transfer_export") return export(args, context)
         if (name == "calendar_export") return exportCalendar(args, context)
         if (name == "calendar_remove") {
@@ -84,6 +81,7 @@ internal class AiTransferTools(
                     val id = args["id"] as String
                     context.checkpoint()?.let { return@withContext it }
                     restores.undo(id, context.requestId.substringBefore(':', "local"), context.profileId, args["scope"] as String,
+                        onProfileActivated = context.onProfileActivated,
                         authorize = { context.authorize?.invoke() }).also { if (it is AiOperationResult.Completed) commit?.record(it) }
                 }
                 "lan_status" -> {
@@ -121,7 +119,7 @@ internal class AiTransferTools(
         return state.ipAddress?.let { ip -> state.port?.let { "http://$ip:$it" } }
     }
 
-    private suspend fun export(args: Map<*, *>, execution: AiExecutionContext): AiOperationResult {
+    private suspend fun export(args: Map<String, Any?>, execution: AiExecutionContext): AiOperationResult {
         val requestedScope = (args["scope"] as? String)?.let { value -> TransferScope.entries.first { it.value == value } } ?: TransferScope.CURRENT_TIMETABLE
         val courseIds = (args["selectedCourseIds"] as? List<*>)?.map { it as String }?.toSet().orEmpty()
         val schemeIds = (args["selectedTimeSchemeIds"] as? List<*>)?.map { it as String }?.toSet().orEmpty()
@@ -166,7 +164,10 @@ internal class AiTransferTools(
         return shareAppFile(context, host, execution, built.fileName, built.json, built.shareText, destination == "save")
     }
 
-    private suspend fun restore(args: Map<*, *>, execution: AiExecutionContext): AiOperationResult {
+    private suspend fun restore(args: Map<String, Any?>, execution: AiExecutionContext): AiOperationResult {
+        val owner = execution.requestId.substringBefore(':', "local")
+        val ledgerKey = MiniJson.encode(args)
+        restores.previous(execution.operationId, owner, execution.profileId, ledgerKey)?.let { return it }
         val mode = args["mode"] as? String ?: "overwrite"
         require(mode in setOf("overwrite", "merge", "new"))
         val source = args["source"] as? String ?: "file"
@@ -188,7 +189,7 @@ internal class AiTransferTools(
         if (parsed is TransferImportParseResult.Invalid) return AiOperationResult.Failed(parsed.code, parsed.code)
         parsed as TransferImportParseResult.Valid
         require(parsed.info.scope.value == (args["scope"] as? String ?: TransferScope.CURRENT_TIMETABLE.value)) { "ai_scope_mismatch" }
-        val includeSharedRules = parsed.info.scope == TransferScope.ALL_DATA || args["includeSharedRules"] == true
+        val includeSharedRules = mode != "new" && (parsed.info.scope == TransferScope.ALL_DATA || args["includeSharedRules"] == true)
         val plan = if (includeSharedRules) parsed.plan else parsed.plan.copy(scheduleDateRules = emptyList(), locationTimeGroups = emptyList())
         val rejection = if (mode == "new") DataTransferApplyLogic.importAsNewRejectionCode(parsed.plan) else DataTransferApplyLogic.rejectionCode(parsed.plan,
             if (mode == "merge") TransferApplyMode.MERGE else TransferApplyMode.OVERWRITE)
@@ -206,12 +207,13 @@ internal class AiTransferTools(
         return withContext(Dispatchers.IO) {
             currentCoroutineContext().ensureActive()
             val pending = PendingImport(parsed.info, plan, ImportEntry.FILE_PICK)
-            restores.apply(execution.operationId, execution.requestId.substringBefore(':', "local"), execution.profileId, MiniJson.encode(args), baselineState, pending, mode,
+            restores.apply(execution.operationId, owner, execution.profileId, ledgerKey, baselineState, pending, mode,
+                onProfileActivated = execution.onProfileActivated,
                 authorize = { execution.authorize?.invoke() }).also { if (it is AiOperationResult.Completed) commit?.record(it) }
         }
     }
 
-    private suspend fun exportCalendar(args: Map<*, *>, execution: AiExecutionContext): AiOperationResult {
+    private suspend fun exportCalendar(args: Map<String, Any?>, execution: AiExecutionContext): AiOperationResult {
         val profile = AiCalendar.profile(repository.snapshot)
         val row = IcsExportProfile(profile.id, profile.name, profile.settings.semesterStartDate?.toLocalDate(), profile.settings.semesterWeekCount)
         val range = IcsExportLogic.defaultRangeFor(row, execution.date)

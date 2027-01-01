@@ -16,22 +16,25 @@ import com.mutx163.qingyu.pages.BackExitDirection
 fun createAiSettingsTools(context: Context, repository: TimetableRepository, host: AiHostActions,
     holidayLogs: () -> List<com.mutx163.qingyu.calendar.HolidayLogLine> = { emptyList() },
     runtimeRefresh: (Context, TimetableRepository) -> Unit = ::refreshSettingsRuntime,
+    operations: SettingsOperations = SettingsOperations(repository),
 ): List<AiToolProvider> {
-    val operations = SettingsOperations(repository)
-    synchronized(settingsPreviews) { settingsPreviews[repository] = operations }
+    synchronized(settingsPreviews) {
+        settingsPreviews[repository]?.get()?.takeUnless { it === operations }?.retire()
+        settingsPreviews[repository] = java.lang.ref.WeakReference(operations)
+    }
     return listOf(AiSettingsTools(context.applicationContext, repository, operations, runtimeRefresh),
         AiAppearanceTools(context.applicationContext, repository, host, operations, runtimeRefresh),
         AiWeatherHolidayTools(context.applicationContext, repository, host, holidayLogs),
         AiLiveWidgetTools(context.applicationContext, repository, host), AiClassAlarmTools(repository, host))
 }
 
-private val settingsPreviews = java.util.WeakHashMap<TimetableRepository, SettingsOperations>()
+private val settingsPreviews = java.util.WeakHashMap<TimetableRepository, java.lang.ref.WeakReference<SettingsOperations>>()
 internal fun aiSettingsPreviewBaseline(repository: TimetableRepository): Map<String, Any?>? =
-    synchronized(settingsPreviews) { settingsPreviews[repository] }?.previewBaseline()
+    synchronized(settingsPreviews) { settingsPreviews[repository]?.get() }?.previewBaseline()
 
 /** A calls this on Stop, Clear and final session disposal, before discarding its operation scope. */
-fun cancelAiSettingsPreview(repository: TimetableRepository, localOnly: Boolean = false): Result<Unit> = runCatching {
-    synchronized(settingsPreviews) { settingsPreviews[repository] }?.cancelPreview(localOnly)
+fun cancelAiSettingsPreview(repository: TimetableRepository, localOnly: Boolean = false, revokedGrant: String? = null): Result<Unit> = runCatching {
+    synchronized(settingsPreviews) { settingsPreviews[repository]?.get() }?.cancelPreview(localOnly, revokedGrant)
     Unit
 }
 
@@ -71,12 +74,6 @@ internal fun settingsDefinition(name: String, description: String, properties: M
 internal val settingsValueSchema = mapOf("anyOf" to listOf(
     mapOf("type" to "boolean"), mapOf("type" to "number"), mapOf("type" to "string"),
     mapOf("type" to "array", "items" to mapOf("type" to "string"))))
-
-internal fun AiExecutionContext.settingsArguments(json: String): Map<String, Any?> {
-    if (arguments == null) return settingsArguments(json)
-    @Suppress("UNCHECKED_CAST")
-    return arguments as Map<String, Any?>
-}
 
 internal suspend fun settingsInteraction(host: AiHostActions, context: AiExecutionContext,
     kind: AiUserActionKind, pageId: String, title: String, payload: Map<String, Any?> = emptyMap()): AiOperationResult {
@@ -158,9 +155,8 @@ class AiSettingsTools(private val context: Context, private val repository: Time
             mapOf("name" to mapOf("type" to "string"))),
     )
 
-    override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+    override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
         return try {
-            val arguments = context.settingsArguments(argumentsJson)
             context.checkpoint()?.let { return it }
             val operationId = if (name == "settings_update") arguments.text("operationId") else null
             val back = backRows().firstOrNull { it.id == operationId }
@@ -201,7 +197,7 @@ class AiSettingsTools(private val context: Context, private val repository: Time
                 "icons" to GlassDockIconCatalog.names)))
             }
             return context.commit {
-            operations.update(context.profileId) { model ->
+            operations.update(context.profileId, context.grantId) { model ->
                 if (name == "settings_arrange_navigation") {
                     val order = arguments["order"] as? List<*>
                     require(order == null || order.all { it is String }) { "invalid_order" }

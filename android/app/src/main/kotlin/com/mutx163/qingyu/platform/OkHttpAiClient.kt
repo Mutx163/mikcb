@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.platform
 
+import com.mutx163.qingyu.pages.ai.AiClient
 import com.mutx163.qingyu.pages.ai.AiEndpoint
 import com.mutx163.qingyu.pages.ai.AiMessage
 import com.mutx163.qingyu.pages.ai.AiProtocol
@@ -9,11 +10,11 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.ByteArrayOutputStream
 import com.mutx163.qingyu.core.MiniJson
 
-class OkHttpAiClient(private val send: ((QingyuHttp.HttpCallSpec) -> String)? = null) {
+class OkHttpAiClient(private val send: ((QingyuHttp.HttpCallSpec) -> String)? = null) : AiClient {
     @Volatile private var call: QingyuHttp.HttpCall? = null
     @Volatile private var cancelled = false
-    fun cancel() { cancelled = true; call?.cancel() }
-    fun complete(endpoint: AiEndpoint, key: String, messages: List<AiMessage>, decodeCommand: Boolean = true): AiReply {
+    override fun cancel() { cancelled = true; call?.cancel() }
+    override fun complete(endpoint: AiEndpoint, key: String, messages: List<AiMessage>, decodeCommand: Boolean): AiReply {
         check(!cancelled) { "ai_cancelled" }
         val bytes = ByteArrayOutputStream()
         val timer = java.util.Timer("ai-request-timeout", true)
@@ -42,7 +43,7 @@ class OkHttpAiClient(private val send: ((QingyuHttp.HttpCallSpec) -> String)? = 
         return AiReply(message["content"] as String)
         } finally { timer.cancel(); call = null }
     }
-    fun models(endpoint: AiEndpoint, key: String): List<String> {
+    override fun models(endpoint: AiEndpoint, key: String): List<String> {
         check(!cancelled) { "ai_cancelled" }
         val bytes = ByteArrayOutputStream()
         try {

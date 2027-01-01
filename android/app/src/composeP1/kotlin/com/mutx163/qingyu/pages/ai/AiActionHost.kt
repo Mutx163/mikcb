@@ -17,6 +17,7 @@ import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.pages.course.CourseFollowupStrings
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsStrings
 import com.mutx163.qingyu.pages.import.AiImportActionHost
+import com.mutx163.qingyu.pages.import.warehouse.WarehouseFetch
 import com.mutx163.qingyu.platform.permission.PermissionSystemActions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -28,7 +29,8 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun AiActionHost(session: AiSessionViewModel, repository: TimetableRepository, onOpenPage: (String) -> Unit,
+fun AiActionHost(session: AiSessionViewModel, repository: TimetableRepository,
+    warehouseFetch: WarehouseFetch, createAiClient: () -> AiClient, onOpenPage: (String) -> Unit,
     onNavigate: (AiUserActionRequest) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -152,7 +154,7 @@ fun AiActionHost(session: AiSessionViewModel, repository: TimetableRepository, o
         return
     }
     if (request.pageId == "ai_course_auto_refresh") {
-        key(token) { com.mutx163.qingyu.pages.import.warehouse.AiCourseAutoRefreshHost(request, repository, com.mutx163.qingyu.platform.OkHttpWarehouseFetch()) { finish(request.id, it) } }
+        key(token) { com.mutx163.qingyu.pages.import.warehouse.AiCourseAutoRefreshHost(request, repository, warehouseFetch) { finish(request.id, it) } }
         return
     }
     if (request.pageId?.startsWith("ai_import_") == true) {
@@ -162,13 +164,13 @@ fun AiActionHost(session: AiSessionViewModel, repository: TimetableRepository, o
                 AiSourcePreview(session.pendingSources.previews)
                 Box(Modifier.weight(1f)) {
                     val target = recognizing
-                    if (target != null) AiAttachmentRecognitionHost(session, request, token,
+                    if (target != null) AiAttachmentRecognitionHost(session, request, token, createAiClient,
                         onCancel = { finish(request.id, AiOperationResult.Cancelled("ai_cancelled")) }, onRecognized = { json ->
                             com.mutx163.qingyu.pages.import.AiImportSessions.recognize(target, json)
                             recognizing = null
                         })
                     if (target == null) key(token) {
-                        AiImportActionHost(request, repository, { finish(request.id, it) }, { onOpenPage("ai.assistant") },
+                        AiImportActionHost(request, repository, warehouseFetch, { finish(request.id, it) }, { onOpenPage("ai.assistant") },
                             onRecognizeAttachment = { recognizing = it })
                     }
                 }

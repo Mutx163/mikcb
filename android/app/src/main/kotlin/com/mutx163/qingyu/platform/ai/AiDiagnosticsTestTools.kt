@@ -35,9 +35,9 @@ internal class AiDiagnosticsTestTools(private val context: Context, private val 
             }, choices = mapOf("stage" to LiveCourseTestStage.entries.map { it.name }), bounds = mapOf("leadMinutes" to 1..30, "sectionNumber" to 1..repository.snapshot.settings.sections.size)))
     }
 
-    override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+    override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
         val definition = definitions(context).singleOrNull() ?: return AiOperationResult.Failed("ai_forbidden", "diagnostics_build_required")
-        val args = appArguments(argumentsJson, definition, context.arguments)
+        val args = appArguments(arguments, definition)
         val action = args["action"] as String
         require(action in setOf("status", "start_session", "cancel_session", "start_course", "stop_course", "fixture_install", "fixture_clear", "fixture_trigger", "holiday_override", "showcase", "crash", "anr"))
         if (action in setOf("crash", "anr")) require(BuildConfig.DEBUG) { "ai_forbidden" }
@@ -55,8 +55,7 @@ internal class AiDiagnosticsTestTools(private val context: Context, private val 
         }
         context.checkpoint()?.let { return it }
         require(context.profileId == repository.snapshot.activeProfileId) { "ai_stale" }
-        if (action == "showcase") return AiUtilityTools(this.context, repository, host).execute("help_showcase", MiniJson.encode(mapOf("action" to "state")),
-            context.copy(arguments = mapOf("action" to "state")))
+        if (action == "showcase") return AiUtilityTools(this.context, repository, host).execute("help_showcase", mapOf("action" to "state"), context)
         if (action == "start_course") {
             val course = repository.snapshot.courses.first { it.id == args["courseId"] }
             val display = LiveDisplayStore(store).loadDisplay(forDuringEnd = stage == LiveCourseTestStage.DURING_CLASS)

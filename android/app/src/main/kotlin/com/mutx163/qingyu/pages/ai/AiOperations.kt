@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.ai
 
+import com.mutx163.qingyu.core.MiniJson
 import java.time.LocalDate
 
 data class AiExecutionContext(
@@ -7,13 +8,13 @@ data class AiExecutionContext(
     val profileId: String?,
     val date: LocalDate,
     val operationId: String = requestId,
-    val arguments: Map<*, *>? = null,
     val authorize: (() -> AiOperationResult.Failed?)? = null,
     val recordResult: (suspend (AiOperationFact) -> Unit)? = null,
     val activateImportTarget: ((String) -> Unit)? = null,
     val authorizeSharedWrite: (() -> AiOperationResult.Failed?)? = null,
     val authorizeOperation: ((AiOperationImpact) -> AiOperationResult.Failed?)? = null,
     val onProfileActivated: ((String?) -> Unit)? = null,
+    val grantId: String? = null,
 )
 
 enum class AiSharedOperationDomain { DATE_RULES, LOCATION_GROUPS, TIME_SCHEMES }
@@ -45,9 +46,15 @@ data class AiToolDefinition(
     fun accessFor(arguments: Map<*, *>) = actionAccess[arguments["action"]] ?: access
 }
 
+@Suppress("UNCHECKED_CAST")
+internal fun decodeAiArguments(json: String): Map<String, Any?> =
+    MiniJson.parse(json) as? Map<String, Any?> ?: error("ai_invalid_request")
+
 interface AiToolProvider {
     fun definitions(context: AiExecutionContext): List<AiToolDefinition>
-    suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult
+    suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult
+    suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult =
+        execute(name, decodeAiArguments(argumentsJson), context)
 }
 
 sealed interface AiOperationResult {
@@ -76,10 +83,8 @@ interface AiHostActions {
     suspend fun perform(request: AiUserActionRequest): AiOperationResult
 }
 
-interface AiOperationExecutor {
-    fun definitions(context: AiExecutionContext): List<AiToolDefinition>
-    suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult
-    suspend fun authorizeCached(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult.Failed? = context.checkpoint()
+interface AiOperationExecutor : AiToolProvider {
+    suspend fun authorizeCached(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult.Failed? = context.checkpoint()
 }
 
 enum class AiOperationStatus { RUNNING, WAITING, COMPLETED, CANCELLED, FAILED }
@@ -102,6 +107,7 @@ interface AiExternalOperationGateway {
     fun status(requestId: String): AiOperationReceipt?
     fun cancel(requestId: String): AiOperationReceipt?
     fun forget(requestId: String) {}
+    fun revokePreview(grantId: String) {}
 }
 
 object AiGlobalOperations {

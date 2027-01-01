@@ -9,7 +9,7 @@ import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.platform.AiLocalStore
 import com.mutx163.qingyu.platform.ai.AiKoogRunner
 import com.mutx163.qingyu.platform.ai.QingyuKoogHttpClient
-import com.mutx163.qingyu.platform.ai.AiOperationBindings
+import com.mutx163.qingyu.platform.ai.AiOperationRuntime
 import com.mutx163.qingyu.platform.ai.AiSessionManagement
 import com.mutx163.qingyu.platform.ai.refreshSettingsRuntime
 import java.time.LocalDate
@@ -25,7 +25,7 @@ data class AiActionSources(
 )
 
 class AiSessionViewModel @JvmOverloads constructor(application: Application,
-    private val runtimeRefresh: (Context, TimetableRepository) -> Unit = ::refreshSettingsRuntime,
+    internal val runtimeRefresh: (Context, TimetableRepository) -> Unit = ::refreshSettingsRuntime,
     private val createHttp: (AiEndpoint, String) -> QingyuKoogHttpClient = { endpoint, key -> QingyuKoogHttpClient(endpoint, key) },
 ) : AndroidViewModel(application), AiHostActions, AiSessionManagement {
     private val store = AiLocalStore(application)
@@ -64,26 +64,21 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
     private var running: Job? = null
     private var preparing = false
     private var generation = ""
-    private var repository: TimetableRepository? = null
+    private val repository get() = operations?.repository
     private var observation: AutoCloseable? = null
     private var draftSave: Job? = null
     private val historyWrites = Mutex()
-    private var bindings: AiOperationBindings? = null
-    lateinit var executor: AiOperationExecutor
+    internal var operations: AiOperationRuntime? = null
         private set
+    val executor: AiOperationExecutor get() = requireNotNull(operations).bindings
 
-    fun bind(repository: TimetableRepository, holidayLogs: () -> List<com.mutx163.qingyu.calendar.HolidayLogLine> = { emptyList() }) {
-        if (this.repository === repository) return
+    internal fun attach(runtime: AiOperationRuntime) {
         observation?.close()
-        this.repository = repository
-        val bindings = AiOperationBindings(getApplication(), repository, this, this, viewModelScope, holidayLogs, runtimeRefresh)
-        this.bindings = bindings
-        this.executor = bindings
-        AiGlobalOperations.executor = bindings
-        AiGlobalOperations.gateway = bindings
-        chat = chat.copy(profileId = repository.snapshot.activeProfileId.orEmpty())
-        observation = repository.observe { snapshot ->
+        operations = runtime
+        chat = chat.copy(profileId = runtime.repository.snapshot.activeProfileId.orEmpty())
+        observation = runtime.repository.observe { snapshot ->
             viewModelScope.launch(Dispatchers.Main.immediate) {
+                if (operations !== runtime) return@launch
                 if (chat.profileId != snapshot.activeProfileId.orEmpty() && (!busy || preparing)) newChat(snapshot.activeProfileId.orEmpty())
             }
         }
@@ -176,6 +171,7 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
         val owner = currentConversation()
         val persist = !temporary
         val historyVersion = store.historyVersion(owner.profileId)
+        val activatedProfile = java.util.concurrent.atomic.AtomicReference<Pair<String, Long>?>(null)
         val identity = UUID.randomUUID().toString()
         generation = identity
         val date = LocalDate.now()
@@ -198,6 +194,8 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
                 val conversation = owner.copy(messages = history.map { it.copy(imageUrls = emptyList()) }, draft = "", date = date)
                 val execution = AiExecutionContext(identity, owner.profileId, date, recordResult = { fact ->
                     recordOperation(conversation, persist, historyVersion, fact)
+                }, onProfileActivated = { profileId ->
+                    activatedProfile.set(profileId?.let { it to store.historyVersion(it) })
                 })
                 messages = history
                 sourceImages = selectedAttachments
@@ -225,7 +223,24 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
                 if (generation == identity) {
                     preparing = false
                     busy = false
-                    if (chat.profileId != repository?.snapshot?.activeProfileId.orEmpty()) newChat()
+                    val target = repository?.snapshot?.activeProfileId.orEmpty()
+                    if (chat.profileId != target) {
+                        val activation = activatedProfile.get()
+                        val continuation = chat.operations.lastOrNull { fact ->
+                            fact.requestId == identity && fact.toolName == "transfer_restore" && fact.profileId == target &&
+                                fact.outcomes["undoId"] != null && fact.outcomes["undoScope"] != null
+                        }?.takeIf {
+                            chat.id == owner.id && temporary == !persist &&
+                                store.historyVersion(owner.profileId) == historyVersion &&
+                                activation?.let { it.first == target && store.historyVersion(target) == it.second } == true
+                        }
+                        newChat()
+                        if (continuation != null) {
+                            chat = chat.copy(operations = listOf(continuation.copy(result = AiOperationResult.Completed(
+                                com.mutx163.qingyu.core.MiniJson.encode(continuation.contextJson())))))
+                            flushDraft()
+                        }
+                    }
                 }
             }
         }
@@ -291,19 +306,27 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
         preparing = false
         running?.cancel()
         submittedSources = null
-        if (!pendingExternal) {
-            waiter?.cancel()
-            actionToken += 1
-            pending = null
-            pendingSources = AiActionSources()
-        }
+        if (!pendingExternal) cancelInteraction()
         busy = false
-        repository?.let { com.mutx163.qingyu.platform.ai.cancelAiSettingsPreview(it, localOnly = true).exceptionOrNull()?.let { failure ->
+        operations?.bindings?.cancelPreview(localOnly = true)?.onFailure { failure ->
             error = failure.message ?: "ai_preview_cancel_failed"
-        } }
+        }
+    }
+
+    private fun cancelInteraction() {
+        actionToken += 1
+        waiter?.cancel()
+        waiter = null
+        pending = null
+        pendingSources = AiActionSources()
+        pendingExternal = false
+        pendingCommitted = null
     }
 
     override fun onCleared() {
+        observation?.close()
+        operations?.close()
+        operations = null
         draftSave?.cancel()
         if (!temporary && (messages.isNotEmpty() || chat.operations.isNotEmpty() || input.isNotBlank())) {
             val draft = currentConversation().copy(messages = messages.map { it.copy(imageUrls = emptyList()) }, lastOperation = lastOperation)
@@ -311,16 +334,7 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
             catch (failure: java.io.IOException) { android.util.Log.w("AiSession", "Final draft save failed", failure) }
         }
         stop()
-        waiter?.cancel()
-        actionToken += 1
-        pending = null
-        pendingSources = AiActionSources()
-        repository?.let { com.mutx163.qingyu.platform.ai.cancelAiSettingsPreview(it).exceptionOrNull()?.let { failure ->
-            android.util.Log.w("AiSession", "Final preview cancel failed", failure)
-        } }
-        observation?.close()
-        if (AiGlobalOperations.executor === bindings) AiGlobalOperations.executor = null
-        if (AiGlobalOperations.gateway === bindings) AiGlobalOperations.gateway = null
+        if (pendingExternal) cancelInteraction()
         super.onCleared()
     }
 }

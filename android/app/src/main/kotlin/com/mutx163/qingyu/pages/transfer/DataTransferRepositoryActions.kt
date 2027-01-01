@@ -21,7 +21,7 @@ internal data class PendingImport(
 
 /** 落盘结果。 */
 internal sealed interface ApplyOutcome {
-    data class Applied(val token: TransferUndoToken?) : ApplyOutcome
+    data class Applied(val token: TransferUndoToken?, val createdProfileId: String? = null) : ApplyOutcome
     data class Failed(val code: String) : ApplyOutcome
 }
 
@@ -333,10 +333,12 @@ internal fun applyImportAsNew(
         if (globalPreferences.isNotEmpty() && !repository.writeRawSettingsPatch(globalPreferences)) {
             error("seed_profile_settings_failed")
         }
+        newProfile.id
     }
     return applied.fold(
-        onSuccess = {
+        onSuccess = { createdProfileId ->
             ApplyOutcome.Applied(
+                createdProfileId = createdProfileId,
                 token = TransferUndoToken(
                     id = TransferEnvelope.newPackageId(),
                     snapshot = undoSnapshot,
@@ -460,7 +462,7 @@ private fun restoreFromSnapshot(
                 step { repository.writeRawSettingsPatch(globals) }
             }
             // 全量导入现在会写当前周（见 applyImport），撤销必须一起还原。
-            step { repository.setCurrentWeek(snapshot.currentWeek) }
+            step { repository.restoreCurrentWeek(snapshot.currentWeek) }
         }
 
         TransferUndoScope.ACTIVE_PROFILE_CONTENT -> {

@@ -19,6 +19,7 @@ import com.mutx163.qingyu.app.TimetableSettingsModelStore
 import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.app.TimetableHostDisplayPrefs
 import com.mutx163.qingyu.app.TimetableHostLogic
+import com.mutx163.qingyu.platform.ai.bind
 import com.mutx163.qingyu.pages.timetable.TimetableShareImageModel
 import com.mutx163.qingyu.pages.timetable.TimetableShareRequests
 import com.mutx163.qingyu.pages.timetable.TimetableStyleMapping
@@ -563,6 +564,7 @@ class ShellWiring(context: Context) {
      * 2026-11-14「页面只依赖接口、实现集中在 platform/」那条架构规矩的落地。
      */
     val warehouseFetch: WarehouseFetch by lazy { OkHttpWarehouseFetch() }
+    val createAiClient: () -> com.mutx163.qingyu.pages.ai.AiClient = { com.mutx163.qingyu.platform.OkHttpAiClient() }
 
     /**
      * 关于页 HTTP 的**唯一构造点**（组合根）：OkHttpAboutHttp 实现页面依赖的 [AboutHttp]。
@@ -885,9 +887,8 @@ fun rememberShellWiring(): ShellWiring {
     val activity = LocalContext.current as androidx.activity.ComponentActivity
     val provider = androidx.lifecycle.ViewModelProvider(activity)
     val wiring = provider[ShellWiringViewModel::class.java].wiring
-    val aiSession = provider[com.mutx163.qingyu.pages.ai.AiSessionViewModel::class.java]
-    wiring.aiSession = aiSession
-    aiSession.bind(wiring.timetable) { wiring.holiday.snapshot.logs }
+    wiring.aiSession = provider[com.mutx163.qingyu.pages.ai.AiSessionViewModel::class.java]
+    wiring.aiSession.bind(wiring.timetable) { wiring.holiday.snapshot.logs }
     com.mutx163.qingyu.platform.ReportSceneMonitor.Bind(wiring)
     return wiring
 }

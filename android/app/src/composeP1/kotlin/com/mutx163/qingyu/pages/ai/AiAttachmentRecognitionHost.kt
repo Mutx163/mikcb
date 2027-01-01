@@ -11,20 +11,19 @@ import com.mutx163.qingyu.components.*
 import com.mutx163.qingyu.pages.import.warehouse.AI_IMPORT_SYSTEM_PROMPT
 import com.mutx163.qingyu.platform.AiLocalStore
 import com.mutx163.qingyu.platform.AndroidAiAttachments
-import com.mutx163.qingyu.platform.OkHttpAiClient
 import kotlinx.coroutines.*
 import top.yukonga.miuix.kmp.basic.*
 
 @OptIn(InternalCoroutinesApi::class)
 @Composable
 fun AiAttachmentRecognitionHost(session: AiSessionViewModel, request: AiUserActionRequest, token: Int,
-    onCancel: () -> Unit, onRecognized: (String) -> Unit) {
+    createAiClient: () -> AiClient, onCancel: () -> Unit, onRecognized: (String) -> Unit) {
     val context = LocalContext.current
     val store = remember { AiLocalStore(context.applicationContext) }
     val scope = rememberCoroutineScope()
     val snackbar = LocalAppSnackbar.current
     var busy by remember { mutableStateOf(false) }
-    var client by remember { mutableStateOf<OkHttpAiClient?>(null) }
+    var client by remember { mutableStateOf<AiClient?>(null) }
     var worker by remember { mutableStateOf<Job?>(null) }
     val sources = session.pendingSources
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -47,7 +46,7 @@ fun AiAttachmentRecognitionHost(session: AiSessionViewModel, request: AiUserActi
                         val page = sources.pdfPage.toIntOrNull() ?: 0
                         busy = true
                         worker = scope.launch {
-                            val network = OkHttpAiClient()
+                            val network = createAiClient()
                             client = network
                             val cancellation = currentCoroutineContext()[Job]?.invokeOnCompletion(onCancelling = true, invokeImmediately = true) { network.cancel() }
                             try {

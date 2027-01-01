@@ -13,7 +13,6 @@ import com.mutx163.qingyu.pages.LocalNestedBackStacks
 import com.mutx163.qingyu.pages.LocalShellSwipeDismiss
 import com.mutx163.qingyu.pages.import.warehouse.WarehouseStrings
 import com.mutx163.qingyu.platform.AiLocalStore
-import com.mutx163.qingyu.platform.OkHttpAiClient
 import com.mutx163.qingyu.core.MiniJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -43,7 +42,7 @@ private object ServiceSettings : NavKey
 private object TranscriptionSettings : NavKey
 
 @Composable
-fun AiSettingsPage(onBack: () -> Unit, session: AiSessionViewModel? = null) {
+fun AiSettingsPage(onBack: () -> Unit, createAiClient: () -> AiClient, session: AiSessionViewModel? = null) {
     val context = LocalContext.current
     val store = remember(context) { AiLocalStore(context) }
     val editRequest = session?.pending?.takeIf { it.kind == AiUserActionKind.EDIT_SERVICE && it.pageId == "ai.settings" }
@@ -73,13 +72,14 @@ fun AiSettingsPage(onBack: () -> Unit, session: AiSessionViewModel? = null) {
         return
     }
     key(editToken) {
-        AiServiceSettings(store, editRequest, editToken, editArguments, session, ::leaveSettings, ::finishEdit)
+        AiServiceSettings(store, createAiClient, editRequest, editToken, editArguments, session, ::leaveSettings, ::finishEdit)
     }
 }
 
 @Composable
 private fun AiServiceSettings(
     store: AiLocalStore,
+    createAiClient: () -> AiClient,
     editRequest: AiUserActionRequest?,
     editToken: Int,
     editArguments: Map<*, *>?,
@@ -125,7 +125,7 @@ private fun AiServiceSettings(
     var advanced by remember { mutableStateOf(false) }
     var pickingService by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var client by remember { mutableStateOf<OkHttpAiClient?>(null) }
+    var client by remember { mutableStateOf<AiClient?>(null) }
     var toolClient by remember { mutableStateOf<com.mutx163.qingyu.platform.ai.QingyuKoogHttpClient?>(null) }
     var showKey by remember(selected) { mutableStateOf(false) }
     var availableModels by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -159,7 +159,7 @@ private fun AiServiceSettings(
                             com.mutx163.qingyu.platform.ai.AiKoogRunner().verifyToolSupport(draft, connection)
                             return@withContext
                         }
-                        val request = OkHttpAiClient()
+                        val request = createAiClient()
                         client = request
                         com.mutx163.qingyu.platform.ai.verifyAiVision(request, draft, credential)
                     }
@@ -188,7 +188,7 @@ private fun AiServiceSettings(
             busy = true
             try {
                 val draft = endpoint()
-                val request = OkHttpAiClient()
+                val request = createAiClient()
                 client = request
                 availableModels = withContext(Dispatchers.IO) { request.models(draft, key) }
             } catch (error: Exception) {

@@ -8,6 +8,7 @@ import com.mutx163.qingyu.pages.import.warehouse.*
 import java.time.LocalDate
 import com.mutx163.qingyu.pages.timetable.TimetableProfilesController
 import kotlin.coroutines.*
+import java.util.concurrent.CancellationException
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -212,14 +213,30 @@ class AiTimetableToolsTest {
 
     @Test fun quickGeneratePersistsAndReferencedSchemeCannotBeDeleted() {
         val repo = repo()
-        val tools = AiTimeSchemeTools(repo, approve)
+        val confirmations = mutableListOf<Map<*, *>>()
+        val tools = AiTimeSchemeTools(repo, object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                confirmations += MiniJson.parse(request.payloadJson) as Map<*, *>
+                return AiOperationResult.Completed("confirmed")
+            }
+        })
         assertTrue(run { tools.execute("timetable_time_scheme", """{"action":"create","name":"Quick","quick":{"morningCount":2,"afternoonCount":0,"eveningCount":0,"morningStartTime":"09:00","classDurationMinutes":45,"breakDurationMinutes":10}}""", context(repo)) } is AiOperationResult.Completed)
         val scheme = repo.snapshot.timeSchemes.last()
         assertEquals(2, scheme.sections.size)
         assertEquals("09:55", scheme.sections.last().startTime)
+        val course = Course("changed", "Math", teacher = "", location = "", dayOfWeek = 1, startSection = 1,
+            endSection = 1, startTime = "08:00", endTime = "08:45", customWeeks = listOf(1, 2))
+        repo.addCourse(course)
+        repo.addCourse(course.copy(id = "fixed", name = "Fixed", hasCustomTime = true, dayOfWeek = 2))
         val apply = MiniJson.encode(mapOf("action" to "apply", "id" to scheme.id))
         assertTrue(run { tools.execute("timetable_time_scheme", apply, context(repo)) } is AiOperationResult.Completed)
+        val preview = confirmations.single()
+        assertEquals("apply", preview["action"])
+        assertEquals(listOf("Math"), preview["affectedCourses"])
+        assertEquals(1L, preview["affectedCourseCount"])
+        assertEquals(2L, preview["affectedOccurrenceCount"])
         assertTrue(run { tools.execute("timetable_time_scheme", MiniJson.encode(mapOf("action" to "delete", "id" to scheme.id)), context(repo)) } is AiOperationResult.Failed)
+        assertEquals("delete", confirmations.last()["action"])
     }
 
     @Test fun importCannotTreatNavigationAsSuccessAndClosesOriginalSession() {
@@ -408,7 +425,7 @@ class AiTimetableToolsTest {
             }
             val add = mapOf("action" to "add_course", "name" to "Math", "dayOfWeek" to 1, "startSection" to 1, "weeks" to listOf(1))
             val original = when (batch) { true -> mapOf("action" to "propose_changes", "changes" to listOf(add)); false -> add }
-            val ctx = context(repo).copy(arguments = original, authorize = { null })
+            val ctx = context(repo).copy(authorize = { null })
             val result = run { AiCourseTools(repo, AiChanges(repo, { it }, { it }), host).execute("timetable_change", MiniJson.encode(original), ctx) }
             assertEquals("ai_forbidden", (result as AiOperationResult.Failed).code)
             assertEquals(1, confirmations)
@@ -429,6 +446,40 @@ class AiTimetableToolsTest {
         assertEquals("10:00", repo.snapshot.courses.single().startTime)
         changes.undo((MiniJson.parse(result.text) as Map<*, *>)["id"] as String)
         assertEquals(original.id, repo.snapshot.courses.single().timeSchemeIdOverride)
+        for (outcome in listOf("cancelled", "exception", "revoked", "waiting", "committed_cancelled", "committed_exception")) {
+            val before = repo.snapshot
+            var proposalId = ""
+            var allowed = true
+            val host = object : AiHostActions {
+                override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                    proposalId = request.id
+                    if (outcome.startsWith("committed_")) changes.apply(proposalId, allowConflict = true)
+                    if (outcome.endsWith("exception")) throw CancellationException("user_cancelled")
+                    if (outcome == "waiting") return AiOperationResult.NeedsUserAction(request)
+                    if (outcome == "revoked") { allowed = false; return AiOperationResult.Completed("confirmed") }
+                    return AiOperationResult.Cancelled("user_cancelled")
+                }
+            }
+            val execution = context(repo).copy(authorize = {
+                when (allowed) { true -> null; false -> AiOperationResult.Failed("revoked", "revoked") }
+            })
+            fun rematch() = run { AiTimeSchemeTools(repo, host, changes).execute("timetable_time_scheme",
+                """{"action":"apply_location_rules"}""", execution) }
+            if (outcome.endsWith("exception")) assertThrows(CancellationException::class.java) { rematch() }
+            if (!outcome.endsWith("exception")) {
+                val stopped = rematch()
+                assertEquals(outcome == "waiting", stopped is AiOperationResult.NeedsUserAction)
+                assertEquals(outcome == "revoked", stopped is AiOperationResult.Failed)
+            }
+            if (outcome == "waiting") changes.apply(proposalId, allowConflict = true)
+            assertThrows(IllegalStateException::class.java) { changes.proposal(proposalId) }
+            if (outcome.startsWith("committed_") || outcome == "waiting") {
+                assertTrue(changes.operation(proposalId).contains("applied"))
+                assertEquals("10:00", repo.snapshot.courses.single().startTime)
+                changes.undo(proposalId)
+            }
+            assertEquals(before.profiles, repo.snapshot.profiles)
+        }
     }
     @Test fun warehouseDebugSaveEditsOriginalRecordAndRechecksAuthorization() {
         val repo = repo()
@@ -577,7 +628,12 @@ class AiTimetableToolsTest {
             assertEquals("completed", decode(invoke(authorizedHistory, "timetable_operation", mapOf("action" to "status", "id" to privatePreview.id)))["status"])
             val revokedDuringWait = connect(listOf(original, other), listOf("timetable", "all_data"))
             onConfirmation = { confirmation ->
-                if (confirmation.pageId == "ai_timetable_undo") external.revoke(external.grants().single { it.token == revokedDuringWait }.id)
+                if (confirmation.pageId == "ai_timetable_undo") {
+                    val payload = MiniJson.parse(confirmation.payloadJson) as Map<*, *>
+                    assertEquals(setOf("Mine", "Private"), (payload["affectedProfiles"] as List<*>).toSet())
+                    assertEquals(listOf("DATE_RULES"), payload["sharedDomains"])
+                    external.revoke(external.grants().single { it.token == revokedDuringWait }.id)
+                }
             }
             forbiddenOperation(decode(invoke(revokedDuringWait, "timetable_operation", mapOf("action" to "undo", "id" to sharedChangeId))))
             onConfirmation = {}

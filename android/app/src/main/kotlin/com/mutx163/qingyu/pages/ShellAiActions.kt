@@ -11,7 +11,7 @@ import java.time.LocalDate
 @Composable
 internal fun ShellAiActions(navigation: ShellNavigation) {
     val wiring = navigation.wiring
-    AiActionHost(wiring.aiSession, wiring.timetable, navigation::openPage) { request ->
+    AiActionHost(wiring.aiSession, wiring.timetable, wiring.warehouseFetch, wiring.createAiClient, navigation::openPage) { request ->
         val arguments = MiniJson.parse(request.payloadJson) as Map<*, *>
         wiring.applyAiTimetableSelection(arguments)
         (arguments["overviewSort"] as? String)?.let {

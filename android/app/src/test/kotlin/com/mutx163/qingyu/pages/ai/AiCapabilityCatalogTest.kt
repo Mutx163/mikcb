@@ -12,9 +12,9 @@ class AiCapabilityCatalogTest {
         val provider = object : AiToolProvider {
             override fun definitions(context: AiExecutionContext) = if (available) listOf(
                 AiToolDefinition("set_value", "Assign", "{}", AiCapabilityScope.PROFILE, true)) else emptyList()
-            override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+            override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
                 actual = context
-                return AiOperationResult.Completed(argumentsJson)
+                return AiOperationResult.Completed(com.mutx163.qingyu.core.MiniJson.encode(arguments))
             }
         }
         val context = AiExecutionContext("request", "original", LocalDate.of(2027, 1, 1))

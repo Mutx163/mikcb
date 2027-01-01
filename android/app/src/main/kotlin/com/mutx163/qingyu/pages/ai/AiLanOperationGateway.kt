@@ -2,19 +2,46 @@ package com.mutx163.qingyu.pages.ai
 
 import com.mutx163.qingyu.core.MiniJson
 import java.lang.ref.WeakReference
+import java.util.Collections
+import java.util.IdentityHashMap
+
+interface AiLanReceiptObserver {
+    fun onTerminal(requestId: String, receive: (AiOperationReceipt) -> Unit)
+}
 
 /** The LAN service outlives the Activity that supplies the current execution gateway. */
 class AiLanOperationGateway(
     private val current: () -> AiExternalOperationGateway? = { AiGlobalOperations.gateway },
 ) : AiExternalOperationGateway {
-    private data class Operation(val gateway: WeakReference<AiExternalOperationGateway>, var receipt: AiOperationReceipt)
+    private class Operation(val gateway: WeakReference<AiExternalOperationGateway>, var receipt: AiOperationReceipt, val grantId: String?)
     private val operations = linkedMapOf<String, Operation>()
+    private val retired = mutableSetOf<String>()
+    private val owners = mutableMapOf<String, MutableList<WeakReference<AiExternalOperationGateway>>>()
 
     @Synchronized override fun submit(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationReceipt {
-        status(context.requestId)?.let { return it }
+        val id = context.requestId
+        if (id in retired) return AiOperationReceipt(id, name, AiOperationResult.Failed("ai_request_expired", "ai_request_expired"))
+        operations[id]?.let {
+            if (it.grantId != context.grantId) return AiOperationReceipt(id, name, AiOperationResult.Failed("ai_request_reused", "ai_request_reused"))
+            return requireNotNull(status(id))
+        }
         val gateway = current() ?: return AiOperationReceipt(context.requestId, name, AiOperationResult.Failed("ai_unavailable", "ai_unavailable"))
         val receipt = detached(gateway.submit(name, argumentsJson, context))
-        operations[context.requestId] = Operation(WeakReference(gateway), receipt)
+        val operation = Operation(WeakReference(gateway), receipt, context.grantId)
+        operations[id] = operation
+        context.grantId?.let { grant ->
+            val targets = owners.getOrPut(grant) { mutableListOf() }
+            targets.removeAll { it.get() == null }
+            if (targets.none { it.get() === gateway }) targets.add(operation.gateway)
+        }
+        if (gateway is AiLanReceiptObserver && receipt.status in setOf(AiOperationStatus.RUNNING, AiOperationStatus.WAITING)) {
+            gateway.onTerminal(id) { terminal ->
+                synchronized(this) {
+                    operation.receipt = terminal
+                    if (operation.grantId != null && operation.grantId !in owners) operation.gateway.get()?.forget(id)
+                }
+            }
+        }
         return receipt
     }
 
@@ -37,7 +64,17 @@ class AiLanOperationGateway(
     @Synchronized override fun forget(requestId: String) {
         val receipt = status(requestId) ?: return
         if (receipt.status in setOf(AiOperationStatus.RUNNING, AiOperationStatus.WAITING)) return
+        retired.add(requestId)
         operations.remove(requestId)?.gateway?.get()?.forget(requestId)
+    }
+
+    override fun revokePreview(grantId: String) {
+        val targets = Collections.newSetFromMap(IdentityHashMap<AiExternalOperationGateway, Boolean>())
+        synchronized(this) {
+            owners.remove(grantId)?.mapNotNullTo(targets) { it.get() }
+            current()?.let(targets::add)
+        }
+        targets.forEach { it.revokePreview(grantId) }
     }
 
     private fun detached(receipt: AiOperationReceipt): AiOperationReceipt {

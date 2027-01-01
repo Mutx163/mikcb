@@ -51,10 +51,16 @@ class AiAgentController(private val repository: TimetableRepository, private val
     fun approve(id: String) { grants.computeIfPresent(id) { _, grant -> grant.copy(approved = true) } }
     @Synchronized fun revoke(id: String) {
         grants.remove(id)
+        ownership.filterValues { it == id }.keys.forEach { proposalId ->
+            changes.discard(proposalId)
+            ownership.remove(proposalId)
+            operations.remove(proposalId)
+        }
         pending.filterValues { it.grantId == id }.forEach { (operationId, operation) ->
             gateway?.cancel(operationId)
             if (operation.state != "running") pending.replace(operationId, operation, operation.copy(state = "cancelled", result = AiOperationResult.Cancelled("grant_revoked")))
         }
+        gateway?.revokePreview(id)
         pruneReceipts()
         retiredRequests.removeIf { it.startsWith(id + ":") }
     }
@@ -89,7 +95,7 @@ class AiAgentController(private val repository: TimetableRepository, private val
         return MiniJson.parse(request.body) as? Map<*, *> ?: error("ai_invalid_request")
     }
 
-    private fun manage(request: LanEditHttpRequest): LanEditHttpResponse {
+    @Synchronized private fun manage(request: LanEditHttpRequest): LanEditHttpResponse {
         if (request.method == "GET" && request.path.endsWith("/catalog")) return LanEditHttpResponse.json(200, mapOf(
             "profiles" to repository.snapshot.profiles.map { mapOf("id" to it.id, "name" to it.name) },
             "tools" to definitions(AiExecutionContext("catalog", repository.snapshot.activeProfileId, LocalDate.now())).map {
@@ -196,7 +202,7 @@ class AiAgentController(private val repository: TimetableRepository, private val
             }
             pruneReceipts()
             val operation = Pending(grant.id, name, payload,
-                AiExecutionContext(id, profileId, LocalDate.now()),
+                AiExecutionContext(id, profileId, LocalDate.now(), grantId = grant.id),
                 if (definition.accessFor(arguments).mutating && grant.mode == "confirm") "awaiting_confirmation" else "queued",
                 baseline = baseline())
             require(pending.size < 500) { "ai_operation_limit" }
@@ -210,12 +216,15 @@ class AiAgentController(private val repository: TimetableRepository, private val
             val id = arguments["id"] as? String ?: error("ai_invalid_request")
             require(ownership[id] == grant.id) { "ai_forbidden" }
             if (name == "cancel_proposal") {
+                val result = changes.operation(id)
+                changes.discard(id)
+                if ((MiniJson.parse(result) as Map<*, *>)["status"] != "pending") return result
                 ownership.remove(id); operations.remove(id)
                 return MiniJson.encode(mapOf("id" to id, "status" to "cancelled"))
             }
             val command = AiProtocol.command(MiniJson.encode(arguments.filterKeys { it != "id" } + mapOf("action" to "propose_changes")))
             authorizeArguments(grant, "timetable_change", arguments, grant.profileId)
-            val proposal = changes.prepare(command, LocalDate.now())
+            val proposal = changes.replace(id, command, LocalDate.now())
             ownership.remove(id); operations.remove(id)
             ownership[proposal.id] = grant.id; operations[proposal.id] = grant.id
             return MiniJson.encode(proposal.toJson())
@@ -228,8 +237,7 @@ class AiAgentController(private val repository: TimetableRepository, private val
             val result = when (name) {
                 "propose_undo" -> changes.undo(id)
                 else -> {
-                    val proposal = changes.proposal(id)
-                    require(proposal.dateRules == proposal.baseline.scheduleDateRules && proposal.locationGroups == proposal.baseline.locationTimeGroups) { "ai_forbidden" }
+                    require(changes.operationImpact(id).sharedDomains.isEmpty()) { "ai_forbidden" }
                     changes.apply(id)
                 }
             }
@@ -283,7 +291,10 @@ class AiAgentController(private val repository: TimetableRepository, private val
             else -> throw IllegalArgumentException("ai_invalid_request")
         }
         val arguments = when {
-            path == "execute" -> (args["arguments"] as? Map<*, *> ?: emptyMap<String, String>()) + mapOf("_profileId" to args["profileId"], "_requestId" to args["requestId"])
+            path == "execute" -> (args["arguments"] as? Map<*, *> ?: emptyMap<String, String>()).let { payload ->
+                if (!grant.expanded) return@let payload
+                payload + mapOf("_profileId" to args["profileId"], "_requestId" to args["requestId"])
+            }
             tool in setOf("apply_changes", "propose_undo", "revise_proposal", "cancel_operation") -> args + mapOf("id" to path.split('/')[1])
             else -> args
         }
@@ -433,14 +444,14 @@ class AiAgentController(private val repository: TimetableRepository, private val
         try {
                 val grant = grants[operation.grantId] ?: error("ai_forbidden")
                 require(grant.approved && grant.expiresAt > clock() && !session.isExpired) { "ai_stale" }
-                require(sharedDefinitions(grant, operation.context.profileId).any { it.name == operation.name }) { "ai_forbidden" }
-                authorizeArguments(grant, operation.name, MiniJson.parse(operation.arguments) as Map<*, *>, operation.context.profileId)
+                val definition = sharedDefinitions(grant, operation.context.profileId).firstOrNull { it.name == operation.name } ?: error("ai_forbidden")
+                val arguments = decodeAiArguments(operation.arguments)
+                authorizeArguments(grant, operation.name, arguments, operation.context.profileId)
                 require(operation.baseline == baseline()) { "ai_stale" }
-                val arguments = MiniJson.parse(operation.arguments) as Map<*, *>
-                require(grant.mode != "read" || sharedDefinitions(grant, operation.context.profileId).first { it.name == operation.name }.accessFor(arguments).mutating.not()) { "ai_forbidden" }
+                require(grant.mode != "read" || !definition.accessFor(arguments).mutating) { "ai_forbidden" }
                 val importedTarget = java.util.concurrent.atomic.AtomicReference<String?>(null)
                 val submitted = requireNotNull(gateway).submit(operation.name, operation.arguments, operation.context.copy(
-                    operationId = id, arguments = arguments, authorize = {
+                    operationId = id, authorize = {
                         try {
                             require(grants[grant.id] == grant && grant.expiresAt > clock() && !closed && !session.isExpired) { "ai_forbidden" }
                             val current = requireNotNull(sharedDefinitions(grant, operation.context.profileId).firstOrNull { it.name == operation.name }) { "ai_forbidden" }

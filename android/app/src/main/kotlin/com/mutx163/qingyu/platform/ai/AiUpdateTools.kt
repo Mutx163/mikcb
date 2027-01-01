@@ -33,8 +33,8 @@ internal class AiUpdateTools(private val context: Context, private val repositor
         appTool("update_cancel_download", "Cancel the package download owned by this AI session.", true),
     )
 
-    override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
-        val args = appArguments(argumentsJson, definitions(context).first { it.name == name }, context.arguments)
+    override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
+        val args = appArguments(arguments, definitions(context).first { it.name == name })
         when (name) {
             "update_status" -> return withContext(Dispatchers.Main) {
                 appCompleted(mapOf("version" to readHostPackageInfo(this@AiUpdateTools.context)?.version, "settings" to settings().toPatch(),
@@ -69,7 +69,7 @@ internal class AiUpdateTools(private val context: Context, private val repositor
                     "includePrerelease" to "appUpdateIncludePrerelease", "promptEnabled" to "appUpdatePromptEnabled", "useSystemDownloader" to "appUpdateUseSystemDownloader")
                 context.checkpoint()?.let { return@withContext it }
                 context.commit {
-                    repository.updateSettingsPatch(next.toPatch().filterKeys { it in args.keys.map { key -> keys.getValue(key as String) } })
+                    repository.updateSettingsPatch(next.toPatch().filterKeys { it in args.keys.map { key -> keys.getValue(key) } })
                     latest = null
                     appCompleted(settings().toPatch())
                 }

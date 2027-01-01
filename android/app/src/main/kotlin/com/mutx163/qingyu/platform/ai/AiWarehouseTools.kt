@@ -12,9 +12,9 @@ class AiWarehouseTools(private val fetch: WarehouseFetch, private val host: AiHo
         actionAccess = setOf("schools", "adapters", "detail").associateWith { AiToolAccess(setOf(AiDataPermission.READ_SETTINGS)) } +
             setOf("copy_login_url", "copy_script_url").associateWith { AiToolAccess(setOf(AiDataPermission.READ_SETTINGS), true) }))
 
-    override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+    override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
         require(name == "timetable_warehouse_catalog") { "ai_unknown_action" }
-        val args = context.arguments ?: MiniJson.parse(argumentsJson) as Map<*, *>
+        val args = arguments
         require(args.keys.all { it in setOf("action", "query", "schoolId", "adapterId") } &&
             args.values.all { it is String }) { "ai_invalid_parameters" }
         val service = WarehouseRepositoryService(fetch, options = options())

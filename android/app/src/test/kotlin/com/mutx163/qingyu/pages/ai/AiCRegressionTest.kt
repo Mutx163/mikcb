@@ -3,12 +3,150 @@ package com.mutx163.qingyu.pages.ai
 import com.mutx163.qingyu.app.*
 import com.mutx163.qingyu.core.*
 import java.time.LocalDate
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
+import com.mutx163.qingyu.share.LanEditSession
+import com.mutx163.qingyu.transfer.lan.LanEditHttpRequest
 import org.junit.Assert.*
 import org.junit.Test
 
 class AiCRegressionTest {
+    @Test fun legacyAdminApplyKeepsOwnerWhenCancellationArrivesDuringApproval() {
+        val repo = repo()
+        val changes = AiChanges(repo, { it }, { it })
+        val session = LanEditSession.forTest("123456", "admin", 1000L, 1000L, clockMillis = { 1000L })
+        val approving = CountDownLatch(1)
+        val resume = CountDownLatch(1)
+        val adminChecks = ThreadLocal.withInitial { 0 }
+        AiAgentController(repo, session, changes, clock = {
+            // 管理端先清理过期连接，再在确认写入前检查授权。
+            if (adminChecks.get() == 1) {
+                approving.countDown()
+                check(resume.await(5, TimeUnit.SECONDS))
+            }
+            if (adminChecks.get() > 0) adminChecks.set(adminChecks.get() - 1)
+            1000L
+        }).use { controller ->
+            fun post(path: String, token: String, data: Map<String, Any?>): Map<*, *> {
+                val url = "/api/agent/v1/$path"
+                val response = controller.route(LanEditHttpRequest("POST", url, url, emptyMap(),
+                    mapOf("host" to "192.168.1.2:8080", "authorization" to "Bearer $token", "content-type" to "application/json"),
+                    MiniJson.encode(data), "192.168.1.3"))!!
+                return MiniJson.parse(response.body.toString(Charsets.UTF_8)) as Map<*, *>
+            }
+            val grant = post("manage/connections", "admin", mapOf("mode" to "direct"))
+            controller.approve(grant["id"] as String)
+            val token = grant["token"] as String
+            val proposal = post("proposals", token, mapOf("changes" to listOf(
+                mapOf("action" to "update_course", "id" to "c", "location" to "B"))))
+            val args = mapOf("id" to proposal["id"])
+            fun execute(name: String) = post("execute", token, mapOf("name" to name, "arguments" to args))["status"]
+            val apply = FutureTask {
+                adminChecks.set(2)
+                post("manage/apply", "admin", args)["status"]
+            }
+            Thread(apply).start()
+            assertTrue(approving.await(5, TimeUnit.SECONDS))
+            val cancel = FutureTask { execute("cancel_proposal") }
+            val client = Thread(cancel).apply { start() }
+            try {
+                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
+                while (!cancel.isDone && client.state != Thread.State.BLOCKED && System.nanoTime() < deadline) Thread.yield()
+            } finally {
+                resume.countDown()
+            }
+            assertEquals("applied", apply.get(5, TimeUnit.SECONDS))
+            assertEquals("applied", cancel.get(5, TimeUnit.SECONDS))
+            assertEquals("applied", execute("get_operation_result"))
+            assertEquals("undone", execute("propose_undo"))
+            assertEquals("A", repo.snapshot.courses.single().location)
+        }
+    }
+
+    @Test fun legacyPreviewReplacementCancellationAndAppliedRetryKeepTheirFacts() {
+        val repo = repo()
+        val changes = AiChanges(repo, { it }, { it })
+        val session = LanEditSession.forTest("123456", "admin", 1000L, 1000L, clockMillis = { 1000L })
+        AiAgentController(repo, session, changes, clock = { 1000L }).use { controller ->
+            fun request(path: String, token: String, data: Map<String, Any?>) = controller.route(LanEditHttpRequest(
+                "POST", path, path, emptyMap(), mapOf("host" to "192.168.1.2:8080",
+                    "authorization" to "Bearer $token", "content-type" to "application/json"),
+                MiniJson.encode(data), "192.168.1.3"))!!
+            val grant = MiniJson.parse(request("/api/agent/v1/manage/connections", "admin", mapOf("mode" to "direct")).body.toString(Charsets.UTF_8)) as Map<*, *>
+            controller.approve(grant["id"] as String)
+            val token = grant["token"] as String
+            fun execute(name: String, args: Map<String, Any?>, success: Boolean = true, rest: Boolean = false): Map<*, *> {
+                if (rest) {
+                    val response = request("/api/agent/v1/execute", token, mapOf("name" to name, "arguments" to args))
+                    assertEquals(response.body.toString(Charsets.UTF_8), 200, response.status)
+                    return MiniJson.parse(response.body.toString(Charsets.UTF_8)) as Map<*, *>
+                }
+                val response = request("/mcp", token, mapOf("jsonrpc" to "2.0", "id" to 1,
+                    "method" to "tools/call", "params" to mapOf("name" to name, "arguments" to args)))
+                val result = (MiniJson.parse(response.body.toString(Charsets.UTF_8)) as Map<*, *>)["result"] as Map<*, *>
+                assertEquals(result.toString(), !success, result["isError"])
+                if (!success) return emptyMap<String, String>()
+                return MiniJson.parse(((result["content"] as List<*>).single() as Map<*, *>)["text"] as String) as Map<*, *>
+            }
+            val original = execute("propose_changes", mapOf("changes" to listOf(
+                mapOf("action" to "update_course", "id" to "c", "location" to "B"))), rest = true)
+            val oldId = original["id"] as String
+            execute("revise_proposal", mapOf("id" to oldId, "changes" to listOf(
+                mapOf("action" to "delete_course", "id" to "missing"))), success = false)
+            assertEquals("B", changes.proposal(oldId).after.courses.single().location)
+            val replacement = execute("revise_proposal", mapOf("id" to oldId, "changes" to listOf(
+                mapOf("action" to "update_course", "id" to "c", "location" to "C"))), rest = true)
+            val id = replacement["id"] as String
+            assertThrows(IllegalStateException::class.java) { changes.proposal(oldId) }
+            repo.observe { throw IllegalStateException("refresh failed after commit") }.use {
+                execute("apply_changes", mapOf("id" to id), success = false)
+            }
+            execute("revise_proposal", mapOf("id" to id, "changes" to listOf(
+                mapOf("action" to "update_course", "id" to "c", "location" to "D"))), success = false)
+            assertEquals("applied", execute("cancel_proposal", mapOf("id" to id))["status"])
+            assertThrows(IllegalStateException::class.java) { changes.proposal(id) }
+            execute("apply_changes", mapOf("id" to id))
+            assertEquals("applied", execute("cancel_proposal", mapOf("id" to id))["status"])
+            assertEquals("applied", execute("get_operation_result", mapOf("id" to id))["status"])
+            execute("propose_undo", mapOf("id" to id))
+            assertEquals("undone", execute("cancel_proposal", mapOf("id" to id))["status"])
+            assertEquals("A", repo.snapshot.courses.single().location)
+            val pending = execute("propose_changes", mapOf("changes" to listOf(
+                mapOf("action" to "update_course", "id" to "c", "location" to "D"))))
+            val pendingId = pending["id"] as String
+            assertEquals("cancelled", execute("cancel_proposal", mapOf("id" to pendingId))["status"])
+            assertThrows(IllegalStateException::class.java) { changes.proposal(pendingId) }
+            val revoked = execute("propose_changes", mapOf("changes" to listOf(
+                mapOf("action" to "update_course", "id" to "c", "location" to "E"))))
+            controller.revoke(grant["id"] as String)
+            assertThrows(IllegalStateException::class.java) { changes.proposal(revoked["id"] as String) }
+        }
+    }
+
+    @Test fun receiptsExcludeUnchangedProfilesAcrossAccumulatedOperations() {
+        val backing = InMemoryKeyValueStore()
+        val repo = TimetableRepository(TimetableStore(backing))
+        val profile = AiCalendar.profile(repo().snapshot)
+        repo.replaceAllProfiles((1..8).map { profile.copy(id = "p$it", name = "Profile $it",
+            courses = profile.courses.map { course -> course.copy(name = "Course $it") }) }, "p1")
+        val changes = AiChanges(repo, { it }, { it })
+        val ids = (1..3).map { index ->
+            val proposal = changes.prepare(AiCommand("update_course", id = "c", location = "Room $index"), date)
+            changes.apply(proposal.id)
+            proposal.id
+        }
+        val receipt = repo.rawStoredJson("ai_operation:" + ids.last())!!
+        for (id in ids.reversed()) AiChanges(repo, { it }, { it }).undo(id)
+        repo.reload()
+        assertFalse(receipt.contains("Profile 2"))
+        assertEquals("A", repo.snapshot.courses.single().location)
+        assertEquals(8, repo.snapshot.profiles.size)
+        assertEquals(6, backing.rawSnapshot().keys.count { it.contains("ai_operation:") })
+    }
+
     private val date = LocalDate.of(2027, 1, 4)
-    private fun repo(weeks: List<Int> = listOf(1, 2)) = TimetableRepository(TimetableStore(InMemoryKeyValueStore())).apply {
+    private fun repo(weeks: List<Int> = listOf(1, 2), backing: InMemoryKeyValueStore = InMemoryKeyValueStore()) = TimetableRepository(TimetableStore(backing)).apply {
         updateSettings(snapshot.settings.copy(semesterStartDate = date.atStartOfDay()))
         addCourse(Course("c", "Math", teacher = "T", location = "A", dayOfWeek = 1,
             startSection = 1, endSection = 1, startTime = "08:00", endTime = "08:45", customWeeks = weeks,
@@ -18,7 +156,8 @@ class AiCRegressionTest {
         createdAt = date.atStartOfDay(), updatedAt = date.atStartOfDay())
 
     @Test fun publicReceiptsExcludeOtherProfilesAndKeepPrivateUndo() {
-        val repo = repo()
+        val backing = InMemoryKeyValueStore()
+        val repo = repo(backing = backing)
         val a = AiCalendar.profile(repo.snapshot)
         repo.replaceAllProfiles(listOf(a, a.copy(id = "private-b", name = "Private B",
             courses = a.courses.map { it.copy(name = "Secret course") })), a.id)
@@ -36,7 +175,13 @@ class AiCRegressionTest {
             assertFalse(text.contains("beforeProfiles"))
         }
         assertTrue(repo.rawStoredJson("ai_operation:" + proposal.id)!!.startsWith("encrypted:"))
-        changes.undo(proposal.id)
+        val stored = MiniJson.parse(repo.rawStoredJson("ai_operation:" + proposal.id)!!.removePrefix("encrypted:")) as Map<*, *>
+        backing.putString("ai_operation:" + proposal.id, "encrypted:" + MiniJson.encode(stored + mapOf(
+            "beforeProfiles" to proposal.baseline.profiles.map(TimetableProfile::toJson),
+            "afterProfiles" to proposal.afterProfiles.map(TimetableProfile::toJson))))
+        val restarted = AiChanges(repo, { "encrypted:$it" }, { it.removePrefix("encrypted:") })
+        assertEquals(impact, restarted.operationImpact(proposal.id))
+        restarted.undo(proposal.id)
         assertEquals(impact, changes.operationImpact("undo:" + proposal.id))
         repo.reload()
         assertEquals("A", repo.snapshot.courses.single().location)
@@ -289,6 +434,7 @@ class AiCRegressionTest {
         assertEquals(setOf("a", "b"), proposal.afterProfiles.filter { it.settings.activeTimeSchemeId == special.id }.map { it.id }.toSet())
         failCommit = true
         assertThrows(java.io.IOException::class.java) { changes.apply(proposal.id) }
+        assertEquals(proposal, changes.proposal(proposal.id))
         assertEquals(beforeDisk, actual.rawSnapshot())
         assertEquals(before, repo.snapshot)
         failCommit = false
@@ -300,6 +446,17 @@ class AiCRegressionTest {
         assertEquals(com.mutx163.qingyu.calendar.ScheduleDateRuleLogic.appliedSignature(rule), actual.getString(TimetableStore.KEY_DATE_RULE_SIGNATURE))
         assertEquals("10:00", repo.snapshot.profiles.first { it.id == "b" }.courses.single().startTime)
         assertEquals(before.profiles.first { it.id == "partner" }, repo.snapshot.profiles.first { it.id == "partner" })
+        val savedProfiles = repo.snapshot.profiles
+        for (profiles in listOf(savedProfiles.filterNot { it.id == "b" }, savedProfiles.map { profile ->
+            if (profile.id != "b") return@map profile
+            profile.copy(courses = profile.courses.map { it.copy(startTime = "11:00") })
+        })) {
+            repo.replaceAllProfiles(profiles, "a")
+            val unchanged = actual.rawSnapshot()
+            assertEquals("ai_stale", assertThrows(IllegalArgumentException::class.java) { changes.undo(proposal.id) }.message)
+            assertEquals(unchanged, actual.rawSnapshot())
+        }
+        repo.replaceAllProfiles(savedProfiles, "a")
         repo.setActiveProfile("b")
         repo.updateCourse(repo.snapshot.courses.single().copy(description = "later"))
         repo.setActiveProfile("a")

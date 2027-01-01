@@ -63,10 +63,10 @@ internal class AiUtilityTools(private val androidContext: Context, private val r
             actionAccess = mapOf("list" to AiToolAccess(setOf(AiDataPermission.READ_SETTINGS)), "open" to AiToolAccess(setOf(AiDataPermission.READ_SETTINGS, AiDataPermission.WRITE), true))),
     ).filter { it.name != "help_showcase" || showcaseVisible() }
 
-    override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+    override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
         if (name == "help_showcase" && !showcaseVisible()) return AiOperationResult.Failed("ai_forbidden", "showcase_build_required")
         val definition = definitions(context).first { it.name == name }
-        val args = appArguments(argumentsJson, definition, context.arguments)
+        val args = appArguments(arguments, definition)
         context.checkpoint()?.let { return it }
         if (name in setOf("help_guide", "help_showcase", "help_startup") || name == "help_about" && (args["action"] as String).startsWith("support_qr_")) {
             val pageId = when (name) {

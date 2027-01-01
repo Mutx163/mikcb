@@ -27,6 +27,7 @@ import androidx.lifecycle.ViewModelStore
 import okio.Buffer
 import com.mutx163.qingyu.share.TransferApplyMode
 import com.mutx163.qingyu.share.TransferChannel
+import com.mutx163.qingyu.share.TransferScope
 
 class AiAppToolsTest {
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -42,7 +43,7 @@ class AiAppToolsTest {
         })
         val execution = AiExecutionContext("format", null, LocalDate.of(2027, 1, 1))
         try {
-            val arguments = """{"action":"configure_service","id":"chat","responseFormat":"json_object"}"""
+            val arguments = mapOf("action" to "configure_service", "id" to "chat", "responseFormat" to "json_object")
             appArguments(arguments, provider.definitions(execution).single())
             assertTrue(provider.execute("ai_manage", arguments, execution) is AiOperationResult.Completed)
             assertEquals("json_object", com.mutx163.qingyu.platform.AiLocalStore(application).endpoints().single().responseFormat)
@@ -67,25 +68,25 @@ class AiAppToolsTest {
         })
         val execution = AiExecutionContext("transcription", null, LocalDate.of(2027, 1, 1))
         try {
-            val arguments = """{"action":"configure_transcription","model":"new-model"}"""
+            val arguments = mapOf("action" to "configure_transcription", "model" to "new-model")
             appArguments(arguments, provider.definitions(execution).single())
             assertTrue(provider.execute("ai_manage", arguments, execution) is AiOperationResult.Completed)
             val reloaded = com.mutx163.qingyu.platform.AiLocalStore(application)
             assertEquals(endpoint.copy(model = "new-model"), reloaded.transcription())
-            val read = provider.execute("ai_manage", """{"action":"read_transcription"}""", execution) as AiOperationResult.Completed
+            val read = provider.execute("ai_manage", mapOf("action" to "read_transcription"), execution) as AiOperationResult.Completed
             assertEquals(false, (MiniJson.parse(read.text) as Map<*, *>)["hasKey"])
-            val redirect = """{"action":"configure_transcription","url":"https://new-recipient.example/audio"}"""
+            val redirect = mapOf("action" to "configure_transcription", "url" to "https://new-recipient.example/audio")
             assertTrue(provider.execute("ai_manage", redirect, execution) is AiOperationResult.NeedsUserAction)
             assertEquals(AiUserActionKind.EDIT_SERVICE, requests.single().kind)
-            assertEquals(redirect, requests.single().payloadJson)
+            assertEquals(redirect, MiniJson.parse(requests.single().payloadJson))
             assertEquals(endpoint.copy(model = "new-model"), reloaded.transcription())
             for (cleared in listOf(false, true)) {
                 val independent = endpoint.copy(credentialServiceId = null)
                 store.saveTranscription(independent, "independent-key")
                 if (cleared) store.clearTranscriptionKey()
                 for ((update, expected) in listOf(
-                    """{"action":"configure_transcription","model":"new-model"}""" to independent.copy(model = "new-model"),
-                    """{"action":"configure_transcription","timeoutSeconds":180}""" to independent.copy(model = "new-model", timeoutSeconds = 180),
+                    arguments to independent.copy(model = "new-model"),
+                    mapOf("action" to "configure_transcription", "timeoutSeconds" to 180) to independent.copy(model = "new-model", timeoutSeconds = 180),
                 )) {
                     appArguments(update, provider.definitions(execution).single())
                     val result = provider.execute("ai_manage", update, execution) as AiOperationResult.Completed
@@ -95,11 +96,11 @@ class AiAppToolsTest {
                     assertEquals(if (cleared) "" else "independent-key", saved.transcriptionKey(expected))
                     assertEquals(!cleared, application.getSharedPreferences("qingyu_ai_private", 0).contains("transcriptionKey"))
                 }
-                for (redirected in listOf(redirect, """{"action":"configure_transcription","credentialServiceId":"chat"}""")) {
+                for (redirected in listOf(redirect, mapOf("action" to "configure_transcription", "credentialServiceId" to "chat"))) {
                     val before = store.transcriptionState()
                     assertTrue(provider.execute("ai_manage", redirected, execution) is AiOperationResult.NeedsUserAction)
                     assertEquals(AiUserActionKind.EDIT_SERVICE, requests.last().kind)
-                    assertEquals(redirected, requests.last().payloadJson)
+                    assertEquals(redirected, MiniJson.parse(requests.last().payloadJson))
                     assertEquals(before, store.transcriptionState())
                 }
                 val before = store.transcriptionState()
@@ -162,7 +163,7 @@ class AiAppToolsTest {
                     MiniJson.encode(mapOf("choices" to listOf(mapOf("finish_reason" to "stop", "message" to mapOf("content" to
                         MiniJson.encode(mapOf("action" to "reply", "reply" to text)))))))
                 }
-                val result = runCatching { provider.execute("ai_manage", """{"action":"test_service","id":"vision","vision":true}""", execution) }
+                val result = runCatching { provider.execute("ai_manage", mapOf("action" to "test_service", "id" to "vision", "vision" to true), execution) }
                 assertEquals(1, calls)
                 if (text == "QY 123") assertEquals(AiOperationResult.Completed("vision_supported"), result.getOrThrow())
                 if (text == "unreadable") assertEquals("ai_invalid_response", result.exceptionOrNull()?.message)
@@ -199,9 +200,9 @@ class AiAppToolsTest {
         val execution = AiExecutionContext("controlled", null, LocalDate.of(2027, 1, 1))
         try {
             assertThrows(IllegalArgumentException::class.java) {
-                appArguments("""{"action":"edit_transcription","key":"never-send-to-model"}""", provider.definitions(execution).single())
+                appArguments(mapOf("action" to "edit_transcription", "key" to "never-send-to-model"), provider.definitions(execution).single())
             }
-            val arguments = """{"action":"configure_transcription","url":"https://new-recipient.example/audio"}"""
+            val arguments = mapOf("action" to "configure_transcription", "url" to "https://new-recipient.example/audio")
             val operation = async { provider.execute("ai_manage", arguments, execution) }
             withTimeout(3000) { while (store.pendingAction() == null) yield() }
             val request = requireNotNull(viewModel.pending)
@@ -224,7 +225,7 @@ class AiAppToolsTest {
             assertFalse(viewModel.complete(request.id, saved, token + 1))
             assertTrue(viewModel.complete(request.id, saved, token))
             assertEquals(saved, operation.await())
-            val clearing = async { provider.execute("ai_manage", """{"action":"clear_transcription_key"}""", execution) }
+            val clearing = async { provider.execute("ai_manage", mapOf("action" to "clear_transcription_key"), execution) }
             withTimeout(3000) { while (store.pendingAction() == null) yield() }
             val clearRequest = requireNotNull(viewModel.pending)
             val clearToken = viewModel.actionToken
@@ -236,7 +237,7 @@ class AiAppToolsTest {
             assertEquals("chat-only-key", store.key("chat"))
             assertTrue(viewModel.complete(clearRequest.id, cleared, clearToken))
             assertEquals(cleared, clearing.await())
-            val permissions = async { provider.execute("ai_manage", """{"action":"permissions"}""", execution) }
+            val permissions = async { provider.execute("ai_manage", mapOf("action" to "permissions"), execution) }
             withTimeout(3000) { while (store.pendingAction() == null) yield() }
             val permissionRequest = requireNotNull(viewModel.pending)
             val permissionToken = viewModel.actionToken
@@ -299,7 +300,7 @@ class AiAppToolsTest {
                 mapOf("scope" to "week_timetable"),
             )) {
                 val commits = AiOperationCommitState()
-                withContext(commits) { provider.execute("transfer_export", MiniJson.encode(arguments + ("destination" to "qr")), execution) }
+                withContext(commits) { provider.execute("transfer_export", arguments + ("destination" to "qr"), execution) }
                 val stopped = MiniJson.parse(requireNotNull(commits.committed).text) as Map<*, *>
                 assertEquals("stopped", stopped["status"])
                 assertEquals(true, stopped["sendingStarted"])
@@ -326,11 +327,78 @@ class AiAppToolsTest {
                 mapOf("scope" to "week_timetable", "selectedCourseIds" to listOf("a")),
                 mapOf("scope" to "selected_course", "selectedCourseIds" to listOf("a", "b")))) {
                 try {
-                    provider.execute("transfer_export", MiniJson.encode(arguments + ("destination" to "qr")), execution)
+                    provider.execute("transfer_export", arguments + ("destination" to "qr"), execution)
                     fail("Ambiguous scope/ID combination was accepted: $arguments")
                 } catch (_: IllegalArgumentException) { }
             }
         } finally { application.directory.deleteRecursively() }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun restoreAsNewQueriesTheImportedProfileAndUndoesFromTheNextPhoneRequest() = runBlocking {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        val application = AiRuntimeIntegrationTest.TestApplication()
+        try {
+            val date = LocalDate.of(2027, 1, 1)
+            val source = TimetableRepository(TimetableStore(InMemoryKeyValueStore()))
+            val course = Course("incoming", "Imported", teacher = "", location = "", dayOfWeek = 1,
+                startSection = 1, endSection = 1, startTime = "08:00", endTime = "08:45")
+            source.addCourse(course)
+            val scheme = source.createTimeScheme("Lab", listOf(SectionTime("10:00", "10:45")))
+            source.updateScheduleDateRules(listOf(ScheduleDateRule("date", "Lab", scheme.id, "2027-01-01", "2027-01-02")))
+            source.updateLocationTimeGroups(listOf(LocationTimeGroup("group", "Lab", scheme.id)))
+            val packet = DataTransferPackageLogic.build(source.snapshot,
+                TransferPackageRequest(TransferScope.CURRENT_TIMETABLE, TransferChannel.QR, "incoming", date.atStartOfDay())) as TransferPackageResult.Success
+            val confirmations = mutableListOf<AiUserActionRequest>()
+            val host = object : AiHostActions {
+                override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                    when (request.kind) {
+                        AiUserActionKind.PICK_FILE -> requireNotNull(AiQrTransferSession.find(request.id)).received = packet.json.toByteArray()
+                        AiUserActionKind.CONFIRM -> confirmations += request
+                        else -> error(request.kind.name)
+                    }
+                    return appCompleted(emptyMap<String, String>())
+                }
+            }
+            val timetableStore = TimetableStore(InMemoryKeyValueStore())
+            val repository = TimetableRepository(timetableStore)
+            repository.addCourse(course.copy(id = "local", name = "Original"))
+            repository.reload()
+            val profilesBefore = timetableStore.loadProfiles().profiles
+            val original = requireNotNull(repository.snapshot.activeProfileId)
+            val bindings = AiOperationBindings(application, repository, host, assistantSession, this)
+            val facts = mutableListOf<AiOperationFact>()
+            val activations = mutableListOf<String?>()
+            val execution = AiExecutionContext("restore", original, date, recordResult = { facts += it },
+                onProfileActivated = { activations += it })
+            val restored = bindings.execute("transfer_restore", mapOf("source" to "qr", "mode" to "new",
+                "includeSharedRules" to true), execution) as AiOperationResult.Completed
+            val imported = requireNotNull(repository.snapshot.activeProfileId)
+            assertNotEquals(original, imported)
+            assertEquals(imported, facts.single().profileId)
+            assertEquals(false, (MiniJson.parse(confirmations.single().payloadJson) as Map<*, *>)["sharedRulesIncluded"])
+            assertTrue(repository.snapshot.scheduleDateRules.isEmpty())
+            assertTrue(repository.snapshot.locationTimeGroups.isEmpty())
+            val query = bindings.execute("timetable_query", mapOf("action" to "query_courses"),
+                execution.copy(profileId = activations.single(), operationId = "query")) as AiOperationResult.Completed
+            val courses = (MiniJson.parse(query.text) as Map<*, *>)["result"] as List<*>
+            assertEquals("incoming", (courses.single() as Map<*, *>)["id"])
+
+            val receipt = MiniJson.parse(restored.text) as Map<*, *>
+            assertEquals(imported, receipt["profileId"])
+            val undo = receipt["undo"] as Map<*, *>
+            assertEquals(imported, undo["profileId"])
+            val next = execution.copy(requestId = "undo", operationId = "undo", profileId = repository.snapshot.activeProfileId)
+            val undone = bindings.execute("transfer_undo", MiniJson.encode(undo["arguments"]), next) as AiOperationResult.Completed
+            assertEquals(original, (MiniJson.parse(undone.text) as Map<*, *>)["profileId"])
+            assertEquals(original, facts.last().profileId)
+            assertEquals(listOf(imported, original), activations)
+            repository.reload()
+            assertEquals(original, repository.snapshot.activeProfileId)
+            assertEquals(listOf(original), repository.snapshot.profiles.map { it.id })
+            assertEquals("local", repository.snapshot.courses.single().id)
+            assertEquals(profilesBefore, timetableStore.loadProfiles().profiles)
+        } finally { Dispatchers.resetMain(); application.directory.deleteRecursively() }
     }
 
     @Test fun realReportApiKeepsUploadedUrlCredentialsAndKnownVersusUnknownIssueResult() {
@@ -386,13 +454,13 @@ class AiAppToolsTest {
 
     private val definition = appTool("diagnostics_set_reporting", "Reporting", true, mapOf("enabled" to "boolean"), listOf("enabled"))
     @Test fun falseRemainsFalseAtTheToolBoundary() {
-        assertEquals(false, appArguments("""{"enabled":false}""", definition)["enabled"])
+        assertEquals(false, appArguments(mapOf("enabled" to false), definition)["enabled"])
     }
     @Test fun mistypedBooleanCannotBeIgnoredAsAnOptionalDefault() {
-        assertThrows(IllegalArgumentException::class.java) { appArguments("""{"enabled":"false"}""", definition) }
+        assertThrows(IllegalArgumentException::class.java) { appArguments(mapOf("enabled" to "false"), definition) }
     }
     @Test fun hiddenTargetCannotOverrideTheAuthorizedContext() {
-        assertThrows(IllegalArgumentException::class.java) { appArguments("""{"enabled":true,"profileId":"other"}""", definition) }
+        assertThrows(IllegalArgumentException::class.java) { appArguments(mapOf("enabled" to true, "profileId" to "other"), definition) }
     }
 
     @Test fun realTransferProviderExportsOnlyGrantedDataAndFullExportDoesNotNeedProfileSwitch() = runBlocking {

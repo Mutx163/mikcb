@@ -30,6 +30,40 @@ class AiChangesTest {
     }
     private fun addition() = AiCommand("add_course", name = "Physics", dayOfWeek = 1, startSection = 1, endSection = 2, weeks = listOf(1, 3))
 
+    @Test fun undoLocationRuleChecksLaterCoursesInPreviouslyUnchangedProfile() {
+        val repository = repository()
+        val base = repository.createTimeScheme("Base", listOf(SectionTime("08:00", "08:45")))
+        val late = repository.createTimeScheme("Late", listOf(SectionTime("10:00", "10:45")))
+        val first = AiCalendar.profile(repository.snapshot)
+        val second = first.copy(id = "b", settings = first.settings.copy(activeTimeSchemeId = base.id, sections = base.sections))
+        repository.replaceAllProfiles(listOf(first, second), first.id)
+        val changes = AiChanges(repository, { it }, { it })
+        val group = LocationTimeGroup("g", "Lab", late.id, keywords = listOf(LocationKeyword("Lab")))
+        val proposal = changes.prepare(AiCommand("upsert_location_group", locationGroup = group), today)
+        changes.apply(proposal.id)
+        repository.setActiveProfile(second.id)
+        repository.addCourse(Course("c", "Physics", teacher = "", location = "Lab", dayOfWeek = 1,
+            startSection = 1, endSection = 1, startTime = "08:00", endTime = "08:45", customWeeks = listOf(1)))
+        assertEquals("10:00", repository.snapshot.courses.single().startTime)
+        val day = today.atStartOfDay()
+        ScheduleItemService.add(repository, ScheduleItem("s", "Meeting", startDate = day, endDate = day,
+            startTime = "08:15", endTime = "08:30", createdAt = day, updatedAt = day))
+        repository.setActiveProfile(first.id)
+        val saved = repository.snapshot
+        val restarted = AiChanges(repository, { it }, { it })
+        assertEquals("ai_conflict", assertThrows(IllegalArgumentException::class.java) { restarted.undo(proposal.id) }.message)
+        assertEquals(saved, repository.snapshot)
+        repository.setActiveProfile(second.id)
+        ScheduleItemService.delete(repository, "s")
+        repository.setActiveProfile(first.id)
+        val impact = restarted.operationImpact(proposal.id)
+        assertEquals(setOf(first.id, second.id), impact.profileIds)
+        assertEquals(setOf(late.id), impact.timeSchemeIds)
+        restarted.undo(proposal.id)
+        repository.reload()
+        assertEquals("08:00", repository.snapshot.profiles.first { it.id == second.id }.courses.single().startTime)
+    }
+
     @Test fun previewDoesNotWriteAndRepeatedApplyDoesNotDuplicate() {
         val repository = repository()
         val changes = AiChanges(repository, { it }, { it })
@@ -119,7 +153,13 @@ class AiChangesTest {
         changes.apply(proposal.id)
         val restarted = AiChanges(repository, { it }, { it })
         assertTrue(restarted.operation(proposal.id).contains("applied"))
+        val saved = repository.snapshot
+        assertEquals(changes.operation(proposal.id), restarted.apply(proposal.id))
+        assertEquals(saved, repository.snapshot)
+        assertThrows(IllegalStateException::class.java) { changes.proposal(proposal.id) }
         restarted.undo(proposal.id)
+        assertEquals(changes.operation(proposal.id), restarted.operation(proposal.id))
+        assertTrue(restarted.apply(proposal.id).contains("applied"))
         assertTrue(repository.snapshot.courses.isEmpty())
     }
     @Test fun customDayOffRejectsSingleAndBatchMoveWithoutChangingRepository() {

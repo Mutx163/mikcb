@@ -49,9 +49,8 @@ class AiLiveWidgetTools(private val androidContext: Context, private val reposit
             settingsDefinition("widget_refresh", "Refresh existing widgets and reschedule their next refresh", permissions = setOf(AiDataPermission.READ_SETTINGS, AiDataPermission.READ_TIMETABLE)),
         )
 
-    override suspend fun execute(toolName: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+    override suspend fun execute(toolName: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
         return try {
-            val arguments = context.settingsArguments(argumentsJson)
             context.checkpoint()?.let { return it }
             val name = if (toolName == "live_update") "live_" + arguments.text("operationId").replace('.', '_') else toolName
             if (name == "live_settings_read") return AiOperationResult.Completed(MiniJson.encode(mapOf(

@@ -44,8 +44,8 @@ fun createAiTimetableTools(context: Context, repository: TimetableRepository, ho
         }, AiImportTools(repository, prefs, host),
         AiWarehouseTools(OkHttpWarehouseFetch(), host, { com.mutx163.qingyu.pages.import.warehouse.WarehouseImportPrefs(prefs).customImportUrl(it) }) { readWarehouseFetchOptions(prefs) }).map { provider ->
         object : AiToolProvider by provider {
-            override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext) =
-                withContext(Dispatchers.IO) { provider.execute(name, argumentsJson, context) }
+            override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext) =
+                withContext(Dispatchers.IO) { provider.execute(name, arguments, context) }
         }
     }
 }

@@ -14,7 +14,7 @@ class AiAsyncOperationGatewayTest {
         val release = java.util.concurrent.CountDownLatch(1)
         val executor = object : AiOperationExecutor {
             override fun definitions(context: AiExecutionContext) = emptyList<AiToolDefinition>()
-            override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult = withContext(Dispatchers.IO) {
+            override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult = withContext(Dispatchers.IO) {
                 context.commit {
                     committed.complete(Unit)
                     release.await()
@@ -39,7 +39,7 @@ class AiAsyncOperationGatewayTest {
         scope.cancel()
         val executor = object : AiOperationExecutor {
             override fun definitions(context: AiExecutionContext) = emptyList<AiToolDefinition>()
-            override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext) = error("must not run")
+            override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext) = error("must not run")
         }
         assertEquals(AiOperationStatus.FAILED, AiAsyncOperationGateway(executor, unusedHost(), scope).submit("save", "{}", execution).status)
     }
@@ -49,7 +49,7 @@ class AiAsyncOperationGatewayTest {
         var writes = 0
         val executor = object : AiOperationExecutor {
             override fun definitions(context: AiExecutionContext) = emptyList<AiToolDefinition>()
-            override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+            override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
                 assertEquals("original", context.profileId)
                 gate.await()
                 writes++
@@ -61,6 +61,8 @@ class AiAsyncOperationGatewayTest {
             val gateway = AiAsyncOperationGateway(executor, unusedHost(), scope)
             assertEquals(AiOperationStatus.RUNNING, gateway.submit("assign", "{}", execution).status)
             gateway.submit("assign", "{}", execution)
+            val otherGrant = gateway.submit("assign", "{}", execution.copy(grantId = "another"))
+            assertEquals("ai_request_reused", (otherGrant.result as AiOperationResult.Failed).code)
             assertEquals(0, writes)
             gateway.forget(execution.requestId)
             assertEquals(AiOperationStatus.RUNNING, gateway.status(execution.requestId)?.status)
@@ -69,6 +71,8 @@ class AiAsyncOperationGatewayTest {
             gateway.submit("assign", "{}", execution)
             assertEquals(1, writes)
             assertEquals(AiOperationStatus.FAILED, gateway.submit("assign", "different", execution).status)
+            scope.cancel()
+            assertEquals(AiOperationResult.Completed("saved"), gateway.submit("assign", "{}", execution).result)
             gateway.forget(execution.requestId)
             assertNull(gateway.status(execution.requestId))
             assertEquals(AiOperationStatus.FAILED, gateway.submit("assign", "{}", execution).status)
@@ -81,7 +85,7 @@ class AiAsyncOperationGatewayTest {
         val host = object : AiHostActions { override suspend fun perform(request: AiUserActionRequest) = answer.await() }
         val executor = object : AiOperationExecutor {
             override fun definitions(context: AiExecutionContext) = emptyList<AiToolDefinition>()
-            override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext) =
+            override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext) =
                 AiOperationResult.NeedsUserAction(AiUserActionRequest("confirm", AiUserActionKind.CONFIRM, null, "Confirm", "{}", context.profileId))
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)

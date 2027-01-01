@@ -115,7 +115,7 @@ data class AiOperationFact(val requestId: String, val operationId: String, val p
     fun toJson() = contextJson() + mapOf("receipt" to result.text)
     val summary: String get() = when {
         outcomes["settingsSaved"] == "true" && outcomes["runtimeRefreshed"] == "false" -> "${AiStrings.saved.text}\n${AiStrings.error.text}"
-        outcomes.values.any { it in setOf("partially_completed", "failed", "save_failed", "denied", "cancelled") } -> AiStrings.error.text
+        outcomes.values.any { it in setOf("partially_completed", "failed", "save_failed", "denied", "cancelled", "stale", "skipped") } -> AiStrings.error.text
         outcomes.values.any { it in setOf("external_started", "started", "running", "offered", "recording", "awaiting_save") } -> AiStrings.testPassed.text
         else -> AiStrings.success.text
     }

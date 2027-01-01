@@ -43,8 +43,8 @@ class AiKoogRunnerTest {
             override fun definitions(context: AiExecutionContext) = listOf(
                 AiToolDefinition("create", "Create", "{\"type\":\"object\",\"properties\":{}}", AiCapabilityScope.PROFILE, true),
                 AiToolDefinition("read", "Read", "{\"type\":\"object\",\"properties\":{}}", AiCapabilityScope.PROFILE))
-            override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
-                assertFalse(argumentsJson.contains("_operationId"))
+            override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
+                assertFalse(arguments.containsKey("_operationId"))
                 if (name == "create") { writes++; identities += context.operationId }
                 if (name == "read") reads += writes
                 return AiOperationResult.Completed(writes.toString())
@@ -77,10 +77,10 @@ class AiKoogRunnerTest {
         val executor = object : AiOperationExecutor {
             override fun definitions(context: AiExecutionContext) = listOf(AiToolDefinition("assign_value", "Assign explicitly",
                 """{"type":"object","properties":{"value":{"type":"boolean"}},"required":["value"]}""", AiCapabilityScope.PROFILE, true))
-            override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+            override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
                 assertEquals("original", context.profileId)
                 executions++
-                saved = Json.parseToJsonElement(argumentsJson).jsonObject.getValue("value").jsonPrimitive.boolean
+                saved = arguments.getValue("value") as Boolean
                 return AiOperationResult.Completed("actual_saved_false")
             }
         }

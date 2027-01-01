@@ -70,20 +70,20 @@ internal class AiSyncTools(
         appTool("couple_set_color", "Set overlay color: row=0 mine, 1 partner, 2 shared; hex is a six-digit #RRGGBB color.", true, mapOf("row" to "integer", "hex" to "string"), listOf("row", "hex"), bounds = mapOf("row" to 0..2)),
     )
 
-    override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+    override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
         if (!executing.compareAndSet(false, true)) return AiOperationResult.Failed("sync_busy", "sync_busy")
         activeExecution = context
         expectedLocalState = localState()
         return try {
             context.checkpoint()?.let { return it }
-            executeOperation(name, argumentsJson, context)
+            executeOperation(name, arguments, context)
         } finally { activeExecution = null; expectedLocalState = null; executing.set(false) }
     }
 
-    private suspend fun executeOperation(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
+    private suspend fun executeOperation(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
         val commits = currentCoroutineContext()[AiOperationCommitState]
         val interactionContext = currentCoroutineContext()
-        val args = appArguments(argumentsJson, definitions(context).first { it.name == name }, context.arguments)
+        val args = appArguments(arguments, definitions(context).first { it.name == name })
         if (name == "sync_configure") return configure(args, context)
         if (cloud.config != cloudStore.loadConfig()) { cloud.dispose(); cloud = newCloud() }
         val configuration = cloudStore.loadConfig()
@@ -116,7 +116,7 @@ internal class AiSyncTools(
                 }
             })
             return try {
-                host.perform(AiUserActionRequest(context.operationId + ":login", AiUserActionKind.LOGIN, "ai.sync.login", name, argumentsJson, context.profileId))
+                host.perform(AiUserActionRequest(context.operationId + ":login", AiUserActionKind.LOGIN, "ai.sync.login", name, MiniJson.encode(arguments), context.profileId))
             } finally { AiSyncLoginSession.remove(context.operationId + ":login") }
         }
         if (name in setOf("sync_delete_backup", "couple_unlink", "sync_disconnect", "couple_disconnect")) {
@@ -124,7 +124,7 @@ internal class AiSyncTools(
             val confirmation = host.perform(appRequest(context, AiUserActionKind.CONFIRM,
                 if (name == "sync_disconnect") view.disconnectTitle else name,
                 MiniJson.encode(mapOf("operation" to name, "arguments" to args, "target" to configuration.baseUrl,
-                    "message" to if (name == "sync_disconnect") view.disconnectBody else argumentsJson))))
+                    "message" to if (name == "sync_disconnect") view.disconnectBody else MiniJson.encode(arguments)))))
             if (confirmation !is AiOperationResult.Completed) return confirmation
             context.checkpoint()?.let { return it }
             require(configuration == cloudStore.loadConfig() && localBaseline == localState()) { "ai_stale" }
@@ -251,7 +251,7 @@ internal class AiSyncTools(
 
     private fun authorizeApply(): String? {
         val execution = activeExecution ?: return "ai_session_ended"
-        val denied = try { execution.authorize?.invoke()?.code } catch (_: kotlinx.coroutines.CancellationException) { "ai_cancelled" }
+        val denied = try { execution.authorize?.invoke()?.code } catch (_: kotlinx.coroutines.CancellationException) { return "ai_cancelled" }
         if (denied != null) return denied
         if (expectedLocalState != null && expectedLocalState != localState()) return "ai_stale"
         return null
@@ -261,7 +261,7 @@ internal class AiSyncTools(
         "settings" to repository.readRawSettings(), "profiles" to repository.embeddedSettingsById(),
         "coupleBinding" to prefs.getString(CouplePartnerStorage.BINDING_KEY)))
 
-    private suspend fun configure(args: Map<*, *>, execution: AiExecutionContext): AiOperationResult {
+    private suspend fun configure(args: Map<String, Any?>, execution: AiExecutionContext): AiOperationResult {
         val original = cloudStore.loadConfig()
         val provider = (args["providerIndex"] as? Number)?.toInt()?.let { require(it in CloudSyncLogic.PROVIDER_ORDER.indices); CloudSyncLogic.PROVIDER_ORDER[it] }
         val mode = (args["modeIndex"] as? Number)?.toInt()?.let { require(it in CloudSyncLogic.MODE_ORDER.indices); CloudSyncLogic.MODE_ORDER[it] }
