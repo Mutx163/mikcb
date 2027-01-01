@@ -16,6 +16,10 @@ import com.mutx163.qingyu.sync.CoupleWebdavConfig
 interface CoupleConfigStorePort {
     fun loadConfig(): CoupleWebdavConfig
     fun saveConfig(config: CoupleWebdavConfig)
+    fun saveConnection(config: CoupleWebdavConfig, password: String) {
+        storePassword(password)
+        saveConfig(config)
+    }
     fun hasStoredPassword(): Boolean
 
     /** 已连接后拉取/上传要读回密码。解不开（换机/密钥失效）返回 null，按「没存过」处理。 */

@@ -76,7 +76,7 @@ class WebdavConfigStoreImplTest {
             maxBackupCount = 7,
         )
 
-        store.saveConfig(config)
+        store.saveConnection(config, "connection password")
 
         // 契约 key 必须与 Dart 一致（WebdavSyncConfig.PREFS_KEY）。
         assertTrue(raw.rawSnapshot().containsKey("flutter.${WebdavSyncConfig.PREFS_KEY}"))
@@ -85,6 +85,7 @@ class WebdavConfigStoreImplTest {
         assertEquals("alice", loaded.username)
         assertEquals(7, loaded.maxBackupCount)
         assertTrue(loaded.enabled)
+        assertEquals("connection password", store.readPassword())
     }
 
     @Test
@@ -98,7 +99,7 @@ class WebdavConfigStoreImplTest {
             ),
         )
 
-        store.saveConfig(WebdavSyncConfig(enabled = true, username = "new"))
+        store.saveConfigAndDeviceLabel(WebdavSyncConfig(enabled = true, username = "new"), "  Work laptop  ")
 
         val written = MiniJson.parse(
             raw.getString(WebdavSyncConfig.PREFS_KEY)!!,
@@ -109,6 +110,29 @@ class WebdavConfigStoreImplTest {
         // 本层拥有的键确实改了。
         assertEquals(true, written["enabled"])
         assertEquals("new", written["username"])
+        assertEquals("Work laptop", store.readDeviceLabel())
+    }
+
+    @Test fun failedConnectionBatchDoesNotLeaveOnlyNewCredentialsSaved() {
+        val backing = InMemoryKeyValueStore()
+        val cipher = ReversibleTestCipher()
+        val cloud = WebdavConfigStoreImpl(backing, cipher)
+        val couple = CoupleConfigStoreImpl(backing, cipher)
+        cloud.saveConnection(WebdavSyncConfig(username = "original"), "old cloud")
+        couple.saveConnection(com.mutx163.qingyu.sync.CoupleWebdavConfig(username = "original"), "old partner")
+        val before = backing.rawSnapshot()
+        val failing = object : com.mutx163.qingyu.app.KeyValueStore by backing, com.mutx163.qingyu.app.BatchKeyValueStore {
+            override fun putBatch(values: Map<String, com.mutx163.qingyu.app.StoredValue>) { throw java.io.IOException("save_failed") }
+        }
+        org.junit.Assert.assertThrows(java.io.IOException::class.java) {
+            WebdavConfigStoreImpl(failing, cipher).saveConnection(WebdavSyncConfig(username = "new"), "new cloud")
+        }
+        org.junit.Assert.assertThrows(java.io.IOException::class.java) {
+            CoupleConfigStoreImpl(failing, cipher).saveConnection(com.mutx163.qingyu.sync.CoupleWebdavConfig(username = "new"), "new partner")
+        }
+        assertEquals(before, backing.rawSnapshot())
+        assertEquals("old cloud", cloud.readPassword())
+        assertEquals("old partner", couple.readPassword())
     }
 
     @Test

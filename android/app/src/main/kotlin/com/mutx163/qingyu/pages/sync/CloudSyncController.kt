@@ -355,8 +355,7 @@ class CloudSyncController(
         beforeApply()?.let { return connectFailure(it) }
         if (store.loadConfig() != config) return connectFailure("sync_config_changed")
 
-        store.storePassword(password)
-        persist(CloudSyncLogic.buildConnectConfig(candidate, username))
+        persist(CloudSyncLogic.buildConnectConfig(candidate, username), password)
         transport = created
         status = status.copy(lastErrorCode = null)
         notifyChanged()
@@ -1213,12 +1212,13 @@ class CloudSyncController(
         }
     }
 
-    private fun persist(next: WebdavSyncConfig) {
+    private fun persist(next: WebdavSyncConfig, password: String? = null) {
         // 先落盘再改内存（2026-11-03）：旧顺序在 `saveConfig` 抛错时会让内存里的
         // `config` 领先于磁盘，下一次启动读回的是旧值而界面显示新值——又是半写状态。
         val changed = next.toJson().filter { (key, value) -> value != config.toJson()[key] }
         val merged = WebdavSyncConfig.fromJson(store.loadConfig().toJson() + changed)
-        store.saveConfig(merged)
+        if (password != null) store.saveConnection(merged, password)
+        if (password == null) store.saveConfig(merged)
         if (config.baseUrl != merged.baseUrl || config.username != merged.username || config.remoteFolder != merged.remoteFolder) transport = null
         config = merged
         baseUrlDraft = merged.baseUrl

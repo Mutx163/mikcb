@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.platform
 
 import com.mutx163.qingyu.app.KeyValueStore
+import com.mutx163.qingyu.app.BatchKeyValueStore
+import com.mutx163.qingyu.app.StoredValue
 import com.mutx163.qingyu.app.corruptBackupKey
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.pages.sync.WebdavConfigStore
@@ -59,6 +61,24 @@ class WebdavConfigStoreImpl(
 
     /** **读-合并-写**：只覆盖本配置拥有的键，盘上其余键（Dart 侧 250+）原样保留。 */
     override fun saveConfig(config: WebdavSyncConfig) {
+        store.putString(CONFIG_KEY, encodeConfig(config))
+    }
+
+    override fun saveConnection(config: WebdavSyncConfig, password: String) {
+        (store as BatchKeyValueStore).putBatch(mapOf(
+            CONFIG_KEY to StoredValue.Text(encodeConfig(config)),
+            PASSWORD_BLOB_KEY to StoredValue.Text(cipher.encrypt(password)),
+        ))
+    }
+
+    fun saveConfigAndDeviceLabel(config: WebdavSyncConfig, deviceLabel: String) {
+        (store as BatchKeyValueStore).putBatch(mapOf(
+            CONFIG_KEY to StoredValue.Text(encodeConfig(config)),
+            DEVICE_LABEL_KEY to StoredValue.Text(deviceLabel.trim()),
+        ))
+    }
+
+    private fun encodeConfig(config: WebdavSyncConfig): String {
         val merged = LinkedHashMap<String, Any?>()
         val existing = store.getString(CONFIG_KEY)
         if (!existing.isNullOrEmpty()) {
@@ -70,7 +90,7 @@ class WebdavConfigStoreImpl(
             }
         }
         merged.putAll(config.toJson())
-        store.putString(CONFIG_KEY, MiniJson.encode(merged))
+        return MiniJson.encode(merged)
     }
 
     // ---------- 密码（只存密文） ----------

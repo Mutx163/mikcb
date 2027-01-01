@@ -143,9 +143,9 @@ class CoupleTimetableSettingsController(
         }
         if (beforeApply() != null || configStore.loadConfig() != config) return CoupleConnectOutcome(ok = false, pullToast = null)
         return try {
-            configStore.storePassword(password)
-            config = config.copyWith(username = trimmed, mySlot = if (mySlot == 2) 2 else 1)
-            configStore.saveConfig(config)
+            val next = config.copyWith(username = trimmed, mySlot = if (mySlot == 2) 2 else 1)
+            configStore.saveConnection(next, password)
+            config = next
             hasPassword = true
             notifyChanged()
             CoupleConnectOutcome(ok = true, pullToast = pull(force = true, showBusy = false))

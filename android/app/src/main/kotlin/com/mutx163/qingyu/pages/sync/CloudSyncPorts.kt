@@ -21,6 +21,10 @@ import com.mutx163.qingyu.sync.WebdavSyncConfig
 interface WebdavConfigStore {
     fun loadConfig(): WebdavSyncConfig
     fun saveConfig(config: WebdavSyncConfig)
+    fun saveConnection(config: WebdavSyncConfig, password: String) {
+        storePassword(password)
+        saveConfig(config)
+    }
     fun hasStoredPassword(): Boolean
     fun storePassword(password: String)
     fun clearPassword()

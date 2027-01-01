@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.platform
 
 import com.mutx163.qingyu.app.KeyValueStore
+import com.mutx163.qingyu.app.BatchKeyValueStore
+import com.mutx163.qingyu.app.StoredValue
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.pages.sync.CoupleConfigStorePort
 import com.mutx163.qingyu.sync.CoupleWebdavConfig
@@ -49,6 +51,17 @@ class CoupleConfigStoreImpl(
     }
 
     override fun saveConfig(config: CoupleWebdavConfig) {
+        store.putString(CONFIG_KEY, encodeConfig(config))
+    }
+
+    override fun saveConnection(config: CoupleWebdavConfig, password: String) {
+        (store as BatchKeyValueStore).putBatch(mapOf(
+            CONFIG_KEY to StoredValue.Text(encodeConfig(config)),
+            PASSWORD_BLOB_KEY to StoredValue.Text(cipher.encrypt(password)),
+        ))
+    }
+
+    private fun encodeConfig(config: CoupleWebdavConfig): String {
         val merged = LinkedHashMap<String, Any?>()
         val existing = store.getString(CONFIG_KEY)
         if (!existing.isNullOrEmpty()) {
@@ -60,7 +73,7 @@ class CoupleConfigStoreImpl(
             }
         }
         merged.putAll(config.toJson())
-        store.putString(CONFIG_KEY, MiniJson.encode(merged))
+        return MiniJson.encode(merged)
     }
 
     override fun hasStoredPassword(): Boolean =
