@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,6 +61,7 @@ import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
@@ -82,6 +83,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Report
 import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.icon.symbol.Tune
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 
 /**
  * 诊断日志查看器 · Compose 渲染层（Phase 3）。
@@ -146,7 +148,7 @@ fun LiveDiagnosticsLogPage(
         // 右上动作键与左上返回键同一套外观：共享玻璃圆底 + 细边 + 小外浮影
         //（门控：内容压到顶栏带下面才出圆底，静止是裸图标——与返回键同一个信号）。
         actions = {
-            if (viewState.loadError == null) {
+            if (viewState.loadError == null || viewState.canCopy) {
                 QingyuGlassIconButton(
                     onClick = { showOptions = true },
                     contentDescription = DiagnosticsStrings.diagnosticsDisplayOptionsTitle.text,
@@ -213,7 +215,7 @@ fun LiveDiagnosticsLogPage(
                 .padding(innerPadding),
         ) {
             when {
-                viewState.loadError != null -> DiagnosticsLoadErrorBody(
+                viewState.loadError != null && !viewState.canCopy -> DiagnosticsLoadErrorBody(
                     error = viewState.loadError,
                     onRefresh = onRefresh,
                     dark = dark,
@@ -237,6 +239,26 @@ fun LiveDiagnosticsLogPage(
                         onSelectLevel = onSelectLevel,
                         dark = dark,
                     )
+
+                    if (viewState.loadError != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                text = DiagnosticsStrings.diagnosticsLoadFailedTitle.text,
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.error,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (onRefresh != null) {
+                                Button(onClick = onRefresh) {
+                                    Text(text = DiagnosticsStrings.liveTestingRefreshAction.text)
+                                }
+                            }
+                        }
+                    }
 
                     if (viewState.showPausedHint) {
                         Text(
@@ -468,7 +490,7 @@ private fun DiagnosticsLogList(
         state = listState,
         scrollBehavior = scrollBehavior,
         contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.Top,
     ) {
         if (viewState.headerRows.isNotEmpty()) {
             item(key = "device-info") {
@@ -494,18 +516,17 @@ private fun DiagnosticsLogList(
             }
         }
 
-        if (viewState.viewMode == DiagnosticsLogViewMode.RAW) {
-            // 原文模式：一条是一整块可换行的原始文本，仍各自成卡——合并成一张卡反而看不出
-            // 条目边界（原文里没有任何视觉锚点）。
-            items(items = viewState.entries, key = { it.id }) { entry ->
-                DiagnosticsRawEntryCard(entry = entry, dark = dark)
-            }
-        } else if (viewState.entries.isNotEmpty()) {
-            // 结构化模式：**当前这一批日志并进一张卡**，条目之间用细线分隔（2026-11-08 用户口径）。
-            // 一条一张卡时，8dp 的卡间缝把几条日志撑成几个独立胶囊，扫读时视线总被打断。
-            item(key = "entry-group") {
-                DiagnosticsEntryGroupCard(
-                    entries = viewState.entries,
+        itemsIndexed(
+            items = viewState.entries,
+            key = { _, entry -> entry.id },
+            contentType = { _, _ -> viewState.viewMode },
+        ) { index, entry ->
+            when (viewState.viewMode) {
+                DiagnosticsLogViewMode.RAW -> DiagnosticsRawEntryCard(entry = entry, dark = dark)
+                DiagnosticsLogViewMode.STRUCTURED -> DiagnosticsStructuredEntryCard(
+                    entry = entry,
+                    first = index == 0,
+                    last = index == viewState.entries.lastIndex,
                     onToggleEntry = onToggleEntry,
                     dark = dark,
                 )
@@ -536,7 +557,8 @@ private fun DiagnosticsDeviceInfoCard(
     QingyuCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = QingyuPageCardMargin),
+            .padding(horizontal = QingyuPageCardMargin)
+            .padding(bottom = 8.dp),
         insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         // P6-2（2026-11-10 评审）：本页四张卡圆角统一 24，对齐同域内存统计页
         // （`MemoryStatsPage` 的卡走 SettingsGroupCorner）；默认 16 在同域里会显得薄一档。
@@ -606,7 +628,8 @@ private fun DiagnosticsLoadEarlierRow(
     QingyuCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = QingyuPageCardMargin),
+            .padding(horizontal = QingyuPageCardMargin)
+            .padding(bottom = 8.dp),
         insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
         onClick = onClick,
@@ -645,7 +668,8 @@ private fun DiagnosticsRawEntryCard(entry: DiagnosticsLogEntryView, dark: Boolea
     QingyuCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = QingyuPageCardMargin),
+            .padding(horizontal = QingyuPageCardMargin)
+            .padding(bottom = 8.dp),
         insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
     ) {
@@ -661,40 +685,39 @@ private fun DiagnosticsRawEntryCard(entry: DiagnosticsLogEntryView, dark: Boolea
 }
 
 /**
- * 一组日志 = 一张卡（官方「一张 Card 里放多行」的分组用法）——行与行之间一条细线。
- *
- * 分隔线只用在**卡内部、行与行之间**；卡与卡之间仍由 12dp 外边距 + 8dp 卡间距分开。
- * 2026-11-08 用户口径：「同批日志并进一张卡加分隔线」——这里是给日志流补条目边界，
- * 与 2026-11-03 清掉的「设置卡里每两行都画线」不是同一种写法（豁免已在行间横线守卫里登记）。
+ * 每条日志独立加载，通过官方逐角 squircleSurface 接成连续分组，保留同批日志一张卡的观感。
  */
 @Composable
-private fun DiagnosticsEntryGroupCard(
-    entries: List<DiagnosticsLogEntryView>,
+private fun DiagnosticsStructuredEntryCard(
+    entry: DiagnosticsLogEntryView,
+    first: Boolean,
+    last: Boolean,
     onToggleEntry: (String) -> Unit,
     dark: Boolean,
 ) {
     QingyuCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = QingyuPageCardMargin),
-        // 每行自带 14dp 内边距（BasicComponent 的 insideMargin），卡本身不再叠加一层。
+            .padding(horizontal = QingyuPageCardMargin)
+            .padding(bottom = if (last) 8.dp else 0.dp)
+            .squircleSurface(
+                color = MiuixTheme.colorScheme.surfaceContainer,
+                topStart = if (first) QingyuCardDefaults.SettingsGroupCorner else 0.dp,
+                topEnd = if (first) QingyuCardDefaults.SettingsGroupCorner else 0.dp,
+                bottomEnd = if (last) QingyuCardDefaults.SettingsGroupCorner else 0.dp,
+                bottomStart = if (last) QingyuCardDefaults.SettingsGroupCorner else 0.dp,
+            ),
         insideMargin = PaddingValues(0.dp),
-        cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
+        cornerRadius = 0.dp,
+        colors = CardDefaults.defaultColors(color = Color.Transparent),
     ) {
-        entries.forEachIndexed { index, entry ->
-            if (index > 0) {
-                HorizontalDivider(
-                    // 左侧让出 14dp，与行内文字的起始内边距对齐（分隔线不顶到卡片边缘）。
-                    modifier = Modifier.padding(start = 14.dp),
-                    color = MiuixTheme.colorScheme.dividerLine,
-                )
-            }
-            DiagnosticsEntryRow(
-                entry = entry,
-                onToggle = { onToggleEntry(entry.id) },
-                dark = dark,
+        if (!first) {
+            HorizontalDivider(
+                modifier = Modifier.padding(start = 14.dp),
+                color = MiuixTheme.colorScheme.dividerLine,
             )
         }
+        DiagnosticsEntryRow(entry = entry, onToggle = { onToggleEntry(entry.id) }, dark = dark)
     }
 }
 
@@ -920,7 +943,7 @@ private fun DiagnosticsLoadErrorBody(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp),
         )
-        // 刷新按钮只在「一次性加载」模式下有意义（Dart 565 行同样的条件）。
+        // 刷新会重置已消费的文件指纹，文件未变化也能重读。
         if (onRefresh != null) {
             Button(
                 onClick = onRefresh,

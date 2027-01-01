@@ -830,6 +830,8 @@
   "appLogsShareSubject": "軽屿時間割 - アプリログ",
   "appLogsCopyAction": "ログをコピー",
   "appLogsCopied": "現在のログをコピーしました",
+  "appLogsCopyFailed": "ログをコピーできませんでした。もう一度お試しください。",
+  "appLogsExportFailed": "ログをエクスポートできませんでした。もう一度お試しください。",
   "appLogsExportAction": "ログをエクスポート",
   "appLogsClearAction": "ログをクリア",
   "appLogsCleared": "アプリログをクリアしました",

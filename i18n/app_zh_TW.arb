@@ -829,6 +829,8 @@
   "appLogsShareSubject": "輕嶼課表 - 應用日誌",
   "appLogsCopyAction": "複製日誌",
   "appLogsCopied": "已複製目前日誌",
+  "appLogsCopyFailed": "複製日誌失敗，請重試",
+  "appLogsExportFailed": "匯出日誌失敗，請重試",
   "appLogsExportAction": "匯出日誌",
   "appLogsClearAction": "清空日誌",
   "appLogsCleared": "已清空應用日誌",

@@ -943,6 +943,8 @@
   "appLogsShareSubject": "Qingyu Timetable - App logs",
   "appLogsCopyAction": "Copy logs",
   "appLogsCopied": "Current logs copied",
+  "appLogsCopyFailed": "Couldn't copy logs. Please try again.",
+  "appLogsExportFailed": "Couldn't export logs. Please try again.",
   "appLogsExportAction": "Export logs",
   "appLogsClearAction": "Clear logs",
   "appLogsCleared": "App logs cleared",

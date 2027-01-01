@@ -6,21 +6,29 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.infra.AppLogStore
 import com.mutx163.qingyu.infra.DIAGNOSTICS_LOG_TIME_SORT_KEY
 import com.mutx163.qingyu.infra.DiagnosticsLogLevel
+import com.mutx163.qingyu.infra.DiagnosticsLogSnapshot
+import com.mutx163.qingyu.infra.extractAppLogBody
+import com.mutx163.qingyu.infra.injectSourceIntoSections
 import com.mutx163.qingyu.infra.recordingEnabledFromPrefs
 import com.mutx163.qingyu.pages.diagnostics.AppLogSource
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsLogFeedLogic
@@ -34,19 +42,20 @@ import com.mutx163.qingyu.pages.diagnostics.LiveDiagnosticsLogPage
 import com.mutx163.qingyu.pages.diagnostics.LogViewerEntryLogic
 import com.mutx163.qingyu.pages.diagnostics.buildDiagnosticsFullLogText
 import com.mutx163.qingyu.pages.diagnostics.buildDiagnosticsLogViewState
-import com.mutx163.qingyu.pages.diagnostics.chronologicalDiagnosticsEntries
+import com.mutx163.qingyu.pages.diagnostics.buildDiagnosticsLogContent
 import com.mutx163.qingyu.pages.diagnostics.diagnosticsEntryIdAtItemIndex
 import com.mutx163.qingyu.pages.diagnostics.diagnosticsItemIndexOfEntry
 import com.mutx163.qingyu.pages.diagnostics.isStuckToLatest
-import com.mutx163.qingyu.pages.diagnostics.latestEdgeItemIndex
 import com.mutx163.qingyu.pages.diagnostics.resetWindowForFilter
 import com.mutx163.qingyu.pages.diagnostics.timeSortFromPreference
 import com.mutx163.qingyu.pages.diagnostics.timeSortPreferenceValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 /**
  * 应用日志查看器的**真实宿主**（取代壳里 `DiagnosticsLogSnapshot.EMPTY` + 9 个空 lambda 的假页面）。
@@ -98,7 +107,9 @@ fun DiagnosticsLogHost(
     val context = LocalContext.current
     val appSnackbar = LocalAppSnackbar.current
     val scope = rememberCoroutineScope()
-    val config = remember(source) { LogViewerEntryLogic.configFor(source) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val localeRevision = AppLocaleRuntime.revisionReader()
+    val config = remember(source, localeRevision) { LogViewerEntryLogic.configFor(source) }
     val listState = rememberLazyListState()
 
     var feed by remember { mutableStateOf(DiagnosticsLogFeedState.INITIAL) }
@@ -115,6 +126,8 @@ fun DiagnosticsLogHost(
     var isClearing by remember { mutableStateOf(false) }
     var recordingEnabled by remember { mutableStateOf<Boolean?>(null) }
     var loadedOnce by remember { mutableStateOf(false) }
+    var reloadKey by remember { mutableStateOf(0) }
+    var programmaticScroll by remember { mutableStateOf(false) }
 
     // 「加载更早」后的视口锚定：记下点之前第一可见条目的 id 与像素偏移。
     var pendingAnchor by remember { mutableStateOf<Pair<String, Int>?>(null) }
@@ -134,59 +147,78 @@ fun DiagnosticsLogHost(
         }
     }
 
-    // 数据轮询：指纹不变就整轮跳过（Dart `watchMergedLogsText` 292-362 行）。
-    LaunchedEffect(source) {
-        var lastKey: String? = null
-        var firstEmission = true
-        while (true) {
-            val loaded = withContext(Dispatchers.IO) {
-                val appFingerprint = if (source == AppLogSource.LIVE) null else AppLogStore.fingerprint()
-                val nativeFingerprint = AppLogStore.nativeFingerprint()
-                val key = "$appFingerprint|$nativeFingerprint"
-                if (!firstEmission && key == lastKey) {
-                    null
-                } else {
-                    lastKey = key
-                    if (source == AppLogSource.LIVE) {
-                        AppLogStore.readNativeText()
-                    } else {
-                        AppLogStore.readMergedText()
+    // 页面可见时轮询；两份源各自增量解析，成功后才记住已消费的指纹。
+    LaunchedEffect(source, lifecycleOwner, reloadKey) {
+        var appFeed = DiagnosticsLogFeedState.INITIAL
+        var nativeFeed = DiagnosticsLogFeedState.INITIAL
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var lastKey: Pair<String?, String?>? = null
+            recordingEnabled = withContext(Dispatchers.IO) {
+                val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                recordingEnabledFromPrefs(
+                    settingsJson = prefs.getString("$PREFS_KEY_PREFIX$KEY_TIMETABLE_SETTINGS", null),
+                    profilesJson = prefs.getString("$PREFS_KEY_PREFIX$KEY_TIMETABLE_PROFILES", null),
+                    activeProfileId = prefs.getString("$PREFS_KEY_PREFIX$KEY_ACTIVE_PROFILE_ID", null),
+                )
+            }
+            while (true) {
+                try {
+                    val loaded = withContext(Dispatchers.IO) {
+                        val key = (if (source == AppLogSource.LIVE) null else AppLogStore.fingerprint()) to
+                            AppLogStore.nativeFingerprint()
+                        if (key == lastKey && feed.loadError == null) return@withContext null
+                        key to AppLogStore.readViewerSnapshot(includeApp = source != AppLogSource.LIVE)
                     }
+                    if (loaded != null) {
+                        val next = withContext(Dispatchers.Default) {
+                            appFeed = DiagnosticsLogFeedLogic.onLoaded(appFeed, loaded.second.appText, config.title, "app")
+                            nativeFeed = DiagnosticsLogFeedLogic.onLoaded(
+                                nativeFeed,
+                                injectSourceIntoSections(extractAppLogBody(loaded.second.nativeText), "native"),
+                                config.title,
+                                "native",
+                            )
+                            if (source == AppLogSource.LIVE) nativeFeed else DiagnosticsLogFeedLogic.merge(appFeed, nativeFeed)
+                        }
+                        feed = next
+                        loadedOnce = true
+                        lastKey = loaded.first
+                    }
+                } catch (error: IOException) {
+                    feed = DiagnosticsLogFeedLogic.onLoadError(feed, error.toString())
                 }
+                delay(POLL_INTERVAL_MILLIS)
             }
-            if (loaded != null) {
-                firstEmission = false
-                loadedOnce = true
-                feed = runCatching {
-                    DiagnosticsLogFeedLogic.onLoaded(feed, loaded, config.title)
-                }.getOrElse { error ->
-                    DiagnosticsLogFeedLogic.onLoadError(feed, error.toString())
-                }
-            }
-            delay(POLL_INTERVAL_MILLIS)
         }
     }
 
     // 空态退出（只有 live 源：Dart `onLoadEmpty` 会 toast + pop）。
     LaunchedEffect(loadedOnce, feed.body, feed.parsed.entries.size) {
-        if (loadedOnce && DiagnosticsLogFeedLogic.shouldPopOnEmpty(feed, config.popsOnEmpty)) {
+        if (loadedOnce && feed.loadError == null && DiagnosticsLogFeedLogic.shouldPopOnEmpty(feed, config.popsOnEmpty)) {
             config.emptyLoadMessage?.let { appSnackbar.show(it) }
             onBack()
         }
     }
 
-    // 窗口每个组合帧都重算一次：`buildDiagnosticsLogViewState` 内部的 resolve 结果
-    // 不会回写宿主状态，而「加载更早 / 贴最新端」要读**当下**的窗口起点。
-    val resolvedViewport = remember(feed.parsed, selectedLevel, networkOnly, viewport) {
+    // 解析后的全量排序、计数与文字格式化在计算线程完成；滚动、展开只重建当前窗口。
+    val content by produceState(
+        initialValue = buildDiagnosticsLogContent(DiagnosticsLogSnapshot.EMPTY),
+        feed.parsed, selectedLevel, networkOnly, localeRevision,
+    ) {
+        value = withContext(Dispatchers.Default) {
+            buildDiagnosticsLogContent(feed.parsed, selectedLevel, networkOnly)
+        }
+    }
+    val resolvedViewport = remember(content, viewport) {
         DiagnosticsLogPaging.resolve(
-            total = chronologicalDiagnosticsEntries(feed.parsed, selectedLevel, networkOnly).size,
+            total = content.entries.size,
             state = viewport,
         )
     }
 
     val viewState = buildDiagnosticsLogViewState(
         title = config.title,
-        parsed = feed.parsed,
+        parsed = content.parsed,
         viewport = resolvedViewport,
         viewMode = viewMode,
         timeSort = timeSort,
@@ -195,12 +227,13 @@ fun DiagnosticsLogHost(
         expandedEntryIds = expandedEntryIds,
         isDeviceInfoExpanded = deviceInfoExpanded,
         isRecordingEnabled = recordingEnabled,
-        isInitializing = feed.isInitializing,
+        isInitializing = feed.isInitializing || content.parsed !== feed.parsed,
         isParsing = feed.isParsing,
         loadError = feed.loadError,
         isExporting = isExporting,
         isClearing = isClearing,
         canClear = config.supportsClear,
+        content = content,
     )
 
     // 贴最新端判定（Dart `_syncStickToLatest` 382-400 行）。
@@ -213,12 +246,18 @@ fun DiagnosticsLogHost(
     LaunchedEffect(listState, viewState.latestAtBottom) {
         var wasScrolling = false
         snapshotFlow {
+            if (programmaticScroll) return@snapshotFlow null
             Triple(
                 listState.isScrollInProgress,
                 listState.canScrollForward,
                 listState.canScrollBackward,
             )
-        }.collect { (scrolling, forward, backward) ->
+        }.collect { scroll ->
+            if (scroll == null) {
+                wasScrolling = false
+                return@collect
+            }
+            val (scrolling, forward, backward) = scroll
             val atEdge = isStuckToLatest(viewState.latestAtBottom, forward, backward)
             if (scrolling) {
                 if (!atEdge && latestResolvedViewport.value.stickToLatest) {
@@ -239,12 +278,23 @@ fun DiagnosticsLogHost(
 
     // 贴最新端时，新增条目 / 首次布局后自动滚到最新那一端（Dart `_scheduleAutoScroll` 402-444 行）。
     // 只有「仍贴最新端且用户没在拖动」才跟；用户手动翻历史（stick=false）时绝不打断。
-    LaunchedEffect(viewState.entries.size, totalItems, viewState.latestAtBottom) {
+    val latestEntryId = viewState.latestEntryId
+    LaunchedEffect(latestEntryId, totalItems, viewMode, timeSort, resolvedViewport.stickToLatest) {
+        snapshotFlow { listState.isScrollInProgress }.first { !it }
         if (!latestResolvedViewport.value.stickToLatest) return@LaunchedEffect
-        if (viewState.entries.isEmpty() || listState.isScrollInProgress) return@LaunchedEffect
-        if (totalItems <= 0) return@LaunchedEffect
-        val target = latestEdgeItemIndex(viewState.latestAtBottom, totalItems)
-        runCatching { listState.scrollToItem(target) }
+        val target = latestEntryId?.let { diagnosticsItemIndexOfEntry(viewState, it) } ?: return@LaunchedEffect
+        programmaticScroll = true
+        try {
+            listState.scrollToItem(target)
+            if (viewState.latestAtBottom) {
+                val layout = listState.layoutInfo
+                val item = layout.visibleItemsInfo.first { it.index == target }
+                val overflow = item.offset + item.size + layout.afterContentPadding - layout.viewportEndOffset
+                if (overflow > 0) listState.scrollBy(overflow.toFloat())
+            }
+        } finally {
+            programmaticScroll = false
+        }
     }
 
     // 「加载更早」之后把视口锚回原先第一可见条目（Dart 895-910 行）。
@@ -252,7 +302,12 @@ fun DiagnosticsLogHost(
         val anchor = pendingAnchor ?: return@LaunchedEffect
         val index = diagnosticsItemIndexOfEntry(viewState, anchor.first)
         if (index != null) {
-            runCatching { listState.scrollToItem(index, anchor.second) }
+            programmaticScroll = true
+            try {
+                listState.scrollToItem(index, anchor.second)
+            } finally {
+                programmaticScroll = false
+            }
         }
         pendingAnchor = null
     }
@@ -280,10 +335,10 @@ fun DiagnosticsLogHost(
             return
         }
         // 先记锚点：屏幕顶部那条日志的 id 与像素偏移。
-        val anchorId = diagnosticsEntryIdAtItemIndex(viewState, listState.firstVisibleItemIndex)
-        if (anchorId != null) {
-            pendingAnchor = anchorId to listState.firstVisibleItemScrollOffset
+        val anchor = listState.layoutInfo.visibleItemsInfo.firstNotNullOfOrNull { item ->
+            diagnosticsEntryIdAtItemIndex(viewState, item.index)?.let { it to -item.offset }
         }
+        pendingAnchor = anchor
         viewport = DiagnosticsLogPaging.loadEarlier(resolvedViewport)
     }
 
@@ -306,20 +361,20 @@ fun DiagnosticsLogHost(
     }
 
     fun copyLogs() {
-        val text = buildDiagnosticsFullLogText(feed.parsed, selectedLevel)
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        // 只有真写进剪贴板才提示「已复制」。Dart `_copyLogs`（:970-981）是 `await
-        // Clipboard.setData(...)` 成功之后才 toast；这里原来是「写了就报成功」，
-        // clipboard 为 null（少见但可能：策略机型/系统服务缺失）时会骗用户。
-        val copied = clipboard != null && runCatching {
-            clipboard.setPrimaryClip(ClipData.newPlainText(CLIP_LABEL, text))
-        }.isSuccess
-        if (copied) {
-            appSnackbar.show(DiagnosticsStrings.appLogsCopied.text)
-        } else {
-            // 失败路径的专用文案还没有 ARB 键（已记「ARB 新增请求」）；
-            // 宁可「只留 logcat」也不假装复制成功。
-            Log.w(LOG_TAG, "copy clipped logs failed: clipboard unavailable")
+        val parsed = feed.parsed
+        val level = selectedLevel
+        scope.launch {
+            val text = withContext(Dispatchers.Default) { buildDiagnosticsFullLogText(parsed, level) }
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            val copied = clipboard != null && runCatching {
+                clipboard.setPrimaryClip(ClipData.newPlainText(CLIP_LABEL, text))
+            }.isSuccess
+            if (copied) {
+                appSnackbar.show(DiagnosticsStrings.appLogsCopied.text)
+                return@launch
+            }
+            appSnackbar.show(DiagnosticsStrings.appLogsCopyFailed.text)
+            Log.w(LOG_TAG, "copy logs failed: clipboard unavailable or write rejected")
         }
     }
 
@@ -327,31 +382,33 @@ fun DiagnosticsLogHost(
         if (isExporting) {
             return
         }
-        val text = buildDiagnosticsFullLogText(feed.parsed, selectedLevel)
-        if (text.trim().isEmpty()) {
-            // Dart `_shareViewedLogText` 93-102 行：空文本只提示、不拉起分享。
-            config.emptyExportMessage?.let { appSnackbar.show(it) }
-            return
-        }
+        val parsed = feed.parsed
+        val level = selectedLevel
         isExporting = true
         scope.launch {
-            val fileName = LogViewerEntryLogic.exportFileName(source, System.currentTimeMillis())
-            val shared = withContext(Dispatchers.IO) {
-                shareLogText(
-                    context = context,
-                    text = text,
-                    fileName = fileName,
-                    shareText = config.shareText,
-                    shareSubject = config.shareSubject,
-                )
+            try {
+                val text = withContext(Dispatchers.Default) { buildDiagnosticsFullLogText(parsed, level) }
+                if (text.isBlank()) {
+                    config.emptyExportMessage?.let { appSnackbar.show(it) }
+                    return@launch
+                }
+                val fileName = LogViewerEntryLogic.exportFileName(source, System.currentTimeMillis())
+                val shared = withContext(Dispatchers.IO) {
+                    shareLogText(
+                        context = context,
+                        text = text,
+                        fileName = fileName,
+                        shareText = config.shareText,
+                        shareSubject = config.shareSubject,
+                    )
+                }
+                if (!shared) {
+                    appSnackbar.show(DiagnosticsStrings.appLogsExportFailed.text)
+                    Log.w(LOG_TAG, "share chooser not launched for $fileName")
+                }
+            } finally {
+                isExporting = false
             }
-            // `shareLogText` 明确返回「是否拉起过分享面板」（见其 KDoc）。原来把这个
-            // 返回值整个丢掉：系统没有可用分享目标时用户什么都看不到，像是按钮失灵。
-            if (!shared) {
-                // 失败文案同样缺 ARB 键（已记「ARB 新增请求」），先留 logcat。
-                Log.w(LOG_TAG, "share chooser not launched for $fileName")
-            }
-            isExporting = false
         }
     }
 
@@ -374,6 +431,7 @@ fun DiagnosticsLogHost(
                 feed = DiagnosticsLogFeedLogic.onCleared(feed)
                 expandedEntryIds = emptySet()
                 viewport = DiagnosticsLogViewport()
+                reloadKey++
             }
             isClearing = false
             appSnackbar.show(
@@ -406,8 +464,7 @@ fun DiagnosticsLogHost(
         onCopy = ::copyLogs,
         onExport = ::exportLogs,
         onClear = ::clearLogs,
-        // watch 模式下流自己会恢复，手动重拉没有意义（Dart 562-570 行同理）。
-        onRefresh = null,
+        onRefresh = { reloadKey++ },
     )
 }
 

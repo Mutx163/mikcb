@@ -110,4 +110,54 @@ class DiagnosticsLogRegressionTest {
         assertSame(app.parsed.entries.first(), merged.parsed.entries.first())
         assertSame(native.parsed.entries.first(), merged.parsed.entries.last())
     }
+
+    @Test fun latestEntryChangesWhenFullWindowKeepsSameSize() {
+        val text = header + "\n" + (1..201).joinToString("\n\n") {
+            block.replace("1700000000000", (1700000000000L + it).toString())
+        }
+        val first = parseDiagnosticsLog(text)
+        val next = parseDiagnosticsLog(text + "\n\n" + block.replace("1700000000000", "1700000000202"))
+        for (sort in DiagnosticsLogTimeSort.entries) {
+            for (mode in DiagnosticsLogViewMode.entries) {
+                val before = buildDiagnosticsLogViewState("logs", first, DiagnosticsLogViewport(), timeSort = sort, viewMode = mode)
+                val after = buildDiagnosticsLogViewState("logs", next, DiagnosticsLogViewport(), timeSort = sort, viewMode = mode)
+                assertEquals(200, before.entries.size)
+                assertEquals(200, after.entries.size)
+                assertNotEquals(before.latestEntryId, after.latestEntryId)
+                for (entry in after.entries) {
+                    val index = diagnosticsItemIndexOfEntry(after, entry.id)!!
+                    assertEquals(entry.id, diagnosticsEntryIdAtItemIndex(after, index))
+                }
+            }
+        }
+    }
+
+    @Test fun expansionAndDeviceToggleReusePreparedContent() {
+        val parsed = parseDiagnosticsLog(header + "\n" + block)
+        val content = buildDiagnosticsLogContent(parsed)
+        val state = buildDiagnosticsLogViewState(
+            "logs", parsed, DiagnosticsLogViewport(),
+            content = content, isDeviceInfoExpanded = true,
+            expandedEntryIds = setOf(parsed.entries.single().stableId),
+        )
+        assertTrue(state.entries.single().isExpanded)
+        assertSame(content.headerRows, state.headerRows)
+        assertSame(content.entries.single().detailRows, state.entries.single().detailRows)
+    }
+
+    @Test fun crlfHeaderAtEndIsEmptyAndAppendRefreshesHeader() {
+        val crlfHeader = header.replace("\n", "\r\n")
+        val empty = DiagnosticsLogFeedLogic.onLoaded(DiagnosticsLogFeedState.INITIAL, crlfHeader, "logs")
+        assertTrue(empty.body.isEmpty())
+        assertTrue(empty.parsed.entries.isEmpty())
+        val first = DiagnosticsLogFeedLogic.onLoaded(empty, crlfHeader + "\r\n" + block, "logs")
+        val next = DiagnosticsLogFeedLogic.onLoaded(
+            first, crlfHeader.replace("version=1", "version=2") + "\r\n" + block + "\r\n\r\n" + block,
+            "logs",
+        )
+        assertEquals("2", next.parsed.headerEntries["version"])
+        assertEquals(2, next.parsed.entries.size)
+        assertEquals(2, next.parsed.entries.map { it.stableId }.distinct().size)
+        assertSame(first.parsed.entries.first(), next.parsed.entries.first())
+    }
 }

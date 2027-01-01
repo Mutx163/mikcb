@@ -135,7 +135,16 @@ data class DiagnosticsLogViewState(
 ) {
     /** 最新条目在视口底部（正序）；倒序时最新在最上方。 */
     val latestAtBottom: Boolean get() = timeSort == DiagnosticsLogTimeSort.ASCENDING
+    val latestEntryId: String? get() = if (latestAtBottom) entries.lastOrNull()?.id else entries.firstOrNull()?.id
 }
+
+data class DiagnosticsLogContent(
+    val parsed: DiagnosticsLogSnapshot,
+    val entries: List<DiagnosticsLogEntryView>,
+    val levelCounts: Map<DiagnosticsLogLevel, Int>,
+    val networkCount: Int,
+    val headerRows: List<DiagnosticsKeyValueRow>,
+)
 
 /**
  * 分页窗口状态机。
@@ -374,6 +383,24 @@ fun buildDiagnosticsLogEntryView(
     )
 }
 
+/** 全量派生数据在日志或筛选变化时计算一次；宿主在计算线程执行。 */
+fun buildDiagnosticsLogContent(
+    parsed: DiagnosticsLogSnapshot,
+    selectedLevel: DiagnosticsLogLevel = DiagnosticsLogLevel.ALL,
+    networkOnly: Boolean = false,
+): DiagnosticsLogContent {
+    val network = networkEntries(parsed.entries)
+    val scoped = if (networkOnly) network else parsed.entries
+    val ordered = sortDiagnosticsEntries(filterDiagnosticsEntries(scoped, selectedLevel), ascending = true)
+    return DiagnosticsLogContent(
+        parsed = parsed,
+        entries = ordered.map { buildDiagnosticsLogEntryView(it, expanded = false) },
+        levelCounts = countDiagnosticsLevels(scoped),
+        networkCount = network.size,
+        headerRows = buildDiagnosticsHeaderRows(parsed),
+    )
+}
+
 /**
  * 组装整页视图状态。
  *
@@ -402,14 +429,14 @@ fun buildDiagnosticsLogViewState(
     isClearing: Boolean = false,
     canExport: Boolean = true,
     canClear: Boolean = true,
+    content: DiagnosticsLogContent = buildDiagnosticsLogContent(parsed, selectedLevel, networkOnly),
 ): DiagnosticsLogViewState {
-    val chronological = chronologicalDiagnosticsEntries(parsed, selectedLevel, networkOnly)
-    val resolved = DiagnosticsLogPaging.resolve(chronological.size, viewport)
-    val visible = resolved.slice(chronological)
+    val resolved = DiagnosticsLogPaging.resolve(content.entries.size, viewport)
+    val visible = resolved.slice(content.entries)
     // 倒序渲染：正序窗口反转显示（最新条目 = 窗口末端 = 视口顶部）。
     val ordered = if (timeSort == DiagnosticsLogTimeSort.ASCENDING) visible else visible.asReversed()
     val entryViews = ordered.map { entry ->
-        buildDiagnosticsLogEntryView(entry, expanded = expandedEntryIds.contains(entry.stableId))
+        if (entry.id in expandedEntryIds) entry.copy(isExpanded = true) else entry
     }
 
     val hasEntries = parsed.entries.isNotEmpty()
@@ -427,19 +454,17 @@ fun buildDiagnosticsLogViewState(
         levelChips = DiagnosticsLogPaging.buildLevelChips(
             // 等级计数按「类别筛后的集合」算：网络筛选开着时显示「全部 3」却只列 3 条，
             // 与屏幕一致；关掉时集合就是全量，行为与此前完全相同。
-            counts = countDiagnosticsLevels(
-                if (networkOnly) networkEntries(parsed.entries) else parsed.entries,
-            ),
+            counts = content.levelCounts,
             selected = selectedLevel,
         ),
         // 计数恒取全量网络条目：筛选开着与否，这枚芯片上的数字都不跳动。
         categoryChip = DiagnosticsCategoryChip(
-            label = "$NETWORK_LOG_CATEGORY ${networkEntries(parsed.entries).size}",
-            count = networkEntries(parsed.entries).size,
+            label = "$NETWORK_LOG_CATEGORY ${content.networkCount}",
+            count = content.networkCount,
             selected = networkOnly,
         ),
         entries = entryViews,
-        headerRows = buildDiagnosticsHeaderRows(parsed),
+        headerRows = content.headerRows,
         isDeviceInfoExpanded = isDeviceInfoExpanded,
         loadEarlierLabel = if (resolved.hasEarlierEntries) {
             DiagnosticsStrings.diagnosticsLoadEarlierLabel
@@ -451,7 +476,7 @@ fun buildDiagnosticsLogViewState(
         currentStartIndex = resolved.currentStartIndex,
         showPausedHint = isRecordingEnabled == false && hasEntries,
         isLoading = isInitializing && !hasEntries,
-        isEmpty = !hasEntries && !isParsing && !hasLoadError,
+        isEmpty = !hasEntries && !isInitializing && !isParsing && !hasLoadError,
         showNoMatching = visible.isEmpty() && hasEntries,
         isParsing = isParsing,
         loadError = loadError,

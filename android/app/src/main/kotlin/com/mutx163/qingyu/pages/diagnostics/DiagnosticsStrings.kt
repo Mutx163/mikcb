@@ -88,6 +88,8 @@ object DiagnosticsStrings {
     // ── 日志查看器：顶栏动作与提示 ──
     val appLogsCopyAction = ArbText("appLogsCopyAction", "复制日志")
     val appLogsCopied = ArbText("appLogsCopied", "已复制当前日志")
+    val appLogsCopyFailed = ArbText("appLogsCopyFailed", "复制日志失败，请重试")
+    val appLogsExportFailed = ArbText("appLogsExportFailed", "导出日志失败，请重试")
     val appLogsExportAction = ArbText("appLogsExportAction", "导出日志")
     val appLogsClearAction = ArbText("appLogsClearAction", "清空日志")
     val appLogsCleared = ArbText("appLogsCleared", "已清空应用日志")
@@ -246,6 +248,8 @@ object DiagnosticsStrings {
             problemReportIssueLastPage,
             appLogsCopyAction,
             appLogsCopied,
+            appLogsCopyFailed,
+            appLogsExportFailed,
             appLogsExportAction,
             appLogsClearAction,
             appLogsCleared,

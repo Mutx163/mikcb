@@ -967,6 +967,8 @@
   "appLogsShareSubject": "轻屿课表 - 应用日志",
   "appLogsCopyAction": "复制日志",
   "appLogsCopied": "已复制当前日志",
+  "appLogsCopyFailed": "复制日志失败，请重试",
+  "appLogsExportFailed": "导出日志失败，请重试",
   "appLogsExportAction": "导出日志",
   "appLogsClearAction": "清空日志",
   "appLogsCleared": "已清空应用日志",
