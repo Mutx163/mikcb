@@ -66,3 +66,8 @@ interface AiExternalOperationGateway {
     fun status(requestId: String): AiOperationReceipt?
     fun cancel(requestId: String): AiOperationReceipt?
 }
+
+object AiGlobalOperations {
+    @Volatile var executor: AiOperationExecutor? = null
+    @Volatile var gateway: AiExternalOperationGateway? = null
+}

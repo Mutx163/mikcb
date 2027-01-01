@@ -417,6 +417,8 @@ dependencies {
     implementation 'com.umeng.umsdk:apm:2.1.0'
     implementation 'com.umeng.umsdk:uyumao:1.1.2'
     implementation 'com.squareup.okhttp3:okhttp:4.12.1'
+    implementation 'ai.koog:agents-core:1.5.0'
+    implementation 'ai.koog:prompt-executor-openai-client:1.5.0'
     // Google 官方 Jetpack WebView 标准扩展库（2026-12-28 用户拍板：标准组件替换手写网页容器对接）：
     // 用 WebViewClientCompat / WebViewCompat.addWebMessageListener / addDocumentStartJavaScript
     // 替代手写平台分支、裸 JS 桥与猜测注入时机；纯 Android 库，不引入 KMP Compose 版本冲突。
