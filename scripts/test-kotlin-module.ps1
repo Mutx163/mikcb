@@ -522,7 +522,16 @@ foreach ($sharedFile in $sharedModelFiles) {
 # `pages/transfer/` 也不整目录收，避免以后某个页面文件引入 Compose 后把本模块带红。
 # 收录条件与上面的根包白名单一致：① 文件零 `android.*` / `androidx.compose` / miuix 导入；
 # ② 被本模块真实引用。
+$warehouseAiSourceFiles = @(
+    "pages/ai/AiOperations.kt",
+    "pages/ai/AiModels.kt",
+    "pages/ai/AiOperationCheckpoint.kt",
+    "pages/ai/AiStrings.kt"
+)
 $moduleSourceFiles = @{
+    # AiWarehouseControls 引用 AiOperationResult，父域与教务子域都需要这些纯 Kotlin 依赖。
+    "import" = $warehouseAiSourceFiles
+    "import/warehouse" = $warehouseAiSourceFiles
     "ai" = @(
         "pages/exam/AddExamModel.kt",
         "pages/exam/ExamStrings.kt",
