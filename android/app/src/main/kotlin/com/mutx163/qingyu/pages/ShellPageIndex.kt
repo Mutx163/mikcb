@@ -821,7 +821,11 @@ fun ShellPageContent(
             onBack = onBack,
             onNavigate = { route -> shellPageIdForRoute(route)?.let(onOpenPage) },
         )
-        "b.glassDock" -> GlassDockEditorHost(store = wiring.settingsModel, onBack = onBack)
+        "b.glassDock" -> GlassDockEditorHost(
+            store = wiring.settingsModel,
+            onBack = onBack,
+            timetableSettings = wiring.timetable.snapshot.settings,
+        )
         // 2026-11-01 F26：这一页原来走通用设置宿主，只能把图标铺成一排按钮，
         // 装不下搜索 + 156 格网格；换专用宿主（图标清单、搜索、选中写回与回显都在里面）。
         "b.glassDockIcon" -> GlassDockIconEditorHost(

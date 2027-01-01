@@ -45,7 +45,7 @@ class TimetableHomeMenuTileGuardTest {
 
     @Test
     fun `八宫格文字必须用面板表面色，不能接顶栏的壁纸墨色`() {
-        val sheet = bodyOf("private fun TimetableHomeMenuSheet(")
+        val sheet = bodyOf("internal fun TimetableMenuGrid(")
         assertTrue(
             "TimetableHomeMenuSheet 又接回了 primaryText（顶栏按壁纸算出的墨色）。" +
                 "深色壁纸下它是白字，落到白色瓷贴卡上会全部隐形——从 Flutter 版升级的用户必现。",
@@ -60,7 +60,7 @@ class TimetableHomeMenuTileGuardTest {
 
     @Test
     fun `八宫格尾行不满时居中，不在右下留洞`() {
-        val sheet = bodyOf("private fun TimetableHomeMenuSheet(")
+        val sheet = bodyOf("internal fun TimetableMenuGrid(")
         assertTrue(
             "尾行没有居中排（找不到 Alignment.CenterHorizontally）——" +
                 "用户只启用 7 项时，右下会空出一格，看着像丢了一项。",

@@ -70,6 +70,7 @@ import com.mutx163.qingyu.pages.settings.SettingsGlassDockEditorPage
 import com.mutx163.qingyu.pages.settings.SettingsHomeMenuEditorPage
 import com.mutx163.qingyu.pages.settings.SettingsHomeMenuEditorState
 import com.mutx163.qingyu.pages.settings.HomeTitlePreviewCard
+import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.pages.settings.SettingsHomeNavigationPage
 import com.mutx163.qingyu.pages.settings.SettingsPageBridge
 import com.mutx163.qingyu.pages.settings.SettingsPageScreen
@@ -1678,6 +1679,7 @@ private fun timetablePageSheetRoute(rowId: String): String? = when (rowId) {
 fun GlassDockEditorHost(
     store: TimetableSettingsModelStore,
     onBack: () -> Unit,
+    timetableSettings: TimetableSettings = TimetableSettings(),
 ) {
     val appSnackbar = LocalAppSnackbar.current
 
@@ -1710,6 +1712,8 @@ fun GlassDockEditorHost(
     }
     GlassDockEditorScreen(
         state = GlassDockEditorState(enabledIds = dockEditorSeed(model.glassDockActions)),
+        settingsModel = model,
+        timetableSettings = timetableSettings,
         onBack = onBack,
         onAdd = { id -> write(SettingsActionDispatcher.ROW_DOCK_ADD, id) },
         onRemove = { id -> write(SettingsActionDispatcher.ROW_DOCK_REMOVE, id) },
@@ -1753,6 +1757,7 @@ fun HomeMenuEditorHost(
     }
     HomeMenuEditorScreen(
         state = SettingsHomeMenuEditorState(enabledIds = menuEditorSeed(model.homeGridMenuActions)),
+        settingsModel = model,
         onBack = onBack,
         onAdd = { id -> write(SettingsActionDispatcher.ROW_MENU_ADD, id) },
         onRemove = { id -> write(SettingsActionDispatcher.ROW_MENU_REMOVE, id) },

@@ -790,7 +790,6 @@ private fun TimetableHomeMenuSheet(
     // 顶栏压在壁纸上：深色壁纸 ⇒ 浅墨（白字），那是给壁纸用的。弹层是不透明表面
     // （浅色近白 / 暗色近黑），把白字带进来就变成「白字白卡」——从 Flutter 版升级的
     // 用户壁纸都还在，7 个标签会全部隐形，只剩图标井（2026-11-09 用户报）。
-    val sheetInk = Color(QingyuTheme.primaryText(isSystemInDarkTheme()))
     QingyuSheet(
         show = show,
         // 八宫格档**不显示顶部标题**（用户口径：显示「更多」标题很怪）。
@@ -800,55 +799,72 @@ private fun TimetableHomeMenuSheet(
         // 瓷贴网格自带 4dp 微调（不足以顶掉套件 16dp）：保持套件侧边距 ⇒ 单边 20dp。
         contentPadsHorizontally = false,
     ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 4.dp),
+        TimetableMenuGrid(
+            entries = entries,
+            accent = accent,
+            hasAvailableUpdate = hasAvailableUpdate,
+            onSelect = onSelect,
+        )
+    }
+}
+
+/** 首页菜单和编辑器预览共用的四列网格。 */
+@Composable
+internal fun TimetableMenuGrid(
+    entries: List<TimetableMenuItem>,
+    accent: Color,
+    hasAvailableUpdate: Boolean = false,
+    onSelect: (String) -> Unit,
+) {
+    val sheetInk = Color(QingyuTheme.primaryText(isSystemInDarkTheme()))
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+    ) {
+        val columns = TimetableTopBarMetrics.MENU_COLUMNS
+        val gapCount = columns - 1
+        // 对齐 Flutter v2.1.4.1（home_top_menu.dart:158-199）：
+        // 单格宽 (可用宽-10×3)/4 再 clamp(64,112)dp；列/行间距 10dp；
+        // 宽屏多出来的宽度均摊成列间隙，瓷贴本身不被拉宽。
+        val spacing = 10.dp
+        val rawItemWidth = (maxWidth - spacing * gapCount.toFloat()) / columns.toFloat()
+        val itemWidth = rawItemWidth.coerceIn(64.dp, 112.dp)
+        val itemGap = if (rawItemWidth > 112.dp) {
+            (maxWidth - itemWidth * columns.toFloat()) / gapCount.toFloat()
+        } else {
+            spacing
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing),
         ) {
-            val columns = TimetableTopBarMetrics.MENU_COLUMNS
-            val gapCount = columns - 1
-            // 对齐 Flutter v2.1.4.1（home_top_menu.dart:158-199）：
-            // 单格宽 (可用宽-10×3)/4 再 clamp(64,112)dp；列/行间距 10dp；
-            // 宽屏多出来的宽度均摊成列间隙，瓷贴本身不被拉宽。
-            val spacing = 10.dp
-            val rawItemWidth = (maxWidth - spacing * gapCount.toFloat()) / columns.toFloat()
-            val itemWidth = rawItemWidth.coerceIn(64.dp, 112.dp)
-            val itemGap = if (rawItemWidth > 112.dp) {
-                (maxWidth - itemWidth * columns.toFloat()) / gapCount.toFloat()
-            } else {
-                spacing
-            }
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(spacing),
-            ) {
-                entries.chunked(columns).forEach { rowItems ->
-                    // 满行按 4 列均分（宽屏时 itemGap 已经把余量摊开）；
-                    // 尾行不满 4 格时居中收拢，不在右下角留一个「缺了一格」的洞。
-                    val fullRow = rowItems.size == columns
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = if (fullRow) {
-                            Arrangement.spacedBy(itemGap)
-                        } else {
-                            Arrangement.spacedBy(spacing, Alignment.CenterHorizontally)
-                        },
-                    ) {
-                        rowItems.forEach { item ->
-                            TimetableMenuTile(
-                                item = item,
-                                accent = accent,
-                                textColor = sheetInk,
-                                // 「更新」瓷贴的角标：发布版 `home_top_menu.dart:209-224`
-                                // 只在 `id == update && hasAvailableUpdate` 时给
-                                // `badgeText = updateLabel`，其余格子不画。
-                                badgeText = updateBadgeLabel.takeIf {
-                                    hasAvailableUpdate && item.id == TimetableMenuDefaults.UPDATE_ID
-                                },
-                                modifier = Modifier.width(itemWidth),
-                                onClick = { onSelect(item.id) },
-                            )
-                        }
+            entries.chunked(columns).forEach { rowItems ->
+                // 满行按 4 列均分（宽屏时 itemGap 已经把余量摊开）；
+                // 尾行不满 4 格时居中收拢，不在右下角留一个「缺了一格」的洞。
+                val fullRow = rowItems.size == columns
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (fullRow) {
+                        Arrangement.spacedBy(itemGap)
+                    } else {
+                        Arrangement.spacedBy(spacing, Alignment.CenterHorizontally)
+                    },
+                ) {
+                    rowItems.forEach { item ->
+                        TimetableMenuTile(
+                            item = item,
+                            accent = accent,
+                            textColor = sheetInk,
+                            // 「更新」瓷贴的角标：发布版 `home_top_menu.dart:209-224`
+                            // 只在 `id == update && hasAvailableUpdate` 时给
+                            // `badgeText = updateLabel`，其余格子不画。
+                            badgeText = updateBadgeLabel.takeIf {
+                                hasAvailableUpdate && item.id == TimetableMenuDefaults.UPDATE_ID
+                            },
+                            modifier = Modifier.width(itemWidth),
+                            onClick = { onSelect(item.id) },
+                        )
                     }
                 }
             }

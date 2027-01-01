@@ -6,8 +6,6 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,12 +30,14 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.mutx163.qingyu.app.TimetableSettingsModel
+import com.mutx163.qingyu.core.TimetableSettings
+import com.mutx163.qingyu.pages.shell.HomeNavIcons
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuPageCardMargin
 import com.mutx163.qingyu.components.QingyuPageList
@@ -51,38 +51,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.Alarm
-import top.yukonga.miuix.kmp.icon.symbol.Email
-import top.yukonga.miuix.kmp.icon.symbol.Favorites
-import top.yukonga.miuix.kmp.icon.symbol.File
-import top.yukonga.miuix.kmp.icon.symbol.GridView
-import top.yukonga.miuix.kmp.icon.symbol.Help
-import top.yukonga.miuix.kmp.icon.symbol.HomeFill
-import top.yukonga.miuix.kmp.icon.symbol.Image
-import top.yukonga.miuix.kmp.icon.symbol.Import
-import top.yukonga.miuix.kmp.icon.symbol.Info
-import top.yukonga.miuix.kmp.icon.symbol.Link
-import top.yukonga.miuix.kmp.icon.symbol.ListView
-import top.yukonga.miuix.kmp.icon.symbol.Location
-import top.yukonga.miuix.kmp.icon.symbol.MessagesFill
-import top.yukonga.miuix.kmp.icon.symbol.Months
-import top.yukonga.miuix.kmp.icon.symbol.More
-import top.yukonga.miuix.kmp.icon.symbol.Notes
-import top.yukonga.miuix.kmp.icon.symbol.Promotions
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Export
-import top.yukonga.miuix.kmp.icon.symbol.Replace
-import top.yukonga.miuix.kmp.icon.symbol.Report
-import top.yukonga.miuix.kmp.icon.symbol.Settings
-import top.yukonga.miuix.kmp.icon.symbol.Share
-import top.yukonga.miuix.kmp.icon.symbol.Stopwatch
-import top.yukonga.miuix.kmp.icon.symbol.Store
-import top.yukonga.miuix.kmp.icon.symbol.TasksFill
-import top.yukonga.miuix.kmp.icon.symbol.Theme
-import top.yukonga.miuix.kmp.icon.symbol.Update
-import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
-import top.yukonga.miuix.kmp.icon.symbol.Weeks
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
@@ -101,7 +70,7 @@ import kotlin.math.roundToInt
  * ```
  * QingyuPageScaffold(title, onBack)              // 顶栏 + 返回键 + 可折叠大标题
  *   QingyuPageList(horizontalPadding = 12dp)     // 惰性列表 + 滚动三件套 + 滚动条
- *     item  预览卡            EditorPreviewCard  // 一排「圆角图标格 + 下方小字」
+ *     item  预览卡            preview            // 首页真实菜单 / 底栏
  *     item  分组标题           QingyuSectionTitle
  *     item  整宽提示句         EditorDescription
  *     item  「已启用」可拖动列表 EnabledReorderList
@@ -131,12 +100,7 @@ import kotlin.math.roundToInt
  * 索引语义与 Dart 一致：Dart 用 `onReorderItem`（框架已校正下移时的插入位），
  * 所以 `onMove` 的 `to` 就是最终下标，宿主按此直接 `remove + insert`，**不要再减一**。
  *
- * ## 图标说明（近似）
- *
- * 目录条目模型（[DockCatalogEntry] / [SettingsHomeNavigationPage.CatalogEntry]）没有 icon 字段，
- * 本文件用 [dockGlyph] 建了一张 `id -> ImageVector` 的**近似**映射（语义接近的 Miuix 图标），
- * 未知 id 回退通用图标 [MiuixIcons.Symbol.Info.toImageVector()]。**精确图标需要后续补一张完整的 id→icon 表**，
- * 本版只保证结构、行样式、交互一致，不保证图标逐项对齐 Flutter。
+ * 图标直接复用 [HomeNavIcons]，与首页菜单和底栏使用同一份解析。
  *
  * ## 契约
  *
@@ -150,7 +114,7 @@ private val DockSlotRowHeight: Dp = 56.dp
 /** 「已启用」相邻行间距（Dart `EdgeInsets.only(bottom: 8)`）。 */
 private val DockSlotRowGap: Dp = 8.dp
 
-/** 一条候选入口：id + 已解析标题 + 近似图标。 */
+/** 一条候选入口：id + 已解析标题 + 首页图标。 */
 private data class EditorCandidate(
     val id: String,
     val label: String,
@@ -182,10 +146,12 @@ fun GlassDockEditorScreen(
     onRemove: (String) -> Unit,
     onMove: (from: Int, to: Int) -> Unit,
     onReset: () -> Unit,
+    settingsModel: TimetableSettingsModel = TimetableSettingsModel(),
+    timetableSettings: TimetableSettings = TimetableSettings(),
 ) {
     val enabled = state.enabledIds
     val labelOf: (String) -> String = { SettingsGlassDockEditorPage.labelOf(it).text }
-    val glyphOf: (String) -> ImageVector = { dockGlyph(it) }
+    val glyphOf: (String) -> ImageVector = { HomeNavIcons.iconOf(it) }
 
     val sections = buildList {
         // 视图切换伪分组：日/周是动作而非页面，排在目录分类之前；两个都启用时整组消失。
@@ -196,7 +162,7 @@ fun GlassDockEditorScreen(
                 EditorSection(
                     label = SettingsStringsExt4.homeDockEditorViewCategory.text,
                     candidates = viewSwitch.map {
-                        EditorCandidate(it.id, it.title.text, dockGlyph(it.id))
+                        EditorCandidate(it.id, it.title.text, HomeNavIcons.iconOf(it.id))
                     },
                 ),
             )
@@ -208,7 +174,7 @@ fun GlassDockEditorScreen(
                 EditorSection(
                     label = category.label.text,
                     candidates = candidates.map {
-                        EditorCandidate(it.id, it.title.text, dockGlyph(it.id))
+                        EditorCandidate(it.id, it.title.text, HomeNavIcons.iconOf(it.id))
                     },
                 ),
             )
@@ -217,6 +183,12 @@ fun GlassDockEditorScreen(
 
     EditorPage(
         title = SettingsStringsExt4.glassDockCustomizeTitle.text,
+        preview = {
+            GlassDockEditorPreview(
+                settingsModel = settingsModel.copy(glassDockActions = enabled),
+                timetableSettings = timetableSettings,
+            )
+        },
         enabledIds = enabled,
         labelOf = labelOf,
         glyphOf = glyphOf,
@@ -260,26 +232,30 @@ fun HomeMenuEditorScreen(
     onRemove: (String) -> Unit,
     onMove: (from: Int, to: Int) -> Unit,
     onReset: () -> Unit,
+    settingsModel: TimetableSettingsModel = TimetableSettingsModel(),
 ) {
     val enabled = state.enabledIds
     val build = state.diagnosticsBuild
     val labelOf: (String) -> String = { id ->
         SettingsHomeNavigationPage.catalog(build).firstOrNull { it.id == id }?.label?.text ?: id
     }
-    val glyphOf: (String) -> ImageVector = { dockGlyph(it) }
+    val glyphOf: (String) -> ImageVector = { HomeNavIcons.iconOf(it) }
 
     val sections = SettingsHomeMenuEditorPage.CATEGORIES.map { category ->
         val candidates = SettingsHomeMenuEditorPage.candidatesFor(category, enabled, build)
         EditorSection(
             label = homeMenuCategoryLabelZh(category),
             candidates = candidates.map {
-                EditorCandidate(it.id, it.label.text, dockGlyph(it.id))
+                EditorCandidate(it.id, it.label.text, HomeNavIcons.iconOf(it.id))
             },
         )
     }
 
     EditorPage(
         title = SettingsStringsExt2.homeMenuCustomizeTitle.text,
+        preview = {
+            HomeMenuEditorPreview(settingsModel.copy(homeGridMenuActions = enabled))
+        },
         enabledIds = enabled,
         labelOf = labelOf,
         glyphOf = glyphOf,
@@ -308,6 +284,7 @@ fun HomeMenuEditorScreen(
 @Composable
 private fun EditorPage(
     title: String,
+    preview: @Composable () -> Unit,
     enabledIds: List<String>,
     labelOf: (String) -> String,
     glyphOf: (String) -> ImageVector,
@@ -337,7 +314,7 @@ private fun EditorPage(
             contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
         ) {
             item(key = "editor.preview") {
-                EditorPreviewCard(enabledIds, labelOf, glyphOf)
+                preview()
             }
             // 提示句排在「已启用」上方：先看到「按住条目可排序」，再看那一列图标。
             // 原先压在该列表下面，用户得先把列表扫完才知道能拖。
@@ -382,47 +359,6 @@ private fun EditorPage(
             }
             item(key = "editor.reset") {
                 ResetCard(label = resetLabel, onReset = onReset)
-            }
-        }
-    }
-}
-
-// ============================================================ 预览卡
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun EditorPreviewCard(
-    ids: List<String>,
-    labelOf: (String) -> String,
-    glyphOf: (String) -> ImageVector,
-) {
-    QingyuCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = QingyuSectionGap),
-        insideMargin = PaddingValues(16.dp),
-    ) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            ids.forEach { id ->
-                Column(
-                    modifier = Modifier.width(72.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    DockIconBadge(glyph = glyphOf(id))
-                    Spacer(modifier = Modifier.height(5.dp))
-                    Text(
-                        text = labelOf(id),
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
-                }
             }
         }
     }
@@ -709,7 +645,7 @@ private fun EditorDescription(text: String) {
     )
 }
 
-// ============================================================ 图标徽章 & 近似图标
+// ============================================================ 图标徽章
 
 /** 图标徽章：46dp 圆角 14dp 方块，底色 primary 浅 tint，图标 primary 24dp。 */
 @Composable
@@ -737,63 +673,6 @@ private fun homeMenuCategoryLabelZh(category: String): String = when (category) 
     "data" -> SettingsStringsExt2.homeMenuCategoryData.text
     "preferences" -> SettingsStringsExt2.homeMenuCategoryPreferences.text
     else -> SettingsStringsExt2.homeMenuCategoryAbout.text
-}
-
-/**
- * 入口 id → 近似图标。**精确图标需后续补一张 id→icon 表，本版为近似映射**；
- * 未收录的 id 回退到通用图标 [MiuixIcons.Symbol.Info.toImageVector()]。
- */
-private fun dockGlyph(id: String): ImageVector = when (id) {
-    "day" -> MiuixIcons.Symbol.Notes.toImageVector()
-    "week" -> MiuixIcons.Symbol.Weeks.toImageVector()
-    "tasks" -> MiuixIcons.Symbol.TasksFill.toImageVector()
-    "update" -> MiuixIcons.Symbol.Update.toImageVector()
-    "pickupCode" -> MiuixIcons.Symbol.Store.toImageVector()
-    "overview" -> MiuixIcons.Symbol.ListView.toImageVector()
-    "statistics" -> MiuixIcons.Symbol.Promotions.toImageVector()
-    "addCourse" -> MiuixIcons.Symbol.Add.toImageVector()
-    "exams" -> MiuixIcons.Symbol.Alarm.toImageVector()
-    "importCourses" -> MiuixIcons.Symbol.Import.toImageVector()
-    "courseRecolor" -> MiuixIcons.Symbol.Theme.toImageVector()
-    "shareTimetable" -> MiuixIcons.Symbol.Share.toImageVector()
-    "addExam" -> MiuixIcons.Symbol.Add.toImageVector()
-    "addTask" -> MiuixIcons.Symbol.Add.toImageVector()
-    "addScheduleItem" -> MiuixIcons.Symbol.Add.toImageVector()
-    "scheduleList" -> MiuixIcons.Symbol.Notes.toImageVector()
-    "courseConflict" -> MiuixIcons.Symbol.Report.toImageVector()
-    "locationTimeMatch" -> MiuixIcons.Symbol.Location.toImageVector()
-    "scheduleDateRule" -> MiuixIcons.Symbol.Months.toImageVector()
-    "icsExport" -> MiuixIcons.Symbol.File.toImageVector()
-    "monthView" -> MiuixIcons.Symbol.Months.toImageVector()
-    "timeSchemes" -> MiuixIcons.Symbol.Stopwatch.toImageVector()
-    "profiles" -> MiuixIcons.Symbol.ListView.toImageVector()
-    "quickSwitchTimetable" -> MiuixIcons.Symbol.Refresh.toImageVector()
-    "more" -> MiuixIcons.Symbol.More.toImageVector()
-    "dataTransfer" -> MiuixIcons.Symbol.Replace.toImageVector()
-    "cloudSync" -> MiuixIcons.Symbol.UploadCloud.toImageVector()
-    "lanEdit" -> MiuixIcons.Symbol.Link.toImageVector()
-    "coupleTimetable" -> MiuixIcons.Symbol.Favorites.toImageVector()
-    "settings" -> MiuixIcons.Symbol.Settings.toImageVector()
-    "homeNavigation" -> MiuixIcons.Symbol.HomeFill.toImageVector()
-    "generalSettings" -> MiuixIcons.Symbol.Settings.toImageVector()
-    "appearanceSettings" -> MiuixIcons.Symbol.Theme.toImageVector()
-    "appearanceEditor" -> MiuixIcons.Symbol.Theme.toImageVector()
-    "timetablePageSettings" -> MiuixIcons.Symbol.ListView.toImageVector()
-    "courseCardSettings" -> MiuixIcons.Symbol.Notes.toImageVector()
-    "weatherSettings" -> MiuixIcons.Symbol.Image.toImageVector()
-    "liveSettings" -> MiuixIcons.Symbol.MessagesFill.toImageVector()
-    "holidaySettings" -> MiuixIcons.Symbol.Months.toImageVector()
-    "homeWidgetSettings" -> MiuixIcons.Symbol.GridView.toImageVector()
-    "diagnosticsSettings" -> MiuixIcons.Symbol.Report.toImageVector()
-    "statisticsSettings" -> MiuixIcons.Symbol.Promotions.toImageVector()
-    "support" -> MiuixIcons.Symbol.Email.toImageVector()
-    "aboutApp" -> MiuixIcons.Symbol.Info.toImageVector()
-    "changelog" -> MiuixIcons.Symbol.Notes.toImageVector()
-    "userGuide" -> MiuixIcons.Symbol.Help.toImageVector()
-    "feedback" -> MiuixIcons.Symbol.MessagesFill.toImageVector()
-    "openSourceLicenses" -> MiuixIcons.Symbol.File.toImageVector()
-    "memoryStats" -> MiuixIcons.Symbol.Report.toImageVector()
-    else -> MiuixIcons.Symbol.Info.toImageVector()
 }
 
 // ── Android Studio 预览（@Preview）────────────────────────────────────────────
