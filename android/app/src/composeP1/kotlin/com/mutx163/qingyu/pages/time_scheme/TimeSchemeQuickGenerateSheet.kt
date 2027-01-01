@@ -11,13 +11,12 @@ import androidx.compose.foundation.layout.Arrangement
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,12 +28,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuCard
-import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.components.QingyuWeightDelta
-import com.mutx163.qingyu.components.rememberCappedSheetHeight
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.core.minutesToClock
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -47,8 +45,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
  * 「快捷生成课表时间」弹层 · Compose 渲染层（P35-TS · ts-editor）。
@@ -94,12 +90,10 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
  * 套件规格重排：控件分组进卡、加一行**实时预览**（改节数/时间的同时就能看到「共 N 节 ·
  * 最后一节几点结束」）、错误就地指格、两个按钮同形制。字段与语义一个没少，只改信息层级。
  *
- * ## 滚动说明（给后来者）
+ * ## 紧凑表单
  *
- * 表单页的字段区是 `LazyColumn + scrollEndHaptic + overScrollVertical`：这是**弹层内部滚动**
- * （Dart 对应 `SingleChildScrollView`，`:158-160`），不是页面级滚动，所以不套 [QingyuPageList]
- * 那种带右侧滚动条的页面骨架；三件套里的两件（末端轻震 + 过度滚动）照官方配方接上。
- * 「取消 / 生成」两个按钮**固定在滚动区之外**，规则加再多也不会把按钮顶出屏幕。
+ * 时段节数与起始时间并排，课时与小课间并排，大课间新增入口放在标题旁。
+ * 表单按内容高度展开，不设字段区限高，也不添加内部滚动。
  *
  * ## 数字、文案、颜色都不在手边编
  *
@@ -235,9 +229,7 @@ fun TimeSchemeQuickGenerateSheet(
             if (timeField == null) onDismiss()
             timeField = null
         },
-        // 内容自己就有 `LazyColumn`（字段区在内部滚）：框架侧再套一层 `verticalScroll`
-        // 会变成嵌套滚动、直接崩，所以滚动归内容，底部让位也由内容自己补（见本 lambda 末尾）。
-        // 横向同理：内容刻意不留统一内边距（见 [QuickGenerateForm] 的 KDoc），框架侧给 16dp。
+        // 表单按内容高度展开，不让框架再包滚动；底部让位由本内容补齐。
         contentPadsHorizontally = false,
         contentScrolls = true,
     ) {
@@ -293,8 +285,6 @@ fun TimeSchemeQuickGenerateSheet(
                 },
             )
         }
-        // S2：底部让位（系统手势区 + 16dp 呼吸）。放在**内容**末尾、两个固定按钮之下：
-        // 表单页那行按钮不在滚动区里，垫在滚动视口外只会得到一条永远空着的板。
         Spacer(Modifier.height(bottomInset))
     }
 }
@@ -328,111 +318,116 @@ private fun QuickGenerateForm(
     onConfirm: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        // 弹层内部滚动（见文件头「滚动说明」）：四张卡最多吃 420dp，超出在内部滚，
-        // 「取消 / 生成」与预览行留在外面固定。
-        // `weight(fill = false)`（2026-11-02 弹层债 #12）：键盘弹起时字段区先收缩、
-        // 转内部滚动，按钮行始终在屏内。
-        LazyColumn(
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .fillMaxWidth()
-                .heightIn(max = rememberCappedSheetHeight(420.dp))
-                .scrollEndHaptic()
-                .overScrollVertical(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item(key = "morning") {
-                QuickSectionCard(error = validationError.takeIf { errorSlot == QuickErrorSlot.MORNING }) {
+            QuickSectionCard(error = validationError.takeIf { errorSlot == QuickErrorSlot.MORNING }) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     NumberField(
+                        modifier = Modifier.weight(1f),
                         value = morningCount,
                         onValueChange = onMorningCountChange,
                         label = TimeSchemeManagementStrings.morningSectionCountLabel.text,
                     )
-                    Spacer(Modifier.height(12.dp))
                     TimeField(
+                        modifier = Modifier.weight(1f),
                         label = TimeSchemeManagementStrings.morningFirstSectionTimeLabel.text,
                         value = morningStart,
                         onClick = onPickMorningStart,
                     )
                 }
             }
-            item(key = "afternoon") {
-                QuickSectionCard(error = validationError.takeIf { errorSlot == QuickErrorSlot.AFTERNOON }) {
+            QuickSectionCard(error = validationError.takeIf { errorSlot == QuickErrorSlot.AFTERNOON }) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     NumberField(
+                        modifier = Modifier.weight(1f),
                         value = afternoonCount,
                         onValueChange = onAfternoonCountChange,
                         label = TimeSchemeManagementStrings.afternoonSectionCountLabel.text,
                     )
-                    Spacer(Modifier.height(12.dp))
                     TimeField(
+                        modifier = Modifier.weight(1f),
                         label = TimeSchemeManagementStrings.afternoonFirstSectionTimeLabel.text,
                         value = afternoonStart,
                         onClick = onPickAfternoonStart,
                     )
                 }
             }
-            item(key = "evening") {
-                QuickSectionCard(error = validationError.takeIf { errorSlot == QuickErrorSlot.EVENING }) {
+            QuickSectionCard(error = validationError.takeIf { errorSlot == QuickErrorSlot.EVENING }) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     NumberField(
+                        modifier = Modifier.weight(1f),
                         value = eveningCount,
                         onValueChange = onEveningCountChange,
                         label = TimeSchemeManagementStrings.eveningSectionCountLabel.text,
                     )
-                    Spacer(Modifier.height(12.dp))
                     TimeField(
+                        modifier = Modifier.weight(1f),
                         label = TimeSchemeManagementStrings.eveningFirstSectionTimeLabel.text,
                         value = eveningStart,
                         onClick = onPickEveningStart,
                     )
                 }
             }
-            item(key = "rhythm") {
-                QuickSectionCard(error = validationError.takeIf { errorSlot == QuickErrorSlot.RHYTHM }) {
+            QuickSectionCard(error = validationError.takeIf { errorSlot == QuickErrorSlot.RHYTHM }) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     NumberField(
+                        modifier = Modifier.weight(1f),
                         value = classDuration,
                         onValueChange = onClassDurationChange,
                         label = TimeSchemeManagementStrings.classDurationMinutesLabel.text,
                     )
-                    Spacer(Modifier.height(12.dp))
                     NumberField(
+                        modifier = Modifier.weight(1f),
                         value = breakDuration,
                         onValueChange = onBreakDurationChange,
                         label = TimeSchemeManagementStrings.smallBreakDurationMinutesLabel.text,
                     )
                 }
             }
-            item(key = "breakRules") {
-                QuickSectionCard(error = validationError.takeIf { errorSlot == QuickErrorSlot.BREAK_RULES }) {
+            QuickSectionCard(error = validationError.takeIf { errorSlot == QuickErrorSlot.BREAK_RULES }) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
                     Text(
                         text = TimeSchemeManagementStrings.largeBreakRulesTitle.text,
                         style = MiuixTheme.textStyles.main,
                     )
-                    Spacer(Modifier.height(8.dp))
-                    if (breakRules.isEmpty()) {
-                        // Dart `:303-309`：一条规则都没有时给这句，不是自造空态。
-                        Text(
-                            text = TimeSchemeManagementStrings.noLargeBreakRulesHint.text,
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
-                    } else {
-                        for ((index, draft) in breakRules.withIndex()) {
-                            BreakRuleRow(
-                                draft = draft,
-                                onChange = { next -> onBreakRuleChange(index, next) },
-                                onRemove = { onRemoveBreakRule(index) },
-                            )
-                            if (index < breakRules.lastIndex) {
-                                Spacer(Modifier.height(8.dp))
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    // 行内「新增一行」的文字行（原来是整颗实心按钮，压在大课间卡底下很重）。
                     BasicComponent(
                         title = TimeSchemeManagementStrings.addBreakRuleAction.text,
+                        insideMargin = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                         onClick = onAddBreakRule,
                     )
+                }
+                if (breakRules.isEmpty()) {
+                    // Dart `:303-309`：一条规则都没有时给这句，不是自造空态。
+                    Text(
+                        text = TimeSchemeManagementStrings.noLargeBreakRulesHint.text,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+                for ((index, draft) in breakRules.withIndex()) {
+                    BreakRuleRow(
+                        draft = draft,
+                        onChange = { next -> onBreakRuleChange(index, next) },
+                        onRemove = { onRemoveBreakRule(index) },
+                    )
+                    if (index < breakRules.lastIndex) {
+                        Spacer(Modifier.height(8.dp))
+                    }
                 }
             }
         }
@@ -450,7 +445,7 @@ private fun QuickGenerateForm(
             )
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(12.dp))
         // 取消 / 生成两颗**实心块钮**（secondary / primary）：与对话框动作同一口径，
         // 不再一轻一重（原来取消是文字钮）。
         Row(
@@ -490,7 +485,7 @@ private fun QuickSectionCard(
 ) {
     QingyuCard(
         modifier = Modifier.fillMaxWidth(),
-        insideMargin = QingyuCardDefaults.ContentInsideMargin,
+        insideMargin = PaddingValues(8.dp),
     ) {
         Column(modifier = Modifier.fillMaxWidth(), content = content)
         if (!error.isNullOrBlank()) {
@@ -585,6 +580,7 @@ internal fun SectionTimePicker(
 /** 数字字段：miuix `TextField` + 数字键盘，非数字字符在入口就滤掉（Dart `keyboardType: number` 同义）。 */
 @Composable
 private fun NumberField(
+    modifier: Modifier = Modifier,
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
@@ -608,34 +604,30 @@ private fun NumberField(
         },
         lineLimits = TextFieldLineLimits.SingleLine,
         state = valueInputState,
+        insideMargin = DpSize(12.dp, 10.dp),
         label = label,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     )
 }
 
 /**
  * 起始时间行：Dart `HyperosPickerField(label:, value:, icon: schedule_outlined)`。
  *
- * 用官方 `BasicComponent`（标题 + 行尾取值 + 整行可点 + 官方按压反馈）承载；
- * 与 Dart 的差异只有外观：Dart 是一个"像输入框"的选值框（带时钟小图标），
- * 这里是一行「标签 → 取值」——点哪儿、点了会弹什么，两者一致。
+ * 用官方 `BasicComponent` 的标题和说明分两行显示标签与时间，与节数字段并排。
  */
 @Composable
 private fun TimeField(
+    modifier: Modifier = Modifier,
     label: String,
     value: String,
     onClick: () -> Unit,
 ) {
     BasicComponent(
+        modifier = modifier,
         title = label,
-        endActions = {
-            Text(
-                text = value,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-            )
-        },
+        summary = value,
+        insideMargin = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
         onClick = onClick,
     )
 }
@@ -675,6 +667,7 @@ private fun BreakRuleRow(
             },
             lineLimits = TextFieldLineLimits.SingleLine,
             state = afterSectionInputState,
+            insideMargin = DpSize(12.dp, 10.dp),
             label = TimeSchemeManagementStrings.afterSectionLabel.text,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.weight(1f),
@@ -697,6 +690,7 @@ private fun BreakRuleRow(
             },
             lineLimits = TextFieldLineLimits.SingleLine,
             state = durationInputState,
+            insideMargin = DpSize(12.dp, 10.dp),
             label = TimeSchemeManagementStrings.breakDurationMinutesLabel.text,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.weight(1f),
