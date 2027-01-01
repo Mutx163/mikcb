@@ -46,6 +46,7 @@ import com.mutx163.qingyu.pages.import.ImportReviewMode
 import com.mutx163.qingyu.pages.import.ImportReviewPage
 import com.mutx163.qingyu.core.TimetableProfileDraft
 import com.mutx163.qingyu.pages.import.ImportFlowModel
+import com.mutx163.qingyu.pages.ai.AiStrings
 import com.mutx163.qingyu.pages.import.ImportRandomColorStore
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeServiceMessages
 import com.mutx163.qingyu.platform.KeystoreSecretCipher
@@ -179,6 +180,7 @@ fun WarehouseWebLoginHost(
     aiAuthorize: (() -> com.mutx163.qingyu.pages.ai.AiOperationResult.Failed?)? = null,
     debugScript: String? = null,
     aiRecordCommitted: ((com.mutx163.qingyu.pages.ai.AiOperationResult.Completed) -> Unit)? = null,
+    aiAuthorizeSharedWrite: (() -> com.mutx163.qingyu.pages.ai.AiOperationResult.Failed?)? = null,
 ) {
     val appSnackbar = LocalAppSnackbar.current
 
@@ -366,10 +368,14 @@ fun WarehouseWebLoginHost(
         pendingDialogResponseKey = null
     }
 
+    fun recordImportFact(values: Map<String, Any?>) {
+        aiRecordCommitted?.invoke(com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(MiniJson.encode(values)))
+    }
     fun startMacroRecording(autoRecord: Boolean) {
         if (courseCheck != null || courseCheckParsing != null || courseUpdate != null || importWriting) return
         if (macroState == WarehouseMacroActionState.RECORDING || macroBusy) return
         macroState = WarehouseMacroActionState.RECORDING
+        recordImportFact(mapOf("macroStatus" to "recording"))
         recordedStepsCount = 0
         macroRawEvents = emptyList()
         // 每次录制从干净的应答表开始：上次「停止但不保存」（或同一 WebView 上重录）
@@ -420,8 +426,10 @@ fun WarehouseWebLoginHost(
                 // 未录到任何操作：回 IDLE + 提示，不问保存（Dart 同款）。
                 resetMacroRecording()
                 appSnackbar.show(WarehouseStrings.courseImportRecordingEmptyTip.text)
+                recordImportFact(mapOf("macroStatus" to "empty"))
             } else {
                 macroSavePrompt = WarehouseMacroSavePrompt(steps = steps, autoRecord = false)
+                recordImportFact(mapOf("macroStatus" to "awaiting_save"))
             }
         }
     }
@@ -437,16 +445,29 @@ fun WarehouseWebLoginHost(
             if (steps.isEmpty()) {
                 resetMacroRecording()
                 // 导入成功自动完成：没有步骤也直接回首页（发布版 `_completeMacroAndPop` 同口径）。
+                recordImportFact(mapOf("macroStatus" to "empty"))
                 onImported()
             } else {
                 macroSavePrompt = WarehouseMacroSavePrompt(steps = steps, autoRecord = true)
+                recordImportFact(mapOf("macroStatus" to "awaiting_save"))
             }
         }
     }
 
+    fun recordSharedStep(step: String, status: String, details: Map<String, Any?> = emptyMap()) {
+        recordImportFact(mapOf("sharedSteps" to mapOf(step to (details + mapOf("status" to status)))))
+    }
+    fun authorizeSharedWrite(): com.mutx163.qingyu.pages.ai.AiOperationResult.Failed? {
+        aiAuthorize?.invoke()?.let { return it }
+        if (aiSessionId == null) return null
+        if (repository?.snapshot?.activeProfileId != selectedId) return com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("ai_stale", AiStrings.stale.text)
+        val authorize = aiAuthorizeSharedWrite
+            ?: return com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("ai_forbidden", AiStrings.permissionDenied.text)
+        return authorize()
+    }
     fun saveCurrentMacro(authorize: (() -> com.mutx163.qingyu.pages.ai.AiOperationResult.Failed?)? = aiAuthorize, onCommitted: (() -> Unit)? = null, onSaved: ((Boolean) -> Unit)? = null) {
         val prompt = macroSavePrompt ?: return
-        if (authorize?.invoke() != null) { onSaved?.invoke(false); return }
+        if (authorize?.invoke() != null) { recordImportFact(mapOf("macroStatus" to "denied")); onSaved?.invoke(false); return }
         macroBusy = true
         scope.launch {
             val scriptPageUrl = sanitizeWarehouseScriptPageUrl(
@@ -455,7 +476,7 @@ fun WarehouseWebLoginHost(
             val desktopMode = controller.isDesktopMode
             val saved = withContext(Dispatchers.IO) {
                 try {
-                    if (authorize?.invoke() != null) return@withContext false
+                    if (authorize?.invoke() != null) { recordImportFact(mapOf("macroStatus" to "denied")); return@withContext false }
                     val now = LocalDateTime.now()
                     macroStore.saveMacro(
                         WarehouseMacroRecord(
@@ -478,11 +499,13 @@ fun WarehouseWebLoginHost(
                         ),
                     )
                     val completed = com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(MiniJson.encode(mapOf(
-                        "status" to "macro_saved", "schoolId" to school.id, "adapterId" to adapter.id)))
+                        "macroStatus" to "saved", "macroSaved" to true, "schoolId" to school.id, "adapterId" to adapter.id)))
                     aiRecordCommitted?.invoke(completed)
                     onCommitted?.invoke()
                     true
                 } catch (error: Exception) {
+                    if (error is kotlinx.coroutines.CancellationException) throw error
+                    recordImportFact(mapOf("macroStatus" to "failed"))
                     Log.w(LOG_TAG, "macro save failed: ${error.javaClass.simpleName}")
                     false
                 }
@@ -509,6 +532,7 @@ fun WarehouseWebLoginHost(
         // 发布版两种问答去向不同：导入成功自动完成那一问，存不存都回首页；
         // 手动停止录制那一问，不保存就留在原页继续操作（用户实报的误弹回首页）。
         val leaveAfterImport = macroSavePrompt?.autoRecord == true
+        recordImportFact(mapOf("macroStatus" to "discarded", "macroDiscarded" to true))
         macroSavePrompt = null
         resetMacroRecording()
         if (leaveAfterImport) onImported()
@@ -1425,14 +1449,15 @@ fun WarehouseWebLoginHost(
     }
 
     /** 菜单「复制当前地址」：与顶栏那颗「更多」同一份来源（liveUrl 优先，其次会话地址）。 */
-    fun copyCurrentWarehouseUrl() {
+    fun copyCurrentWarehouseUrl(): Boolean {
         val url = controller.liveUrl() ?: session.currentUrl
         if (url.isBlank()) {
             toastUnavailable(appSnackbar, "copy address: empty current url")
-        } else {
-            copyTextToClipboard(context, "warehouse-current-url", url)
-            appSnackbar.show(WarehouseStrings.copiedCurrentAddress.text)
+            return false
         }
+        copyTextToClipboard(context, "warehouse-current-url", url)
+        appSnackbar.show(WarehouseStrings.copiedCurrentAddress.text)
+        return true
     }
 
     /**
@@ -1440,7 +1465,10 @@ fun WarehouseWebLoginHost(
      * 连同原生 WebView 尺寸缩放与近期日志组装成 AI 可直接阅读的脱敏报告复制到剪贴板。
      * 1.5s 超时兜底：若页面 JS 主线程卡死导致 `evaluateJavaScript` 不回调，照样复制原生状态与日志。
      */
-    fun copyWebDebugReport() {
+    fun copyWebDebugReport(
+        authorize: (() -> com.mutx163.qingyu.pages.ai.AiOperationResult.Failed?)? = null,
+        onCopied: ((Boolean) -> Unit)? = null,
+    ) {
         val safeSessionUrl = stripWarehouseUrlQuery(session.currentUrl)
         val pageContext = listOf(
             "sessionStage=${session.stage.name}",
@@ -1454,12 +1482,18 @@ fun WarehouseWebLoginHost(
             .takeLast(40)
             .map { WarehouseImportLogView.formatEntryLine(it) }
         var finished = false
-        val deliver: (String?) -> Unit = { json ->
+        val deliver: (String?) -> Unit = deliver@{ json ->
             if (!finished) {
                 finished = true
+                val denied = try { authorize?.invoke() } catch (_: CancellationException) {
+                    onCopied?.invoke(false)
+                    return@deliver
+                }
+                if (denied != null) { onCopied?.invoke(false); return@deliver }
                 val report = buildWarehouseWebDebugReport(json, pageContext, recentLogs)
                 copyTextToClipboard(context, "qingyu-web-debug-report", report)
                 appSnackbar.show(WarehouseStrings.webDebugReportCopiedTip.text)
+                onCopied?.invoke(true)
             }
         }
         controller.evaluateJavaScript(WAREHOUSE_DEBUG_SNAPSHOT_JS, deliver)
@@ -1561,7 +1595,8 @@ fun WarehouseWebLoginHost(
                         scope.launch {
                             withContext(Dispatchers.IO) { prefs.recordRecentSchool(school.id) }
                         }
-                        if (result.importedCount > 0) {
+                        if (result.importedCount > 0 && (aiSessionId == null ||
+                            aiAuthorize?.invoke() == null && repo.snapshot.activeProfileId == selectedId)) {
                             courseChecks?.offerBinding(school, adapter, importPage)
                         }
                         Log.i(LOG_TAG, "courses import done importedCount=${result.importedCount}")
@@ -1575,19 +1610,34 @@ fun WarehouseWebLoginHost(
                                 }
                                 val qoResult = withContext(Dispatchers.IO) {
                                     val fetched = service.fetchQingyuOnlyFile(school, qingyuOnlyFile)
-                                    val text = (fetched as? WarehouseLoad.Ok)?.value
+                                    if (fetched is WarehouseLoad.Failed) {
+                                        recordSharedStep("school_time_schemes", "failed", mapOf("code" to fetched.code))
+                                        return@withContext QingyuOnlyApplyResult.Failed(fetched.code)
+                                    }
                                     applyQingyuOnlyTimeSchemesJson(
                                         repository = repo,
-                                        jsonText = text,
+                                        jsonText = (fetched as WarehouseLoad.Ok).value,
                                         scriptSections = scriptSections,
                                         schoolId = school.id,
-                                    )
+                                        beforeWrite = { authorizeSharedWrite()?.code },
+                                        onSaved = { step, details -> recordSharedStep("school_time_schemes:$step", "saved", details) },
+                                    ).also { applied ->
+                                        when (applied) {
+                                            is QingyuOnlyApplyResult.Applied -> recordSharedStep("school_time_schemes", "saved",
+                                                mapOf("campusId" to applied.campusId, "schemeCount" to applied.schemeCount, "groupCount" to applied.groupCount))
+                                            is QingyuOnlyApplyResult.Skipped -> recordSharedStep("school_time_schemes", "skipped", mapOf("code" to applied.code))
+                                            is QingyuOnlyApplyResult.Failed -> recordSharedStep("school_time_schemes", "failed", mapOf("code" to applied.code))
+                                            null -> recordSharedStep("school_time_schemes", "skipped")
+                                        }
+                                    }
                                 }
                                 Log.i(
                                     LOG_TAG,
                                     "qingyu_only time schemes result=${qoResult?.javaClass?.simpleName ?: "null"}",
                                 )
                             } catch (error: Exception) {
+                                if (error is CancellationException) throw error
+                                recordSharedStep("school_time_schemes", "failed", mapOf("code" to "qingyu_only_apply_exception"))
                                 Log.w(LOG_TAG, "qingyu_only time schemes skipped: ${error.javaClass.simpleName}")
                             }
                         }
@@ -1882,20 +1932,28 @@ fun WarehouseWebLoginHost(
         val baseName = lastImportedBaseSchemeName
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                if (aiAuthorize?.invoke() != null || (aiSessionId != null && repo.snapshot.activeProfileId != selectedId)) return@withContext null
-                WarehouseComboScheduleWriteBack.applyPayload(
-                    repository = repo,
-                    payload = request.payload,
-                    baseSections = baseSections,
-                    baseSchemeId = baseSchemeId,
-                    baseSchemeName = baseName,
-                    prefs = PrefsKeyValueStore(context),
-                ).also { result ->
-                    if (result is WarehouseComboScheduleWriteBack.PayloadResult.Applied) aiRecordCommitted?.invoke(
-                        com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(MiniJson.encode(mapOf("status" to "combo_schedule_saved", "rules" to result.ruleCount))))
+                synchronized(repo) {
+                    authorizeSharedWrite()?.let {
+                        recordSharedStep("combo_schedule", "skipped", mapOf("code" to it.code))
+                        return@synchronized WarehouseComboScheduleWriteBack.PayloadResult.Failed(it.code)
+                    }
+                    WarehouseComboScheduleWriteBack.applyPayload(
+                        repository = repo,
+                        payload = request.payload,
+                        baseSections = baseSections,
+                        baseSchemeId = baseSchemeId,
+                        baseSchemeName = baseName,
+                        prefs = PrefsKeyValueStore(context),
+                    ).also { result ->
+                        if (result is WarehouseComboScheduleWriteBack.PayloadResult.Applied) {
+                            recordSharedStep("combo_schedule", "saved", mapOf("rules" to result.ruleCount))
+                        }
+                        if (result !is WarehouseComboScheduleWriteBack.PayloadResult.Applied) {
+                            recordSharedStep("combo_schedule", "failed", mapOf("code" to WarehouseComboScheduleWriteBack.failureCode(result)))
+                        }
+                    }
                 }
             }
-            if (result == null) { answerRequest(request.requestId, MiniJson.encode("ai_stale"), kind = "saveComboSchedule"); return@launch }
             if (result is WarehouseComboScheduleWriteBack.PayloadResult.Applied) {
                 comboScheduleSavedInSession = true
                 Log.i(LOG_TAG, "saveComboSchedule applied rules=${result.ruleCount}")
@@ -1939,17 +1997,21 @@ fun WarehouseWebLoginHost(
             .filled("schoolName", school.name)
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                if (aiAuthorize?.invoke() != null || (aiSessionId != null && repo.snapshot.activeProfileId != selectedId)) return@withContext null
                 WarehousePresetTimeSlotsWriteBack.applyPayload(
                     repository = repo,
                     payload = request.payload,
                     schemeName = schemeName,
+                    beforeWrite = { authorizeSharedWrite()?.code },
+                    onSaved = { step, details -> recordSharedStep("preset_time:$step", "saved", details) },
                 ).also { result ->
-                    if (result is WarehousePresetTimeSlotsWriteBack.PayloadResult.Applied) aiRecordCommitted?.invoke(
-                        com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(MiniJson.encode(mapOf("status" to "preset_time_saved", "schemeId" to result.schemeId))))
+                    if (result is WarehousePresetTimeSlotsWriteBack.PayloadResult.Applied) {
+                        recordSharedStep("preset_time", "saved", mapOf("schemeId" to result.schemeId, "sectionCount" to result.sectionCount))
+                    }
+                    if (result !is WarehousePresetTimeSlotsWriteBack.PayloadResult.Applied) {
+                        recordSharedStep("preset_time", "failed", mapOf("code" to (result as? WarehousePresetTimeSlotsWriteBack.PayloadResult.Failed)?.errorCode))
+                    }
                 }
             }
-            if (result == null) { answerRequest(request.requestId, "false", kind = "savePresetTimeSlots"); return@launch }
             when (result) {
                 is WarehousePresetTimeSlotsWriteBack.PayloadResult.Applied -> {
                     appliedSectionsSignature = result.signature
@@ -2289,10 +2351,27 @@ fun WarehouseWebLoginHost(
                 "refresh" -> { controller.reload(); result("reload_requested") }
                 "desktop" -> { controller.setDesktopMode(requireNotNull(enabled) { "ai_information_missing" }); result("assigned") }
                 "copy_login_url", "copy_script_path" -> {
-                    val text = when (action) { "copy_login_url" -> target.loginUrl; else -> WarehouseRepositoryUrls.rawGitHubUrl(WarehouseRepositorySource.DEFAULT, adapter.script) }
+                    val text = when (action) { "copy_login_url" -> target.loginUrl; else -> WarehouseRepositoryUrls.rawGitHubUrl(WarehouseRepositorySource.DEFAULT, warehouseAdapterScriptPath(school, adapter)) }
                     if (text.isBlank()) return@withContext com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("ai_target_missing", WarehouseStrings.scriptEmpty.text)
                     val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                     clipboard.setPrimaryClip(android.content.ClipData.newPlainText(action, text))
+                    result("copied").also { control.recordCommitted?.invoke(it) }
+                }
+                "copy_current_url" -> {
+                    if (!copyCurrentWarehouseUrl()) return@withContext com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("ai_target_missing", WarehouseStrings.scriptEmpty.text)
+                    result("copied").also { control.recordCommitted?.invoke(it) }
+                }
+                "copy_web_debug_report" -> {
+                    val copied = kotlinx.coroutines.suspendCancellableCoroutine<Boolean> { continuation ->
+                        copyWebDebugReport(authorize = check@{
+                            if (!continuation.isActive) return@check com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("ai_cancelled", AiStrings.cancelled.text)
+                            aiAuthorize?.invoke() ?: control.authorize?.invoke()
+                        }, onCopied = { copied ->
+                            if (copied) control.recordCommitted?.invoke(result("copied"))
+                            if (continuation.isActive) continuation.resumeWith(Result.success(copied))
+                        })
+                    }
+                    if (!copied) return@withContext com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("ai_cancelled", AiStrings.cancelled.text)
                     result("copied")
                 }
                 "execute_import" -> {
@@ -2388,6 +2467,7 @@ fun WarehouseWebLoginHost(
             onBack = {
                 // 用户主动离开：还开着的 run 按 left-page 收口，不把 running 丢给下一次打开。
                 if (WarehouseImportLogLifecycle.endIfOpen("left-page")) persistImportLog()
+                if (macroSavePrompt != null || macroState == WarehouseMacroActionState.RECORDING) recordImportFact(mapOf("macroStatus" to "cancelled"))
                 onBack()
             },
             onWebProgress = { progress ->

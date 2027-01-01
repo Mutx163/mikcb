@@ -317,6 +317,8 @@ object QingyuOnlyTimeSchemesApplier {
         scriptSections: List<SectionTime>,
         schoolId: String,
         idFactory: () -> String = { UUID.randomUUID().toString() },
+        beforeWrite: () -> String? = { null },
+        onSaved: (String, Map<String, Any?>) -> Unit = { _, _ -> },
     ): QingyuOnlyApplyResult {
         val campus = schemes.campusForSections(scriptSections) ?: schemes.soleCampus
             ?: return QingyuOnlyApplyResult.Skipped("qingyu_only_campus_undetermined")
@@ -325,7 +327,12 @@ object QingyuOnlyTimeSchemesApplier {
             var fallbackSchemeId: String? = null
             val incoming = mutableListOf<LocationTimeGroup>()
             for (scheme in campus.schemes) {
-                val schemeId = upsertTimeScheme(repository, scheme)
+                val schemeId = synchronized(repository) {
+                    beforeWrite()?.let { return QingyuOnlyApplyResult.Skipped(it) }
+                    upsertTimeScheme(repository, scheme).also { id ->
+                        onSaved("template:$id", mapOf("schemeId" to id, "sectionCount" to scheme.sections.size))
+                    }
+                }
                 if (scheme.isFallback) {
                     fallbackSchemeId = schemeId
                     continue
@@ -347,13 +354,22 @@ object QingyuOnlyTimeSchemesApplier {
                 return QingyuOnlyApplyResult.Skipped("qingyu_only_fallback_missing")
             }
 
-            val merged = mergeLocationTimeGroupsForImport(
-                existing = repository.snapshot.locationTimeGroups,
-                incoming = incoming,
-                schoolId = schoolId,
-            )
-            repository.updateLocationTimeGroups(merged)
-            val applyError = repository.applyTimeScheme(fallbackSchemeId)
+            synchronized(repository) {
+                beforeWrite()?.let { return QingyuOnlyApplyResult.Skipped(it) }
+                val merged = mergeLocationTimeGroupsForImport(
+                    existing = repository.snapshot.locationTimeGroups,
+                    incoming = incoming,
+                    schoolId = schoolId,
+                )
+                repository.updateLocationTimeGroups(merged)
+                onSaved("location_groups", mapOf("groupCount" to incoming.size))
+            }
+            val applyError = synchronized(repository) {
+                beforeWrite()?.let { return QingyuOnlyApplyResult.Skipped(it) }
+                repository.applyTimeScheme(fallbackSchemeId).also { error ->
+                    if (error == null) onSaved("fallback", mapOf("schemeId" to fallbackSchemeId))
+                }
+            }
             if (applyError != null) {
                 return QingyuOnlyApplyResult.Failed(applyError)
             }
@@ -363,6 +379,7 @@ object QingyuOnlyTimeSchemesApplier {
                 groupCount = incoming.size,
             )
         } catch (error: Exception) {
+            if (error is java.util.concurrent.CancellationException) throw error
             QingyuOnlyApplyResult.Failed(error.message ?: "qingyu_only_time_scheme_write_failed")
         }
     }

@@ -41,6 +41,7 @@ internal fun AiWarehouseImportHost(
     val stack = remember(request.id) { navBackStackOf(AiSchoolPicker) }
     var loginAttempt by remember(request.id) { mutableIntStateOf(0) }
     var imported by remember(request.id) { mutableStateOf(false) }
+    var autoRefreshBound by remember(request.id) { mutableStateOf(false) }
     val checks = remember(request.id) { WarehouseChecks(prefs.store, repository,
         com.mutx163.qingyu.pages.import.CourseAutoRefreshStore(prefs.store)) }
     val shell = LocalShellTransition.current
@@ -87,7 +88,12 @@ internal fun AiWarehouseImportHost(
         } finally { loading = false }
     }
     if (loading) { QingyuLoadingCenter(); return }
-    fun cancel() { confirmation.cancel(); onResult(AiOperationResult.Cancelled(AiStrings.cancelled.text)) }
+    fun cancel() {
+        confirmation.cancel()
+        if (checks.offer != null) request.recordCommitted?.invoke(AiOperationResult.Completed(
+            com.mutx163.qingyu.core.MiniJson.encode(mapOf("bindingStatus" to "cancelled", "autoRefreshBound" to autoRefreshBound))))
+        onResult(AiOperationResult.Cancelled(AiStrings.cancelled.text))
+    }
     fun back() { if (stack.size > 1) { stack.removeLastOrNull(); return }; cancel() }
     fun open(id: String) {
         if (id == WarehouseRoutes.WEB_LOGIN) {
@@ -105,17 +111,17 @@ internal fun AiWarehouseImportHost(
         if (route != null && stack.last() != route) stack.add(route)
     }
     if (imported) {
-        WarehouseCheckHost(checks, fetch, foreground = 0, authorizeBinding = request.authorize, onBound = {
-            val result = requireNotNull(confirmation.appliedResult)
+        WarehouseCheckHost(checks, fetch, foreground = 0, authorizeBinding = request.authorize, onBindingResolved = { status ->
+            if (status == "saved") autoRefreshBound = true
             request.recordCommitted?.invoke(AiOperationResult.Completed(com.mutx163.qingyu.core.MiniJson.encode(
-                mapOf("profileId" to result.profileId, "importedCount" to result.importedCount, "autoRefreshBound" to true))))
+                mapOf("bindingStatus" to status, "autoRefreshBound" to autoRefreshBound))))
         })
         LaunchedEffect(checks.offer) {
             if (checks.offer != null) return@LaunchedEffect
             val result = requireNotNull(confirmation.appliedResult)
             onResult(AiOperationResult.Completed(com.mutx163.qingyu.core.MiniJson.encode(
                 mapOf("profileId" to result.profileId, "importedCount" to result.importedCount,
-                    "autoRefreshBound" to (checks.store.binding(repository.snapshot) != null)))))
+                    "autoRefreshBound" to autoRefreshBound))))
         }
         return
     }
@@ -142,11 +148,17 @@ internal fun AiWarehouseImportHost(
                 val result = confirmation.appliedResult
                 when (result) {
                     null -> onResult(AiOperationResult.Failed("ai_import_not_applied", AiStrings.error.text))
-                    else -> imported = true
+                    else -> {
+                        autoRefreshBound = repository.snapshot.activeProfileId == result.profileId && checks.store.binding(repository.snapshot) != null
+                        request.recordCommitted?.invoke(AiOperationResult.Completed(com.mutx163.qingyu.core.MiniJson.encode(
+                            mapOf("bindingStatus" to if (checks.offer != null) "offered" else "not_offered", "autoRefreshBound" to autoRefreshBound))))
+                        imported = true
+                    }
                 }
             }, onOpenPage = ::open, repository = repository, fetch = fetch, targetId = request.profileId,
                 courseChecks = checks, providedConfirmation = confirmation, onConfirmationCancelled = ::cancel,
-                aiSessionId = controlId, aiControlProfileId = payload["ownerProfileId"] as? String, aiAuthorize = request.authorize, debugScript = debugScript, aiRecordCommitted = request.recordCommitted)
+                aiSessionId = controlId, aiControlProfileId = payload["ownerProfileId"] as? String, aiAuthorize = request.authorize, debugScript = debugScript,
+                aiRecordCommitted = request.recordCommitted, aiAuthorizeSharedWrite = request.authorizeSharedWrite)
         }
     }
 }

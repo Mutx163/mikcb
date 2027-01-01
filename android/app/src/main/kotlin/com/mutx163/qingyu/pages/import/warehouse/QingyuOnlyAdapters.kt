@@ -84,6 +84,8 @@ fun applyQingyuOnlyTimeSchemesJson(
     jsonText: String?,
     scriptSections: List<com.mutx163.qingyu.core.SectionTime>,
     schoolId: String,
+    beforeWrite: () -> String? = { null },
+    onSaved: (String, Map<String, Any?>) -> Unit = { _, _ -> },
 ): QingyuOnlyApplyResult? {
     if (jsonText.isNullOrBlank()) return null
     val parsed = try {
@@ -99,6 +101,8 @@ fun applyQingyuOnlyTimeSchemesJson(
             schemes = parsed,
             scriptSections = scriptSections,
             schoolId = schoolId,
+            beforeWrite = beforeWrite,
+            onSaved = onSaved,
         )
     } catch (e: java.util.concurrent.CancellationException) {
         throw e

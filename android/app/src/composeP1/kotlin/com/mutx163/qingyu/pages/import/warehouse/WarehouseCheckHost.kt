@@ -78,6 +78,7 @@ internal fun WarehouseCheckHost(
     foreground: Int,
     authorizeBinding: (() -> com.mutx163.qingyu.pages.ai.AiOperationResult.Failed?)? = null,
     onBound: (() -> Unit)? = null,
+    onBindingResolved: ((String) -> Unit)? = null,
 ) {
     val repo = checks.repository
     val store = checks.store
@@ -94,6 +95,10 @@ internal fun WarehouseCheckHost(
         snapshot.courses, snapshot.settings, snapshot.timeSchemes, snapshot.scheduleDateRules, snapshot.locationTimeGroups) {
         checks.run = null
         reviewing = null
+        if (onBindingResolved != null && checks.offer?.first?.matches(repo.snapshot) == false) {
+            onBindingResolved("stale")
+            checks.offer = null
+        }
         try {
             checks.reload()
         } catch (_: IOException) {
@@ -132,7 +137,7 @@ internal fun WarehouseCheckHost(
             snackbar.show(WarehouseStrings.saveFailed.text)
         }
     }
-    fun write(operation: suspend () -> Unit) {
+    fun write(onFailure: (() -> Unit)? = null, operation: suspend () -> Unit) {
         if (writing) return
         writing = true
         scope.launch {
@@ -140,6 +145,7 @@ internal fun WarehouseCheckHost(
                 operation()
                 checks.reload()
             } catch (_: IOException) {
+                onFailure?.invoke()
                 snackbar.show(WarehouseStrings.saveFailed.text)
             } finally {
                 writing = false
@@ -181,7 +187,7 @@ internal fun WarehouseCheckHost(
         insideMargin = DpSize(16.dp, 16.dp),
         show = offer != null && !checks.manual && offer.first.matches(snapshot),
         title = WarehouseStrings.schoolBind.text,
-        onDismissRequest = { checks.offer = null },
+        onDismissRequest = { onBindingResolved?.invoke("cancelled"); checks.offer = null },
     ) {
         val (binding, school) = shownOffer ?: return@GlassDialog
         Column {
@@ -191,18 +197,27 @@ internal fun WarehouseCheckHost(
                 "date" to LocalDate.ofEpochDay(binding.semesterStart).toString(),
             ))
             TextButton(text = WarehouseStrings.schoolBind.text, onClick = {
-                write {
-                    authorizeBinding?.invoke()?.let {
-                        snackbar.show(it.message)
+                write(onFailure = { onBindingResolved?.invoke("failed") }) {
+                    synchronized(repo) {
+                        authorizeBinding?.invoke()?.let {
+                            snackbar.show(it.message)
+                            onBindingResolved?.invoke("denied")
+                            checks.offer = null
+                            return@synchronized
+                        }
+                        if (!binding.matches(repo.snapshot)) {
+                            onBindingResolved?.invoke("stale")
+                            checks.offer = null
+                            return@synchronized
+                        }
+                        store.bind(binding)
+                        onBound?.invoke()
+                        onBindingResolved?.invoke("saved")
                         checks.offer = null
-                        return@write
                     }
-                    store.bind(binding)
-                    onBound?.invoke()
-                    checks.offer = null
                 }
             })
-            TextButton(text = WarehouseStrings.cancelAction.text, onClick = { checks.offer = null })
+            TextButton(text = WarehouseStrings.cancelAction.text, onClick = { onBindingResolved?.invoke("cancelled"); checks.offer = null })
         }
     }
     WarehouseSchoolCourseUpdateSheet(

@@ -52,10 +52,13 @@ fun buildAiDiff(before: TimetableProfile, after: TimetableProfile, patch: Map<St
         listOf(it.title, it.startDate.toLocalDate().toString(), it.endDate.toLocalDate().toString(), "${it.startTime}–${it.endTime}", it.location.orEmpty(), it.note.orEmpty(),
             "${ArbText("courseColorTitle", "Color").text}: ${it.color}",
             "${ArbText("enabled", "Enabled").text}: ${it.enabled}",
-            "${ArbText("scheduleRepeatLabel", "Repeat").text}: ${it.recurrence.value} / ${it.exceptionDates.map { date -> date.toLocalDate() }}",
+            "${ArbText("scheduleRepeatLabel", "Repeat").text}: ${it.recurrence.value}",
+            it.exceptionDates.takeIf { dates -> dates.isNotEmpty() }?.let { dates ->
+                "${ArbText("scheduleDeleteScopeThis", "Delete this occurrence only").text}: ${dates.joinToString { date -> date.toLocalDate().toString() }}"
+            }.orEmpty(),
             "${ArbText("taskTitle", "Task").text}: ${it.taskId.orEmpty()}",
             "${ArbText("examReminderLabel", "Reminder").text}: ${it.reminderMinutesBefore ?: ""}",
-            "${it.seriesId.orEmpty()} / ${it.occurrenceDate?.toLocalDate() ?: ""}").filter(String::isNotBlank).joinToString(" · ")
+            it.occurrenceDate?.let { date -> "${ArbText("scheduleEditScopeThis", "This occurrence only").text}: ${date.toLocalDate()} (${it.seriesId})" }.orEmpty()).filter(String::isNotBlank).joinToString(" · ")
     }
     val settings = when (before.settings == after.settings) {
         true -> emptyList()

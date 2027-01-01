@@ -11,7 +11,7 @@ data class AiWarehouseControl(
 )
 
 object AiWarehouseControls {
-    val actions = setOf("status", "refresh", "desktop", "execute_import", "copy_login_url", "copy_script_path",
+    val actions = setOf("status", "refresh", "desktop", "execute_import", "copy_login_url", "copy_script_path", "copy_current_url", "copy_web_debug_report",
         "record_start", "record_pause", "record_resume", "record_stop", "record_save", "record_discard",
         "replay_cancel", "replay_retry", "replay_continue", "manual")
     private class Session(val profileId: String?, val execute: suspend (AiWarehouseControl) -> AiOperationResult)

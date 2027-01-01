@@ -9,7 +9,8 @@ class AiWarehouseTools(private val fetch: WarehouseFetch, private val host: AiHo
     override fun definitions(context: AiExecutionContext) = listOf(AiToolDefinition("timetable_warehouse_catalog",
         "Query or refresh real schools and adapters, search their names, and inspect adapter details and login/script addresses using existing channel and mirror preferences. Import with timetable_import and the returned schoolId/adapterId.",
         """{"type":"object","properties":{"action":{"enum":["schools","adapters","detail","copy_login_url","copy_script_url"]},"query":{"type":"string"},"schoolId":{"type":"string"},"adapterId":{"type":"string"}},"required":["action"],"additionalProperties":false}""", AiCapabilityScope.APP, access = AiToolAccess(setOf(AiDataPermission.READ_SETTINGS)),
-        actionAccess = setOf("copy_login_url", "copy_script_url").associateWith { AiToolAccess(setOf(AiDataPermission.READ_SETTINGS), true) }))
+        actionAccess = setOf("schools", "adapters", "detail").associateWith { AiToolAccess(setOf(AiDataPermission.READ_SETTINGS)) } +
+            setOf("copy_login_url", "copy_script_url").associateWith { AiToolAccess(setOf(AiDataPermission.READ_SETTINGS), true) }))
 
     override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
         require(name == "timetable_warehouse_catalog") { "ai_unknown_action" }
@@ -38,7 +39,7 @@ class AiWarehouseTools(private val fetch: WarehouseFetch, private val host: AiHo
             val adapter = selected.single()
             val text = when (args["action"]) {
                 "copy_login_url" -> customUrl(adapter.id) ?: adapter.importUrl
-                else -> WarehouseRepositoryUrls.rawGitHubUrl(WarehouseRepositorySource.DEFAULT, adapter.script)
+                else -> WarehouseRepositoryUrls.rawGitHubUrl(WarehouseRepositorySource.DEFAULT, warehouseAdapterScriptPath(school, adapter))
             }
             if (text.isBlank() || args["action"] == "copy_script_url" && adapter.script.isBlank()) return AiOperationResult.Failed("ai_target_missing", AiStrings.missingInfo.text)
             val commitState = kotlin.coroutines.coroutineContext[AiOperationCommitState]
@@ -48,7 +49,7 @@ class AiWarehouseTools(private val fetch: WarehouseFetch, private val host: AiHo
         }
         return AiOperationResult.Completed(MiniJson.encode(selected.map { mapOf("schoolId" to school.id, "id" to it.id, "name" to it.name,
             "description" to it.description, "category" to it.category, "maintainer" to it.maintainer,
-            "importUrl" to (customUrl(it.id) ?: it.importUrl), "scriptPath" to it.script,
-            "scriptUrl" to WarehouseRepositoryUrls.rawGitHubUrl(WarehouseRepositorySource.DEFAULT, it.script), "updated" to it.updated) }))
+            "importUrl" to (customUrl(it.id) ?: it.importUrl), "scriptPath" to warehouseAdapterScriptPath(school, it),
+            "scriptUrl" to WarehouseRepositoryUrls.rawGitHubUrl(WarehouseRepositorySource.DEFAULT, warehouseAdapterScriptPath(school, it)), "updated" to it.updated) }))
     }
 }

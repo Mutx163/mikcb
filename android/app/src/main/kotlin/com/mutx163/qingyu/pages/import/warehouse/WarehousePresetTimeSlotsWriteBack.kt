@@ -115,6 +115,8 @@ object WarehousePresetTimeSlotsWriteBack {
         repository: TimetableRepository,
         payload: String,
         schemeName: String,
+        beforeWrite: () -> String? = { null },
+        onSaved: (String, Map<String, Any?>) -> Unit = { _, _ -> },
     ): PayloadResult {
         val decoded = MiniJson.tryParse(payload)
         if (decoded !is List<*>) {
@@ -126,40 +128,29 @@ object WarehousePresetTimeSlotsWriteBack {
 
         return try {
             val existing = repository.snapshot.timeSchemes.firstOrNull { it.name == schemeName }
-            if (existing == null) {
-                // 对齐 Dart create 分支：create（不 apply）→ 显式 apply 并检查错误码。
-                // createTimeScheme 内部的 applyToActiveProfile 不检查 apply 的错误码，
-                // 而本链路必须把「apply 被拒」如实报给脚本。
-                val created = repository.createTimeScheme(name = schemeName, sections = sections)
-                val applyError = repository.applyTimeScheme(created.id)
-                if (applyError != null) {
-                    return PayloadResult.Failed(errorCode = applyError, cause = null)
+            val schemeId = synchronized(repository) {
+                beforeWrite()?.let { return PayloadResult.Failed(it, null) }
+                val id = when (existing) {
+                    null -> repository.createTimeScheme(name = schemeName, sections = sections).id
+                    else -> {
+                        val error = repository.updateTimeScheme(existing.id, existing.name, sections)
+                        if (error != null) return PayloadResult.Failed(error, null)
+                        existing.id
+                    }
                 }
-                PayloadResult.Applied(
-                    schemeId = created.id,
-                    created = true,
-                    sectionCount = sections.size,
-                    signature = sectionSignature(sections),
-                    sections = sections,
-                )
-            } else {
-                val updateError = repository.updateTimeScheme(existing.id, existing.name, sections)
-                if (updateError != null) {
-                    return PayloadResult.Failed(errorCode = updateError, cause = null)
-                }
-                val applyError = repository.applyTimeScheme(existing.id)
-                if (applyError != null) {
-                    return PayloadResult.Failed(errorCode = applyError, cause = null)
-                }
-                PayloadResult.Applied(
-                    schemeId = existing.id,
-                    created = false,
-                    sectionCount = sections.size,
-                    signature = sectionSignature(sections),
-                    sections = sections,
-                )
+                onSaved("template", mapOf("schemeId" to id, "sectionCount" to sections.size))
+                id
             }
+            val applyError = synchronized(repository) {
+                beforeWrite()?.let { return PayloadResult.Failed(it, null) }
+                repository.applyTimeScheme(schemeId).also { error ->
+                    if (error == null) onSaved("apply", mapOf("schemeId" to schemeId))
+                }
+            }
+            if (applyError != null) return PayloadResult.Failed(applyError, null)
+            PayloadResult.Applied(schemeId, existing == null, sections.size, sectionSignature(sections), sections)
         } catch (error: Exception) {
+            if (error is java.util.concurrent.CancellationException) throw error
             // 仓储「成功才改内存并通知」：抛错时内存仍是旧设置，宿主据此回 false。
             PayloadResult.Failed(errorCode = null, cause = error)
         }

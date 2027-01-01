@@ -32,6 +32,23 @@ class WarehousePresetTimeSlotsWriteBackTest {
 
     private fun repositoryOn(raw: InMemoryKeyValueStore) = TimetableRepository(TimetableStore(raw))
 
+    @Test fun revokedPresetApplyKeepsActualTemplateSaveAndDoesNotActivateIt() {
+        val raw = InMemoryKeyValueStore()
+        val repository = repositoryOn(raw)
+        var allowed = true
+        val saved = mutableListOf<String>()
+        val result = WarehousePresetTimeSlotsWriteBack.applyPayload(repository, goodPayload, "Imported",
+            beforeWrite = { if (allowed) null else "ai_forbidden" }, onSaved = { step, _ ->
+                saved += step
+                allowed = false
+            })
+        assertEquals("ai_forbidden", (result as WarehousePresetTimeSlotsWriteBack.PayloadResult.Failed).errorCode)
+        assertEquals(listOf("template"), saved)
+        val stored = repositoryOn(raw).snapshot
+        assertEquals("Imported", stored.timeSchemes.single().name)
+        assertNull(stored.settings.activeTimeSchemeId)
+    }
+
     /** 记录通知 + 让断言能拿到最新快照的观察者。 */
     private class Recorder(repository: TimetableRepository) {
         val seen = mutableListOf<TimetableSnapshot>()

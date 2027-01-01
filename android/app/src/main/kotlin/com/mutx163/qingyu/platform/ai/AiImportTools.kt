@@ -56,9 +56,24 @@ class AiImportTools(
         val draft = newName?.let { TimetableProfilesController(repository, idFactory = { context.operationId }).prepareProfile(it) }
         val targetId = draft?.id ?: args["targetId"] as? String ?: requireNotNull(context.profileId)
         val commitState = kotlin.coroutines.coroutineContext[AiOperationCommitState]
+        val facts = linkedMapOf<String, Any?>("courseStatus" to "not_applied", "macroStatus" to "not_requested",
+            "bindingStatus" to "not_offered", "sharedSteps" to emptyMap<String, Any?>())
+        fun record(update: Map<*, *>): AiOperationResult.Completed = synchronized(facts) {
+            val shared = (facts["sharedSteps"] as Map<*, *>) + (update["sharedSteps"] as? Map<*, *> ?: emptyMap<String, Nothing>())
+            facts.putAll(update.entries.associate { it.key as String to it.value })
+            facts["sharedSteps"] = shared
+            AiOperationResult.Completed(MiniJson.encode(facts)).also { commitState?.record(it) }
+        }
+        fun finishWaiting(status: String) = synchronized(facts) {
+            val pending = facts.filter { (key, value) ->
+                key == "macroStatus" && value in setOf("recording", "awaiting_save") || key == "bindingStatus" && value == "offered"
+            }.mapValues { status }
+            if (pending.isNotEmpty()) record(pending)
+        }
         val confirmation = ImportConfirmation(repository, targetId, draft,
             authorize = { context.authorize?.invoke()?.code }, onApplied = { result ->
-                commitState?.record(AiOperationResult.Completed(MiniJson.encode(mapOf("profileId" to result.profileId, "importedCount" to result.importedCount))))
+                record(mapOf("profileId" to result.profileId, "importedCount" to result.importedCount, "courseStatus" to "saved"))
+                context.activateImportTarget?.invoke(result.profileId)
             })
         val target = confirmation.target ?: return AiOperationResult.Failed("ai_target_missing", AiStrings.missingInfo.text)
         if (target.isPartnerImported) return AiOperationResult.Failed("ai_read_only", AiStrings.permissionDenied.text)
@@ -93,25 +108,22 @@ class AiImportTools(
         AiImportSessions.register(sessionId, AiImportSessions.Session(confirmation, source, file))
         try {
             val request = AiUserActionRequest(sessionId, when (source) { "warehouse" -> AiUserActionKind.LOGIN; else -> AiUserActionKind.CONFIRM },
-                "ai_import_$source", AiStrings.changesTitle.text, MiniJson.encode(args + mapOf("sessionId" to sessionId, "targetId" to targetId, "ownerProfileId" to context.profileId)), targetId, authorize = context.authorize, recordCommitted = { completed ->
-                    val applied = confirmation.appliedResult
-                    val recorded = when (applied) {
-                        null -> completed
-                        else -> AiOperationResult.Completed(MiniJson.encode(
-                            (MiniJson.tryParse(completed.text) as? Map<*, *> ?: emptyMap<String, Nothing>()) +
-                                mapOf("profileId" to applied.profileId, "importedCount" to applied.importedCount)))
-                    }
-                    commitState?.record(recorded)
-                })
+                "ai_import_$source", AiStrings.changesTitle.text, MiniJson.encode(args + mapOf("sessionId" to sessionId, "targetId" to targetId, "ownerProfileId" to context.profileId)), targetId,
+                authorize = context.authorize, recordCommitted = { record(MiniJson.parse(it.text) as Map<*, *>) },
+                authorizeSharedWrite = context.authorizeSharedWrite)
             val result = host.perform(request)
+            if (result is AiOperationResult.Cancelled) finishWaiting("cancelled")
+            if (result is AiOperationResult.Failed) finishWaiting("failed")
             val applied = confirmation.appliedResult
             if (applied != null) {
-                val details = (result as? AiOperationResult.Completed)?.text?.let { MiniJson.tryParse(it) as? Map<*, *> }
-                    ?: commitState?.committed?.text?.let { MiniJson.tryParse(it) as? Map<*, *> } ?: emptyMap<String, Nothing>()
-                return AiOperationResult.Completed(MiniJson.encode(details + mapOf("profileId" to applied.profileId, "importedCount" to applied.importedCount)))
+                if (result is AiOperationResult.Completed) (MiniJson.tryParse(result.text) as? Map<*, *>)?.let(::record)
+                return record(mapOf("profileId" to applied.profileId, "importedCount" to applied.importedCount, "courseStatus" to "saved"))
             }
             if (result is AiOperationResult.Completed) return AiOperationResult.Failed("ai_import_not_applied", AiStrings.error.text)
             return result
+        } catch (cancelled: java.util.concurrent.CancellationException) {
+            finishWaiting("cancelled")
+            throw cancelled
         } finally {
             AiImportSessions.close(sessionId)
         }
@@ -282,6 +294,6 @@ class AiImportTools(
         private const val importSchema = """{"type":"object","properties":{"source":{"enum":["ics","spreadsheet","image","paste","warehouse"]},"targetId":{"type":"string"},"newProfileName":{"type":"string"},"text":{"type":"string"},"bytesBase64":{"type":"string"},"fileName":{"type":"string"},"schoolId":{"type":"string"},"adapterId":{"type":"string"},"mode":{"enum":["import","record","replay","debug"]},"debugRecordId":{"type":"string"}},"required":["source"],"additionalProperties":false}"""
         private const val colorSchema = """{"type":"object","properties":{"action":{"enum":["get","set"]},"enabled":{"type":"boolean"},"groupId":{"type":"string"},"textColorEnabled":{"type":"boolean"}},"additionalProperties":false}"""
         private const val refreshSchema = """{"type":"object","properties":{"action":{"enum":["get","set","run","review","undo","unbind"]},"enabled":{"type":"boolean"},"mode":{"enum":["everyLaunch","intervalHours","dailyAt"]},"intervalHours":{"type":"integer","minimum":1,"maximum":168},"dailyMinuteOfDay":{"type":"integer","minimum":0,"maximum":1439}},"additionalProperties":false}"""
-        private const val warehouseSchema = """{"type":"object","properties":{"action":{"enum":["list","get_url","set_url","delete_macro","delete_debug","get_debug","save_debug","active_sessions","control","read_log","copy_log","export_log"]},"schoolId":{"type":"string"},"adapterId":{"type":"string"},"id":{"type":"string"},"url":{"type":"string"},"name":{"type":"string"},"script":{"type":"string"},"sessionId":{"type":"string"},"command":{"enum":["status","refresh","desktop","execute_import","copy_login_url","copy_script_path","record_start","record_pause","record_resume","record_stop","record_save","record_discard","replay_cancel","replay_retry","replay_continue","manual"]},"enabled":{"type":"boolean"},"category":{"enum":["MACRO_STEP","GATE","SCRIPT","BRIDGE","FAILURE","INTERNAL"]},"query":{"type":"string"}},"required":["action"],"additionalProperties":false}"""
+        private const val warehouseSchema = """{"type":"object","properties":{"action":{"enum":["list","get_url","set_url","delete_macro","delete_debug","get_debug","save_debug","active_sessions","control","read_log","copy_log","export_log"]},"schoolId":{"type":"string"},"adapterId":{"type":"string"},"id":{"type":"string"},"url":{"type":"string"},"name":{"type":"string"},"script":{"type":"string"},"sessionId":{"type":"string"},"command":{"enum":["status","refresh","desktop","execute_import","copy_login_url","copy_script_path","copy_current_url","copy_web_debug_report","record_start","record_pause","record_resume","record_stop","record_save","record_discard","replay_cancel","replay_retry","replay_continue","manual"]},"enabled":{"type":"boolean"},"category":{"enum":["MACRO_STEP","GATE","SCRIPT","BRIDGE","FAILURE","INTERNAL"]},"query":{"type":"string"}},"required":["action"],"additionalProperties":false}"""
     }
 }

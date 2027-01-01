@@ -55,6 +55,47 @@ class QingyuOnlyTimeSchemesTest {
     private fun repository(): TimetableRepository =
         TimetableRepository(TimetableStore(InMemoryKeyValueStore()))
 
+    @Test fun lateSchoolSchemesRespectRevocationAndOriginalTarget() {
+        for (switchTarget in listOf(false, true)) {
+            val repository = repository()
+            val now = java.time.LocalDateTime.of(2027, 1, 4, 0, 0)
+            val a = com.mutx163.qingyu.core.TimetableProfile("a", "A", currentWeek = 1, createdAt = now, lastUsedAt = now)
+            repository.replaceAllProfiles(listOf(a, a.copy(id = "b", name = "B")), "a")
+            if (switchTarget) repository.setActiveProfile("b")
+            val before = repository.snapshot
+            val saved = mutableListOf<String>()
+            val result = applyQingyuOnlyTimeSchemesJson(repository, com.mutx163.qingyu.core.MiniJson.encode(fixture()),
+                emptyList(), "school", beforeWrite = {
+                    when {
+                        repository.snapshot.activeProfileId != "a" -> "ai_stale"
+                        !switchTarget -> "ai_forbidden"
+                        else -> null
+                    }
+                }, onSaved = { step, _ -> saved += step })
+            assertEquals(QingyuOnlyApplyResult.Skipped(if (switchTarget) "ai_stale" else "ai_forbidden"), result)
+            assertEquals(before, repository.snapshot)
+            assertTrue(saved.isEmpty())
+        }
+    }
+
+    @Test fun schoolSchemesKeepSavedTemplateFactWhenPermissionChangesBetweenWrites() {
+        val raw = InMemoryKeyValueStore()
+        val repository = TimetableRepository(TimetableStore(raw))
+        var allowed = true
+        val saved = linkedMapOf<String, Map<String, Any?>>()
+        val result = applyQingyuOnlyTimeSchemesJson(repository, com.mutx163.qingyu.core.MiniJson.encode(fixture()),
+            emptyList(), "school", beforeWrite = { if (allowed) null else "ai_forbidden" }, onSaved = { step, fact ->
+                saved[step] = fact
+                allowed = false
+            })
+        assertEquals(QingyuOnlyApplyResult.Skipped("ai_forbidden"), result)
+        val stored = TimetableRepository(TimetableStore(raw)).snapshot
+        assertEquals(saved.values.single()["schemeId"], stored.timeSchemes.single().id)
+        assertEquals(3, saved.values.single()["sectionCount"])
+        assertTrue(stored.locationTimeGroups.isEmpty())
+        assertNull(stored.settings.activeTimeSchemeId)
+    }
+
     // ── 解析 ──────────────────────────────────────────────────────────
 
     @Test

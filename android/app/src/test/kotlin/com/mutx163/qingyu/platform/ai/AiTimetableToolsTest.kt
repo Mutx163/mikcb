@@ -4,6 +4,7 @@ import com.mutx163.qingyu.app.*
 import com.mutx163.qingyu.core.*
 import com.mutx163.qingyu.pages.ai.*
 import com.mutx163.qingyu.pages.import.*
+import com.mutx163.qingyu.pages.import.warehouse.*
 import java.time.LocalDate
 import kotlin.coroutines.*
 import org.junit.Assert.*
@@ -12,10 +13,10 @@ import org.junit.Test
 class AiTimetableToolsTest {
     private val date = LocalDate.of(2027, 1, 4)
     private fun context(repo: TimetableRepository, request: String = "request") = AiExecutionContext(request, repo.snapshot.activeProfileId, date)
-    private fun run(block: suspend () -> AiOperationResult): AiOperationResult {
+    private fun run(executionContext: CoroutineContext = EmptyCoroutineContext, block: suspend () -> AiOperationResult): AiOperationResult {
         var value: Result<AiOperationResult>? = null
         block.startCoroutine(object : Continuation<AiOperationResult> {
-            override val context = EmptyCoroutineContext
+            override val context = executionContext
             override fun resumeWith(result: Result<AiOperationResult>) { value = result }
         })
         return requireNotNull(value).getOrThrow()
@@ -25,6 +26,32 @@ class AiTimetableToolsTest {
     }
     private fun repo() = TimetableRepository(TimetableStore(InMemoryKeyValueStore())).apply {
         updateSettings(snapshot.settings.copy(semesterStartDate = date.atStartOfDay()))
+    }
+
+    @Test fun warehouseDetailsAndCopyUseTheLoadedSchoolScriptAddress() {
+        val repo = repo()
+        val fetch = object : WarehouseFetch {
+            override fun get(url: String) = when {
+                url.endsWith("index/root_index.yaml") -> WarehouseHttpResponse(200, "schools:\n  - id: school\n    name: School\n    resource_folder: demo")
+                url.endsWith("resources/demo/adapters.yaml") -> WarehouseHttpResponse(200, "adapters:\n  - adapter_id: adapter\n    adapter_name: Adapter\n    asset_js_path: a.js\n    import_url: https://school.example/login")
+                else -> WarehouseHttpResponse(404, "")
+            }
+        }
+        var copied = ""
+        val host = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                copied = (MiniJson.parse(request.payloadJson) as Map<*, *>)["text"] as String
+                return AiOperationResult.Completed("copied")
+            }
+        }
+        val tools = AiWarehouseTools(fetch, host) { WarehouseFetchOptions(mirrorUrlPrefix = null) }
+        val args = mapOf("action" to "detail", "schoolId" to "school", "adapterId" to "adapter")
+        val detail = run { tools.execute("timetable_warehouse_catalog", MiniJson.encode(args), context(repo)) } as AiOperationResult.Completed
+        val row = (MiniJson.parse(detail.text) as List<*>).single() as Map<*, *>
+        assertEquals("resources/demo/a.js", row["scriptPath"])
+        assertTrue((row["scriptUrl"] as String).endsWith("/resources/demo/a.js"))
+        run { tools.execute("timetable_warehouse_catalog", MiniJson.encode(args + mapOf("action" to "copy_script_url")), context(repo)) }
+        assertEquals(row["scriptUrl"], copied)
     }
 
     @Test fun readActionsRequireOnlyTheirOwnDataPermission() {
@@ -192,6 +219,46 @@ class AiTimetableToolsTest {
         val receipt = MiniJson.parse((result as AiOperationResult.Completed).text) as Map<*, *>
         assertEquals(2L, receipt["importedCount"])
         assertEquals(false, receipt["autoRefreshBound"])
+    }
+
+    @Test fun importFinalAndCancelledResultsKeepRealMacroAndBindingFacts() {
+        for (cancel in listOf(false, true)) {
+            val repo = repo()
+            val store = InMemoryKeyValueStore()
+            val commits = AiOperationCommitState()
+            val host = object : AiHostActions {
+                override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                    val imported = requireNotNull(AiImportSessions.find(request.id))
+                    val event = requireNotNull(requireNotNull(imported.file).draft.withStartDate(date).confirmation())
+                    assertTrue(imported.confirmation.confirm(event) is ImportConfirmation.Result.Applied)
+                    val steps = WarehouseMacroRecordingConverter.convert(listOf(mapOf(
+                        "eventType" to "input", "selector" to "#account", "timestamp" to 0, "value" to "student", "fieldType" to "username")))
+                    WarehouseMacroStore(store).saveMacro(WarehouseMacroRecord("school", "adapter", "School", "Adapter",
+                        "https://school.example/login", "demo", "a.js", steps, createdAt = date.atStartOfDay(), updatedAt = date.atStartOfDay()))
+                    request.recordCommitted!!.invoke(AiOperationResult.Completed("""{"macroStatus":"saved","macroSaved":true}"""))
+                    val binding = WarehouseCheckBinding(repo.snapshot.activeProfileId!!, repo.snapshot.semesterStartEpochDay!!,
+                        "school", "adapter", "https://school.example/courses")
+                    WarehouseBoundCourseCheckStore(store).bind(binding)
+                    request.recordCommitted.invoke(AiOperationResult.Completed("""{"bindingStatus":"saved","autoRefreshBound":true}"""))
+                    if (cancel) return AiOperationResult.Cancelled("stop after saves")
+                    return AiOperationResult.Completed("""{"autoRefreshBound":true}""")
+                }
+            }
+            val args = MiniJson.encode(mapOf("source" to "spreadsheet", "text" to "课程名称,星期,开始节数,结束节数,老师,地点,周数\nPhysics,1,1,2,T,A,1-2"))
+            val result = run(commits) { AiImportTools(repo, store, host).execute("timetable_import", args, context(repo)) } as AiOperationResult.Completed
+            assertEquals(result, commits.committed)
+            val facts = MiniJson.parse(result.text) as Map<*, *>
+            assertEquals("saved", facts["courseStatus"])
+            assertEquals("saved", facts["macroStatus"])
+            assertEquals("saved", facts["bindingStatus"])
+            assertEquals(true, facts["macroSaved"])
+            assertEquals(true, facts["autoRefreshBound"])
+            assertEquals(1L, facts["importedCount"])
+            repo.reload()
+            assertEquals("Physics", repo.snapshot.courses.single().name)
+            assertEquals("student", WarehouseMacroStore(store).getMacro("school", "adapter")!!.steps.single().value)
+            assertEquals(repo.snapshot.activeProfileId, WarehouseBoundCourseCheckStore(store).binding(repo.snapshot)?.profileId)
+        }
     }
 
     @Test fun refreshSettingsUseExistingStoreAndExplicitValuesAreStable() {
