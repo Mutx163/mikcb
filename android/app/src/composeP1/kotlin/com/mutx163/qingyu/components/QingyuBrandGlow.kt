@@ -4,16 +4,14 @@
 package com.mutx163.qingyu.components
 
 import android.animation.ValueAnimator
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -26,6 +24,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import kotlinx.coroutines.isActive
 import top.yukonga.miuix.kmp.material.RuntimeShader
 import top.yukonga.miuix.kmp.material.asBrush
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
@@ -51,10 +50,9 @@ internal fun QingyuBrandGlow(modifier: Modifier, visible: Boolean, fullPage: Boo
         }
         listOf(teal, lerp(cyan, Color.White, 0.35f), cyan, lerp(teal, Color.White, 0.45f))
     }
-    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val animated = lifecycle == Lifecycle.State.RESUMED && !LocalInspectionMode.current &&
+    val shaderSupported = !LocalInspectionMode.current &&
         ValueAnimator.areAnimatorsEnabled() && isRuntimeShaderSupported()
-    if (!animated) {
+    if (!shaderSupported) {
         Spacer(modifier.drawWithCache {
             if (fullPage) {
                 val wash = Brush.linearGradient(
@@ -108,17 +106,26 @@ internal fun QingyuBrandGlow(modifier: Modifier, visible: Boolean, fullPage: Boo
             setFloatUniform("uColors", colors)
         }
     }
-    val phase = rememberInfiniteTransition(label = "brandGlow").animateFloat(
-        initialValue = 0f,
-        targetValue = (2 * Math.PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(16000, easing = LinearEasing)),
-        label = "phase",
-    )
+    val phase = remember { mutableFloatStateOf(0f) }
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    // 沿用官方 BgEffectModifier 的暂停续播方式，转场只停时钟，不替换背景。
+    LaunchedEffect(lifecycle) {
+        if (lifecycle != Lifecycle.State.RESUMED) return@LaunchedEffect
+        val startPhase = phase.floatValue
+        val cycle = (2 * Math.PI).toFloat()
+        val origin = withFrameNanos { it }
+        while (isActive) {
+            withFrameNanos { now ->
+                val elapsedPhase = (now - origin) % 16_000_000_000L / 16_000_000_000f * cycle
+                phase.floatValue = (startPhase + elapsedPhase) % cycle
+            }
+        }
+    }
     Spacer(modifier.drawWithCache {
         shader.setFloatUniform("uResolution", size.width, size.height)
         val brush = shader.asBrush()
         onDrawBehind {
-            val angle = phase.value
+            val angle = phase.floatValue
             for (i in 0 until 4) {
                 val offset = angle + i * 1.57f
                 positions[2 * i] = points[3 * i] + sin(offset) * 0.11f
