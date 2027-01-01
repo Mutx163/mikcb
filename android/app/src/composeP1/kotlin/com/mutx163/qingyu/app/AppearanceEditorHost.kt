@@ -384,6 +384,11 @@ fun AppearanceEditorHost(
 
     // 欠写的那一档 + 防抖任务（见类注释「落盘节奏」）。
     var pendingSave by remember { mutableStateOf<TimetableSettingsModel?>(null) }
+    val editingProfileId = rememberSaveable(store) { mutableStateOf(store.activeProfileId) }.value
+    val editorSessionId = rememberSaveable { java.util.UUID.randomUUID().toString() }
+    var editSessionFinished by rememberSaveable { mutableStateOf(false) }
+    val editLedger = remember(context) { SettingsEditSessionLedger(PrefsKeyValueStore(context)) }
+    remember(editorSessionId) { editLedger.begin(editorSessionId, editingProfileId, openedWith.toJsonPatch()) }
     var saveJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -404,13 +409,15 @@ fun AppearanceEditorHost(
      * `:656-664`）：界面不许停在「看着存了、其实没存」的状态。
      */
     fun writeVerified(next: TimetableSettingsModel): Boolean {
+        val changed = SettingsOperations.changedFields(landed.toJsonPatch(), next.toJsonPatch())
         val result = runCatching {
-            store.save(next)
-            store.load()
+            store.saveChanges(landed, next, editingProfileId)
         }
         val disk = result.getOrNull()
         if (disk != null && SettingsActionDispatcher.persistLanded(landed, next, disk)) {
-            landed = next
+            landed = disk
+            model = disk
+            editLedger.record(editorSessionId, changed)
             return true
         }
         // 盘上那份就是「真正已生效」的值；读不到时退回本页已知的基准。
@@ -466,34 +473,7 @@ fun AppearanceEditorHost(
      * 就不能拿残缺结果当白名单；只记一条日志说明跳过原因。
      */
     fun deleteWallpaperFiles(paths: List<String>) {
-        if (paths.isEmpty()) return
-        val profilesJson = try {
-            wallpaperProfilesPrefs.getString(WallpaperEvictionSources.PROFILES_KEY)
-        } catch (error: Exception) {
-            Log.w(LOG_TAG, "wallpaper profile settings read failed", error)
-            return
-        }
-        val currentPath = model.homePageWallpaperPath
-        val galleryPaths = bingStore.snapshot().downloadedPaths
-        wallpaperCleanupScope.launch {
-            withContext(Dispatchers.IO) {
-                val plan = WallpaperEvictionSources.planEviction(
-                    evictedPaths = paths,
-                    profilesJson = profilesJson,
-                    currentPath = currentPath,
-                    draftPath = currentPath,
-                    galleryLedgerPaths = galleryPaths,
-                )
-                if (plan.profilesUnreadable) {
-                    Log.w(LOG_TAG, "skip wallpaper deletion: profile settings unreadable")
-                    return@withContext
-                }
-                for (path in plan.deletable) {
-                    val deleted = runCatching { File(path).delete() }.getOrDefault(false)
-                    if (!deleted) Log.w(LOG_TAG, "wallpaper file was not deleted: $path")
-                }
-            }
-        }
+        com.mutx163.qingyu.platform.SettingsImageReclaimer.schedule(context, repository, paths)
     }
 
     /** 相册 URI → 受管壁纸目录；读不出来返回 null（取消 / 权限 / 空文件）。 */
@@ -698,10 +678,10 @@ fun AppearanceEditorHost(
         saveJob?.cancel()
         saveJob = null
         pendingSave = null
-        if (model != openedWith) {
-            model = openedWith
-            writeVerified(openedWith)
-        }
+        if (editSessionFinished) return
+        val restored = runCatching { editLedger.rollback(editorSessionId, store) }
+        restored.onSuccess { model = it; landed = it; editSessionFinished = true }
+        restored.onFailure { toast(SettingsStringsExt2.saveFailed.text) }
     }
 
     fun cancel() {
@@ -728,6 +708,8 @@ fun AppearanceEditorHost(
     fun done() {
         if (exiting) return
         if (!persistNow()) return
+        editLedger.finish(editorSessionId)
+        editSessionFinished = true
         exiting = true
         materialSheet = false
         wallpaperSheet = false
@@ -783,7 +765,7 @@ fun AppearanceEditorHost(
                 // 真机口径「页面在弹窗背后，什么都点不到」就是这件事。
                 materialSheet = false
                 wallpaperSheet = false
-                onNavigate(dispatch.route)
+                onNavigate(dispatch.route + if (dispatch.route.contains("?")) "&editorSessionId=$editorSessionId" else "?editorSessionId=$editorSessionId")
             }
 
             // no-op 也要留痕：壳没接的地方以前是彻底静默的，排查时什么都看不到。

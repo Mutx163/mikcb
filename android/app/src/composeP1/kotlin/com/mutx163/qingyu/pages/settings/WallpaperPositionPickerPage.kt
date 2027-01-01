@@ -171,6 +171,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun WallpaperPositionPickerHost(
     store: TimetableSettingsModelStore,
     onBack: () -> Unit,
+    editorSessionId: String? = null,
 ) {
     val appSnackbar = LocalAppSnackbar.current
 
@@ -178,6 +179,8 @@ fun WallpaperPositionPickerHost(
     // 进页那一刻的取景就是初值（Dart `_alignX = widget.initialAlignX`，`:287-289`）。
     // 只读一次：本页存活期间没有别人能改这份设置。
     val openedWith = remember(store) { store.load() }
+    val editingProfileId = rememberSaveable(store) { mutableStateOf(store.activeProfileId) }.value
+    val editLedger = remember(context) { com.mutx163.qingyu.app.SettingsEditSessionLedger(com.mutx163.qingyu.platform.PrefsKeyValueStore(context)) }
     // 当前预览的壁纸：进页时是盘上那张，「换壁纸」选中新图后就地换成新路径
     // （Dart `_imagePath` 是 State 字段，`:143` / `:445-455`）。
     //
@@ -411,14 +414,19 @@ fun WallpaperPositionPickerHost(
         val path = wallpaperPath?.takeIf { it.isNotBlank() } ?: return exit()
         // 现读一份再合并写：与 BingGalleryHost / 外观编辑页同一条落盘路径，
         // 不会把本页不拥有的键覆盖掉。
+        val before = store.load()
         val next = SettingsWallpaperPositionPage.settingsAfterConfirm(
-            current = store.load(),
+            current = before,
             path = path,
             alignX = alignX,
             alignY = alignY,
             scale = scale,
         ) ?: return exit()
-        val saved = runCatching { store.save(next) }
+        val saved = runCatching {
+            val disk = store.saveChanges(before, next, editingProfileId)
+            editorSessionId?.let { editLedger.record(it, com.mutx163.qingyu.app.SettingsOperations.changedFields(before.toJsonPatch(), next.toJsonPatch())) }
+            disk
+        }
         if (saved.isFailure) {
             Log.e(LOG_TAG, "save wallpaper framing failed", saved.exceptionOrNull())
             appSnackbar.show(SettingsStringsExt2.saveFailed.text)

@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.app
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -18,7 +19,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import com.mutx163.qingyu.ExternalImportReader
+import com.mutx163.qingyu.platform.LiveManagedImageStore
+import com.mutx163.qingyu.platform.LiveImagePickOutcome
 import com.mutx163.qingyu.LiveUpdateScheduler
 import com.mutx163.qingyu.R
 import com.mutx163.qingyu.components.LocalAppSnackbar
@@ -92,8 +94,10 @@ fun LiveDisplayHost(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val store = remember(context) { liveDisplayStore(context) }
+    val store = remember(context, timetableRepository) { LiveDisplayStore(TimetableStore(PrefsKeyValueStore(context)), timetableRepository) }
     var state by remember(store, forDuringEnd) { mutableStateOf(store.loadDisplay(forDuringEnd)) }
+    val editingProfileId = rememberSaveable(store) { mutableStateOf(store.activeProfileId) }.value
+    var persistedDisplay by remember(store, forDuringEnd) { mutableStateOf(state) }
 
     // 预览的真实课程来源：与课表页同一份仓储快照 + 同一条「当前课程」计算入口。
     // 本宿主不直接写课表，只用只读快照；仓储后续若有变更（别的页面改课）跟着刷新。
@@ -128,12 +132,11 @@ fun LiveDisplayHost(
     // ── 试弹（速览）管线：Context 侧调度器 + 页面按钮态 ──
     // 会话是进程级单槽：返回重进页面按会话恢复「停止测试」态（Dart 上收全局的同一动机）。
     // settingsJson 供给生产刷新用整份设置：与 [store] 同一份 SharedPreferences，读回一致。
-    val triggerSettingsStore = remember(context) { TimetableStore(PrefsKeyValueStore(context)) }
     val trigger = remember(context, timetableRepository) {
         LiveTestTrigger(
             context = context,
             repository = timetableRepository,
-            settingsJson = { triggerSettingsStore.loadSettingsJson() },
+            settingsJson = timetableRepository::settingsJson,
             localizeMilestone = { key ->
                 context.getString(
                     if (key == MILESTONE_RECENT_END_LABEL_KEY) {
@@ -196,13 +199,25 @@ fun LiveDisplayHost(
         }
     }
 
-    // 250ms 防抖：期间又改就取消上一次，只写最后一份。
+    val createdImages = remember { mutableListOf<String>() }
+    fun saveDisplayNow() {
+        val previousPaths = listOfNotNull(persistedDisplay.miuiIslandLabelLogoPath, persistedDisplay.miuiIslandExpandedIconPath)
+        val saved = runCatching { store.saveDisplayChanges(persistedDisplay, latestState, forDuringEnd, editingProfileId) }
+        com.mutx163.qingyu.platform.SettingsImageReclaimer.schedule(context, timetableRepository, previousPaths + createdImages)
+        createdImages.clear()
+        if (saved.isFailure) {
+            state = store.loadDisplay(forDuringEnd)
+            persistedDisplay = state
+            showToast(com.mutx163.qingyu.pages.settings.SettingsStringsExt2.saveFailed.text)
+            return
+        }
+        persistedDisplay = latestState
+        AiLivePreviewRefresh.refresh(context, timetableRepository)
+    }
     LaunchedEffect(version) {
         if (version == 0) return@LaunchedEffect
         delay(SAVE_DEBOUNCE_MILLIS)
-        store.saveDisplay(latestState, forDuringEnd)
-        // 试弹会话在跑时，显示改动热更新真机岛（指纹没变 = 无关改动，不重发）。
-        trigger.hotUpdateIfSettingsChanged(latestState)
+        saveDisplayNow()
     }
     // 速览会话到点：按钮自动翻回「试弹」态（岛已被原生按会话终点收尾）。
     LaunchedEffect(stagePreviewEndMillis) {
@@ -218,7 +233,7 @@ fun LiveDisplayHost(
     // 存档里凭空多出一批用户从没设过的字段，日后排查配置问题时是纯噪音。
     DisposableEffect(store, forDuringEnd) {
         onDispose {
-            if (version > 0) store.saveDisplay(latestState, forDuringEnd)
+            if (version > 0) saveDisplayNow()
         }
     }
 
@@ -230,7 +245,7 @@ fun LiveDisplayHost(
         if (uri == null || target == null) return@rememberLauncherForActivityResult
         scope.launch {
             val outcome = withContext(Dispatchers.IO) {
-                persistPickedImage(
+                LiveManagedImageStore.store(
                     context = context,
                     uri = uri,
                     directoryName = when (target) {
@@ -246,7 +261,8 @@ fun LiveDisplayHost(
                 )
             }
             when (outcome) {
-                is ImagePickOutcome.Stored -> {
+                is LiveImagePickOutcome.Stored -> {
+                    createdImages.add(outcome.path)
                     state = when (target) {
                         LiveImagePickTarget.LABEL_LOGO ->
                             state.withMiuiIslandLabelLogoPath(outcome.path)
@@ -258,7 +274,7 @@ fun LiveDisplayHost(
                     }
                     version++
                 }
-                ImagePickOutcome.TooLarge -> showToast(
+                LiveImagePickOutcome.TooLarge -> showToast(
                     ImportStrings.importFileTooLarge.filled(
                         "size",
                         // 与真正生效的上限用同一个常量：提示里写 20 MB、实际按别的数卡人，
@@ -266,7 +282,7 @@ fun LiveDisplayHost(
                         ImportSharedModel.formatByteBudget(LiveImagePickLogic.MAX_BYTES),
                     ),
                 )
-                ImagePickOutcome.Failed -> showToast(IMAGE_PICK_FAILED_MESSAGE)
+                LiveImagePickOutcome.Failed -> showToast(IMAGE_PICK_FAILED_MESSAGE)
             }
         }
     }
@@ -307,15 +323,18 @@ fun LiveDisplayHost(
  * 否则两个页面会互相把对方的字段冲掉。
  */
 @Composable
-fun LiveReminderTimingHost(onBack: () -> Unit, homeSnapshot: TimetableSnapshot? = null) {
+fun LiveReminderTimingHost(timetableRepository: TimetableRepository, onBack: () -> Unit, homeSnapshot: TimetableSnapshot? = null) {
     val context = LocalContext.current
-    val store = remember(context) { liveDisplayStore(context) }
+    val appSnackbar = LocalAppSnackbar.current
+    val store = remember(context, timetableRepository) { LiveDisplayStore(TimetableStore(PrefsKeyValueStore(context)), timetableRepository) }
     var state by remember(store) { mutableStateOf(ReminderTimingLogic.sanitize(store.loadReminderTiming())) }
+    val editingProfileId = rememberSaveable(store) { mutableStateOf(store.activeProfileId) }.value
+    var persistedTiming by remember(store) { mutableStateOf(state) }
     var version by remember { mutableStateOf(0) }
     val latestState by rememberUpdatedState(state)
     val permission = Manifest.permission.POST_NOTIFICATIONS
     var granted by remember {
-        mutableStateOf(context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED)
+        mutableStateOf(com.mutx163.qingyu.platform.permission.PermissionSystemActions.notificationsGranted(context))
     }
     var pending by remember { mutableStateOf<ReminderTimingState?>(null) }
 
@@ -333,6 +352,14 @@ fun LiveReminderTimingHost(onBack: () -> Unit, homeSnapshot: TimetableSnapshot? 
     }
 
     fun saveTiming() {
+        val saved = runCatching { store.saveTimingChanges(persistedTiming, latestState, editingProfileId) }
+        if (saved.isFailure) {
+            state = store.loadReminderTiming()
+            persistedTiming = state
+            appSnackbar.show(com.mutx163.qingyu.pages.settings.SettingsStringsExt2.saveFailed.text)
+            return
+        }
+        persistedTiming = latestState
         if (!latestState.livePromoteDuringClass &&
             (LiveCourseTestSessions.current() != null || LiveUpdateScheduler.selfCheckActive)
         ) {
@@ -340,7 +367,7 @@ fun LiveReminderTimingHost(onBack: () -> Unit, homeSnapshot: TimetableSnapshot? 
             LiveUpdateScheduler.suspendScheduleTriggers(context, 0)
             LiveUpdateScheduler.stopRunningLiveUpdate(context)
         }
-        store.saveReminderTiming(latestState)
+        com.mutx163.qingyu.platform.ai.refreshSettingsRuntime(context, timetableRepository)
     }
 
     LaunchedEffect(version) {
@@ -387,82 +414,6 @@ private const val IMAGE_MIME = "image/*"
 private val IMAGE_PICK_FAILED_MESSAGE: String = DisplaySettingsStrings.imagePickFailed.text
 
 /** 选图结果三态：成功带绝对路径 / 超限 / 其他失败。 */
-private sealed interface ImagePickOutcome {
-    data class Stored(val path: String) : ImagePickOutcome
-    data object TooLarge : ImagePickOutcome
-    data object Failed : ImagePickOutcome
-}
-
-/**
- * 把系统选图结果**复制**进应用私有目录，返回绝对路径。
- *
- * 为什么不直接用 `content://` URI：超级岛由原生 `LiveUpdateService` 在后台读这张图，
- * 拿到的是一条**纯路径字符串**（`liveMiuiIslandLabelLogoPath`），
- * 而 `content://` 的读权限只在当前会话内、重启即失效。
- *
- * 判据（超不超限 / 存成什么名字 / 哪些旧图该删）一律交给
- * [LiveImagePickLogic]——那层是纯函数、有 JVM 单测；这里只做「读流、写文件」。
- *
- * 两条**顺序**要求都不能颠倒：
- * 1. **先挡声明长度，再读**：能挡住就别把 20 MB 读进内存；
- * 2. **先写新图，再清旧图**：写失败时最多「多留一张旧图」，不会把用户已有的图弄没
- *    （Dart `:1350-1361` 也是先 `writeAsBytes` 再 `_deleteManagedImageArtifacts`）。
- *
- * Flutter 的 documents 目录在 Android 上是 `<pkg>/app_flutter`（`path_provider` 口径），
- * 这里按同样位置拼：`filesDir.parent / app_flutter / <dir>`；取不到父目录就退到 `filesDir`。
- * 壳是独立包名（`.ui`），路径本来就与正式版不同 —— 但**目录名与文件名**保持一致，
- * 将来搬进正式包时不用改宿主逻辑。
- */
-private fun persistPickedImage(
-    context: Context,
-    uri: Uri,
-    directoryName: String,
-    filePrefix: String,
-): ImagePickOutcome {
-    return try {
-        val declaredLength = context.contentResolver.openAssetFileDescriptor(uri, "r")
-            ?.use { it.length } ?: -1L
-        if (declaredLength > LiveImagePickLogic.MAX_BYTES) return ImagePickOutcome.TooLarge
-
-        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-            // 显式传上限：与 [LiveImagePickLogic.MAX_BYTES] 同一个数，不留第二份口径。
-            ExternalImportReader.readCapped(input, LiveImagePickLogic.MAX_BYTES)
-        }
-        when (LiveImagePickLogic.classify(declaredLength, bytes)) {
-            LiveImagePickLogic.Outcome.TOO_LARGE -> return ImagePickOutcome.TooLarge
-            LiveImagePickLogic.Outcome.FAILED -> return ImagePickOutcome.Failed
-            LiveImagePickLogic.Outcome.OK -> Unit
-        }
-        val payload = bytes ?: return ImagePickOutcome.Failed
-
-        val root = context.filesDir?.parentFile ?: context.filesDir
-        val targetDir = File(File(root, FLUTTER_DOCUMENTS_DIR), directoryName)
-        if (!targetDir.exists() && !targetDir.mkdirs()) return ImagePickOutcome.Failed
-
-        val fileName = LiveImagePickLogic.fileNameFor(filePrefix, context.contentResolver.getType(uri))
-        val target = File(targetDir, fileName)
-        target.writeBytes(payload)
-        targetDir.listFiles()?.forEach { existing ->
-            if (existing.isFile && LiveImagePickLogic.shouldDelete(existing.name, filePrefix, fileName)) {
-                existing.delete()
-            }
-        }
-        ImagePickOutcome.Stored(target.absolutePath)
-    } catch (_: Exception) {
-        ImagePickOutcome.Failed
-    }
-}
-
-/** `path_provider` 在 Android 上的 documents 目录名。 */
-private const val FLUTTER_DOCUMENTS_DIR = "app_flutter"
-
-/**
- * 打开系统「勿扰权限」页面。
- *
- * 用 [Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS]（Dart 侧同样跳这个系统页）：
- * 「上课前快捷操作」选了勿扰 / 仅优先通知时，Android 要求用户在这里手工授权，
- * App 自己无法申请。**没有该页面**（个别 ROM 裁掉）时给一句话，不静默吞掉。
- */
 private fun openDoNotDisturbAccess(context: Context, toast: (String) -> Unit) {
     val intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

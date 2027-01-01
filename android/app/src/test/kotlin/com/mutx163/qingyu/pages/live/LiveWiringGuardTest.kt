@@ -79,9 +79,9 @@ class LiveWiringGuardTest {
         // ② 宿主必须读真快照 + 写回（回路闭合）
         for ((needle, why) in listOf(
             "loadDisplay(" to "宿主没有从真快照读显示设置——进页面只会是默认值",
-            "saveDisplay(" to "宿主没有把显示设置写回——改了不落盘",
+            "saveDisplayChanges(" to "宿主没有把显示设置字段补丁写回——改了不落盘或覆盖其它字段",
             "loadReminderTiming(" to "宿主没有从真快照读提醒时段",
-            "saveReminderTiming(" to "宿主没有把提醒时段写回——改了不落盘",
+            "saveTimingChanges(" to "宿主没有把提醒时段字段补丁写回——改了不落盘或覆盖其它字段",
         )) {
             if (!hostCode.contains(needle)) out += why
         }
@@ -116,6 +116,15 @@ class LiveWiringGuardTest {
     }
 
     // ────────────────────────── 用例 ──────────────────────────
+
+    @Test
+    fun `整份旧快照保存不能冒充字段补丁保存`() {
+        val found = violations(source(SHELL_INDEX), source(HOST)
+            .replace("saveDisplayChanges(", "saveDisplay(")
+            .replace("saveTimingChanges(", "saveReminderTiming("))
+        assertTrue(found.any { it.contains("显示设置字段补丁") })
+        assertTrue(found.any { it.contains("提醒时段字段补丁") })
+    }
 
     @Test
     fun `四条 j 路由都接真宿主且宿主回路闭合`() {

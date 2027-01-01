@@ -95,7 +95,7 @@ class AppearanceLiveThemeWiringGuardTest {
         )
         assertTrue(
             "滑杆分支不再是「先记拖动闸门、再走 250ms 防抖落盘」的形态：拖动中会每帧同步落盘",
-            Regex("""sliderDragActive = true\s+writer\.schedule\(result\.model\)""")
+            Regex("""writer\.schedule\(model, result\.model\)[\s\S]*?sliderDragActive = true""")
                 .containsMatchIn(host),
         )
 

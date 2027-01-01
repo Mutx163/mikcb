@@ -11,13 +11,13 @@ class NavigationBackPrefs(context: Context) {
     var enablePredictiveBack: Boolean
         get() = prefs.getBoolean(KEY_PREDICTIVE_BACK, true)
         set(value) {
-            prefs.edit().putBoolean(KEY_PREDICTIVE_BACK, value).apply()
+            check(prefs.edit().putBoolean(KEY_PREDICTIVE_BACK, value).commit()) { "navigation_save_failed" }
         }
 
     var enableSwipeBack: Boolean
         get() = prefs.getBoolean(KEY_SWIPE_BACK, true)
         set(value) {
-            prefs.edit().putBoolean(KEY_SWIPE_BACK, value).apply()
+            check(prefs.edit().putBoolean(KEY_SWIPE_BACK, value).commit()) { "navigation_save_failed" }
         }
 
     var backAnimationMode: BackAnimationMode
@@ -25,7 +25,7 @@ class NavigationBackPrefs(context: Context) {
             prefs.getInt(KEY_BACK_ANIMATION, BackAnimationMode.Miuix.preferenceIndex),
         )
         set(value) {
-            prefs.edit().putInt(KEY_BACK_ANIMATION, value.preferenceIndex).apply()
+            check(prefs.edit().putInt(KEY_BACK_ANIMATION, value.preferenceIndex).commit()) { "navigation_save_failed" }
         }
 
     var backExitDirection: BackExitDirection
@@ -33,7 +33,7 @@ class NavigationBackPrefs(context: Context) {
             prefs.getInt(KEY_BACK_EXIT_DIRECTION, BackExitDirection.FollowGesture.preferenceIndex),
         )
         set(value) {
-            prefs.edit().putInt(KEY_BACK_EXIT_DIRECTION, value.preferenceIndex).apply()
+            check(prefs.edit().putInt(KEY_BACK_EXIT_DIRECTION, value.preferenceIndex).commit()) { "navigation_save_failed" }
         }
 
     private companion object {

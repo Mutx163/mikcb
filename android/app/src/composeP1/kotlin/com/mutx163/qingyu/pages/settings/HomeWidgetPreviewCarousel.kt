@@ -145,7 +145,11 @@ fun WidgetPreviewSection(node: SettingsInline) {
         runCatching { configuration.locales[0].toLanguageTag() }.getOrDefault("")
     }
     val appContext = LocalContext.current.applicationContext
-    val pagerState = rememberPagerState(pageCount = { specs.size })
+    val pagerState = rememberPagerState(initialPage = specs.indexOfFirst { it.targetId == host.initialType }.coerceAtLeast(0), pageCount = { specs.size })
+    LaunchedEffect(host.initialType) {
+        val index = specs.indexOfFirst { it.targetId == host.initialType }
+        if (index >= 0) pagerState.scrollToPage(index)
+    }
     val renderLock = remember { Mutex() }
     // 缓存键含 revision ⇒ 设置一改，键就变，LaunchedEffect 重跑、旧位图不再命中。
     // 同时按 revision `remember` 两个表：旧代次的位图直接丢掉，不让它们一直占内存。
@@ -366,6 +370,7 @@ data class HomeWidgetPreviewHost(
     val checkingPin: Boolean,
     /** 「添加到桌面」：参数是卡型串（`specs[i].targetId`）。 */
     val onPin: (targetId: String) -> Unit,
+    val initialType: String? = null,
 )
 
 /** null = 这一页没有接预览宿主（渲染层退化成一行说明）。 */

@@ -47,7 +47,7 @@ object ManagedWallpaperStore {
         val extension = ManagedWallpaperNaming.extensionForMime(mime, uri.lastPathSegment)
         val target = File(
             directory(context).apply { mkdirs() },
-            ManagedWallpaperNaming.fileName(nowMs, extension),
+            ManagedWallpaperNaming.fileName(nowMs, extension).substringBeforeLast('.') + "_" + java.util.UUID.randomUUID() + "." + extension.removePrefix("."),
         )
         return runCatching {
             target.writeBytes(bytes)

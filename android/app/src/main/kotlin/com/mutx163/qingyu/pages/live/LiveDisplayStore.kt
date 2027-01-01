@@ -40,7 +40,24 @@ import com.mutx163.qingyu.core.LenientJson
  * [TimetableStore.saveSettingsPatch] 是读-合并-写，本层只交出自己这几十个键
  * ⇒ 不会把主题、壁纸、同步配置这些别人的字段冲掉（单测里钉了这条）。
  */
-class LiveDisplayStore(private val store: TimetableStore) {
+class LiveDisplayStore(
+    private val store: TimetableStore,
+    private val repository: com.mutx163.qingyu.app.TimetableRepository = com.mutx163.qingyu.app.TimetableRepository(store),
+) {
+    val activeProfileId: String? get() = repository.snapshot.activeProfileId
+
+    fun saveDisplayChanges(before: LiveDisplayState, after: LiveDisplayState, forDuringEnd: Boolean, profileId: String?) {
+        val previous = if (forDuringEnd) LiveDisplayCodec.duringEndPatch(before) else LiveDisplayCodec.beforeClassPatch(before)
+        val next = if (forDuringEnd) LiveDisplayCodec.duringEndPatch(after) else LiveDisplayCodec.beforeClassPatch(after)
+        repository.updateSettingsForProfile(profileId) { it + (com.mutx163.qingyu.app.SettingsOperations.changedFields(previous, next) - LiveDisplayCodec.KEY_PROMOTE_DURING_CLASS) }
+        syncNativeSnapshot()
+    }
+
+    fun saveTimingChanges(before: ReminderTimingState, after: ReminderTimingState, profileId: String?) {
+        repository.updateSettingsForProfile(profileId) { it + com.mutx163.qingyu.app.SettingsOperations.changedFields(
+            LiveDisplayCodec.reminderTimingPatch(before), LiveDisplayCodec.reminderTimingPatch(after)) }
+        syncNativeSnapshot()
+    }
 
     /** 读「显示设置」页的当前值；`forDuringEnd = true` 走课中/下课档键组。 */
     fun loadDisplay(forDuringEnd: Boolean): LiveDisplayState {
@@ -56,7 +73,7 @@ class LiveDisplayStore(private val store: TimetableStore) {
             LiveDisplayCodec.beforeClassPatch(state)
         }
         // 总开关只由提醒时段页写入，避免编辑页退出时用旧草稿把它打开。
-        store.saveSettingsPatch(patch - LiveDisplayCodec.KEY_PROMOTE_DURING_CLASS)
+        repository.updateSettingsForProfile(activeProfileId) { it + (patch - LiveDisplayCodec.KEY_PROMOTE_DURING_CLASS) }
         syncNativeSnapshot()
     }
 
@@ -66,7 +83,7 @@ class LiveDisplayStore(private val store: TimetableStore) {
 
     /** 写「提醒时段」页；同样只覆盖本页拥有的键。 */
     fun saveReminderTiming(state: ReminderTimingState) {
-        store.saveSettingsPatch(LiveDisplayCodec.reminderTimingPatch(state))
+        repository.updateSettingsForProfile(activeProfileId) { it + LiveDisplayCodec.reminderTimingPatch(state) }
         syncNativeSnapshot()
     }
 

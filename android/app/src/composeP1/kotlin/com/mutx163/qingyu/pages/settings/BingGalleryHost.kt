@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.settings
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.util.Log
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -115,10 +116,13 @@ fun BingGalleryHost(
      */
     bingHttp: BingGalleryHttp,
     bingBinaryHttp: BingGalleryBinaryHttp,
+    editorSessionId: String? = null,
 ) {
     val appSnackbar = LocalAppSnackbar.current
 
     val context = LocalContext.current
+    val editingProfileId = rememberSaveable(store) { mutableStateOf(store.activeProfileId) }.value
+    val editLedger = remember(context) { com.mutx163.qingyu.app.SettingsEditSessionLedger(com.mutx163.qingyu.platform.PrefsKeyValueStore(context)) }
     val scope = rememberCoroutineScope()
     // 只读：溢出回收前拿盘上所有档案的壁纸路径（与外观编辑页同一份 prefs 口径）。
     val profilesPrefs = remember(context) { PrefsKeyValueStore(context) }
@@ -221,32 +225,24 @@ fun BingGalleryHost(
                     val profilesRead = runCatching {
                         profilesPrefs.getString(WallpaperEvictionSources.PROFILES_KEY)
                     }
+                    val before = store.load()
                     val outcome = BingGalleryApplyPlanner.settingsAfterApply(
-                        current = store.load(),
+                        current = before,
                         path = path,
                         profilesJson = profilesRead.getOrNull(),
                     )
-                    val saved = runCatching { store.save(outcome.settings) }
+                    val saved = runCatching {
+                        val disk = store.saveChanges(before, outcome.settings, editingProfileId)
+                        editorSessionId?.let { editLedger.record(it, com.mutx163.qingyu.app.SettingsOperations.changedFields(before.toJsonPatch(), outcome.settings.toJsonPatch())) }
+                        disk
+                    }
                     if (saved.isFailure) {
                         Log.e(LOG_TAG, "保存壁纸设置失败，文件已在 $path", saved.exceptionOrNull())
                         toast(SettingsStringsExt2.saveFailed.text)
+                        com.mutx163.qingyu.platform.SettingsImageReclaimer.schedule(context, store.repository, listOf(path))
                         return@launch
                     }
-                    // 溢出回收：删文件不阻塞交互，删不掉只记日志（不静默失败，但不至于弹错）。
-                    // 档案读不到 / 读不懂时**一张都不删**：无法确认别的课表没在用，
-                    // 只记日志说明跳过原因（宁可留一张垃圾图，也不能删掉别人正在用的壁纸）。
-                    when {
-                        profilesRead.isFailure -> Log.w(LOG_TAG, "读不到档案设置，跳过溢出回收（宁可留图，不误删）", profilesRead.exceptionOrNull())
-
-                        outcome.profilesUnreadable -> Log.w(LOG_TAG, "档案设置读不懂，跳过溢出回收（宁可留图，不误删）")
-
-                        else -> withContext(Dispatchers.IO) {
-                            outcome.filesToDelete.forEach { evicted ->
-                                runCatching { File(evicted).delete() }
-                                    .onFailure { Log.w(LOG_TAG, "删不掉被淘汰的壁纸：$evicted") }
-                            }
-                        }
-                    }
+                    com.mutx163.qingyu.platform.SettingsImageReclaimer.schedule(context, store.repository, outcome.filesToDelete)
                     queued = null
                     // 落盘 + 写设置都成功才退出图库（Dart：只有真落盘才 pop）
                     onBack()

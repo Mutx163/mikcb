@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.app
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -72,6 +73,7 @@ private const val LOG_TAG = "HomeWidgetHost"
 fun HomeWidgetHost(
     store: TimetableSettingsModelStore,
     repository: TimetableRepository,
+    initialPreviewType: String? = null,
     onBack: () -> Unit,
 ) {
     val appSnackbar = LocalAppSnackbar.current
@@ -81,6 +83,7 @@ fun HomeWidgetHost(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var model by remember(store) { mutableStateOf(store.load()) }
+    val editingProfileId = rememberSaveable(store) { mutableStateOf(store.activeProfileId) }.value
     var instances by remember { mutableStateOf(emptyList<HomeWidgetInstanceInfo>()) }
     var profiles by remember { mutableStateOf(repository.snapshot.profiles) }
     var exactAlarmGranted by remember { mutableStateOf<Boolean?>(null) }
@@ -144,8 +147,8 @@ fun HomeWidgetHost(
     }
 
     fun applyModel(next: TimetableSettingsModel): Boolean {
-        if (saveWidgetModelVerified(store, model, next)) {
-            model = next
+        if (saveWidgetModelVerified(store, model, next, editingProfileId)) {
+            model = store.load()
             // 桌面上的卡片读的是档案内嵌 settings（save 已镜像过去），但不会自己重绘：
             // 设置一改就重绘全部卡片 + 按新外观重排刷新闹钟（Dart 的
             // `updateTimetableSettings` 之后由小组件服务同款处理）。
@@ -235,6 +238,7 @@ fun HomeWidgetHost(
             canPin = canPin,
             checkingPin = checkingPin || pinningTarget != null,
             onPin = { targetId -> pinWidget(targetId) },
+            initialType = initialPreviewType,
         ),
     ) {
         SettingsPageScreen(
@@ -322,8 +326,8 @@ private fun saveWidgetModelVerified(
     store: TimetableSettingsModelStore,
     before: TimetableSettingsModel,
     next: TimetableSettingsModel,
+    profileId: String?,
 ): Boolean {
-    store.save(next)
-    val disk = runCatching { store.load() }.getOrNull() ?: return false
+    val disk = runCatching { store.saveChanges(before, next, profileId) }.getOrNull() ?: return false
     return SettingsActionDispatcher.persistLanded(before, next, disk)
 }

@@ -5,10 +5,12 @@ import com.mutx163.qingyu.core.MiniJson
 /** A settings edit carries only fields changed by its owner, including delayed UI edits. */
 class SettingsOperations(private val repository: TimetableRepository) {
     private data class Preview(val baseline: Map<String, Any?>, val written: MutableMap<String, Any?>)
-    private var preview: Pair<String?, Preview>? = null
+    @Volatile private var preview: Pair<String?, Preview>? = null
+    fun previewBaseline(): Map<String, Any?>? = preview?.second?.baseline
 
     fun beginPreview(profileId: String?) {
         check(preview == null) { "appearance_preview_already_started" }
+        check(repository.snapshot.activeProfileId == profileId) { "settings_profile_changed" }
         preview = profileId to Preview(read().toJsonPatch(), linkedMapOf())
     }
 
@@ -34,19 +36,20 @@ class SettingsOperations(private val repository: TimetableRepository) {
     fun read(): TimetableSettingsModel = TimetableSettingsModel.fromJson(repository.settingsJson())
 
     fun update(profileId: String?, change: (TimetableSettingsModel) -> TimetableSettingsModel): TimetableSettingsModel {
-        val written = linkedMapOf<String, Any?>()
         repository.updateSettingsForProfile(profileId) { json ->
             val before = TimetableSettingsModel.fromJson(json)
-            written.putAll(changedFields(before.toJsonPatch(), change(before).toJsonPatch()))
+            val written = changedFields(before.toJsonPatch(), change(before).toJsonPatch())
+            preview?.takeIf { it.first == profileId }?.second?.written?.putAll(written)
             json + written
         }
-        preview?.takeIf { it.first == profileId }?.second?.written?.putAll(written)
         return read()
     }
 
     fun savePatch(profileId: String?, patch: Map<String, Any?>) {
-        repository.updateSettingsForProfile(profileId) { it + patch }
-        preview?.takeIf { it.first == profileId }?.second?.written?.putAll(patch)
+        repository.updateSettingsForProfile(profileId) {
+            preview?.takeIf { it.first == profileId }?.second?.written?.putAll(patch)
+            it + patch
+        }
     }
 
     companion object {

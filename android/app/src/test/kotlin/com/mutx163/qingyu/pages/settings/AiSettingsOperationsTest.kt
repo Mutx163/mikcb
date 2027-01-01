@@ -76,5 +76,21 @@ class AiSettingsOperationsTest {
             SettingsOperationCatalog.arrange(TimetableSettingsModel(), "menu", "remove", "settings", null, null)
         }
     }
+    @Test fun cancelFromSaveNotificationAlreadyOwnsTheCommittedPreviewFields() {
+        val repository = TimetableRepository(TimetableStore(InMemoryKeyValueStore()))
+        val operations = SettingsOperations(repository)
+        val profileId = repository.snapshot.activeProfileId
+        val before = operations.read().enableHaptics
+        operations.beginPreview(profileId)
+        var cancelled = false
+        repository.observe {
+            if (!cancelled) {
+                cancelled = true
+                operations.cancelPreview()
+            }
+        }
+        operations.update(profileId) { it.copy(enableHaptics = !before) }
+        assertEquals(before, operations.read().enableHaptics)
+    }
 
 }

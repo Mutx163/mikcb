@@ -32,24 +32,18 @@ class WallpaperEvictionWiringGuardTest {
     }
 
     @Test
-    fun `删除入口必须从档案原始 JSON 取所有档案的壁纸`() {
+    fun managedDeletionRechecksAllProfilesAndPendingEditors() {
         val source = hostSource()
-        assertTrue(
-            "删除入口必须走 WallpaperEvictionSources.planEviction（多档案白名单的唯一组装处）",
-            source.contains("WallpaperEvictionSources.planEviction("),
+        assertTrue(source.contains("SettingsImageReclaimer.schedule(context, repository, paths)"))
+        val reclaimer = readKotlinSourceNoStrings(
+            "android/app/src/main/kotlin/com/mutx163/qingyu/platform/SettingsImageReclaimer.kt",
         )
-        assertTrue(
-            "必须把档案原始 JSON 传进判定，否则白名单又只剩当前课表",
-            source.contains("profilesJson = profilesJson"),
-        )
-        assertTrue(
-            "必须读 timetable_profiles 原始 JSON（TimetableProfile.settings 没有壁纸键）",
-            source.contains("WallpaperEvictionSources.PROFILES_KEY"),
-        )
-        assertFalse(
-            "旧的「只传当前课表」写法不许回来",
-            source.contains("allProfilesCurrentPaths = listOfNotNull(model.homePageWallpaperPath)"),
-        )
+        assertTrue(reclaimer.isNotBlank())
+        assertTrue(reclaimer.contains("repository.rawStoredJson(TimetableStore.KEY_PROFILES)"))
+        assertTrue(reclaimer.contains("MiniJson.tryParse(rawProfiles)"))
+        assertTrue(reclaimer.contains("references.addAll(retained)"))
+        assertTrue(reclaimer.contains("file.parentFile == it"))
+        assertFalse(source.contains("File(path).delete()"))
     }
 
     @Test
