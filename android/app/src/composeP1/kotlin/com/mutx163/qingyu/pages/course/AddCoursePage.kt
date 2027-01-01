@@ -1013,16 +1013,7 @@ private fun AddCourseEntryFields(
                 currentStartSection = entry.startSection,
                 currentEndSection = entry.endSection,
             )
-            val weekdayNames = AddCourseStrings.weekdayNames()
-            GlassDropdownPreference(
-                backdrop = LocalQingyuPageBackdrop.current,
-                items = weekdayNames,
-                selectedIndex = (entry.dayOfWeek - 1).coerceIn(weekdayNames.indices),
-                title = AddCourseStrings.weekdayLabel.text,
-                onSelectedIndexChange = { position ->
-                    (position + 1).takeIf { it in 1..7 }?.let(onDayOfWeekChange)
-                },
-            )
+            AddCourseWeekdayField(entry.dayOfWeek, onDayOfWeekChange)
             AddCourseSectionField(entry, sectionNumbers, clockResolver, onSectionsChange)
             // 「哪些周上」行：官方 ArrowPreference，摘要仍走保存校验同一口径。
             ArrowPreference(
@@ -1081,17 +1072,34 @@ private fun AddCourseEntryFields(
 }
 
 @Composable
-private fun AddCourseSectionField(
+internal fun AddCourseWeekdayField(dayOfWeek: Int, onDayOfWeekChange: (Int) -> Unit) {
+    val weekdayNames = AddCourseStrings.weekdayNames()
+    GlassDropdownPreference(
+        backdrop = LocalQingyuPageBackdrop.current,
+        items = weekdayNames,
+        selectedIndex = (dayOfWeek - 1).coerceIn(weekdayNames.indices),
+        title = AddCourseStrings.weekdayLabel.text,
+        onSelectedIndexChange = { position ->
+            (position + 1).takeIf { it in 1..7 }?.let(onDayOfWeekChange)
+        },
+    )
+}
+
+@Composable
+internal fun AddCourseSectionField(
     entry: AddCourseScheduleEntryData,
     sectionNumbers: List<Int>,
     clockResolver: (AddCourseScheduleEntryData) -> AddCourseEntryClock,
     onConfirm: (AddCourseScheduleEntryData) -> Unit,
+    inlineRange: Boolean = false,
 ) {
     var open by remember { mutableStateOf(false) }
     var draft by remember(entry) { mutableStateOf(entry) }
+    val range = AddCourseStrings.sectionRangeText(entry.startSection, entry.endSection)
     ArrowPreference(
         title = AddCourseStrings.editSectionsAction.text,
-        summary = AddCourseStrings.sectionRangeText(entry.startSection, entry.endSection),
+        summary = range.takeUnless { inlineRange },
+        endActions = { if (inlineRange) CourseScheduleValue(range) },
         onClick = {
             draft = entry
             open = true
@@ -1122,6 +1130,17 @@ private fun AddCourseSectionField(
             }
         }
     }
+}
+
+@Composable
+internal fun CourseScheduleValue(value: String) {
+    Text(
+        text = value,
+        style = MiuixTheme.textStyles.body2,
+        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 @Composable
@@ -1196,7 +1215,7 @@ private fun CourseNameField(
 }
 
 @Composable
-private fun CourseFormExpandIcon(expanded: Boolean) {
+internal fun CourseFormExpandIcon(expanded: Boolean) {
     Icon(
         imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
         contentDescription = null,
@@ -1219,7 +1238,7 @@ private fun CourseFormExpandIcon(expanded: Boolean) {
  * - 动作行间距 12dp、确认主色 / 取消灰底，与发布版 HyperosDialog 同一口径。
  */
 @Composable
-private fun AddCourseWeekPickerDialog(
+internal fun AddCourseWeekPickerDialog(
     draftOrNull: AddCourseWeekDraft?,
     show: Boolean,
     availableWeeks: List<Int>,

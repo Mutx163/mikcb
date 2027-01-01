@@ -2,7 +2,10 @@ package com.mutx163.qingyu.pages.ai
 
 import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.core.Course
-import com.mutx163.qingyu.core.MiniJson
+import com.mutx163.qingyu.pages.course.AddCourseStrings
+import com.mutx163.qingyu.pages.course.CourseActionSheetStrings
+import com.mutx163.qingyu.pages.course.CourseFollowupStrings
+import com.mutx163.qingyu.pages.import.ImportStrings
 import com.mutx163.qingyu.core.ScheduleDateRule
 import com.mutx163.qingyu.core.LocationTimeGroup
 import com.mutx163.qingyu.app.ArbText
@@ -25,16 +28,37 @@ fun buildAiDiff(before: TimetableProfile, after: TimetableProfile, patch: Map<St
                 beforeCourse = from?.let { course?.invoke(it) }, afterCourse = to?.let { course?.invoke(it) })
         }
     }
-    val courses = compare(before.courses, after.courses, { it.id }, { it.name }, course = { it }) {
-        listOf(it.name, "${it.dayOfWeek} · ${it.startSection}–${it.endSection}", it.activeWeeks.joinToString(","),
-            "${it.startTime}–${it.endTime}", it.teacher, it.location, it.description.orEmpty(), it.note.orEmpty(),
-            "${ArbText("courseShortNameOptional", "Short name").text}: ${it.shortName.orEmpty()}",
-            "${ArbText("courseColorTitle", "Color").text}: ${it.color} / ${it.textColor.orEmpty()}",
-            "${ArbText("courseNatureLabel", "Nature").text}: ${it.courseNature.value}",
-            "${ArbText("courseCreditLabel", "Credit").text}: ${it.credit}",
-            "${ArbText("timeSchemeLabel", "Time scheme").text}: ${it.timeSchemeIdOverride.orEmpty()} (${it.hasCustomTime})",
-            "${ArbText("courseSuspended", "Suspended weeks").text}: ${it.suspendedWeeks.orEmpty()}",
-            "${ArbText("courseSessionNoteLabel", "Session notes").text}: ${MiniJson.encode(it.toJson()["sessionNotes"])}").filter(String::isNotBlank).joinToString(" · ")
+    val courses = compare(before.courses, after.courses, { it.id }, { it.name }, course = { it }) { course ->
+        val sections = when (course.startSection) {
+            course.endSection -> CourseFollowupStrings.section(course.startSection)
+            else -> AddCourseStrings.sectionRangeText(course.startSection, course.endSection)
+        }
+        val time = listOf(AddCourseStrings.weekdayName(course.dayOfWeek),
+            "${course.startTime}–${course.endTime}", sections).joinToString(" · ")
+        buildList {
+            add(time)
+            val weeks = CourseActionSheetStrings.formatWeekList(course.activeWeeks)
+            if (weeks.isNotEmpty()) add(CourseFollowupStrings.weekLabel.filled("week", weeks))
+            add(course.name)
+            add(course.teacher)
+            add(course.location)
+            add(course.description.orEmpty())
+            add(course.note.orEmpty())
+            course.shortName?.let { add("${AddCourseStrings.courseShortNameOptional.text} · $it") }
+            add(AddCourseStrings.courseNatureName(course.courseNature))
+            if (course.credit.isNotBlank()) add("${ArbText("courseCreditLabel", "Credit").text} · ${course.credit}")
+            if (course.hasCustomTime) add(ImportStrings.importReviewFixed.text)
+            course.timeSchemeIdOverride?.let { add("${AddCourseStrings.timeSchemeLabel.text} · $it") }
+            course.suspendedWeeks?.takeIf { it.isNotEmpty() }?.let { suspended ->
+                add("${ArbText("courseSuspended", "Suspended weeks").text} · ${CourseActionSheetStrings.formatWeekList(suspended)}")
+            }
+            course.sessionNotes.orEmpty().forEach { (week, note) ->
+                add(CourseFollowupStrings.week(week))
+                add(note.text)
+                if (note.hasHomework) add(CourseActionSheetStrings.taskHomeworkDefaultTitle.text)
+            }
+            add("${AddCourseStrings.courseColorTitle.text} · ${listOfNotNull(course.color, course.textColor).joinToString(" / ")}")
+        }.filter(String::isNotBlank).joinToString(" · ")
     }
     val tasks = compare(before.tasks, after.tasks, { it.id }, { it.title }) {
         listOf(it.title, it.dueDate?.toLocalDate()?.toString().orEmpty(), it.dueTime.orEmpty(),

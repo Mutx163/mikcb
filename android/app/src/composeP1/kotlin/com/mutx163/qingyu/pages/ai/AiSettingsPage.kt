@@ -2,12 +2,16 @@ package com.mutx163.qingyu.pages.ai
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.*
+import com.mutx163.qingyu.pages.LocalNestedBackStacks
+import com.mutx163.qingyu.pages.LocalShellSwipeDismiss
+import com.mutx163.qingyu.pages.import.warehouse.WarehouseStrings
 import com.mutx163.qingyu.platform.AiLocalStore
 import com.mutx163.qingyu.platform.OkHttpAiClient
 import com.mutx163.qingyu.core.MiniJson
@@ -21,66 +25,119 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Show
 import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore
 import top.yukonga.miuix.kmp.icon.symbol.ListView
+import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
+import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
+import top.yukonga.miuix.kmp.nav.core.NavKey
+import top.yukonga.miuix.kmp.nav.core.navBackStackOf
+import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import java.util.UUID
 
+private object ServiceSettings : NavKey
+private object TranscriptionSettings : NavKey
+
 @Composable
 fun AiSettingsPage(onBack: () -> Unit, session: AiSessionViewModel? = null) {
     val context = LocalContext.current
     val store = remember(context) { AiLocalStore(context) }
-    val scope = rememberCoroutineScope()
-    val snackbar = LocalAppSnackbar.current
-    val editRequest = session?.pending?.takeIf { it.kind == AiUserActionKind.EDIT_SERVICE }
-    val editToken = session?.actionToken ?: -1
-    androidx.activity.compose.BackHandler(enabled = editRequest != null) {
-        editRequest?.let { session?.complete(it.id, AiOperationResult.Cancelled("ai_cancelled"), editToken) }
-        onBack()
+    val editRequest = session?.pending?.takeIf { it.kind == AiUserActionKind.EDIT_SERVICE && it.pageId == "ai.settings" }
+    val editToken = if (editRequest != null) session.actionToken else -1
+    fun finishEdit(result: AiOperationResult) {
+        if (editRequest != null && session.complete(editRequest.id, result, editToken)) onBack()
     }
-    val editArguments = remember(editRequest?.id, editToken) { editRequest?.let { MiniJson.parse(it.payloadJson) as Map<*, *> } }
-    if ((editArguments?.get("action") as? String)?.endsWith("transcription") == true || editArguments?.get("action") == "clear_transcription_key") {
-        QingyuPageScaffold(title = AiStrings.transcription.text, onBack = {
-            editRequest?.let { session?.complete(it.id, AiOperationResult.Cancelled("ai_cancelled"), editToken) }
-            onBack()
-        }) {
-            QingyuPageList(innerPadding = innerPadding, scrollBehavior = scrollBehavior) {
-                item { AiTranscriptionSettings(store.selected()?.id, request = editRequest, token = editToken, session = session) }
+    fun leaveSettings() {
+        if (editRequest == null) return onBack()
+        finishEdit(AiOperationResult.Cancelled("ai_cancelled"))
+    }
+    if (editRequest != null) {
+        val activity = androidx.activity.compose.LocalActivity.current
+        DisposableEffect(editToken) {
+            onDispose {
+                if (activity?.isChangingConfigurations != true) {
+                    session.complete(editRequest.id, AiOperationResult.Cancelled("ai_cancelled"), editToken)
+                }
             }
         }
+    }
+    androidx.activity.compose.BackHandler(enabled = editRequest != null, onBack = ::leaveSettings)
+    val editArguments = remember(editToken) { editRequest?.let { MiniJson.parse(it.payloadJson) as Map<*, *> } }
+    val action = editArguments?.get("action")
+    if (action in setOf("edit_transcription", "configure_transcription", "clear_transcription_key")) {
+        AiTranscriptionSettings(store.selected()?.id, ::leaveSettings, editRequest, editToken, session, ::finishEdit)
         return
     }
+    key(editToken) {
+        AiServiceSettings(store, editRequest, editToken, editArguments, session, ::leaveSettings, ::finishEdit)
+    }
+}
+
+@Composable
+private fun AiServiceSettings(
+    store: AiLocalStore,
+    editRequest: AiUserActionRequest?,
+    editToken: Int,
+    editArguments: Map<*, *>?,
+    session: AiSessionViewModel?,
+    leaveSettings: () -> Unit,
+    finishEdit: (AiOperationResult) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val snackbar = LocalAppSnackbar.current
+    val action = editArguments?.get("action")
+    val editingPermissions = action == "permissions"
+    val showService = editRequest == null || action in setOf("edit_service", "configure_service")
     var entries by remember { mutableStateOf(store.endpoints()) }
-    var selected by remember(editToken) { mutableStateOf(if (editRequest == null || editArguments?.get("action") == "permissions") store.selected()
-        else entries.firstOrNull { it.id == editArguments?.get("id") }) }
-    var name by remember(selected, editToken) { mutableStateOf(editArguments?.get("name") as? String ?: selected?.name.orEmpty()) }
-    var address by remember(selected, editToken) { mutableStateOf(editArguments?.get("baseUrl") as? String ?: selected?.baseUrl.orEmpty()) }
-    var model by remember(selected, editToken) { mutableStateOf(editArguments?.get("model") as? String ?: selected?.model.orEmpty()) }
-    var key by remember(selected, editToken) { mutableStateOf(selected?.id?.let(store::key).orEmpty()) }
-    var temperature by remember(selected, editToken) { mutableStateOf(if (editArguments?.containsKey("temperature") == true) editArguments["temperature"]?.toString().orEmpty() else selected?.temperature?.toString().orEmpty()) }
-    var topP by remember(selected, editToken) { mutableStateOf(if (editArguments?.containsKey("topP") == true) editArguments["topP"]?.toString().orEmpty() else selected?.topP?.toString().orEmpty()) }
-    var tokens by remember(selected, editToken) { mutableStateOf(if (editArguments?.containsKey("maxTokens") == true) editArguments["maxTokens"]?.toString().orEmpty() else selected?.maxTokens?.toString().orEmpty()) }
-    var timeout by remember(selected, editToken) { mutableStateOf((editArguments?.get("timeoutSeconds") ?: selected?.timeoutSeconds ?: 120).toString()) }
-    var parameter by remember(selected, editToken) { mutableStateOf(editArguments?.get("tokenParameter") as? String ?: selected?.tokenParameter ?: "max_completion_tokens") }
-    var json by remember(selected, editToken) { mutableStateOf((editArguments?.get("responseFormat") ?: selected?.responseFormat) == "json_object") }
-    var vision by remember(selected, editToken) { mutableStateOf(editArguments?.get("vision") as? Boolean ?: (store.selected(true)?.id == selected?.id)) }
+    val target = editArguments?.get("id") as? String
+    var selected by remember {
+        mutableStateOf(if (editRequest == null) store.selected() else entries.firstOrNull { it.id == target })
+    }
+    if (!editingPermissions && selected == null && (target != null || action == "clear_key")) {
+        LaunchedEffect(Unit) { finishEdit(AiOperationResult.Failed("ai_invalid_service", "ai_invalid_service")) }
+        return
+    }
+    val backStack = remember { navBackStackOf(ServiceSettings) }
+    val swipeDismiss = LocalShellSwipeDismiss.current
+    LocalNestedBackStacks.current?.let { stacks ->
+        val host = checkNotNull(LocalNavTransitionScope.current.entryKey)
+        DisposableEffect(stacks, host, backStack) {
+            stacks[host] = backStack
+            onDispose { stacks.remove(host) }
+        }
+    }
+    val serviceList = rememberLazyListState()
+    var name by remember(selected) { mutableStateOf(editArguments?.get("name") as? String ?: selected?.name.orEmpty()) }
+    var address by remember(selected) { mutableStateOf(editArguments?.get("baseUrl") as? String ?: selected?.baseUrl.orEmpty()) }
+    var model by remember(selected) { mutableStateOf(editArguments?.get("model") as? String ?: selected?.model.orEmpty()) }
+    var key by remember(selected) { mutableStateOf(selected?.id?.let(store::key).orEmpty()) }
+    var temperature by remember(selected) { mutableStateOf(if (editArguments?.containsKey("temperature") == true) editArguments["temperature"]?.toString().orEmpty() else selected?.temperature?.toString().orEmpty()) }
+    var topP by remember(selected) { mutableStateOf(if (editArguments?.containsKey("topP") == true) editArguments["topP"]?.toString().orEmpty() else selected?.topP?.toString().orEmpty()) }
+    var tokens by remember(selected) { mutableStateOf(if (editArguments?.containsKey("maxTokens") == true) editArguments["maxTokens"]?.toString().orEmpty() else selected?.maxTokens?.toString().orEmpty()) }
+    var timeout by remember(selected) { mutableStateOf((editArguments?.get("timeoutSeconds") ?: selected?.timeoutSeconds ?: 120).toString()) }
+    var parameter by remember(selected) { mutableStateOf(editArguments?.get("tokenParameter") as? String ?: selected?.tokenParameter ?: "max_completion_tokens") }
+    var json by remember(selected) { mutableStateOf((editArguments?.get("responseFormat") ?: selected?.responseFormat) == "json_object") }
+    var vision by remember(selected) { mutableStateOf(editArguments?.get("vision") as? Boolean ?: (store.selected(true)?.id == selected?.id)) }
     var advanced by remember { mutableStateOf(false) }
-    var permissionsExpanded by remember { mutableStateOf(false) }
-    var testsExpanded by remember { mutableStateOf(false) }
     var pickingService by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var client by remember { mutableStateOf<OkHttpAiClient?>(null) }
     var toolClient by remember { mutableStateOf<com.mutx163.qingyu.platform.ai.QingyuKoogHttpClient?>(null) }
-    var showKey by remember { mutableStateOf(false) }
+    var showKey by remember(selected) { mutableStateOf(false) }
     var availableModels by remember { mutableStateOf<List<String>>(emptyList()) }
-    var readPermission by remember { mutableStateOf(store.permission("read")) }
-    var settingsPermission by remember { mutableStateOf(store.permission("settings")) }
-    var writePermission by remember { mutableStateOf(store.permission("write")) }
+    val permissions = remember {
+        mutableStateMapOf("read" to store.permission("read"), "settings" to store.permission("settings"), "write" to store.permission("write"))
+    }
     var storeRevision by remember { mutableIntStateOf(0) }
-    LaunchedEffect(editRequest?.id, editToken) {
-        if (editRequest == null) return@LaunchedEffect
-        if (editArguments?.get("action") == "permissions") permissionsExpanded = true
+    fun leaveTranscription() {
+        if (backStack.lastOrNull() == TranscriptionSettings) {
+            backStack.removeLastOrNull()
+            storeRevision++
+        }
     }
     DisposableEffect(Unit) { onDispose { client?.cancel(); toolClient?.close() } }
     fun endpoint() = AiEndpoint(selected?.id ?: UUID.randomUUID().toString(), name.ifBlank { model }, address.trim(), model.trim(),
@@ -89,40 +146,37 @@ fun AiSettingsPage(onBack: () -> Unit, session: AiSessionViewModel? = null) {
     fun run(test: Boolean, imageTest: Boolean = false) {
         if (busy) return
         busy = true
-        val request = editRequest
-        val token = editToken
-        val action = editArguments?.get("action")
-        val target = editArguments?.get("id") as? String
         scope.launch {
             try {
                 val draft = endpoint()
-                withContext(Dispatchers.IO) {
-                    when (test) {
-                        true -> {
-                            if (!imageTest) {
-                                val connection = com.mutx163.qingyu.platform.ai.QingyuKoogHttpClient(draft, key)
-                                toolClient = connection
-                                com.mutx163.qingyu.platform.ai.AiKoogRunner().verifyToolSupport(draft, connection)
-                                return@withContext
-                            }
-                            val request = OkHttpAiClient(); client = request
-                            com.mutx163.qingyu.platform.ai.verifyAiVision(request, draft, key)
+                val credential = key
+                val useForVision = vision
+                if (test) {
+                    withContext(Dispatchers.IO) {
+                        if (!imageTest) {
+                            val connection = com.mutx163.qingyu.platform.ai.QingyuKoogHttpClient(draft, credential)
+                            toolClient = connection
+                            com.mutx163.qingyu.platform.ai.AiKoogRunner().verifyToolSupport(draft, connection)
+                            return@withContext
                         }
-                        false -> {
-                            commitAiSettingsEdit(request, token, session) {
-                                store.save(draft, key, vision)
-                                AiOperationResult.Completed(MiniJson.encode(store.endpoints().first { it.id == draft.id }.toJson()))
-                            }
-                        }
+                        val request = OkHttpAiClient()
+                        client = request
+                        com.mutx163.qingyu.platform.ai.verifyAiVision(request, draft, credential)
+                    }
+                    snackbar.show(AiStrings.testPassed.text)
+                    return@launch
+                }
+                val result = withContext(Dispatchers.IO) {
+                    commitAiSettingsEdit(editRequest, editToken, session) {
+                        store.save(draft, credential, useForVision)
+                        AiOperationResult.Completed(MiniJson.encode(draft.toJson()))
                     }
                 }
-                if (!test) {
-                    entries = store.endpoints(); selected = draft
-                    storeRevision++
-                    if (request != null && action in setOf("edit_service", "configure_service") && (target == null || target == draft.id))
-                        session?.complete(request.id, AiOperationResult.Completed(MiniJson.encode(store.endpoints().first { it.id == draft.id }.toJson())), token)
-                }
-                snackbar.show(when (test) { true -> AiStrings.testPassed.text; false -> AiStrings.saved.text })
+                entries = store.endpoints()
+                selected = draft
+                storeRevision++
+                snackbar.show(AiStrings.saved.text)
+                finishEdit(result)
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
             finally { busy = false; client = null; toolClient = null }
@@ -145,161 +199,206 @@ fun AiSettingsPage(onBack: () -> Unit, session: AiSessionViewModel? = null) {
             }
         }
     }
-    fun setPermission(name: String, allowed: Boolean, onSaved: () -> Unit) {
+    fun setPermission(name: String, allowed: Boolean) {
+        if (editingPermissions) {
+            permissions[name] = allowed
+            return
+        }
         if (busy) return
         busy = true
-        val request = editRequest
-        val token = editToken
         scope.launch {
             try {
-                withContext(Dispatchers.IO) {
-                    commitAiSettingsEdit(request, token, session) {
-                        store.savePermission(name, allowed)
-                        AiOperationResult.Completed(MiniJson.encode(mapOf(
-                            "read" to store.permission("read"), "settings" to store.permission("settings"), "write" to store.permission("write"))))
-                    }
-                }
-                onSaved()
+                withContext(Dispatchers.IO) { store.savePermission(name, allowed) }
+                permissions[name] = allowed
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
             finally { busy = false }
         }
     }
-    QingyuPageScaffold(
-        title = AiStrings.services.text,
-        onBack = {
-            editRequest?.let { session?.complete(it.id, AiOperationResult.Cancelled("ai_cancelled"), editToken) }
-            onBack()
-        },
-        bottomBar = {
-            if (editRequest == null || editArguments?.get("action") in setOf("edit_service", "configure_service")) Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Button(onClick = { run(false) }, enabled = !busy, modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColorsPrimary()) { Text(AiStrings.save.text) }
-            }
-        },
-    ) {
-        QingyuPageList(innerPadding = innerPadding, scrollBehavior = scrollBehavior,
-            contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (editRequest == null) item { AiTranscriptionSettings(selected?.id, storeRevision) }
-            item {
-                QingyuSectionTitle(AiStrings.currentService.text)
-                QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
-                    ArrowPreference(title = selected?.name ?: AiStrings.newService.text, summary = selected?.model,
-                        enabled = !busy && editRequest == null, onClick = { pickingService = true })
-                }
-            }
-            item {
-                QingyuSectionTitle(AiStrings.connectionConfig.text)
-                QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AiTextField(name, { name = it }, label = AiStrings.serviceName.text, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        AiTextField(address, { address = it }, label = AiStrings.address.text, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        AiTextField(model, { model = it }, label = AiStrings.model.text, singleLine = true,
-                            modifier = Modifier.fillMaxWidth(), trailingIcon = {
-                                IconButton(onClick = ::getModels, enabled = !busy) {
-                                    Icon(MiuixIcons.Symbol.ListView.toImageVector(), contentDescription = AiStrings.getModels.text)
-                                }
-                            })
-                        AiTextField(key, { key = it }, label = AiStrings.key.text,
-                            visualTransformation = if (showKey) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
-                            singleLine = true, modifier = Modifier.fillMaxWidth(), trailingIcon = {
-                                IconButton(onClick = { showKey = !showKey }) {
-                                    Icon(if (showKey) MiuixIcons.Symbol.Hide.toImageVector() else MiuixIcons.Symbol.Show.toImageVector(),
-                                        contentDescription = AiStrings.showKey.text)
-                                }
-                            })
-                    }
-                    SwitchPreference(title = AiStrings.visionModel.text, checked = vision, onCheckedChange = { vision = it })
-                }
-                Text(AiStrings.requestNotice.text, Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
-                    style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-            }
-            item {
-                QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
-                    ArrowPreference(title = AiStrings.advanced.text, onClick = { advanced = !advanced })
-                    if (advanced) Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            AiTextField(temperature, { temperature = it }, label = AiStrings.temperature.text, singleLine = true, modifier = Modifier.weight(1f))
-                            AiTextField(topP, { topP = it }, label = AiStrings.topP.text, singleLine = true, modifier = Modifier.weight(1f))
+    fun confirmPermissions() {
+        if (busy) return
+        busy = true
+        val draft = permissions.toMap()
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    commitAiSettingsEdit(editRequest, editToken, session) {
+                        draft.forEach { (name, allowed) ->
+                            if (store.permission(name) != allowed) store.savePermission(name, allowed)
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            AiTextField(tokens, { tokens = it }, label = AiStrings.tokenLimit.text, singleLine = true, modifier = Modifier.weight(1f))
-                            AiTextField(timeout, { timeout = it }, label = AiStrings.timeout.text, singleLine = true, modifier = Modifier.weight(1f))
-                        }
-                    }
-                    if (advanced) {
-                        ArrowPreference(title = AiStrings.tokenParameter.text, summary = parameter,
-                            onClick = { parameter = if (parameter == "max_tokens") "max_completion_tokens" else "max_tokens" })
-                        SwitchPreference(title = AiStrings.outputFormat.text, summary = "JSON", checked = json,
-                            onCheckedChange = { json = it })
+                        AiOperationResult.Completed(MiniJson.encode(draft))
                     }
                 }
-            }
-            item {
-                QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
-                    ArrowPreference(title = AiStrings.permissions.text, onClick = { permissionsExpanded = !permissionsExpanded })
-                    if (permissionsExpanded) {
-                        SwitchPreference(title = AiStrings.readTimetable.text, checked = readPermission, enabled = !busy && (editRequest == null || editArguments?.get("action") == "permissions"), onCheckedChange = { allowed ->
-                            setPermission("read", allowed) { readPermission = allowed }
+                finishEdit(result)
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
+            finally { busy = false }
+        }
+    }
+    fun removeServiceData(entry: AiEndpoint, delete: Boolean) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                if (delete) {
+                    withContext(Dispatchers.IO) { store.delete(entry.id) }
+                    entries = store.endpoints()
+                    selected = store.selected()
+                    storeRevision++
+                    return@launch
+                }
+                val result = withContext(Dispatchers.IO) {
+                    commitAiSettingsEdit(editRequest, editToken, session) {
+                        store.clearKey(entry.id)
+                        AiOperationResult.Completed("key_cleared")
+                    }
+                }
+                key = ""
+                showKey = false
+                storeRevision++
+                snackbar.show(AiStrings.saved.text)
+                finishEdit(result)
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
+            finally { busy = false }
+        }
+    }
+    val services: @Composable () -> Unit = {
+        QingyuPageScaffold(
+            title = if (editingPermissions) AiStrings.permissions.text else AiStrings.services.text,
+            onBack = { if (backStack.last() == ServiceSettings) leaveSettings() },
+            bottomBar = {
+                if (showService || editingPermissions) Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Button(onClick = {
+                        when (editingPermissions) {
+                            true -> confirmPermissions()
+                            false -> run(false)
+                        }
+                    }, enabled = !busy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColorsPrimary()) {
+                        Text(if (editingPermissions) AiStrings.confirm.text else AiStrings.save.text)
+                    }
+                }
+            },
+        ) {
+            QingyuPageList(innerPadding = innerPadding, scrollBehavior = scrollBehavior, state = serviceList,
+                contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (!editingPermissions) item {
+                    QingyuSectionTitle(AiStrings.currentService.text)
+                    QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
+                        ArrowPreference(title = selected?.name ?: AiStrings.newService.text, summary = selected?.model,
+                            enabled = !busy && editRequest == null, onClick = { pickingService = true })
+                    }
+                }
+                if (showService) item {
+                    QingyuSectionTitle(AiStrings.connectionConfig.text)
+                    QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            AiTextField(name, { name = it }, label = AiStrings.serviceName.text, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                            AiTextField(address, { address = it }, label = AiStrings.address.text, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                            AiTextField(model, { model = it }, label = AiStrings.model.text, singleLine = true, enabled = !busy,
+                                modifier = Modifier.fillMaxWidth(), trailingIcon = {
+                                    IconButton(onClick = ::getModels, enabled = !busy) {
+                                        Icon(MiuixIcons.Symbol.ListView.toImageVector(), contentDescription = AiStrings.getModels.text)
+                                    }
+                                })
+                            AiTextField(key, { key = it }, label = AiStrings.key.text,
+                                visualTransformation = if (showKey) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
+                                singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth(), trailingIcon = {
+                                    IconButton(onClick = { showKey = !showKey }) {
+                                        Icon(if (showKey) MiuixIcons.Symbol.Hide.toImageVector() else MiuixIcons.Symbol.Show.toImageVector(),
+                                            contentDescription = AiStrings.showKey.text)
+                                    }
+                                })
+                        }
+                        SwitchPreference(title = AiStrings.visionModel.text, checked = vision, enabled = !busy, onCheckedChange = { vision = it })
+                    }
+                    Text(AiStrings.requestNotice.text, Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
+                        style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                }
+                if (showService) item {
+                    QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
+                        BasicComponent(title = AiStrings.advanced.text, onClick = { advanced = !advanced }, endActions = {
+                            Icon(
+                                imageVector = if (advanced) MiuixIcons.Symbol.ExpandLess.toImageVector() else MiuixIcons.Symbol.ExpandMore.toImageVector(),
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
                         })
-                        SwitchPreference(title = AiStrings.readSettings.text, checked = settingsPermission, enabled = !busy && (editRequest == null || editArguments?.get("action") == "permissions"), onCheckedChange = { allowed ->
-                            setPermission("settings", allowed) { settingsPermission = allowed }
-                        })
-                        SwitchPreference(title = AiStrings.writeChanges.text, checked = writePermission, enabled = !busy && (editRequest == null || editArguments?.get("action") == "permissions"), onCheckedChange = { allowed ->
-                            setPermission("write", allowed) { writePermission = allowed }
-                        })
-                        if (editArguments?.get("action") == "permissions") TextButton(text = AiStrings.confirm.text, enabled = !busy, onClick = {
-                            editRequest?.let { request ->
-                                if (session?.isCurrent(request.id, editToken) != true) return@let
-                                val result = AiOperationResult.Completed(MiniJson.encode(mapOf(
-                                    "read" to store.permission("read"), "settings" to store.permission("settings"), "write" to store.permission("write"))))
-                                request.recordCommitted?.invoke(result)
-                                session.complete(request.id, result, editToken)
+                        if (advanced) Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                AiTextField(temperature, { temperature = it }, label = AiStrings.temperature.text, singleLine = true, enabled = !busy, modifier = Modifier.weight(1f))
+                                AiTextField(topP, { topP = it }, label = AiStrings.topP.text, singleLine = true, enabled = !busy, modifier = Modifier.weight(1f))
                             }
-                        })
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                AiTextField(tokens, { tokens = it }, label = AiStrings.tokenLimit.text, singleLine = true, enabled = !busy, modifier = Modifier.weight(1f))
+                                AiTextField(timeout, { timeout = it }, label = AiStrings.timeout.text, singleLine = true, enabled = !busy, modifier = Modifier.weight(1f))
+                            }
+                        }
+                        if (advanced) {
+                            ArrowPreference(title = AiStrings.tokenParameter.text, summary = parameter, enabled = !busy,
+                                onClick = { parameter = if (parameter == "max_tokens") "max_completion_tokens" else "max_tokens" })
+                            SwitchPreference(title = AiStrings.outputFormat.text, summary = "JSON", checked = json, enabled = !busy,
+                                onCheckedChange = { json = it })
+                        }
                     }
                 }
-            }
-            item {
-                QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
-                    ArrowPreference(title = AiStrings.connectionTests.text, onClick = { testsExpanded = !testsExpanded })
-                    if (testsExpanded) {
+                if (showService) item {
+                    QingyuSectionTitle(AiStrings.connectionTests.text)
+                    QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
                         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Button(onClick = { run(true) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(AiStrings.test.text) }
                             Button(onClick = { run(true, true) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(AiStrings.testVision.text) }
                         }
+                        if (client != null || toolClient != null) TextButton(text = AiStrings.stop.text, onClick = { client?.cancel(); toolClient?.close() }, modifier = Modifier.fillMaxWidth())
                     }
-                    if (busy) TextButton(text = AiStrings.stop.text, onClick = { client?.cancel(); toolClient?.close() }, modifier = Modifier.fillMaxWidth())
+                }
+                if (editRequest == null || editingPermissions) item {
+                    if (!editingPermissions) QingyuSectionTitle(AiStrings.permissions.text)
+                    QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
+                        SwitchPreference(title = AiStrings.readTimetable.text, checked = permissions.getValue("read"), enabled = !busy,
+                            onCheckedChange = { setPermission("read", it) })
+                        SwitchPreference(title = AiStrings.readSettings.text, checked = permissions.getValue("settings"), enabled = !busy,
+                            onCheckedChange = { setPermission("settings", it) })
+                        SwitchPreference(title = AiStrings.writeChanges.text, checked = permissions.getValue("write"), enabled = !busy,
+                            onCheckedChange = { setPermission("write", it) })
+                    }
+                }
+                if (editRequest == null) item {
+                    val transcription = remember(storeRevision) {
+                        store.transcription()?.takeIf { store.transcriptionKey(it).isNotBlank() }
+                    }
+                    QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
+                        ArrowPreference(
+                            title = AiStrings.transcription.text,
+                            summary = transcription?.model ?: WarehouseStrings.unsetConfigLabel.text,
+                            enabled = !busy,
+                            onClick = { if (backStack.last() == ServiceSettings) backStack.add(TranscriptionSettings) },
+                        )
+                    }
+                }
+                if (editRequest == null || action == "clear_key") selected?.let { entry ->
+                    item {
+                        QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
+                            ArrowPreference(title = AiStrings.clearKey.text, enabled = !busy,
+                                onClick = { removeServiceData(entry, delete = false) })
+                            if (editRequest == null) ArrowPreference(title = AiStrings.delete.text, enabled = !busy,
+                                onClick = { removeServiceData(entry, delete = true) })
+                        }
+                    }
                 }
             }
-            selected?.let { entry -> item {
-                QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
-                    ArrowPreference(title = AiStrings.clearKey.text, enabled = !busy && (editRequest == null || editArguments?.get("action") == "clear_key" && editArguments["id"] == entry.id), onClick = {
-                        val request = editRequest
-                        val token = editToken
-                        val matches = editArguments?.get("action") == "clear_key" && editArguments["id"] == entry.id
-                        busy = true
-                        scope.launch { try {
-                            withContext(Dispatchers.IO) {
-                                commitAiSettingsEdit(request, token, session) {
-                                    store.clearKey(entry.id)
-                                    AiOperationResult.Completed("key_cleared")
-                                }
-                            }; key = ""
-                            storeRevision++
-                            if (matches && request != null && store.key(entry.id).isEmpty()) session?.complete(request.id, AiOperationResult.Completed("key_cleared"), token)
-                        }
-                            catch (cancelled: CancellationException) { throw cancelled }
-                            catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
-                            finally { busy = false } }
-                    })
-                    ArrowPreference(title = AiStrings.delete.text, enabled = !busy && editRequest == null, onClick = {
-                        scope.launch { try { withContext(Dispatchers.IO) { store.delete(entry.id) }; entries = store.endpoints(); selected = null; storeRevision++ }
-                            catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) } }
-                    })
-                }
-            } }
         }
+    }
+    NavDisplay(
+        backStack = backStack,
+        modifier = Modifier.fillMaxSize(),
+        onBack = ::leaveTranscription,
+        transition = NavTransitions.MiuixDefault,
+        effects = NavDisplayEffects.Default,
+    ) {
+        entry<ServiceSettings> { services() }
+        entry<TranscriptionSettings>(swipeDismiss = swipeDismiss) { AiTranscriptionSettings(selected?.id, ::leaveTranscription) }
     }
     QingyuSheet(show = pickingService, title = AiStrings.currentService.text, onDismissRequest = { pickingService = false }) {
         QingyuCard(Modifier.fillMaxWidth()) {

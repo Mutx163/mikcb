@@ -6,18 +6,25 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.components.*
 import com.mutx163.qingyu.core.MiniJson
+import com.mutx163.qingyu.pages.course.CourseFollowupStrings
+import com.mutx163.qingyu.pages.diagnostics.DiagnosticsStrings
 import com.mutx163.qingyu.pages.import.AiImportActionHost
 import com.mutx163.qingyu.platform.permission.PermissionSystemActions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.*
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -171,91 +178,125 @@ fun AiActionHost(session: AiSessionViewModel, repository: TimetableRepository, o
     }
     if (request.kind in setOf(AiUserActionKind.OPEN_PAGE, AiUserActionKind.EDIT_SERVICE)) return
     val isConfirmation = request.kind == AiUserActionKind.CONFIRM
-    val payload = remember(request.id) { MiniJson.parse(request.payloadJson) as Map<*, *> }
+    val payload = remember(token) { MiniJson.parse(request.payloadJson) as Map<*, *> }
     var editing by remember(token) { mutableStateOf(false) }
     val originalCommand = payload["command"] as? Map<*, *>
     if (editing && originalCommand != null) {
-        val command = AiProtocol.command(MiniJson.encode(originalCommand))
-        val originalEntries = if (command.action == "propose_changes") command.changes else listOf(command)
-        val originalJson = if (command.action == "propose_changes") originalCommand["changes"] as List<*> else listOf(originalCommand)
         QingyuSheet(show = true, maxHeightFraction = 0.88f, onDismissRequest = { editing = false }) {
             Column(Modifier.fillMaxWidth().fillMaxHeight()) {
                 AiSourcePreview(session.pendingSources.previews)
                 Box(Modifier.weight(1f)) {
-                AiImportReviewPage(command, onBack = { editing = false }, onConfirm = { edited ->
-                    val commands = edited.changes.map { entry ->
-                        val index = originalEntries.indexOfFirst { original ->
-                            original.copy(name = entry.name, dayOfWeek = entry.dayOfWeek, startSection = entry.startSection, endSection = entry.endSection,
-                                weeks = entry.weeks, teacher = entry.teacher, location = entry.location) == entry
-                        }
-                        check(index >= 0) { "ai_stale" }
-                        (originalJson[index] as Map<*, *>) + mapOf("name" to entry.name, "dayOfWeek" to entry.dayOfWeek,
-                            "startSection" to entry.startSection, "endSection" to entry.endSection, "weeks" to entry.weeks,
-                            "teacher" to entry.teacher, "location" to entry.location)
+                    AiImportReviewPage(originalCommand, snapshot = repository.snapshot, onBack = { editing = false }) { edited ->
+                        finish(request.id, AiOperationResult.Completed(MiniJson.encode(mapOf("editedCommand" to edited))))
                     }
-                    finish(request.id, AiOperationResult.Completed(MiniJson.encode(mapOf("editedCommand" to mapOf("action" to "propose_changes", "changes" to commands)))))
-                })
                 }
             }
         }
         return
     }
-    QingyuSheet(show = true, title = request.title, maxHeightFraction = 0.85f, onDismissRequest = {
+    val diff = payload["diff"] as? List<*>
+    val missingTarget = when (payload["action"]) {
+        "delete_debug", "delete_service" -> payload["id"] == null
+        "delete_macro" -> payload["schoolId"] == null || payload["adapterId"] == null
+        else -> false
+    }
+    if (isConfirmation && missingTarget) {
+        LaunchedEffect(token) { finish(request.id, AiOperationResult.Failed("ai_target_missing", AiStrings.missingInfo.text)) }
+        return
+    }
+    val conflicts = (payload["conflicts"] as? List<*>).orEmpty()
+    val clearLogs = isConfirmation && (request.title == "diagnostics_clear_logs" ||
+        payload["page"] == "logs" && payload["action"] == "clear")
+    val confirmation = when {
+        clearLogs -> DiagnosticsStrings.appLogsClearAction.text to AiStrings.clearLogsBody.text
+        isConfirmation && diff == null -> aiConfirmationText(request, payload, repository.snapshot)
+        else -> null
+    }
+    QingyuSheet(show = true, title = confirmation?.first ?: request.title, maxHeightFraction = 0.85f, onDismissRequest = {
         finish(request.id, AiOperationResult.Cancelled("ai_cancelled"))
     }) {
         Column(Modifier.fillMaxWidth().heightIn(max = 640.dp).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AiSourcePreview(session.pendingSources.previews)
-            val diff = payload["diff"] as? List<*>
             QingyuPageList(innerPadding = PaddingValues(0.dp), modifier = Modifier.weight(1f, fill = false),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            diff?.forEach { raw ->
-                val row = raw as Map<*, *>
-                item {
-                QingyuCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(row["name"] as String, style = MiuixTheme.textStyles.body1)
-                        row["before"]?.let { Text(AiStrings.before.text + "\n" + it, style = MiuixTheme.textStyles.body2) }
-                        row["after"]?.let { Text(AiStrings.after.text + "\n" + it, style = MiuixTheme.textStyles.body2) }
+                diff?.forEachIndexed { index, raw ->
+                    val row = raw as Map<*, *>
+                    item {
+                        QingyuCard(Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(row["name"] as String, modifier = Modifier.weight(1f),
+                                    style = MiuixTheme.textStyles.title4.shiftWeight(QingyuWeightDelta.MEDIUM))
+                                if (index == 0 && originalCommand != null) {
+                                    Button(onClick = { editing = true }, insideMargin = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                        colors = ButtonDefaults.buttonColors(color = androidx.compose.ui.graphics.Color.Transparent,
+                                            contentColor = MiuixTheme.colorScheme.primary)) {
+                                        Icon(MiuixIcons.Symbol.Edit.toImageVector(), contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(5.dp))
+                                        Text(AiStrings.editProposal.text, style = MiuixTheme.textStyles.body2)
+                                    }
+                                }
+                            }
+                            row["before"]?.let { AiChangeValue(AiStrings.before.text, it as String, false) }
+                            row["after"]?.let { AiChangeValue(AiStrings.after.text, it as String, true) }
+                        }
                     }
                 }
+                if (diff.isNullOrEmpty() && originalCommand != null) item {
+                    TextButton(text = AiStrings.editProposal.text, onClick = { editing = true })
                 }
-            }
-            val conflicts = payload["conflicts"] as? List<*>
-            if (!conflicts.isNullOrEmpty()) item {
-                QingyuCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(AiStrings.conflicts.text, style = MiuixTheme.textStyles.body1)
+                if (conflicts.isNotEmpty()) item {
+                    QingyuCard(Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
+                        Text(AiStrings.conflicts.text, style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.MEDIUM),
+                            color = MiuixTheme.colorScheme.error)
                         conflicts.forEach { conflict ->
                             if (conflict is String) Text(conflict, style = MiuixTheme.textStyles.body2)
                             if (conflict is Map<*, *>) {
+                                Spacer(Modifier.height(8.dp))
                                 listOf("left", "right").forEach { side ->
                                     val block = conflict[side] as Map<*, *>
-                                    Text(listOf(block["title"], "${block["start"]}–${block["end"]}", block["location"]).filterNotNull().joinToString(" · "), style = MiuixTheme.textStyles.body2)
+                                    val start = java.time.LocalDateTime.parse(block["start"] as String)
+                                    val end = java.time.LocalDateTime.parse(block["end"] as String)
+                                    val until = if (end.toLocalDate() == start.toLocalDate()) end.toLocalTime().toString() else end.toString().replace('T', ' ')
+                                    Text(listOfNotNull(block["title"], "${start.toLocalDate()} ${start.toLocalTime()}–$until",
+                                        (block["location"] as? String)?.takeIf(String::isNotBlank)).joinToString(" · "), style = MiuixTheme.textStyles.body2)
                                 }
                             }
                         }
                     }
                 }
-            }
-            val affected = payload["affectedProfiles"] as? List<*>
-            if (!affected.isNullOrEmpty()) item {
-                QingyuCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(AiStrings.affectedProfiles.text, style = MiuixTheme.textStyles.body1)
+                val affected = payload["affectedProfiles"] as? List<*>
+                if (!affected.isNullOrEmpty()) item {
+                    QingyuCard(Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
+                        Text(AiStrings.affectedProfiles.text, style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.MEDIUM))
                         affected.forEach { profile ->
-                            Text(if (profile is String) profile else (profile as Map<*, *>)["name"] as String, style = MiuixTheme.textStyles.body2)
+                            Text(if (profile is String) profile else (profile as Map<*, *>)["name"] as String,
+                                modifier = Modifier.padding(top = 6.dp), style = MiuixTheme.textStyles.body2)
                         }
                     }
                 }
+                if (confirmation != null && confirmation.second.isNotBlank()) item {
+                    Text(confirmation.second, style = MiuixTheme.textStyles.body2)
+                }
+                if (request.kind == AiUserActionKind.LOGIN) item { Text(AiStrings.continuationUnavailable.text, style = MiuixTheme.textStyles.body2) }
             }
-            if (diff == null && isConfirmation) item { Text(payload.entries.joinToString("\n") { (key, value) -> "$key: $value" }, style = MiuixTheme.textStyles.body2) }
-            if (request.kind == AiUserActionKind.LOGIN) item { Text(AiStrings.continuationUnavailable.text, style = MiuixTheme.textStyles.body2) }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextButton(text = AiStrings.cancel.text, onClick = { finish(request.id, AiOperationResult.Cancelled("ai_cancelled")) }, modifier = Modifier.weight(1f))
-                if (originalCommand != null) TextButton(text = AiStrings.editProposal.text, onClick = { editing = true }, modifier = Modifier.weight(1f))
-                if (isConfirmation) Button(onClick = { finish(request.id, AiOperationResult.Completed("confirmed")) }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColorsPrimary()) {
-                    Text(if ((payload["conflicts"] as? List<*>)?.isNotEmpty() == true) AiStrings.allowConflict.text else AiStrings.confirm.text)
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = { finish(request.id, AiOperationResult.Cancelled("ai_cancelled")) },
+                    modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    Text(AiStrings.cancel.text, textAlign = TextAlign.Center)
+                }
+                if (isConfirmation) Button(
+                    onClick = { finish(request.id, AiOperationResult.Completed("confirmed")) },
+                    modifier = Modifier.weight(if (conflicts.isEmpty()) 1f else 1.65f).fillMaxHeight(),
+                    colors = if (clearLogs) ButtonDefaults.buttonColors(
+                        color = MiuixTheme.colorScheme.error, contentColor = MiuixTheme.colorScheme.onError,
+                    ) else ButtonDefaults.buttonColorsPrimary(),
+                ) {
+                    val label = when {
+                        clearLogs -> CourseFollowupStrings.clearAction
+                        conflicts.isNotEmpty() -> AiStrings.allowConflict
+                        else -> AiStrings.confirm
+                    }
+                    Text(label.text, textAlign = TextAlign.Center)
                 }
                 if (request.kind == AiUserActionKind.SHARE && payload["action"] != "save_file") Button(onClick = {
                     if (!session.isCurrent(request.id, token)) return@Button
@@ -273,6 +314,14 @@ fun AiActionHost(session: AiSessionViewModel, repository: TimetableRepository, o
             }
         }
     }
+}
+
+@Composable
+private fun AiChangeValue(label: String, value: String, changed: Boolean) {
+    Text(label, Modifier.padding(top = 8.dp, bottom = 2.dp), style = MiuixTheme.textStyles.footnote1,
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+    Text(value, style = MiuixTheme.textStyles.body2,
+        color = if (changed) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface)
 }
 
 @Composable

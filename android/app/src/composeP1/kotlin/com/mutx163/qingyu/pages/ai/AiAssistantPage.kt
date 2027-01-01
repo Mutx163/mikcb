@@ -17,6 +17,8 @@ import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.components.*
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import com.mutx163.qingyu.platform.*
+import com.mutx163.qingyu.pages.course.AddCourseStrings
+import com.mutx163.qingyu.pages.import.ImportStrings
 import com.mutx163.qingyu.pages.timetable.HomeTopBarBallSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -36,6 +38,9 @@ import androidx.compose.animation.ExitTransition
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Clock
+import top.yukonga.miuix.kmp.icon.symbol.MessagesFill
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.AddImage
 import top.yukonga.miuix.kmp.icon.symbol.Close
@@ -118,13 +123,16 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
             listState.scrollToItem((listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
         }
     }
+    val emptyChat = messages.none { it.visible } && chat.operations.isEmpty() && !busy
     QingyuPageScaffold(title = AiStrings.assistantTitle.text, onBack = onBack, smallTopBar = true,
         actions = {
-            TextButton(text = AiStrings.newChat.text, enabled = !busy, onClick = {
+            QingyuGlassIconButton(contentDescription = AiStrings.newChat.text,
+                icon = MiuixIcons.Symbol.Add.toImageVector(), enabled = !busy, onClick = {
                 session.newChat(profileId)
                 lastOperation = null
             })
-            TextButton(text = AiStrings.history.text, onClick = { history = true })
+            QingyuGlassIconButton(contentDescription = AiStrings.history.text,
+                icon = MiuixIcons.Symbol.Clock.toImageVector(), onClick = { history = true })
             GlassIconButton(onClick = { showMenu = true }, backdrop = menuBackdrop, size = HomeTopBarBallSize,
                 modifier = Modifier.size(HomeTopBarBallSize)
                     .glassPopupAnchor(menuAnchor, cornerRadius = HomeTopBarBallSize / 2, floating = true)) {
@@ -136,6 +144,10 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                 .then(when (bottomClearance == 0.dp) { true -> Modifier.navigationBarsPadding(); false -> Modifier }).imePadding()) {
                 Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().align(Alignment.TopCenter)
                     .padding(horizontal = QingyuPageCardMargin, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (emptyChat) {
+                        Text(AiStrings.requestNotice.text, Modifier.padding(horizontal = 12.dp),
+                            style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    }
                     QingyuCard(Modifier.fillMaxWidth(), cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
                         colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
                         if (images.isNotEmpty()) {
@@ -196,15 +208,18 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                     Modifier.padding(horizontal = 24.dp), style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (messages.none { it.visible } && chat.operations.isEmpty()) item {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 48.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        TextButton(text = AiStrings.queryToday.text, onClick = { input = AiStrings.queryToday.text })
-                        TextButton(text = AiStrings.findFree.text, onClick = { input = AiStrings.findFree.text })
+            if (emptyChat && input.isEmpty()) item {
+                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Icon(MiuixIcons.Symbol.MessagesFill.toImageVector(), contentDescription = null,
+                        tint = MiuixTheme.colorScheme.primary, modifier = Modifier.size(44.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 2) {
+                        listOf(AiStrings.queryToday.text, AiStrings.findFree.text,
+                            AddCourseStrings.editCourseTitle.text, ImportStrings.courseImportTitle.text).forEach { prompt ->
+                            TextButton(text = prompt, onClick = { if (input.isEmpty()) input = prompt })
+                        }
                     }
-                    Text(AiStrings.requestNotice.text, style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 }
             }
             messages.filter { it.visible && (it.role == "user" || it.role == "assistant") }.forEachIndexed { index, message ->

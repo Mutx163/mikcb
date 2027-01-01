@@ -3,6 +3,11 @@ package com.mutx163.qingyu.pages.ai
 import com.mutx163.qingyu.app.ArbText
 
 object AiStrings {
+    val schemeImpact = ArbText("aiSchemeImpact", "\u5f71\u54cd {courses} \u95e8\u8bfe\u7a0b\uff0c\u5171 {times} \u6b21\u8bfe")
+    val deleteBackupNotice = ArbText("aiDeleteBackupNotice", "\u5220\u9664\u540e\u65e0\u6cd5\u6062\u590d\u8fd9\u4efd\u4e91\u7aef\u5907\u4efd\u3002")
+    val restoreBackupNotice = ArbText("aiRestoreBackupNotice", "\u6062\u590d\u540e\uff0c\u672c\u5730\u672a\u540c\u6b65\u7684\u4fee\u6539\u4f1a\u4e22\u5931\u3002")
+    val reviewCourses = ArbText("aiReviewCourses", "\u6838\u5bf9\u8bfe\u7a0b")
+    val clearLogsBody = ArbText("aiClearLogsBody", "\u5c06\u6e05\u7a7a\u5e94\u7528\u65e5\u5fd7\u548c\u539f\u751f\u65e5\u5fd7\u3002\u5df2\u4fdd\u5b58\u7684\u5f55\u5c4f\u4f1a\u4fdd\u7559\u3002")
     val conflicts = ArbText("aiConflicts", "\u65f6\u95f4\u51b2\u7a81")
     val affectedProfiles = ArbText("aiAffectedProfiles", "\u53d7\u5f71\u54cd\u7684\u8bfe\u8868")
     val resumeRequest = ArbText("aiResumeRequest", "\u91cd\u65b0\u6838\u5bf9")
