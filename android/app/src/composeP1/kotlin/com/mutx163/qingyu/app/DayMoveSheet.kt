@@ -1,8 +1,14 @@
 package com.mutx163.qingyu.app
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,14 +17,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.calendar.HolidayEntry
 import com.mutx163.qingyu.components.LocalAppSnackbar
-import com.mutx163.qingyu.components.QingyuPageList
+import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.components.QingyuCardDefaults
+import com.mutx163.qingyu.components.QingyuLoadingInButton
+import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuSheet
+import com.mutx163.qingyu.components.QingyuWeightDelta
+import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.core.DayMove
 import com.mutx163.qingyu.core.DayMoveIssue
+import com.mutx163.qingyu.pages.exam.ExamStrings
 import com.mutx163.qingyu.pages.export.ExportDatePickerSheet
+import com.mutx163.qingyu.pages.settings.SettingsStrings
 import com.mutx163.qingyu.pages.timetable.TimetableStrings
 import java.io.IOException
 import java.time.LocalDate
@@ -28,7 +42,9 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 private enum class DayMoveDateField { SOURCE, TARGET }
 
@@ -103,36 +119,108 @@ internal fun DayMoveSheet(
         contentScrolls = true,
     ) {
         Column {
-            QingyuPageList(innerPadding = PaddingValues(0.dp), modifier = Modifier.weight(1f, fill = false)) {
-                item {
-                    TextButton(
-                        text = "${strings.dayMoveSource.text}   ${dateLabel(from)}",
-                        enabled = !saving && !cancel,
-                        onClick = { if (!saving) picking = DayMoveDateField.SOURCE },
-                    )
-                    TextButton(
-                        text = listOfNotNull(strings.dayMoveTarget.text, to?.let(::dateLabel)).joinToString("   "),
-                        enabled = !saving && !cancel,
-                        onClick = { if (!saving) picking = DayMoveDateField.TARGET },
-                    )
-                    if (issue != null) Text(issue.text)
-                    if (move == null && snapshot.settings.semesterStartDate == null) Text(strings.dayMoveOutside.text)
+            LazyColumn(
+                modifier = Modifier.weight(1f, fill = false).overScrollVertical(),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item(key = "dates") {
+                    QingyuCard(modifier = Modifier.fillMaxWidth()) {
+                        ArrowPreference(
+                            title = strings.dayMoveSource.text,
+                            summary = dateLabel(from),
+                            enabled = !saving && !cancel,
+                            onClick = { picking = DayMoveDateField.SOURCE },
+                        )
+                        ArrowPreference(
+                            title = strings.dayMoveTarget.text,
+                            summary = to?.let(::dateLabel) ?: ExamStrings.examDateHint.text,
+                            enabled = !saving && !cancel,
+                            onClick = { picking = DayMoveDateField.TARGET },
+                        )
+                    }
+                }
+                val warning = issue?.text
+                    ?: strings.dayMoveOutside.text.takeIf { move == null && snapshot.settings.semesterStartDate == null }
+                if (warning != null) {
+                    item(key = "warning") {
+                        Text(
+                            text = warning,
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.error,
+                        )
+                    }
+                }
+                if (preview?.courses?.isNotEmpty() == true) {
+                    item(key = "preview-title") {
+                        QingyuSectionTitle(
+                            text = SettingsStrings.previewTitle.text,
+                            insideMargin = PaddingValues(horizontal = 16.dp),
+                        )
+                    }
                 }
                 for (course in preview?.courses.orEmpty().sortedBy { it.startTime }) {
-                    item { Text("${course.startTime}–${course.endTime}   ${course.name}   ${course.location}") }
+                    item(key = "course:${course.id}") {
+                        QingyuCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            insideMargin = QingyuCardDefaults.ContentInsideMargin,
+                        ) {
+                            Text(
+                                text = course.name,
+                                style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.MEDIUM),
+                                color = MiuixTheme.colorScheme.onSurface,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    text = "${course.startTime}–${course.endTime}",
+                                    style = MiuixTheme.textStyles.body2,
+                                    color = MiuixTheme.colorScheme.primary,
+                                )
+                                if (course.location.isNotBlank()) {
+                                    Text(
+                                        text = course.location,
+                                        modifier = Modifier.weight(1f),
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
-                item { Text(strings.dayMoveImpact.text) }
+                item(key = "impact") {
+                    Text(
+                        text = strings.dayMoveImpact.text,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+                if (snapshot.dayMoves.isNotEmpty()) {
+                    item(key = "saved-title") {
+                        QingyuSectionTitle(
+                            text = strings.dayMoveView.text,
+                            insideMargin = PaddingValues(horizontal = 16.dp),
+                        )
+                    }
+                }
                 for (saved in snapshot.dayMoves) {
-                    item {
-                        TextButton(
-                            text = "${saved.from} → ${saved.to}   ${strings.dayMoveUndo.text}",
-                            onClick = {
-                                if (!saving) {
+                    item(key = "saved:${saved.from}:${saved.to}") {
+                        QingyuCard(modifier = Modifier.fillMaxWidth()) {
+                            ArrowPreference(
+                                title = dateLabel(saved.from),
+                                summary = "${strings.dayMoveTarget.text} · ${dateLabel(saved.to)}",
+                                enabled = !saving,
+                                onClick = {
                                     from = saved.from
                                     to = saved.to
-                                }
-                            },
-                        )
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -160,7 +248,11 @@ internal fun DayMoveSheet(
                         }
                     }
                 },
-            ) { Text(if (cancel) strings.dayMoveUndo.text else strings.dayMoveApply.text) }
+            ) {
+                if (saving) QingyuLoadingInButton()
+                if (!saving) Text(if (cancel) strings.dayMoveUndo.text else strings.dayMoveApply.text)
+            }
+            Spacer(Modifier.height(bottomInset))
         }
     }
     ExportDatePickerSheet(
