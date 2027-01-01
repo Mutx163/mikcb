@@ -4,7 +4,7 @@ import top.yukonga.miuix.kmp.glass.GlassTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 
-import androidx.compose.foundation.clickable
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,7 +39,7 @@ import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuEmptyState
 import com.mutx163.qingyu.components.QingyuGlassIconButton
 import com.mutx163.qingyu.components.QingyuPageCardMargin
-import com.mutx163.qingyu.components.rememberSheetMaxHeight
+import com.mutx163.qingyu.pages.time_scheme.LocationTimeMatchModel
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageScaffold
 import com.mutx163.qingyu.components.QingyuPageTheme
@@ -49,7 +48,6 @@ import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -346,10 +344,6 @@ var schemeId by remember(session) { mutableStateOf(currentDraft?.timeSchemeId.or
 var enabled by remember(session) { mutableStateOf(currentDraft?.enabled ?: true) }
 var dialogError by remember(session) { mutableStateOf<String?>(null) }
 
-// 字段多：矮屏或键盘弹出时必须能滚。限高按屏高走，动作行固定留在滚动区外。
-// 不用 `Column + verticalScroll`（R2 守卫判红、且非惰性），走官方 LazyColumn + 滚动两件套。
-val maxFormHeight = rememberSheetMaxHeight(0.55f)
-
 GlassDialog(
     backdrop = LocalQingyuPageBackdrop.current,
     show = draft != null,
@@ -365,8 +359,8 @@ GlassDialog(
         Column(modifier = Modifier.fillMaxWidth()) {
             LazyColumn(
                 modifier = Modifier
+                    .weight(1f, fill = false)
                     .fillMaxWidth()
-                    .heightIn(max = maxFormHeight)
                     .scrollEndHaptic()
                     .overScrollVertical(),
             ) {
@@ -383,6 +377,7 @@ GlassDialog(
                         GlassTextField(
                             lineLimits = TextFieldLineLimits.SingleLine,
                             state = nameState,
+                            insideMargin = DpSize(12.dp, 10.dp),
                             label = ScheduleStrings.scheduleDateRuleNameLabel.text,
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -391,12 +386,14 @@ GlassDialog(
                             GlassTextField(
                                 lineLimits = TextFieldLineLimits.SingleLine,
                                 state = startDateState,
+                                insideMargin = DpSize(12.dp, 10.dp),
                                 label = ScheduleStrings.scheduleDateRuleStartDate.text,
                                 modifier = Modifier.weight(1f),
                             )
                             GlassTextField(
                                 lineLimits = TextFieldLineLimits.SingleLine,
                                 state = endDateState,
+                                insideMargin = DpSize(12.dp, 10.dp),
                                 label = ScheduleStrings.scheduleDateRuleEndDate.text,
                                 modifier = Modifier.weight(1f),
                             )
@@ -415,54 +412,21 @@ GlassDialog(
                             )
                         }
 
-                        // 方案单选行
-                        Text(
-                            text = ScheduleStrings.scheduleDateRuleBoundScheme.text,
-                            style = MiuixTheme.textStyles.footnote1,
-                            // 与 QingyuTheme.sectionLabel(dark) 在主题桥里同值，走语义槽取色（R5/R6）。
-                            color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            for ((id, schemeName) in availableSchemes) {
-                                val isSelected = schemeId == id
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { schemeId = id }
-                                        .padding(vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                ) {
-                                    Text(
-                                        text = schemeName,
-                                        style = MiuixTheme.textStyles.body2.shiftWeight(
-                                            if (isSelected) QingyuWeightDelta.SEMIBOLD else 0,
-                                        ),
-                                        color = if (isSelected) {
-                                            Color(QingyuTheme.primary(dark = dark))
-                                        } else {
-                                            Color(QingyuTheme.primaryText(dark))
-                                        },
-                                    )
-                                    if (isSelected) {
-                                        Text(
-                                            text = "✓",
-                                            style = MiuixTheme.textStyles.main.shiftWeight(QingyuWeightDelta.BOLD),
-                                            color = Color(QingyuTheme.primary(dark = dark)),
-                                        )
-                                    }
-                                }
-                            }
+                        if (availableSchemes.isNotEmpty()) {
+                            GlassDropdownPreference(
+                                backdrop = LocalQingyuPageBackdrop.current,
+                                title = ScheduleStrings.scheduleDateRuleBoundScheme.text,
+                                items = LocationTimeMatchModel.schemeSelectLabels(availableSchemes),
+                                selectedIndex = availableSchemes.indexOfFirst { it.first == schemeId },
+                                onSelectedIndexChange = { schemeId = availableSchemes[it].first },
+                                insideMargin = PaddingValues(vertical = 8.dp),
+                            )
                         }
 
-                        // 2026-10-29 修（审核 misc-wiring P1-7）：原来是「文字 + 一颗会变字的按钮」，
-                        // 按钮文案 `已启用` / `已停用` 是渲染层写死的中文，ARB 里没有这两个词；
-                        // 而 Dart `schedule_date_rule_screen.dart:328-333` 用的是带 label 的开关
-                        // （`_DateRuleSwitchField`：左侧文案 + 右侧 `HyperosSwitch`，整行可点）。
-                        // 现改回官方 `SwitchPreference`，文案走 `ScheduleStrings.scheduleDateRuleEnabled`（="启用"）。
                         SwitchPreference(
                             title = ScheduleStrings.scheduleDateRuleEnabled.text,
                             checked = enabled,
+                            insideMargin = PaddingValues(vertical = 8.dp),
                             onCheckedChange = { enabled = it },
                         )
                     }
@@ -477,7 +441,7 @@ GlassDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                TextButton(
+                ScheduleActionButton(
                     modifier = Modifier.weight(1f),
                     text = ScheduleStrings.cancelAction.text,
                     onClick = onDismiss,
@@ -540,7 +504,7 @@ private fun RuleDeleteConfirmDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                TextButton(
+                ScheduleActionButton(
                     modifier = Modifier.weight(1f),
                     text = ScheduleStrings.cancelAction.text,
                     onClick = onDismiss,

@@ -39,6 +39,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
@@ -208,6 +209,7 @@ private fun GroupCardView(
     onDelete: () -> Unit,
 ) {
     // 混装 SwitchPreference 与自绘操作行：不传 insideMargin（各自带 16dp 横向）
+    var hitsExpanded by remember(card.groupId) { mutableStateOf(false) }
     QingyuCard(modifier = Modifier.fillMaxWidth()) {
         Column {
             // 第一行：组名 + 副标题 + 开关
@@ -217,12 +219,20 @@ private fun GroupCardView(
                 title = card.title,
                 summary = card.subtitle,
             )
-            for (hit in hits) {
+            for (hit in hits.take(if (hitsExpanded) hits.size else 2)) {
                 Text(
                     text = hit,
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantActions,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+            if (hits.size > 2) {
+                TextButton(
+                    text = if (hitsExpanded) TimeSchemeManagementStrings.schemeCollapse.text
+                        else TimeSchemeManagementStrings.viewAll.filled("count", hits.size),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { hitsExpanded = !hitsExpanded },
                 )
             }
             // 动作区（发布版 `_buildGroupCard`）：两颗 **secondary 实心块钮**——

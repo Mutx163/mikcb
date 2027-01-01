@@ -51,6 +51,7 @@ object TimeSchemeManagementStrings {
     val schemeOthers = TimeSchemeManagementText("schemeOthers", "其他作息")
     val schemeAutoSwitch = TimeSchemeManagementText("schemeAutoSwitch", "自动切换")
     val schemeCollapse = TimeSchemeManagementText("aboutUpdateCollapseAction", "收起")
+    val viewAll = TimeSchemeManagementText("aboutUpdateViewAllAction", "查看全部 {count} 项")
     val previewAction = TimeSchemeManagementText("previewAction", "预览")
     val liveExpandedDetailFieldTime = TimeSchemeManagementText("liveExpandedDetailFieldTime", "上课时间")
     val importReviewFixed = TimeSchemeManagementText("importReviewFixed", "这门课使用固定时间")
@@ -285,6 +286,7 @@ object TimeSchemeManagementStrings {
             schemeOthers,
             schemeAutoSwitch,
             schemeCollapse,
+            viewAll,
             previewAction,
             liveExpandedDetailFieldTime,
             importReviewFixed,

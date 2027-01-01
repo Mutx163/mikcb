@@ -380,8 +380,6 @@ fun TimeSchemeUsageSheet(
 ) {
     val dark = isSystemInDarkTheme()
     val current = rememberLastNonNull(view)
-    // 清单限高按屏高走：矮屏不再被 380dp 硬上限顶掉「关闭」按钮。
-    val maxListHeight = rememberSheetMaxHeight(0.42f)
     GlassDialog(
         backdrop = LocalQingyuPageBackdrop.current,
         insideMargin = DpSize(16.dp, 16.dp),
@@ -410,13 +408,24 @@ fun TimeSchemeUsageSheet(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        // 弹窗里必须给上界，否则 LazyColumn 在无界高度里量不出来。
-                        .heightIn(max = maxListHeight)
+                        .weight(1f, fill = false)
                         .scrollEndHaptic()
                         .overScrollVertical(),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    item(key = "directProfiles") {
+                    val emptyGroups = listOfNotNull(
+                        current.directProfilesEmpty.takeIf { current.directProfiles.isEmpty() },
+                        current.followEmpty.takeIf { current.followLines.isEmpty() },
+                        current.overrideEmpty.takeIf { current.overrideLines.isEmpty() },
+                    )
+                    if (emptyGroups.isNotEmpty()) item(key = "emptyGroups") {
+                        Text(
+                            text = emptyGroups.joinToString(System.lineSeparator()),
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                    if (current.directProfiles.isNotEmpty()) item(key = "directProfiles") {
                         UsageSection(
                             title = current.directProfilesTitle,
                             subtitle = current.directProfilesSubtitle,
@@ -424,7 +433,7 @@ fun TimeSchemeUsageSheet(
                             emptyText = current.directProfilesEmpty,
                         )
                     }
-                    item(key = "followMainCourses") {
+                    if (current.followLines.isNotEmpty()) item(key = "followMainCourses") {
                         UsageSection(
                             title = current.followTitle,
                             subtitle = current.followSubtitle,
@@ -432,7 +441,7 @@ fun TimeSchemeUsageSheet(
                             emptyText = current.followEmpty,
                         )
                     }
-                    item(key = "overrideCourses") {
+                    if (current.overrideLines.isNotEmpty()) item(key = "overrideCourses") {
                         UsageSection(
                             title = current.overrideTitle,
                             subtitle = current.overrideSubtitle,

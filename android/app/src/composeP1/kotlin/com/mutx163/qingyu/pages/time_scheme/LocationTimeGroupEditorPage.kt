@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuCard
@@ -34,13 +33,12 @@ import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageScaffold
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionTitle
-import com.mutx163.qingyu.components.QingyuWeightDelta
-import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.core.LocationKeyword
 import com.mutx163.qingyu.core.LocationKeywordMatchMode
 import com.mutx163.qingyu.core.LocationTimeGroup
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.TabRow
@@ -51,7 +49,8 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.RadioButtonPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -72,7 +71,7 @@ data class SchemeOption(val id: String, val name: String)
  * 1. **不用模态对话框 / 底部选择 sheet**：Dart 的关键词录入、`showCourseFieldPickerSheet`
  *    是 Hyperos 对话框/sheet。Compose 侧当前没有等价的通用弹层组件，这里改成就地内联
  *    （文本框 + 模式三选行 + 「添加」行），功能等价、少一次跨组件契约。
- * 2. **时间模板用可点选列表行代替 `HyperosSelectTile` 下拉**：同样为避免依赖未迁的下拉件。
+ * 2. 时间模板使用官方玻璃下拉，楼栋建议合并显示，默认保留前两项。
  *
  * 其余交互（增删关键词、冲突校验、楼栋一键添加、保存回写）与 Dart 一致。
  */
@@ -108,6 +107,7 @@ fun LocationTimeGroupEditorPage(
     var keywords by remember { mutableStateOf(existing?.keywords ?: emptyList<LocationKeyword>()) }
     val newPatternState = remember { TextFieldState("") }
     var newMode by remember { mutableStateOf(LocationKeywordMatchMode.PREFIX) }
+    var buildingsExpanded by remember { mutableStateOf(false) }
 
     fun currentKeywords(): List<LocationKeyword> =
         keywords.map { LocationKeyword(it.pattern.trim(), it.mode) }.filter { it.pattern.isNotEmpty() }
@@ -177,7 +177,7 @@ fun LocationTimeGroupEditorPage(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         // 组名
-                        QingyuSectionTitle(text = LocationTimeMatchStrings.groupNameLabel.text)
+                        QingyuSectionTitle(text = LocationTimeMatchStrings.groupNameLabel.text, insideMargin = PaddingValues(horizontal = 16.dp))
                         QingyuCard(
                             modifier = Modifier.fillMaxWidth(),
                             insideMargin = QingyuCardDefaults.ContentInsideMargin,
@@ -189,49 +189,31 @@ fun LocationTimeGroupEditorPage(
                             )
                         }
 
-                        // 绑定时间模板
-                        QingyuSectionTitle(text = LocationTimeMatchStrings.boundSchemeLabel.text)
-                        if (schemes.isEmpty()) {
-                            QingyuCard(modifier = Modifier.fillMaxWidth()) {
+                        QingyuCard(modifier = Modifier.fillMaxWidth()) {
+                            if (schemes.isEmpty()) {
                                 ArrowPreference(
                                     title = LocationTimeMatchStrings.needTimeScheme.text,
-                                    summary = null,
-                                    onClick = { toast(LocationTimeMatchStrings.needTimeScheme.text) },
+                                    enabled = false,
                                 )
                             }
-                        } else {
-                            // 同名模板追加 id 前 8 位（Dart `_timeSchemeSelectLabel`），否则两行
-                            // 逐字相同的「默认作息」让用户选不出自己绑的是哪一套。
-                            // 纯字符串装配（模板只有几套），不必 memo。
-                            val schemeLabels = LocationTimeMatchModel.schemeSelectLabels(
-                                schemes.map { it.id to it.name },
-                            )
-                            QingyuCard(modifier = Modifier.fillMaxWidth()) {
-                                Column {
-                                    schemes.forEachIndexed { index, scheme ->
-                                        // 单选用官方 RadioButtonPreference，不再用 ●/○ 前缀拼箭头行。
-                                        RadioButtonPreference(
-                                            title = schemeLabels[index],
-                                            selected = scheme.id == timeSchemeId,
-                                            onClick = { timeSchemeId = scheme.id },
-                                        )
-                                    }
-                                }
+                            if (schemes.isNotEmpty()) {
+                                GlassDropdownPreference(
+                                    backdrop = LocalQingyuPageBackdrop.current,
+                                    title = LocationTimeMatchStrings.boundSchemeLabel.text,
+                                    items = LocationTimeMatchModel.schemeSelectLabels(schemes.map { it.id to it.name }),
+                                    selectedIndex = schemes.indexOfFirst { it.id == timeSchemeId },
+                                    onSelectedIndexChange = { timeSchemeId = schemes[it].id },
+                                )
                             }
-                        }
-
-                        // 启用开关
-                        QingyuCard(modifier = Modifier.fillMaxWidth()) {
                             SwitchPreference(
                                 checked = enabled,
                                 onCheckedChange = { enabled = it },
                                 title = LocationTimeMatchStrings.enabledLabel.text,
-                                summary = null,
                             )
                         }
 
                         // 地点关键词
-                        QingyuSectionTitle(text = LocationTimeMatchStrings.keywordsSection.text)
+                        QingyuSectionTitle(text = LocationTimeMatchStrings.keywordsSection.text, insideMargin = PaddingValues(horizontal = 16.dp))
                         QingyuCard(
                             modifier = Modifier.fillMaxWidth(),
                             insideMargin = QingyuCardDefaults.ContentInsideMargin,
@@ -299,28 +281,31 @@ fun LocationTimeGroupEditorPage(
                             modifier = Modifier.padding(horizontal = 4.dp),
                         )
 
-                        // 楼栋建议
-                        QingyuSectionTitle(text = LocationTimeMatchStrings.buildingSuggestions.text)
-                        if (uncovered.isEmpty()) {
-                            QingyuCard(modifier = Modifier.fillMaxWidth()) {
-                                ArrowPreference(
-                                    title = LocationTimeMatchStrings.noBuildingSuggestions.text,
-                                    summary = null,
-                                    onClick = null,
-                                    enabled = false,
-                                )
+                        QingyuSectionTitle(
+                            text = LocationTimeMatchStrings.buildingSuggestions.text,
+                            insideMargin = PaddingValues(horizontal = 16.dp),
+                        )
+                        QingyuCard(modifier = Modifier.fillMaxWidth()) {
+                            if (uncovered.isEmpty()) {
+                                ArrowPreference(title = LocationTimeMatchStrings.noBuildingSuggestions.text, enabled = false)
                             }
-                        } else {
-                            uncovered.forEach { cluster ->
+                            uncovered.take(if (buildingsExpanded) uncovered.size else 2).forEach { cluster ->
                                 ClusterCard(
                                     cluster = cluster,
                                     onAdd = { addKeyword(cluster.suggestedKeyword.pattern, cluster.suggestedKeyword.mode) },
                                 )
                             }
-                            QingyuCard(modifier = Modifier.fillMaxWidth()) {
+                            if (uncovered.size > 2) {
+                                TextButton(
+                                    text = if (buildingsExpanded) TimeSchemeManagementStrings.schemeCollapse.text
+                                        else TimeSchemeManagementStrings.viewAll.filled("count", uncovered.size),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { buildingsExpanded = !buildingsExpanded },
+                                )
+                            }
+                            if (uncovered.isNotEmpty()) {
                                 ArrowPreference(
                                     title = LocationTimeMatchStrings.addAllBuildings.text,
-                                    summary = null,
                                     onClick = {
                                         var added = 0
                                         for (cluster in uncovered) {
@@ -337,14 +322,6 @@ fun LocationTimeGroupEditorPage(
                             }
                         }
 
-                        // 保存（底部）
-                        QingyuCard(modifier = Modifier.fillMaxWidth()) {
-                            ArrowPreference(
-                                title = LocationTimeMatchStrings.saveAction.text,
-                                summary = null,
-                                onClick = { trySave() },
-                            )
-                        }
                     }
                 }
         }
@@ -353,34 +330,29 @@ fun LocationTimeGroupEditorPage(
 
 @Composable
 private fun ClusterCard(cluster: BuildingCluster, onAdd: () -> Unit) {
-    val dark = isSystemInDarkTheme()
     val samples = cluster.sampleLocations.take(3).joinToString("、")
     val detailParts = buildList {
         add(LocationTimeMatchStrings.buildingRoomCount.filled("count", cluster.locationCount.toString()))
         if (samples.isNotEmpty()) add(samples)
         if (cluster.gateTags.isNotEmpty()) add(LocationTimeMatchStrings.buildingGateTags.filled("tags", cluster.gateTags.joinToString("、")))
     }
-    QingyuCard(modifier = Modifier.fillMaxWidth(), insideMargin = QingyuCardDefaults.ContentInsideMargin) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = "${cluster.buildingKey} · ${cluster.displayName}",
-                style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.MEDIUM),
-                color = Color(QingyuTheme.primaryText(dark)),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+    BasicComponent(
+        title = listOf(cluster.buildingKey, cluster.displayName).joinToString(" · "),
+        bottomAction = {
             Text(
                 text = detailParts.joinToString(" · "),
-                style = MiuixTheme.textStyles.footnote2,
-                color = Color(QingyuTheme.secondaryText(dark)),
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
+        },
+        endActions = {
             TextButton(
                 text = LocationTimeMatchStrings.addBuilding.text,
                 colors = ButtonDefaults.textButtonColorsPrimary(),
                 onClick = onAdd,
             )
-        }
-    }
+        },
+    )
 }
 
 /** 除 [excludingGroupId] 外各组关键词（薄封装，避免页面直接依赖 core 的伴生方法签名）。 */

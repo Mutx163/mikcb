@@ -1,8 +1,10 @@
 package com.mutx163.qingyu.pages.time_scheme
 
 import top.yukonga.miuix.kmp.glass.GlassTextField
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.rememberUpdatedState
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
+import androidx.compose.runtime.key
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -42,71 +44,14 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 「快捷生成课表时间」弹层 · Compose 渲染层（P35-TS · ts-editor）。
- *
- * 对应 Flutter `lib/widgets/time_scheme_quick_generate_sheet.dart`（471 行）：
- *
- * | Dart | 这里 |
- * |---|---|
- * | `showTimeSchemeQuickGenerateSheet` + `HyperosSheetFrame(floating)` 外壳 `:55-65`、`:146-157` | 共享 [QingyuSheet]（官方 `OverlayBottomSheet` 的封装：统一 16dp 横向内边距与底部手势区让位） |
- * | 五个数字输入框（上午/下午/晚上节数、单节课时长、小课间时长）`:164-229`、`_buildNumberField` `:278-284` | [NumberField]：miuix `TextField` + 数字键盘（**不改成滚轮**：Dart 就是文本输入框，滚轮会把 6 个字段摊成 6 个 180dp 高的滚轮） |
- * | 三个起始时间 `HyperosPickerField` `:169-219`、`_buildTimeTile` `:286-299` + `showMiuixTimePickerSheet` | [TimePickerField]（行样式）+ 本弹层内**第二页**「时 0-23 / 分 0-59」两列官方 `NumberPicker` |
- * | 「大课间规则」标题 + 增删行 `:231-247`、`_buildBreakOverrideRows` `:301-347`、`_addBreakOverride` `:430-436` | 同一套：每行「第几节后 / 休息时长 分钟 / 删除」，空态给 `noLargeBreakRulesHint` |
- * | 取消 / 生成 两个按钮 `:253-272` | 两颗**实心块钮**（secondary / primary）——2026-11-10 起与对话框动作同一口径，不再「文字钮 + 实心钮」混搭 |
- * | （无）| **2026-11-10 重做新增**：四张卡分组（上午 / 下午 / 晚上 / 课堂节奏+大课间）、卡上方的实时预览 `quickGeneratePreviewSummary`、错误挂在出错的那张卡里 |
- * | `_submit` 的两条校验 `:365-412` | [submit]：先「数字没填全」→ `fillNumbersValidationMessage`；再逐条查大课间规则 → `breakOverrideInvalidMessage`。**就地显示在出错的那张卡内**（`MiuixTheme.colorScheme.error`），不弹系统 Toast（弹层里 Toast 会被面板挡视线） |
- * | `_pickTime` 里 `showMiuixTimePickerSheet` 的 `initialTime = 当前值` | 进第二页时按当前 `HH:mm` 定位两列滚轮 |
- *
- * ## 为什么时间选择不叠第二个 Overlay
- *
- * Dart 是在弹层之上**再弹**一个时间选择器。这里改成**同一个弹层内切页**（表单页 ⇄ 滚轮页），
- * 理由：两层 `OverlayBottomSheet` 的层叠顺序、返回键与遮罩行为没有把握，
- * 不值得为「多一层」赌未知的交互风险。**代价**：滚轮页没有表单页可见（用户要先按返回才看得到
- * 自己改的是哪一行）——所以滚轮页的标题直接用**该字段的标签**（「早上第一节时间」），把上下文补回去，
- * 与 Dart 传给时间选择器的 `title` 逐字相同。
- *
- * ## `24:00` 哨兵与本弹层无关
- *
- * Dart 的时间选择器小时上限是 23（`miuix_time_picker_sheet.dart:88`），表达不了「当天结束」`24:00`。
- * 这里只选**起始时间**（早上/下午/晚上第一节），不存在 `24:00`；结束时间的 `24:00` 折叠
- * （`resolveSectionEndTimeEdit`）只发生在编辑器页改单节时间那两跳里，由宿主串。
- *
- * ## 两条 Dart 校验分支：**保留，而且真的可达**
- *
- * 用 `TextField` 就意味着能输空、能输非数字；大课间「新增一行」在 Dart 里的默认值是
- * `第几节后 = 0`（`:433`）——那个值本身非法。所以 `fillNumbersValidationMessage` 与
- * `breakOverrideInvalidMessage` 这两条提示在 Compose 侧**不是死代码**。
- *
- * 新增大课间时优先选用时段内未设置的课间。
- *
- * ## 重做说明（2026-11-10，用户报「丑、不实用」）
- *
- * 发布版这一屏就是「9 个控件平铺 + 底部一句通用校验」，没有可抄的更好形态，所以按本仓
- * 套件规格重排：控件分组进卡、加一行**实时预览**（改节数/时间的同时就能看到「共 N 节 ·
- * 最后一节几点结束」）、错误就地指格、两个按钮同形制。字段与语义一个没少，只改信息层级。
- *
- * ## 紧凑表单
- *
- * 时段节数与起始时间并排，课时与小课间并排，大课间新增入口放在标题旁。
- * 表单按内容高度展开，不设字段区限高，也不添加内部滚动。
- *
- * ## 数字、文案、颜色都不在手边编
- *
- * - 初始值来自宿主传进来的 [initialPreset]（Dart 的 `_lastQuickGeneratePreset`，首次是
- *   `kDefaultTimeSchemeQuickGeneratePreset`：4 / 4 / 2 节、08:00 / 14:00 / 19:00、45 / 10 分钟、
- *   带一条「第 2 节后 20 分钟」）；
- * - 屏上每一句都取 [TimeSchemeManagementStrings]（与 `lib/l10n/app_zh.arb` 逐字对拍）；
- * - 数字滚轮一律官方 `NumberPicker`，主题色与字阶走 `MiuixTheme`，不写死字号/色值。
- *
- * @param visible 弹层是否显示（显隐由宿主持有；每次 `visible` 从 false → true 都按 [initialPreset] 重铺表单）
- * @param initialPreset 打开时的初值（宿主存的上一次生成参数）
- * @param onDismiss 用户关闭（点遮罩/返回键/取消）
- * @param onConfirm 生成成功才交回参数，错误留在表单内修改。
+ * 批量设置保持固定高度：数字单独录入，起始时间用官方滚轮，大课间逐条选择编辑。
+ * 子面板返回时保留草稿；只有打开弹层时回填，提交与实时预览共用输入解析。
  */
 @Composable
 fun TimeSchemeQuickGenerateSheet(
@@ -142,6 +87,8 @@ fun TimeSchemeQuickGenerateSheet(
     }
     // null = 表单页；非 null = 「时/分」滚轮页，正在改这一个字段。
     var timeField by remember { mutableStateOf<QuickTimeField?>(null) }
+    var editingBreakRules by remember { mutableStateOf(false) }
+    var selectedRuleIndex by remember { mutableIntStateOf(0) }
     LaunchedEffect(visible) {
         if (visible) {
             morningCount = initialPreset.morningCount.toString()
@@ -156,6 +103,8 @@ fun TimeSchemeQuickGenerateSheet(
                 QuickBreakRuleDraft(it.afterSection.toString(), it.breakDurationMinutes.toString())
             }
             timeField = null
+            editingBreakRules = false
+            selectedRuleIndex = 0
         }
     }
 
@@ -219,22 +168,50 @@ fun TimeSchemeQuickGenerateSheet(
         }
     }
 
-    val title = timeField?.let { timeFieldLabel(it) }
+    val title = TimeSchemeManagementStrings.largeBreakRulesTitle.text.takeIf { editingBreakRules }
+        ?: timeField?.let { timeFieldLabel(it) }
         ?: TimeSchemeManagementStrings.quickGenerateTimeSchemeTitle.text
 
     QingyuSheet(
         show = visible,
         title = title,
         onDismissRequest = {
-            if (timeField == null) onDismiss()
+            if (timeField == null && !editingBreakRules) onDismiss()
             timeField = null
+            editingBreakRules = false
         },
         // 表单按内容高度展开，不让框架再包滚动；底部让位由本内容补齐。
         contentPadsHorizontally = false,
         contentScrolls = true,
     ) {
         val field = timeField
-        if (field == null) {
+        if (editingBreakRules) {
+            val morning = morningCount.toIntOrNull() ?: 0
+            val day = morning + (afternoonCount.toIntOrNull() ?: 0)
+            val total = day + (eveningCount.toIntOrNull() ?: 0)
+            val availableAfterSection = (1 until total).firstOrNull { section ->
+                section != morning && section != day && breakRules.none { it.afterSection.toIntOrNull() == section }
+            }
+            QuickBreakRulesEditor(
+                rules = breakRules,
+                selectedIndex = selectedRuleIndex,
+                onSelect = { selectedRuleIndex = it },
+                onChange = { draft ->
+                    breakRules = breakRules.toMutableList().also { it[selectedRuleIndex] = draft }
+                },
+                onRemove = {
+                    breakRules = breakRules.filterIndexed { index, _ -> index != selectedRuleIndex }
+                    selectedRuleIndex = selectedRuleIndex.coerceAtMost((breakRules.size - 1).coerceAtLeast(0))
+                },
+                canAdd = availableAfterSection != null,
+                onAdd = {
+                    breakRules = breakRules + QuickBreakRuleDraft(availableAfterSection.toString(), "20")
+                    selectedRuleIndex = breakRules.lastIndex
+                },
+                onClose = { editingBreakRules = false },
+            )
+        }
+        if (!editingBreakRules && field == null) {
             val preview = remember(input) { TimeSchemeQuickGenerateInput.parse(input) }
             QuickGenerateForm(
                 morningCount = morningCount,
@@ -254,28 +231,15 @@ fun TimeSchemeQuickGenerateSheet(
                 onPickAfternoonStart = { timeField = QuickTimeField.AFTERNOON },
                 onPickEveningStart = { timeField = QuickTimeField.EVENING },
                 breakRules = breakRules,
-                onBreakRuleChange = { index, draft ->
-                    breakRules = breakRules.toMutableList().also { it[index] = draft }
-                },
-                onRemoveBreakRule = { index ->
-                    breakRules = breakRules.toMutableList().also { it.removeAt(index) }
-                },
-                onAddBreakRule = {
-                    val morning = morningCount.toIntOrNull() ?: 0
-                    val day = morning + (afternoonCount.toIntOrNull() ?: 0)
-                    val total = day + (eveningCount.toIntOrNull() ?: 0)
-                    val after = (1 until total).firstOrNull { section ->
-                        section != morning && section != day && breakRules.none { it.afterSection.toIntOrNull() == section }
-                    }
-                    breakRules = breakRules + QuickBreakRuleDraft(after?.toString().orEmpty(), "20")
-                },
+                onManageBreakRules = { editingBreakRules = true },
                 validationError = validationError,
                 errorSlot = errorSlot,
                 previewSummary = (preview as? QuickGenerateParseResult.Ready)?.preset?.previewSummary(),
                 onCancel = onDismiss,
                 onConfirm = ::submit,
             )
-        } else {
+        }
+        if (field != null) {
             SectionTimePicker(
                 initial = currentValueOf(field),
                 onCancel = { timeField = null },
@@ -308,9 +272,7 @@ private fun QuickGenerateForm(
     onPickAfternoonStart: () -> Unit,
     onPickEveningStart: () -> Unit,
     breakRules: List<QuickBreakRuleDraft>,
-    onBreakRuleChange: (index: Int, draft: QuickBreakRuleDraft) -> Unit,
-    onRemoveBreakRule: (index: Int) -> Unit,
-    onAddBreakRule: () -> Unit,
+    onManageBreakRules: () -> Unit,
     validationError: String?,
     errorSlot: QuickErrorSlot?,
     previewSummary: String?,
@@ -396,38 +358,19 @@ private fun QuickGenerateForm(
                 }
             }
             QuickSectionCard(error = validationError.takeIf { errorSlot == QuickErrorSlot.BREAK_RULES }) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = TimeSchemeManagementStrings.largeBreakRulesTitle.text,
-                        style = MiuixTheme.textStyles.main,
-                    )
-                    BasicComponent(
-                        title = TimeSchemeManagementStrings.addBreakRuleAction.text,
-                        insideMargin = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                        onClick = onAddBreakRule,
-                    )
-                }
+                ArrowPreference(
+                    title = TimeSchemeManagementStrings.largeBreakRulesTitle.text,
+                    summary = TimeSchemeManagementStrings.viewAll.filled("count", breakRules.size)
+                        .takeIf { breakRules.isNotEmpty() },
+                    insideMargin = PaddingValues(8.dp),
+                    onClick = onManageBreakRules,
+                )
                 if (breakRules.isEmpty()) {
-                    // Dart `:303-309`：一条规则都没有时给这句，不是自造空态。
                     Text(
                         text = TimeSchemeManagementStrings.noLargeBreakRulesHint.text,
                         style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
-                }
-                for ((index, draft) in breakRules.withIndex()) {
-                    BreakRuleRow(
-                        draft = draft,
-                        onChange = { next -> onBreakRuleChange(index, next) },
-                        onRemove = { onRemoveBreakRule(index) },
-                    )
-                    if (index < breakRules.lastIndex) {
-                        Spacer(Modifier.height(8.dp))
-                    }
                 }
             }
         }
@@ -577,38 +520,61 @@ internal fun SectionTimePicker(
     }
 }
 
-/** 数字字段：miuix `TextField` + 数字键盘，非数字字符在入口就滤掉（Dart `keyboardType: number` 同义）。 */
+/** 数字单独录入，键盘只影响短输入框，不挤压主表单。 */
 @Composable
 private fun NumberField(
     modifier: Modifier = Modifier,
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
+    maxDigits: Int = 2,
 ) {
-    val valueInputState = rememberTextFieldState(value)
-    val valueInputStateValue by rememberUpdatedState(value)
-    val valueInputStateChange by rememberUpdatedState(onValueChange)
-    LaunchedEffect(value) {
-        if (value != valueInputState.text.toString()) valueInputState.setTextAndPlaceCursorAtEnd(value)
-    }
-    LaunchedEffect(valueInputState) {
-        snapshotFlow { valueInputState.text.toString() }.collect {
-            if (it != valueInputStateValue) valueInputStateChange(it)
+    var editing by remember { mutableStateOf(false) }
+    val inputState = rememberTextFieldState(value)
+    BasicComponent(
+        modifier = modifier,
+        title = label,
+        summary = value,
+        insideMargin = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+        onClick = {
+            inputState.setTextAndPlaceCursorAtEnd(value)
+            editing = true
+        },
+    )
+    GlassDialog(
+        show = editing,
+        title = label,
+        backdrop = LocalQingyuPageBackdrop.current,
+        insideMargin = DpSize(16.dp, 16.dp),
+        onDismissRequest = { editing = false },
+    ) {
+        GlassTextField(
+            state = inputState,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            inputTransformation = {
+                val filtered = asCharSequence().filter { it.isDigit() }.take(maxDigits).toString()
+                if (filtered != asCharSequence().toString()) replace(0, length, filtered)
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(modifier = Modifier.weight(1f), onClick = { editing = false }) {
+                Text(TimeSchemeManagementStrings.cancelAction.text)
+            }
+            Button(
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColorsPrimary(),
+                onClick = {
+                    onValueChange(inputState.text.toString())
+                    editing = false
+                },
+            ) {
+                Text(TimeSchemeManagementStrings.confirmAction.text)
+            }
         }
     }
-    GlassTextField(
-        // 粘贴也只留两位数字，空值交给提交时的表单校验。
-        inputTransformation = {
-            val filtered = asCharSequence().filter { it.isDigit() }.take(2).toString()
-            if (filtered != asCharSequence().toString()) replace(0, length, filtered)
-        },
-        lineLimits = TextFieldLineLimits.SingleLine,
-        state = valueInputState,
-        insideMargin = DpSize(12.dp, 10.dp),
-        label = label,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = modifier.fillMaxWidth(),
-    )
 }
 
 /**
@@ -632,75 +598,69 @@ private fun TimeField(
     )
 }
 
-/**
- * 一条大课间规则（Dart `_buildBreakOverrideRows` `:312-346`）：
- * 「第几节后」+「休息时长 分钟」两个数字框 + 右侧删除按钮。
- *
- * 删除按钮用官方 `IconButton`，语义标签取 `deleteRuleTooltip`（Dart `tooltip: deleteRuleTooltip`）。
- */
 @Composable
-private fun BreakRuleRow(
-    draft: QuickBreakRuleDraft,
+private fun QuickBreakRulesEditor(
+    rules: List<QuickBreakRuleDraft>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
     onChange: (QuickBreakRuleDraft) -> Unit,
     onRemove: () -> Unit,
+    canAdd: Boolean,
+    onAdd: () -> Unit,
+    onClose: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        val afterSectionInputState = rememberTextFieldState(draft.afterSection)
-        val afterSectionInputStateValue by rememberUpdatedState(draft.afterSection)
-        val afterSectionInputStateChange by rememberUpdatedState<(String) -> Unit>({ raw -> onChange(draft.copy(afterSection = raw)) })
-        LaunchedEffect(draft.afterSection) {
-            if (draft.afterSection != afterSectionInputState.text.toString()) afterSectionInputState.setTextAndPlaceCursorAtEnd(draft.afterSection)
-        }
-        LaunchedEffect(afterSectionInputState) {
-            snapshotFlow { afterSectionInputState.text.toString() }.collect {
-                if (it != afterSectionInputStateValue) afterSectionInputStateChange(it)
-            }
-        }
-        GlassTextField(
-            inputTransformation = {
-                val filtered = asCharSequence().filter { it.isDigit() }.take(2).toString()
-                if (filtered != asCharSequence().toString()) replace(0, length, filtered)
-            },
-            lineLimits = TextFieldLineLimits.SingleLine,
-            state = afterSectionInputState,
-            insideMargin = DpSize(12.dp, 10.dp),
-            label = TimeSchemeManagementStrings.afterSectionLabel.text,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.weight(1f),
-        )
-        val durationInputState = rememberTextFieldState(draft.duration)
-        val durationInputStateValue by rememberUpdatedState(draft.duration)
-        val durationInputStateChange by rememberUpdatedState<(String) -> Unit>({ raw -> onChange(draft.copy(duration = raw)) })
-        LaunchedEffect(draft.duration) {
-            if (draft.duration != durationInputState.text.toString()) durationInputState.setTextAndPlaceCursorAtEnd(draft.duration)
-        }
-        LaunchedEffect(durationInputState) {
-            snapshotFlow { durationInputState.text.toString() }.collect {
-                if (it != durationInputStateValue) durationInputStateChange(it)
-            }
-        }
-        GlassTextField(
-            inputTransformation = {
-                val filtered = asCharSequence().filter { it.isDigit() }.take(3).toString()
-                if (filtered != asCharSequence().toString()) replace(0, length, filtered)
-            },
-            lineLimits = TextFieldLineLimits.SingleLine,
-            state = durationInputState,
-            insideMargin = DpSize(12.dp, 10.dp),
-            label = TimeSchemeManagementStrings.breakDurationMinutesLabel.text,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.weight(1f),
-        )
-        IconButton(onClick = onRemove) {
-            Icon(
-                imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
-                contentDescription = TimeSchemeManagementStrings.deleteRuleTooltip.text,
-                tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (rules.isEmpty()) {
+            Text(
+                TimeSchemeManagementStrings.noLargeBreakRulesHint.text,
+                style = MiuixTheme.textStyles.body2,
             )
+        }
+        if (rules.isNotEmpty()) {
+            val draft = rules[selectedIndex]
+            GlassDropdownPreference(
+                backdrop = LocalQingyuPageBackdrop.current,
+                title = TimeSchemeManagementStrings.largeBreakRulesTitle.text,
+                items = rules.map {
+                    TimeSchemeManagementStrings.afterSectionLabel.text + " " + it.afterSection + " · " + it.duration
+                },
+                selectedIndex = selectedIndex,
+                onSelectedIndexChange = onSelect,
+            )
+            key(selectedIndex, rules.size) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    NumberField(
+                        modifier = Modifier.weight(1f),
+                        label = TimeSchemeManagementStrings.afterSectionLabel.text,
+                        value = draft.afterSection,
+                        onValueChange = { onChange(draft.copy(afterSection = it)) },
+                    )
+                    NumberField(
+                        modifier = Modifier.weight(1f),
+                        label = TimeSchemeManagementStrings.breakDurationMinutesLabel.text,
+                        value = draft.duration,
+                        maxDigits = 3,
+                        onValueChange = { onChange(draft.copy(duration = it)) },
+                    )
+                    IconButton(onClick = onRemove) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
+                            contentDescription = TimeSchemeManagementStrings.deleteRuleTooltip.text,
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                        )
+                    }
+                }
+            }
+        }
+        Button(modifier = Modifier.fillMaxWidth(), enabled = canAdd, onClick = onAdd) {
+            Text(TimeSchemeManagementStrings.addBreakRuleAction.text)
+        }
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColorsPrimary(),
+            onClick = onClose,
+        ) {
+            Text(TimeSchemeManagementStrings.confirmAction.text)
         }
     }
 }

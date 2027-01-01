@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.schedule
 
 import com.mutx163.qingyu.testutil.stripKotlinComments
+import com.mutx163.qingyu.testutil.SourceSlice
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -231,17 +232,24 @@ class ScheduleDialogGuardTest {
             "RuleEditorDialog 内容为空或函数被改名，守卫会空跑",
             editor.isNotBlank(),
         )
-        // 动作行（取消 / 保存）必须出现在 LazyColumn 的花括号之外。
-        val lazyClose = editor.indexOf("\n                }")
+        fun fixedActionsCount(source: String): Int {
+            val code = stripKotlinComments(source, neutralizeStrings = true)
+            val scrollBody = SourceSlice.functionBody(code, "LazyColumn(")
+            val afterScroll = code.substringAfter(scrollBody)
+            val actions = SourceSlice.functionBody(afterScroll, "Row(")
+            return actions.split("ScheduleActionButton(").size - 1
+        }
         assertTrue(
-            "RuleEditorDialog 里找不到 LazyColumn 的结束位置，判据已失效",
-            lazyClose > 0,
+            "取消和保存必须是滚动区外的两颗实心按钮",
+            fixedActionsCount(editor) == 2,
         )
-        val afterScroll = editor.substring(lazyClose)
         assertTrue(
-            "RuleEditorDialog 的「取消 / 保存」动作行必须放在滚动区外，否则矮屏上会被表单顶出屏幕",
-            afterScroll.contains("ScheduleActionButton(") &&
-                afterScroll.contains("TextButton("),
+            "滚动区里的按钮不能凑数",
+            fixedActionsCount("LazyColumn() { ScheduleActionButton() } Row() { ScheduleActionButton() }") == 1,
+        )
+        assertTrue(
+            "被注释掉的按钮不能凑数",
+            fixedActionsCount("LazyColumn() {} Row() { /* ScheduleActionButton() */ ScheduleActionButton() }") == 1,
         )
     }
 
