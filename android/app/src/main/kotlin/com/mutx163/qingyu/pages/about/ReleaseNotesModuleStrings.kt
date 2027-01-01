@@ -1,0 +1,33 @@
+package com.mutx163.qingyu.pages.about
+
+/** 发布说明正文中的功能名称；与正文同语言，不随应用语言切换。 */
+enum class ReleaseNotesModule(val label: String) {
+    GENERAL("通用"),
+    COURSE_CARD("课程卡片"),
+    IMPORT("教务导入"),
+    REPORT("问题报告"),
+    STATISTICS("课程统计"),
+    MONTH("月视图"),
+    HOME("首页"),
+    SEMESTER("学期"),
+    COURSE_EDITOR("课程编辑"),
+    SCHEDULE("排课"),
+    COURSE_DETAIL("课程详情"),
+    ISLAND("超级岛"),
+    SETTINGS("设置"),
+    BACKUP("备份与迁移"),
+    WELCOME("欢迎页"),
+    UPDATE("版本更新"),
+    DAY("日视图"),
+    HOLIDAY("假期"),
+    SCHOOL_TIME("教务作息"),
+    TIME("作息"),
+    SCHOOL_WEB("教务网页"),
+    BACK_GESTURE("返回手势"),
+    CLOUD_BACKUP("云备份"),
+    CALENDAR_EXPORT("日历导出"),
+    SCAN("扫码"),
+    STARTUP("应用启动"),
+    PERMISSION("权限引导"),
+    PERFORMANCE("性能报告"),
+}

@@ -42,6 +42,7 @@ fun ReleaseNotesMarkdownView(blocks: List<MdBlock>) {
 
     Column(modifier = Modifier.fillMaxWidth()) {
         var first = true
+        var previousModule: ReleaseNotesModule? = null
         for (block in blocks) {
             if (!first) {
                 val heading = block.kind in MdBlockKind.HEADING1..MdBlockKind.HEADING4
@@ -58,7 +59,15 @@ fun ReleaseNotesMarkdownView(blocks: List<MdBlock>) {
                         color = colors.onSurface,
                     )
 
-                MdBlockKind.BULLET -> BulletLine(prefix = "•", spans = block.spans, base = base, colors = colors)
+                MdBlockKind.BULLET -> {
+                    val entry = splitReleaseNotesModuleEntry(block.spans.joinToString("") { it.text })
+                    if (entry != null) {
+                        ReleaseNotesModuleRow(entry, showModule = entry.module != previousModule)
+                        previousModule = entry.module
+                        continue
+                    }
+                    BulletLine(prefix = "•", spans = block.spans, base = base, colors = colors)
+                }
 
                 MdBlockKind.NUMBERED -> BulletLine(
                     prefix = "${block.marker ?: "•"}.",
@@ -74,6 +83,7 @@ fun ReleaseNotesMarkdownView(blocks: List<MdBlock>) {
                         color = colors.onSurface,
                     )
             }
+            previousModule = null
         }
     }
 }

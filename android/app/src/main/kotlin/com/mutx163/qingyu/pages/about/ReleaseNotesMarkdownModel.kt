@@ -25,6 +25,24 @@ data class MdBlock(
     val marker: String? = null,
 )
 
+data class ReleaseNotesModuleEntry(
+    val module: ReleaseNotesModule,
+    val title: String,
+    val description: String,
+)
+
+/** 普通文字「功能：变化。说明」只在应用内拆成图标、标题与说明。 */
+fun splitReleaseNotesModuleEntry(text: String): ReleaseNotesModuleEntry? {
+    val module = ReleaseNotesModule.entries.firstOrNull { text.startsWith("${it.label}：") }
+        ?: return null
+    val content = text.substring(module.label.length + 1).trim()
+    return ReleaseNotesModuleEntry(
+        module = module,
+        title = content.substringBefore('。'),
+        description = content.substringAfter('。', "").trim(),
+    )
+}
+
 /** Dart `_versionHeadingPattern = ^#\s+v[\d.\-a-zA-Z]+`（`:29-32`）。 */
 private val versionHeadingPattern = Regex("""^#\s+v[\d.\-a-zA-Z]+""", RegexOption.IGNORE_CASE)
 private val rulePattern = Regex("""^\s*([-*_])\1{2,}\s*$""")
