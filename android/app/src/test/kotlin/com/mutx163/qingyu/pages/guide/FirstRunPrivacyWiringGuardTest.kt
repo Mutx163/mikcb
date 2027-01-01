@@ -29,8 +29,7 @@ import org.junit.Test
  * - `FirstRunPrivacyGate(`：全文件恰好 1 个调用点，且落在 `if (firstRunDone)` 的 else 分支；
  * - `UserGuideHost(`：全文件恰好 1 个调用点，且落在 `"i.userGuide"` 路由分支内。
  *
- * 咬合探针：把 `FirstRunPrivacyGate(` 那次调用整行注释掉 / 把 `requestNotificationPermissionOnce()`
- * 那次调用注释掉 ⇒ 对应用例红（注释掉的接线不算接线）；还原后绿。
+ * 启动壳不得申请通知权限，只有用户主动开启提醒才弹系统对话框。
  */
 class FirstRunPrivacyWiringGuardTest {
 
@@ -156,36 +155,17 @@ class FirstRunPrivacyWiringGuardTest {
     }
 
     @Test
-    fun `通知权限申请只允许在首启门块内一次`() {
-        val code = readKotlinSourceNoStrings(ACTIVITY)
-
-        val gateAt = code.indexOf("LaunchedEffect(firstRunDone) {")
-        assertTrue("找不到 LaunchedEffect(firstRunDone) 块", gateAt >= 0)
-        val gateEnd = matchingBrace(code, code.indexOf('{', gateAt))
-
-        // 5-2（评审组 2026-11-10）：只比「首次出现下标」会被两种改法绕过——
-        // postFrameCallback 里再加一次调用（权限框提前弹）、或删掉唯一那次（永不弹）。
-        // 这里钉「全文件恰好 1 个调用点，且落在 LaunchedEffect(firstRunDone) 块内」。
-        val definitionAt = code.indexOf("private fun requestNotificationPermissionOnce(")
-        assertTrue("找不到 requestNotificationPermissionOnce 定义", definitionAt >= 0)
-        val definitionCallAt = code.indexOf("requestNotificationPermissionOnce()", definitionAt)
-        val calls = Regex("""requestNotificationPermissionOnce\s*\(\)""")
-            .findAll(code)
-            .map { it.range.first }
-            .filter { it != definitionCallAt }
-            .toList()
-
-        assertEquals(
-            "requestNotificationPermissionOnce() 全文件只允许 1 个调用点" +
-                "（多一处就会在首启门打开前再弹一次系统权限框）",
-            1,
-            calls.size,
-        )
-        assertTrue(
-            "通知权限申请不在 LaunchedEffect(firstRunDone) 块内" +
-                "——冷启第一帧就会把系统权限框盖在隐私页前面",
-            calls[0] in gateAt..gateEnd,
-        )
+    fun `启动不申请通知权限且主动开启提醒才申请`() {
+        val activity = readKotlinSourceNoStrings(ACTIVITY)
+        assertTrue("未读到启动壳", "private fun PagesShell(" in activity)
+        assertTrue("启动壳仍主动请求权限", "requestNotificationPermissionOnce(" !in activity &&
+            "POST_NOTIFICATIONS" !in activity)
+        val host = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/app/LiveDisplayHost.kt",
+        ).substringAfter("fun LiveReminderTimingHost(", "").substringBefore("@Composable")
+        assertTrue("Manifest.permission.POST_NOTIFICATIONS" in host)
+        assertTrue("launcher.launch(permission)" in host.substringAfter("onEnableReminder = {", "").substringBefore('}'))
+        assertEquals(1, Regex("""launcher\.launch\s*\(""").findAll(host).count())
     }
 
     @Test
