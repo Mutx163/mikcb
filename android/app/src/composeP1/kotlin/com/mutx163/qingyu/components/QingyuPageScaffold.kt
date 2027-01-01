@@ -285,6 +285,7 @@ fun QingyuPageScaffold(
     maxContentWidth: Dp? = null,
     enableTopBarBlur: Boolean = true,
     background: @Composable BoxScope.() -> Unit = {},
+    bottomContent: @Composable () -> Unit = {},
     content: @Composable QingyuPageContentScope.() -> Unit,
 ) {
     // ⚠️ 主题桥必须罩在**最外层**，把整个 `Scaffold`（顶栏、底栏、内容）都包进来。
@@ -305,6 +306,7 @@ fun QingyuPageScaffold(
             maxContentWidth = maxContentWidth,
             enableTopBarBlur = enableTopBarBlur,
             background = background,
+            bottomContent = bottomContent,
             content = content,
         )
     }
@@ -334,6 +336,7 @@ private fun QingyuPageScaffoldBody(
      */
     enableTopBarBlur: Boolean = true,
     background: @Composable BoxScope.() -> Unit,
+    bottomContent: @Composable () -> Unit,
     content: @Composable QingyuPageContentScope.() -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
@@ -397,6 +400,7 @@ private fun QingyuPageScaffoldBody(
                         scrollBehavior = scrollBehavior,
                         navigationIcon = backIconOrNull(showBackButton, onBack),
                         actions = topBarActions,
+                        bottomContent = bottomContent,
                     )
                 }
                 if (cap != null) {

@@ -135,6 +135,8 @@ fun LiveDiagnosticsLogPage(
     // 清空确认：Dart 的 `_clearLogs`（1001-1037 行）是点了就清、没有二次确认。
     // 本批按任务书要求加了确认步，避免误触把用户排查现场清掉（处置见 _DIAG-log-gaps.md）。
     var showClearConfirm by remember { mutableStateOf(false) }
+    val showLogControls = !viewState.isLoading && !viewState.isEmpty &&
+        (viewState.loadError == null || viewState.canCopy)
 
     // 顶栏变体：Dart 侧 live_diagnostics_log_viewer_screen.dart 也是 HyperosSubpage，但显式写了
     // collapsibleLargeTitle: false（:481，日志页顶部有一段不动的死区）⇒ 对应官方 SmallTopAppBar，
@@ -145,6 +147,47 @@ fun LiveDiagnosticsLogPage(
         title = viewState.title,
         onBack = onBack,
         smallTopBar = true,
+        bottomContent = {
+            if (showLogControls) {
+                Column {
+                    DiagnosticsLevelFilterBar(
+                        chips = viewState.levelChips,
+                        networkChip = viewState.categoryChip,
+                        onToggleNetwork = onToggleNetwork,
+                        isParsing = viewState.isParsing,
+                        onSelectLevel = onSelectLevel,
+                        dark = dark,
+                    )
+                    if (viewState.loadError != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                text = DiagnosticsStrings.diagnosticsLoadFailedTitle.text,
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.error,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (onRefresh != null) {
+                                Button(onClick = onRefresh) {
+                                    Text(text = DiagnosticsStrings.liveTestingRefreshAction.text)
+                                }
+                            }
+                        }
+                    }
+                    if (viewState.showPausedHint) {
+                        Text(
+                            text = DiagnosticsStrings.appLogsRecordingPausedHint.text,
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = Color(QingyuTheme.secondaryText(dark)),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+            }
+        },
         // 右上动作键与左上返回键同一套外观：共享玻璃圆底 + 细边 + 小外浮影
         //（门控：内容压到顶栏带下面才出圆底，静止是裸图标——与返回键同一个信号）。
         actions = {
@@ -208,11 +251,7 @@ fun LiveDiagnosticsLogPage(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                // 不手写 statusBarsPadding()：miuix Scaffold 的 contentWindowInsets
-                // 默认含 systemBars 顶部，TopAppBar 自己也会加 systemBars.only(Top)，
-                // 再写一次是第三次叠加，标题会下移一个多状态栏高（2026-10-27）。
-                // 内边距在这里一次性吃掉，所以下面给列表传 0，避免顶/底叠加两次。
-                .padding(innerPadding),
+                .then(if (showLogControls && !viewState.showNoMatching) Modifier else Modifier.padding(innerPadding)),
         ) {
             when {
                 viewState.loadError != null && !viewState.canCopy -> DiagnosticsLoadErrorBody(
@@ -229,66 +268,20 @@ fun LiveDiagnosticsLogPage(
                 )
 
                 else -> {
-                    // 等级筛选条固定在列表上方（Dart 侧它在 headerExtension 里，
-                    // 属于固定头部，不随日志列表滚动）。
-                    DiagnosticsLevelFilterBar(
-                        chips = viewState.levelChips,
-                        networkChip = viewState.categoryChip,
-                        onToggleNetwork = onToggleNetwork,
-                        isParsing = viewState.isParsing,
-                        onSelectLevel = onSelectLevel,
-                        dark = dark,
-                    )
-
-                    if (viewState.loadError != null) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(
-                                text = DiagnosticsStrings.diagnosticsLoadFailedTitle.text,
-                                style = MiuixTheme.textStyles.footnote1,
-                                color = MiuixTheme.colorScheme.error,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (onRefresh != null) {
-                                Button(onClick = onRefresh) {
-                                    Text(text = DiagnosticsStrings.liveTestingRefreshAction.text)
-                                }
-                            }
-                        }
-                    }
-
-                    if (viewState.showPausedHint) {
-                        Text(
-                            text = DiagnosticsStrings.appLogsRecordingPausedHint.text,
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = Color(QingyuTheme.secondaryText(dark)),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                        )
-                    }
-
                     if (viewState.showNoMatching) {
                         QingyuEmptyState(
                             icon = MiuixIcons.Symbol.Filter.toImageVector(),
                             title = DiagnosticsStrings.diagnosticsNoMatchingTitle.text,
                         )
                     } else {
-                        // 主滚动容器走官方配方的 QingyuPageList：三件套 + 右侧滚动条。
-                        // 外层是 Column（筛选条固定在上），列表必须 weight(1f) 吃掉**剩余高度**，
-                        // 否则 fillMaxSize 的列表会按整屏高度布局、底部一截被挤出屏幕 →
-                        // 最后若干条日志永远滚不到可见区（“浏览不全”）。
                         DiagnosticsLogList(
                             viewState = viewState,
+                            innerPadding = innerPadding,
                             onLoadEarlier = onLoadEarlier,
                             onToggleEntry = onToggleEntry,
                             onToggleDeviceInfo = onToggleDeviceInfo,
                             dark = dark,
-                            // 不接 scrollBehavior：小顶栏页（smallTopBar）不折叠，QingyuPageScaffold 的
-                            // SmallTopAppBar 分支又没把 scrollBehavior 传给它 ⇒ 该 behavior 的
-                            // heightOffsetLimit 保持默认 -Float.MAX，nestedScroll.onPreScroll 会把
-                            // 一个方向的滚动整段吞掉（列表只能单向滚）。列表不挂它即恢复双向滚动。
+                            scrollBehavior = scrollBehavior,
                             listState = listState,
                             modifier = Modifier.weight(1f),
                         )
@@ -469,23 +462,19 @@ private fun DiagnosticsFilterChip(
 @Composable
 private fun DiagnosticsLogList(
     viewState: DiagnosticsLogViewState,
+    innerPadding: PaddingValues,
     onLoadEarlier: () -> Unit,
     onToggleEntry: (String) -> Unit,
     onToggleDeviceInfo: () -> Unit,
     dark: Boolean,
-    /**
-     * 顶栏折叠行为。**日志页是 smallTopBar 页、不折叠**，调用方传 null；
-     * 传了非 null 且其 `heightOffsetLimit` 未被 SmallTopAppBar 钉成 0 时，
-     * `nestedScroll.onPreScroll` 会吞掉一个方向的列表滚动（只能单向滚）。
-     */
-    scrollBehavior: ScrollBehavior? = null,
+    scrollBehavior: ScrollBehavior,
     listState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
     // 官方页面骨架（`QingyuPageList` 内含三件套与右侧滚动条）。
     // 横向留白由每张卡自己带 QingyuPageCardMargin，不塞进 contentPadding。
     QingyuPageList(
-        innerPadding = PaddingValues(0.dp),
+        innerPadding = innerPadding,
         modifier = modifier,
         state = listState,
         scrollBehavior = scrollBehavior,

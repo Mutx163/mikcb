@@ -308,7 +308,6 @@ fun SettingsPageScreen(
         { SettingsNodeView(node = footer, onAction = onAction) }
     }
     val controlsWidth = if (preview != null) settingsPaneWidth() else null
-    val wideScreen = rememberQingyuWindowAdaptive().isWideScreen
     QingyuPageScaffold(
         title = spec.title,
         maxContentWidth = controlsWidth?.plus(QingyuAdaptiveRules.DEFAULT_MAX_CONTENT_WIDTH_DP.dp),
@@ -337,25 +336,26 @@ fun SettingsPageScreen(
         val contentFlex = spec.contentFlex
         if (previewSlot != null && previewFlex != null && contentFlex != null) {
             val previewFraction = previewFlex.toFloat() / (previewFlex + contentFlex)
-            Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            Box(modifier = Modifier.fillMaxSize().then(
+                if (controlsWidth == null) Modifier.padding(innerPadding) else Modifier,
+            )) {
                 val previewArea = when (controlsWidth) {
                     null -> Modifier.fillMaxWidth().fillMaxHeight(previewFraction)
                     else -> Modifier.fillMaxSize().padding(end = controlsWidth)
                 }
-                Box(modifier = previewArea) {
+                Box(modifier = previewArea.then(
+                    if (controlsWidth != null) Modifier.padding(innerPadding) else Modifier,
+                )) {
                     previewSlot()
                 }
                 QingyuPageList(
-                    innerPadding = PaddingValues(0.dp),
+                    innerPadding = if (controlsWidth != null) innerPadding else PaddingValues(0.dp),
                     modifier = when (controlsWidth) {
                         null -> Modifier.align(Alignment.BottomCenter).fillMaxHeight(1f - previewFraction).fillMaxWidth()
                         else -> Modifier.align(Alignment.CenterEnd).width(controlsWidth).fillMaxHeight()
                     },
-                    // 顶栏折叠联动按顶栏形态分流（判据见 settingsListAttachesTopBarSync）：
-                    // 小顶栏页挂了连接器会把向上滚动全部吞进「永不结束的幻影折叠」，列表滚不动。
-                    scrollBehavior = scrollBehavior.takeIf {
-                        !wideScreen && settingsListAttachesTopBarSync(spec.collapsibleLargeTitle)
-                    },
+                    // 上下分栏的列表不经过顶栏；并排布局的列表下穿顶栏并驱动玻璃。
+                    scrollBehavior = scrollBehavior.takeIf { controlsWidth != null },
                     // 顶部同样补 4dp：这两页（课程卡片 / 课表页面）虽然上面有预览区，
                     // 列表本身仍按发布版 `HyperosTokens.listPadding = (16, 4, 16, 24)`
                     // 起排（评审 三-13；无预览那一支见下方同名注释）。
@@ -374,12 +374,9 @@ fun SettingsPageScreen(
             // Box + LazyColumn(fillMaxSize)，只有把 innerPadding 交给它、让它贴着 Scaffold
             // 的内容区，才能拿到完整可视高度并正常滚动（旧写法把列表塞进一个 Column 再让它
             // fillMaxSize，长内容会被截断且滑不动）。
-            // 顶栏联动同样按形态分流（与预览分栏分支同一条判据，缺顶栏不挂连接器）。
             QingyuPageList(
                 innerPadding = innerPadding,
-                scrollBehavior = scrollBehavior.takeIf {
-                    !wideScreen && settingsListAttachesTopBarSync(spec.collapsibleLargeTitle)
-                },
+                scrollBehavior = scrollBehavior,
                 // 顶部 4dp：发布版 `HyperosTokens.listPadding = (16, 4, 16, 24)`
                 // （`hyperos_miuix_spec.dart:88`）——每个设置页的首个小标题/白卡都从
                 // 顶栏下沿留 4dp 起排。此前这里只给了 bottom，页面全都贴着顶栏起排，

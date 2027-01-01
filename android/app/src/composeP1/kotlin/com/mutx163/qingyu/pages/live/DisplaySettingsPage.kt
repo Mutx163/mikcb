@@ -148,10 +148,9 @@ fun DisplaySettingsPage(
     QingyuPageScaffold(title = title, onBack = onBack) {
         // 骨架照 `docs/reference/compose-page-style-rules.md` §三：滚动容器走共享套件
         //（官方三件套 + 右侧滚动条）。Box 保留：速览 FAB 要贴在底部居中。
-        // innerPadding 由外层 Box 吃掉，所以列表这里传 0，避免顶/底留白叠加两次。
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+        Box(modifier = Modifier.fillMaxSize()) {
             QingyuPageList(
-                innerPadding = PaddingValues(0.dp),
+                innerPadding = innerPadding,
                 // 玻璃采样层挂在列表自己这一层：录的就是“FAB 底下那片卡片 + 页底色”。
                 modifier = if (fabBackdrop != null) Modifier.layerBackdrop(fabBackdrop) else Modifier,
                 scrollBehavior = scrollBehavior,
@@ -556,6 +555,7 @@ fun DisplaySettingsPage(
             StagePreviewFab(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    .padding(bottom = innerPadding.calculateBottomPadding())
                     .padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
                 label = if (stagePreviewActive) {
                     DisplaySettingsStrings.stagePreviewStopAction.text

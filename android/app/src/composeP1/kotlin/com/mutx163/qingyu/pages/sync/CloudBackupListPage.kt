@@ -89,6 +89,7 @@ fun CloudBackupListPage(
         // 空态 / 加载中同样能看到（不再像旧的列表外常驻条那样挡住顶栏采样）。
         QingyuPageList(
             innerPadding = innerPadding,
+            scrollBehavior = scrollBehavior,
             horizontalPadding = 16.dp,
             contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

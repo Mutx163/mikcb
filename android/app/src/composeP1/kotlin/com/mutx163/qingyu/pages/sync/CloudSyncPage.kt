@@ -121,6 +121,7 @@ fun CloudSyncPage(
 
             QingyuPageList(
                 innerPadding = innerPadding,
+                scrollBehavior = scrollBehavior,
                 horizontalPadding = 16.dp,
                 contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),

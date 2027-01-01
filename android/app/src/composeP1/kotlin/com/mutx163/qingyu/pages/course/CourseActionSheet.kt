@@ -314,6 +314,7 @@ fun CourseActionSheet(
                     QingyuPageList(
                         innerPadding = innerPadding,
                         state = if (course == null) coursesState else detailState,
+                        scrollBehavior = scrollBehavior,
                         contentPadding = PaddingValues(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
