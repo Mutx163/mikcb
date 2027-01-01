@@ -9,7 +9,7 @@ import kotlinx.coroutines.*
 
 class AiOperationBindings(context: Context, private val repository: TimetableRepository, host: AiHostActions, session: AiSessionManagement,
     private val scope: CoroutineScope, holidayLogs: () -> List<com.mutx163.qingyu.calendar.HolidayLogLine> = { emptyList() },
-    private val onResult: (String, AiOperationResult, AiExecutionContext) -> Unit = { _, _, _ -> }) : AiOperationExecutor, AiExternalOperationGateway {
+) : AiOperationExecutor, AiExternalOperationGateway {
     private val store = AiLocalStore(context.applicationContext)
     private val gateway by lazy { AiAsyncOperationGateway(this, host, scope) }
     private val interactionHost = object : AiHostActions {
@@ -66,7 +66,9 @@ class AiOperationBindings(context: Context, private val repository: TimetableRep
         val result = try {
             withContext(Dispatchers.IO + commits + AiOperationAuthorization(requireNotNull(execution.authorize))) { catalog.execute(name, argumentsJson, execution) }
         } catch (cancelled: CancellationException) { commits.committed ?: throw cancelled }
-        if (definition.accessFor(arguments).mutating) withContext(NonCancellable + Dispatchers.Main.immediate) { onResult(name, result, execution) }
+        if (definition.accessFor(arguments).mutating && result is AiOperationResult.Completed) {
+            withContext(NonCancellable + Dispatchers.Main.immediate) { context.recordResult?.invoke(name, result) }
+        }
         return result
     }
 

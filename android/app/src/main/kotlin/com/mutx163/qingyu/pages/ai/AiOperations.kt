@@ -9,6 +9,7 @@ data class AiExecutionContext(
     val operationId: String = requestId,
     val arguments: Map<*, *>? = null,
     val authorize: (() -> AiOperationResult.Failed?)? = null,
+    val recordResult: (suspend (String, AiOperationResult.Completed) -> Unit)? = null,
 )
 
 enum class AiCapabilityScope { APP, PROFILE, INTERACTION }

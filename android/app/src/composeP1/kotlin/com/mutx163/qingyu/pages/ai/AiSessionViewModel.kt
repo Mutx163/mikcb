@@ -55,17 +55,7 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
         if (this.repository === repository) return
         observation?.close()
         this.repository = repository
-        val bindings = AiOperationBindings(getApplication(), repository, this, this, viewModelScope, holidayLogs) { name, result, execution ->
-            if (execution.requestId != generation) return@AiOperationBindings
-            if (name == "timetable_change" && result is AiOperationResult.Completed) {
-                val receipt = com.mutx163.qingyu.core.MiniJson.tryParse(result.text) as? Map<*, *>
-                lastOperation = receipt?.get("id") as? String
-            }
-            if (result is AiOperationResult.Completed) {
-                messages = messages + AiMessage("assistant", result.text)
-                saveDraft()
-            }
-        }
+        val bindings = AiOperationBindings(getApplication(), repository, this, this, viewModelScope, holidayLogs)
         this.bindings = bindings
         this.executor = bindings
         AiGlobalOperations.executor = bindings
@@ -77,7 +67,7 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
             }
         }
     }
-    override fun currentConversation() = chat.copy(messages = messages, draft = input)
+    override fun currentConversation() = chat.copy(messages = messages, draft = input, lastOperation = lastOperation)
     override fun isTemporary() = temporary
     override fun newConversation(temporary: Boolean) = newChat(temporary = temporary)
     override fun selectConversation(conversation: AiConversation) = switchChat(conversation)
@@ -91,7 +81,7 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
         if (draft.messages.isEmpty() && draft.draft.isBlank()) return
         draftSave = viewModelScope.launch {
             delay(400)
-            withContext(Dispatchers.IO) { historyWrites.withLock { ensureActive(); store.saveConversation(draft, version) } }
+            historyWrites.withLock { withContext(Dispatchers.IO) { ensureActive(); store.saveConversation(draft, version) } }
         }
     }
 
@@ -101,7 +91,34 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
         val draft = currentConversation().copy(messages = messages.map { it.copy(imageUrls = emptyList()) }, lastOperation = lastOperation)
         val version = store.historyVersion(draft.profileId)
         if (draft.messages.isEmpty() && draft.draft.isBlank()) return
-        viewModelScope.launch(Dispatchers.IO) { historyWrites.withLock { store.saveConversation(draft, version) } }
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            historyWrites.withLock { withContext(Dispatchers.IO) { store.saveConversation(draft, version) } }
+        }
+    }
+
+    internal suspend fun recordOperation(owner: AiConversation, persist: Boolean, historyVersion: Long,
+        name: String, result: AiOperationResult.Completed) {
+        if (chat.id == owner.id) draftSave?.cancel()
+        historyWrites.withLock {
+            val saved = if (persist && chat.id != owner.id) withContext(Dispatchers.IO) {
+                store.conversations(owner.profileId).firstOrNull { it.id == owner.id }
+            } else null
+            if (store.historyVersion(owner.profileId) != historyVersion) return@withLock
+            val current = chat.id == owner.id && chat.profileId == owner.profileId && temporary == !persist
+            if (!persist && !current) return@withLock
+            val original = if (current) currentConversation() else saved ?: owner
+            val operation = if (name == "timetable_change") {
+                (com.mutx163.qingyu.core.MiniJson.parse(result.text) as Map<*, *>)["id"] as String
+            } else original.lastOperation
+            val completed = original.copy(messages = (original.messages + AiMessage("assistant", result.text)).map { it.copy(imageUrls = emptyList()) },
+                lastOperation = operation)
+            if (current) {
+                chat = completed
+                messages = completed.messages
+                lastOperation = completed.lastOperation
+            }
+            if (persist) withContext(Dispatchers.IO) { store.saveConversation(completed, historyVersion) }
+        }
     }
 
     fun newChat(profileId: String = repository?.snapshot?.activeProfileId.orEmpty(), temporary: Boolean = this.temporary, preserveDraft: Boolean = true) {
@@ -138,12 +155,12 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
         if (busy) return null
         if (chat.profileId != repository?.snapshot?.activeProfileId.orEmpty()) newChat()
         draftSave?.cancel()
-        val owner = chat
+        val owner = currentConversation()
         val persist = !temporary
         val historyVersion = store.historyVersion(owner.profileId)
         val identity = UUID.randomUUID().toString()
         generation = identity
-        val execution = AiExecutionContext(identity, owner.profileId, LocalDate.now())
+        val date = LocalDate.now()
         val selectedAttachments = attachments
         busy = true
         preparing = true
@@ -154,7 +171,11 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
                 ensureActive()
                 if (generation != identity || chat.id != owner.id || repository?.snapshot?.activeProfileId != owner.profileId) return@launch
                 preparing = false
-                val history = messages + user.copy(imageUrls = urls)
+                val history = owner.messages + user.copy(imageUrls = urls)
+                val conversation = owner.copy(messages = history.map { it.copy(imageUrls = emptyList()) }, draft = "", date = date)
+                val execution = AiExecutionContext(identity, owner.profileId, date, recordResult = { name, result ->
+                    recordOperation(conversation, persist, historyVersion, name, result)
+                })
                 messages = history
                 input = ""
                 sourceImages = selectedAttachments
@@ -169,7 +190,7 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
                     messages = messages.map { it.copy(imageUrls = emptyList()) } + AiMessage("assistant", result)
                     val completed = owner.copy(title = history.firstOrNull { it.role == "user" }?.text?.take(40) ?: owner.title, messages = messages, lastOperation = lastOperation, date = execution.date)
                     chat = completed
-                    if (persist) withContext(Dispatchers.IO) { historyWrites.withLock { ensureActive(); store.saveConversation(completed, historyVersion) } }
+                    if (persist) historyWrites.withLock { withContext(Dispatchers.IO) { ensureActive(); store.saveConversation(completed, historyVersion) } }
                 } finally { http.close() }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) {

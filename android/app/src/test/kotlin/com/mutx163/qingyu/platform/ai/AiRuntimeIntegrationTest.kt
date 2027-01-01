@@ -287,17 +287,103 @@ class AiRuntimeIntegrationTest {
         }
     }
 
+    @Test fun realViewModelKeepsCommittedFactWhenStoppedBeforeDelivery() = runBlocking {
+        val store = AiLocalStore(application)
+        application.getSharedPreferences("qingyu_ai_private", 0).edit().putString("endpoints",
+            MiniJson.encode(listOf(AiEndpoint("s", "s", "https://example.com/v1", "m").toJson()))).commit()
+        val changed = CompletableDeferred<Unit>()
+        val release = java.util.concurrent.CountDownLatch(1)
+        val first = java.util.concurrent.atomic.AtomicBoolean(true)
+        application.onPreferenceCommit = { name ->
+            if (name == "qingyu_ai_private" && store.endpoints().single().model == "new-model" && first.compareAndSet(true, false)) {
+                changed.complete(Unit)
+                check(release.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            }
+        }
+        val viewModel = AiSessionViewModel(application) { endpoint, key ->
+            QingyuKoogHttpClient(endpoint, key) {
+                """{"id":"r","object":"chat.completion","created":1,"model":"m","choices":[{"index":0,"message":{"role":"assistant","content":null,"tool_calls":[{"id":"save","type":"function","function":{"name":"ai_manage","arguments":"{\"action\":\"configure_service\",\"id\":\"s\",\"model\":\"new-model\"}"}}]},"finish_reason":"tool_calls"}]}"""
+            }
+        }
+        val owner = ViewModelStore(); owner.put("assistant", viewModel)
+        viewModel.bind(repository)
+        val chatId = viewModel.chat.id
+        try {
+            val job = requireNotNull(viewModel.submit(AiEndpoint("s", "s", "https://example.com/v1", "m"), AiMessage("user", "save settings"), null))
+            withTimeout(3000) { changed.await() }
+            viewModel.stop()
+            release.countDown()
+            withTimeout(3000) { job.join() }
+            assertEquals("new-model", store.endpoints().single().model)
+            assertEquals("new-model", (MiniJson.parse(viewModel.messages.last().text) as Map<*, *>)["model"])
+            assertEquals(viewModel.messages, store.conversations(viewModel.chat.profileId).first { it.id == chatId }.messages)
+        } finally { release.countDown(); application.onPreferenceCommit = {}; owner.clear() }
+    }
+
+    @Test fun committedTaskReceiptKeepsOriginalOwnerAndUndoWithoutRestoringClearedOrTemporaryHistory() = runBlocking {
+        val store = AiLocalStore(application)
+        for (finish in listOf("stop", "new_chat", "profile", "clear_history", "temporary_stop", "leave_temporary")) {
+            val viewModel = AiSessionViewModel(application)
+            val lifetime = ViewModelStore(); lifetime.put("assistant", viewModel)
+            viewModel.bind(repository)
+            val temporary = finish in setOf("temporary_stop", "leave_temporary")
+            viewModel.newChat(temporary = temporary)
+            viewModel.messages = listOf(AiMessage("user", "private task $finish"))
+            val original = viewModel.currentConversation()
+            val version = store.historyVersion(original.profileId)
+            val changes = AiChanges(repository, { it }, { it })
+            val proposal = changes.prepare(AiCommand("add_task", name = "Task $finish"), execution.date)
+            val receipt = changes.apply(proposal.id, true)
+            val created = AiCalendar.profile(repository.snapshot).tasks.first { it.title == "Task $finish" }.id
+            try {
+                viewModel.stop()
+                when (finish) {
+                    "new_chat" -> viewModel.newChat()
+                    "profile" -> {
+                        val target = AiCalendar.profile(repository.snapshot).copy(id = "profile-after-commit", name = "new profile")
+                        repository.replaceAllProfiles(repository.snapshot.profiles + target, target.id)
+                        withTimeout(2000) { while (viewModel.chat.profileId != target.id) yield() }
+                    }
+                    "clear_history" -> { store.clearHistory(original.profileId); viewModel.clearConversation() }
+                    "leave_temporary" -> viewModel.newChat(temporary = false)
+                }
+                viewModel.input = "new draft"
+                withContext(NonCancellable + Dispatchers.Main.immediate) {
+                    viewModel.recordOperation(original, !temporary, version, "timetable_change", AiOperationResult.Completed(receipt))
+                }
+                val sameOwner = finish in setOf("stop", "temporary_stop")
+                assertEquals("new draft", viewModel.input)
+                if (sameOwner) assertEquals(proposal.id, viewModel.lastOperation)
+                if (!sameOwner) { assertNull(viewModel.lastOperation); assertTrue(viewModel.messages.isEmpty()) }
+                val saved = store.conversations(original.profileId).firstOrNull { it.id == original.id }
+                if (temporary || finish == "clear_history") assertNull(saved)
+                if (!temporary && finish != "clear_history") {
+                    assertEquals(original.profileId, saved!!.profileId)
+                    assertEquals(receipt, saved.messages.last().text)
+                    assertEquals(proposal.id, saved.lastOperation)
+                }
+                repository.setActiveProfile(original.profileId)
+                val operationId = saved?.lastOperation ?: viewModel.lastOperation ?: proposal.id
+                assertEquals(proposal.id, operationId)
+                changes.undo(operationId)
+                repository.reload()
+                assertFalse(AiCalendar.profile(repository.snapshot).tasks.any { it.id == created })
+            } finally { lifetime.clear() }
+        }
+    }
+
     // Only the Android storage boundary is in memory; all factories, providers, Koog and ViewModel above are production code.
     class TestApplication : Application() {
         val directory = kotlin.io.path.createTempDirectory("ai-runtime").toFile()
         private val preferences = java.util.concurrent.ConcurrentHashMap<String, SharedPreferences>()
+        var onPreferenceCommit: (String) -> Unit = {}
         var diagnostics = false
         override fun getApplicationContext(): Context = this
         override fun getPackageName() = if (diagnostics) "com.mutx163.qingyu.debug" else "com.mutx163.qingyu"
         override fun getFilesDir() = directory
-        override fun getSharedPreferences(name: String, mode: Int) = preferences.getOrPut(name) { memoryPreferences() }
+        override fun getSharedPreferences(name: String, mode: Int) = preferences.getOrPut(name) { memoryPreferences { onPreferenceCommit(name) } }
         companion object {
-            private fun memoryPreferences(): SharedPreferences {
+            private fun memoryPreferences(onCommit: () -> Unit): SharedPreferences {
                 val values = java.util.concurrent.ConcurrentHashMap<String, Any>()
                 return Proxy.newProxyInstance(SharedPreferences::class.java.classLoader, arrayOf(SharedPreferences::class.java)) { proxy, method, args ->
                     when (method.name) {
@@ -316,6 +402,7 @@ class AiRuntimeIntegrationTest {
                                     "commit", "apply" -> {
                                         if (clear) values.clear()
                                         changes.forEach { (key, value) -> if (value == null) values.remove(key) else values[key] = value }
+                                        onCommit()
                                         true
                                     }
                                     else -> { changes[parameters!![0] as String] = parameters[1]; editor }
