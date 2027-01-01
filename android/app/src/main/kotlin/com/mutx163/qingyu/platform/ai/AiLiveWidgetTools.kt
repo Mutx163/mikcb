@@ -26,7 +26,8 @@ class AiLiveWidgetTools(private val androidContext: Context, private val reposit
     override fun definitions(context: AiExecutionContext): List<AiToolDefinition> = listOf(
             settingsDefinition("live_update", "Set an explicit island display or reminder timing operation. live_settings_read returns values, choices and current prerequisites. Change prerequisite switches first, then call this tool again in the same request.", mapOf(
                 "operationId" to mapOf("type" to "string", "enum" to displayOperations()), "value" to settingsValueSchema), scope = AiCapabilityScope.PROFILE),
-            settingsDefinition("live_settings_read", "Read before-class, during/end display and reminder timing settings", mutating = false),
+            settingsDefinition("live_settings_read", "Read before-class, during/end display and reminder timing settings",
+                mutating = false, scope = AiCapabilityScope.PROFILE),
             settingsDefinition("live_display_reset", "Restore before-class or during/end display defaults after confirmation", mapOf(
                 "duringEnd" to mapOf("type" to "boolean")), scope = AiCapabilityScope.PROFILE),
             settingsDefinition("live_detail_reset", "Restore default expanded detail fields and order", mapOf("duringEnd" to mapOf("type" to "boolean")), scope = AiCapabilityScope.PROFILE),

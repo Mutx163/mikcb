@@ -574,6 +574,48 @@ class TimetableRepository(
         drainPendingNotify()
     }
 
+    /** Roll back an edit on its original profile, retaining values changed by later writers. */
+    fun restoreSettingsOwnedBySession(
+        profileId: String?,
+        baseline: Map<String, Any?>,
+        written: Map<String, Any?>,
+    ): Map<String, Any?> {
+        val restored = synchronized(this) {
+            val active = store.loadSettingsJson()
+            val isActive = profileId == snapshot.activeProfileId
+            val original = if (isActive) active else requireNotNull(store.embeddedSettingsById()[profileId]) {
+                "settings_profile_missing"
+            }
+            val current = original + AppGlobalSettingsStore.globalKeysOnly(active)
+            val patch = written.filter { (key, value) -> MiniJson.encode(current[key]) == MiniJson.encode(value) }
+                .mapValues { (key, _) -> baseline[key] }
+            val localPatch = AppGlobalSettingsStore.stripGlobalKeys(patch)
+            if (!isActive && localPatch.isNotEmpty()) {
+                val profiles = MiniJson.parse(requireNotNull(store.rawJson(TimetableStore.KEY_PROFILES))) as List<*>
+                val payload = profiles.map { item ->
+                    if (item !is Map<*, *> || item["id"] != profileId) return@map item
+                    item + ("settings" to original + localPatch)
+                }
+                store.saveRawProfiles(MiniJson.encode(payload))
+                loadedProfiles = loadedProfiles.map { profile ->
+                    if (profile.id != profileId) return@map profile
+                    profile.copy(settings = mergeSettings(profile.settings, localPatch))
+                }
+                pendingNotify = true
+            }
+            updateSettingsPatchLocked(if (isActive) patch else AppGlobalSettingsStore.globalKeysOnly(patch))
+            val disk = if (isActive) store.loadSettingsJson()
+                else requireNotNull(store.embeddedSettingsById()[profileId]) +
+                    AppGlobalSettingsStore.globalKeysOnly(store.loadSettingsJson())
+            check(patch.all { (key, value) -> MiniJson.encode(disk[key]) == MiniJson.encode(value) }) {
+                "settings_save_failed"
+            }
+            disk
+        }
+        drainPendingNotify()
+        return restored
+    }
+
     @Synchronized
     private fun updateSettingsPatchLocked(patch: Map<String, Any?>) {
         if (patch.isEmpty()) return

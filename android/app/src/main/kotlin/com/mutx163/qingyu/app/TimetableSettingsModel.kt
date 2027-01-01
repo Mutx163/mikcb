@@ -1276,11 +1276,7 @@ class TimetableSettingsModelStore(
     }
 
     fun restoreOwnedFields(profileId: String?, baseline: Map<String, Any?>, written: Map<String, Any?>): TimetableSettingsModel {
-        repository.updateSettingsForProfile(profileId) { disk ->
-            disk + written.filter { (key, value) -> MiniJson.encode(disk[key]) == MiniJson.encode(value) }
-                .mapValues { (key, _) -> baseline[key] }
-        }
-        return load()
+        return TimetableSettingsModel.fromJson(repository.restoreSettingsOwnedBySession(profileId, baseline, written))
     }
 
     /**

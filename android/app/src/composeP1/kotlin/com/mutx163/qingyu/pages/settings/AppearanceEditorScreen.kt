@@ -179,7 +179,7 @@ fun AppearanceEditorScreen(
      * 等动画播完才在 `cancel()` 里回滚、pop 揭开的却是**已回滚**的真首页 —— 内容突变一下。
      * 提前后整段退场显示的就已是回滚后的样子。只在 [requestExit] 的 `exiting` 守卫后触发一次。
      */
-    onExitStart: (isCancel: Boolean) -> Unit = { _ -> },
+    onExitStart: (isCancel: Boolean) -> Boolean = { true },
     previewReady: Boolean = true,
     enableTransitionPreview: Boolean = APPEARANCE_EDITOR_TRANSITION_PREVIEW_ENABLED,
     preview: @Composable (dayView: Boolean, glassSurfacesEnabled: Boolean) -> Unit,
@@ -234,9 +234,8 @@ fun AppearanceEditorScreen(
      */
     fun requestExit(isCancel: Boolean, finish: () -> Unit) {
         if (exiting) return
+        if (!onExitStart(isCancel)) return
         exiting = true
-        // 退场一开始的钩子：取消时把回滚提前（副本尾段即显示回滚后的样子）。
-        onExitStart(isCancel)
         exitScope.launch {
             // 入场还没播完就退出时（进页 380ms 内按返回），先吃掉剩下的入场再反向：
             // `animateTo(0f)` 会从**当前进度**直接反向，那一段的位移显得比正常退场短

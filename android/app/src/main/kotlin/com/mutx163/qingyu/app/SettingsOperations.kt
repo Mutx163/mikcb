@@ -1,7 +1,5 @@
 package com.mutx163.qingyu.app
 
-import com.mutx163.qingyu.core.MiniJson
-
 /** A settings edit carries only fields changed by its owner, including delayed UI edits. */
 class SettingsOperations(private val repository: TimetableRepository) {
     private data class Preview(val baseline: Map<String, Any?>, val written: MutableMap<String, Any?>)
@@ -18,14 +16,8 @@ class SettingsOperations(private val repository: TimetableRepository) {
         val current = requireNotNull(preview) { "appearance_preview_not_started" }
         require(current.first == profileId) { "appearance_preview_profile_changed" }
         if (save) { preview = null; return }
-        try {
-            repository.updateSettingsForProfile(profileId) { disk ->
-                disk + current.second.written.filter { (key, value) -> MiniJson.encode(disk[key]) == MiniJson.encode(value) }
-                    .mapValues { (key, _) -> current.second.baseline[key] }
-            }
-        } finally {
-            preview = null
-        }
+        repository.restoreSettingsOwnedBySession(profileId, current.second.baseline, current.second.written)
+        preview = null
     }
 
     fun cancelPreview() {

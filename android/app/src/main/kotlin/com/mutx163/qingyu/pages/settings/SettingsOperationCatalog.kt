@@ -15,7 +15,8 @@ object SettingsOperationCatalog {
             listOf(false, true).flatMap { glass ->
                 rows(TimetableSettingsModel(homeNavigationForm = form, courseCardSurfaceStyle = surface,
                     frostedBlurEnabled = glass, linkLiquidGlassTuning = false, glassDockShowAddButton = true,
-                    timetableUseUnifiedCardColor = true, homePageWallpaperPath = "catalog-image"), screenshotSupported)
+                    timetableUseUnifiedCardColor = true, widgetShowCountdown = true,
+                    homePageWallpaperPath = "catalog-image"), screenshotSupported)
             }
         }
     }.distinctBy { it.id }

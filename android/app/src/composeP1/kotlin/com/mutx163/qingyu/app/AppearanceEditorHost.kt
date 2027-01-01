@@ -663,8 +663,7 @@ fun AppearanceEditorHost(
     /**
      * 取消：回滚到进页快照再返回（`:735-740`）。
      *
-     * 与「完成后不退出」不同，取消**无论如何都要离开**：用户已经决定放弃这一页的改动，
-     * 回滚写失败时提示一句就够（Dart `_popSelf` 同样不等回滚结果）。
+     * 回滚写失败时保留当前会话和页面，让用户可以再次取消。
      */
     /**
      * 取消要做的「回滚」部分（可重入）：清掉欠写的防抖档、把草稿拉回进页快照。
@@ -672,22 +671,23 @@ fun AppearanceEditorHost(
      * 退出动画**开始时**（`onExitStart`）先跑一遍，让缩小版尾段就显示回滚后的样子；
      * `cancel()` 落地时再跑一遍是空操作（`model == openedWith`）。幂等，两处复用。
      */
-    fun rollbackDraftToOpenedWith() {
+    fun rollbackDraftToOpenedWith(): Boolean {
         // Dart 取消时把防抖计时器直接 cancel（`:622-628` 之后走 `_updateDraft(_openedWith)`），
         // 那一档草稿**不写**：盘上最终只应留下进页快照。
         saveJob?.cancel()
         saveJob = null
         pendingSave = null
-        if (editSessionFinished) return
+        if (editSessionFinished) return true
         val restored = runCatching { editLedger.rollback(editorSessionId, store) }
         restored.onSuccess { model = it; landed = it; editSessionFinished = true }
         restored.onFailure { toast(SettingsStringsExt2.saveFailed.text) }
+        return restored.isSuccess
     }
 
     fun cancel() {
         if (exiting) return
+        if (!rollbackDraftToOpenedWith()) return
         exiting = true
-        rollbackDraftToOpenedWith()
         // 本页退出后弹层不能继续压在新页面上（`:679-727`）。
         materialSheet = false
         wallpaperSheet = false
@@ -901,7 +901,7 @@ fun AppearanceEditorHost(
         onCancel = { cancel() },
         onDone = { done() },
         // 取消的回滚提前到退场动画一开始（缩小版尾段即显示回滚后的样子）。
-        onExitStart = { isCancel -> if (isCancel) rollbackDraftToOpenedWith() },
+        onExitStart = { isCancel -> !isCancel || rollbackDraftToOpenedWith() },
         onAdjustWallpaper = {
             // 底部圆钮永远从「壁纸」那页开（Dart `_openWallpaperSheet` 不带页参数，`:777-807`）。
             openWallpaper(WallpaperSheetPages.PICKER)
