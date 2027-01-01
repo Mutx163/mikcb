@@ -448,7 +448,17 @@ class AiAgentController(private val repository: TimetableRepository, private val
                         require(target == plannedTarget && target == repository.snapshot.activeProfileId &&
                             repository.snapshot.profiles.any { it.id == target }) { "ai_stale" }
                         importedTarget.set(target)
-                    } else null, authorizeSharedWrite = {
+                    } else null, authorizeOperation = { impact ->
+                        when {
+                            grants[grant.id] != grant || grant.expiresAt <= clock() || closed || session.isExpired -> AiOperationResult.Failed("ai_forbidden", "ai_forbidden")
+                            impact.profileId != operation.context.profileId || impact.profileId !in grant.profileIds ||
+                                !grant.profileIds.containsAll(impact.profileIds) -> AiOperationResult.Failed("ai_forbidden", "ai_forbidden")
+                            impact.sharedDomains.isNotEmpty() && ("all_data" !in grant.appDomains || "timetable" !in grant.appDomains ||
+                                repository.snapshot.profiles.any { it.id !in grant.profileIds }) -> AiOperationResult.Failed("ai_forbidden", "ai_forbidden")
+                            grant.mode == "read" && operation.name == "timetable_operation" && arguments["action"] != "status" -> AiOperationResult.Failed("ai_forbidden", "ai_forbidden")
+                            else -> null
+                        }
+                    }, authorizeSharedWrite = {
                         when {
                             grants[grant.id] != grant || grant.expiresAt <= clock() || closed || session.isExpired -> AiOperationResult.Failed("ai_forbidden", "ai_forbidden")
                             grant.mode == "read" || "all_data" !in grant.appDomains || "timetable" !in grant.appDomains ||
