@@ -185,10 +185,13 @@ fun LanEditHost(
                 LanEditToggle.NONE -> Unit
             }
         },
-        onCopyAddress = { address ->
-            val clipboard = appContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            clipboard?.setPrimaryClip(ClipData.newPlainText(model.addressLabel, address))
-            appSnackbar.show(model.copiedMessage)
+        onCopyAddress = {
+            val address = LanEditPageLogic.addressToCopy(model)
+            if (address != null) {
+                val clipboard = appContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                clipboard?.setPrimaryClip(ClipData.newPlainText(model.addressLabel, address))
+                appSnackbar.show(model.copiedMessage)
+            }
         },
         onKeepAliveChange = { enabled ->
             keepAlive = enabled
@@ -220,7 +223,6 @@ object LanEditServiceRuntime {
     private var server: LanEditHttpServer? = null
     private var session: LanEditSession? = null
     private var lanAddress: String? = null
-    private var networkAddresses: Map<String, List<String>> = emptyMap()
 
     /**
      * 启动时那次 `applicationContext`：停服时要靠它去 `stopService`。
@@ -248,7 +250,6 @@ object LanEditServiceRuntime {
         LanEditRuntimeSnapshot(
             running = true,
             ipAddress = lanAddress,
-            networkAddresses = networkAddresses,
             port = active.port.takeIf { it > 0 },
             pin = current.pin,
             connectedClients = current.connectedClientCount,
@@ -298,7 +299,7 @@ object LanEditServiceRuntime {
                 startedServer = newServer
                 server = newServer
                 session = newSession
-                readNetworkAddresses(context)
+                readLanAddress(context)
 
                 val foregroundStarted = startForegroundService(context)
                 if (!foregroundStarted) {
@@ -315,7 +316,6 @@ object LanEditServiceRuntime {
                 server = null
                 session = null
                 lanAddress = null
-                networkAddresses = emptyMap()
                 runCatching { appContext?.let { stopForegroundService(it) } }
                 appContext = null
                 error.message?.takeIf { it.isNotBlank() } ?: (error::class.simpleName ?: "start_failed")
@@ -337,7 +337,6 @@ object LanEditServiceRuntime {
         server = null
         session = null
         lanAddress = null
-        networkAddresses = emptyMap()
         appContext = null
         runCatching { active?.stop("manual") }
         if (context != null) {
@@ -364,10 +363,10 @@ object LanEditServiceRuntime {
     }
 
     /**
-     * 保留全部网卡的 IPv4 供逐个尝试；默认地址仍优先 Wi-Fi。
+     * 排除 VPN 网卡，优先选择 Wi-Fi 或热点地址。
      */
     @Suppress("DEPRECATION")
-    private fun readNetworkAddresses(context: Context) {
+    private fun readLanAddress(context: Context) {
         val candidates = linkedMapOf<String, MutableList<String>>()
         val wifiInterfaces = mutableSetOf<String>()
         val vpnInterfaces = mutableSetOf<String>()
@@ -386,7 +385,7 @@ object LanEditServiceRuntime {
             }
             for (networkInterface in NetworkInterface.getNetworkInterfaces()) {
                 if (!networkInterface.isUp || networkInterface.isLoopback) continue
-                if (networkInterface.isPointToPoint) vpnInterfaces.add(networkInterface.name)
+                if (networkInterface.isPointToPoint) continue
                 for (address: InetAddress in networkInterface.inetAddresses) {
                     if (address !is Inet4Address) continue
                     if (address.isLoopbackAddress || address.isLinkLocalAddress) continue
@@ -397,23 +396,12 @@ object LanEditServiceRuntime {
             }
         }
         lanAddress = LanAddressScoring.pickPreferredLanIPv4(candidates, wifiInterfaces, vpnInterfaces)
-            ?: candidates.values.flatten().firstOrNull()
-        networkAddresses = candidates.entries.sortedBy { (_, addresses) ->
-            if (lanAddress in addresses) 0 else 1
-        }.associate { (name, addresses) ->
-            val label = when (name) {
-                in vpnInterfaces -> "VPN · $name"
-                in wifiInterfaces -> "Wi-Fi · $name"
-                else -> name
-            }
-            label to addresses.toList()
-        }
     }
 
     fun refreshAddresses(context: Context) {
         synchronized(lock) {
             if (server?.isRunning != true) return
-            readNetworkAddresses(context)
+            readLanAddress(context)
         }
     }
 

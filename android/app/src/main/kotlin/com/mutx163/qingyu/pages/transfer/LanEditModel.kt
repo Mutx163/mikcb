@@ -2,8 +2,6 @@ package com.mutx163.qingyu.pages.transfer
 
 import java.net.URLEncoder
 
-data class LanEditAddressOption(val networkLabel: String, val url: String)
-
 /**
  * 局域网编辑页（`lib/screens/lan_edit_screen.dart`，489 行）模型层。
  *
@@ -42,7 +40,6 @@ class LanEditModel(
     val keepAliveWhenLeaving: Boolean = false,
     /** 启动失败的原因（已在别处格式化）；null = 没出错。 */
     val startFailedReason: String? = null,
-    val networkAddresses: Map<String, List<String>> = emptyMap(),
 ) {
 
     val title: String get() = TransferExtStrings.lanEditTitle.text
@@ -79,23 +76,11 @@ class LanEditModel(
             if (ip.isEmpty() || p <= 0) {
                 return TransferExtStrings.lanEditAddressUnavailable.text
             }
-            return addressFor(ip)
+            val base = "http://$ip:$p/"
+            val pinValue = pin?.trim().orEmpty()
+            if (pinValue.isEmpty()) return base
+            return "$base?pin=${URLEncoder.encode(pinValue, "UTF-8").replace("+", "%20")}"
         }
-
-    val addressOptions: List<LanEditAddressOption>
-        get() {
-            if ((port ?: 0) <= 0) return emptyList()
-            return networkAddresses.flatMap { (label, addresses) ->
-                addresses.map { LanEditAddressOption(label, addressFor(it)) }
-            }
-        }
-
-    private fun addressFor(ip: String): String {
-        val base = "http://$ip:$port/"
-        val pinValue = pin?.trim().orEmpty()
-        if (pinValue.isEmpty()) return base
-        return "$base?pin=${URLEncoder.encode(pinValue, "UTF-8").replace("+", "%20")}"
-    }
 
     /** 地址是否可用（渲染层据此决定「复制地址」能不能点）。 */
     val hasAddress: Boolean

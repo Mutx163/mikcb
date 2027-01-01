@@ -77,7 +77,7 @@ fun LanEditPage(
     model: LanEditModel,
     onBack: () -> Unit,
     onToggleRunning: () -> Unit,
-    onCopyAddress: (String) -> Unit,
+    onCopyAddress: () -> Unit,
     onKeepAliveChange: (Boolean) -> Unit,
     agentContent: @Composable () -> Unit = {},
 ) {
@@ -174,20 +174,11 @@ fun LanEditPage(
                             // 混装 Preference 与自绘信息行：不传 insideMargin（两者各自带 16dp）
                             QingyuCard(modifier = Modifier.fillMaxWidth()) {
                                 // 访问地址（可复制）
-                                if (model.addressOptions.isEmpty()) {
-                                    ArrowPreference(
-                                        title = model.addressLabel,
-                                        summary = model.addressText,
-                                        onClick = { onCopyAddress(model.addressText) },
-                                    )
-                                }
-                                model.addressOptions.forEach { address ->
-                                    ArrowPreference(
-                                        title = address.networkLabel,
-                                        summary = address.url.substringBefore('?'),
-                                        onClick = { onCopyAddress(address.url) },
-                                    )
-                                }
+                                ArrowPreference(
+                                    title = model.addressLabel,
+                                    summary = model.addressText,
+                                    onClick = onCopyAddress,
+                                )
                                 val pin = model.pinText
                                 if (pin.isNotEmpty()) {
                                     InfoRow(label = model.pinLabel, value = pin)
@@ -319,10 +310,6 @@ private fun previewRunningModel(): LanEditModel = LanEditModel(
     connectedClients = 2,
     lastActivityText = "11-08 14:32",
     keepAliveWhenLeaving = true,
-    networkAddresses = linkedMapOf(
-        "Wi-Fi · wlan0" to listOf("192.168.1.23"),
-        "VPN · tun0" to listOf("10.8.0.2"),
-    ),
 )
 
 /** 一档预览的公共身体：模型 + 外观档位。 */
@@ -337,7 +324,7 @@ private fun PreviewLanEditPage(
             model = model,
             onBack = {},
             onToggleRunning = {},
-            onCopyAddress = { _ -> },
+            onCopyAddress = {},
             onKeepAliveChange = {},
         )
     }
