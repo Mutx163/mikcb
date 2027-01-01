@@ -76,6 +76,7 @@ class WarehouseMacroReplayerTest {
     /** 文档状态假页面：href / readyState 可随脚本切换；「点登录」后翻页（回放语义）。 */
     private class FakePage {
         var href: String = "http://jw.example.edu.cn/login"
+        var readHref: () -> String? = { href }
         var readyState: String = "complete"
         var elementResult: (script: String) -> String? = { """{"found":false}""" }
         val executedScripts = mutableListOf<String>()
@@ -83,7 +84,7 @@ class WarehouseMacroReplayerTest {
         fun evalJs(script: String): String? {
             executedScripts.add(script)
             return when (script) {
-                "location.href" -> href
+                "location.href" -> readHref()
                 "document.readyState" -> readyState
                 else -> elementResult(script)
             }
@@ -192,6 +193,113 @@ class WarehouseMacroReplayerTest {
             assertTrue(callbacks.completed)
             assertEquals("Credentials reached another host for $fieldType", 0, untrustedFills)
         }
+    }
+
+    @Test
+    fun savedPasswordWaitsThroughAnUnreadableAddress() {
+        val page = FakePage()
+        var unavailable = false
+        var fills = 0
+        page.readHref = {
+            val href = page.href.takeUnless { unavailable }
+            unavailable = false
+            href
+        }
+        page.elementResult = {
+            fills++
+            unavailable = fills == 1
+            if (fills == 1) """{"found":false}""" else """{"found":true}"""
+        }
+        val callbacks = RecordingCallbacks()
+        runSuspend {
+            newReplayer(page, VirtualClock(), callbacks, mutableListOf(),
+                WarehouseRememberedLogin("u", "secret", "jw.example.edu.cn"),
+            ).execute(macro(listOf(
+                WarehouseMacroStep.waitForManualInput("manual_input_password", "#pwd", "password"),
+            )))
+        }
+        assertEquals(true, callbacks.success)
+        assertEquals(2, fills)
+        assertEquals(0, callbacks.pauseCount)
+    }
+
+    @Test
+    fun persistentlyUnreadableAddressExhaustsTheBudgetWithoutInjecting() {
+        val page = FakePage()
+        var fills = 0
+        page.readHref = { page.href.takeIf { fills == 0 } }
+        page.elementResult = { fills++; """{"found":false}""" }
+        val callbacks = RecordingCallbacks()
+        val clock = VirtualClock()
+        runSuspend {
+            newReplayer(page, clock, callbacks, mutableListOf(),
+                WarehouseRememberedLogin("u", "secret", "jw.example.edu.cn"),
+            ).execute(macro(listOf(
+                WarehouseMacroStep.waitForManualInput("manual_input_password", "#pwd", "password"),
+            )))
+        }
+        assertEquals(false, callbacks.success)
+        assertEquals(1, fills)
+        assertTrue(clock.now >= 10000)
+        assertTrue(clock.now < 10300)
+    }
+
+    @Test
+    fun extraLoginFieldsAreFilledBeforeSubmittingAndPasswordRetryUsesTheSubmitStep() {
+        val page = FakePage()
+        var campusFilled = false
+        var corrected = false
+        var modeClicks = 0
+        var submissions = 0
+        page.elementResult = { script ->
+            if (script == WarehouseMacroReplayer.fillElementJs("#campus", "main")) campusFilled = true
+            if (script == WarehouseMacroReplayer.clickElementJs("#password-mode")) modeClicks++
+            if (script == WarehouseMacroReplayer.clickElementJs("#login") && campusFilled) submissions++
+            if (script.contains("getClientRects")) (!corrected || submissions < 2).toString() else """{"found":true}"""
+        }
+        val callbacks = RecordingCallbacks()
+        callbacks.onPause = {
+            corrected = true
+            if (callbacks.pauseCount > 1) callbacks.pauseResume = false
+        }
+        val steps = WarehouseMacroRecordingConverter.convert(listOf(
+            mapOf("eventType" to "click", "selector" to "#password-mode", "fieldType" to "button", "timestamp" to 100L),
+            mapOf("eventType" to "input", "selector" to "#user", "fieldType" to "username", "value" to "u", "timestamp" to 200L),
+            mapOf("eventType" to "input", "selector" to "#pwd", "fieldType" to "password", "value" to "", "timestamp" to 300L),
+            mapOf("eventType" to "input", "selector" to "#campus", "fieldType" to "other", "value" to "main", "timestamp" to 400L),
+            mapOf("eventType" to "click", "selector" to "#login", "fieldType" to "button", "timestamp" to 500L),
+        ))
+        runSuspend {
+            newReplayer(page, VirtualClock(), callbacks, mutableListOf(),
+                WarehouseRememberedLogin("u", "wrong-password", "jw.example.edu.cn"),
+            ).execute(macro(steps))
+        }
+        assertEquals(true, callbacks.success)
+        assertTrue(campusFilled)
+        assertEquals(1, modeClicks)
+        assertEquals(2, submissions)
+        assertEquals(1, callbacks.pauseCount)
+    }
+
+    @Test
+    fun aClickBeforeThePasswordIsNotReusedAsASubmitStep() {
+        val page = FakePage()
+        page.elementResult = { script ->
+            if (script.contains("getClientRects")) "true" else """{"found":true}"""
+        }
+        val callbacks = RecordingCallbacks().apply { pauseResume = false }
+        runSuspend {
+            newReplayer(page, VirtualClock(), callbacks, mutableListOf(),
+                WarehouseRememberedLogin("u", "secret", "jw.example.edu.cn"),
+            ).execute(macro(listOf(
+                WarehouseMacroStep.click("#password-mode"),
+                WarehouseMacroStep.delay(800),
+                WarehouseMacroStep.waitForManualInput("manual_input_password", "#pwd", "password"),
+            )))
+        }
+        assertEquals(true, callbacks.success)
+        assertEquals(0, callbacks.pauseCount)
+        assertEquals(1, page.executedScripts.count { it == WarehouseMacroReplayer.clickElementJs("#password-mode") })
     }
 
     @Test

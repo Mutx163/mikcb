@@ -95,6 +95,37 @@ class WarehouseMacroAcceleratedTest {
     }
 
     @Test
+    fun extraLoginFieldsAndDelaysStayBeforeTheSubmitBoundary() {
+        val login = listOf(
+            WarehouseMacroStep.click("#password-mode"),
+            WarehouseMacroStep.waitForManualInput("manual_input_password", "#pwd", "password"),
+            WarehouseMacroStep.fillField("#campus", "main", "other"),
+            WarehouseMacroStep.delay(500),
+            WarehouseMacroStep.fillField("#role", "student", "other"),
+            WarehouseMacroStep.delay(500),
+            WarehouseMacroStep.click("#login"),
+            WarehouseMacroStep.delay(800),
+        )
+        val steps = login + listOf(
+            WarehouseMacroStep.fillField("#semester", "2026-2027-1", "other"),
+            WarehouseMacroStep.click("#search"),
+        )
+        assertEquals(login, warehouseMacroAuthPrefixSteps(steps))
+        assertSame(steps, buildWarehouseAcceleratedMacroSteps(steps, "http://x/main", "http://x/login"))
+    }
+
+    @Test
+    fun navigationWithoutARecordedSubmitKeepsItsOriginalDelay() {
+        val steps = listOf(
+            WarehouseMacroStep.fillField("#user", "u", "username"),
+            WarehouseMacroStep.delay(3000),
+            WarehouseMacroStep.navigate("http://x/main"),
+        )
+        assertEquals(steps.take(2), warehouseMacroAuthPrefixSteps(steps))
+        assertSame(steps, buildWarehouseAcceleratedMacroSteps(steps, null, "http://x/login"))
+    }
+
+    @Test
     fun ordinaryFormInputDoesNotCreateAnAuthPrefix() {
         val steps = listOf(
             WarehouseMacroStep.fillField("#semester", "2026-2027-1", "other"),

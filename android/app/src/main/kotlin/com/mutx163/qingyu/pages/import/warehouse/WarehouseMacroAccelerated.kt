@@ -53,8 +53,8 @@ fun buildWarehouseAcceleratedMacroSteps(
 }
 
 /**
- * 最后一次账号、密码或验证码输入，以及其后至多 3 步内的 click（含紧随 delay）
- * 作为登录前缀。普通表单输入不参与，避免把学期查询等操作当成登录跳过。
+ * 从最后一次账号、密码或验证码输入，沿补充字段和等待找到其后的第一次点击
+ * （含紧随 delay）。普通字段不能单独建立登录前缀，提交后的学期查询也不归入前缀。
  *
  * 登录动作以「填账号/密码（或等验证码）」收尾，随后一拍内通常有一次点提交；
  * 前缀取到这次点击为止，后面的菜单点击全部属于「登录后」。
@@ -72,25 +72,22 @@ fun warehouseMacroAuthPrefixSteps(originalSteps: List<WarehouseMacroStep>): List
     }
     if (lastAuthStepIndex < 0) return emptyList()
 
-    var authPrefixEndIndex = lastAuthStepIndex
-    var index = lastAuthStepIndex + 1
-    while (index < originalSteps.size && index <= lastAuthStepIndex + 3) {
+    for (index in lastAuthStepIndex + 1 until originalSteps.size) {
         val type = originalSteps[index].type
         if (type == WarehouseMacroStepType.CLICK) {
-            authPrefixEndIndex = index
-            if (index + 1 < originalSteps.size &&
-                originalSteps[index + 1].type == WarehouseMacroStepType.DELAY
-            ) {
-                authPrefixEndIndex = index + 1
-            }
-            break
+            val endExclusive = index + 1 +
+                if (originalSteps.getOrNull(index + 1)?.type == WarehouseMacroStepType.DELAY) 1 else 0
+            return originalSteps.take(endExclusive)
         }
-        if (type == WarehouseMacroStepType.DELAY) {
-            authPrefixEndIndex = index
-            index++
+        if (type == WarehouseMacroStepType.DELAY ||
+            type == WarehouseMacroStepType.FILL_FIELD ||
+            type == WarehouseMacroStepType.WAIT_FOR_MANUAL_INPUT
+        ) {
             continue
         }
         break
     }
-    return originalSteps.subList(0, authPrefixEndIndex + 1).toList()
+    val trailingDelayCount = originalSteps.drop(lastAuthStepIndex + 1)
+        .takeWhile { it.type == WarehouseMacroStepType.DELAY }.size
+    return originalSteps.take(lastAuthStepIndex + 1 + trailingDelayCount)
 }

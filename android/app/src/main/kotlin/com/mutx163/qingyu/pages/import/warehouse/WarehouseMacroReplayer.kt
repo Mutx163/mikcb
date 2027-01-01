@@ -151,7 +151,9 @@ class WarehouseMacroReplayer(
         // 「元素不在 + 已离开入口登录页」时跳过。用与加速回放同一个前缀判据（同一个口径，
         // 不另写一份定义）；识别不出前缀时为 0 ⇒ 一条都不跳。
         val authPrefixEnd = warehouseMacroAuthPrefixSteps(steps).size
-        val loginSubmitStep = steps.take(authPrefixEnd).lastOrNull { it.type == WarehouseMacroStepType.CLICK }
+        val loginSubmitStep = steps.take(authPrefixEnd)
+            .dropLastWhile { it.type == WarehouseMacroStepType.DELAY }
+            .lastOrNull()?.takeIf { it.type == WarehouseMacroStepType.CLICK }
         // 上一步点击有没有把文档带走（作废步骤判据的第三条件）。
         var previousClickNavigated = false
         for (i in steps.indices) {
@@ -433,7 +435,14 @@ class WarehouseMacroReplayer(
         var found = false
         while (nowMs() < deadlineAt) {
             val normalized = try {
-                if (login != null && !rememberedLoginAllowsUrl(login, currentDocumentHref(), trustedLoginHosts)) break
+                if (login != null) {
+                    val href = currentDocumentHref()
+                    if (href == null) {
+                        sleep(pollIntervalMs)
+                        continue
+                    }
+                    if (!rememberedLoginAllowsUrl(login, href, trustedLoginHosts)) break
+                }
                 evalJs(guardedJs)
             } catch (cancelled: CancellationException) {
                 throw cancelled
