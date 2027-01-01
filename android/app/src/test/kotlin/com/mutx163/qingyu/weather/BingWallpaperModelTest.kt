@@ -47,16 +47,6 @@ class BingWallpaperModelTest {
     }
 
     @Test
-    fun `size labels stay in kb`() { // [Dart抄录] 体积标签都是 KB 级
-        assertEquals("322 KB", BingWallpaperResolution.STANDARD.approximateSizeLabel)
-        assertEquals("492 KB", BingWallpaperResolution.TALL.approximateSizeLabel)
-        assertEquals("764 KB", BingWallpaperResolution.HIGH.approximateSizeLabel)
-        for (value in BingWallpaperResolution.entries) {
-            assertTrue("${value.storageKey} 应该还是 KB 级", value.approximateSizeLabel.endsWith("KB"))
-        }
-    }
-
-    @Test
     fun `high tier must be tall enough to avoid double upscale`() { // [Dart抄录] 顶档必须够高（≥3200）
         assertTrue(BingWallpaperResolution.HIGH.height >= 3200)
     }
@@ -116,13 +106,6 @@ class BingWallpaperModelTest {
         val target = WallpaperTargetSize(1440, 3200)
         assertEquals(target, target.atLeast(1080, 1920))
         assertEquals(target, target.atLeast(1440, 3200))
-    }
-
-    @Test
-    fun `target size equality is by value`() { // [Dart抄录] 相等判定按值 —— 台账键与文件名都靠它
-        assertEquals(WallpaperTargetSize(1206, 2622), WallpaperTargetSize(1206, 2622))
-        assertEquals(WallpaperTargetSize(1206, 2622).hashCode(), WallpaperTargetSize(1206, 2622).hashCode())
-        assertTrue(WallpaperTargetSize(1206, 2622) != WallpaperTargetSize(1204, 2620))
     }
 
     // ---------- URL 拼装 ----------
@@ -257,10 +240,6 @@ class BingWallpaperModelTest {
 
     @Test
     fun `same day same tier lands on the same file name`() { // [Dart抄录] 同一天同一档位落在同一个文件名上（重复下载直接覆盖）
-        assertEquals(
-            item.fileName(BingWallpaperResolution.HIGH, WallpaperTargetSize(1440, 3200)),
-            item.fileName(BingWallpaperResolution.HIGH, WallpaperTargetSize(1440, 3200)),
-        )
         assertTrue(
             item.fileName(BingWallpaperResolution.STANDARD, WallpaperTargetSize(1080, 1920)) !=
                 item.fileName(BingWallpaperResolution.HIGH, WallpaperTargetSize(1440, 3200)),

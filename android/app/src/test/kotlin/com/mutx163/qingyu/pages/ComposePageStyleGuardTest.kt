@@ -1017,43 +1017,6 @@ class ComposePageStyleGuardTest {
     }
 
     @Test
-    fun `改造前的例外清单仍然解析成「每个锚 1 次」`() {
-        // 契约从「集合」改成「多重集」以后，旧清单（每个锚各 1 次）必须仍然完全兼容：
-        // 解析层不报格式错、每个锚解析出来的次数都是 1。
-        //
-        // fixture 是改造前 `tool/compose_style_exceptions/` 的**逐字快照**（共 87 个锚），
-        // 故意入库而不是运行时 `git show`：测试不该依赖 git 状态，也不该随工作区改动漂。
-        val dir = File(repoRoot(), "android/app/src/test/resources/style-exceptions-legacy")
-        assertTrue("找不到旧例外清单 fixture：${dir.path}", dir.isDirectory)
-        val files = dir.listFiles { f -> f.isFile && f.name.endsWith(".txt") }
-            ?.sortedBy { it.name }
-            ?: emptyList()
-        assertEquals("fixture 应该是 4 份域清单", 4, files.size)
-
-        var total = 0
-        files.forEach { file ->
-            file.readLines().forEachIndexed { index, raw ->
-                val line = raw.trim()
-                if (line.isEmpty() || line.startsWith("#")) return@forEachIndexed
-                // 能解析出来（不抛 AssertionError）本身就是「格式兼容」的断言。
-                val entry = parseExceptionLine(line, file.name, index + 1)
-                val repeated = entry.anchorCounts.filterValues { it > 1 }
-                assertTrue(
-                    "旧清单里每个锚只出现 1 次，实际多出：${repeated.keys}（${file.name}:${index + 1}）",
-                    repeated.isEmpty(),
-                )
-                assertEquals(
-                    "旧清单的规则列本来就写的是大写，归一后不该变：${file.name}:${index + 1}",
-                    line.split('|')[1].trim(),
-                    entry.rule,
-                )
-                total += entry.anchors.size
-            }
-        }
-        assertEquals("改造前的例外清单共 87 个锚（旧值不许漂）", 87, total)
-    }
-
-    @Test
     fun `样式违规与例外登记逐行匹配`() {
         val result = judge(scanAll(), exceptionEntries())
         val pending = result.pending

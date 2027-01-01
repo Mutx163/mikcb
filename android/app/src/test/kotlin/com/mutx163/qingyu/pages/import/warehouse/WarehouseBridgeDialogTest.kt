@@ -236,24 +236,6 @@ class WarehouseBridgeDialogTest {
     // 降级路径仍在（真拿不到 UI 时的确定兜底）
     // ---------------------------------------------------------------------------
 
-    @Test
-    fun `降级默认值口径不变`() {
-        assertEquals("true", warehouseBridgeFallbackAnswer("""{"type":"confirm","requestId":"c_d"}""")?.jsonValue)
-        assertEquals("\"2026\"", warehouseBridgeFallbackAnswer(
-            """{"type":"prompt","requestId":"p_d","defaultValue":"2026"}""",
-        )?.jsonValue)
-        assertEquals("0", warehouseBridgeFallbackAnswer("""{"type":"singleSelection","requestId":"s_d"}""")?.jsonValue)
-        // savePresetTimeSlots 与没接仓储的 saveCourseConfig 都靠这条回 false。
-        assertEquals(
-            "false",
-            warehouseBridgeFallbackAnswer("""{"type":"savePresetTimeSlots","requestId":"x_d","payload":"[]"}""")?.jsonValue,
-        )
-        assertEquals(
-            "false",
-            warehouseBridgeFallbackAnswer("""{"type":"saveCourseConfig","requestId":"y_d","payload":"{}"}""")?.jsonValue,
-        )
-    }
-
     // ---------------------------------------------------------------------------
     // toast / error 的正文提取
     // ---------------------------------------------------------------------------

@@ -157,15 +157,6 @@ message=plain info without level
         )
     }
 
-    @Test
-    fun `snapshot copy replaces selected fields`() {
-        val parsed = parseDiagnosticsLog(sampleLog)
-        val copied = parsed.copy(title = "New title", entries = emptyList())
-        assertEquals("New title", copied.title)
-        assertTrue(copied.entries.isEmpty())
-        assertEquals(parsed.fullText, copied.fullText)
-    }
-
     // ---------- 人推边界 ----------
 
     @Test

@@ -230,31 +230,11 @@ class LiveTestingFixtureModelTest {
     }
 
     @Test
-    fun `三处提示文案的星期是数字`() {
+    fun `安装提示的星期是数字`() {
         assertEquals(
             "已套用 默认方案 并添加 24 门测试课，星期3",
             LiveFixtureMessages.installed("默认方案", 24, 3),
         )
-        assertEquals("已清除 24 门测试课", LiveFixtureMessages.cleared(24))
-        assertEquals(
-            "安装测试课表失败：sections_too_few",
-            LiveFixtureMessages.installFailed("sections_too_few"),
-        )
-        assertEquals(
-            "清除测试课表失败：boom",
-            LiveFixtureMessages.clearFailed("boom"),
-        )
     }
 
-    @Test
-    fun `页面标题与发送区提示照抄 Dart`() {
-        val viewState = state()
-
-        assertEquals("临时测试课程", viewState.pageTitle)
-        assertEquals(
-            "若当前日历周超过课程 endWeek、放假或未到课前窗口，会提示无课而不是硬弹出岛。",
-            viewState.sendHint,
-        )
-        assertEquals(LiveFixtureStrings.pageTitle, viewState.pageTitle)
-    }
 }

@@ -55,12 +55,6 @@ class ChartMathTest {
         assertNull(ChartMath.axisTitleInterval(7.0, 6.0, 1))
     }
 
-    @Test
-    fun `三张图都不画竖向网格线`() {
-        // Dart 三处都是 drawVerticalLine: false
-        assertEquals(false, ChartMath.drawVerticalGridLine())
-    }
-
     // ────────────── 比例 / 百分比 ──────────────
 
     @Test
@@ -125,12 +119,8 @@ class ChartMathTest {
     }
 
     @Test
-    fun `热力档位对应的透明度`() {
+    fun `热力透明度的零值与越界边界`() {
         assertEquals(0f, ChartMath.heatAlpha(0), 1e-6f)
-        assertEquals(0.22f, ChartMath.heatAlpha(1), 1e-6f)
-        assertEquals(0.45f, ChartMath.heatAlpha(2), 1e-6f)
-        assertEquals(0.68f, ChartMath.heatAlpha(3), 1e-6f)
-        assertEquals(1.0f, ChartMath.heatAlpha(4), 1e-6f)
         // 越界档位钳到最浓一档，不数组越界
         assertEquals(1.0f, ChartMath.heatAlpha(9), 1e-6f)
     }

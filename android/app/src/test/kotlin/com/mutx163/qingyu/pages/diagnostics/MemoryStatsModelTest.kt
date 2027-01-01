@@ -407,41 +407,6 @@ class MemoryStatsModelTest {
     }
 
     @Test
-    fun `自动刷新档位就是 Dart 的 3 秒`() {
-        // 出处 `lib/screens/memory_stats_screen.dart:24`
-        // `static const Duration _autoRefreshInterval = Duration(seconds: 3);`
-        assertEquals(3, DEFAULT_REFRESH_INTERVAL_SECONDS)
-        val state = buildState()
-        assertEquals("每 3 秒采样一次", state.samplingRows[0].subtitle)
-    }
-
-    @Test
-    fun `行首语义色逐行对齐 Dart 的 iconAccent`() {
-        val state = buildState()
-        val accents = (
-            state.samplingRows + state.compositionRows +
-                state.environmentRows + state.toolRows
-            ).associate { it.row to it.accent }
-
-        assertEquals(MemoryRowAccent.BLUE, accents[MemoryStatsRow.AUTO_REFRESH])
-        assertEquals(MemoryRowAccent.TEAL, accents[MemoryStatsRow.PERF_REPORT])
-        assertEquals(MemoryRowAccent.BLUE, accents[MemoryStatsRow.JAVA_HEAP])
-        assertEquals(MemoryRowAccent.INDIGO, accents[MemoryStatsRow.PSS_BREAKDOWN])
-        assertEquals(MemoryRowAccent.CYAN, accents[MemoryStatsRow.DEBUG_MEMORY])
-        assertEquals(MemoryRowAccent.PURPLE, accents[MemoryStatsRow.IMAGE_CACHE])
-        assertEquals(MemoryRowAccent.TEAL, accents[MemoryStatsRow.SYSTEM_MEMORY])
-        assertEquals(MemoryRowAccent.BLUE, accents[MemoryStatsRow.APP_OVERVIEW])
-        assertEquals(MemoryRowAccent.ORANGE, accents[MemoryStatsRow.BACKGROUND_SAMPLING])
-        assertEquals(MemoryRowAccent.GREEN, accents[MemoryStatsRow.LIVE_ISLAND])
-        assertEquals(MemoryRowAccent.CYAN, accents[MemoryStatsRow.PROCESS_LIST])
-        assertEquals(MemoryRowAccent.PRESSURE, accents[MemoryStatsRow.ANALYSIS])
-        assertEquals(MemoryRowAccent.PURPLE, accents[MemoryStatsRow.HISTORY])
-        assertEquals(MemoryRowAccent.TEAL, accents[MemoryStatsRow.MEMORY_STATS])
-        assertEquals(MemoryRowAccent.ORANGE, accents[MemoryStatsRow.RAW_JSON])
-        assertEquals(MemoryRowAccent.RED, accents[MemoryStatsRow.FAIR_MEMORY])
-    }
-
-    @Test
     fun `Java 堆行在接近 OOM 时转红`() {
         // Dart `:263-265`：`heapUsage >= 0.85 ? red : blue`。
         val nearOom = sampleSnapshot().also {

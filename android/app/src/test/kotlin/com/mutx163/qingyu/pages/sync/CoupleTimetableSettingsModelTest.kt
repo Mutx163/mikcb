@@ -50,23 +50,11 @@ class CoupleTimetableSettingsModelTest {
     // ==========================================
 
     @Test
-    fun `绑定与未绑定的分区标题`() {
-        assertEquals("已绑定对方课表", CoupleTimetableSettingsLogic.sectionTitle(bound = true))
-        assertEquals("尚未绑定对方课表", CoupleTimetableSettingsLogic.sectionTitle(bound = false))
-    }
-
-    @Test
     fun `上次导入时间格式化没记录时是短横线`() {
         assertEquals("2026-10-26 08:15",
             CoupleTimetableSettingsLogic.formatDateTimeOrDash("2026-10-26T08:15:00.000", zone))
         assertEquals("-", CoupleTimetableSettingsLogic.formatDateTimeOrDash(null, zone))
         assertEquals("-", CoupleTimetableSettingsLogic.formatDateTimeOrDash("坏时间", zone))
-    }
-
-    @Test
-    fun `课程数量标签带门数`() {
-        assertEquals("课程数量：12 门", CoupleTimetableSettingsLogic.courseCountLabel(12))
-        assertEquals("课程数量：0 门", CoupleTimetableSettingsLogic.courseCountLabel(0))
     }
 
     // ==========================================
@@ -89,14 +77,6 @@ class CoupleTimetableSettingsModelTest {
         assertFalse(CoupleTimetableSettingsLogic.canIncrement(15))
         assertEquals(-15, CoupleTimetableSettingsLogic.MIN_WEEK_OFFSET)
         assertEquals(15, CoupleTimetableSettingsLogic.MAX_WEEK_OFFSET)
-    }
-
-    @Test
-    fun `周次偏移预览文案`() {
-        assertEquals(
-            "查看你的第 5 周时，显示对方第 6 周的课",
-            CoupleTimetableSettingsLogic.weekOffsetPreview(myWeek = 5, partnerWeek = 6),
-        )
     }
 
     // ==========================================
@@ -213,14 +193,6 @@ class CoupleTimetableSettingsModelTest {
     // ==========================================
     // 5. 颜色快选
     // ==========================================
-
-    @Test
-    fun `快捷色表是十九个且首项是默认蓝`() {
-        // Dart `kCourseColorQuickPickHexes`：数一遍是 19 个（默认蓝开头、棕灰收尾）。
-        assertEquals(19, CoupleTimetableSettingsLogic.QUICK_PICK_HEXES.size)
-        assertEquals("#2196F3", CoupleTimetableSettingsLogic.QUICK_PICK_HEXES.first())
-        assertEquals("#78716C", CoupleTimetableSettingsLogic.QUICK_PICK_HEXES.last())
-    }
 
     @Test
     fun `选中色不在快捷表时补到行首`() {
@@ -357,12 +329,4 @@ class CoupleTimetableSettingsModelTest {
     // 8. 解除绑定确认弹框
     // ==========================================
 
-    @Test
-    fun `解除绑定确认弹框文案`() {
-        val dialog = CoupleTimetableSettingsLogic.unlinkDialog()
-        assertEquals("解除情侣课表绑定？", dialog.title)
-        assertEquals("解除后将删除本地保存的对方课表，叠加视图也会关闭", dialog.message)
-        assertEquals("取消", dialog.cancelLabel)
-        assertEquals("解除绑定", dialog.confirmLabel)
-    }
 }

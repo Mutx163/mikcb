@@ -1,6 +1,5 @@
 package com.mutx163.qingyu.infra
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -40,26 +39,4 @@ class AppUpdateDotShareTest {
         assertTrue(AppUpdateDotShare.isKnown)
     }
 
-    @Test
-    fun `reset clears state`() {
-        AppUpdateDotShare.publish(hasUpdate = true)
-        AppUpdateDotShare.resetForTesting()
-        assertFalse(AppUpdateDotShare.isKnown)
-        assertFalse(AppUpdateDotShare.hasUpdate)
-    }
-}
-
-/**
- * 分析打点桩单测：契约就是「调了无事发生、不抛异常、observers 为空」。
- */
-class AppAnalyticsTest {
-
-    @Test
-    fun `noop contract`() {
-        AppAnalytics.initialize()
-        AppAnalytics.logEvent("startup", mapOf("count" to 1))
-        AppAnalytics.logEventLater("later")
-        assertTrue(AppAnalytics.navigatorObservers().isEmpty())
-        assertEquals(0, AppAnalytics.navigatorObservers().size)
-    }
 }

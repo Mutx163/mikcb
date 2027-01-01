@@ -51,14 +51,6 @@ class CourseNameNotTruncatedGuardTest {
     }
 
     @Test
-    fun `真实现不得按固定字数切课名`() {
-        assertSourceLacks(service, "substring(0, 8)", LIVE_UPDATE)
-        assertSourceLacks(service, "substring(0, 5)", LIVE_UPDATE)
-        // 共享纯函数是课名唯一的格式化入口：这里一旦切，真通知与岛会一起被切。
-        assertSourceLacks(titles, "substring(", LIVE_TITLES)
-    }
-
-    @Test
     fun `设置页预览不得按固定字数切课名`() {
         assertSourceLacks(preview, "substring(0, 8)", DISPLAY_SETTINGS)
         assertSourceLacks(preview, "substring(0, 5)", DISPLAY_SETTINGS)

@@ -50,15 +50,6 @@ class SettingsGlassDockIconEditorPageTest {
     // ------------------------------------------------------------ 页面骨架
 
     @Test
-    fun `页面标题取自 glassDockButtonIconTitle`() {
-        // settings_glass_dock_icon_editor.dart:142 `title: Text(l10n.glassDockButtonIconTitle)`
-        val page = spec()
-        assertEquals("settings-glass-dock-icon-editor", page.id)
-        assertEquals("glassDockButtonIconTitle", page.titleKey)
-        assertEquals("圆钮图标", page.title)
-    }
-
-    @Test
     fun `只有搜索卡与网格两块 没有恢复默认行`() {
         // :153-165 `HyperosListView(itemCount: rowCount + 1)`，第 0 项是搜索卡
         assertEquals(listOf("icon.search", "icon.grid"), spec().topLevelIds())
@@ -226,10 +217,4 @@ class SettingsGlassDockIconEditorPageTest {
         assertEquals(NON_ARB_TEXT, grid.texts[1].key)
     }
 
-    @Test
-    fun `网格节点说明官方没有二十宫格控件`() {
-        val grid = spec().flatten().filterIsInstance<SettingsInline>().first { it.id == "icon.grid" }
-        assertTrue("note 要写清为什么不是一行 Preference", grid.note.contains("官方"))
-        assertEquals(InlineKind.CONTROL_CARD, grid.kind)
-    }
 }

@@ -75,12 +75,6 @@ class HomeViewExpandMotionTest {
     }
 
     @Test
-    fun `easeInOutCubicEmphasized 起步比线性快_不是慢起步`() {
-        // 三点贝塞尔的「强调」：前 1/6 就跑完约 40%（y(0.1667)=0.4），远快于线性 0.1667。
-        assertTrue(homeViewEaseInOutCubicEmphasized.transform(0.166666f) > 0.3f)
-    }
-
-    @Test
     fun `圆角收束_全程保 28dp 仅贴边 0_2% 收平`() {
         assertEquals(1f, homeViewExpandCornerRadiusFactor(0f), 1e-5f)
         assertEquals(1f, homeViewExpandCornerRadiusFactor(0.5f), 1e-5f)

@@ -162,14 +162,6 @@ class BackupFileWriteLogicTest {
         assertEquals(sha256Hex(handwrittenCanonical), computeContentSha256(minimal))
     }
 
-    @Test
-    fun `重编码一次后哈希不变`() {
-        val written = writeOk(realisticPayload())
-        // 读回的 JSON 再算一遍哈希，必须与写进文件的一致（否则读侧必报校验失败）
-        val parsed = MiniJson.parse(written.content) as Map<String, Any?>
-        assertEquals(written.embeddedSha256, computeContentSha256(parsed))
-    }
-
     // ==========================================================
     // 3. declaredSha256 的三种语义
     // ==========================================================

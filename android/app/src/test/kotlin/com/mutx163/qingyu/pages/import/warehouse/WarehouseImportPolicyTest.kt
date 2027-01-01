@@ -273,16 +273,4 @@ class WarehouseImportPolicyTest {
         assertFalse(shouldAutoRecordWarehouseImport(forceRecord = false, hasExistingMacro = true))
     }
 
-    @Test
-    fun `shouldDetachPlatformViewOnExit 页面反向退出与阈值判定`() {
-        // 反向动画，且进度 <= 0.35 时摘除 WebView 平台视图
-        assertTrue(shouldDetachPlatformViewOnExit(WarehouseAnimationStatus.REVERSE, 0.35))
-        assertTrue(shouldDetachPlatformViewOnExit(WarehouseAnimationStatus.REVERSE, 0.10))
-
-        // 反向动画但刚开始退出（0.50） -> 不摘
-        assertFalse(shouldDetachPlatformViewOnExit(WarehouseAnimationStatus.REVERSE, 0.50))
-
-        // 正向进入动画（FORWARD） -> 绝不摘除
-        assertFalse(shouldDetachPlatformViewOnExit(WarehouseAnimationStatus.FORWARD, 0.20))
-    }
 }

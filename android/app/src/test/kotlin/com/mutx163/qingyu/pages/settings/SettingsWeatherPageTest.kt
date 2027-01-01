@@ -20,15 +20,6 @@ class SettingsWeatherPageTest {
         SettingsWeatherPage.spec(SettingsPageState(), data)
 
     @Test
-    fun `页面标题取自 weatherSettingsTitle`() {
-        // settings_weather.dart:63
-        val spec = page()
-        assertEquals("settings-weather", spec.id)
-        assertEquals("weatherSettingsTitle", spec.titleKey)
-        assertEquals("天气", spec.title)
-    }
-
-    @Test
     fun `三个带标题区块按来源 显示 内容排列 且各带前导空档`() {
         // settings_weather.dart:70-228：每个区块 = Gap + Label + Group（+ 可选 Description）
         assertEquals(
@@ -47,17 +38,6 @@ class SettingsWeatherPageTest {
             ),
             page().topLevelIds(),
         )
-    }
-
-    @Test
-    fun `三个区块小标题的文案`() {
-        // settings_weather.dart:71 / :144 / :195
-        val labels = page().flatten().filterIsInstance<SettingsLabel>()
-        assertEquals(
-            listOf("weatherSectionSourceTitle", "weatherSectionDisplayTitle", "weatherSectionContentTitle"),
-            labels.map { it.textKey },
-        )
-        assertEquals(listOf("数据来源", "显示", "显示内容"), labels.map { it.text })
     }
 
     // ------------------------------------------------------------- 数据来源
@@ -95,17 +75,6 @@ class SettingsWeatherPageTest {
         // 用户点一下只看到「行变灰了」，会以为按坏了。
         assertTrue(page(WeatherPageData(locating = true)).row("weather.useCurrentLocation").trailingSpinner)
         assertFalse(page(WeatherPageData(locating = false)).row("weather.useCurrentLocation").trailingSpinner)
-    }
-
-    @Test
-    fun `三枚行首徽章用发布版官方色板`() {
-        // settings_weather.dart:76-137 三处 `_settingsIconBadge(…, HyperosIconColors.blue/teal/orange)`；
-        // 官方值见 hyperos_tokens.dart（blue #3482FF / teal #14B8A6 / orange #FF6B00）。
-        // 旧值 #2F7CF6 / #12B5A5 / #F5A623 是近似色，其中 refresh 那枚错成了官方色板里的黄。
-        val spec = page(WeatherPageData(status = WeatherStatus.FAILED))
-        assertEquals("#3482FF", spec.row("weather.useCurrentLocation").icon?.tintHex)
-        assertEquals("#14B8A6", spec.row("weather.city").icon?.tintHex)
-        assertEquals("#FF6B00", spec.row("weather.retry").icon?.tintHex)
     }
 
     @Test

@@ -244,16 +244,6 @@ class HolidayServiceTest {
         assertEquals(listOf(primary2027), http.requests)
     }
 
-    @Test
-    fun `端点地址与超时常量`() {
-        assertEquals("https://publicapi.xiaoai.me/holiday/year", HolidayService.PRIMARY_BASE_URL)
-        assertEquals("https://holiday.ailcc.com/api/holiday/year", HolidayService.FALLBACK_BASE_URL)
-        assertEquals(primary2026, HolidayService.primaryUrl(2026))
-        assertEquals("https://publicapi.xiaoai.me/holiday/year?date=2027", HolidayService.primaryUrl(2027))
-        assertEquals(fallback2026, HolidayService.fallbackUrl(2026))
-        assertEquals("Dart .timeout(Duration(seconds: 8))", 8_000, HolidayService.TIMEOUT_MILLIS)
-        assertEquals(1, HolidayService.REMOTE_VERSION)
-    }
 }
 
 /** 假 HTTP：按 url 查表，查不到返回 null（= 连不上，走异常分支）。 */

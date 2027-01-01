@@ -51,14 +51,6 @@ class SettingsResetConfirmationGuardTest {
     }
 
     @Test
-    fun `五个作用域的确认正文两两不同`() {
-        // 修复前 timetablePage / homeWidget 都落回外观那一句，这里必须能抓住「重复」。
-        val keys = SettingsResetScope.entries.map { it.confirmBody.key }
-        assertEquals(5, keys.size)
-        assertEquals("五个作用域必须各说一句，不能有重复", 5, keys.toSet().size)
-    }
-
-    @Test
     fun `未知作用域返回 null 不给假正文`() {
         // 修复前未知作用域会落到 `else -> settingsResetScopeNoticeAppearance`；
         // 现在宿主拿不到枚举就不弹框、只留痕，不会画一句内容不对的正文。

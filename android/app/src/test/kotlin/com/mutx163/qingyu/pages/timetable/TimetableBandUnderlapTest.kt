@@ -41,12 +41,6 @@ class TimetableBandUnderlapTest {
         assertEquals(0, timetableBandStripPx(bandHeightPx = 300, marginPx = 72, contentHeightPx = 0))
     }
 
-    @Test
-    fun `余量常量取值契约`() {
-        // 24dp 覆盖 blur 的采样外扩与 lens 的位移（≤8dp）；改值必须是有意的。
-        assertEquals(24f, TIMETABLE_BAND_STRIP_MARGIN_DP)
-    }
-
     // ------------------------------------------------------------------
     // 日页下穿面板高度（`dayPanelHeightPx`）
     // ------------------------------------------------------------------

@@ -121,16 +121,5 @@ class LiveTestingFixtureTest {
         assertEquals("08:05", WidgetDataClock.formatClock(LocalDateTime.of(2026, 3, 23, 8, 5)))
     }
 
-    @Test
-    fun presetCourseDisplayFieldsAreStable() { // [Dart抄录] 与速览兜底副本同源
-        val presets = LiveTestingFixtureData.buildPresetCourses(base, targetWeek = 1, semesterWeekCount = 20)
-        assertEquals("自检预设课 A", presets[0].name)
-        assertEquals("自检A", presets[0].shortName)
-        assertEquals("自检教师", presets[0].teacher)
-        assertEquals("自检教室 A", presets[0].location)
-        assertEquals("自检预设课 B", presets[1].name)
-        assertEquals("自检B", presets[1].shortName)
-    }
-
     private fun Course.c(): Course = this
 }

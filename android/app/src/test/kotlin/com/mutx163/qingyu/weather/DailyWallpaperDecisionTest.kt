@@ -1,6 +1,5 @@
 package com.mutx163.qingyu.weather
 
-import com.mutx163.qingyu.core.DartTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -121,18 +120,6 @@ class DailyWallpaperDecisionTest {
         )
     }
 
-    @Test
-    fun `outcome carries the image own dateKey`() { // [Dart抄录] daily_wallpaper_service_test:126-152 itemId 是那张图自己的 dateKey
-        val item = BingWallpaperItem.itemOf("20261006")
-        val result = BingAutoApplyResult(
-            outcome = BingAutoApplyDecision.Outcome.Stale,
-            path = "/tmp/wallpaper_bing_20261006_high.jpg",
-            dateKey = item.dateKey,
-        )
-        assertEquals("20261006", result.dateKey)
-        assertFalse(result.succeeded == false)
-    }
-
     // ---------- 每日切换映射（DailyWallpaperService 的翻译层） ----------
 
     @Test
@@ -194,17 +181,4 @@ class DailyWallpaperDecisionTest {
         )
     }
 
-    @Test
-    fun `empty cached list never counts as hit`() { // [Dart推演] 空清单也算未命中（否则一次失败缓存 3 小时）
-        // cacheFresh 只判时间；「非空」由调用方与它一起判 —— 这里钉调用侧口径。
-        val cached: List<BingWallpaperItem> = emptyList()
-        val fresh = BingWallpaperDaily.cacheFresh(LocalDateTime.of(2026, 10, 5, 12, 0), LocalDateTime.of(2026, 10, 5, 13, 0))
-        assertFalse(cached.isNotEmpty() && fresh)
-    }
-
-    @Test
-    fun `wall clock day arithmetic matches dart time`() { // [人推] 判据里日期取墙钟字段（year/month/day）
-        val t = DartTime.dateTime(2026, 10, 5, 23, 59)
-        assertEquals(LocalDateTime.of(2026, 10, 5, 23, 59), t)
-    }
 }

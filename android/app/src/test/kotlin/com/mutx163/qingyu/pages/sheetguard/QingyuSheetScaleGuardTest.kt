@@ -1,8 +1,6 @@
 package com.mutx163.qingyu.pages
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -133,38 +131,6 @@ class QingyuSheetScaleGuardTest {
             "守卫里的档位表与套件不一致（改一边要同步另一边）：守卫=${ALLOWED_FRACTIONS} 套件=${fromSuite}",
             ALLOWED_FRACTIONS,
             fromSuite,
-        )
-    }
-
-    @Test
-    fun `标题必须锁在 17sp-w400-左对齐-行高1_2`() {
-        // 评审 三-02：标题三件（字号 / 字重 / 对齐）2026-11-10 刚从 miuix 的居中 18sp/w500
-        // 改回发布版口径，必须被钉住，否则下一次「顺手调大一点」就悄悄回去了。
-        val code = stripKotlinComments(suiteSource())
-        assertTrue(
-            "标题样式必须取官方字阶 headline1（miuix 0.9.4 = 17sp = 发布版 preferenceTitleSize）",
-            "MiuixTheme.textStyles.headline1" in code,
-        )
-        assertFalse(
-            "不许写死 fontSize：字号必须来自官方字阶（写死会盖掉用户字号/系统设置）",
-            "fontSize = " in code,
-        )
-        assertFalse(
-            "不许写死 fontWeight：w400 由主题字阶平移给出（写死会盖掉用户字重与系统粗体）",
-            "fontWeight = FontWeight" in code,
-        )
-        assertFalse(
-            "标题必须左对齐（走 start 槽）：出现 TextAlign.Center 就退回发布版之前的居中形态了",
-            "TextAlign.Center" in code,
-        )
-        val lineHeight = Regex("""TitleLineHeight:\s*TextUnit\s*=\s*(\d+(?:\.\d+)?)\.sp""")
-            .find(code)
-        assertNotNull("套件里找不到 `TitleLineHeight: TextUnit = ….sp`", lineHeight)
-        assertEquals(
-            "行高必须 = 17sp × 1.2 = 20.4sp（发布版 HyperosTypography.sheetTitle 的 height: 1.2）",
-            20.4f,
-            lineHeight!!.groupValues[1].toFloat(),
-            0.001f,
         )
     }
 

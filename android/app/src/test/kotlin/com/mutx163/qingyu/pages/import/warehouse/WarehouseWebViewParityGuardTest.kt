@@ -4,7 +4,6 @@ import com.mutx163.qingyu.testutil.SourceSlice
 import com.mutx163.qingyu.testutil.assertSourceContains
 import com.mutx163.qingyu.testutil.assertSourceLacks
 import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
-import com.mutx163.qingyu.testutil.readKotlinSourceNormalized
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -75,13 +74,10 @@ class WarehouseWebViewParityGuardTest {
     }
 
     @Test
-    fun `网页容器使用官方 androidx webkit 标准库并钉死依赖版本`() {
+    fun `网页容器使用官方 androidx webkit 标准库`() {
         assertSourceContains(webViewHost, "object : WebViewClientCompat()", "official WebViewClientCompat")
         assertSourceContains(webViewHost, "WebViewCompat.addWebMessageListener(", "official message bridge")
         assertSourceContains(webViewHost, "WebViewCompat.addDocumentStartJavaScript(", "official document-start script")
-
-        val gradle = readKotlinSourceNormalized("android/app/build.gradle")
-        assertSourceContains(gradle, "androidx.webkit:webkit:1.18.0", "build.gradle androidx.webkit pin")
     }
 
     @Test

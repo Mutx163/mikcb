@@ -39,12 +39,6 @@ class DockSwitchNoDayReplayGuardTest {
     }
 
     @Test
-    fun `底栏切换仍走水平 Pager`() {
-        assertTrue("主屏内容区不是 HorizontalPager，左右滑转场丢了", shell.contains("HorizontalPager("))
-        assertTrue("底栏切换不再走 springAnimateToPage，水平滑动丢了", shell.contains("springAnimateToPage("))
-    }
-
-    @Test
     fun `底栏两格互点走横滑_跨页切回走 snap`() {
         // ① 两格互点：animate=true + horizontal=true（translateX 横滑）。
         assertTrue(

@@ -271,24 +271,6 @@ class LocationTimeMatchModelTest {
     }
 
     @Test
-    fun `一个关键词都没有要报必填`() {
-        val model = LocationTimeMatchModel()
-        assertEquals("请至少添加一个关键词", model.validateKeywords(emptyList()))
-        assertEquals("请至少添加一个关键词", model.validateKeywords(listOf("", "  ")))
-        assertNull(model.validateKeywords(listOf("A1")))
-    }
-
-    @Test
-    fun `关键词过短要提示容易误匹配`() {
-        val model = LocationTimeMatchModel()
-        // 归一化后 1 个字符 → 过短
-        assertEquals("关键词过短，容易误匹配", model.keywordTooShortHint("A"))
-        // 两个字符是底线，不算过短
-        assertNull(model.keywordTooShortHint("A1"))
-        assertNull(model.keywordTooShortHint("主楼"))
-    }
-
-    @Test
     fun `关键词被别的组占用时指出组名`() {
         val model = LocationTimeMatchModel(
             groups = listOf(

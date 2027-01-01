@@ -376,14 +376,6 @@ class LocationTimeGroupControllerTest {
         )
     }
 
-    @Test
-    fun `校验失败不产生任何新列表`() {
-        val controller = buildController(groups = emptyList())
-        val result = controller.save(controller.newDraft())
-        assertTrue(result is LocationTimeGroupChange.Rejected)
-        // Rejected 里根本没有列表字段：调用方拿不到「一半已改」的数据。
-    }
-
     // ── 6. 模板被删 → 未知时间模板 ──
 
     @Test

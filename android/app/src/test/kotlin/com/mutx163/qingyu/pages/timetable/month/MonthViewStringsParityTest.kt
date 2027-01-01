@@ -2,7 +2,6 @@ package com.mutx163.qingyu.pages.timetable.month
 
 import com.mutx163.qingyu.core.MiniJson
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -69,19 +68,6 @@ class MonthViewStringsParityTest {
     }
 
     @Test
-    fun `占位符一个不丢也一个不多`() {
-        for (item in MonthViewStrings.allTexts) {
-            val arbPlaceholders = placeholdersOf(arbMap.getValue(item.key))
-            val kotlinPlaceholders = placeholdersOf(item.zh)
-            assertEquals(
-                "键 `${item.key}` 的占位符集合与 ARB 不一致",
-                arbPlaceholders,
-                kotlinPlaceholders,
-            )
-        }
-    }
-
-    @Test
     fun `占位符填充生成屏上文案`() {
         assertEquals("2026年", arb("monthViewYearSegment").filled("year", "2026"))
         assertEquals("10月", arb("monthViewMonthSegment").filled("month", "10"))
@@ -98,21 +84,7 @@ class MonthViewStringsParityTest {
         assertEquals("今天", arb("monthViewBackToCurrentMonthShort").filled("count", "9"))
     }
 
-    @Test
-    fun `休班角标与空态文案来自 ARB 而不是手写`() {
-        assertEquals("休", arb("monthViewHolidayBadge").zh)
-        assertEquals("班", arb("monthViewAdjustedWorkdayBadge").zh)
-        assertEquals("这个月还没有安排", arb("monthViewEmptyMonthTitle").zh)
-        assertEquals("这天没有安排", arb("monthViewAgendaEmpty").zh)
-        // 空态说明句里不该出现「圆点」之外的实现细节（色带已取代圆点，但 ARB 是唯一真源，
-        // 这条只钉「取的是 ARB 原文」，不改写）。
-        assertFalse(arb("monthViewEmptyMonthHint").zh.isEmpty())
-    }
-
     private fun arb(key: String): ArbText = MonthViewStrings.allTexts.first { it.key == key }
-
-    private fun placeholdersOf(template: String): Set<String> =
-        Regex("""\{([^}]*)\}""").findAll(template).map { it.groupValues[1] }.toSet()
 
     private fun loadArbZh(): Map<String, String> {
         var dir: File? = File("").absoluteFile

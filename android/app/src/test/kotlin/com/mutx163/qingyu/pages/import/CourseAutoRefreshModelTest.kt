@@ -340,29 +340,4 @@ class CourseAutoRefreshModelTest {
     // 6. 结局枚举与常量（对齐 Dart 命名语义）
     // ==========================================
 
-    @Test
-    fun `结局枚举七个值与 Dart 对齐`() {
-        assertEquals(
-            setOf(
-                CourseAutoRefreshOutcome.DISABLED,
-                CourseAutoRefreshOutcome.NOT_DUE,
-                CourseAutoRefreshOutcome.NO_SOURCE,
-                CourseAutoRefreshOutcome.BUSY,
-                CourseAutoRefreshOutcome.UNCHANGED,
-                CourseAutoRefreshOutcome.UPDATED,
-                CourseAutoRefreshOutcome.FAILED,
-            ),
-            CourseAutoRefreshOutcome.entries.toSet(),
-        )
-    }
-
-    @Test
-    fun `冷却与默认值常量对齐 Dart`() {
-        assertEquals(Duration.ofMinutes(30), CourseAutoRefreshModel.LAUNCH_COOLDOWN)
-        assertEquals(Duration.ofMinutes(30), CourseAutoRefreshModel.RETRY_COOLDOWN)
-        assertEquals(1, CourseAutoRefreshModel.MIN_INTERVAL_HOURS)
-        assertEquals(168, CourseAutoRefreshModel.MAX_INTERVAL_HOURS)
-        assertEquals(24, CourseAutoRefreshModel.DEFAULT_INTERVAL_HOURS)
-        assertEquals(450, CourseAutoRefreshModel.DEFAULT_DAILY_MINUTE)
-    }
 }

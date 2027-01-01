@@ -6,7 +6,6 @@ import com.mutx163.qingyu.core.ExamReminderPreset
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -576,23 +575,4 @@ class ExamListModelTest {
     // 9. 删除确认文案（exam_list_screen.dart:147-160）
     // ==========================================================
 
-    @Test
-    fun `删除确认文案带考试名`() {
-        assertEquals(
-            "确定删除考试 期末考试？",
-            ExamStrings.deleteExamConfirm.filled("name", "期末考试"),
-        )
-    }
-
-    @Test
-    fun `列表状态里带着标题与空态文案`() {
-        val state = ExamListLogic.buildListViewState(
-            exams = emptyList(),
-            courses = emptyList(),
-            semesterStart = null,
-            now = baseNow,
-        )
-        assertNotNull(state.emptyTitle)
-        assertEquals("暂无考试安排", state.emptyTitle)
-    }
 }

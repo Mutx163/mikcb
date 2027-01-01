@@ -10,16 +10,6 @@ class DataTransferPageLayoutGuardTest {
     private val pageSource: String by lazy { stripLineComments(readRepoFile(PAGE_PATH)) }
 
     @Test
-    fun `动作组不再用 FlowRow 换行排布`() {
-        assertTrue(pageSource.isNotBlank())
-        assertTrue(
-            "DataTransferPage 又用上 FlowRow( 了——动作组一换行就 2+1 穿位，" +
-                "应走 Column 整宽竖排 + fillWidth",
-            !pageSource.contains("FlowRow("),
-        )
-    }
-
-    @Test
     fun `文件备份恢复和日历导出在首页可直接操作`() {
         val start = pageSource.indexOf("""item(key = "file-backup")""")
         val end = pageSource.indexOf("""item(key = "overview")""")
@@ -59,15 +49,6 @@ class DataTransferPageLayoutGuardTest {
             "警告横幅必须挂独立成段的私有组件" +
                 "（不能再回到正文里的裸红字 Text）",
             pageSource.contains("private fun QrPlaintextWarningBanner("),
-        )
-    }
-
-    @Test
-    fun `概览行之间有分割线`() {
-        assertTrue(
-            "概览行应有行间分割线（与日历导航的堆叠行视觉统一）",
-            pageSource.contains("HorizontalDivider(") &&
-                pageSource.contains("QingyuTheme.dividerLine("),
         )
     }
 

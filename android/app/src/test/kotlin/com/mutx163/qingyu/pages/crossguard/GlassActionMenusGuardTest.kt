@@ -2,33 +2,10 @@ package com.mutx163.qingyu.pages.crossguard
 
 import com.mutx163.qingyu.testutil.SourceSlice
 import com.mutx163.qingyu.testutil.assertSourceContains
-import com.mutx163.qingyu.testutil.assertSourceLacks
 import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import org.junit.Test
 
 class GlassActionMenusGuardTest {
-    @Test
-    fun `七处菜单使用官方变形与二级菜单`() {
-        val menus = listOf(
-            Triple("GlassTransformPopup(", "anchor =", body("pages/course/CourseOverviewPage.kt", "private fun BoxScope.CourseOverviewSortPopup(")),
-            Triple("GlassTransformPopup(", "anchor =", body("pages/time_scheme/TimeSchemeManagementDialogs.kt", "fun TimeSchemeMenuPopup(")),
-            Triple("GlassSecondaryPopup(", "materialAnchor =", body("pages/time_scheme/TimeSchemeManagementDialogs.kt", "fun TimeSchemeShareSheetDialog(")),
-            Triple("GlassTransformPopup(", "anchor =", SourceSlice.between(body("app/SettingsHost.kt", "internal fun SettingsThemeDialogHost("), "Box(Modifier.fillMaxSize())", "when (current?.mode)")),
-            Triple("GlassTransformPopup(", "anchor =", SourceSlice.between(source("pages/course/AddCoursePage.kt"), "Box(Modifier.fillMaxSize())", "GlassDialog(")),
-            Triple("GlassTransformPopup(", "anchor =", SourceSlice.between(source("pages/export/IcsExportPage.kt"), "Box(Modifier.fillMaxSize())", "GlassDialog(")),
-            Triple("GlassTransformPopup(", "anchor =", SourceSlice.between(source("pages/import/warehouse/WarehouseWebLoginHost.kt"), "GlassTransformPopup(", "private fun WarehouseWebLoginMissingUrlPage(")),
-        )
-        menus.forEachIndexed { index, (container, anchor, menu) ->
-            assertSourceContains(menu, container, "菜单 ${index + 1}")
-            assertSourceContains(menu, "GlassPopupItem(", "菜单 ${index + 1}")
-            assertSourceContains(menu, anchor, "菜单 ${index + 1}")
-            assertSourceContains(menu, "onDismissRequest =", "菜单 ${index + 1}")
-            assertSourceLacks(menu, "GlassPopup(", "菜单 ${index + 1}")
-            assertSourceLacks(menu, "QingyuSheet(", "菜单 ${index + 1}")
-            assertSourceLacks(menu, "HorizontalDivider(", "菜单 ${index + 1}")
-        }
-    }
-
     @Test
     fun `课程排序保留选中值 编辑课程仍进入删除确认`() {
         val sort = body("pages/course/CourseOverviewPage.kt", "private fun BoxScope.CourseOverviewSortPopup(")

@@ -21,15 +21,6 @@ class SettingsAppearancePageTest {
     // ------------------------------------------------------------ 页面骨架
 
     @Test
-    fun `页面标题取自 appearanceTitle`() {
-        val page = spec()
-        assertEquals("settings-appearance", page.id)
-        assertEquals("appearanceTitle", page.titleKey)
-        assertEquals("外观与配色", page.title)
-        // settings_appearance.dart:101
-    }
-
-    @Test
     fun `五个区块的节点顺序`() {
         // settings_appearance.dart:110-375：预览 → 外观编辑入口 → 主题与显示 →
         // 应用主题色 → 恢复默认；除首块外每块前插一个 HyperosSectionGap
@@ -50,16 +41,6 @@ class SettingsAppearancePageTest {
             ),
             spec().topLevelIds(),
         )
-    }
-
-    @Test
-    fun `恢复默认前有两个连续空档`() {
-        // 忠实搬运：_buildAppearanceSection 给 index>0 插一个 gap（:373），
-        // SettingsResetTile 自己又带一个（settings_reset.dart:209）→ 12+12dp。
-        val ids = spec().topLevelIds()
-        val resetIdx = ids.indexOf("appearance.reset")
-        assertEquals("appearance.gap.resetOuter", ids[resetIdx - 2])
-        assertEquals("appearance.gap.reset", ids[resetIdx - 1])
     }
 
     // -------------------------------------------------------------- 预览区
@@ -180,16 +161,6 @@ class SettingsAppearancePageTest {
         assertEquals(500.0, spec(SettingsPageState(appFontWeight = 500)).row("appearance.fontWeight").sliderValue!!, 0.0)
         assertEquals(1.0, spec().row("appearance.fontSize").sliderValue!!, 0.0)
         assertEquals(1.2, spec(SettingsPageState(appTextScale = 1.2)).row("appearance.fontSize").sliderValue!!, 0.0)
-    }
-
-    @Test
-    fun `字号实时预览用样例句`() {
-        // :297-318
-        val preview = spec().flatten().filterIsInstance<SettingsInline>()
-            .first { it.id == "appearance.fontPreview" }
-        assertEquals(InlineKind.FONT_PREVIEW, preview.kind)
-        assertEquals("fontPreviewSample", preview.texts.single().key)
-        assertEquals("永 Aa Bb 0123 — 课表预览", preview.texts.single().text)
     }
 
     // ---------------------------------------------------------- 应用主题色

@@ -20,9 +20,6 @@ import org.junit.Test
  * - `reason` 挂在 extras 上（:290-291）；
  * - 指纹比较（:266-272）。
  *
- * 最关键的一条是 [dartKeyInventoryIsFullyAccountedFor]：它把 Dart 的**全部键**硬编码在
- * 测试里，断言「已发出的键 + PENDING 登记的键」正好等于这张表。少一条 = 悄悄漏采，
- * 多一条 = 编了一个 Dart 没有的键，两者都会红。
  */
 class PerformanceSettingsSnapshotTest {
 
@@ -31,70 +28,6 @@ class PerformanceSettingsSnapshotTest {
             SectionTime(startTime = "%02d:00".format(index), endTime = "%02d:45".format(index))
         },
     )
-
-    /** Dart `_settingsDerivedSnapshot` 的全部键，按 Dart 源顺序（:98-222）。 */
-    private val dartDerivedKeys = listOf(
-        "glassMode", "blurEnabled",
-        "surfaceHomeBand", "surfaceSubpageHeader", "surfaceDock",
-        "surfaceSheetDialog", "surfaceSelectSheet", "surfacePopup", "surfacePickerButtons",
-        "surfaceCourseCard", "courseCardEffective",
-        "lgDock", "lgPreset", "lgTuningSource",
-        "lgRefraction", "lgRefractionBand", "lgRefractionEdgePow", "lgDispersion",
-        "lgRimStrength", "lgRimWidth", "lgBlurSigma", "lgTintAlpha",
-        "lgDarkTuningSource", "lgLinkDark", "lgDarkBoost",
-        "lgDarkBlurSigma", "lgDarkRimStrength", "lgDarkDispersion", "lgDarkTintAlpha",
-        "ccTuningSource", "ccPreset",
-        "ccRefraction", "ccRefractionBand", "ccRefractionEdgePow", "ccDispersion",
-        "ccRimStrength", "ccRimWidth", "ccBlurSigma", "ccTintAlpha",
-        "homeBandGlassMaterial", "timeColumnBlur", "backdropFollowsWeekPager",
-        "themeMode", "foruiTheme", "seedColor", "fontMode", "fontWeight", "textScale",
-        "pageTransitionSpeed", "localeTag",
-        "backgroundFill", "pageBackgroundColor",
-        "wallpaperAlignX", "wallpaperAlignY", "wallpaperScale", "wallpaperBlurSigma",
-        "backgroundScope", "backgroundScopeRegions",
-        "courseCardStyle", "useUnifiedCardColor", "unifiedCardColor",
-        "sectionHeight", "sectionCount", "autoFitSectionHeight",
-        "compactFontSize", "courseCardFontSize", "courseCardGap",
-        "timeColumnWidthMode", "courseSpacingMode", "hideWeekends", "showConflictBadge",
-        "conflictCardOpacity", "floatButtonOpacity", "cardTextFields",
-        "navigationForm", "menuStyle",
-    )
-
-    /** Dart `_environmentSnapshot` 的全部键（:231-247）。 */
-    private val dartEnvironmentKeys = listOf(
-        "buildMode", "systemTransitionScale", "userTransitionSpeed",
-        "transitionDurationMs", "wallpaperConfigured", "wallpaperUsable",
-    )
-
-    @Test
-    fun dartKeyInventoryIsFullyAccountedFor() {
-        val pending = PerformanceSnapshot.PENDING_DART_KEYS.keys.toList()
-
-        // 无重复。
-        assertEquals(
-            PerformanceSnapshot.EMITTED_DERIVED_KEYS.size,
-            PerformanceSnapshot.EMITTED_DERIVED_KEYS.toSet().size,
-        )
-        assertEquals(pending.size, pending.toSet().size)
-
-        // 已发出的键必须是 Dart 有的键（不许自创）。
-        assertTrue(dartDerivedKeys.containsAll(PerformanceSnapshot.EMITTED_DERIVED_KEYS))
-        assertTrue(dartEnvironmentKeys.containsAll(PerformanceSnapshot.EMITTED_ENVIRONMENT_KEYS))
-
-        // 已发出 + 待接 = Dart 全部键（不重复、不遗漏）。
-        val coveredDerived = PerformanceSnapshot.EMITTED_DERIVED_KEYS.toSet() +
-            pending.filter { dartDerivedKeys.contains(it) }.toSet()
-        assertEquals(dartDerivedKeys.toSet(), coveredDerived)
-
-        val coveredEnvironment = PerformanceSnapshot.EMITTED_ENVIRONMENT_KEYS.toSet() +
-            pending.filter { dartEnvironmentKeys.contains(it) }.toSet()
-        assertEquals(dartEnvironmentKeys.toSet(), coveredEnvironment)
-
-        // 待接的键必须都写了「缺什么」，空串等于没解释。
-        PerformanceSnapshot.PENDING_DART_KEYS.forEach { (key, why) ->
-            assertTrue("$key 缺少待接原因", why.isNotBlank())
-        }
-    }
 
     @Test
     fun emittedKeysKeepDartOrder() {

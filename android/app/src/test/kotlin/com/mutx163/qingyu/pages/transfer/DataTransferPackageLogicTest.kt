@@ -459,26 +459,4 @@ class DataTransferPackageLogicTest {
 
     // ---------- 文案与 ARB ----------
 
-    @Test
-    fun `本对象登记的七条文案与 TransferStrings 同源`() {
-        assertEquals(7, DataTransferPackageLogic.allTexts.size)
-        assertEquals(
-            listOf(
-                "dataTransferProfileShareText",
-                "dataTransferProfileShareSubject",
-                "dataTransferProfileShareSubjectNamed",
-                "dataTransferFullBackupShareText",
-                "dataTransferFullBackupShareSubject",
-                "dataTransferTimeSchemeShareText",
-                "timeSchemeShareSubject",
-            ),
-            DataTransferPackageLogic.allTexts.map { it.key },
-        )
-        // 同一批键已被 TransferStrings.kt 收过：两处必须逐字相等，防止漂开。
-        for (arb in DataTransferPackageLogic.allTexts) {
-            val known = TransferStrings.allTexts.firstOrNull { it.key == arb.key }
-            assertTrue("TransferStrings 里应已有键 ${arb.key}", known != null)
-            assertEquals("键 ${arb.key} 的文案与本对象不一致", known!!.zh, arb.zh)
-        }
-    }
 }

@@ -33,15 +33,6 @@ class SettingsAppearanceEditorPageTest {
     // ---------------------------------------------------------- 页面骨架
 
     @Test
-    fun `页面标题与 id`() {
-        val spec = page()
-        assertEquals("settings-appearance-editor", spec.id)
-        // 顶栏那行标题被撤掉了（:1895-1898），但 spec 仍需一个标题
-        assertEquals("appearanceEditorTitle", spec.titleKey)
-        assertEquals("外观编辑", spec.title)
-    }
-
-    @Test
     fun `预览卡在最上方且没有标题字`() {
         // :116-193 / :1616-1720：那一整块是「把真首页等比缩进去」，屏上没有任何标题
         val spec = page()
@@ -517,27 +508,4 @@ class SettingsAppearanceEditorPageTest {
 
     // ---------------------------------------------------------- 面板页签
 
-    @Test
-    fun `壁纸面板两个页签的名字`() {
-        // :2167-2175：用新加的短标签，不复用 homePageWallpaperTitle / settingsTitle
-        assertEquals(
-            listOf("壁纸", "设置"),
-            SettingsWallpaperSheetPage.TAB_LABELS.map { it.zh },
-        )
-        assertEquals(
-            listOf("wallpaperSheetTabPicker", "wallpaperSheetTabSettings"),
-            SettingsWallpaperSheetPage.TAB_LABELS.map { it.key },
-        )
-    }
-
-    @Test
-    fun `材质面板两个页签的名字`() {
-        // :2332
-        assertEquals(
-            listOf("通用", "课程卡片"),
-            SettingsMaterialSheetPage.TAB_LABELS.map { it.zh },
-        )
-        // 课程卡片设置页的「卡片外观」跳转牌停在这一页（:85-88）
-        assertEquals(1, SettingsMaterialSheetPage.COURSE_CARD_PAGE_INDEX)
-    }
 }

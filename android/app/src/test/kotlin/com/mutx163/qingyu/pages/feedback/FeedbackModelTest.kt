@@ -3,7 +3,6 @@ package com.mutx163.qingyu.pages.feedback
 import com.mutx163.qingyu.core.MiniJson
 import java.io.File
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -21,95 +20,6 @@ import org.junit.Test
 class FeedbackModelTest {
 
     // ---------- 渠道清单 ----------
-
-    @Test
-    fun `五个渠道按Dart顺序排列`() {
-        val view = buildFeedbackPageView()
-        assertEquals("问题反馈", view.title)
-        assertEquals(
-            listOf("github", "xiaohongshu", "coolapk", "qq", "wechat"),
-            view.channels.map { it.id },
-        )
-    }
-
-    @Test
-    fun `GitHub渠道`() {
-        val channel = buildFeedbackPageView().channels.first { it.id == "github" }
-        assertEquals("GitHub Issue", channel.title)
-        assertEquals("提交问题、建议，查看已有反馈", channel.subtitle)
-        assertEquals("https://github.com/Mutx163/mikcb/issues", channel.copyValue)
-        assertEquals("已复制 Issue 地址", channel.copyToast)
-        assertEquals(listOf("https://github.com/Mutx163/mikcb/issues"), channel.urls)
-        assertEquals("https://github.com/Mutx163/mikcb/issues", channel.fallbackCopyValue)
-        assertNull(channel.preCopy)
-    }
-
-    @Test
-    fun `小红书渠道两个候选URL且复制的是号`() {
-        val channel = buildFeedbackPageView().channels.first { it.id == "xiaohongshu" }
-        assertEquals("小红书", channel.title)
-        assertEquals("小红书号：4976443029", channel.subtitle)
-        assertEquals("4976443029", channel.copyValue)
-        assertEquals("已复制小红书号", channel.copyToast)
-        assertEquals(
-            listOf(
-                "https://xhslink.com/m/ALcscDMw39N",
-                "https://www.xiaohongshu.com/user/profile/4976443029",
-            ),
-            channel.urls,
-        )
-        assertEquals("4976443029", channel.fallbackCopyValue)
-    }
-
-    @Test
-    fun `酷安渠道应用内深链排在外链之前`() {
-        val channel = buildFeedbackPageView().channels.first { it.id == "coolapk" }
-        assertEquals("酷安", channel.title)
-        assertEquals("酷安号：Mutx666", channel.subtitle)
-        assertEquals("Mutx666", channel.copyValue)
-        assertEquals("已复制酷安号", channel.copyToast)
-        // Dart 顺序：先 coolapk.com，再 coolmarket://（失败会继续试下一个）。
-        assertEquals(
-            listOf(
-                "https://www.coolapk.com/u/739248",
-                "coolmarket://www.coolapk.com/u/739248",
-            ),
-            channel.urls,
-        )
-    }
-
-    @Test
-    fun `QQ群渠道`() {
-        val channel = buildFeedbackPageView().channels.first { it.id == "qq" }
-        assertEquals("QQ 群", channel.title)
-        assertEquals("群号：1077077989", channel.subtitle)
-        assertEquals("1077077989", channel.copyValue)
-        assertEquals("已复制 QQ 群号", channel.copyToast)
-        assertEquals("1077077989", channel.fallbackCopyValue)
-        assertEquals(2, channel.urls.size)
-    }
-
-    @Test
-    fun `微信公众号先复制名称再尝试打开微信`() {
-        val channel = buildFeedbackPageView().channels.first { it.id == "wechat" }
-        assertEquals("微信公众号", channel.title)
-        assertEquals("轻屿课表", channel.subtitle)
-        assertEquals("轻屿课表", channel.copyValue)
-        assertEquals("已复制公众号名称", channel.copyToast)
-        assertEquals("轻屿课表", channel.preCopy)
-        assertEquals(listOf("weixin://"), channel.urls)
-        assertEquals("轻屿课表", channel.fallbackCopyValue)
-        // Dart：打开前提示改成「已复制公众号名称，请到微信中粘贴搜索」。
-        assertEquals("已复制公众号名称，请到微信中粘贴搜索", channel.openingToast)
-    }
-
-    @Test
-    fun `普通渠道打开提示是正在打开`() {
-        for (id in listOf("github", "xiaohongshu", "coolapk", "qq")) {
-            val channel = buildFeedbackPageView().channels.first { it.id == id }
-            assertEquals("正在打开……", channel.openingToast)
-        }
-    }
 
     // ---------- QQ 深链编码 ----------
 
@@ -369,26 +279,4 @@ class FeedbackModelTest {
         )
     }
 
-    @Test
-    fun `品牌图标资产路径记录齐备留Phase4对齐`() {
-        // 原 Flutter 资产路径必须被记下来，否则 Phase 4 换真图标时对不上账。
-        val channels = buildFeedbackPageView().channels
-        assertEquals(
-            "assets/branding/github.svg",
-            channels.first { it.id == "github" }.badge.assetPath,
-        )
-        assertEquals(
-            "assets/branding/xiaohongshu.svg",
-            channels.first { it.id == "xiaohongshu" }.badge.assetPath,
-        )
-        assertEquals(
-            "assets/branding/coolapk.png",
-            channels.first { it.id == "coolapk" }.badge.assetPath,
-        )
-        assertEquals(
-            "assets/branding/qq.svg",
-            channels.first { it.id == "qq" }.badge.assetPath,
-        )
-        assertTrue(channels.first { it.id == "wechat" }.badge.assetPath.isNotEmpty())
-    }
 }

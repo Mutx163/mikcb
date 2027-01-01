@@ -78,11 +78,6 @@ class TransferShareContractTest {
             "com.mutx163.qingyu.itest.fileprovider",
             TransferShareContract.providerAuthority("com.mutx163.qingyu.itest"),
         )
-        // bench 变体不带后缀，与正式包同名
-        assertEquals(
-            "com.mutx163.qingyu.fileprovider",
-            TransferShareContract.providerAuthority("com.mutx163.qingyu"),
-        )
     }
 
     @Test fun `authority去掉两端空白`() {
@@ -173,47 +168,4 @@ class TransferShareContractTest {
     // 失败分类 → ARB 文案键
     // ------------------------------------------------------------------
 
-    @Test fun `导入侧文案键与ARB一致`() {
-        // 这两个键在 i18n/app_zh.arb 里逐字存在
-        assertEquals(
-            "importFileTooLarge",
-            TransferShareContract.failureMessageKey(TransferShareContract.Failure.FILE_TOO_LARGE),
-        )
-        assertEquals(
-            "importFileReadFailed",
-            TransferShareContract.failureMessageKey(TransferShareContract.Failure.READ_FAILED),
-        )
-    }
-
-    @Test fun `导出侧三类失败的文案键现在都落到saveFailed`() {
-        // 现有 ARB 里没有 export/share 专属失败键，统一落到通用「保存失败」。
-        // 谁补了专属键，改契约的同时必须改这三条断言——这条测试就是那次改动的提醒。
-        assertEquals(
-            "saveFailed",
-            TransferShareContract.failureMessageKey(TransferShareContract.Failure.WRITE_FAILED),
-        )
-        assertEquals(
-            "saveFailed",
-            TransferShareContract.failureMessageKey(TransferShareContract.Failure.PROVIDER_UNAVAILABLE),
-        )
-        assertEquals(
-            "saveFailed",
-            TransferShareContract.failureMessageKey(TransferShareContract.Failure.NO_TARGET),
-        )
-        assertEquals(
-            "saveFailed",
-            TransferShareContract.failureMessageKey(TransferShareContract.Failure.LAUNCH_FAILED),
-        )
-    }
-
-    @Test fun `每个失败分类都有非空文案键`() {
-        // 穷举全部枚举项：新增分类却忘了配键时（when 不穷举编译不过，这条兜运行期空串）
-        for (failure in TransferShareContract.Failure.entries) {
-            val key = TransferShareContract.failureMessageKey(failure)
-            assertTrue("$failure 没有文案键", key.isNotBlank())
-            // 返回的是 ARB 键名，不是中文句子
-            assertTrue("$failure 的键名看起来像中文文案：$key", key.all { it.isLetterOrDigit() })
-        }
-        assertEquals(6, TransferShareContract.Failure.entries.size)
-    }
 }

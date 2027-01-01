@@ -14,13 +14,13 @@
 |---|---|
 | 脚本 | `scripts/i18n-copy-gap.py` |
 | 基线 | `android/app/src/test/kotlin/com/mutx163/qingyu/i18n/copy-gap-baseline.txt` |
-| Kotlin 侧 | `android/app/src/test/kotlin/com/mutx163/qingyu/i18n/CopyGapGateTest.kt`（脚本头部自述：判据必须与脚本逐字一致，改一边必须改另一边） |
+| JVM 入口 | `pages/crossguard/CrossDomainGateGuardTest.kt` 调用脚本检查；`i18n/CjkLiteralGateTest.kt` 直接调用脚本验证失败样本 |
 | 复核命令 | `python scripts/i18n-copy-gap.py`（打印统计）/ `--check`（对基线）/ `--write`（重写基线）/ `--probe`（判据自检） |
 | 2026-12-22 实测 | `1217 → 2` 条记录，规则 v1 / 白名单 v1 不变；仅保留 en/ko 的 `spreadsheetStep1Subtitle`，两者都引用真实 CSV 中文列名；`--check` 通过 |
 
 棘轮语义（脚本 `--write` 段自述）：**只降不升** —— 任何新增缺口都会被拒绝写入，一个字节都不动并非零退出。
 
-Kotlin 侧允许缺口基线清零。防空转检查仍要求六份 ARB 各有至少 3000 条文案、基线文件存在且规则版本头匹配；不再要求保留至少 1100 条缺口。
+文案缺口基线允许清零。跨域入口检查脚本、六份 ARB 与基线存在，核对规则版本头后运行脚本；不再维护 Kotlin 扫描镜像或固定文案数量下限。
 
 ### 1.2 CJK 字面量棘轮（渲染层中文硬编码）
 
@@ -28,7 +28,7 @@ Kotlin 侧允许缺口基线清零。防空转检查仍要求六份 ARB 各有�
 |---|---|
 | 脚本 | `scripts/i18n-cjk-baseline.py` |
 | 基线 | `cjk-literal-baseline.txt`（composeP1 源集）、`cjk-literal-baseline-main.txt`（main 源集），同在 `android/app/src/test/kotlin/com/mutx163/qingyu/i18n/` |
-| Kotlin 侧 | `android/app/src/test/kotlin/com/mutx163/qingyu/i18n/CjkLiteralGateTest.kt` |
+| JVM 入口 | `pages/crossguard/CrossDomainGateGuardTest.kt` 调用脚本检查；`i18n/CjkLiteralGateTest.kt` 直接调用脚本验证失败样本 |
 | 复核命令 | `python scripts/i18n-cjk-baseline.py --check` |
 | 2026-12-22 实测 | 2 个源集 / 中文字面量 1867 条，未发现新增、上调或未下调，exit 0；这些计数包含已登记的兼容常量，不等于 1867 个待修功能 |
 

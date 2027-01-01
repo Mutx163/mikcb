@@ -104,34 +104,6 @@ class ScheduleDateRuleSavedFeedbackTest {
         assertEquals(ScheduleDateRuleSavedFeedback.FAILED_WHILE_DUE, feedback)
     }
 
-    @Test
-    fun `四档文案各自取自对应的 ARB 键`() {
-        // 四档不许共用一句话：共用就说明有分支被合并掉了。
-        val messages = ScheduleDateRuleSavedFeedback.entries.map { it.message }
-        assertTrue("四档文案必须互不相同", messages.toSet().size == messages.size)
-        assertTrue(
-            "已套用档应使用 scheduleDateRuleSavedAndApplied",
-            messages.contains(ScheduleStrings.scheduleDateRuleSavedAndApplied.zh),
-        )
-        assertTrue(
-            "将来生效档应使用 scheduleDateRuleSavedForFuture",
-            messages.contains(ScheduleStrings.scheduleDateRuleSavedForFuture.zh),
-        )
-        assertTrue(
-            "失败档应使用 scheduleDateRuleSavedButApplyFailed",
-            messages.contains(ScheduleStrings.scheduleDateRuleSavedButApplyFailed.zh),
-        )
-        assertTrue(
-            "兜底档应使用 scheduleDateRuleSaved",
-            messages.contains(ScheduleStrings.scheduleDateRuleSaved.zh),
-        )
-        // 只有失败档是警示。
-        assertEquals(
-            listOf(ScheduleDateRuleSavedFeedback.FAILED_WHILE_DUE),
-            ScheduleDateRuleSavedFeedback.entries.filter { it.isWarning },
-        )
-    }
-
     // ------------------------------------------------------------------
     // 夹具
     // ------------------------------------------------------------------

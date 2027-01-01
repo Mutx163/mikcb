@@ -64,12 +64,6 @@ class StatisticsAnalysisModelTest {
         assertTrue(StatisticsAnalysisModel.hasData(57))
     }
 
-    @Test
-    fun `空态两行文案取自 ARB`() {
-        assertEquals("暂无课程数据", StatisticsAnalysisModel.emptyTitle)
-        assertEquals("添加课程后即可查看统计", StatisticsAnalysisModel.emptySubtitle)
-    }
-
     // ── 3. 每模块摆哪几块（Dart _buildModuleContent） ──
 
     @Test

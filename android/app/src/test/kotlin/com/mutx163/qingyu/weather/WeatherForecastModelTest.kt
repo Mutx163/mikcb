@@ -374,23 +374,6 @@ class WeatherForecastModelTest {
     }
 
     @Test
-    fun `openMeteo keeps grid center coords`() { // [Dart抄录] weather_service_test:115-117
-        val forecast = WeatherForecast.fromOpenMeteoResponse(
-            linkedMapOf<String, Any?>(
-                "latitude" to 30.263618,
-                "longitude" to 120.14051,
-                "hourly" to linkedMapOf<String, Any?>(
-                    "time" to listOf("2026-09-18T08:00"),
-                    "temperature_2m" to listOf(25.1),
-                ),
-            ),
-            fetchedAt = LocalDateTime.of(2026, 9, 18, 6, 30),
-        )
-        assertEquals(30.263618, forecast.latitude, 1e-9)
-        assertEquals(120.14051, forecast.longitude, 1e-9)
-    }
-
-    @Test
     fun `openMeteo skips bad time entries`() { // [Dart推演] rawTime 非 String / 解析失败逐点跳过
         val forecast = WeatherForecast.fromOpenMeteoResponse(
             linkedMapOf<String, Any?>(

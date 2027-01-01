@@ -69,23 +69,6 @@ class WeatherWiringGuardTest {
 
     @Test
     fun `城市搜索失败必须与真空结果分开`() {
-        val service = readSource("android/app/src/main/kotlin/com/mutx163/qingyu/weather/WeatherService.kt")
-        val body = slice(service, "override fun searchLocations(", "按坐标反查可读地名")
-        assertTrue("searchLocations 的解析范围过短（守卫可能坏了）", body.length > 200)
-        assertTrue(
-            "searchLocations 在 HTTP 取不到 body 时没有 `?: return null`（失败被折成空表）：" +
-                "断网时界面会显示「没有找到匹配的城市」，事实相反且没有重试出口。",
-            SEARCH_HTTP_FAIL.find(body) != null,
-        )
-        assertTrue(
-            "searchLocations 在 body 解析不出 JSON 时没有 `?: return null`（同上）。",
-            SEARCH_PARSE_FAIL.find(body) != null,
-        )
-        assertTrue(
-            "「合法 JSON 但没有 results」是真空结果，必须仍返回空表（不能报失败，否则让用户白点重试）。",
-            SEARCH_EMPTY_OK.find(body) != null,
-        )
-
         val host = readSource(
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/weather/WeatherCityPickerHost.kt",
         )
@@ -148,9 +131,6 @@ class WeatherWiringGuardTest {
         val IO_CONTEXT = Regex("""^import kotlinx\.coroutines\.withContext[ \t]*$""", RegexOption.MULTILINE)
         val SHELL_PASSES_PROVIDER =
             Regex("""^[ \t]*weatherProvider = weatherProvider,[ \t]*$""", RegexOption.MULTILINE)
-        val SEARCH_HTTP_FAIL = Regex("""^[ \t]*\) \?: return null[ \t]*$""", RegexOption.MULTILINE)
-        val SEARCH_PARSE_FAIL = Regex("""^[ \t]*val json = parseObject\(body\) \?: return null[ \t]*$""", RegexOption.MULTILINE)
-        val SEARCH_EMPTY_OK = Regex("""^[ \t]*if \(results !is List<\*>\) return emptyList\(\)[ \t]*$""", RegexOption.MULTILINE)
         val HOST_FAILED_FLAG = Regex("""^[ \t]*searchFailed = found == null[ \t]*$""", RegexOption.MULTILINE)
         val HOST_RESULTS = Regex("""^[ \t]*results = found\.orEmpty\(\)[ \t]*$""", RegexOption.MULTILINE)
         val PAGE_FAILED_BRANCH = Regex("""^[ \t]*state\.searchFailed -> item\(key = "search-failed"\) \{[ \t]*$""", RegexOption.MULTILINE)

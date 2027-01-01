@@ -57,15 +57,6 @@ class ImportEntryModelTest {
     }
 
     @Test
-    fun `入口行配色槽位对齐 Dart 的 HyperosIconColors`() {
-        val entries = ImportEntryModel.entries
-        assertEquals("blue", entries[0].accentSlot)
-        assertEquals("purple", entries[1].accentSlot)
-        assertEquals("green", entries[2].accentSlot)
-        assertEquals("orange", entries[3].accentSlot)
-    }
-
-    @Test
     fun `详情页返回 true 才向上回传 true 其余一律不关单`() {
         // Dart `_openImportPage`: imported == true → Navigator.pop(true)
         assertTrue(ImportEntryModel.shouldCloseAfterDetailResult(true))

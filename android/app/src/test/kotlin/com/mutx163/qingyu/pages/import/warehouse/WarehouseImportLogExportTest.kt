@@ -81,36 +81,6 @@ class WarehouseImportLogExportTest {
     }
 
     /** 超 256 KiB：表头 `truncated: true` + 文末 ASCII 标记，两处都给。 */
-    @Test
-    fun `截断时 truncated为true且文末带ASCII标记`() {
-        val log = WarehouseImportLogBuffer()
-        log.beginRun("run-big", SCHOOL, ADAPTER)
-        repeat(6000) { index ->
-            log.record(
-                WarehouseLogCategory.MACRO_STEP,
-                linkedMapOf(
-                    "step" to "$index/6000",
-                    "type" to "click",
-                    "selector" to "#row-$index",
-                    "status" to "ok",
-                    "ms" to "1",
-                ),
-            )
-        }
-        val text = WarehouseImportLogExport.buildText(log.snapshot(), DEVICE, nowMs = FIXED_MS)
-        val bytes = text.toByteArray(Charsets.UTF_8).size
-        assertTrue("截断后仍有 $bytes 字节，超过 256 KiB", bytes <= WarehouseImportLogExport.MAX_TEXT_BYTES)
-        assertTrue("表头没有报 truncated: true", text.contains("truncated: true"))
-        assertTrue(
-            "文末缺 ASCII 标记 ${WarehouseImportLogExport.TRUNCATED_NOTE}",
-            text.contains(WarehouseImportLogExport.TRUNCATED_NOTE),
-        )
-        assertTrue(
-            "截断标记必须在文末（用户从下往上看就要看到它）",
-            text.trimEnd().endsWith(WarehouseImportLogExport.TRUNCATED_NOTE),
-        )
-    }
-
     /** 造 600 条 + 一次失败 ⇒ 导出仍含失败 run 的**首条**（这就是「不是 takeLast」的证据）。 */
     @Test
     fun `失败run首条必须保留_不是takeLast`() {

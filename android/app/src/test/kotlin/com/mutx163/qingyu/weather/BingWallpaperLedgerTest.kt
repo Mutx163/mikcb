@@ -3,7 +3,6 @@ package com.mutx163.qingyu.weather
 import com.mutx163.qingyu.core.MiniJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -113,11 +112,6 @@ class BingWallpaperLedgerTest {
         }
         assertTrue("整个图库范围内的图都该留在缓存里", anyEvicted!!.isEmpty())
         assertEquals(8, current.downloadedPaths.size)
-    }
-
-    @Test
-    fun `cap covers the visible gallery window`() { // [Dart抄录] bing_wallpaper_store_test:234-240
-        assertTrue(MAX_DOWNLOADED_ENTRIES >= 8)
     }
 
     @Test

@@ -259,19 +259,6 @@ class FlutterAssetsDecouplingGuardTest {
      * painterResource 对非 `<vector>` XML 直接抛 IllegalArgumentException，
      * 进页即闪退（2026-11-03 用户实测）。两层 PNG 的避法见 AboutUpdatePage.AppIconBadge。
      */
-    @Test
-    fun `update page never paints the launcher icon via painterResource on applicationInfo`() {
-        val code = stripKotlinComments(
-            pageSource("composeP1/kotlin/com/mutx163/qingyu/pages/about/AboutUpdatePage.kt").readText(),
-        )
-        assertFalse(
-            "版本更新页在用 painterResource 读 applicationInfo.icon（adaptive-icon XML 会抛 " +
-                "IllegalArgumentException，进页即闪退）。改用 ic_launcher_background/foreground " +
-                "两层 PNG，见 AboutUpdatePage.AppIconBadge 注释",
-            code.contains("applicationInfo.icon"),
-        )
-    }
-
     // ---- 6. painterResource 资源类型对拍（2026-11-03 全仓扫描，同类闪退棘轮） ----
 
     /** 源码里 `painterResource(id = R.<type>.<name>)` 的调用形态（先剥注释后匹配）。 */

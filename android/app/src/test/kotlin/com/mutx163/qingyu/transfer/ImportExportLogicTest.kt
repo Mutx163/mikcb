@@ -263,13 +263,6 @@ class ImportExportLogicTest {
     }
 
     @Test
-    fun sync_default_result_has_empty_map() {
-        // [Dart抄录] import_course_id_map_test.dart:115-123
-        val result = ImportedCourseSyncResult(emptyList(), 0, 0)
-        assertTrue(result.importedIdToLocalId.isEmpty())
-    }
-
-    @Test
     fun sync_does_not_soft_match_across_weekdays() {
         // [Dart抄录] import_dedup_test.dart:107-147
         val existing = listOf(

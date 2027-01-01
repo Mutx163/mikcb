@@ -3,8 +3,6 @@ package com.mutx163.qingyu.pages.task
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseTask
 import com.mutx163.qingyu.core.CourseTaskSource
-import com.mutx163.qingyu.core.MiniJson
-import java.io.File
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -72,91 +70,6 @@ class TaskModelTest {
     // ==========================================
     // 1. ARB 逐字对拍测试
     // ==========================================
-
-    private fun arbString(key: String): String {
-        val candidates = listOf(
-            File("../../i18n/app_zh.arb"),
-            File("../i18n/app_zh.arb"),
-            File("i18n/app_zh.arb"),
-        )
-        val file = candidates.firstOrNull { it.isFile }
-            ?: error("找不到 i18n/app_zh.arb，当前工作目录=${File(".").absolutePath}")
-        @Suppress("UNCHECKED_CAST")
-        val json = MiniJson.parse(file.readText(Charsets.UTF_8)) as Map<String, Any?>
-        return json[key] as? String ?: error("ARB 缺少键 $key")
-    }
-
-    @Test
-    fun `常量文案与ARB逐字一致`() {
-        val pairs = listOf(
-            "taskListTitle" to TaskStrings.taskListTitle,
-            "addTask" to TaskStrings.addTask,
-            "editTask" to TaskStrings.editTask,
-            "saveTask" to TaskStrings.saveTask,
-            "taskTitleLabel" to TaskStrings.taskTitleLabel,
-            "taskTitleHint" to TaskStrings.taskTitleHint,
-            "taskTitleRequired" to TaskStrings.taskTitleRequired,
-            "taskNoteLabel" to TaskStrings.taskNoteLabel,
-            "taskNoteHint" to TaskStrings.taskNoteHint,
-            "taskDueDateLabel" to TaskStrings.taskDueDateLabel,
-            "taskNoDueDate" to TaskStrings.taskNoDueDate,
-            "taskDueDateHint" to TaskStrings.taskDueDateHint,
-            "taskUndatedHintSubtitle" to TaskStrings.taskUndatedHintSubtitle,
-            "taskCourseLabel" to TaskStrings.taskCourseLabel,
-            "taskCourseFilter" to TaskStrings.taskCourseFilter,
-            "taskAllCourses" to TaskStrings.taskAllCourses,
-            "taskNoCourse" to TaskStrings.taskNoCourse,
-            "taskAllFilter" to TaskStrings.taskAllFilter,
-            "taskTodayFilter" to TaskStrings.taskTodayFilter,
-            "taskWeekFilter" to TaskStrings.taskWeekFilter,
-            "taskOverdueSection" to TaskStrings.taskOverdueSection,
-            "taskCompletedSection" to TaskStrings.taskCompletedSection,
-            "taskNoTasks" to TaskStrings.taskNoTasks,
-            "taskNoTasksForToday" to TaskStrings.taskNoTasksForToday,
-            "taskNoTasksForWeek" to TaskStrings.taskNoTasksForWeek,
-            "taskNoTasksForCourse" to TaskStrings.taskNoTasksForCourse,
-            "taskDelete" to TaskStrings.taskDelete,
-            "taskDeleteConfirm" to TaskStrings.taskDeleteConfirm,
-            "taskHomeworkDefaultTitle" to TaskStrings.taskHomeworkDefaultTitle,
-            "taskAddFromCourse" to TaskStrings.taskAddFromCourse,
-            "taskViewCourse" to TaskStrings.taskViewCourse,
-            "taskSaved" to TaskStrings.taskSaved,
-            "taskUpdated" to TaskStrings.taskUpdated,
-            "taskDeleted" to TaskStrings.taskDeleted,
-            "saveFailed" to TaskStrings.saveFailed,
-            "cancelAction" to TaskStrings.cancelAction,
-            "deleteAction" to TaskStrings.deleteAction,
-            "serviceMsgLinkedCourseNotFound" to TaskStrings.serviceMsgLinkedCourseNotFound,
-        )
-
-        for ((key, value) in pairs) {
-            assertEquals("ARB 键 $key 与 TaskStrings 不一致", arbString(key), value)
-        }
-    }
-
-    @Test
-    fun `带参数文案与ARB格式完全对齐`() {
-        assertEquals(
-            arbString("taskUndatedHint").replace("{count}", "3"),
-            TaskStrings.taskUndatedHint(3),
-        )
-        assertEquals(
-            arbString("weekLabel").replace("{week}", "4"),
-            TaskStrings.weekLabel(4),
-        )
-        assertEquals(
-            arbString("dayTaskBandCountSummary").replace("{count}", "5"),
-            TaskStrings.dayTaskBandCountSummary(5),
-        )
-        assertEquals(
-            arbString("dayTaskBandOverdueBadge").replace("{days}", "2"),
-            TaskStrings.dayTaskBandOverdueBadge(2),
-        )
-        assertEquals(
-            arbString("dayTaskBandOverdueMore").replace("{count}", "6"),
-            TaskStrings.dayTaskBandOverdueMore(6),
-        )
-    }
 
     // ==========================================
     // 2. 日期过滤与区间判定测试

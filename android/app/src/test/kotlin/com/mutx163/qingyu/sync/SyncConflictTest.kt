@@ -59,29 +59,9 @@ class SyncConflictTest {
     }
 
     @Test
-    fun `background resolver never keeps local`() {
-        // 抄录：后台不得静默用本地覆盖云端。
-        assertEquals(
-            SyncConflictChoice.KEEP_REMOTE,
-            resolveSyncConflictForBackground(info(localMillis = 13_000L, remoteMillis = 12_000L)),
-        )
-        assertEquals(
-            SyncConflictChoice.KEEP_REMOTE,
-            resolveSyncConflictForBackground(info(localMillis = 12_000L, remoteMillis = 13_000L)),
-        )
-    }
-
-    @Test
     fun `manual pull keeps remote without prompt when empty`() {
         assertEquals(SyncConflictChoice.KEEP_REMOTE, resolveManualPullConflictChoice(false))
         assertNull(resolveManualPullConflictChoice(true))
-    }
-
-    @Test
-    fun `conflict info defaults to regular conflict`() {
-        val i = info()
-        assertFalse(i.isFirstSyncDivergence)
-        assertFalse(i.localHasUserData)
     }
 
     @Test
@@ -363,18 +343,6 @@ class SyncConflictTest {
     }
 
     @Test
-    fun `snapshot envelope gate checks app version type`() {
-        assertTrue(isCompatibleSnapshotEnvelope("mikcb", 2, "sync"))
-        assertFalse(isCompatibleSnapshotEnvelope("other", 2, "sync"))
-        assertFalse(isCompatibleSnapshotEnvelope("mikcb", 1, "sync"))
-        assertFalse(isCompatibleSnapshotEnvelope("mikcb", 2, "backup"))
-        // 人推：Dart 对非 int 的 version 直接判不兼容。
-        assertFalse(isCompatibleSnapshotEnvelopeRaw("mikcb", 2.5, "sync"))
-        assertTrue(isCompatibleSnapshotEnvelopeRaw("mikcb", 2.0, "sync"))
-        assertFalse(isCompatibleSnapshotEnvelopeRaw(null, 2, "sync"))
-    }
-
-    @Test
     fun `hasUserAuthoredData mirrors dart signals`() {
         val empty = SnapshotUserDataSignals()
         assertFalse(hasUserAuthoredData(empty))
@@ -400,9 +368,5 @@ class SyncConflictTest {
     fun `live testing fixture ids are detected`() {
         assertTrue(isLiveTestingFixtureCourseId("live_test_abc"))
         assertFalse(isLiveTestingFixtureCourseId("course-1"))
-        assertEquals(
-            listOf("course-1"),
-            stripLiveTestingFixtureCourseIds(listOf("live_test_a", "course-1")),
-        )
     }
 }

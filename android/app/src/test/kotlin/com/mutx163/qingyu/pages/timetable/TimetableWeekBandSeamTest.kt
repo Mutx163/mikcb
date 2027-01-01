@@ -51,15 +51,6 @@ class TimetableWeekBandSeamTest {
     }
 
     @Test
-    fun `日视图那道缝仍是 14dp`() {
-        assertSourceContains(
-            daySource(),
-            "internal const val DAY_VIEW_TOP_SEAM_DP = 14f",
-            DAY_SCROLL_CONTENT_PATH,
-        )
-    }
-
-    @Test
     fun `节高基准只减下穿带高 不减缝`() {
         // 盒子 800、带高 94：可见网格区 = 706。若把 14dp 的缝也减掉，会得到 692，
         // 每节矮 14dp，一屏十几节累积出一条底部空带。
@@ -75,12 +66,8 @@ class TimetableWeekBandSeamTest {
     /** 走共享剥离器（R21 口径）：不剥注释的读法会被「把目标行注释掉」静默骗绿。 */
     private fun weekPageSource(): String = readKotlinSourceNoStrings(WEEK_PAGE_PATH)
 
-    private fun daySource(): String = readKotlinSourceNoStrings(DAY_SCROLL_CONTENT_PATH)
-
     private companion object {
         const val WEEK_PAGE_PATH =
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekPage.kt"
-        const val DAY_SCROLL_CONTENT_PATH =
-            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/day/DayViewScrollContent.kt"
     }
 }

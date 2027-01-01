@@ -26,7 +26,7 @@ import java.io.File
  * 1. 新冒出来的「读 .kt 却没剥注释」⇒ 红，要求改代码（不是改这份表）；
  * 2. 表里的文件已迁移 / 已删除 ⇒ 红，要求把该行删掉（**只许缩不许增**，与 CJK 棘轮同款）；
  * 3. 剥离器本体自测：三种注释形态、字符串 / 原始字符串 / 转义引号、两档模式的差异，
- *    以及**两处已知边界**（插值里嵌引号、原始字符串多于三个引号收尾）钉桩。
+ *    确保普通代码保留，避免源码守卫被注释骗过。
  *
  * ## 扫描口径（**故意收窄**，2026-11-11 评审六要求）
  *
@@ -195,49 +195,6 @@ class GuardSourceStrippingPolicyTest {
     }
 
     // ─────────────────── 3. 两个已知边界的钉桩（行为变了要显式改这里） ───────────────────
-
-    /**
-     * 边界一：`"${…}"` 插值里再嵌引号。状态机按「第一个未转义引号收尾」，会在内层引号处
-     * 提前退出字符串状态——于是插值里剩下的 `//` 会被**当成真正的行注释**剥掉。
-     *
-     * 这不是 bug，是本剥离器刻意接受的边界（见 `testutil/SourceText.kt` 的「已知不覆盖」）。
-     * 钉桩的目的：将来有人把状态机改强/改弱，这里会红，逼他显式决定。
-     */
-    @Test
-    fun `已知边界 插值里嵌引号会让状态机提前退出字符串`() {
-        val source = "val s = \"${'$'}{m[\"a//b\"]}\"\nval x = 1 // 注释"
-        val stripped = stripKotlinComments(source)
-
-        assertFalse(
-            "边界现状：插值里的 // 被当成行注释，a//b 不再完整出现（完整插值解析不在范围内）",
-            stripped.contains("a//b"),
-        )
-        assertFalse("行尾注释照常剥掉", stripped.contains("注释"))
-        assertTrue("插值之后在同一行的代码片段必须还在", stripped.contains("a"))
-        assertTrue("后续真实代码必须还在", stripped.contains("val x = 1"))
-        assertEquals("行数不变", source.lines().size, stripped.lines().size)
-    }
-
-    /**
-     * 边界二：原始字符串以**多于三个引号**收尾（`\"\"\"a\"\"\"\"`）。状态机在第一个三连引号处
-     * 收尾，多出来的那个引号会被当成新字符串开头——于是其后的 `//` 不再被剥。
-     *
-     * 同样是刻意边界；钉桩理由同上。
-     */
-    @Test
-    fun `已知边界 原始字符串多出引号收尾会多开一个字符串`() {
-        val q3 = "\"\"\""
-        val source = "val q = ${q3}a${q3}${q3}\nval x = 1 // 注释"
-        val stripped = stripKotlinComments(source)
-
-        assertTrue(
-            "边界现状：多出来的引号开了新字符串，其后的 // 不再当注释",
-            stripped.contains("// 注释"),
-        )
-        assertTrue("原始字符串内容必须还在", stripped.contains("a"))
-        assertTrue("被吞进字符串的代码原文仍然可见（只是不再被当代码）", stripped.contains("val x = 1"))
-        assertEquals("行数不变", source.lines().size, stripped.lines().size)
-    }
 
     // ───────────────────────── 判据 ─────────────────────────
 

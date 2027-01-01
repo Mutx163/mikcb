@@ -32,16 +32,6 @@ class ScanPipelineQrStreamTest {
     )
 
     @Test
-    fun `二维码帧流关掉异码 250ms 闸门`() {
-        val pipeline = ScanPipeline.forQrFrameStream(initialHasPermission = true)
-        assertEquals(
-            "异码间隔必须为 0：发送端 250ms 一帧，通用 250ms 闸门会丢帧",
-            0L,
-            pipeline.config.minIntervalBetweenScansMs,
-        )
-    }
-
-    @Test
     fun `两次不同码间隔 100ms 都放行`() {
         val clock = FakeClock(1_000L)
         val pipeline = ScanPipeline.forQrFrameStream(clock = clock, initialHasPermission = true)

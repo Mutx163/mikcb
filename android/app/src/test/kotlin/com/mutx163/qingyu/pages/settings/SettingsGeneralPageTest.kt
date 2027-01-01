@@ -20,15 +20,6 @@ class SettingsGeneralPageTest {
     // ------------------------------------------------------------ 页面骨架
 
     @Test
-    fun `页面标题取自 generalSettingsTitle`() {
-        val page = spec()
-        assertEquals("settings-general", page.id)
-        assertEquals("generalSettingsTitle", page.titleKey)
-        assertEquals("通用", page.title)
-        // settings_general.dart:52 `title: Text(l10n.generalSettingsTitle)`
-    }
-
-    @Test
     fun `AI 入口位于首组且保留原三行顺序`() {
         // settings_general.dart:56-101：语言 → 转场速度 → 震动反馈 → 下拉快捷导入。
         // 2026-11-05：下拉导入行隐藏（见对应用例）；语言行 2026-11-07 已恢复。

@@ -27,15 +27,6 @@ class SettingsTimetablePageTest {
     // ------------------------------------------------------------ 页面骨架
 
     @Test
-    fun `页面标题取自 settingsTitle`() {
-        val page = spec()
-        assertEquals("settings-timetable", page.id)
-        assertEquals("settingsTitle", page.titleKey)
-        assertEquals("课表设置", page.title)
-        // timetable_settings_screen.dart:322 `title: Text(l10n.settingsTitle)`
-    }
-
-    @Test
     fun `八个 section 的顺序`() {
         // timetable_settings_screen.dart:287 `itemCount: 8`；分区注释见 :342-344。
         // section 0 是学期摘要卡（无前导空档），1-7 各自「gap + label + 组」。

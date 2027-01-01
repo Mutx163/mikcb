@@ -99,20 +99,6 @@ class StatisticsSettingsModelTest {
 
     // ── 3. 开关副标题（weeklyReportNextFire / weeklyReportDisabledHint） ──
 
-    @Test
-    fun `开启态副标题是下次推送日期与时刻`() {
-        val fire = LocalDateTime.of(2026, 11, 1, 21, 0)
-        // ARB: "下次推送 {date} {time}"
-        assertEquals("下次推送 11月1日 21:00", StatisticsSettingsLogic.subtitle(true, fire))
-    }
-
-    @Test
-    fun `关闭态副标题是已关闭提示`() {
-        val fire = LocalDateTime.of(2026, 11, 1, 21, 0)
-        // ARB: "已关闭每周周报推送"
-        assertEquals("已关闭每周周报推送", StatisticsSettingsLogic.subtitle(false, fire))
-    }
-
     // ── 4. 整页视图状态 ──
 
     @Test
@@ -149,8 +135,4 @@ class StatisticsSettingsModelTest {
         assertEquals("已关闭每周周报推送", StatisticsSettingsLogic.toggleResultMessage(false))
     }
 
-    @Test
-    fun `保存失败的提示是 saveFailed`() {
-        assertEquals("保存失败", StatisticsSettingsLogic.SAVE_FAILED_MESSAGE)
-    }
 }

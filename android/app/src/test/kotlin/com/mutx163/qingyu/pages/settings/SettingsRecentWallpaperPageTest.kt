@@ -21,14 +21,6 @@ class SettingsRecentWallpaperPageTest {
     // ---------------------------------------------------------------- 段骨架
 
     @Test
-    fun `标题与说明`() {
-        // settings_recent_wallpaper.dart:110-119
-        val page = spec(RecentWallpaperState(entries = listOf("a.jpg")))
-        assertEquals("最近使用", page.title)
-        assertEquals("点按切回，点角标移除，最多 10 张", page.rows().first().subtitle)
-    }
-
-    @Test
     fun `空列表时整段不渲染`() {
         // :816-818 宿主侧的空判定；模型这一层也没有东西可画
         assertTrue(SettingsRecentWallpaperSection.isEmpty(emptyList()))
@@ -37,14 +29,6 @@ class SettingsRecentWallpaperPageTest {
     }
 
     // ---------------------------------------------------------------- 单张卡
-
-    @Test
-    fun `三个尺寸常量对得上 Dart`() {
-        // :12 / :18
-        assertEquals(116.0, SettingsRecentWallpaperSection.STRIP_HEIGHT, 0.0)
-        assertEquals(26.0, SettingsRecentWallpaperSection.LABEL_HEIGHT, 0.0)
-        assertEquals(78.0, SettingsRecentWallpaperSection.CARD_WIDTH, 0.0)
-    }
 
     @Test
     fun `当前那张不可移除，其余可移除`() {
@@ -77,31 +61,6 @@ class SettingsRecentWallpaperPageTest {
         val selected = SettingsRecentWallpaperSection.cardState("a.jpg", selectedKey = "a.jpg", armedKey = null)
         assertEquals(RecentWallpaperCardEdge.PRIMARY, selected.edge)
         assertFalse(selected.showRemoveBadge)
-    }
-
-    @Test
-    fun `压暗用叠加而不是改不透明度`() {
-        // :293-307：刻意用「叠一层」而不是 Opacity / ColorFiltered
-        assertEquals("0x99000000", SettingsRecentWallpaperSection.DIM_OVERLAY_ARGB)
-    }
-
-    @Test
-    fun `标签两行定高与字号`() {
-        // :313-337：maxLines 2、fontSize 11、height 1.2，选中或 armed 加粗
-        assertEquals(2, SettingsRecentWallpaperSection.LABEL_MAX_LINES)
-        assertEquals(11.0, SettingsRecentWallpaperSection.LABEL_FONT_SIZE, 0.0)
-        assertEquals(1.2, SettingsRecentWallpaperSection.LABEL_HEIGHT_MULTIPLIER, 1e-9)
-        assertTrue(SettingsRecentWallpaperSection.labelBold(selected = true, armed = false))
-        assertTrue(SettingsRecentWallpaperSection.labelBold(selected = false, armed = true))
-        assertFalse(SettingsRecentWallpaperSection.labelBold(selected = false, armed = false))
-    }
-
-    @Test
-    fun `角标尺寸与提示文案`() {
-        // :362-397：22dp 圆角 10、× 15px、半透明黑底 0.45
-        assertEquals(22.0, SettingsRecentWallpaperSection.BADGE_SIZE, 0.0)
-        assertEquals(15.0, SettingsRecentWallpaperSection.BADGE_GLYPH_SIZE, 0.0)
-        assertEquals("从最近使用中移除", SettingsRecentWallpaperSection.BADGE_TOOLTIP.zh)
     }
 
     // ------------------------------------------------------------ 确认条

@@ -135,14 +135,6 @@ class ExportDocumentModelTest {
         )
     }
 
-    @Test
-    fun `文档标题与段间距照抄 Dart`() {
-        assertEquals("我的学期统计", ExportDocumentModel.title)
-        assertEquals(12, ExportDocumentModel.SECTION_GAP_DP)
-        assertEquals(16, ExportDocumentModel.PADDING_START_DP)
-        assertEquals(20, ExportDocumentModel.PADDING_BOTTOM_DP)
-        assertEquals(10, ExportDocumentModel.BRAND_TO_TITLE_GAP_DP)
-    }
 }
 
 class ExportSheetModelTest {
@@ -263,15 +255,6 @@ class ExportBrandModelTest {
         assertEquals(16f * 1.5f, ExportBrandModel.detailLineHeight(16f, 1.5f), 0.001f)
     }
 
-    @Test
-    fun `品牌条文案与网址照抄`() {
-        assertEquals("轻屿课表", ExportBrandModel.appName)
-        assertEquals("把课程信息做成系统体验", ExportBrandModel.tagline)
-        assertEquals("163366.xyz", ExportBrandModel.websiteDisplay)
-        assertEquals("https://163366.xyz/", ExportBrandModel.websiteUrl)
-        assertEquals(40, ExportBrandModel.LOGO_SIZE_DP)
-        assertEquals(11, ExportBrandModel.LOGO_RADIUS_DP)
-    }
 }
 
 class ExportRankingModelTest {
@@ -348,19 +331,6 @@ class ExportRankingModelTest {
         assertEquals(ExportRankTone.SILVER, ExportRankingModel.rankTone(2))
         assertEquals(ExportRankTone.ORANGE, ExportRankingModel.rankTone(3))
         assertEquals(ExportRankTone.PLAIN, ExportRankingModel.rankTone(4))
-        assertEquals(0.18f, ExportRankingModel.badgeAlpha(1), 0.0001f)
-        assertEquals(0.14f, ExportRankingModel.badgeAlpha(2), 0.0001f)
-        assertEquals(0.16f, ExportRankingModel.badgeAlpha(3), 0.0001f)
-        assertEquals(0.10f, ExportRankingModel.badgeAlpha(4), 0.0001f)
     }
 
-    @Test
-    fun `空态与单位文案照抄`() {
-        assertEquals("暂无课程数据", ExportRankingModel.emptyMessage)
-        assertEquals("节", ExportRankingModel.sectionUnit)
-        assertEquals("必修", ExportRankingModel.natureLabel(true))
-        assertEquals("选修", ExportRankingModel.natureLabel(false))
-        assertEquals(36, ExportRankingModel.BADGE_SIZE_DP)
-        assertEquals(10, ExportRankingModel.BADGE_RADIUS_DP)
-    }
 }

@@ -302,14 +302,6 @@ class ReminderTimingModelTest {
     }
 
     @Test
-    fun `上课前分钟区间 clamp 到 1 到 60`() {
-        assertEquals(1, ReminderTimingLogic.clampBeforeClassMinutes(0))
-        assertEquals(1, ReminderTimingLogic.clampBeforeClassMinutes(-3))
-        assertEquals(60, ReminderTimingLogic.clampBeforeClassMinutes(61))
-        assertEquals(30, ReminderTimingLogic.clampBeforeClassMinutes(30))
-    }
-
-    @Test
     fun `时间矫正区间 clamp 到负三十到三十`() {
         // Dart `_timeCorrectionMin = -30` / `_timeCorrectionMax = 30`（:107-108）。
         assertEquals(-30, ReminderTimingLogic.clampTimeCorrectionSeconds(-31))

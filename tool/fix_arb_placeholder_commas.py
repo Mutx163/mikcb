@@ -32,8 +32,7 @@
 2. **写盘前强制 `json.loads` 校验**：任何一份改完不合法，就整份放弃、
    原文件一个字节都不动，并以非 0 退出码报告。
 
-ARB 的 JSON 合法性另有守卫：`test/l10n/arb_cross_locale_test.dart` 会
-`jsonDecode` 六份文件，CI 里 `flutter test` 会拦下非法 JSON。
+ARB 的 JSON 合法性由现行文案读取与提交钩子检查。
 """
 
 from __future__ import annotations
@@ -51,7 +50,7 @@ except (AttributeError, ValueError):  # 老 Python / 被重定向到非文本流
     pass
 
 ROOT = Path(__file__).resolve().parent.parent
-L10N = ROOT / "lib" / "l10n"
+L10N = ROOT / "i18n"
 
 
 def strip_trailing_commas(text: str) -> tuple[str, list[int]]:

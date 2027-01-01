@@ -1,6 +1,5 @@
 package com.mutx163.qingyu.pages.settings
 
-import com.mutx163.qingyu.app.SettingsActionDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,11 +15,9 @@ import java.io.File
  * **全仓 0 消费者** —— 主题管理页四处 + 课卡「重新配色」点了完全没反应，
  * 而编译能过、模型层单测全绿、真机上才看得见。
  *
- * 所以这里钉三件事：
+ * 所以这里钉两件事：
  * 1. 默认值**不许**再是 `= {}`（一旦回到空实现，任何人都可能再漏一次）；
  * 2. 五种界面意图在宿主里**必须**各有分支（`handleIntent` 的 `when`）；
- * 3. 分派器必须提供主题配置/已存主题/落盘校验那批纯逻辑（行为由
- *    `SettingsThemeConfigTest` 钉）。
  *
  * ## 为什么读源码文本
  *
@@ -99,30 +96,4 @@ class SettingsHostIntentWiringGuardTest {
         )
     }
 
-    @Test
-    fun `分派器提供主题配置与已存主题的纯逻辑`() {
-        val dispatcher = File(
-            androidSrc(),
-            "main/kotlin/com/mutx163/qingyu/app/SettingsActionDispatcher.kt",
-        )
-        assertTrue("SettingsActionDispatcher.kt 不存在", dispatcher.isFile)
-        val source = dispatcher.readText()
-        val required = listOf(
-            "fun themeConfigOf(",
-            "fun themeConfigIsUsable(",
-            "fun applyThemeConfig(",
-            "fun saveTheme(",
-            "fun applySavedTheme(",
-            "fun renameSavedTheme(",
-            "fun duplicateSavedTheme(",
-            "fun deleteSavedTheme(",
-            "fun savedThemeIdOf(",
-            "fun persistLanded(",
-        )
-        val missing = required.filter { it !in source }
-        assertEquals("分派器缺少这些主题相关入口：", emptyList<String>(), missing)
-        // 导出必须带版本号（Dart 导入侧靠 v==2 校验必填色）。
-        assertEquals(2, SettingsActionDispatcher.THEME_CONFIG_VERSION)
-        assertEquals("theme.saved.", SettingsActionDispatcher.ROW_SAVED_THEME_PREFIX)
-    }
 }

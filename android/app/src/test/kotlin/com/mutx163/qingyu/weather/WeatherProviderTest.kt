@@ -286,13 +286,6 @@ class WeatherProviderTest {
     }
 
     @Test
-    fun search_delegates_to_gateway() {
-        val gateway = FakeGateway().apply { searchResult = listOf(hangzhou) }
-        val provider = provider(gateway, clock = { LocalDateTime.of(2026, 10, 28, 8, 0) })
-        assertEquals(1, provider.searchLocations("杭州")!!.size)
-    }
-
-    @Test
     fun search_keeps_failure_and_empty_apart() {
         val gateway = FakeGateway().apply { searchResult = null }
         val provider = provider(gateway, clock = { LocalDateTime.of(2026, 10, 28, 8, 0) })

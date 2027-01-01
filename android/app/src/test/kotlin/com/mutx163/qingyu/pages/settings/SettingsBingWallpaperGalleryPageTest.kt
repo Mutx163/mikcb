@@ -22,15 +22,6 @@ class SettingsBingWallpaperGalleryPageTest {
     // ---------------------------------------------------------------- 页面骨架
 
     @Test
-    fun `页面标题`() {
-        // :347-352
-        val page = spec()
-        assertEquals("settings-bing-wallpaper-gallery", page.id)
-        assertEquals("bingWallpaperGalleryTitle", page.titleKey)
-        assertEquals("Bing 每日壁纸", page.title)
-    }
-
-    @Test
     fun `默认是加载中且一条条目都没有`() {
         // :88-89 `_loading = true` / `_items = const []`
         val page = spec()
@@ -294,46 +285,7 @@ class SettingsBingWallpaperGalleryPageTest {
         )
     }
 
-    @Test
-    fun `网格是两列竖卡`() {
-        // :424-441：crossAxisCount 2 / 主轴间距 14 / 交叉轴 12 / childAspectRatio 0.56
-        assertEquals(2, SettingsBingWallpaperGalleryPage.GRID_CROSS_AXIS_COUNT)
-        assertEquals(14.0, SettingsBingWallpaperGalleryPage.GRID_MAIN_AXIS_SPACING, 0.0)
-        assertEquals(12.0, SettingsBingWallpaperGalleryPage.GRID_CROSS_AXIS_SPACING, 0.0)
-        assertEquals(0.56, SettingsBingWallpaperGalleryPage.GRID_CHILD_ASPECT_RATIO, 1e-9)
-    }
-
     // ---------------------------------------------------------------- 文案齐备
-
-    @Test
-    fun `图库用到的文案键都在`() {
-        // :289-291 / :348 / :417 / :472 / :480 / :590 / :611 / :205
-        val keys = listOf(
-            SettingsStringsExt1.bingWallpaperGalleryTitle,
-            SettingsStringsExt1.bingWallpaperGalleryFailed,
-            SettingsStringsExt1.bingWallpaperGalleryRetry,
-            SettingsStringsExt1.wallpaperGalleryShowingCached,
-            SettingsStringsExt1.bingWallpaperDownloadFailed,
-            SettingsStringsExt1.bingWallpaperDownloadProgress,
-            SettingsStringsExt1.bingWallpaperDownloadStatus,
-            SettingsStringsExt1.bingWallpaperDownloadQueued,
-            SettingsStringsExt1.wallpaperThumbRetryHint,
-        ).map { it.key }
-        assertEquals(
-            listOf(
-                "bingWallpaperGalleryTitle",
-                "bingWallpaperGalleryFailed",
-                "bingWallpaperGalleryRetry",
-                "wallpaperGalleryShowingCached",
-                "bingWallpaperDownloadFailed",
-                "bingWallpaperDownloadProgress",
-                "bingWallpaperDownloadStatus",
-                "bingWallpaperDownloadQueued",
-                "wallpaperThumbRetryHint",
-            ),
-            keys,
-        )
-    }
 
     /** 造一个图库条目（只有 dateKey 关心的用例用它，版权与标题给固定值）。 */
     private fun bingItem(dateKey: String) = BingGalleryItem(

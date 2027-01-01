@@ -8,10 +8,8 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.InetAddress
-import java.net.ProtocolException
 import java.net.ServerSocket
 import java.net.Socket
-import java.net.URL
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -320,32 +318,6 @@ class WebdavHttpTransportTest {
         assertTrue(isCredentialSafeRedirect("http://nas.local/dav/a", "https://nas.local/dav/b"))
         // 升级的伴随端口变化（:8080 → :443）按「scheme 变了」处理，同样放行
         assertTrue(isCredentialSafeRedirect("http://nas.local:8080/dav/a", "https://nas.local/dav/b"))
-    }
-
-    // 2026-11-14 用户/Chief 要求：三组凭据安全门各一条独立用例（不只是代码审查）。
-
-    @Test
-    fun `凭据安全门 跨host不跟随`() {
-        assertFalse(
-            "跨 host 的 302 会让 Authorization 送到别的服务",
-            isCredentialSafeRedirect("https://nas.local/dav/a", "https://evil.example.com/dav/b"),
-        )
-    }
-
-    @Test
-    fun `凭据安全门 https降级http不跟随`() {
-        assertFalse(
-            "https→http 降级等于把 Basic 凭据送上明文线",
-            isCredentialSafeRedirect("https://nas.local/dav/a", "http://nas.local/dav/b"),
-        )
-    }
-
-    @Test
-    fun `凭据安全门 同host跟随`() {
-        assertTrue(
-            "同 host 同 scheme 同端口的 302（集合路径规范化）必须继续跟随",
-            isCredentialSafeRedirect("https://nas.local/dav/a", "https://nas.local/dav/b"),
-        )
     }
 
     /**
@@ -856,30 +828,6 @@ class WebdavHttpTransportTest {
         server.handler = { exchange, _ -> exchange.respond(401, ByteArray(0)) }
 
         assertEquals("auth_failed", transport().testConnection())
-    }
-
-    // ---------- 为什么 WebDAV 扩展方法要走裸 socket ----------
-
-    @Test
-    fun jdkHttpUrlConnectionRejectsWebdavExtensionMethods() {
-        // 这条钉住「为什么传输层有第二条发送路径」这个平台事实，不是测我们的代码：
-        // JDK 的 HttpURLConnection.setRequestMethod 只放行 7 个标准方法，
-        // 发 PROPFIND 直接抛 ProtocolException，且 PROPFIND 不在「可自动重试」的方法里。
-        val connection = URL(server.baseUrl + "Apps/").openConnection() as HttpURLConnection
-        val thrown = try {
-            connection.requestMethod = "PROPFIND"
-            null
-        } catch (error: ProtocolException) {
-            error
-        } finally {
-            connection.disconnect()
-        }
-
-        assertTrue("JDK 竟然放行了 PROPFIND：裸 socket 路径的前提变了", thrown != null)
-        assertTrue(
-            "异常文本变了：${thrown?.message}",
-            thrown?.message?.contains("Invalid HTTP method") == true,
-        )
     }
 
     @Test

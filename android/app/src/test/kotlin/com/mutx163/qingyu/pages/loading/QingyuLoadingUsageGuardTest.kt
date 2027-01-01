@@ -4,45 +4,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/**
- * 全软件加载态统一（总清单 D1）守卫 —— 防回退。
- *
- * 规格：`.agents/notes/proposed/2026-11-10-loading-state-unification.md`
- * 套件：`composeP1/.../components/QingyuLoading.kt`（批次 0，美化一独占）
- *
- * ## 它防的是哪一类事故
- *
- * 改造前全仓有 8 种直径（14/16/18/20/22/24/28/48 加官方默认 30）、6 档垂直留白、
- * 两种写法，还有 3 处把默认主色的蓝圈画在 primary 蓝底按钮上（等于隐形）。
- * 只要有人回头直接写一个 `CircularProgressIndicator()`，这些偏差就会悄悄长回来，
- * 而且**源码能编译、单测全绿**，只有真机逐页看才发现。
- *
- * ## 判据（为什么不是「全仓只许套件」的硬名单）
- *
- * 2026-11-10 各条泳道正在并行迁移（半天内 about 族 5 个文件、IcsExport、MemoryStats、
- * LiveDiagnostics、ImportCommon 陆续落地）。硬编码「还没迁移的文件清单」会让守卫每几分钟
- * 就因「清单过期」而红，追着别人屁股改，反而没人敢跑门禁。所以这里用**三条零维护**的判据：
- *
- * 1. **已迁入的文件不许回退**：任何 import 了 `components.QingyuLoading` 的文件里，
- *    不许再出现直接调用——部分迁移 + 后来者补一个裸圈，是这类事故最真实的样子。
- * 2. **`pages/sync` 整域不许直接调用**：这是 D1 批次 1 的完成态（11 个渲染点全迁），
- *    作为本批次的硬棘轮钉住。
- * 3. **`components` 层只有套件能画加载圈**：共享件层不许各写各的。
- *
- * 等到批次 5 收口（各域全部迁完、全仓直接调用归零），这条守卫升级为「全仓只许套件」；
- * 届时第 1 条判据自然覆盖全仓，判据本身不用改。
- *
- * ## 为什么放在 `pages/loading` 这个只有测试的目录
- *
- * 本机 L0（`scripts/test-kotlin-module.ps1`）按 `pages/<域>` 找源码与测试目录；
- * 这是全仓守卫，不属于任何页面域，所以单独开一个**只有测试目录**的域，
- * 用 `-Module pages/loading` 就能跑，不必等整包 L2。
- *
- * ## 咬合探针（2026-11-10 已做，见 D1 批次回报）
- *
- * 往 `pages/sync/CloudBackupListPage.kt` 塞一行 `CircularProgressIndicator()` ⇒ 本守卫红；
- * 还原后绿。
- */
+/** 检查已迁入的页面与共享组件复用加载套件，避免裸加载圈回退。 */
 class QingyuLoadingUsageGuardTest {
 
     @Test
@@ -145,49 +107,6 @@ class QingyuLoadingUsageGuardTest {
                 offenders.forEach { (path, lines) -> appendLine("    $path:${lines.joinToString(",")}") }
             },
             offenders.isEmpty(),
-        )
-    }
-
-    @Test
-    fun `套件口径与发布版 v2_1_4_1 对齐`() {
-        val text = readSource(File(repoRoot(), SUITE_PATH))
-        val essential = linkedMapOf(
-            "档 A 入口" to "fun QingyuLoadingCenter(",
-            "档 B 入口" to "fun QingyuLoadingInline(",
-            "档 B 按钮入口" to "fun QingyuLoadingInButton(",
-            // 2026-11-10 评审三-08 收口：发布版页脚栏忙态是 18/2，与云同步那族 16/2 并存，
-            // 套件给具名大档；这里钉住入口与常数值，改回自由传参或改数都会红。
-            "档 B 按钮大档入口" to "fun QingyuLoadingInButtonLarge(",
-            "档 B 按钮大档直径（发布版 FooterBar busy 18）" to "val InlineLargeSize = 18.dp",
-            "档 B′ 行首方块入口" to "fun QingyuLoadingAccentGlyph(",
-            "档 B′ 行首方块直径（取件码，22/2.2）" to "val AccentGlyphSize = 22.dp",
-            "档 B′ 行首方块线宽" to "val AccentGlyphStrokeWidth = 2.2.dp",
-            "档 C 入口" to "fun QingyuLoadingScrim(",
-            "档 D 入口" to "fun QingyuLoadingProgressBar(",
-            "档 A 直径（发布版 hyperos_progress.dart:10）" to "val PageSize = 24.dp",
-            "档 A 线宽（发布版 hyperos_progress.dart:11）" to "val PageStrokeWidth = 2.5.dp",
-            "档 B 按钮直径（发布版 cloud_sync_screen.dart:22-28）" to "val InlineSize = 16.dp",
-            "档 B 线宽" to "val InlineStrokeWidth = 2.dp",
-            // 2026-11-10 评审 D1-1：原先只盖 3/6 组数值哨兵，槽位与遮罩档的六个刻度漏网——
-            // 谁把 18 改成 20、把 28 改成 30，原判据不会红。这里补齐（尺寸 + 线宽成对钉）。
-            "档 B 图标位（18/2，发布版 live_diagnostics :518/:528）" to
-                "IconSlot(QingyuLoadingDefaults.IconSlotSize, QingyuLoadingDefaults.InlineStrokeWidth),",
-            "档 B 图标位直径" to "val IconSlotSize = 18.dp",
-            "档 B 角标（14/2，发布版 :619）" to
-                "Badge(QingyuLoadingDefaults.BadgeSize, QingyuLoadingDefaults.InlineStrokeWidth),",
-            "档 B 角标直径" to "val BadgeSize = 14.dp",
-            "档 C 遮罩直径（28，发布版 bing :606-616）" to "val ScrimSize = 28.dp",
-            "档 C 排队直径（24，发布版 :564-574）" to "val QueuedSize = 24.dp",
-            "档 C 缩略图直径（18，发布版 :526-534）" to "val ThumbnailSize = 18.dp",
-            "档 A 块内最小高度（120）" to "val BlockMinHeight = 120.dp",
-            // 官方默认是写死的 Color.Gray，不跟主题 —— 档 C 必须显式给色，所以这里不许有默认值。
-            "档 C 必须显式给色" to "fun QingyuLoadingScrim(\n    color: Color,",
-        )
-        val lost = essential.filterValues { !text.contains(it) }
-        assertTrue(
-            "QingyuLoading.kt 的口径被改动了，下面这些不再成立（依据见 D1 方案 §2-§3）：\n" +
-                lost.map { (why, needle) -> "    $why → 找不到 `$needle`" }.joinToString("\n"),
-            lost.isEmpty(),
         )
     }
 

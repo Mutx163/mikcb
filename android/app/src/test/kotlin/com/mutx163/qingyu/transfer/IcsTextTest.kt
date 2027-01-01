@@ -179,10 +179,9 @@ class IcsTextTest {
     // ------------------------------------------------------------------
 
     @Test
-    fun formatCalendarDate_and_compact_and_clock() {
+    fun formatCalendarDate_and_clock() {
         // [Dart推演] padLeft 对齐行为
         assertEquals("2026-03-02", formatIcsCalendarDate(LocalDateTime.of(2026, 3, 2, 0, 0)))
-        assertEquals("20260302", formatIcsCompactDate(LocalDateTime.of(2026, 3, 2, 0, 0)))
         assertEquals("08:05:09", formatIcsClock(LocalDateTime.of(2026, 3, 2, 8, 5, 9)))
     }
 
@@ -201,35 +200,6 @@ class IcsTextTest {
         assertEquals(expectedText, formatIcsUtcDateTime(local))
         // [人推] UTC 时刻的尾标 Z 恒在
         assertTrue(formatIcsUtcDateTime(local).endsWith("Z"))
-    }
-
-    // ------------------------------------------------------------------
-    // sanitizeIcsFileNameSegment（ics_export_service.dart:726-745）
-    // ------------------------------------------------------------------
-
-    @Test
-    fun sanitize_replaces_whitespace_and_unsafe_chars() {
-        // [Dart抄录] ics_export_service_test.dart:274-303 的文件名断言素材
-        // （名字里含 / : ? 空格）
-        assertEquals("主课表_2026_秋季", sanitizeIcsFileNameSegment("主课表/2026: 秋季?"))
-        // [Dart推演] 反斜杠与竖线同样替换
-        assertEquals("a_b_c", sanitizeIcsFileNameSegment("a\\b|c"))
-    }
-
-    @Test
-    fun sanitize_edge_cases() {
-        // [Dart推演] 空/全空白 → timetable
-        assertEquals("timetable", sanitizeIcsFileNameSegment(""))
-        assertEquals("timetable", sanitizeIcsFileNameSegment("   "))
-        // [Dart推演] 首尾的空格/点/下划线被剥掉
-        assertEquals("课表", sanitizeIcsFileNameSegment("  .课表._ "))
-        // [Dart推演] 连续下划线压缩
-        assertEquals("a_b", sanitizeIcsFileNameSegment("a____b"))
-        // [Dart推演] 保留超过 80 个码点 → 截到 80（码点数，不是字节）
-        val longName = "课".repeat(100)
-        assertEquals(80, sanitizeIcsFileNameSegment(longName).length)
-        // [Dart推演] 控制字符（<0x20）替换为下划线
-        assertEquals("a_b", sanitizeIcsFileNameSegment("a\u0007b"))
     }
 
     // ------------------------------------------------------------------

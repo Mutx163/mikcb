@@ -50,6 +50,7 @@ class CourseFieldSuggestionModelTest {
         assertEquals("精确去重：教师 3 条（李老师只算一次）", 3, suggestions.teachers.size)
         assertEquals("精确去重：地点 3 条（A101 与 a101 不合并）", 3, suggestions.locations.size)
         assertTrue("自然序：应等于自身排序", suggestions.teachers == suggestions.teachers.sorted())
+        assertTrue("自然序：地点应等于自身排序", suggestions.locations == suggestions.locations.sorted())
     }
 
     @Test
@@ -77,16 +78,4 @@ class CourseFieldSuggestionModelTest {
         assertEquals("地点 = 课程 ∪ 日程，去重升序", listOf("主楼302", "图书馆").sorted(), suggestions.locations)
     }
 
-    @Test
-    fun `稳定排序 同一批输入多次调用结果一致`() {
-        val courses = listOf(
-            course("c1", location = "B区"),
-            course("c2", location = "A区"),
-            course("c3", location = "C区"),
-        )
-        val first = CourseFieldSuggestionLogic.build(courses)
-        val second = CourseFieldSuggestionLogic.build(courses)
-        assertEquals(first, second)
-        assertEquals(listOf("A区", "B区", "C区").sorted(), first.locations)
-    }
 }

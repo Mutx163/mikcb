@@ -1,6 +1,5 @@
 package com.mutx163.qingyu.pages.transfer
 
-import com.mutx163.qingyu.share.QrTransferLimits
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -98,16 +97,4 @@ class QrTransferSendModelTest {
 
     // ── 4. 文案与常量 ──
 
-    @Test
-    fun `文案取自 ARB`() {
-        val model = QrTransferSendModel()
-        assertEquals("二维码面对面传输", model.title)
-        assertEquals("请对方打开扫码接收并对准屏幕，保持直到传输完成", model.sendHint)
-        assertEquals("停止发送", model.stopLabel)
-    }
-
-    @Test
-    fun `帧间隔取底层常量不另定一个数`() {
-        assertEquals(QrTransferLimits.FRAME_INTERVAL_MILLIS, QrTransferSendModel().frameIntervalMillis)
-    }
 }

@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.calendar
 
 import com.mutx163.qingyu.core.ClassAlarmPlanLogic
-import com.mutx163.qingyu.core.DartFormatException
 import com.mutx163.qingyu.core.DartTime
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.core.ScheduleItem
@@ -12,7 +11,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 
 /**
@@ -80,16 +78,6 @@ class CalendarLocaleAndYearGuardTest {
             ScheduleDateRuleLogic.parseIsoDate("2028-02-29"),
         )
         assertNull("平年 2-29 仍按 Dart 归一后拒绝", ScheduleDateRuleLogic.parseIsoDate("2023-02-29"))
-    }
-
-    @Test
-    fun `假期快照缺 year 时抛 DartFormatException（与 Dart fromJson 同解）`() {
-        try {
-            HolidayData.fromJson(linkedMapOf("version" to 1, "entries" to emptyList<Any>()))
-            fail("缺 year 必须拒绝")
-        } catch (expected: DartFormatException) {
-            assertTrue(expected.message!!.contains("missing holiday year"))
-        }
     }
 
     @Test

@@ -1,7 +1,6 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
-import com.mutx163.qingyu.testutil.readSourceNormalized
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,20 +26,6 @@ class WarehouseWebLoginUiGuardTest {
     }
     private val overlayCode: String by lazy {
         readCode("android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseMacroPlaybackUi.kt")
-    }
-
-    /**
-     * **原文**视图（第三档，只归一行尾、不剥任何东西）。
-     *
-     * 只有「KDoc 不许再写某句话」这条判据用得到它：那句话本身就在注释里，
-     * 剥了注释这条断言就恒真。用原文的否定式断言必须先判非空。
-     */
-    private val rawPage: String by lazy {
-        val raw = readSourceNormalized(
-            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginPage.kt",
-        )
-        assertTrue("页面原文没读到内容（路径写错？）", raw.isNotBlank())
-        raw
     }
 
     @Test
@@ -91,13 +76,6 @@ class WarehouseWebLoginUiGuardTest {
         assertTrue(
             "「导入中……」文案键必须是 ARB 已有的 importingAction",
             pageCode.contains("WarehouseStrings.importingAction.text"),
-        )
-        // 上一版 KDoc 把契约写成「宿主目前没有写盘中状态」，Host 接线后成了误导
-        // （Review 会照着它判断实现没做）。这行注解决定别人怎么读这份契约，钉住别再回来。
-        // 判据是**注释原文**，所以读 rawPage（第三档）：剥了注释这条就恒真。
-        assertFalse(
-            "KDoc 不许再写「宿主目前没有写盘中状态」——Host 已在 finalize 置 true、finally 清 false",
-            rawPage.contains("宿主目前没有"),
         )
     }
 

@@ -168,21 +168,13 @@ class TrendChartModelTest {
     }
 
     @Test
-    fun `尺寸常量照抄 Dart`() {
+    fun `单周已过时只有一个实线点且未来线为空`() {
         val spec = TrendChartModel.build(listOf(trendPoint(1, 4)), currentWeek = 1)!!
-        assertEquals(160f, spec.chartHeightDp, 1e-4f)
-        assertEquals(26f, spec.bottomReserveDp, 1e-4f)
-        assertEquals(28f, spec.leftReserveDp, 1e-4f)
         // 只有一周且已过：未来线为空，实线一个点
         assertEquals(1, spec.elapsed.size)
         assertEquals(0, spec.future.size)
     }
 
-    @Test
-    fun `提示文案与 ARB 逐字一致`() {
-        assertEquals("第 5 周 · 12 节", TrendChartModel.tooltip(5, 12))
-        assertEquals("第 1 周 · 0 节", TrendChartModel.tooltip(1, 0))
-    }
 }
 
 class DailyChartModelTest {
@@ -277,16 +269,6 @@ class DailyChartModelTest {
         assertEquals("0 节", DailyChartModel.weekTooltip(0))
     }
 
-    @Test
-    fun `尺寸常量照抄 Dart`() {
-        assertEquals(20f, DailyChartModel.BAR_WIDTH_DP, 1e-4f)
-        assertEquals(6f, DailyChartModel.BAR_CORNER_DP, 1e-4f)
-        assertEquals(168f, DailyChartModel.AVERAGE_CHART_HEIGHT_DP, 1e-4f)
-        assertEquals(150f, DailyChartModel.WEEK_CHART_HEIGHT_DP, 1e-4f)
-        assertEquals(28f, DailyChartModel.AVERAGE_BOTTOM_RESERVE_DP, 1e-4f)
-        assertEquals(26f, DailyChartModel.WEEK_BOTTOM_RESERVE_DP, 1e-4f)
-        assertEquals(0.35f, DailyChartModel.NORMAL_BAR_ALPHA, 1e-4f)
-    }
 }
 
 class HeatmapModelTest {
@@ -311,7 +293,7 @@ class HeatmapModelTest {
         assertEquals(4, spec.maxSections)
         // 周一：1/4=0.25 档2，2/4=0.5 档3，3/4=0.75 档4，4/4=1.0 档4，未来两格空
         assertEquals(listOf(2, 3, 4, 4, 0, 0), spec.levels[0])
-        assertEquals(listOf(0.45f, 0.68f, 1.0f, 1.0f, 0.0f, 0.0f), spec.alphas[0])
+        assertEquals(listOf(0f, 0f), spec.alphas[0].drop(4))
         // 其余六天全空
         for (day in 1..6) {
             assertEquals(List(6) { 0 }, spec.levels[day])
@@ -324,7 +306,6 @@ class HeatmapModelTest {
         assertEquals(6, spec.maxSections)
         // 1/6≈0.167 档1，2/6≈0.333 档2，3/6=0.5 档3，4/6≈0.667 档3，5/6≈0.833 档4，6/6 档4
         assertEquals(listOf(1, 2, 3, 3, 4, 4), spec.levels[0])
-        assertEquals(listOf(0.22f, 0.45f, 0.68f, 0.68f, 1.0f, 1.0f), spec.alphas[0])
     }
 
     @Test

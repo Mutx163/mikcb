@@ -19,14 +19,6 @@ class WarehouseMacroReplayLogicTest {
     // 预算常量逐字
     // ---------------------------------------------------------------------
 
-    @Test
-    fun `预算数值与 Dart 逐字一致`() {
-        assertEquals(10000, DEFAULT_MACRO_ELEMENT_WAIT_MS)
-        assertEquals(15000L, MACRO_ENTRY_READY_TIMEOUT_MS)
-        assertEquals(15000, MACRO_DEFAULT_NAVIGATION_WAIT_MS)
-        assertEquals(300L, MACRO_POLL_INTERVAL_MS)
-    }
-
     // ---------------------------------------------------------------------
     // 入口文档就绪
     // ---------------------------------------------------------------------

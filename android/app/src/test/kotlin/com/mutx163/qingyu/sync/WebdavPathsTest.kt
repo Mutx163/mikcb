@@ -16,11 +16,6 @@ import org.junit.Test
 class WebdavPathsTest {
 
     @Test
-    fun `operation timeout is 30 seconds`() {
-        assertEquals(30_000L, DEFAULT_OPERATION_TIMEOUT_MILLIS)
-    }
-
-    @Test
     fun `isSecureUrl checks https prefix`() {
         assertTrue(isSecureUrl("https://dav.example.com/dav/"))
         assertTrue(isSecureUrl("  HTTPS://a.b/ "))

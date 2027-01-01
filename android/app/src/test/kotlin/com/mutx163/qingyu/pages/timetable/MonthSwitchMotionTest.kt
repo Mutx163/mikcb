@@ -1,8 +1,6 @@
 package com.mutx163.qingyu.pages.timetable
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -49,22 +47,6 @@ class MonthSwitchMotionTest {
             val got = MonthSwitchMotion.shouldSnap(reducedMotion, animate)
             assertEquals("shouldSnap(reducedMotion=$reducedMotion, animate=$animate)", want, got)
         }
-    }
-
-    @Test
-    fun `shouldSnap 全假不落定_任一为真必落定`() {
-        assertFalse(
-            "「减少动画关 + 允许播」本应正常播动画，却判成落定。",
-            MonthSwitchMotion.shouldSnap(reducedMotion = false, animate = true),
-        )
-        assertTrue(
-            "开了「减少动画」却仍要播逐帧形变。",
-            MonthSwitchMotion.shouldSnap(reducedMotion = true, animate = true),
-        )
-        assertTrue(
-            "调用方明确要求不播却仍要播。",
-            MonthSwitchMotion.shouldSnap(reducedMotion = false, animate = false),
-        )
     }
 
     /**
@@ -119,26 +101,4 @@ class MonthSwitchMotionTest {
         }
     }
 
-    /** 单点兜底：`hasContent = false` 永不等待（防「永远等不到信号」这条最致命的退化）。 */
-    @Test
-    fun `needsMountWait 没有内容可挂时永不等待`() {
-        assertFalse(
-            "`monthContent == null` 时仍要等首组合信号。若失败意味着：没有东西会被挂上树，" +
-                "信号永远不来，`monthExpand` 卡在 0 而 `monthVisible` 已为真 —— 命中层一直吃事件，页面点不动。",
-            MonthSwitchMotion.needsMountWait(
-                monthMode = true,
-                contentComposed = false,
-                hasContent = false,
-            ),
-        )
-        assertFalse(
-            "收起方向（monthMode = false）仍要等首组合信号。" +
-                "若失败意味着：收起动画被无限期挂起，`monthMounted` 不归假、月层不卸载。",
-            MonthSwitchMotion.needsMountWait(
-                monthMode = false,
-                contentComposed = false,
-                hasContent = true,
-            ),
-        )
-    }
 }

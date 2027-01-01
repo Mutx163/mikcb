@@ -160,23 +160,7 @@ class StatisticsModelsTest {
         assertFalse(StatisticsExportOptions(emptySet()).hasModules)
     }
 
-    @Test
-    fun `export copyWith replaces modules set`() {
-        val original = StatisticsExportOptions.defaults()
-        val updated = original.copy(modules = setOf(StatisticsExportModule.RANKING))
-        assertEquals(setOf(StatisticsExportModule.RANKING), updated.modules)
-        assertTrue(original.modules != updated.modules)
-    }
-
     // ---------- StatisticsExportBrand（Dart 测试抄录 export_options_test:38-45） ----------
-
-    @Test
-    fun `export brand urls`() {
-        assertTrue(StatisticsExportBrand.WEBSITE_URL.contains("163366.xyz"))
-        assertEquals("163366.xyz", StatisticsExportBrand.WEBSITE_DISPLAY)
-        assertTrue(StatisticsExportBrand.GITHUB_URL.contains("Mutx163/mikcb"))
-        assertEquals("github.com/Mutx163/mikcb", StatisticsExportBrand.GITHUB_DISPLAY)
-    }
 
     // ---------- 枚举完整性（人推边界：迁移期钉住序列化可见的名字集合） ----------
 

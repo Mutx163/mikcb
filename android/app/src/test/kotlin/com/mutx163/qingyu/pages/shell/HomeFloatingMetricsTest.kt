@@ -51,9 +51,4 @@ class HomeFloatingMetricsTest {
         assertEquals(24f, HomeFloatingMetrics.contentBottomDp(false, 24f), 0.0001f)
     }
 
-    @Test
-    fun `浮钮高度与间隙覆盖日视图列表那一段`() {
-        // 48（玻璃胶囊的视觉高）+ 12（间隙）：日视图列表要多让这一段，最后一卡才停在钮上方。
-        assertEquals(60f, HomeFloatingMetrics.BACK_TO_TODAY_SCROLL_EXTRA_DP, 0.0001f)
-    }
 }

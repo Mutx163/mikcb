@@ -7,25 +7,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/**
- * 顶栏玻璃带「底边折射」收窄守卫（2026-11-03）。
- *
- * 用户口径：作用带一宽，交界处画面被弯得上下对不上（读作「壁纸错位」）。
- * 本守卫钉住两条：
- *
- * 1. **折射必须过夹具**：`TimetableChromeBandGlass`（周/日/月三视图共用的**唯一**
- *    带子组件——两处同一套参数由「只有一处」保证）的 lens 参数必须来自
- *    [timetableBandRefraction] 的输出；把用户值直接喂 `lens`（整条带都参与折射）
- *    的写法一旦回流即红；
- * 2. **纯函数在场**：夹具判据（位移 0 ⇒ 零折射、作用带 ≤8dp、不超带盒）钉在
- *    `TimetableBandRefractionTest`，这里只钉「渲染层确实在用它」。
- *
- * 判据先整篇剥注释（字符串感知、块注释按 Kotlin 语义可嵌套）。
- */
+/** 顶栏玻璃统一走共享材质解析，并在参数进入 shader 前限制非法值。 */
 class TimetableBandRefractionGuardTest {
 
     private val bandGlassSource: String by lazy { stripKotlinComments(readAndroidSource(BAND_GLASS_PATH)) }
-    private val clampSource: String by lazy { stripKotlinComments(readAndroidSource(CLAMP_PATH)) }
 
     @Test
     fun `带子的折射必须交给共享件`() {
@@ -44,20 +29,6 @@ class TimetableBandRefractionGuardTest {
         assertFalse(
             "带子又开始自己调 lens( —— 折射必须只在共享件里发生一次。",
             bandGlassSource.contains("lens("),
-        )
-    }
-
-    @Test
-    fun `夹具纯函数必须在场`() {
-        assertTrue(
-            "timetableBandRefraction 纯函数被删——折射夹具判据（零位移⇒零折射、" +
-                "作用带 ≤8dp、不超带盒）失效。",
-            clampSource.contains("fun timetableBandRefraction("),
-        )
-        assertTrue(
-            "夹具上限常量不在场——作用带/位移的 8dp 上限丢了。",
-            clampSource.contains("TIMETABLE_BAND_REFRACTION_MAX_BAND_DP") &&
-                clampSource.contains("TIMETABLE_BAND_REFRACTION_MAX_AMOUNT_DP"),
         )
     }
 
@@ -173,8 +144,6 @@ class TimetableBandRefractionGuardTest {
     private companion object {
         const val BAND_GLASS_PATH =
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableChromeBandGlass.kt"
-        const val CLAMP_PATH =
-            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/timetable/TimetableBandRefraction.kt"
         const val GLASS_SURFACE_PATH =
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/components/glass/QingyuGlassSurface.kt"
     }

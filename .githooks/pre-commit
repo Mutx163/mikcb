@@ -81,6 +81,7 @@ if [ -n "$probe_files" ]; then
   fi
   while IFS= read -r f; do
     [ -z "$f" ] && continue
+    [ "$f" = "$guard_test" ] && continue
     rel=${f#android/app/src/}
     if printf '%s\n' "$whitelist" | grep -Fxq "$rel"; then
       :

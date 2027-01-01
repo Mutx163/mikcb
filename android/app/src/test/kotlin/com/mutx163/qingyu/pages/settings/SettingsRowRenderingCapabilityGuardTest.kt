@@ -1,8 +1,6 @@
 package com.mutx163.qingyu.pages.settings
 
 import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -47,59 +45,6 @@ class SettingsRowRenderingCapabilityGuardTest {
         )
 
     // ------------------------------------------------------------ 行为断言（模型）
-
-    @Test
-    fun modelFieldsReachTheRow() {
-        val row = settingsRow(
-            id = "holiday.custom.custom-1",
-            component = MiuixRowComponent.ARROW,
-            title = ArbText("customHolidayTitle", "自定义假期"),
-            action = SettingsAction.SHEET,
-            longPressAction = SettingsAction.DIALOG,
-            stacked = true,
-            dimmed = true,
-        )
-        assertEquals("点按弹编辑层", SettingsAction.SHEET, row.action)
-        assertEquals("长按弹删除确认（DIALOG 是界面意图，不是 OverlayDialog 的字面语义）",
-            SettingsAction.DIALOG, row.longPressAction)
-        assertTrue("日志类条目走上下两行", row.stacked)
-        assertTrue("已过去的节假日整行变淡", row.dimmed)
-        // 默认值必须是「不变」：这两件是新能力，老页面一个都不能被顺手改了行为。
-        val plain = settingsRow(
-            id = "general.haptics",
-            component = MiuixRowComponent.SWITCH,
-            title = ArbText("generalHapticsTitle", "触感反馈"),
-        )
-        assertEquals(false, plain.dimmed)
-        assertEquals(null, plain.longPressAction)
-        assertEquals(false, plain.stacked)
-    }
-
-    @Test
-    fun specCarriesFooterAndTopAction() {
-        val spec = SettingsPageSpec(
-            id = "settings-holiday",
-            titleKey = "holidaySettingsTitle",
-            title = "节假日标记",
-            nodes = emptyList(),
-            footerNode = SettingsInline(
-                id = "holidayAdvanced.card.refresh",
-                kind = InlineKind.CONTROL_CARD,
-                note = "固定底栏",
-            ),
-            topBarAction = SettingsTopAction(
-                route = "/settings/holiday/advanced",
-                semanticsLabel = "节假日数据更新",
-            ),
-        )
-        assertNotNull("固定底栏节点必须挂在 spec 上，不许塞回 nodes", spec.footerNode)
-        assertEquals(
-            "顶栏动作的路由要能被壳的 shellPageIdForRoute 认出来",
-            "/settings/holiday/advanced",
-            spec.topBarAction?.route,
-        )
-        assertTrue("底栏节点不能又在 nodes 里（否则会被渲染两次）", spec.nodes.isEmpty())
-    }
 
     // ------------------------------------------------------------ 源码接线断言
 

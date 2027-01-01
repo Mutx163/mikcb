@@ -103,10 +103,4 @@ class ScreenshotSharePromptGateTest {
         )
     }
 
-    @Test
-    fun `提示时长与冷却期取 Dart 原值`() {
-        // 提示 5 秒 < 冷却 6 秒：可见期间冷却必然没过，天然不会叠两条（Dart 同一组值）。
-        assertEquals(5_000L, ScreenshotSharePromptGate.PROMPT_DURATION_MILLIS)
-        assertEquals(6_000L, ScreenshotSharePromptGate.COOLDOWN_MILLIS)
-    }
 }

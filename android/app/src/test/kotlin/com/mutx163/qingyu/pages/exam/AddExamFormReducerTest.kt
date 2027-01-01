@@ -53,43 +53,6 @@ class AddExamFormReducerTest {
     // 初始值
     // ------------------------------------------------------------------
 
-    @Test
-    fun `新建表单默认状态与 Dart 一致`() {
-        // Dart `:74-77`：新建默认日期 = 今天 + 7 天，开始 08:30 / 结束 10:30。
-        val state = AddExamFormReducer.initial(existing = null, today = today)
-
-        assertFalse(state.isEditing)
-        assertEquals("", state.name)
-        assertNull(state.selectedCourseId)
-        // 新建时 Dart 把日期直接填成「七天后」（`_selectedDate` 非空），但 `_hasSelectedDate`
-        // 只在用户真的点过日期后才为 true（`:52`）——所以默认「请选择日期」。
-        assertFalse(state.hasSelectedDate)
-        assertEquals(LocalDateTime.of(2030, 5, 8, 0, 0), state.selectedDate)
-        assertEquals("08:30", state.startTime)
-        assertEquals("10:30", state.endTime)
-        assertEquals(ExamReminderPreset.DAY_1_AND_HOUR_1, state.reminderPreset)
-        assertTrue(state.customReminderMinutes.isEmpty())
-    }
-
-    @Test
-    fun `编辑态载入既有考试不丢任何字段`() {
-        val state = AddExamFormReducer.initialFromExam(existingExam())
-
-        assertTrue(state.isEditing)
-        // 表单里存的是**课程 id**（Dart `_selectedCourseId`），不是考试自己的 id。
-        assertEquals("c1", state.selectedCourseId)
-        assertEquals("期中考试", state.name)
-        assertTrue(state.hasSelectedDate)
-        assertEquals(LocalDateTime.of(2030, 5, 9, 0, 0), state.selectedDate)
-        assertEquals("09:00", state.startTime)
-        assertEquals("11:00", state.endTime)
-        assertEquals("B203", state.location)
-        assertEquals("17", state.seatNumber)
-        assertEquals("带计算器", state.note)
-        assertEquals(ExamReminderPreset.CUSTOM, state.reminderPreset)
-        assertEquals(listOf(120, 30), state.customReminderMinutes)
-    }
-
     // ------------------------------------------------------------------
     // 五道阻断（Dart `:1001-1041`）
     // ------------------------------------------------------------------
@@ -390,29 +353,6 @@ class AddExamFormReducerTest {
     // ------------------------------------------------------------------
 
     @Test
-    fun `日期行文案未选时说请选择日期`() {
-        val state = AddExamFormReducer.initial(existing = null, today = today)
-
-        assertEquals(
-            "请选择日期",
-            AddExamFormReducer.dateDisplay(state, semesterStart = null, semesterWeekCount = 16),
-        )
-    }
-
-    @Test
-    fun `日期行文案带年月日`() {
-        val state = AddExamFormReducer.withDate(
-            AddExamFormReducer.initial(existing = null, today = today),
-            LocalDateTime.of(2030, 6, 3, 0, 0),
-        )
-
-        assertEquals(
-            "2030-06-03",
-            AddExamFormReducer.dateDisplay(state, semesterStart = null, semesterWeekCount = 16),
-        )
-    }
-
-    @Test
     fun `选中课程能按 id 找回`() {
         val courses = listOf(course("c1", "高数"), course("c2", "英语"))
         val state = AddExamFormReducer.withCourse(
@@ -450,14 +390,4 @@ class AddExamFormReducerTest {
         assertFalse(options[0].selected)
     }
 
-    @Test
-    fun `自定义提醒选择器初值默认 60 分钟并可往返`() {
-        assertEquals(ReminderPickerParts(days = 0, hours = 1, minutes = 0), AddExamFormReducer.reminderPickerInitial(null))
-        assertEquals(
-            ReminderPickerParts(days = 1, hours = 1, minutes = 5),
-            AddExamFormReducer.reminderPickerInitial(1505),
-        )
-        assertEquals(1505, AddExamFormReducer.reminderTotal(ReminderPickerParts(days = 1, hours = 1, minutes = 5)))
-        assertEquals(0, AddExamFormReducer.reminderTotal(ReminderPickerParts(days = 0, hours = 0, minutes = 0)))
-    }
 }

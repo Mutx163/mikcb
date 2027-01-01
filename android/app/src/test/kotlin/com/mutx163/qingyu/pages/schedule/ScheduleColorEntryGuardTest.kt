@@ -25,21 +25,8 @@ import org.junit.Test
 class ScheduleColorEntryGuardTest {
 
     @Test
-    fun `颜色快捷行是发布版形态 横滚 + 行尾调色盘`() {
+    fun `调色盘入口可打开并提供读屏名称`() {
         val source = structuralSource()
-        assertFalse(
-            "加日程的颜色行回到了发布版的一行横滚，不再用自动换行的 FlowRow 容器",
-            source.contains("QingyuColorChips("),
-        )
-        assertTrue(
-            "快捷行必须横向滚动（发布版 SingleChildScrollView + Row）",
-            source.contains("horizontalScroll(rememberScrollState())"),
-        )
-        assertTrue(
-            "色块尺寸必须走共享档位 QuickRow（发布版 swatchSize = 32）；" +
-                "行首锚定，注释里提到档位名不算数",
-            Regex("""^\s*size = QingyuColorChipSize\.QuickRow,""", RegexOption.MULTILINE).containsMatchIn(source),
-        )
         assertTrue(
             "行尾必须有调色盘入口（发布版 `_buildPaletteSwatch(colorHex = null)`）",
             source.contains("colorPickerOpen = true"),

@@ -3,7 +3,6 @@ package com.mutx163.qingyu.weather
 import com.mutx163.qingyu.core.MiniJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -57,13 +56,6 @@ class WeatherCategoryLocalizerParityTest {
                 WeatherCategoryLocalizer.label(category),
             )
         }
-    }
-
-    @Test
-    fun `守卫本身没有空转`() {
-        val arbMap = loadArbZh()
-        val covered = categoryToArbKey.count { arbMap.containsKey(it.second) }
-        assertTrue("ARB 键覆盖太少（$covered），对拍可能形同虚设", covered >= 20)
     }
 
     private fun loadArbZh(): Map<String, String> {

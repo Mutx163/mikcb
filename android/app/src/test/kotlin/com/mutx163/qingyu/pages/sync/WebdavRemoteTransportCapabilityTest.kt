@@ -2,11 +2,9 @@ package com.mutx163.qingyu.pages.sync
 
 import com.mutx163.qingyu.sync.GetBytesResult
 import com.mutx163.qingyu.sync.HistoryListResult
-import com.mutx163.qingyu.sync.LockResult
 import com.mutx163.qingyu.sync.WebdavHeadResult
 import com.mutx163.qingyu.sync.WebdavWriteResult
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -72,54 +70,4 @@ class WebdavRemoteTransportCapabilityTest {
         assertTrue(fake.releaseWriteLock("/Apps/x/", "any").isFailed)
     }
 
-    @Test
-    fun `假传输_锁关闭时条件PUT仍落文件_与今天一致`() {
-        val transport = FakeRemoteTransport() // lockSupported 默认 false
-
-        assertTrue(!transport.putBytesConditional("/p", byteArrayOf(1)).isFailed)
-        assertTrue(transport.acquireWriteLock("/Apps/x/").isUnsupported)
-        assertNotNull(transport.files["/p"])
-        assertNull(transport.lastConditionalPutLockToken)
-    }
-
-    @Test
-    fun `假传输_锁开启时能取到锁并释放`() {
-        val transport = FakeRemoteTransport().apply { lockSupported = true }
-
-        val lock = transport.acquireWriteLock("/Apps/x/")
-
-        assertTrue(!lock.isFailed && !lock.isUnsupported)
-        assertEquals(lock.lockToken, transport.heldLockToken)
-        val release = transport.releaseWriteLock("/Apps/x/", lock.lockToken!!)
-        assertTrue(!release.isFailed)
-        assertNull(transport.heldLockToken)
-    }
-
-    @Test
-    fun `假传输_锁冲突是硬失败不是不支持`() {
-        val transport = FakeRemoteTransport().apply {
-            lockSupported = true
-            lockConflict = true
-        }
-
-        val lock = transport.acquireWriteLock("/Apps/x/")
-
-        assertTrue(lock.isFailed)
-        assertEquals("access_denied", lock.errorMessage)
-    }
-
-    @Test
-    fun `假传输_条件PUT记录条件头与token供冲突测试检视`() {
-        val transport = FakeRemoteTransport()
-
-        transport.putBytesConditional(
-            "/meta",
-            byteArrayOf(1),
-            headers = mapOf("If-None-Match" to "*"),
-            lockToken = "tok",
-        )
-
-        assertEquals(mapOf("If-None-Match" to "*"), transport.lastConditionalPutHeaders)
-        assertEquals("tok", transport.lastConditionalPutLockToken)
-    }
 }

@@ -42,16 +42,6 @@ class LocationTimeGroupTest {
         assertEquals(keyword, restored)
     }
 
-    @Test
-    fun keyword_copyAndEquality() { // [Dart抄录]
-        val original = LocationKeyword("A1")
-        val updated = original.copy(pattern = "A6", mode = LocationKeywordMatchMode.EXACT)
-        assertEquals("A6", updated.pattern)
-        assertEquals(LocationKeywordMatchMode.EXACT, updated.mode)
-        assertEquals(LocationKeyword("A1"), original)
-        assertFalse(original == updated)
-    }
-
     // ---------- LocationTimeGroup [Dart抄录] ----------
 
     @Test

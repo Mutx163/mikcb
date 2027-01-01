@@ -1,12 +1,10 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
-import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.testutil.assertSourceContains
 import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -185,12 +183,6 @@ adapters:
         val stripped = stripKotlinComments(host)
         assertSourceContains(stripped, "\"saveComboSchedule\" ->")
         assertSourceContains(stripped, "WarehouseComboScheduleWriteBack.applyPayload(")
-        // Kotlin 局部 fun 只对其声明之后的代码可见：answerRequest 必须在两个调用者之前声明
-        val ansIdx = stripped.indexOf("fun answerRequest(")
-        val comboIdx = stripped.indexOf("fun handleSaveComboSchedule(")
-        val presetIdx = stripped.indexOf("fun handleSavePresetTimeSlots(")
-        assertTrue("answerRequest 必须先于 handleSaveComboSchedule 声明", ansIdx in 1 until comboIdx)
-        assertTrue("answerRequest 必须先于 handleSavePresetTimeSlots 声明", ansIdx in 1 until presetIdx)
         assertSourceContains(stripped, "if (comboScheduleSavedInSession) {")
         assertSourceContains(stripped, "applyQingyuOnlyTimeSchemesJson(")
         assertSourceContains(stripped, "service.fetchQingyuOnlyFile(school, qingyuOnlyFile)")

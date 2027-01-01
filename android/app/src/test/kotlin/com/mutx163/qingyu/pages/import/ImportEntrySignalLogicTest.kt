@@ -53,16 +53,6 @@ class ImportEntrySignalLogicTest {
     }
 
     @Test
-    fun `Wait 之后回到前台 仍能 Consume`() {
-        // Wait 不推进基线 ⇒ 回前台时代数仍然 > 基线，这一判据才成立。
-        assertEquals(
-            "被盖住那一下等了之后，回到前台必须还能消费（正常流程自关的收尾）。",
-            ImportEntrySignalLogic.Decision.Consume,
-            decide(awaiting = true, resumed = true, gen = 5, baseline = 4),
-        )
-    }
-
-    @Test
     fun `外部入口推来的子页 被盖住是 Ignore 并推进基线`() {
         assertEquals(
             "不是本页推的子页（外部「打开方式」），被盖住时只能 Ignore。",

@@ -48,10 +48,6 @@ class TimeSchemeMenuAnchorGuardTest {
             "菜单必须使用最后一次按钮位置",
             menu.contains("anchor = anchor") && menu.contains("anchorContent = anchorContent"),
         )
-        assertTrue(
-            "删除项必须用 error 色（发布版 destructive 红字）",
-            menu.contains("TimeSchemeAction.DELETE -> MiuixTheme.colorScheme.error"),
-        )
     }
 
     @Test
@@ -69,15 +65,6 @@ class TimeSchemeMenuAnchorGuardTest {
         assertFalse(
             "锚点菜单里出现 cancelAction 了——发布版菜单没有取消项",
             popupBody.contains("cancelAction"),
-        )
-    }
-
-    @Test
-    fun `点条目先收菜单再动作（发布版 240ms）`() {
-        assertTrue(
-            "宿主没有 `delay(240)`——发布版 `_kCollapseBudget=240ms`：点条目立即推页/弹框" +
-                "会把退场动画切在中间",
-            hostSource.contains("delay(240)"),
         )
     }
 

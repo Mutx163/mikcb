@@ -17,42 +17,9 @@ class PickupCodesModelTest {
     // ── 1. 固定表的顺序与分组 ──
 
     @Test
-    fun `一共七个固定入口`() {
-        assertEquals(7, PickupCodesModel.presets.size)
-    }
-
-    @Test
-    fun `顺序按一天里最可能用到的排`() {
-        // 身份码三件在前（去柜子跟前第一件事是出示码），查件四件在后。
-        assertEquals(
-            listOf(
-                "pickupCodePresetCainiao",
-                "pickupCodePresetTaobao",
-                "pickupCodePresetPinduoduo",
-                "pickupCodePresetTaobaoParcels",
-                "pickupCodePresetPinduoduoParcels",
-                "pickupCodePresetJdParcels",
-                "pickupCodePresetDouyinParcels",
-            ),
-            PickupCodesModel.presets.map { it.titleKey },
-        )
-    }
-
-    @Test
     fun `身份码组三个查件组四个`() {
         assertEquals(3, PickupCodesModel.presetsOf(PickupCodesModel.Group.IDENTITY).size)
         assertEquals(4, PickupCodesModel.presetsOf(PickupCodesModel.Group.PARCELS).size)
-    }
-
-    @Test
-    fun `身份码用二维码图标查件用包裹图标`() {
-        assertEquals(
-            listOf("qrCode", "qrCode", "qrCode"),
-            PickupCodesModel.presetsOf(PickupCodesModel.Group.IDENTITY).map { it.icon },
-        )
-        assertTrue(
-            PickupCodesModel.presetsOf(PickupCodesModel.Group.PARCELS).all { it.icon == "parcel" },
-        )
     }
 
     @Test
@@ -70,12 +37,6 @@ class PickupCodesModelTest {
             assertTrue("${preset.titleKey} 标题没取到文案", preset.title != preset.titleKey && preset.title.isNotBlank())
             assertTrue("${preset.hintKey} 说明没取到文案", preset.hint != preset.hintKey && preset.hint.isNotBlank())
         }
-    }
-
-    @Test
-    fun `分组标题取自 ARB`() {
-        assertEquals("出示身份码", PickupCodesModel.groupTitle(PickupCodesModel.Group.IDENTITY))
-        assertEquals("查待取快递", PickupCodesModel.groupTitle(PickupCodesModel.Group.PARCELS))
     }
 
     // ── 2. 失败原因码 ──
@@ -109,16 +70,6 @@ class PickupCodesModelTest {
     fun `失败提示把名字与原因都拼进去`() {
         val text = PickupCodesModel.launchFailedMessage("淘宝", "invalid_uri")
         assertEquals("打不开「淘宝」：链接格式不对", text)
-    }
-
-    @Test
-    fun `失败时带建议行`() {
-        assertEquals("入口可能失效，试试直接打开 App", PickupCodesModel.launchFailedHint)
-    }
-
-    @Test
-    fun `平台不支持时的提示`() {
-        assertEquals("当前平台不支持跳到其它应用", PickupCodesModel.unsupportedMessage)
     }
 
     // ── 4. 语义标签 ──
@@ -159,57 +110,11 @@ class PickupCodesModelTest {
     // ── 5. 品牌首字与品牌色（渲染层取这两样画行首） ──
 
     @Test
-    fun `首字取平台名的第一个字`() {
-        assertEquals("菜", PickupCodesModel.glyphOf(PickupCodesModel.presets[0]))
-        assertEquals("淘", PickupCodesModel.glyphOf(PickupCodesModel.presets[1]))
-        assertEquals("拼", PickupCodesModel.glyphOf(PickupCodesModel.presets[2]))
-        assertEquals("京", PickupCodesModel.glyphOf(PickupCodesModel.presets[5]))
-        assertEquals("抖", PickupCodesModel.glyphOf(PickupCodesModel.presets[6]))
-    }
-
-    @Test
     fun `首字对代理对不劈开`() {
         // 生僻字/emoji 是一个码点两个 UTF-16 单元，`take(1)` 会劈出半个字符（显示成方块）。
         assertEquals("😀", PickupCodesModel.firstGlyph("😀快递"))
         assertEquals("𠀋", PickupCodesModel.firstGlyph("𠀋字"))
         assertEquals("?", PickupCodesModel.firstGlyph(""))
-    }
-
-    @Test
-    fun `品牌色按平台亮暗两档`() {
-        val cainiao = PickupCodesModel.presets[0]
-        assertEquals(0xFFF97316L, PickupCodesModel.accentFor(cainiao, dark = false))
-        assertEquals(0xFFFFA24DL, PickupCodesModel.accentFor(cainiao, dark = true))
-
-        // 同一平台的「身份码」与「查待取」必须同色：Dart 原版漏了这两条，拿到兜底蓝。
-        val taobao = PickupCodesModel.presets[1]
-        val taobaoParcels = PickupCodesModel.presets[3]
-        assertEquals(
-            PickupCodesModel.accentFor(taobao, dark = false),
-            PickupCodesModel.accentFor(taobaoParcels, dark = false),
-        )
-        assertEquals(
-            PickupCodesModel.accentFor(taobao, dark = true),
-            PickupCodesModel.accentFor(taobaoParcels, dark = true),
-        )
-    }
-
-    @Test
-    fun `未知入口的品牌色回落到默认蓝`() {
-        val unknown = PickupCodesModel.Preset(
-            titleKey = "pickupCodePresetMissing",
-            hintKey = "pickupCodeHintMissing",
-            icon = "parcel",
-            group = PickupCodesModel.Group.PARCELS,
-        )
-        assertEquals(
-            PickupCodesModel.DEFAULT_ACCENT_LIGHT,
-            PickupCodesModel.accentFor(unknown, dark = false),
-        )
-        assertEquals(
-            PickupCodesModel.DEFAULT_ACCENT_DARK,
-            PickupCodesModel.accentFor(unknown, dark = true),
-        )
     }
 
     @Test

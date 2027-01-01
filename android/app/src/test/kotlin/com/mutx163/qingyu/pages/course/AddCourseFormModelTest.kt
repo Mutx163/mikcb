@@ -1089,18 +1089,4 @@ class AddCourseFormModelTest {
         assertEquals("", AddCourseFormLogic.autofillShortName(""))
     }
 
-    @Test
-    fun `排课卡标题单条与多条两种口径`() {
-        // Dart: 多条时 scheduleEntryTitle(1).replaceFirst(RegExp(r'\s?1$'), '')
-        assertEquals("上课安排", AddCourseFormLogic.scheduleEntryCardTitle(entryCount = 1))
-        assertEquals("排课记录", AddCourseFormLogic.scheduleEntryCardTitle(entryCount = 3))
-    }
-
-    @Test
-    fun `周次标签与节次标签插值`() {
-        assertEquals("第 8 周", AddCourseStrings.weekLabel.filled("week", "8"))
-        assertEquals("第 3 节", AddCourseStrings.sectionLabel.filled("section", "3"))
-        assertEquals("3 节", AddCourseStrings.scheduleSectionNumberLabel.filled("section", "3"))
-        assertEquals("第 6～8 节", AddCourseStrings.sectionRangeLabel.filled("startSection", "6").filled("endSection", "8"))
-    }
 }

@@ -149,14 +149,6 @@ class WeatherServiceTest {
     }
 
     @Test
-    fun fetch_forecast_returns_null_on_empty_hourly() {
-        val json = """{"latitude":30.25,"longitude":120.16,"hourly":{"time":[]}}"""
-        val (svc, _) = service("api.open-meteo.com/v1/forecast" to json)
-        val location = WeatherLocation("杭州", 30.29, 120.16)
-        assertNull(svc.fetchForecast(location))
-    }
-
-    @Test
     fun fetch_forecast_returns_null_on_http_failure() {
         val (svc, _) = service()
         val location = WeatherLocation("杭州", 30.29, 120.16)

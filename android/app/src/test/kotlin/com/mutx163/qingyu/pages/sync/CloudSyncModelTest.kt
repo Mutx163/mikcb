@@ -73,16 +73,6 @@ class CloudSyncModelTest {
         assertFalse(CloudSyncLogic.isAccountConnected("   ", hasStoredPassword = true))
     }
 
-    @Test
-    fun `提供商与同步方式的文案`() {
-        assertEquals("坚果云", CloudSyncLogic.providerLabel(WebdavSyncProvider.JIANGUOYUN))
-        assertEquals("自定义 WebDAV", CloudSyncLogic.providerLabel(WebdavSyncProvider.CUSTOM))
-        assertEquals("自动同步", CloudSyncLogic.modeLabel(WebdavSyncMode.AUTO))
-        assertEquals("手动同步", CloudSyncLogic.modeLabel(WebdavSyncMode.MANUAL))
-        assertEquals(listOf("坚果云", "自定义 WebDAV"), CloudSyncLogic.providerLabels())
-        assertEquals(listOf("自动同步", "手动同步"), CloudSyncLogic.modeLabels())
-    }
-
     // ==========================================
     // 2. 状态区
     // ==========================================
@@ -419,16 +409,6 @@ class CloudSyncModelTest {
     // ==========================================
     // 7. 保留策略
     // ==========================================
-
-    @Test
-    fun `保留份数与天数选项文案`() {
-        assertEquals(listOf(5, 10, 15, 20, 30), CloudSyncLogic.MAX_BACKUP_COUNT_OPTIONS)
-        assertEquals(listOf(7, 14, 30, 60, 90), CloudSyncLogic.MAX_BACKUP_AGE_OPTIONS)
-        assertEquals(listOf("5 份", "10 份", "15 份", "20 份", "30 份"),
-            CloudSyncLogic.maxCountOptionLabels())
-        assertEquals(listOf("7 天", "14 天", "30 天", "60 天", "90 天"),
-            CloudSyncLogic.maxAgeOptionLabels())
-    }
 
     @Test
     fun `保留策略下拉当前值映射到选项下标`() {

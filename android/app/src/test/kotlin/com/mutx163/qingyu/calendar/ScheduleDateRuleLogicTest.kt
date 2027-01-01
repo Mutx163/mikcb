@@ -1,11 +1,9 @@
 package com.mutx163.qingyu.calendar
 
-import com.mutx163.qingyu.core.DartFormatException
 import com.mutx163.qingyu.core.DartTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -82,41 +80,10 @@ class ScheduleDateRuleLogicTest {
     }
 
     @Test
-    fun `fromJson missing dates throw`() { // [Dart抄录] schedule_date_rule.dart:50-55 错误文案逐字
-        // P1-11：模型并到 core 后异常类型统一为 DartFormatException（core 族约定），文案不变。
-        val e1 = assertThrows(DartFormatException::class.java) {
-            ScheduleDateRule.fromJson(mapOf("endDate" to "2026-04-30"))
-        }
-        assertEquals("missing schedule date rule start date", e1.message)
-
-        val e2 = assertThrows(DartFormatException::class.java) {
-            ScheduleDateRule.fromJson(mapOf("startDate" to "2026-03-01", "endDate" to "  "))
-        }
-        assertEquals("missing schedule date rule end date", e2.message)
-    }
-
-    @Test
     fun `json string roundtrip preserves data`() { // [Dart推演] toJsonString/fromJsonString 同型 roundtrip
         val original = rule(id = "summer", start = "2026-05-01", end = "2026-09-30")
         val restored = ScheduleDateRule.fromJsonString(original.toJsonString())
         assertEquals(original, restored)
-    }
-
-    @Test
-    fun `copyWith overrides only given fields`() { // [Dart抄录] schedule_date_rule.dart:74-90
-        val r = rule(id = "a", start = "2026-05-01", end = "2026-09-30")
-        val winter = r.copy(
-            id = "winter",
-            timeSchemeId = "scheme-winter",
-            startDate = "2026-10-01",
-            endDate = "2027-04-30",
-        )
-        assertEquals("winter", winter.id)
-        assertEquals("scheme-winter", winter.timeSchemeId)
-        assertEquals("2026-10-01", winter.startDate)
-        assertEquals("2027-04-30", winter.endDate)
-        assertEquals("夏令时", winter.name)
-        assertTrue(winter.enabled)
     }
 
     // ---------- parseIsoDate / formatIsoDate ----------

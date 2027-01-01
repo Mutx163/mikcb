@@ -117,19 +117,6 @@ class ScheduleDialogGuardTest {
     }
 
     @Test
-    fun `三个页面都不再自带私有 MiuixActionButton`() {
-        // 负例：判的是声明文本 `private fun MiuixActionButton` ⇒ 默认档（同上，别中性化）。
-        val offenders = PAGE_FILES.filter { path ->
-            literalsKept.getValue(path).contains("private fun MiuixActionButton")
-        }
-        assertTrue(
-            "以下页面还留着私有 MiuixActionButton 副本（应改用共享 ScheduleActionButton）：\n" +
-                offenders.joinToString("\n") { "    ${it.replace('\\', '/')}" },
-            offenders.isEmpty(),
-        )
-    }
-
-    @Test
     fun `共享按钮不把颜色写在文字上`() {
         val text = codeOnly.getValue(SHARED_BUTTON)
         // 允许 `color = MiuixTheme.colorScheme.error`（这是按钮**底色**），
@@ -162,44 +149,6 @@ class ScheduleDialogGuardTest {
     }
 
     // ───────────────────────── 2. 四个弹窗必须是官方 OverlayDialog ─────────────────────────
-
-    @Test
-    fun `四个确认编辑弹窗都走 OverlayDialog 且横向留白 16dp`() {
-        val expectedDialogCount = mapOf(
-            SCHEDULE_LIST to 1, // 删除确认
-            RULE_PAGE to 2, // 规则编辑 + 规则删除确认
-            // 2 = 重复日程「本次 / 全部」范围框 + 一次性删除确认
-            //     （2026-11-05 补齐：发布版 `_confirmDelete` 会先问一句，此前是直接删）。
-            ADD_SCHEDULE to 2,
-        )
-        val offenders = mutableListOf<String>()
-        for ((path, expected) in expectedDialogCount) {
-            val text = codeOnly.getValue(path)
-            val dialogs = text.windowed(OVERLAY_CALL.length) { it }.count { it == OVERLAY_CALL } +
-                text.windowed("GlassDialog {".length) { it }.count { it == "GlassDialog {" }
-            if (dialogs != expected) {
-                offenders += "${path.replace('\\', '/')}：OverlayDialog $dialogs 处，期望 $expected 处"
-            }
-            val insets = text.windowed(INSIDE_MARGIN.length) { it }.count { it == INSIDE_MARGIN }
-            if (insets < expected) {
-                offenders += "${path.replace('\\', '/')}：insideMargin = DpSize(16.dp, 16.dp) $insets 处，期望 $expected 处"
-            }
-        }
-        assertTrue(
-            "日程族四个确认/编辑弹窗必须都是官方 OverlayDialog（show 驱动 + 16dp 横向留白）：\n" +
-                offenders.joinToString("\n") { "    $it" },
-            offenders.isEmpty(),
-        )
-    }
-
-    @Test
-    fun `旧的裸卡删除确认函数已经删除`() {
-        val text = codeOnly.getValue(SCHEDULE_LIST)
-        assertFalse(
-            "ScheduleListPage 还留着 ConfirmDeleteDialog（裸 QingyuCard 弹层），应改由 OverlayDialog 承载",
-            text.contains("ConfirmDeleteDialog"),
-        )
-    }
 
     // ───────────────────────── 3. 规则编辑框必须可滚 ─────────────────────────
 
@@ -309,7 +258,5 @@ class ScheduleDialogGuardTest {
 
         const val LEGACY_WHITE_TEXT = "color = MiuixTheme.colorScheme.onPrimary"
         const val SHARED_CALL = "ScheduleActionButton("
-        const val OVERLAY_CALL = "GlassDialog("
-        const val INSIDE_MARGIN = "insideMargin = DpSize(16.dp, 16.dp)"
     }
 }

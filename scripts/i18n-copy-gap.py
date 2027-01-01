@@ -9,7 +9,7 @@
     python scripts/i18n-copy-gap.py --probe-write # 端到端探针：造一次上调，验证 --write 拒绝且基线不变
 
 基线：android/app/src/test/kotlin/com/mutx163/qingyu/i18n/copy-gap-baseline.txt
-Kotlin 侧：CopyGapGateTest.kt —— 判据必须与本文逐字一致，改一边必须改另一边。
+唯一扫描判据在本脚本；CrossDomainGateGuardTest 调用 --check，CjkLiteralGateTest 直接调用 --probe。
 
 ## `--write` 的棘轮保护（与 `scripts/i18n-cjk-baseline.py` 同口径）
 
@@ -34,12 +34,12 @@ Kotlin 侧：CopyGapGateTest.kt —— 判据必须与本文逐字一致，改�
 ## 为什么是棘轮而不是「一开就红」
 
 门禁按「基线只许降不许升」执行：存量登记在基线里，新增缺口立刻红；
-修好一条要求同步下调基线，允许逐步清零（与 `CjkLiteralGateTest` 同一套路）。
+修好一条要求同步下调基线，允许逐步清零（与 CJK 字面量脚本同一口径）。
 
 ## 已知限制
 
-L0 可经 `pages/crossguard` 调本脚本，或用 `-TestDir i18n` 执行 Kotlin 镜像。
-两侧都只证明缺口与基线一致；译文语义和真机显示效果需要另外复核。
+L0 可经 `pages/crossguard` 调本脚本，`-TestDir i18n` 只运行统一脚本的失败样本。
+检查只证明缺口与基线一致；译文语义和真机显示效果需要另外复核。
 """
 from __future__ import annotations
 
@@ -176,7 +176,7 @@ def header() -> str:
         "#       B=中文污染（en/ko 值里出现汉字）。ja 不走 B（日语本来用汉字）。",
         "# 白名单（v%d）：品牌 %d 个（%s…）；技术标识 %s；剥掉后英文词 < %d 的短标签不判。"
         % (WHITELIST_VERSION, len(BRANDS), "、".join(BRANDS[:6]), "扩展名/URL/缩写词", MIN_WORDS),
-        "# 修好一条要同步删掉对应行；新增缺口会直接让 CopyGapGateTest 变红。",
+        "# 修好一条要同步删掉对应行；新增缺口会直接让 --check 返回失败。",
     ]
     if DELIBERATE_EXCEPTIONS:
         out.append("#")

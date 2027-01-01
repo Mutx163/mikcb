@@ -152,11 +152,6 @@ class WarehouseInfraTest {
         assertEquals("A校 · 导入1", groups[0].adapterLabels.single())
     }
 
-    @Test
-    fun `maintainer label shape`() {
-        assertEquals("武汉大学 · WakeUp导入", buildMaintainerLabel("武汉大学", "WakeUp导入"))
-    }
-
     // ---------- maintainers cache ----------
 
     @Test

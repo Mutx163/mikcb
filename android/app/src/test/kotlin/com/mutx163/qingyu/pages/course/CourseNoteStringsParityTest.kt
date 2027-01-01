@@ -32,30 +32,6 @@ class CourseNoteStringsParityTest {
     }
 
     @Test
-    fun `弹层本体用到的 12 条键一条不少`() {
-        // 这一串是渲染层 `CourseNoteSheet.kt` 与 Dart `:214-330` 逐条对位的键，
-        // 少一条就是「屏上少一句字」——单独钉一遍，防止有人把某条从 allTexts 里顺手删掉。
-        val expectedKeys = listOf(
-            "courseNoteSheetTitle",
-            "courseNoteWholeCourseLabel",
-            "courseNoteWholeCourseHint",
-            "courseNoteWholeCoursePlaceholder",
-            "courseNoteSessionLabel",
-            "courseNoteSessionHint",
-            "courseNoteSessionPlaceholder",
-            "courseNoteReadOnlyNotice",
-            "courseNoteSaveAction",
-            "cancelAction",
-            "weekLabel",
-            "sectionRangeLabel",
-        )
-        val keysInUse = CourseNoteStrings.allTexts.map { it.key }.toSet()
-        for (key in expectedKeys) {
-            assertTrue("弹层用到的 ARB 键 `$key` 不在 CourseNoteStrings.allTexts 里", keysInUse.contains(key))
-        }
-    }
-
-    @Test
     fun `周次与节次模板按 ARB 填充`() {
         assertEquals("第 3 周", CourseNoteStrings.weekText(3))
         assertEquals("第 18 周", CourseNoteStrings.weekText(18))

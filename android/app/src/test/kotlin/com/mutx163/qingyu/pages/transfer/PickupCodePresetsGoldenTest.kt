@@ -115,16 +115,6 @@ class PickupCodePresetsGoldenTest {
     }
 
     @Test
-    fun `七条入口一共 15 条直达链接`() {
-        assertEquals(15, expectedLinks.values.sumOf { it.size })
-        assertEquals(
-            "链接条数必须与黄金值一致（少一条 = 某个入口点不开）",
-            expectedLinks.values.sumOf { it.size },
-            PickupCodesModel.presets.sumOf { it.links.size },
-        )
-    }
-
-    @Test
     fun `每条直达链接的 URI_顺序与包名逐字固定`() {
         val actual = PickupCodesModel.presets.associate { preset ->
             preset.titleKey to preset.links.map { LinkGolden(it.uri, it.packageName) }

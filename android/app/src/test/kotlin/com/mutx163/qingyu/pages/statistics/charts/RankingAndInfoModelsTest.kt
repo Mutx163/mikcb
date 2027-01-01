@@ -121,11 +121,6 @@ class CourseRankingModelTest {
         assertEquals("8 第 3～4 节", CourseRankingModel.detailSlotLabel(8, 3, 4))
     }
 
-    @Test
-    fun `必修选修文字来自 ARB`() {
-        assertEquals("必修", CourseRankingModel.natureLabel(CourseNature.REQUIRED))
-        assertEquals("选修", CourseRankingModel.natureLabel(CourseNature.ELECTIVE))
-    }
 }
 
 class WeekStatsModelTest {

@@ -13,7 +13,6 @@ import com.mutx163.qingyu.statistics.SemesterStats
 import com.mutx163.qingyu.statistics.StoryType
 import com.mutx163.qingyu.statistics.WeeklyComparison
 import java.time.LocalDate
-import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -531,11 +530,6 @@ class CourseStatisticsModelTest {
         assertFalse(view.hasData)
         assertTrue("无数据时不装配图例", view.legend.isEmpty())
         assertNull("环图不渲染，缺失提示必须为空", view.missingLabel)
-    }
-
-    @Test
-    fun `没有任何课程时不渲染环图`() {
-        assertFalse(CourseStatisticsLogic.buildNature(CourseNatureStats(0, 0, 0, 0)).hasData)
     }
 
     // ── 12. 有故事才显示故事分组 ──

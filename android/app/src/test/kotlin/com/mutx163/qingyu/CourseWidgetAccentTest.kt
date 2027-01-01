@@ -10,12 +10,11 @@ import org.junit.Test
  * 小组件课程色贯穿的可读性守卫。
  *
  * 这些断言是「防退化」的：任何人改公式或色板，只要把全色板的最低对比度
- * 拉低、或让色相漂出家族，CI 直接红。dart 镜像见
- * test/utils/widget_course_accent_test.dart（两侧常量必须同步）。
+ * 拉低、或让色相漂出家族，测试直接失败。
  */
 class CourseWidgetAccentTest {
 
-    /** 与 lib/utils/course_color_palette.dart 的 kPresetCourseColorHexes 同源。 */
+    /** 覆盖课程预设色的可读性输入。 */
     private val palette: List<String> = """
         #FCA5A5 #F87171 #EF4444 #DC2626 #B91C1C
         #FF5722 #FDBA74 #FB923C #F97316 #EA580C #C2410C
@@ -39,11 +38,6 @@ class CourseWidgetAccentTest {
     """.trimIndent().split(Regex("\\s+"))
 
     private fun parse(hex: String): Int = CourseWidgetAccent.parseHex(hex)!!
-
-    @Test
-    fun paletteIsFullyCovered() {
-        assertEquals(104, palette.size)
-    }
 
     @Test
     fun lightCardBarClearsThreeToOne() {

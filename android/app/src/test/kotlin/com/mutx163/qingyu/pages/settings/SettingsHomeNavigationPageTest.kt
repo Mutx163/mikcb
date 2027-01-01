@@ -31,15 +31,6 @@ class SettingsHomeNavigationPageTest {
     // ------------------------------------------------------------ 页面骨架
 
     @Test
-    fun `页面标题取自 homeNavigationTitle`() {
-        val page = spec()
-        assertEquals("settings-home-navigation", page.id)
-        assertEquals("homeNavigationTitle", page.titleKey)
-        assertEquals("首页与导航", page.title)
-        // settings_home_navigation.dart:73 `title: Text(l10n.homeNavigationTitle)`
-    }
-
-    @Test
     fun `经典形态时的顶层区块顺序`() {
         // 区块 0 `HyperosSettingsBlock(应用形态)`（:92-119，label + 组，无前导空档）
         // 区块 1 `HyperosSectionGap` + `HyperosSettingsBlock(右上角菜单)`（:230-287）

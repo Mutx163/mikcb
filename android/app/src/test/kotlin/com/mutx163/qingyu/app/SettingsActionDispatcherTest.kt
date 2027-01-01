@@ -18,7 +18,6 @@ import org.junit.Assert.assertTrue
 import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import com.mutx163.qingyu.testutil.readKotlinSourceNormalized
 import org.junit.Test
-import java.io.File
 
 /**
  * 设置族动作分派器单测（Phase 3.5 · 设置族竖切第一刀）。
@@ -621,39 +620,6 @@ class SettingsActionDispatcherTest {
             TimetableSettingsModel(themeCheckpointConfig = null),
         ) as SettingsDispatch.Ignored
         assertTrue(ignored.reason.contains("themeCheckpointConfig"))
-    }
-
-    @Test
-    fun `保存当前主题走 DIALOG 意图`() {
-        assertEquals(
-            SettingsDispatch.ShowDialog(null, SettingsActionDispatcher.ROW_THEME_CURRENT_SAVE),
-            dispatch(
-                SettingsActionKind.DIALOG,
-                null,
-                SettingsActionDispatcher.ROW_THEME_CURRENT_SAVE,
-            ),
-        )
-    }
-
-    @Test
-    fun `死控件接线的 rowId 约定逐字一致`() {
-        assertEquals("courseCard.colorChips", SettingsActionDispatcher.ROW_CARD_COLOR_CHIPS)
-        assertEquals("theme.current", SettingsActionDispatcher.ROW_THEME_CURRENT)
-        assertEquals(
-            "theme.current.resetToPreset",
-            SettingsActionDispatcher.ROW_THEME_CURRENT_RESET,
-        )
-        assertEquals("theme.current.saveCurrent", SettingsActionDispatcher.ROW_THEME_CURRENT_SAVE)
-        // 两个按钮行 id 必须是控制卡 id 的后缀（渲染层按这个约定拼）
-        for (rowId in listOf(
-            SettingsActionDispatcher.ROW_THEME_CURRENT_RESET,
-            SettingsActionDispatcher.ROW_THEME_CURRENT_SAVE,
-        )) {
-            assertTrue(
-                "`$rowId` 应当以 `${SettingsActionDispatcher.ROW_THEME_CURRENT}.` 开头",
-                rowId.startsWith("${SettingsActionDispatcher.ROW_THEME_CURRENT}."),
-            )
-        }
     }
 
     @Test

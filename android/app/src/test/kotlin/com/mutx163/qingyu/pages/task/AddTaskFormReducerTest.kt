@@ -329,33 +329,6 @@ class AddTaskFormReducerTest {
         assertNull(after.dueDate)
     }
 
-    @Test
-    fun `子弹层用的两个通用按钮文案与 ARB 逐字一致`() {
-        // 这两个键写在渲染层文件里（task-18 写作用域不含 TaskStrings.kt），
-        // 所以在这里钉住它们与 ARB 的值一致。
-        val arb = loadArbZh()
-        assertEquals("取消", arb["cancelAction"])
-        assertEquals("确认", arb["confirmAction"])
-    }
-
-    private fun loadArbZh(): Map<String, String> {
-        var dir: java.io.File? = java.io.File("").absoluteFile
-        var file: java.io.File? = null
-        repeat(8) {
-            val candidate = java.io.File(dir, "i18n/app_zh.arb")
-            if (candidate.isFile) {
-                file = candidate
-                return@repeat
-            }
-            dir = dir?.parentFile
-        }
-        val arbFile = file ?: error("找不到 i18n/app_zh.arb")
-        val parsed = com.mutx163.qingyu.core.MiniJson.parse(arbFile.readText(Charsets.UTF_8))
-        val map = LinkedHashMap<String, String>()
-        (parsed as Map<*, *>).forEach { (k, v) -> if (k is String && v is String) map[k] = v }
-        return map
-    }
-
     private fun course(id: String, name: String): Course = Course(
         id = id,
         name = name,

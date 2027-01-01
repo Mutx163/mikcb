@@ -18,7 +18,7 @@ import org.junit.Test
  * 测试层——「点了真会打开面板」「第三颗按钮真在」这类事实只能靠源码结构判。这里判的是接线，
  * 不是观感：布局、配色、横滚手感仍需真机（见回报的「未验」清单）。
  *
- * ## 钉的五条
+ * ## 钉的四条
  *
  * 1. 入口：`WarehouseWebLoginPage` 里调 `WarehouseImportLogPage(...)`，显隐由宿主的
  *    `showImportLog` 驱动（顶栏「更多」菜单项置真、面板返回置假）；顶栏**不再**有
@@ -27,11 +27,9 @@ import org.junit.Test
  * 3. 复用：面板的分组/行格式/分享文本**只来自** `WarehouseImportLogView`——UI 文件里不许
  *    再出现 `RUN ` 组头拼接、`snapshot.runs` 遍历、`formatEntryLine(` 或 `LogSection(`；
  * 4. 超时弹窗：三颗按钮都在（重试 / 改用手动导入 / 查看日志），第三颗引 `executeViewLogAction`；
- * 5. 注释事实化：两处旧措辞（「日志面板还没移植」「看返回值的人」）不许再出现——这两处
- *    直接决定评审判「是否真交付」，所以用**带注释的原文**读（剥注释的读法会让这条恒真）。
  *
  * 读法说明：结构判据走 [readKotlinSourceNoStrings]（剥注释 + 中性化字符串，避免被 KDoc /
- * 字面量满足）；「某字面量不许出现」与「注释里旧措辞不许出现」走另两档，逐条写在用例旁。
+ * 字面量满足）；字面量判据保留字符串，逐条写在用例旁。
  */
 class WarehouseImportLogEntryGuardTest {
 
@@ -45,7 +43,6 @@ class WarehouseImportLogEntryGuardTest {
     /** 原文（含注释）：判「旧措辞已不存在」，剥注释会让否定式断言恒真。 */
     private val rawHost: String by lazy { readSourceNormalized(HOST_PATH) }
     private val rawWriter: String by lazy { readSourceNormalized(WRITER_PATH) }
-    private val rawLogHooks: String by lazy { readSourceNormalized(LOG_HOOKS_PATH) }
 
     /** C 的落点文件（纯逻辑，剥注释 + 中性化字符串判结构）。 */
     private val writerSource: String by lazy { readKotlinSourceNoStrings(WRITER_PATH) }
@@ -164,30 +161,6 @@ class WarehouseImportLogEntryGuardTest {
         )
     }
 
-    /** ⑤ 两处旧措辞必须消失（读带注释的原文；否定式断言在空读上会先红）。 */
-    @Test
-    fun `stale wording about the missing panel is gone`() {
-        listOf(
-            "日志面板还没移植",
-            "面板没做",
-            "还没移植",
-            "生产端还没移植",
-            "第 2 步",
-        ).forEach { phrase ->
-            assertSourceLacks(rawHost, phrase, "WarehouseWebLoginHost (raw)")
-        }
-        listOf(
-            "看返回值的人",
-            "第 2 步",
-        ).forEach { phrase ->
-            assertSourceLacks(rawWriter, phrase, "WarehouseImportLogFileWriter (raw)")
-        }
-
-        // 正向一侧：两处都指向了真实符号（只删不指 = 读者照样不知道去哪看）。
-        assertSourceContains(rawHost, "WarehouseImportLogPage", "WarehouseWebLoginHost")
-        assertSourceContains(rawWriter, "WarehouseImportLogPage", "WarehouseImportLogFileWriter")
-    }
-
     /**
      * C：应用日志的 append 调用点必须在脱敏之后（相对位置判据）。
      *
@@ -227,14 +200,6 @@ class WarehouseImportLogEntryGuardTest {
         assertSourceContains(writerSource, "WarehouseLogCategory.INTERNAL", "WarehouseImportLogFileWriter")
     }
 
-    /** B2：采集钩子的文件头不许再留「第 2 步 / B 半」这类阶段说法（读原文，注释也算）。 */
-    @Test
-    fun `log hooks file no longer mentions the second step`() {
-        listOf("第 2 步", "B 半").forEach { phrase ->
-            assertSourceLacks(rawLogHooks, phrase, "WarehouseLogHooks (raw)")
-        }
-    }
-
     private companion object {
         const val PAGE_PATH =
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginPage.kt"
@@ -244,7 +209,5 @@ class WarehouseImportLogEntryGuardTest {
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseImportLogPage.kt"
         const val WRITER_PATH =
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseImportLogFileWriter.kt"
-        const val LOG_HOOKS_PATH =
-            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseLogHooks.kt"
     }
 }

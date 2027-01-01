@@ -152,14 +152,6 @@ class CloudBackupDetailWiringTest {
     }
 
     @Test
-    fun `删除成功提示不是错误样式`() {
-        val toast = SyncResultToasts.forDeleteBackup(SyncResultKind.BACKUP_DELETED, null)
-
-        assertTrue(!toast.isError)
-        assertTrue(toast.reloadBackups)
-    }
-
-    @Test
     fun `lastErrorCode开出来的是原始码_不是人话句子`() {
         // 渲染侧把码交给 `forRestore/forDeleteBackup` 再本地化一次；
         // 这里给成已本地化的句子会被二次包装成「恢复失败：恢复失败：…」。

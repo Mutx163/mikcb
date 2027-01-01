@@ -433,16 +433,6 @@ class AppearanceEditorTransitionTest {
     }
 
     @Test
-    fun `退场时长比入场长 且端点常量与口径一致`() {
-        // 入场 380ms、退场 500ms、顶栏 1.5 倍、底部工具 80dp / 8dp。
-        assertEquals(380, AppearanceEditorEntranceSpec.ENTER_DURATION_MS)
-        assertEquals(500, AppearanceEditorEntranceSpec.EXIT_DURATION_MS)
-        assertEquals(1.5f, AppearanceEditorEntranceSpec.TOP_CHROME_START_SCALE, 0f)
-        assertEquals(80f, AppearanceEditorEntranceSpec.BOTTOM_CHROME_SLIDE_DP, 0f)
-        assertEquals(8f, AppearanceEditorEntranceSpec.BOTTOM_CHROME_START_BLUR_DP, 0f)
-    }
-
-    @Test
     fun `落点宽为零时不产生除零缩放`() {
         val zeroWidth = AppearanceEditorCardBox(
             scale = 0f,

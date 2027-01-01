@@ -262,15 +262,4 @@ class AchievementModelTest {
         )
     }
 
-    @Test
-    fun `勋章尺寸与锁定态透明度照抄 Dart`() {
-        assertEquals(36f, AchievementModel.MEDAL_SIZE_DP, 1e-4f)
-        assertEquals(12f, AchievementModel.MEDAL_RADIUS_DP, 1e-4f)
-        assertEquals(0.14f, AchievementModel.LOCKED_FILL_LIGHT, 1e-4f)
-        assertEquals(0.26f, AchievementModel.LOCKED_FILL_DARK, 1e-4f)
-        assertEquals(0.28f, AchievementModel.LOCKED_BORDER_LIGHT, 1e-4f)
-        assertEquals(0.44f, AchievementModel.LOCKED_BORDER_DARK, 1e-4f)
-        assertEquals(0.55f, AchievementModel.LOCKED_ICON_LIGHT, 1e-4f)
-        assertEquals(0.86f, AchievementModel.LOCKED_ICON_DARK, 1e-4f)
-    }
 }

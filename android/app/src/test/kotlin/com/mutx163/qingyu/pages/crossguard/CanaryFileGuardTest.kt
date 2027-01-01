@@ -96,14 +96,6 @@ class CanaryFileGuardTest {
         }
     }
 
-    @Test
-    fun `判据本身认 canary 与 probe，不认普通文件名`() {
-        assertTrue(PROBE_NAME.containsMatchIn("ZzCanary.kt"))
-        assertTrue(PROBE_NAME.containsMatchIn("FooProbe.kt"))
-        assertTrue(PROBE_NAME.containsMatchIn("zzcanary/Leak.kt"))
-        assertTrue(!PROBE_NAME.containsMatchIn("OrdinaryFile.kt"))
-    }
-
     private fun write(root: File, rel: String) {
         val f = File(root, rel)
         f.parentFile.mkdirs()

@@ -41,12 +41,6 @@ class CourseOverviewStringsParityTest {
         assertEquals("周 三 5～6 节", chip)
     }
 
-    @Test
-    fun `课程总览标题与 ARB 一致`() {
-        assertEquals("课程总览与编辑", CourseOverviewStrings.courseOverviewTitle.zh)
-        assertEquals("添加新课程", CourseOverviewStrings.addNewCourseTooltip.zh)
-    }
-
     private fun assertMatchesArb(key: String, text: String, template: String) {
         if (!template.contains('{')) {
             assertEquals("ARB 键 `$key` 的屏上文案与 arb 不一致", template, text)

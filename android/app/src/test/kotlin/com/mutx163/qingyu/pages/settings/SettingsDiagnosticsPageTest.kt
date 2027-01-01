@@ -12,15 +12,6 @@ class SettingsDiagnosticsPageTest {
         SettingsDiagnosticsPage.spec(SettingsPageState(), data)
 
     @Test
-    fun `页面标题取自 diagnosticsEntryTitle`() {
-        // settings_diagnostics.dart:44
-        val spec = page()
-        assertEquals("settings-diagnostics", spec.id)
-        assertEquals("diagnosticsEntryTitle", spec.titleKey)
-        assertEquals("诊断", spec.title)
-    }
-
-    @Test
     fun `普通构建将问题报告与日志分组`() {
         val spec = page(DiagnosticsPageData(showMemoryStats = false))
         assertEquals(listOf("diagnostics.group.reports", "diagnostics.group.logs"), spec.nodes.filterIsInstance<SettingsGroup>().map { it.id })

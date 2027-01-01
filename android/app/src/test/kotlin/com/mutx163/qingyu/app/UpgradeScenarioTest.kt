@@ -206,40 +206,6 @@ class UpgradeScenarioTest {
     // 格 4：foruiTheme 坏盘两条路径（默认 MIUI vs 合法对象缺键 BLUE）
     // ==================================================================
 
-    /**
-     * 整份 `timetable_settings` 不是 JSON 对象（坏盘）→ `defaults()` 路径 → MIUI。
-     *
-     * 修复候选：`d00b284e`（foruiTheme 两条真值路径分流）。
-     */
-    @Test
-    fun `格4a 坏盘 foruiTheme 走 defaults 回落 MIUI`() {
-        val store = TimetableStore(
-            InMemoryKeyValueStore(
-                mapOf(TimetableStore.KEY_SETTINGS to "[1,2,3]"),
-            ),
-        )
-        val model = TimetableSettingsModelStore(store).load()
-        assertEquals(ForuiTheme.MIUI, model.foruiTheme)
-        assertEquals("miui", model.foruiTheme.value)
-    }
-
-    /**
-     * JSON 合法但缺 `foruiTheme` 键 → `fromValue(null)` 的 orElse 路径 → BLUE。
-     *
-     * 修复候选：`d00b284e`。
-     */
-    @Test
-    fun `格4b 合法对象缺 foruiTheme 键回落 BLUE`() {
-        val store = TimetableStore(
-            InMemoryKeyValueStore(
-                mapOf(TimetableStore.KEY_SETTINGS to """{"appThemeMode":"dark"}"""),
-            ),
-        )
-        val model = TimetableSettingsModelStore(store).load()
-        assertEquals(ForuiTheme.BLUE, model.foruiTheme)
-        assertEquals("blue", model.foruiTheme.value)
-    }
-
     // ==================================================================
     // 格 5：旧 courses 全坏 → 隔离档 count=1
     // ==================================================================

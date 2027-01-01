@@ -1,8 +1,6 @@
 package com.mutx163.qingyu.pages.transfer
 
 import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -170,13 +168,4 @@ class QrFountainDartParityTest {
         }
     }
 
-    @Test
-    fun `黄金向量覆盖 2 的幂与非 2 的幂两种走法`() {
-        // 这条是防「以后有人把向量换成清一色 k=16」把拒绝采样路径漏掉。
-        val powers = neighborCases.filter { (it.sourceSymbolCount and (it.sourceSymbolCount - 1)) == 0 }
-        val nonPowers = neighborCases.filter { (it.sourceSymbolCount and (it.sourceSymbolCount - 1)) != 0 }
-        assertTrue("必须同时覆盖 2 的幂 k", powers.isNotEmpty())
-        assertTrue("必须同时覆盖非 2 的幂 k", nonPowers.isNotEmpty())
-        assertEquals("向量条数变了要同步说明来由", 9, neighborCases.size)
-    }
 }

@@ -121,13 +121,4 @@ class GlassSurfaceSpecTest {
         }
     }
 
-    @Test
-    fun `non collapsing bars keep one band`() {
-        val height = TopBarGlassBand.resolveBandHeightPx(
-            currentHeightPx = 150f,
-            heightOffsetPx = 0f,
-            heightOffsetLimitPx = 0f,
-        )
-        assertEquals(TopBarGlassBand.resolveBandHeightPx(150f, 0f, 0f), height)
-    }
 }

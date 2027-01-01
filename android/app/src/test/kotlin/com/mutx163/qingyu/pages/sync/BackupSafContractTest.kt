@@ -47,12 +47,6 @@ class BackupSafContractTest {
     }
 
     @Test
-    fun `导出文件名前缀与扩展名`() {
-        assertEquals("mikcb-backup", BackupSafContract.FILE_NAME_PREFIX)
-        assertEquals("json", BackupSafContract.FILE_EXTENSION)
-    }
-
-    @Test
     fun `导入候选扩展名接受 json 与 mikcb`() {
         assertEquals(setOf("json", "mikcb"), BackupSafContract.ACCEPTED_EXTENSIONS)
         assertTrue(BackupSafContract.isBackupFileCandidate("mikcb-backup-20261028-1606.json"))

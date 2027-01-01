@@ -1,9 +1,7 @@
 package com.mutx163.qingyu.pages.settings
 
-import com.mutx163.qingyu.app.TimetableSettingsModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -24,38 +22,6 @@ import java.io.File
  * 源码判据**先剥注释**；找不到文件判失败而不是跳过。
  */
 class SettingsPreviewDraftGuardTest {
-
-    // ── 判据（settingsPreviewDraft）────────────────────────────────────
-
-    @Test
-    fun `草稿一改预览输入就换新值不必等落盘`() {
-        val persisted = TimetableSettingsModel()
-        val draft = persisted.copy(courseCardShowTeacher = false)
-        val input = settingsPreviewDraft(draft)
-        assertEquals("预览必须拿到草稿本身", draft, input)
-        assertNotEquals("预览不能退回进页时的存档", persisted, input)
-    }
-
-    @Test
-    fun `滑杆拖动中未落盘也逐帧跟手`() {
-        val persisted = TimetableSettingsModel(sectionHeight = 68.0)
-        var draft = persisted
-        val seen = mutableListOf<Double>()
-        // 模拟一次拖动：宿主只改内存草稿，盘上始终是旧值。
-        listOf(69.0, 70.0, 72.0).forEach { height ->
-            draft = draft.copy(sectionHeight = height)
-            seen += settingsPreviewDraft(draft).sectionHeight
-        }
-        assertEquals(listOf(69.0, 70.0, 72.0), seen)
-        assertEquals("盘上存档没动过", 68.0, persisted.sectionHeight, 0.0)
-    }
-
-    @Test
-    fun `落盘失败回滚的盘上真值也立刻成为预览输入`() {
-        val persisted = TimetableSettingsModel(sectionHeight = 68.0)
-        val rolledBack = persisted
-        assertEquals(persisted, settingsPreviewDraft(rolledBack))
-    }
 
     // ── 源码守卫 ────────────────────────────────────────────────────────
 

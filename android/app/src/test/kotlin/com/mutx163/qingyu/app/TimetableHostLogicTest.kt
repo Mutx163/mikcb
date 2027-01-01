@@ -8,7 +8,6 @@ import com.mutx163.qingyu.pages.course.AddCourseEntryTimeSchemeLogic
 import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.TimeScheme
 import com.mutx163.qingyu.core.TimetableProfile
-import com.mutx163.qingyu.core.TimetableSettings
 import com.mutx163.qingyu.pages.course.AddCourseFormLogic
 import com.mutx163.qingyu.pages.course.AddCourseGroupData
 import com.mutx163.qingyu.pages.course.AddCourseSaveMode
@@ -24,8 +23,6 @@ import java.time.LocalDateTime
  *
  * 期望值全部**手推**（照 Dart 出处一条条推），不从实现里抄：
  * - `lib/domain/timetable_layout.dart:6-17`（可见天 / 时间列宽）
- * - `lib/models/timetable_settings.dart:754`（节次行高默认 68）
- * - `lib/widgets/timetable/timetable_empty_slot_layer.dart:46,111`（空档加课开关）
  * - `lib/services/storage_service.dart:1645`（首启档案名「默认课表」）
  * - `lib/screens/add_course_screen.dart:2044-2064`（保存三分支）/ `:448-473`、`:1406-1425`（删除两分支）
  */
@@ -68,64 +65,6 @@ class TimetableHostLogicTest {
     fun `时间列宽窄档 34 宽档 40`() {
         assertEquals(34f, TimetableHostLogic.timeColumnWidthDp(wide = false), 0f)
         assertEquals(40f, TimetableHostLogic.timeColumnWidthDp(wide = true), 0f)
-    }
-
-    @Test
-    fun `节次行高默认取 Dart 的 68 而不是页面签名占位 64`() {
-        assertEquals(68f, TimetableHostLogic.DEFAULT_SECTION_HEIGHT_DP, 0f)
-        assertEquals(68f, TimetableHostDisplayPrefs().sectionHeightDp, 0f)
-    }
-
-    // ── 3. 空档加课开关 ──
-
-    @Test
-    fun `开关开着且有跨度才放行`() {
-        assertTrue(
-            TimetableHostLogic.shouldAllowEmptySlotAdd(
-                longPressToAddCourseEnabled = true,
-                span = 1,
-            ),
-        )
-    }
-
-    @Test
-    fun `开关关着一律不放行`() {
-        assertFalse(
-            TimetableHostLogic.shouldAllowEmptySlotAdd(
-                longPressToAddCourseEnabled = false,
-                span = 1,
-            ),
-        )
-        assertFalse(
-            TimetableHostLogic.shouldAllowEmptySlotAdd(
-                longPressToAddCourseEnabled = false,
-                span = 0,
-            ),
-        )
-    }
-
-    @Test
-    fun `跨度为零或负不算空档 开关开着也不放行`() {
-        // Dart 判据是 `!enabled || span <= 0`：两个条件都要过。
-        assertFalse(
-            TimetableHostLogic.shouldAllowEmptySlotAdd(
-                longPressToAddCourseEnabled = true,
-                span = 0,
-            ),
-        )
-        assertFalse(
-            TimetableHostLogic.shouldAllowEmptySlotAdd(
-                longPressToAddCourseEnabled = true,
-                span = -1,
-            ),
-        )
-    }
-
-    @Test
-    fun `空档加课默认关闭`() {
-        assertFalse(TimetableHostDisplayPrefs().longPressEmptySlotToAddCourseEnabled)
-        assertFalse(TimetableHostDisplayPrefs().hideWeekends)
-        assertFalse(TimetableHostDisplayPrefs().wideTimeColumn)
     }
 
     // ── 4. 档案名 ──

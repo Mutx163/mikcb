@@ -72,11 +72,6 @@ class WeeklyReportScheduleLogicTest {
     }
 
     @Test
-    fun `标题就是 ARB 的周报标题`() {
-        assertEquals("本周课程小结", WeeklyReportScheduleLogic.buildTitle())
-    }
-
-    @Test
     fun `空课表用空态文案`() {
         assertEquals(
             "本周暂无课程，好好休息吧",

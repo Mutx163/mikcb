@@ -32,13 +32,6 @@ class TransferExtStringsParityTest {
         }
     }
 
-    @Test
-    fun `取件码的标题与分组名取自 ARB 原文`() {
-        assertEquals("取件码", PickupCodesModel.title)
-        assertEquals("出示身份码", PickupCodesModel.groupTitle(PickupCodesModel.Group.IDENTITY))
-        assertEquals("查待取快递", PickupCodesModel.groupTitle(PickupCodesModel.Group.PARCELS))
-    }
-
     private fun assertMatchesArb(key: String, text: String, template: String) {
         if (!template.contains('{')) {
             assertEquals("ARB 键 `$key` 的屏上文案与 arb 不一致", template, text)

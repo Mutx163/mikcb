@@ -3,7 +3,6 @@ package com.mutx163.qingyu.pages.about
 import com.mutx163.qingyu.core.MiniJson
 import java.io.File
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -31,89 +30,7 @@ class AboutInfoModelTest {
 
     // ---------- 分组与顺序 ----------
 
-    @Test
-    fun `三个分组按支持更新_产品_社区排列`() {
-        val sections = aboutInfoSections()
-        assertEquals(3, sections.size)
-        assertEquals(AboutInfoStrings.supportUpdatesSectionTitle, sections[0].label)
-        assertEquals(AboutInfoStrings.productSectionTitle, sections[1].label)
-        assertEquals(AboutInfoStrings.communitySectionTitle, sections[2].label)
-    }
-
-    @Test
-    fun `支持与更新优先列出更新和反馈`() {
-        val kinds = aboutInfoSections()[0].entries.map { it.kind }
-        assertEquals(
-            listOf(
-                AboutEntryKind.UPDATES,
-                AboutEntryKind.FEEDBACK,
-                AboutEntryKind.CHANGELOG,
-                AboutEntryKind.APP_LOGS,
-            ),
-            kinds,
-        )
-    }
-
-    @Test
-    fun `支持作者归入社区`() {
-        assertEquals(
-            listOf(AboutEntryKind.POSITIONING, AboutEntryKind.IMPORT_MIGRATION),
-            aboutInfoSections()[1].entries.map { it.kind },
-        )
-        assertEquals(
-            listOf(
-                AboutEntryKind.CONTRIBUTORS,
-                AboutEntryKind.REPOSITORY,
-                AboutEntryKind.OPEN_SOURCE_LICENSES,
-                AboutEntryKind.COFFEE,
-            ),
-            aboutInfoSections()[2].entries.map { it.kind },
-        )
-    }
-
     // ---------- 结构不变量 ----------
-
-    @Test
-    fun `只有定位与导入迁移两行带说明弹层条目`() {
-        val withBullets = aboutInfoSections()
-            .flatMap { it.entries }
-            .filter { it.bullets.isNotEmpty() }
-            .map { it.kind }
-        // Dart 里 _showInfoSheet 的调用点只有两处（:378 / :397）。
-        assertEquals(listOf(AboutEntryKind.POSITIONING, AboutEntryKind.IMPORT_MIGRATION), withBullets)
-    }
-
-    @Test
-    fun `两处说明弹层各四条`() {
-        val entries = aboutInfoSections().flatMap { it.entries }
-        val positioning = entries.first { it.kind == AboutEntryKind.POSITIONING }
-        val importMigration = entries.first { it.kind == AboutEntryKind.IMPORT_MIGRATION }
-        assertEquals(4, positioning.bullets.size)
-        assertEquals(4, importMigration.bullets.size)
-    }
-
-    @Test
-    fun `每行标题与副标题都非空`() {
-        val entries = aboutInfoSections().flatMap { it.entries }
-        assertEquals(10, entries.size)
-        assertTrue(entries.all { it.title.isNotBlank() })
-        assertTrue(entries.all { it.subtitle.isNotBlank() })
-    }
-
-    @Test
-    fun `开源许可行与许可页文案同源`() {
-        val entry = aboutInfoSections()[2].entries.first { it.kind == AboutEntryKind.OPEN_SOURCE_LICENSES }
-        assertEquals(OpenSourceLicensesStrings.title, entry.title)
-        assertEquals(OpenSourceLicensesStrings.subtitle, entry.subtitle)
-    }
-
-    @Test
-    fun `请喝咖啡的副标题与支持作者页标题同源`() {
-        val entry = aboutInfoSections().flatMap { it.entries }.single { it.kind == AboutEntryKind.COFFEE }
-        // Dart :304 —— 副标题直接用了 supportHeroTitle。
-        assertEquals(SupportCreatorStrings.heroTitle, entry.subtitle)
-        assertEquals(entry.subtitle, AboutInfoStrings.coffeeSubtitle)
-    }
 
     // ---------- 文案与 ARB 对拍 ----------
 

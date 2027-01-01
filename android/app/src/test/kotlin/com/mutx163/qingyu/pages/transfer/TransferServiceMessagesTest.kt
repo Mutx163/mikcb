@@ -81,32 +81,6 @@ class TransferServiceMessagesTest {
     // ---------- 3. 登记表逐字对拍 ARB ----------
 
     @Test
-    fun `登记了导入与备份那一段加单套模板分享的十四个码`() {
-        assertEquals(14, TransferServiceMessages.registeredCodes.size)
-        assertEquals(15, TransferServiceMessages.allTexts.size) // 14 + 兜底那条
-        assertEquals(
-            listOf(
-                "import_file_unrecognized",
-                "import_rollback_incomplete",
-                "import_use_overwrite_for_full_backup",
-                "import_no_profiles_in_backup",
-                "unrecognized_mikcb_data_file",
-                "partner_import_requires_single_profile",
-                "couple_webdav_not_connected",
-                "couple_webdav_partner_file_missing",
-                "couple_webdav_pull_failed",
-                "missing_settings_data",
-                "unrecognized_mikcb_full_backup",
-                "missing_full_backup_data",
-                "use_profile_backup_not_full",
-                // T-09（2026-11-11）：单套时间模板分享时点名的那套已不在快照里。
-                "transfer_send_no_selected_time_schemes",
-            ),
-            TransferServiceMessages.registeredCodes,
-        )
-    }
-
-    @Test
     fun `每一条文案都与 app_zh_arb 逐字一致`() {
         for (item in TransferServiceMessages.allTexts) {
             val template = arbMap[item.key]

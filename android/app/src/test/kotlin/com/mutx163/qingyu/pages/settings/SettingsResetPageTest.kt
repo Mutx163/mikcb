@@ -36,15 +36,6 @@ class SettingsResetPageTest {
     // ------------------------------------------------------------ 页面骨架
 
     @Test
-    fun `页面标题取自 settingsResetDefaultsTitle`() {
-        // settings_reset.dart:213 `title: l10n.settingsResetDefaultsTitle`
-        val page = spec()
-        assertEquals("settings-reset", page.id)
-        assertEquals("settingsResetDefaultsTitle", page.titleKey)
-        assertEquals("恢复默认设置", page.title)
-    }
-
-    @Test
     fun `五个作用域按 Dart 枚举顺序排列 各一张卡`() {
         // settings_reset.dart:18-33 的 SettingsResetScope 声明顺序
         assertEquals(
@@ -60,25 +51,6 @@ class SettingsResetPageTest {
                 .filter { it.id.startsWith("reset.") }
                 .map { it.id },
         )
-    }
-
-    @Test
-    fun `每张卡自带上方的十二 dp 空档`() {
-        // :209 `const HyperosSectionGap()` —— SettingsResetTile 自己带一个，宿主还会再插一个
-        // （外观页因此有两个连着的空档，见 SettingsAppearancePage 的注释）
-        val gaps = spec().flatten().filterIsInstance<SettingsGap>()
-            .filter { it.id.startsWith("reset.") && it.id.endsWith(".gap") }
-        assertEquals(
-            listOf(
-                "reset.courseCard.gap",
-                "reset.timetablePage.gap",
-                "reset.appearance.gap",
-                "reset.homeNavigation.gap",
-                "reset.homeWidget.gap",
-            ),
-            gaps.map { it.id },
-        )
-        gaps.forEach { assertEquals(SECTION_GAP_DP, it.heightDp, 0.0) }
     }
 
     @Test

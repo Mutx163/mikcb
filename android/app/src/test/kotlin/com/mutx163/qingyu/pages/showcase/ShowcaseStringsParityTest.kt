@@ -10,9 +10,7 @@ import org.junit.Test
  *
  * 验证：
  * 1. 屏上文案不为空，键名唯一且符合规范；
- * 2. 13 个分类标题钉死为既定字面量（去 Flutter 化 P4-C 前对应 Dart 源文件
- *    `lib/screens/miuix_showcase_screen.dart` 的 13 类标题）；
- * 3. 占位符插值函数按预期生成文案。
+ * 2. 占位符插值函数按预期生成文案。
  */
 class ShowcaseStringsParityTest {
 
@@ -50,38 +48,4 @@ class ShowcaseStringsParityTest {
         assertEquals("当前选中：热门", text6)
     }
 
-    @Test
-    fun `13类分类标题钉死为既定字面量`() {
-        // 去 Flutter 化（P4-C，2026-11-08）后 Dart 参照物已删：原先这里是逐字对拍 Dart 源中
-        // `title: '…'` 13 条，现在按 Kotlin 文案表本身钉死——改标题必红，标题来源是
-        // 展示册分类目录（`ShowcaseStrings` 的 cat*Title）与目录条目数。
-        val expectedTitles = listOf(
-            "按钮 Button",
-            "输入 Input",
-            "菜单选择 Menus",
-            "显示 Display",
-            "列表项 Item",
-            "选择器 Pickers",
-            "反馈 Feedback",
-            "浮层 Overlays",
-            "导航 Navigation",
-            "实用 Utility",
-            "主题 Theming",
-            "模糊 Blur",
-            "基础 Foundation",
-        )
-
-        val actualTitles = ShowcaseStrings.allTexts.map { it.zh }
-            .filter { it in expectedTitles }
-        assertEquals(
-            "13 类标题应逐字在文案表里各出现一次",
-            expectedTitles.toSet(),
-            actualTitles.toSet(),
-        )
-        assertEquals("文案表里 13 类标题不应有重复", 13, actualTitles.size)
-
-        // 对拍分类条目总数
-        assertEquals(13, MiuixShowcaseCatalog.allEntries.size)
-        assertEquals(13, ShowcaseCategoryId.values().size)
-    }
 }

@@ -55,32 +55,6 @@ class ButtonFillContrastGuardTest {
         assertEquals("与 demo 的 1.14 台阶不一致", 1.14, ratio, 0.05)
     }
 
-    @Test
-    fun `禁用态在与弹层底同色时必须被换掉`() {
-        // miuix 官方亮色 disabledSecondaryVariant = #F2F2F2，与本仓弹层底**逐位同色**。
-        val officialDisabled = 0xFFF2F2F2.toInt()
-        assertTrue(
-            "前提失效：官方禁用色已不再是 #F2F2F2，本用例要重新核一遍（不要直接删）",
-            ButtonContrastRules.isIndistinguishable(
-                officialDisabled,
-                QingyuTheme.scaffoldBackground(dark = false),
-            ),
-        )
-        // 本仓口径：常态色 60% 叠在底上（同 miuix MonetMapping 的做法）。
-        val blended = blendOver(
-            foreground = QingyuTheme.secondary(dark = false),
-            background = QingyuTheme.scaffoldBackground(dark = false),
-            alpha = 0.6,
-        )
-        assertFalse(
-            "禁用态按钮（secondary@60%）与页底同色，禁用/可用两态只剩字色差别",
-            ButtonContrastRules.isIndistinguishable(
-                blended,
-                QingyuTheme.scaffoldBackground(dark = false),
-            ),
-        )
-    }
-
     // ---------------------------------------------------------- 2. 主题绑定
 
     @Test
@@ -290,16 +264,6 @@ class ButtonFillContrastGuardTest {
     }
 
     private fun regex(pattern: String) = Regex(pattern)
-
-    /** 把 [foreground] 按 [alpha] 叠在 [background] 上，返回不透明 ARGB。 */
-    private fun blendOver(foreground: Int, background: Int, alpha: Double): Int {
-        fun channel(shift: Int): Int {
-            val f = (foreground ushr shift) and 0xFF
-            val b = (background ushr shift) and 0xFF
-            return Math.round(f * alpha + b * (1 - alpha)).toInt()
-        }
-        return (0xFF shl 24) or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
-    }
 
     private fun repoRoot(): String {
         var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile

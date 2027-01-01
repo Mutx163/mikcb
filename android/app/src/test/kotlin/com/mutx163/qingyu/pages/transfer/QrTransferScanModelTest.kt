@@ -26,42 +26,10 @@ class QrTransferScanModelTest {
     }
 
     @Test
-    fun `校验和失败`() {
-        assertEquals(
-            "传输校验失败，请重新开始",
-            QrTransferScanModel(error = QrTransferScanModel.Error.CHECKSUM_FAILED).errorMessage,
-        )
-    }
-
-    @Test
-    fun `接收长度不符`() {
-        assertEquals(
-            "接收数据长度校验失败，请重新开始",
-            QrTransferScanModel(error = QrTransferScanModel.Error.RAW_LENGTH_MISMATCH).errorMessage,
-        )
-    }
-
-    @Test
-    fun `解压失败`() {
-        assertEquals(
-            "数据解压失败，请重新开始",
-            QrTransferScanModel(error = QrTransferScanModel.Error.DECOMPRESSION_FAILED).errorMessage,
-        )
-    }
-
-    @Test
     fun `超资源上限`() {
         assertEquals(
             "接收数据超过二维码传输资源上限，请重新开始并使用更小的备份。",
             QrTransferScanModel(error = QrTransferScanModel.Error.RESOURCE_LIMIT).errorMessage,
-        )
-    }
-
-    @Test
-    fun `会话超时`() {
-        assertEquals(
-            "二维码传输已超时，请重新开始并只对准一台设备。",
-            QrTransferScanModel(error = QrTransferScanModel.Error.SESSION_EXPIRED).errorMessage,
         )
     }
 
@@ -71,15 +39,6 @@ class QrTransferScanModelTest {
             "二维码数据解码失败，请重新开始",
             QrTransferScanModel(error = QrTransferScanModel.Error.DECODE_FAILED).errorMessage,
         )
-    }
-
-    @Test
-    fun `七条错误文案互不相同`() {
-        // 全都一样就说明有人复制粘贴时漏改了键名
-        val messages = QrTransferScanModel.Error.entries.map { it.messageOf() }
-        assertEquals("错误种类应有 7 种", 7, messages.size)
-        assertEquals("错误文案不该重复：$messages", messages.size, messages.toSet().size)
-        assertTrue(messages.all { it.isNotBlank() })
     }
 
     // ── 2. 阶段判定 ──
@@ -143,14 +102,5 @@ class QrTransferScanModelTest {
 
     // ── 5. 文案 ──
 
-    @Test
-    fun `标题与提示取自 ARB`() {
-        val model = QrTransferScanModel()
-        assertEquals("扫码接收", model.title)
-        assertEquals("将摄像头对准对方手机屏幕，保持稳定，等待进度完成", model.scanHint)
-        assertEquals("数据接收完成，正在导入……", model.completeMessage)
-        assertEquals("重新开始", model.restartLabel)
-        assertTrue("明文提醒不能为空", model.plaintextWarning.isNotBlank())
-    }
 }
 

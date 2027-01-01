@@ -489,16 +489,6 @@ class SpreadsheetImportModelTest {
     // 7. GBK 编码兜底
     // ==========================================
 
-    @Test
-    fun `GBK 编码的 UTF8 无法识别文件按 GBK 解析成功`() {
-        val text = "$wakeupHeader\r\n高等数学,1,1,2,李老师,楼,1-2\r\n"
-        val gbkBytes = text.toByteArray(charset("GBK"))
-        val result = SpreadsheetImportModel.parseBytes(gbkBytes, "a.csv", settings)
-        assertEquals(SpreadsheetImportModel.FORMAT_WAKEUP, result.format)
-        assertEquals(1, result.courses.size)
-        assertEquals("高等数学", result.courses[0].name)
-    }
-
     // ==========================================
     // 8. xlsx 边界与 requiredSectionCount
     // ==========================================

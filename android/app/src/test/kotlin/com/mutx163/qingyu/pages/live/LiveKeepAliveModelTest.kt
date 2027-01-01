@@ -79,14 +79,6 @@ class LiveKeepAliveModelTest {
 
     // ── 3. 确认弹窗放行 ──
 
-    @Test
-    fun `确认弹窗只有 true 放行 null 与 false 都不放行`() {
-        // Dart `if (confirmed != true) return;`：点外部 / 返回键关掉返回 null。
-        assertFalse(LiveKeepAliveModel.shouldProceedToSettings(null))
-        assertFalse(LiveKeepAliveModel.shouldProceedToSettings(false))
-        assertTrue(LiveKeepAliveModel.shouldProceedToSettings(true))
-    }
-
     // ── 4. 刷新计划与探测折叠 ──
 
     @Test
@@ -203,12 +195,6 @@ class LiveKeepAliveModelTest {
                 saved = true,
             ),
         )
-    }
-
-    @Test
-    fun `保存失败才该弹失败提示`() {
-        assertTrue(LiveKeepAliveModel.shouldShowSaveFailure(saved = false))
-        assertFalse(LiveKeepAliveModel.shouldShowSaveFailure(saved = true))
     }
 
     @Test

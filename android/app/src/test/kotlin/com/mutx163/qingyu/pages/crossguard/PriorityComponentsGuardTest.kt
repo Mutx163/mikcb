@@ -18,46 +18,6 @@ class PriorityComponentsGuardTest {
     }
 
     @Test
-    fun `主要按钮使用同一套主色与文字颜色`() {
-        val overview = body("pages/course/CourseOverviewPage.kt", "private fun CourseOverviewActionButton(")
-        assertSourceContains(overview, "colors = ButtonDefaults.buttonColorsPrimary()")
-        assertSourceLacks(overview, "color = MiuixTheme.colorScheme.onPrimary")
-        listOf(
-            "pages/sync/CloudSyncPage.kt" to "onClick = onSaveAdvanced",
-            "pages/sync/CloudSyncPage.kt" to "onClick = onClick",
-            "pages/sync/CloudBackupListPage.kt" to "onClick = onCreateBackup",
-            "pages/import/warehouse/WarehouseAdapterDetailPage.kt" to "onClick = onOpenWebLogin",
-            "pages/import/warehouse/WarehouseAdapterDetailPage.kt" to "onClick = { onSaveCustomUrl(editUrl) }",
-            "pages/import/warehouse/WarehouseCustomDebugPage.kt" to "onClick = ::submitForm",
-            "pages/import/warehouse/WarehouseCustomDebugPage.kt" to "onClick = { openEditor(null) }",
-            "pages/import/warehouse/WarehouseCustomDebugPage.kt" to "onClick = { onRunDebug(record) }",
-            "pages/import/warehouse/AiImageCourseImportPage.kt" to "parseResult?.let { onConfirmImport(it) }",
-            "pages/export/IcsExportPage.kt" to "onClick = onSyncCalendar",
-            "pages/export/IcsExportPage.kt" to "exportBackdrop = menuBackdrop",
-        ).forEach { (path, callback) ->
-            val file = source(path)
-            assertSourceContains(file, callback, path)
-            val button = file.substringBeforeLast(callback).substringAfterLast("Button(")
-            assertSourceContains(button, "colors = ButtonDefaults.buttonColorsPrimary(),", path)
-        }
-        val lan = source("pages/transfer/LanEditPage.kt")
-        assertSourceContains(lan, "ButtonDefaults.buttonColorsPrimary()")
-    }
-
-    @Test
-    fun `地点规则使用官方删除按钮 分段选择与添加按钮`() {
-        val page = source("pages/time_scheme/LocationTimeGroupEditorPage.kt")
-        assertSourceContains(page, "IconButton(")
-        assertSourceContains(page, "contentDescription = LocationTimeMatchStrings.deleteAction.text")
-        assertSourceContains(page, "TabRow(")
-        assertSourceContains(page, "selectedTabIndex = LocationKeywordMatchMode.entries.indexOf(newMode)")
-        assertSourceContains(page, "onTabSelected = { newMode = LocationKeywordMatchMode.entries[it] }")
-        assertSourceContains(page, "text = LocationTimeMatchStrings.addBuilding.text")
-        assertSourceContains(page, "colors = ButtonDefaults.textButtonColorsPrimary()")
-        assertSourceLacks(page, ".clickable")
-    }
-
-    @Test
     fun `选校更多菜单消费状态并接通反馈与调试`() {
         val page = source("pages/import/warehouse/WarehouseCourseImportPage.kt")
         val menu = SourceSlice.between(page, "GlassTransformPopup(", "private fun QuickImportIconBadge(")

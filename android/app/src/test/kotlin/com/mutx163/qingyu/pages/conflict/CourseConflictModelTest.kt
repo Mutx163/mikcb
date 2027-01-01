@@ -4,7 +4,6 @@ import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.MiniJson
 import java.io.File
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -229,22 +228,6 @@ class CourseConflictModelTest {
         assertEquals("五", CourseConflictStrings.weekdayShort(5))
         assertEquals("六", CourseConflictStrings.weekdayShort(6))
         assertEquals("日", CourseConflictStrings.weekdayShort(7))
-    }
-
-    @Test
-    fun `周次文案函数本身`() {
-        assertEquals("第 3 周", CourseConflictStrings.weekLabel(3))
-    }
-
-    @Test
-    fun `分组标题序号`() {
-        assertEquals("冲突组合 2", CourseConflictStrings.pairLabel(2))
-    }
-
-    @Test
-    fun `非空视图不是空态`() {
-        val view = buildCourseConflictView(listOf(course("a"), course("b")))
-        assertFalse(view.isEmpty)
     }
 
     // ---------- ARB 逐字对拍 ----------

@@ -93,52 +93,7 @@ class AboutStyleRatchetGuardTest {
 
     // ---- 2. 圆角语义：设置组 24，内容类不显式写 16/20 ----
 
-    @Test
-    fun `settings tier cards use the settings group corner`() {
-        for (relative in listOf(
-            "$aboutDir/AboutStaticPage.kt",
-            "$aboutDir/AdvancedOptionsPage.kt",
-        )) {
-            val code = codeOf(relative)
-            assertTrue(
-                "设置组卡片没用 24dp 语义圆角（QingyuCardDefaults.SettingsGroupCorner）：$relative",
-                code.contains("QingyuCardDefaults.SettingsGroupCorner"),
-            )
-            assertFalse(
-                "设置组卡片显式写了 cornerRadius = 16（同层混第二种圆角）：$relative",
-                code.contains("cornerRadius = 16.dp"),
-            )
-        }
-        val support = codeOf("$aboutDir/SupportCreatorPage.kt")
-        assertFalse(
-            "内容/展示类卡片显式写 cornerRadius = 20（与同层默认 16 混角）：SupportCreatorPage.kt",
-            support.contains("cornerRadius = 20.dp"),
-        )
-    }
-
     // ---- 3. 一套列表刻度：共享参数，不许各页写死 ----
-
-    @Test
-    fun `about family lists share one spacing constant`() {
-        for (relative in listOf(
-            "$aboutDir/AboutStaticPage.kt",
-            "$aboutDir/AboutUpdatePage.kt",
-            "$aboutDir/SupportCreatorPage.kt",
-            "$aboutDir/AdvancedOptionsPage.kt",
-        )) {
-            val code = codeOf(relative)
-            assertTrue(
-                "列表刻度没走共享参数 AboutPageListSpacing（各页写死间距就是轴线漂移的起点）：$relative",
-                code.contains("AboutPageListSpacing"),
-            )
-            // 只禁**列表级**写死间距（verticalArrangement = spacedBy(8.dp)）；
-            // 卡内组件自己的间隙（图标与文字、按钮排布）不属页面轴线，不管。
-            assertFalse(
-                "列表又出现了写死的 8dp 间距（全族统一 12dp）：$relative",
-                code.contains("verticalArrangement = Arrangement.spacedBy(8.dp)"),
-            )
-        }
-    }
 
     // ---- 4. 共享身份图标：两层 PNG 只住 PagesCommon ----
 

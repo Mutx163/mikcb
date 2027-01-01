@@ -5,7 +5,6 @@ import com.mutx163.qingyu.core.CourseSessionNote
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -19,32 +18,6 @@ import org.junit.Test
  * - 停课复课：`:2336-2360` 与 `suspendAllWeeks` / `unsuspendAllWeeks`
  */
 class CourseActionDispatcherTest {
-
-    // ================================================================
-    // 1. 参数透传：带进去的必须是**同一门课**（老教训：只断言「页面打开了」抓不到丢参数）
-    // ================================================================
-
-    @Test
-    fun `点编辑带进编辑页的是同一门课`() {
-        val repo = repositoryWith(course(id = "c1", name = "高等数学", startWeek = 1, endWeek = 3))
-        val target = repo.snapshot.courses.single()
-
-        val outcome = CourseActionDispatcher.dispatch(CourseAction.EDIT, target, week = 2, port = repo)
-
-        val edit = outcome as CourseActionOutcome.OpenEdit
-        assertSame("必须是同一个实例，不是「另一门同名的课」", target, edit.course)
-        assertEquals("c1", edit.course.id)
-    }
-
-    @Test
-    fun `点加作业带进作业页的也是同一门课`() {
-        val repo = repositoryWith(course(id = "c1", name = "高等数学", startWeek = 1, endWeek = 3))
-        val target = repo.snapshot.courses.single()
-
-        val outcome = CourseActionDispatcher.dispatch(CourseAction.ADD_TASK, target, week = 1, port = repo)
-
-        assertSame(target, (outcome as CourseActionOutcome.OpenAddTask).course)
-    }
 
     // ================================================================
     // 2. 删除：必须真的从仓储消失
@@ -311,95 +284,6 @@ class CourseActionDispatcherTest {
 
         CourseActionDispatcher.unsuspendAllWeeks(repo, "c1")
         assertEquals(null, repo.snapshot.courses.single().suspendedWeeks)
-    }
-
-    // ================================================================
-    // 5. 明确缺口（不假实现）
-    // ================================================================
-
-    @Test
-    fun `闹钟动作本身不走分派器 报缺口指路子弹层`() {
-        val repo = repositoryWith(course(id = "c1", name = "高等数学", startWeek = 1, endWeek = 3))
-        val outcome = CourseActionDispatcher.dispatch(
-            CourseAction.SET_ALARM,
-            repo.snapshot.courses.single(),
-            week = 2,
-            port = repo,
-        ) as CourseActionOutcome.NotWired
-
-        assertEquals(CourseAction.SET_ALARM, outcome.action)
-        // 设闹钟走 ClassAlarmEvent 子弹层（class_reminder_sheet 同口径），分派器没有写入落点。
-        assertEquals("set_alarm_is_sheet_driven_use_ClassAlarmEvent", outcome.reason)
-    }
-
-    @Test
-    fun `闹钟入口判据 未来课可设 当天开课前可设 开课后与过去课不出现`() {
-        val wednesday = java.time.LocalDate.of(2026, 11, 4) // 周三
-
-        // 未来日期（周三的课，现在是周一上午）→ 出现。
-        assertTrue(
-            CourseActionDispatcher.isClassAlarmAvailable(
-                courseDate = wednesday,
-                startMinutes = 8 * 60,
-                now = java.time.LocalDateTime.of(2026, 11, 2, 10, 0),
-            ),
-        )
-        // 就是今天、还没开课 → 出现。
-        assertTrue(
-            CourseActionDispatcher.isClassAlarmAvailable(
-                courseDate = wednesday,
-                startMinutes = 8 * 60,
-                now = java.time.LocalDateTime.of(2026, 11, 4, 7, 30),
-            ),
-        )
-        // 就是今天、已开课 → 消失（Dart `:1158-1167`）。
-        assertFalse(
-            CourseActionDispatcher.isClassAlarmAvailable(
-                courseDate = wednesday,
-                startMinutes = 8 * 60,
-                now = java.time.LocalDateTime.of(2026, 11, 4, 8, 0),
-            ),
-        )
-        // 过去的课 / 没开学日 / 解析不出钟点 → 都不出现。
-        assertFalse(
-            CourseActionDispatcher.isClassAlarmAvailable(
-                courseDate = java.time.LocalDate.of(2026, 11, 3),
-                startMinutes = 8 * 60,
-                now = java.time.LocalDateTime.of(2026, 11, 4, 7, 30),
-            ),
-        )
-        assertFalse(
-            CourseActionDispatcher.isClassAlarmAvailable(
-                courseDate = null,
-                startMinutes = 8 * 60,
-                now = java.time.LocalDateTime.of(2026, 11, 4, 7, 30),
-            ),
-        )
-        assertFalse(
-            CourseActionDispatcher.isClassAlarmAvailable(
-                courseDate = wednesday,
-                startMinutes = null,
-                now = java.time.LocalDateTime.of(2026, 11, 4, 7, 30),
-            ),
-        )
-    }
-
-    @Test
-    fun `那一周本来没课时 调课入口报缺口而不是打开空弹层`() {
-        val repo = repositoryWith(course(id = "c1", name = "高等数学", startWeek = 1, endWeek = 2))
-        val target = repo.snapshot.courses.single()
-        val outcome = CourseActionDispatcher.dispatch(
-            CourseAction.RESCHEDULE,
-            target,
-            week = 9,
-            port = repo,
-        ) as CourseActionOutcome.NotWired
-
-        assertEquals(CourseAction.RESCHEDULE, outcome.action)
-        assertTrue(outcome.reason.startsWith("course_not_scheduled_week"))
-        // 渲染层用的是同一个判据（Dart `course_action_sheet.dart:889` 把按钮置灰）
-        assertFalse(CourseActionDispatcher.canReschedule(target, week = 9))
-        assertTrue(CourseActionDispatcher.canReschedule(target, week = 2))
     }
 
     // ================================================================

@@ -1,8 +1,6 @@
 package com.mutx163.qingyu.share
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -131,10 +129,4 @@ class QrTransferLimitsTest {
         )
     }
 
-    @Test fun `协议策略是可信近场明文`() {
-        assertEquals("trusted_proximity_plaintext", QrTransferProtocolPolicy.TRUST_MODEL)
-        assertTrue(QrTransferProtocolPolicy.REQUIRES_EXPLICIT_IMPORT_CONFIRMATION)
-        assertFalse(QrTransferProtocolPolicy.IS_ENCRYPTED)
-        assertFalse(QrTransferProtocolPolicy.AUTHENTICATES_SENDER)
-    }
 }

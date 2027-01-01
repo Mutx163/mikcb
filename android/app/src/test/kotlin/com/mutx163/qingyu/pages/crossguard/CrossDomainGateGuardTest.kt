@@ -14,41 +14,13 @@ import java.nio.file.InvalidPathException
 import java.util.concurrent.TimeUnit
 
 /**
- * 跨域门禁守卫（2026-11-11 建立）：给两条**落在 `pages/<域>` 映射之外**的既有门禁装一个 L0 按钮。
+ * 跨域门禁统一调用既有样式与文案检查，不重写扫描判据。
  *
- * ## 它补的是哪个洞
+ * - 样式：pwsh -NoProfile -File scripts/compose-style-lint.ps1 -Domain all
+ * - CJK：python scripts/i18n-cjk-baseline.py --check
+ * - 文案缺口：python scripts/i18n-copy-gap.py --check
  *
- * 仓库里三条最常用的文本门禁都没法用 L0 点：
- *
- * | 门禁 | 现在住哪 | L0 能不能点到 |
- * |---|---|---|
- * | `ComposePageStyleGuardTest`（R1..R7 七条样式规则） | `test/.../pages/` **包根** | 不能 |
- * | `CjkLiteralGateTest`（中文字面量棘轮） | `test/.../i18n/` | 不能 |
- * | `CopyGapGateTest`（文案缺口棘轮） | `test/.../i18n/` | 不能 |
- *
- * 原因在 `scripts/test-kotlin-module.ps1` 的映射规则：`-Module pages/<域>` 只收
- * `main/…/pages/<域>` 与 `test/…/pages/<域>` 两个目录，外加 `testutil/` 与共享模型层。
- * 包根 `pages/` 不是 `pages/<域>`（`-Module pages` 剥前缀后 slug 为空，收不到包根测试），
- * `i18n/` 更是完全另一个包。于是这三条门禁**只有跑整包 L2 才会被执行**——
- * 改一行页面样式、加一句中文字面量、改一条译文，想在交活前自查，代价是拉起 Gradle 排队等锁。
- * 实际后果是「交活前根本不查」，样式债、i18n 债、文案缺口债都得靠人盯。
- *
- * 本类不改判据、不搬既有守卫，只做一件事：在 `-Module pages/crossguard` 里**调用既有入口**，
- * 让 L0 一条命令同时判样式、i18n 与文案缺口。`pages/crossguard` 因此是一个**只有测试目录**的域
- * （与 `pages/emptyguard`、`pages/loading`、`pages/sheetguard` 同一先例）：
- * 它不属于任何页面，产物只有「红/绿」。
- *
- * ## 判据一律走既有入口，本类不重写扫描规则
- *
- * 样式与 i18n 的规则各有**两份实现**（PowerShell / Python 一份，Kotlin 守卫一份），
- * 逐字保持一致本身就是维护负担。如果在第三个地方再抄一份判据，三份迟早漂移，
- * 而且「哪份算准」没有答案。所以这里只做**进程调用 + 退出码判读**：
- *
- * - 样式：`pwsh -NoProfile -File scripts/compose-style-lint.ps1 -Domain all`
- *   —— 走全仓（`all`），因为本守卫是跨域的；exit 0 = 绿。
- * - CJK：`python scripts/i18n-cjk-baseline.py --check` —— exit 0 = 绿
- *   （该模式由并行交付物 1 于 2026-11-11 当天落地，并已用注入探针验过语义）。
- * - 文案缺口：`python scripts/i18n-copy-gap.py --check` —— exit 0 = 绿。
+ * 文案判据只在 Python 维护，i18n/CjkLiteralGateTest 直接调用脚本验证失败样本。
  *
  * 发版说明目录由本测试在进程内比对，关于页单独检查打包资源能否解析。
  *

@@ -196,14 +196,6 @@ class DataTransferApplyLogicTest {
         assertEquals(8, writes.currentWeek)
     }
 
-    @Test
-    fun `单课表包撤销只抓当前档案的三块与设置`() {
-        assertEquals(
-            TransferUndoScope.ACTIVE_PROFILE_CONTENT,
-            DataTransferApplyLogic.undoKindFor(singleProfilePlan(courses = listOf(course("a", "高数")))),
-        )
-    }
-
     // ── 落盘前引用校验（2026-11-03 补 Dart `validate`） ──────────────
 
     @Test
@@ -524,19 +516,6 @@ class DataTransferApplyLogicTest {
             "同 id 那条绝不能进落盘列表（否则会改写本机模板）",
             toCreate.none { it.incomingId == "ts-1" },
         )
-    }
-
-    @Test
-    fun `撤销快照能带上时间模板表整份`() {
-        val schemes = listOf(scheme("ts-1", "我的作息", sectionsA))
-        val snapshot = TransferUndoSnapshot(
-            kind = TransferUndoScope.FULL_PROFILES,
-            timeSchemes = schemes,
-        )
-        assertEquals("模板表必须原样存在快照里，撤销才有东西写回", schemes, snapshot.timeSchemes)
-        assertNull("没有模板表的快照 = 不负责还原它（老调用点）", TransferUndoSnapshot(
-            kind = TransferUndoScope.ACTIVE_PROFILE_CONTENT,
-        ).timeSchemes)
     }
 
     @Test

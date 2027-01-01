@@ -83,9 +83,4 @@ class LogViewerEntryModelTest {
         )
     }
 
-    @Test
-    fun `双击保护在打开中时忽略第二次`() {
-        assertTrue(LogViewerEntryLogic.shouldIgnoreOpen(isOpening = true))
-        assertFalse(LogViewerEntryLogic.shouldIgnoreOpen(isOpening = false))
-    }
 }

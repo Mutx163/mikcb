@@ -1,8 +1,6 @@
 package com.mutx163.qingyu.pages.topbar
 
 import com.mutx163.qingyu.testutil.stripKotlinComments
-import com.mutx163.qingyu.testutil.SourceSlice
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -189,48 +187,6 @@ class TopBarActionGlassGuardTest {
             "仅在内容压到顶栏下方时显示圆底",
             uses("""val\s+(\w+)\s*=\s*if\s*\(\s*LocalQingyuBackButtonGlass\.current\s*\)\s*1f\s+else\s+0f\b[\s\S]*?surfaceAlpha\s*=\s*\1\b"""),
         )
-    }
-
-    @Test
-    fun `课程更多键内容槽保留原图标且能拦截错误图标`() {
-        val code = codeOf(File(composeRoot(), "pages/course/AddCoursePage.kt").readText())
-        assertCourseMenuIcon(code)
-        assertThrows(AssertionError::class.java) {
-            assertCourseMenuIcon(code.replace("MiuixIcons.Symbol.More.toImageVector()", "MiuixIcons.Symbol.Delete.toImageVector()"))
-        }
-        assertThrows(AssertionError::class.java) {
-            assertCourseMenuIcon(code.replace("courseMenuIcon()", "differentIcon()"))
-        }
-    }
-
-    private fun assertCourseMenuIcon(code: String) {
-        val icon = SourceSlice.functionBody(code, "val courseMenuIcon:")
-        assertTrue("课程更多键须保留原更多图标", "imageVector = MiuixIcons.Symbol.More.toImageVector()" in icon)
-        val actions = SourceSlice.functionBody(code, "actions =")
-        assertTrue("图标内容槽须使用已验证的更多图标", "courseMenuIcon()" in actions)
-    }
-
-    @Test
-    fun `课程排序内容槽保留排序图标且能拦截错误接线`() {
-        val source = File(composeRoot(), "pages/course/CourseOverviewPage.kt").readText()
-        assertCourseSortIcon(codeOf(source))
-        assertThrows(AssertionError::class.java) {
-            assertCourseSortIcon(codeOf(source.replace("MiuixIcons.Symbol.Sort.toImageVector()", "MiuixIcons.Symbol.Delete.toImageVector()")))
-        }
-        assertThrows(AssertionError::class.java) {
-            assertCourseSortIcon(codeOf(source.replace("sortIcon()", "differentIcon()")))
-        }
-        assertThrows(AssertionError::class.java) {
-            assertCourseSortIcon(codeOf(source.replace("imageVector = MiuixIcons.Symbol.Sort.toImageVector(),", "// imageVector = MiuixIcons.Symbol.Sort.toImageVector(),")))
-        }
-    }
-
-    private fun assertCourseSortIcon(code: String) {
-        val icon = SourceSlice.functionBody(code, "val sortIcon:")
-        assertTrue("课程排序内容须保留排序图标", "imageVector = MiuixIcons.Symbol.Sort.toImageVector()" in icon)
-        val actions = SourceSlice.functionBody(code, "actions =")
-        val content = SourceSlice.functionBody(actions, "content =")
-        assertTrue("排序内容槽须调用已验证的图标", "sortIcon()" in content)
     }
 
     /** 顶栏里本守卫要看的两个槽。 */

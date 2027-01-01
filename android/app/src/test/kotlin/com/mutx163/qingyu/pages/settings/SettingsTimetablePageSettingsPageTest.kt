@@ -171,15 +171,6 @@ class SettingsTimetablePageSettingsPageTest {
     }
 
     @Test
-    fun `背景色板六个色值与 Dart 逐字一致`() {
-        // Dart :53-60 `_backgroundColors`
-        assertEquals(
-            listOf("#F8FAFC", "#F7F7F5", "#FDF6EC", "#F2F7FF", "#F5F3FF", "#ECFDF5"),
-            SettingsTimetablePageSettingsPage.BACKGROUND_COLORS,
-        )
-    }
-
-    @Test
     fun `背景区含色板块与四行且顺序与 Dart 一致`() {
         assertEquals(
             listOf(

@@ -22,16 +22,6 @@ class SettingsCourseCardPageTest {
     // ------------------------------------------------------------ 页面骨架
 
     @Test
-    fun `页面标题与不折叠大标题`() {
-        // settings_course_card.dart:76-81（collapsibleLargeTitle: false，预览不在顶栏下）
-        val page = spec()
-        assertEquals("settings-course-card", page.id)
-        assertEquals("courseCardSettingsTitle", page.titleKey)
-        assertEquals("课程卡片", page.title)
-        assertFalse(page.collapsibleLargeTitle)
-    }
-
-    @Test
     fun `预览四成可调项六成`() {
         // :84-125（flex 4 / flex 6，小屏上 50:50 只剩三四行可见）
         val page = spec()
@@ -69,19 +59,6 @@ class SettingsCourseCardPageTest {
             ),
             spec().topLevelIds(),
         )
-    }
-
-    @Test
-    fun `文字颜色两处空档是双份`() {
-        // 忠实搬运 timetable_text_color_settings.dart:86+90、:130+133：
-        // 12dp 的 SizedBox 与 12dp 的 HyperosSectionGap 各一次 → 24dp
-        val ids = spec().topLevelIds()
-        val light = ids.indexOf("courseCard.textColors.light.label")
-        assertEquals("courseCard.gap.textColors.afterLink", ids[light - 2])
-        assertEquals("courseCard.gap.light", ids[light - 1])
-        val dark = ids.indexOf("courseCard.textColors.dark.label")
-        assertEquals("courseCard.gap.textColors.afterLight", ids[dark - 2])
-        assertEquals("courseCard.gap.dark", ids[dark - 1])
     }
 
     // ------------------------------------------------------------ 显示字段

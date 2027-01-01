@@ -28,18 +28,18 @@ exit code：0 绿 / 1 被拒（红）/ 2 用法错。
 只要有一处被拒 ⇒ 逐条打印「文件：旧 → 新」、**一个字节都不写**、exit 1。
 
 `--check` 是同一套判据的只读版本（不写文件，红绿走 exit code）。它比 `--write` 多守一条：
-「已修复但基线没下调」也是红——与 `CjkLiteralGateTest` 的口径逐字一致（棘轮只许收不许放，
+「已修复但基线没下调」也是红——所有入口共用本脚本判据（棘轮只许收不许放，
 否则修好的文件会被后来者「顺手」加回去）。
 
 两个源集默认一起判：**先全量校验、全部通过才统一落盘**，不会写一半（一边写一边拒）。
 
 ## 与 CjkLiteralGateTest 的分工
 
-本脚本 = 基线**生成器 + 只读预检**；权威闸门仍是 JVM 单测 `CjkLiteralGateTest`
+本脚本提供唯一扫描判据与基线生成；JVM 跨域门禁调用 --check，CjkLiteralGateTest 直接验证脚本样本
 （CI 跑 `:app:testProdDebugUnitTest`，本地 L2 跑 `:app:testDevDebugUnitTest`）。
-两侧的**计数规则与排除规则必须逐字一致**，否则基线会漂移。
+计数规则与排除规则只在本脚本维护，测试直接调用，不复制实现。
 
-规则（与 CjkLiteralGateTest.kt 逐字一致）：
+规则（只在本脚本维护）：
   * composeP1 只扫 android/app/src/composeP1/kotlin
     main 只扫 android/app/src/main/kotlin，两者都只收 *.kt
   * 纯注释行（lstrip 后以 '*' / '//' / '/*' 开头）整行跳过
@@ -69,15 +69,15 @@ exit code：0 绿 / 1 被拒（红）/ 2 用法错。
 「`@Preview`」必须出现在**行首（允许前导空白）**才算——KDoc 里的 ` * @Preview`、注释里的
 `// @Preview`、字符串里的 `"@Preview"` 都不算。这条比 `EmptyStateUnificationGuardTest` 的
 「全文 `indexOf`」更窄，是刻意的：那套写法遇到注释里的 @Preview 会一路抹到下一个 `fun`，
-把真代码一起盖掉。两侧（本文件与 `CjkLiteralGateTest.kt`）实现**逐字一致**。
+把真代码一起盖掉。`CjkLiteralGateTest` 直接调用本脚本验证豁免与新增场景。
 
 ## 为什么按文件名排除文案表
 
 文案表的键值对本身就是中文，且由 `*ParityTest` 与 ARB 逐字对拍，不归本门禁管。
-按「文件名 + 明确后缀」排除是唯一能在 Python 与 Kotlin 两侧写成**逐字一致**、
+按「文件名 + 明确后缀」排除，
 又不会误伤 Compose 的 `Text("中文")` 的判据（按构造函数名排除会误把 `Text(` 当成文案表）。
 代价是：**夹在普通模型文件里的文案表**（如 `ChangelogModel.kt` 末尾的 `ChangelogStrings`）
-仍会被计入基线，见 CjkLiteralGateTest 的类注释；那是已知的保守面，不是漏判。
+仍会被计入基线，那是已知的保守面，不是漏判。
 
 ## 为什么每个源集一份基线
 
@@ -97,8 +97,7 @@ ICU pattern 理由。`render()` 原样重排会把它们整片抹掉——理由
 
 ## 环境变量可以换「读哪个基线」（只影响读取）
 
-`CJK_LITERAL_BASELINE` / `CJK_LITERAL_BASELINE_MAIN` 覆盖**读取**路径（与 `CjkLiteralGateTest`
-的 `System.getenv` 同名同义），`--write` 仍然只写回 `SOURCE_SETS` 里的规范路径。
+`CJK_LITERAL_BASELINE` / `CJK_LITERAL_BASELINE_MAIN` 只覆盖读取路径；`--write` 仍写回规范路径。
 用途：拿 `git show <sha>:<基线>` 存一份历史基线到临时目录，直接对拍「历史 vs 现在」，
 不必先把仓库里的基线改成历史版本（改来改去最容易把别人的改动卷进来）。
 """
@@ -130,10 +129,10 @@ BASELINE = SOURCE_SETS["composeP1"][1]
 
 LITERAL_RE = re.compile(r'"((?:[^"\\]|\\.)*)"')
 
-# 与 CjkLiteralGateTest.LOG_CALL 逐字一致：`Log.*(...)` 的中文是开发者日志、不上屏，整行跳过。
+# 日志豁免：`Log.*(...)` 的中文是开发者日志、不上屏，整行跳过。
 LOG_CALL = re.compile(r"\bLog\.[vdiwe]\s*\(")
 
-# 与 CjkLiteralGateTest 的 COPY_TABLE_* / GENERATED_* 逐字一致。
+# 文案表与生成文件的排除规则。
 COPY_TABLE_NAME_MARKERS = ("Strings", "Arb")
 COPY_TABLE_SUFFIXES = ("ServiceMessages.kt", "LogMessages.kt", "Localizer.kt")
 GENERATED_DIRS = ("build", "generated")
@@ -169,8 +168,7 @@ def count_line(line: str) -> int:
 
 
 # ── `@Preview` 豁免：抹掉预览参数与预览函数体 ─────────────────────────────
-# 与 CjkLiteralGateTest.kt 的 PREVIEW_ANNOTATION / blankPreviewSpans / matchingDelimiter
-# **逐字一致**。改一边必须同步改另一边，否则基线会在两侧之间漂移。
+# 由 CjkLiteralGateTest 直接调用验证；不再维护 Kotlin 词法扫描镜像。
 #
 # 只认**行首**的 `@Preview`（允许前导空白）：KDoc 的 ` * @Preview`、`// @Preview`、
 # 字符串里的 `"@Preview"` 都不算。比 EmptyStateUnificationGuardTest 的全文 indexOf 更窄，
@@ -235,8 +233,11 @@ def blank_preview_spans(text: str) -> str:
 
 def scan(source_set: str = "composeP1") -> dict:
     src = SOURCE_SETS[source_set][0]
+    paths = sorted(src.rglob("*.kt"))
+    if not paths:
+        raise SystemExit(f"未读到 Kotlin 源码：{src}")
     counts = {}
-    for path in sorted(src.rglob("*.kt")):
+    for path in paths:
         rel = path.relative_to(src)
         if is_generated(rel) or is_copy_table(path.name):
             continue
@@ -253,7 +254,7 @@ def render(counts, title: str, preamble=None, comments=None, trailing=None) -> s
     out = [
         f"# i18n 棘轮基线：{title}中文字面量计数",
         "# 生成：python scripts/i18n-cjk-baseline.py --write",
-        "# 规则见 CjkLiteralGateTest.kt；修复某文件后必须下调该行数字，不得上调。",
+        "# 规则见 scripts/i18n-cjk-baseline.py；修复某文件后必须下调该行数字，不得上调。",
         "# 已排除：i18n 文案表（*Strings*.kt / *Arb*.kt / *ServiceMessages.kt / "
         "*LogMessages.kt / *Localizer.kt）与生成代码；Log.* 行整行跳过。",
     ]
@@ -280,7 +281,7 @@ def baseline_read_path(name: str) -> Path:
 HEADER_PREFIXES = (
     "# i18n 棘轮基线：",
     "# 生成：python scripts/i18n-cjk-baseline.py",
-    "# 规则见 CjkLiteralGateTest.kt",
+    "# 规则见 ",
     "# 已排除：i18n 文案表",
 )
 
@@ -322,7 +323,7 @@ def collect_comment_blocks(path: Path):
 def load_baseline(path: Path) -> dict:
     """读旧基线。文件不存在时返回空字典（= 尚无基线，棘轮无从比较）。
 
-    格式与 CjkLiteralGateTest.loadBaseline 一致：`<相对路径>:<计数>`，`#` 注释，取**最后**一个冒号。
+    格式：`<相对路径>:<计数>`，`#` 注释，取**最后**一个冒号。
     """
     if not path.is_file():
         return {}

@@ -32,15 +32,6 @@ class SettingsHolidayPageTest {
     // ==================================================== 节假日标记（主页面）
 
     @Test
-    fun `主页面标题取自 holidaySettingsTitle`() {
-        // settings_holiday.dart:479
-        val spec = page()
-        assertEquals("settings-holiday", spec.id)
-        assertEquals("holidaySettingsTitle", spec.titleKey)
-        assertEquals("节假日标记", spec.title)
-    }
-
-    @Test
     fun `主页面三个区块按开关 自定义 法定排列`() {
         // settings_holiday.dart:493 `_holidaySectionCount = 3`；:502-631 的三个分支。
         // 注意区块 1 的顺序：Label → Group → SizedBox(12) → 添加按钮卡 → SectionGap

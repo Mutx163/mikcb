@@ -11,22 +11,6 @@ import org.junit.Test
 class ScheduleQuickPresetsTest {
 
     @Test
-    fun `包含 10 个预设且每个预设 ID 与标题均非空`() {
-        assertEquals(10, kScheduleQuickPresets.size)
-        val expectedIds = listOf(
-            "groupMeeting", "lecture", "meeting", "defense", "interview",
-            "dining", "workout", "study", "clinic", "commute",
-        )
-        assertEquals(expectedIds, kScheduleQuickPresets.map { it.id })
-
-        for (preset in kScheduleQuickPresets) {
-            val title = scheduleQuickPresetTitle(preset.id)
-            assertNotNull("预设 ${preset.id} 必须能反查标题", title)
-            assertEquals(false, title.isEmpty())
-        }
-    }
-
-    @Test
     fun `当天能够容纳时长时起止时刻自然推进`() {
         // 09:00 = 540 分钟，时长 60 分钟 → 10:00 = 600 分钟
         val window = resolveSchedulePresetWindow(startMinutes = 540, durationMinutes = 60)

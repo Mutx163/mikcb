@@ -183,25 +183,6 @@ class QingyuTextStylesTest {
         assertEquals(FontWeight.Bold, withSentinel.subtitle.fontWeight)
     }
 
-    @Test
-    fun `哨兵值直接灌进内核会露馅（证明这条判据不可省）`() {
-        // 反向验证：如果谁绕过 normalizeSystemWeightDelta、把哨兵原值直接给内核，
-        // 字重会被钳到下限。这条断言把"为什么必须判"写成了可执行的证据。
-        val broken = buildQingyuTextStyles(systemWeightDelta = Int.MAX_VALUE)
-        assertEquals(
-            "哨兵原值会让字重下溢并被钳到 w100 —— 这正是要防的",
-            FontWeight.W100,
-            broken.main.fontWeight,
-        )
-        // 而正规路径（经 normalize）不会发生这件事。
-        assertEquals(
-            FontWeight.W400,
-            buildQingyuTextStyles(
-                systemWeightDelta = normalizeSystemWeightDelta(Int.MAX_VALUE),
-            ).main.fontWeight,
-        )
-    }
-
     // ─────────────────────────────────────────────────────────────
     // 页面强调：在主题字阶上平移，而不是写死绝对字重（2026-11-01）
     // ─────────────────────────────────────────────────────────────

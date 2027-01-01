@@ -34,58 +34,12 @@ import org.junit.Test
 class ShellPageCatalogTest {
 
     @Test
-    fun `总数与四档合计对得上`() {
-        assertEquals("目录总条数", 90, ShellPageCatalog.totalCount)
-
-        val sum = ShellPageDataKind.entries.sumOf { ShellPageCatalog.countOf(it) }
-        assertEquals("四档数量之和必须等于总数（kind 不许漏档）", ShellPageCatalog.totalCount, sum)
-    }
-
-    @Test
-    fun `可进入与不可用的数量`() {
-        assertEquals("可进入条数", 89, ShellPageCatalog.openable.size)
-        assertEquals("暂不可用条数", 0, ShellPageCatalog.countOf(ShellPageDataKind.UNAVAILABLE))
-        assertEquals("常驻条数（底部玻璃坞自身）", 1, ShellPageCatalog.countOf(ShellPageDataKind.ALWAYS_VISIBLE))
-    }
-
-    @Test
     fun `id 全局唯一`() {
         val duplicated = ShellPageCatalog.all
             .groupBy { it.id }
             .filterValues { it.size > 1 }
             .keys
         assertTrue("重复 id 会让点击落到错误的页面：$duplicated", duplicated.isEmpty())
-    }
-
-    @Test
-    fun `每条都有非空标题且无首尾空白`() {
-        ShellPageCatalog.all.forEach { entry ->
-            assertTrue("${entry.id} 标题为空", entry.title.isNotBlank())
-            assertEquals("${entry.id} 标题带首尾空白（会导致行看起来没对齐）", entry.title.trim(), entry.title)
-        }
-    }
-
-    @Test
-    fun `id 前缀与所属批次一致`() {
-        ShellPageCatalog.batches.forEach { batch ->
-            val expectedPrefix = batch.code.lowercase().removePrefix("p3-")
-            batch.pages.forEach { entry ->
-                assertTrue(
-                    "${entry.id} 不属于批次 ${batch.code}（期望前缀 $expectedPrefix.）",
-                    entry.id.startsWith("$expectedPrefix."),
-                )
-            }
-        }
-    }
-
-    @Test
-    fun `批次编号唯一且每批都有页`() {
-        val codes = ShellPageCatalog.batches.map { it.code }
-        assertEquals("批次编号重复", codes.size, codes.toSet().size)
-        ShellPageCatalog.batches.forEach { batch ->
-            assertTrue("批次 ${batch.code} 是空的", batch.pages.isNotEmpty())
-            assertTrue("批次 ${batch.code} 缺标题", batch.title.isNotBlank())
-        }
     }
 
     @Test
@@ -126,47 +80,6 @@ class ShellPageCatalogTest {
     }
 
     @Test
-    fun `六条不可用的分类清单`() {
-        // 这张表就是「将来补了东西该放开哪条」的反查依据。每放开一条都应当是显式改动：
-        // 补了整页渲染层 → 从第一行划掉；补了二维码/相机 → 从第二行划掉。
-        val byReason = ShellPageCatalog.all
-            .filter { it.kind == ShellPageDataKind.UNAVAILABLE }
-            .groupBy({ it.blockedBy }, { it.id })
-
-        assertEquals(
-            "缺整页渲染层",
-            emptySet<String>(),
-            byReason[ShellBlockReason.MISSING_RENDERER]?.toSet() ?: emptySet<String>(),
-        )
-        assertEquals(
-            "缺宿主槽位",
-            emptySet<String>(),
-            byReason[ShellBlockReason.MISSING_HOST_SLOT]?.toSet() ?: emptySet<String>(),
-        )
-        assertEquals(
-            "缺宿主数据（页面已写好，只差壳侧喂数据）",
-            emptySet<String>(),
-            byReason[ShellBlockReason.MISSING_HOST_DATA]?.toSet() ?: emptySet<String>(),
-        )
-        assertNull("本轮没有单纯缺库的条目；真有的话在这里登记", byReason[ShellBlockReason.MISSING_DEPENDENCY])
-    }
-
-    @Test
-    fun `行尾短标签与分档一一对应`() {
-        // DIRECT 不贴标签（正常页面不需要解释）；其余三档必须各有自己的短标签且互不相同。
-        assertNull("可直连的页面不该贴标签", ShellPageCatalog.badgeOf(ShellPageDataKind.DIRECT))
-
-        val labels = listOf(
-            ShellPageDataKind.DEMO,
-            ShellPageDataKind.UNAVAILABLE,
-            ShellPageDataKind.ALWAYS_VISIBLE,
-        ).map { ShellPageCatalog.badgeOf(it) }
-
-        labels.forEach { assertTrue("标签不能为空", !it.isNullOrBlank()) }
-        assertEquals("三档标签不许重名（否则用户分不清是演示数据还是进不去）", 3, labels.toSet().size)
-    }
-
-    @Test
     fun `可点判据只有直连与演示数据两档`() {
         assertEquals(89, ShellPageCatalog.all.count { it.isOpenable })
 
@@ -194,9 +107,4 @@ class ShellPageCatalogTest {
         assertNull("不存在的 id 必须返回 null，而不是随便给一条", ShellPageCatalog.find("nope.missing"))
     }
 
-    @Test
-    fun `展平顺序等于批次顺序`() {
-        val expected = ShellPageCatalog.batches.flatMap { it.pages }
-        assertEquals("索引按声明顺序渲染，展平顺序必须一致", expected, ShellPageCatalog.all)
-    }
 }

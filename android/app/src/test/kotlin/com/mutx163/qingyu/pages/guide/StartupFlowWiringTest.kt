@@ -137,10 +137,4 @@ class StartupFlowWiringTest {
     // 与 Dart 源已一并删除。键名/清单的护栏改由下面两条引用 Kotlin 常量表的断言承担：
     // 一个是「写完后盘上键名」的行为断言，一个是「清单值与顺序」的显式钉死。
 
-    @Test
-    fun `守卫本身没有空转`() {
-        // 防空转：清单规模为 0 时「包名一致」之类的断言会空绿；这里再钉一次规模。
-        assertTrue(STARTUP_LEGACY_PACKAGE_CANDIDATES.size >= 2)
-        assertTrue(StartupFlowPreferences.KEY_COMPLETED_ONBOARDING.isNotBlank())
-    }
 }

@@ -150,10 +150,4 @@ class SessionCardsModelTest {
         assertNull(blank.noteText)
     }
 
-    @Test
-    fun `空态文案来自 ARB`() {
-        assertEquals("这门课没有排课", SessionCardsModel.emptyMessage)
-        val empty = stats(emptyList())
-        assertEquals(0, SessionCardsModel.rows(empty).size)
-    }
 }

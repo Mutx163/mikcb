@@ -42,28 +42,6 @@ class CourseActionSheetStringsParityTest {
     }
 
     @Test
-    fun `复用 app_CourseActionStrings 的九条文案仍在 ARB 里且值未漂移`() {
-        // 这些键本模块**不重复声明**（见 CourseActionSheetStrings 的对象注释），
-        // 但屏上直接用它们，所以这里钉住它们的值与 ARB 一致，防止另一方被改后弹层静默变形。
-        val reused = mapOf(
-            "courseActionEditPrimary" to com.mutx163.qingyu.app.CourseActionStrings.courseActionEditPrimary,
-            "courseActionRescheduleSecondary" to
-                com.mutx163.qingyu.app.CourseActionStrings.courseActionRescheduleSecondary,
-            "courseActionSuspendSecondary" to
-                com.mutx163.qingyu.app.CourseActionStrings.courseActionSuspendSecondary,
-            "courseActionUnsuspend" to com.mutx163.qingyu.app.CourseActionStrings.courseActionUnsuspend,
-            "courseActionDeleteSecondary" to
-                com.mutx163.qingyu.app.CourseActionStrings.courseActionDeleteSecondary,
-        )
-        for ((key, text) in reused) {
-            assertEquals(key, text.key)
-            assertEquals("复用键 `$key` 的值与 ARB 不一致", arbMap[key], text.zh)
-        }
-        assertEquals("未知教师", arbMap["unknownTeacher"])
-        assertEquals("未知地点", arbMap["unknownLocation"])
-    }
-
-    @Test
     fun `日期复用 monthViewAgendaTitle_输出与 zh 的 MMMd 一致`() {
         // Dart 用 `DateFormat.MMMd(locale).format(date)`，zh 输出「10月29日」。
         assertEquals("10月29日", CourseActionSheetStrings.dateLabel(10, 29))

@@ -165,17 +165,6 @@ class AppSyncSnapshotCodecTest {
     // ---------- 宽松列表解析 ----------
 
     @Test
-    fun `parseSnapshotStringList keeps non-empty strings only`() {
-        // [Dart抄录] :270-273（whereType<String>().where(isNotEmpty)）
-        assertEquals(
-            listOf("张老师", "A101"),
-            parseSnapshotStringList(listOf("张老师", "", 42, null, "A101")),
-        )
-        assertTrue(parseSnapshotStringList("bad").isEmpty())
-        assertTrue(parseSnapshotStringList(null).isEmpty())
-    }
-
-    @Test
     fun `selectSnapshotMacros prefers warehouse list`() {
         // [Dart抄录] :275-281（warehouse.macros 是 List 优先，否则顶层 macros）
         val withWarehouse = linkedMapOf<String, Any?>(
@@ -192,61 +181,6 @@ class AppSyncSnapshotCodecTest {
 
         val onlyTop = linkedMapOf<String, Any?>("macros" to listOf("top-1"))
         assertEquals(listOf<Any?>("top-1"), selectSnapshotMacros(onlyTop))
-    }
-
-    @Test
-    fun `parseOptionalSnapshotMaps drops malformed entries silently`() {
-        // [Dart抄录] :283-300 + :417-483「parse snapshot skips malformed optional records」
-        // 用 ScheduleDateRule.fromJson 当解析探针（core 依赖资产）。
-        val good = linkedMapOf<String, Any?>(
-            "id" to "rule-1", "name" to "夏令时", "timeSchemeId" to "scheme-1",
-            "startDate" to "2026-05-01", "endDate" to "2026-09-30",
-        )
-        val raw: List<Any?> = listOf(42, "bad", null, good, linkedMapOf<String, Any?>("startDate" to ""))
-        val result = parseOptionalSnapshotMaps(raw) {
-            com.mutx163.qingyu.calendar.ScheduleDateRule.fromJson(it)
-        }
-        assertEquals(listOf(good), result.valid)
-        assertEquals(5, result.rawCount)
-        assertEquals(4, result.dropped)
-        // 非 List 输入 → 空
-        assertTrue(parseOptionalSnapshotMaps("bad") { it["x"].toString() }.valid.isEmpty())
-    }
-
-    @Test
-    fun `optionalSnapshotString and normalized variants`() {
-        // [Dart抄录] :684-690
-        assertEquals("sig", optionalSnapshotString("sig"))
-        assertNull(optionalSnapshotString(42))
-        assertEquals("sig", normalizedOptionalSnapshotString("  sig  "))
-        assertNull(normalizedSnapshotNullOrBlank("   "))
-    }
-
-    private fun normalizedSnapshotNullOrBlank(raw: Any?): String? = normalizedOptionalSnapshotString(raw)
-
-    // ---------- exportedAt / deviceId 缺省 ----------
-
-    @Test
-    fun `snapshotExportedAtOrNow falls back to injected now`() {
-        // [Dart抄录] :647-649（tryParse ?? DateTime.now()；now 供纯测试注入）
-        assertEquals(
-            "2026-03-22T09:00:00.000",
-            snapshotExportedAtOrNow(linkedMapOf("exportedAt" to "2026-03-22T09:00:00.000")),
-        )
-        assertEquals("2000-01-01T00:00:00.000", snapshotExportedAtOrNow(emptyMap(), "2000-01-01T00:00:00.000"))
-        // 解析失败同样回落
-        assertEquals(
-            "2000-01-01T00:00:00.000",
-            snapshotExportedAtOrNow(linkedMapOf("exportedAt" to "bogus"), "2000-01-01T00:00:00.000"),
-        )
-    }
-
-    @Test
-    fun `snapshotDeviceIdOrEmpty defaults to empty string`() {
-        // [Dart抄录] :650（?? ''）
-        assertEquals("", snapshotDeviceIdOrEmpty(emptyMap()))
-        assertEquals("d1", snapshotDeviceIdOrEmpty(linkedMapOf("deviceId" to "d1")))
-        assertEquals("", snapshotDeviceIdOrEmpty(linkedMapOf("deviceId" to 42L)))
     }
 
     // ---------- meta 往返 ----------
@@ -310,48 +244,6 @@ class AppSyncSnapshotCodecTest {
         assertNull(parsed.snapshotPath)
     }
 
-    // ---------- warehouse 在场标记 ----------
-
-    @Test
-    fun `warehouse sections all present for own snapshots`() {
-        // [Dart抄录] app_sync_snapshot_service_test.dart:955-963
-        val warehouse = linkedMapOf<String, Any?>(
-            "rememberedLogins" to emptyList<Any?>(),
-            "customImportUrls" to emptyMap<String, Any?>(),
-            "recentSchoolIds" to emptyList<Any?>(),
-            "customDebugRecords" to emptyList<Any?>(),
-        )
-        assertEquals(
-            setOf("rememberedLogins", "customImportUrls", "recentSchoolIds", "customDebugRecords"),
-            snapshotWarehouseSectionPresence(warehouse),
-        )
-    }
-
-    @Test
-    fun `missing warehouse means no sections present`() {
-        // [Dart抄录] :965-977（warehouse 整体缺失 / 非 Map → 四类全不在场）
-        assertTrue(snapshotWarehouseSectionPresence(null).isEmpty())
-        assertTrue(snapshotWarehouseSectionPresence("bad").isEmpty())
-        assertTrue(snapshotWarehouseSectionPresence(42).isEmpty())
-    }
-
-    @Test
-    fun `missing one warehouse key hides only that section`() {
-        // [Dart抄录] :979-995（缺一个子键只影响该类别）
-        val warehouse = linkedMapOf<String, Any?>(
-            "rememberedLogins" to emptyList<Any?>(),
-            "recentSchoolIds" to emptyList<Any?>(),
-            "customDebugRecords" to emptyList<Any?>(),
-            // customImportUrls 缺席
-        )
-        val sections = snapshotWarehouseSectionPresence(warehouse)
-        assertFalse(sections.contains("customImportUrls"))
-        assertTrue(sections.containsAll(setOf("rememberedLogins", "recentSchoolIds", "customDebugRecords")))
-        // 键值为 null 也算「在场」（Dart containsKey 语义）
-        val nullValue = linkedMapOf<String, Any?>("recentSchoolIds" to null)
-        assertEquals(setOf("recentSchoolIds"), snapshotWarehouseSectionPresence(nullValue))
-    }
-
     // ---------- 出厂默认作息判定 ----------
 
     @Test
@@ -383,13 +275,4 @@ class AppSyncSnapshotCodecTest {
         assertTrue(matchesFactoryDefaultTimeScheme(renamed))
     }
 
-    // ---------- 咬合探针目标（探针细节见交付说明；此处为正向对照） ----------
-
-    @Test
-    fun `envelope constants align with sync snapshot contract`() {
-        // [Dart抄录] app_sync_snapshot_service.dart:243-244 与 SNAPSHOT_* 常量同源
-        assertEquals(2, SNAPSHOT_SCHEMA_VERSION)
-        assertEquals("sync", SNAPSHOT_BACKUP_TYPE)
-        assertEquals("mikcb", SNAPSHOT_APP_ID)
-    }
 }

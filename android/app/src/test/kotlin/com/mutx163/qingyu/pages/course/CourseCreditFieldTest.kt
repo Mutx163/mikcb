@@ -3,7 +3,6 @@ package com.mutx163.qingyu.pages.course
 import com.mutx163.qingyu.app.CourseActionStrings
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.core.Course
-import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -46,35 +45,5 @@ class CourseCreditFieldTest {
 
         val noCreditSection = CourseActionSheetModel.buildSection(item = item.copy(course = base.copy(credit = "")), week = 1)
         assertTrue(noCreditSection.rows.none { it.kind == CourseActionRowKind.CREDIT })
-    }
-
-    @Test
-    fun `courseCreditLabel 六份 ARB 与 ArbCatalog 与回退文案一致且宽度合规`() {
-        val expected = mapOf(
-            "zh" to "学分",
-            "zh_HK" to "學分",
-            "zh_TW" to "學分",
-            "en" to "Credit",
-            "ja" to "単位",
-            "ko" to "학점",
-        )
-        for ((lang, text) in expected) {
-            val f = findRepoFile("i18n/app_${lang}.arb")
-            val json = MiniJson.parse(f.readText(Charsets.UTF_8)) as Map<*, *>
-            assertEquals("ARB $lang 的 courseCreditLabel 不一致", text, json["courseCreditLabel"])
-            assertTrue("宽度应小于 11，实际 $text", text.length <= 6)
-        }
-        assertEquals("学分", CourseActionStrings.courseCreditLabel.zh)
-        assertTrue(CourseActionStrings.allTexts.contains(CourseActionStrings.courseCreditLabel))
-    }
-
-    private fun findRepoFile(relative: String): File {
-        var dir: File? = File("").absoluteFile
-        repeat(8) {
-            val f = File(dir, relative)
-            if (f.isFile) return f
-            dir = dir?.parentFile
-        }
-        error("找不到 $relative")
     }
 }

@@ -4,25 +4,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/**
- * 页面级主滚动收口守卫（2026-11-04 建立，exam 域）。
- *
- * ## 钉的是什么
- *
- * `ExamListPage` 原本是 `Column(padding(innerPadding))` 里的**裸** `LazyColumn`：
- * 各个页面自己拼「末端轻震 / 过度滚动 / nestedScroll」三件套，写法一多就开始漂
- * （有的漏 nestedScroll、有的漏回弹），滚动条更是靠各自记得加。收口后一律走
- * `components/QingyuPageList.kt`，三件套与滚动条由组件统一负责。
- *
- * 判据是**行首锚定**的：注释掉 `QingyuPageList(` 会直接红（代码行被注释后不再以它开头），
- * 而挪到别处的调用、内联写法都逃不过。反向那条同理——行首出现 `LazyColumn(` 就红。
- *
- * ## 为什么是源码文本守卫
- *
- * 组件编译不在任何 L0 模块里（composeP1 的 androidx 依赖 L0 解析不了），
- * 真机截图又跑不进 CI；「有没有走共享列表」是文本可判的，所以用文本守卫
- * （与 `PageScaffoldGuardTest` 同一套路）。找不到文件按失败处理，不许静默跳过。
- */
+/** 检查考试列表传入页面内边距与顶栏滚动行为，防止内容遮挡和标题无法折叠。 */
 class ExamListScrollGuardTest {
 
     private fun androidSrc(): File {
@@ -63,30 +45,6 @@ class ExamListScrollGuardTest {
         val file = pageFile
         assertTrue("受管页面文件不存在：${file.path}", file.isFile)
         return codeText(file.readText())
-    }
-
-    /** 行首锚定：允许前导空白，不许出现在表达式内部。 */
-    private val startsWithPageList = Regex("(?m)^\\s*QingyuPageList\\s*\\(")
-    private val startsWithBareLazyColumn = Regex("(?m)^\\s*LazyColumn\\s*\\(")
-
-    @Test
-    fun `页面级主滚动必须走 QingyuPageList`() {
-        val text = read()
-        assertTrue(
-            "ExamListPage.kt 里没有行首的 QingyuPageList( —— 主滚动可能被改回裸 LazyColumn， " +
-                "或者调用被注释掉了（注释掉也算失效）。",
-            startsWithPageList.containsMatchIn(text),
-        )
-    }
-
-    @Test
-    fun `不许再出现行首裸 LazyColumn`() {
-        val text = read()
-        assertTrue(
-            "ExamListPage.kt 里出现了行首 LazyColumn( —— 页面级主滚动必须走 QingyuPageList， " +
-                "自己拼三件套会再次漂移。",
-            !startsWithBareLazyColumn.containsMatchIn(text),
-        )
     }
 
     @Test

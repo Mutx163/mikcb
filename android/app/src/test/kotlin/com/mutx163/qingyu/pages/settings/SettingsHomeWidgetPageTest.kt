@@ -587,25 +587,6 @@ class SettingsHomeWidgetPageTest {
     }
 
     @Test
-    fun `提前量下拉选项构造`() {
-        val options = SettingsHomeWidgetPage.countdownLeadOptions()
-        assertEquals(10, options.size)
-        assertEquals("0", options.first().id)
-        assertEquals("始终显示", options.first().label)
-        assertEquals("60", options.last().id)
-        assertEquals("60 分钟", options.last().label)
-    }
-
-    @Test
-    fun `倒计时样式下拉覆盖全部枚举值`() {
-        assertEquals(12, SettingsHomeWidgetPage.countdownStyleOptions().size)
-        assertEquals(
-            SettingsHomeWidgetPage.countdownStyleOptions().size,
-            SettingsHomeWidgetPage.countdownStyleOptions().map { it.id }.toSet().size,
-        )
-    }
-
-    @Test
     fun `卡片类型到预览格位的映射`() {
         // settings_home_widget.dart:870-880
         assertEquals("compact", SettingsHomeWidgetPage.pinTargetForType("compact"))

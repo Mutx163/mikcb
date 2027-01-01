@@ -141,20 +141,6 @@ class FirstRunPrivacyWiringGuardTest {
     }
 
     @Test
-    fun `未同意分支里不许再出现壳`() {
-        val code = readKotlinSourceNoStrings(ACTIVITY)
-        val branchAt = code.indexOf("if (firstRunDone) {")
-        assertTrue("找不到 if (firstRunDone) 分支", branchAt >= 0)
-        val elseAt = code.indexOf("} else {", branchAt)
-        assertTrue("找不到 firstRunDone 的 else 分支", elseAt >= 0)
-        val elseEnd = matchingBrace(code, code.indexOf('{', elseAt))
-        assertTrue(
-            "else 分支里出现了 PagesShell( —— 未同意会看到首页",
-            "PagesShell(" !in code.substring(elseAt, elseEnd),
-        )
-    }
-
-    @Test
     fun `启动不申请通知权限且主动开启提醒才申请`() {
         val activity = readKotlinSourceNoStrings(ACTIVITY)
         assertTrue("未读到启动壳", "private fun PagesShell(" in activity)

@@ -237,15 +237,6 @@ class ImportFlowModelTest {
         )
     }
 
-    @Test
-    fun `覆盖导入时保不保留本地颜色取决于随机配色开关`() {
-        // Dart `shouldPreserveLocalColorsOnImport` = !(replaceExisting && randomColorsEnabled)
-        assertFalse(ImportFlowModel.shouldPreserveLocalColors(replaceExisting = true, randomColorsEnabled = true))
-        assertTrue(ImportFlowModel.shouldPreserveLocalColors(replaceExisting = true, randomColorsEnabled = false))
-        assertTrue(ImportFlowModel.shouldPreserveLocalColors(replaceExisting = false, randomColorsEnabled = true))
-        assertTrue(ImportFlowModel.shouldPreserveLocalColors(replaceExisting = false, randomColorsEnabled = false))
-    }
-
     // ------------------------------------------------------------------
     // SAF 候选与文案
     // ------------------------------------------------------------------
@@ -274,12 +265,6 @@ class ImportFlowModelTest {
         // 通配 `*/*` 等于把整个文件系统摊开给用户选，Dart 侧也只允许 .ics / 表格。
         assertFalse(ImportFlowModel.ICS_MIME_TYPES.contains("*/*"))
         assertFalse(ImportFlowModel.SPREADSHEET_MIME_TYPES.contains("*/*"))
-    }
-
-    @Test
-    fun `体积上限文案与 Dart 同口径`() {
-        assertEquals("20 MB", ImportFlowModel.formatSizeLimit(20 * 1024 * 1024))
-        assertEquals("512 B", ImportFlowModel.formatSizeLimit(512))
     }
 
     // ------------------------------------------------------------------

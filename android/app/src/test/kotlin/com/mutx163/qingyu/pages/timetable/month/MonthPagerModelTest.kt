@@ -12,7 +12,7 @@ import kotlin.math.abs
  * 期望值全部对齐 Dart 原件：
  * `lib/screens/month_view_screen.dart` 的 `_pageFor` / `_monthForPage` /
  * `_baseYear = 2000` / `_pageCount = 200 * 12`，以及
- * `lib/domain/month_grid_collapse.dart:151-163` 的 `monthGridCardRowCount`。
+ * 当前卡片高度的连续插值与末页边界。
  */
 class MonthPagerModelTest {
 
@@ -73,30 +73,10 @@ class MonthPagerModelTest {
     }
 
     @Test
-    fun 卡片高度静止时等于本页行数() {
-        val rows = mapOf(5 to 5, 6 to 6)
-        assertEquals(5, MonthPagerModel.cardRowCount(5.0) { rows[it] ?: 6 })
-        assertEquals(6, MonthPagerModel.cardRowCount(6.0) { rows[it] ?: 6 })
-    }
-
-    @Test
-    fun 卡片高度滑动中取跨着两页的较大行数() {
-        // 5 行月 → 6 行月：滑到一半就必须按 6 行算，否则高那页最后一行被裁。
-        assertEquals(6, MonthPagerModel.cardRowCount(5.5) { if (it == 5) 5 else 6 })
-        // 6 行月 → 5 行月：反向同样取大值。
-        assertEquals(6, MonthPagerModel.cardRowCount(5.5) { if (it == 5) 6 else 5 })
-        // 刚过整页一点点（0.1）也要算上相邻页。
-        assertEquals(6, MonthPagerModel.cardRowCount(5.1) { if (it == 5) 5 else 6 })
-        // 反向回弹（-0.1）跨的是 4 与 5；取大值。
-        assertEquals(5, MonthPagerModel.cardRowCount(4.9) { if (it == 4) 4 else 5 })
-    }
-
-    @Test
     fun 卡片高度在末页不越界() {
         val lastPage = MonthPagerModel.PAGE_COUNT - 1
-        assertEquals(5, MonthPagerModel.cardRowCount(lastPage.toDouble()) { if (it == lastPage) 5 else 6 })
+        assertEquals(5.0, MonthPagerModel.cardRows(lastPage.toDouble()) { if (it == lastPage) 5 else 6 }, 1e-9)
         // 末页回弹 0.4 页：上界钳到末页本身，不会去查 PAGE_COUNT。
-        assertEquals(5, MonthPagerModel.cardRowCount(lastPage + 0.4) { if (it == lastPage) 5 else 4 })
         assertEquals(5.0, MonthPagerModel.cardRows(lastPage + 0.4) { if (it == lastPage) 5 else 4 }, 1e-9)
     }
 

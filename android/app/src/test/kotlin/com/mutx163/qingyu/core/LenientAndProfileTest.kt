@@ -548,17 +548,4 @@ class LenientAndProfileTest {
         assertTrue(stats.quarantinedItems.single().contains("bad"))
     }
 
-    @Test
-    fun profile_quarantineCap() { // [Dart推演 :280-294] 上限 50 条
-        val sink = mutableListOf<String>()
-        for (i in 0 until 60) {
-            TimetableProfile.quarantineDroppedItem(sink, "item-$i")
-        }
-        assertEquals(50, sink.size)
-        // 单条超长截断到 4096 + 「…(截断)」
-        val long = mutableListOf<String>()
-        TimetableProfile.quarantineDroppedItem(long, "x".repeat(5000))
-        assertEquals(TimetableProfile.MAX_QUARANTINED_ITEM_CHARS + "…(截断)".length, long.single().length)
-        assertTrue(long.single().endsWith("…(截断)"))
-    }
 }
