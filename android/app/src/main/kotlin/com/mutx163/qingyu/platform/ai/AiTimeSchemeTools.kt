@@ -10,7 +10,7 @@ class AiTimeSchemeTools(private val repository: TimetableRepository, private val
     private val share: ((String) -> AiOperationResult)? = null) : AiToolProvider {
     override fun definitions(context: AiExecutionContext) = listOf(AiToolDefinition("timetable_time_scheme",
         "List schemes and references; create, rename, duplicate, delete, edit sections, generate, apply or share. sections replaces the complete section list, supporting add/remove/reset. quick specifies morning/afternoon/evening counts and start times, lesson and break durations, and break overrides. Shared edits preview affected courses. Date and location rules use timetable_change.", schema, AiCapabilityScope.APP, true,
-        actionAccess = setOf("list", "share").associateWith { AiToolAccess(setOf(AiDataPermission.READ_TIMETABLE, AiDataPermission.READ_SETTINGS)) } +
+        actionAccess = setOf("list", "share").associateWith { AiToolAccess(setOf(AiDataPermission.READ_TIMETABLE, AiDataPermission.READ_SETTINGS), it == "share") } +
             setOf("create", "rename", "duplicate", "delete", "update", "apply", "apply_location_rules").associateWith { AiToolAccess(AiDataPermission.entries.toSet(), true) }))
 
     override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {

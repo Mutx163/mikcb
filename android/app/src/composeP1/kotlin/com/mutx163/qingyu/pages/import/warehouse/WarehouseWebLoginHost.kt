@@ -2322,7 +2322,7 @@ fun WarehouseWebLoginHost(
                 "record_save" -> {
                     require(macroSavePrompt != null && !macroBusy) { "ai_recording_not_stopped" }
                     val saved = kotlinx.coroutines.suspendCancellableCoroutine<Boolean> { continuation ->
-                        saveCurrentMacro(control.authorize, onCommitted = {
+                        saveCurrentMacro(authorize = { aiAuthorize?.invoke() ?: control.authorize?.invoke() }, onCommitted = {
                             control.recordCommitted?.invoke(com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(MiniJson.encode(mapOf("status" to "macro_saved"))))
                         }, onSaved = { saved ->
                             if (continuation.isActive) continuation.resumeWith(Result.success(saved))

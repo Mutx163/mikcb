@@ -172,21 +172,26 @@ class AiTimetableToolsTest {
 
     @Test fun importCsvUsesOriginalReviewAndReportsActualSavedCount() {
         val repo = repo()
+        for (week in listOf(1, 2)) repo.addCourse(Course("local-$week", "Physics", teacher = "Old", location = "Old",
+            dayOfWeek = 1, startSection = 1, endSection = 2, startTime = "08:00", endTime = "09:40", customWeeks = listOf(week)))
         val host = object : AiHostActions {
             override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
                 val session = requireNotNull(AiImportSessions.find(request.id))
                 val draft = requireNotNull(session.file).draft
                 val event = requireNotNull(draft.withStartDate(date).confirmation())
                 assertTrue(session.confirmation.confirm(event) is ImportConfirmation.Result.Applied)
-                return AiOperationResult.Completed("saved")
+                return AiOperationResult.Completed("""{"autoRefreshBound":false}""")
             }
         }
         val args = MiniJson.encode(mapOf("source" to "spreadsheet", "text" to "课程名称,星期,开始节数,结束节数,老师,地点,周数\nPhysics,1,1,2,T,A,1-2"))
         val result = run { AiImportTools(repo, InMemoryKeyValueStore(), host).execute("timetable_import", args, context(repo)) }
         assertTrue(result is AiOperationResult.Completed)
         repo.reload()
-        assertEquals("Physics", repo.snapshot.courses.single().name)
-        assertTrue((result as AiOperationResult.Completed).text.contains("\"importedCount\":1"))
+        assertEquals(setOf("local-1", "local-2"), repo.snapshot.courses.map { it.id }.toSet())
+        assertTrue(repo.snapshot.courses.all { it.teacher == "T" && it.location == "A" })
+        val receipt = MiniJson.parse((result as AiOperationResult.Completed).text) as Map<*, *>
+        assertEquals(2L, receipt["importedCount"])
+        assertEquals(false, receipt["autoRefreshBound"])
     }
 
     @Test fun refreshSettingsUseExistingStoreAndExplicitValuesAreStable() {
@@ -198,6 +203,27 @@ class AiTimetableToolsTest {
         assertFalse(saved.enabled)
         assertEquals(CourseAutoRefreshMode.DAILY_AT, saved.mode)
         assertEquals(480, saved.dailyMinuteOfDay)
+        val binding = com.mutx163.qingyu.pages.import.warehouse.WarehouseCheckBinding(
+            requireNotNull(repo.snapshot.activeProfileId), requireNotNull(repo.snapshot.semesterStartEpochDay),
+            "school", "adapter", "https://school.example/schedule")
+        val checks = com.mutx163.qingyu.pages.import.warehouse.WarehouseBoundCourseCheckStore(store)
+        checks.bind(binding)
+        CourseAutoRefreshStore(store).recordSuccess(date.minusDays(10).atStartOfDay())
+        checks.recordSuccess(binding, date.atTime(9, 0))
+        checks.recordAttempt(binding, date.atTime(10, 0))
+        val incoming = Course("incoming", "Review", teacher = "", location = "", dayOfWeek = 1,
+            startSection = 1, endSection = 1, startTime = "08:00", endTime = "08:45", customWeeks = listOf(1))
+        val review = com.mutx163.qingyu.transfer.SchoolCourseUpdate(repo.snapshot, emptyList(), listOf(incoming))
+        assertTrue(checks.saveDraft(binding, review))
+        val response = run { tools.execute("timetable_auto_refresh", """{"action":"get"}""", context(repo)) } as AiOperationResult.Completed
+        val state = MiniJson.parse(response.text) as Map<*, *>
+        assertEquals("2027-01-04T09:00", state["lastSuccess"])
+        assertEquals("2027-01-04T10:00", state["lastAttempt"])
+        assertEquals(0L, state["pendingChanges"])
+        assertEquals(1L, state["pendingReview"])
+        checks.ignore(review)
+        assertFalse(checks.saveDraft(binding, review))
+        assertNull(checks.draft(repo.snapshot))
     }
 
     @Test fun formGenerationUsesTheActualCourseFormRules() {

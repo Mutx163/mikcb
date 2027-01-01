@@ -17,7 +17,7 @@ class AiImportTools(
 ) : AiToolProvider {
     override fun definitions(context: AiExecutionContext) = listOf(
         AiToolDefinition("timetable_import_template", "Download the real CSV import template through the existing system share sheet. Reports external_started, not that another app saved it.",
-            """{"type":"object","properties":{},"additionalProperties":false}""", AiCapabilityScope.INTERACTION, access = AiToolAccess(emptySet())),
+            """{"type":"object","properties":{},"additionalProperties":false}""", AiCapabilityScope.INTERACTION, access = AiToolAccess(emptySet(), true)),
         AiToolDefinition("timetable_import", "Import ICS, CSV/XLSX, images/PDF recognition JSON, legacy pasted recognition JSON or school schedules through the existing review. targetId selects an existing profile; newProfileName creates a draft. text supplies raw ICS/CSV or recognized JSON. File selection, login, corrections, colors, calendar, week alignment, clock expansion and update/replace choices remain in the original review. Success requires the original confirmation to save.", importSchema, AiCapabilityScope.PROFILE, true, access = AiToolAccess(AiDataPermission.entries.toSet(), true)),
         AiToolDefinition("timetable_import_colors", "Read or explicitly assign random import colors, palette group and text colors.", colorSchema, AiCapabilityScope.APP, true,
             access = AiToolAccess(setOf(AiDataPermission.READ_SETTINGS, AiDataPermission.WRITE), true),
@@ -93,10 +93,23 @@ class AiImportTools(
         AiImportSessions.register(sessionId, AiImportSessions.Session(confirmation, source, file))
         try {
             val request = AiUserActionRequest(sessionId, when (source) { "warehouse" -> AiUserActionKind.LOGIN; else -> AiUserActionKind.CONFIRM },
-                "ai_import_$source", AiStrings.changesTitle.text, MiniJson.encode(args + mapOf("sessionId" to sessionId, "targetId" to targetId, "ownerProfileId" to context.profileId)), targetId, authorize = context.authorize, recordCommitted = { commitState?.record(it) })
+                "ai_import_$source", AiStrings.changesTitle.text, MiniJson.encode(args + mapOf("sessionId" to sessionId, "targetId" to targetId, "ownerProfileId" to context.profileId)), targetId, authorize = context.authorize, recordCommitted = { completed ->
+                    val applied = confirmation.appliedResult
+                    val recorded = when (applied) {
+                        null -> completed
+                        else -> AiOperationResult.Completed(MiniJson.encode(
+                            (MiniJson.tryParse(completed.text) as? Map<*, *> ?: emptyMap<String, Nothing>()) +
+                                mapOf("profileId" to applied.profileId, "importedCount" to applied.importedCount)))
+                    }
+                    commitState?.record(recorded)
+                })
             val result = host.perform(request)
             val applied = confirmation.appliedResult
-            if (applied != null) return commitState?.committed ?: AiOperationResult.Completed(MiniJson.encode(mapOf("profileId" to applied.profileId, "importedCount" to applied.importedCount)))
+            if (applied != null) {
+                val details = (result as? AiOperationResult.Completed)?.text?.let { MiniJson.tryParse(it) as? Map<*, *> }
+                    ?: commitState?.committed?.text?.let { MiniJson.tryParse(it) as? Map<*, *> } ?: emptyMap<String, Nothing>()
+                return AiOperationResult.Completed(MiniJson.encode(details + mapOf("profileId" to applied.profileId, "importedCount" to applied.importedCount)))
+            }
             if (result is AiOperationResult.Completed) return AiOperationResult.Failed("ai_import_not_applied", AiStrings.error.text)
             return result
         } finally {
