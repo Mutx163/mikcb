@@ -1,7 +1,9 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
+import com.mutx163.qingyu.testutil.stripKotlinComments as stripSourceComments
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -626,6 +628,43 @@ class WarehouseWebLoginHostWiringGuardTest {
             "后台记账必须保存主线程取得的网页地址",
             background.contains("scriptPageUrl = scriptPageUrl"),
         )
+    }
+
+    @Test
+    fun automaticReplayIsConnectedAndCommentedCallsCannotPass() {
+        val source = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginHost.kt",
+        )
+        fun assertConnected(text: String) {
+            val replay = blockAfter(text, "fun startMacroPlayback(")
+            assertTrue(replay.contains("rememberedLogin = storedLogin,"))
+            assertTrue(replay.contains("sessionVerdict ="))
+            val courses = blockAfter(text, "fun handleCoursesMessage(")
+            assertTrue(courses.contains("WarehouseCoursesImportApply.automaticConfirmation("))
+            assertTrue(courses.contains("finalizeCoursesImport(automatic)"))
+            val dialog = blockAfter(text, "fun resolveReplayDialogAnswer(")
+            assertTrue(dialog.contains("WarehouseCoursesImportApply.replayCourseConfig("))
+            assertTrue(dialog.contains("handleSaveConfig("))
+        }
+        assertConnected(source)
+        listOf("rememberedLogin = storedLogin,", "finalizeCoursesImport(automatic)").forEach { call ->
+            assertThrows(AssertionError::class.java) { assertConnected(source.replace(call, "")) }
+            assertThrows(AssertionError::class.java) {
+                assertConnected(stripSourceComments(source.replace(call, "// " + call), neutralizeStrings = true))
+            }
+        }
+    }
+
+    @Test
+    fun savingRecordingDoesNotReadWebViewOnBackgroundThread() {
+        val source = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginHost.kt",
+        )
+        val saving = blockAfter(source, "fun saveCurrentMacro(")
+        val background = blockAfter(saving, "withContext(Dispatchers.IO)")
+        assertTrue(background.contains("macroStore.saveMacro("))
+        assertFalse("保存录制也不能在后台访问网页地址", background.contains("controller.liveUrl()"))
+        assertTrue(saving.substringBefore("withContext(Dispatchers.IO)").contains("controller.liveUrl()"))
     }
 
     private fun readHostSource(): String =

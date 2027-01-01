@@ -77,6 +77,7 @@ class WarehouseMacroStore(private val store: KeyValueStore) {
         schoolId: String,
         adapterId: String,
         scriptPageUrl: String? = null,
+        dialogResponses: Map<String, Any?> = emptyMap(),
     ): Boolean {
         return try {
             val existing = getMacro(schoolId, adapterId) ?: return false
@@ -85,6 +86,7 @@ class WarehouseMacroStore(private val store: KeyValueStore) {
                     successfulImportCount = existing.successfulImportCount + 1,
                     updatedAt = LocalDateTime.now(),
                     scriptPageUrl = scriptPageUrl,
+                    dialogResponses = existing.dialogResponses + dialogResponses,
                 ),
             )
             true

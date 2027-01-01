@@ -254,6 +254,22 @@ class WarehouseMacroStoreTest {
     }
 
     @Test
+    fun successfulImportRemembersReviewedSemesterWithoutLosingRecordedAnswers() {
+        val service = WarehouseMacroStore(InMemoryKeyValueStore())
+        service.saveMacro(record().copy(dialogResponses = mapOf("confirm|title|message" to true)))
+        val updated = mapOf(
+            "replaceExisting" to false,
+            "semesterConfig" to mapOf("startDate" to "2027-02-22", "weekCount" to 20),
+        )
+        assertTrue(service.recordSuccessfulImport("s1", "a1", dialogResponses = updated))
+        val saved = requireNotNull(service.getMacro("s1", "a1"))
+        assertEquals(1, saved.successfulImportCount)
+        assertEquals(true, saved.dialogResponses["confirm|title|message"])
+        assertEquals(false, saved.dialogResponses["replaceExisting"])
+        assertEquals("2027-02-22", (saved.dialogResponses["semesterConfig"] as Map<*, *>)["startDate"])
+    }
+
+    @Test
     fun `没有记录时记账返回 false`() {
         assertFalse(
             WarehouseMacroStore(InMemoryKeyValueStore()).recordSuccessfulImport("s1", "a1"),

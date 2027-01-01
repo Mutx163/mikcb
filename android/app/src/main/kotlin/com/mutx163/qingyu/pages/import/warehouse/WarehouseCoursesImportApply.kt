@@ -78,6 +78,43 @@ object WarehouseCoursesImportApply {
             is ImportConfirmation.Result.Failed, ImportConfirmation.Result.Unavailable -> Result.Failed(null)
         }
 
+    fun automaticConfirmation(
+        draft: ImportReviewDraft,
+        recorded: Map<*, *>?,
+        today: LocalDate = LocalDate.now(),
+    ): ImportReviewConfirmation? {
+        val semester = recorded?.get("semesterConfig") as? Map<*, *> ?: return null
+        val recordedStart = warehouseSemesterStartDate(semester["startDate"]) ?: return null
+        val confirmation = draft.confirmation() ?: return null
+        if (confirmation.semesterStartDate != recordedStart) return null
+        if (today.isBefore(recordedStart.toLocalDate()) ||
+            !today.isBefore(recordedStart.toLocalDate().plusWeeks(confirmation.semesterWeekCount.toLong()))
+        ) return null
+        if (draft.showImportChoice && recorded["replaceExisting"] !is Boolean) return null
+        if (draft.requiredMaxSection > draft.sections.size) return null
+        return confirmation
+    }
+
+    fun replayCourseConfig(
+        values: Map<String, Any?>,
+        recorded: Map<*, *>,
+        today: LocalDate = LocalDate.now(),
+    ): Map<String, Any?>? {
+        val semester = recorded["semesterConfig"] as? Map<*, *> ?: return null
+        val recordedStart = warehouseSemesterStartDate(semester["startDate"]) ?: return null
+        val web = warehouseCourseConfigResolution(values)
+        val start = web.semesterStartDate ?: recordedStart
+        val weeks = web.semesterWeekCount ?: warehouseCourseConfigCoerceInt(semester["weekCount"]) ?: return null
+        if (start != recordedStart || weeks !in 1..MAX_ALLOWED_SEMESTER_WEEK_COUNT) return null
+        if (today.isBefore(start.toLocalDate()) || !today.isBefore(start.toLocalDate().plusWeeks(weeks.toLong()))) return null
+        return values + mapOf(
+            "semesterStartDate" to start.toLocalDate().toString(),
+            "semesterTotalWeeks" to weeks,
+            "firstCourseWeek" to (warehouseCourseConfigCoerceInt(values["firstCourseWeek"])
+                ?: warehouseCourseConfigCoerceInt(semester["firstCourseWeek"]) ?: 1),
+        )
+    }
+
     /** 一次待落盘的 courses 导入：课程已平移、已配色。 */
     data class Request(
         val courses: List<Course>,

@@ -182,6 +182,66 @@ class WarehouseCoursesImportApplyTest {
         assertEquals(before, repo.snapshot)
     }
 
+    @Test
+    fun currentSemesterReplayCanWriteWithoutAnotherConfirmation() {
+        val repo = repositoryWithProfile(listOf(course("old")))
+        val writer = ImportConfirmation(repo, "p1")
+        val recorded = mapOf(
+            "semesterConfig" to mapOf("startDate" to "2026-09-07", "firstCourseWeek" to 2),
+            "replaceExisting" to false,
+        )
+        val draft = requireNotNull(WarehouseCoursesImportApply.review(writer, listOf(course("new")), null, null, recorded))
+        val confirmation = requireNotNull(WarehouseCoursesImportApply.automaticConfirmation(
+            draft, recorded, LocalDate.parse("2026-10-01"),
+        ))
+        assertEquals(com.mutx163.qingyu.pages.import.ImportReviewMode.Update, confirmation.mode)
+        assertEquals(listOf(2, 3), confirmation.courses.single().activeWeeks)
+        assertEquals(WarehouseCoursesImportApply.Result.Done(1), WarehouseCoursesImportApply.apply(writer, confirmation, false))
+        assertEquals(2, repo.snapshot.courses.size)
+    }
+
+    @Test
+    fun replayNeedsReviewForMissingChoiceExpiredSemesterAndInsufficientSections() {
+        val repo = repositoryWithProfile(listOf(course("old")))
+        val recorded = mapOf(
+            "semesterConfig" to mapOf("startDate" to "2026-09-07"),
+            "replaceExisting" to true,
+        )
+        val draft = requireNotNull(WarehouseCoursesImportApply.review(
+            ImportConfirmation(repo, "p1"), listOf(course("new")), null, null, recorded,
+        ))
+        val today = LocalDate.parse("2026-10-01")
+        assertNull(WarehouseCoursesImportApply.automaticConfirmation(draft, null, today))
+        assertNull(WarehouseCoursesImportApply.automaticConfirmation(draft, recorded - "replaceExisting", today))
+        assertNull(WarehouseCoursesImportApply.automaticConfirmation(draft, recorded, LocalDate.parse("2027-09-01")))
+        assertNull(WarehouseCoursesImportApply.automaticConfirmation(draft, recorded, LocalDate.parse("2026-09-06")))
+        assertNull(WarehouseCoursesImportApply.automaticConfirmation(
+            draft.withStartDate(LocalDate.parse("2026-09-14")), recorded, today,
+        ))
+        val oversized = requireNotNull(WarehouseCoursesImportApply.review(
+            ImportConfirmation(repo, "p1"), listOf(course("new", endSection = 30)), null, null, recorded,
+        ))
+        assertNull(WarehouseCoursesImportApply.automaticConfirmation(oversized, recorded, today))
+        assertEquals(listOf("old"), repo.snapshot.courses.map { it.id })
+    }
+
+    @Test
+    fun replayConfigUsesRecordedSemesterAndStopsWhenWebsiteChangesSemester() {
+        val recorded = mapOf("semesterConfig" to mapOf(
+            "startDate" to "2026-09-07", "firstCourseWeek" to 2, "weekCount" to 20,
+        ))
+        val today = LocalDate.parse("2026-10-01")
+        val values = requireNotNull(WarehouseCoursesImportApply.replayCourseConfig(emptyMap(), recorded, today))
+        assertEquals("2026-09-07", values["semesterStartDate"])
+        assertEquals(2, values["firstCourseWeek"])
+        assertEquals(20, values["semesterTotalWeeks"])
+        assertNull(WarehouseCoursesImportApply.replayCourseConfig(
+            mapOf("semesterStartDate" to "2026-09-14"), recorded, today,
+        ))
+        assertNull(WarehouseCoursesImportApply.replayCourseConfig(emptyMap(), recorded, LocalDate.parse("2027-02-01")))
+        assertNull(WarehouseCoursesImportApply.replayCourseConfig(emptyMap(), emptyMap<String, Any?>(), today))
+    }
+
     // ── 节次扩容 ─────────────────────────────────────────────────────
 
     @Test

@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import top.yukonga.miuix.kmp.glass.GlassTransformPopup
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
@@ -57,6 +58,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -285,6 +288,7 @@ fun WarehouseWebLoginHost(
     // 与 session.rememberedAccount 分开存是因为「门禁挡住自动填充」时仍要知道
     // 「这个适配器已经记过账号」——那决定保存提示问不问。
     var storedLogin by remember { mutableStateOf<WarehouseRememberedLogin?>(null) }
+    var rememberedLoginLoaded by remember(adapter.id) { mutableStateOf(false) }
     /**
      * 触发「记住密码」卡片时所在的文档（`warehouseDocumentKey`）。
      *
@@ -315,6 +319,7 @@ fun WarehouseWebLoginHost(
             rememberedAccount = loaded,
             autofillHostAllowed = autofillAllowedOn(controller.liveUrl() ?: session.currentUrl, loaded),
         )
+        rememberedLoginLoaded = true
     }
 
     // 导入日志的会话边界：同学校 + 同适配器共用一只 buffer，换目标才清（见
@@ -430,6 +435,10 @@ fun WarehouseWebLoginHost(
         val prompt = macroSavePrompt ?: return
         macroBusy = true
         scope.launch {
+            val scriptPageUrl = sanitizeWarehouseScriptPageUrl(
+                controller.liveUrl() ?: session.currentUrl.ifEmpty { target.loginUrl },
+            )
+            val desktopMode = controller.isDesktopMode
             val saved = withContext(Dispatchers.IO) {
                 try {
                     val now = LocalDateTime.now()
@@ -441,9 +450,7 @@ fun WarehouseWebLoginHost(
                             adapterName = adapter.adapterName,
                             importUrl = target.loginUrl,
                             // 脚本页地址按旧版同款脱敏（session id 之类不进宏 / 不进云同步）。
-                            scriptPageUrl = sanitizeWarehouseScriptPageUrl(
-                                controller.liveUrl() ?: session.currentUrl.ifEmpty { target.loginUrl },
-                            ),
+                            scriptPageUrl = scriptPageUrl,
                             schoolResourceFolder = school.resourceFolder,
                             adapterAssetJsPath = adapter.script,
                             steps = prompt.steps,
@@ -452,7 +459,7 @@ fun WarehouseWebLoginHost(
                             updatedAt = now,
                             // 自动完成（导入成功）计一次成功；手动停止保存不计（Dart 同口径）。
                             successfulImportCount = if (prompt.autoRecord) 1 else 0,
-                            useDesktopMode = controller.isDesktopMode,
+                            useDesktopMode = desktopMode,
                         ),
                     )
                     true
@@ -579,8 +586,7 @@ fun WarehouseWebLoginHost(
     val probeOrigin = remember(adapter.importUrl) { warehouseSessionOrigin(adapter.importUrl) }
     val probeEnabled = school.resourceFolder == "CQCST" && probeOrigin != null &&
         warehouseSessionOrigin(target.loginUrl) == probeOrigin &&
-        macroState != WarehouseMacroActionState.RECORDING && !isMacroReplaying() &&
-        !state.autoRecordMacro && state.playbackMacro == null
+        macroState != WarehouseMacroActionState.RECORDING && !state.autoRecordMacro
     var finishedProbeUrl by remember(school.id, adapter.id, target.loginUrl) { mutableStateOf<String?>(null) }
     var probe by remember(school.id, adapter.id, target.loginUrl, probeEnabled) {
         mutableStateOf(WarehouseSessionProbe(loading = probeEnabled))
@@ -821,12 +827,23 @@ fun WarehouseWebLoginHost(
         quickResultHandled = false
         playbackWaitingForCourses = false
         playbackJob = scope.launch {
+            snapshotFlow { rememberedLoginLoaded }.first { it }
             val replayer = WarehouseMacroReplayer(
                 evalJs = { script -> evalJsNormalized(script) },
                 loadUrl = { url -> controller.loadUrl(url) },
                 // 生产等待原语：协程 delay（响应取消）；时钟用默认系统毫秒。
                 sleep = { kotlinx.coroutines.delay(it) },
                 onSkipLog = { Log.w(LOG_TAG, it) },
+                rememberedLogin = storedLogin,
+                trustedLoginHosts = trustedLoginHosts,
+                sessionVerdict = {
+                    when {
+                        !probeEnabled -> null
+                        else -> withTimeoutOrNull(SESSION_PROBE_TIMEOUT_MS) {
+                            snapshotFlow { probe }.first { !it.pending }.verdict
+                        }
+                    }
+                },
                 callbacks = object : WarehouseMacroReplayer.Callbacks {
                     override fun onProgress(progress: WarehouseReplayProgress) {
                         playbackProgress = progress
@@ -1513,6 +1530,7 @@ fun WarehouseWebLoginHost(
                             macroDialogResponses["semesterConfig"] = mapOf(
                                 "startDate" to review.semesterStartDate.toLocalDate().toString(),
                                 "firstCourseWeek" to plan.draft.calendar.weekOffset + 1,
+                                "weekCount" to review.semesterWeekCount,
                             )
                         }
                         // 课程真的落库了才记「最近使用」（发布版 Dart:2504 同位：`addRecentSchool`
@@ -1584,11 +1602,20 @@ fun WarehouseWebLoginHost(
                                 .joinToString(separator = " ")
                             scope.launch {
                                 val scriptPageUrl = sanitizeWarehouseScriptPageUrl(controller.liveUrl() ?: target.loginUrl)
+                                val responses = playbackMacroRecord?.dialogResponses.orEmpty() + mapOf(
+                                    "replaceExisting" to (review.mode == ImportReviewMode.Replace),
+                                    "semesterConfig" to mapOf(
+                                        "startDate" to review.semesterStartDate.toLocalDate().toString(),
+                                        "firstCourseWeek" to plan.draft.calendar.weekOffset + 1,
+                                        "weekCount" to review.semesterWeekCount,
+                                    ),
+                                )
                                 withContext(Dispatchers.IO) {
                                     macroStore.recordSuccessfulImport(
                                         schoolId = school.id,
                                         adapterId = adapter.id,
                                         scriptPageUrl = scriptPageUrl,
+                                        dialogResponses = responses,
                                     )
                                 }
                                 showFinishedSheet = true
@@ -1738,6 +1765,10 @@ fun WarehouseWebLoginHost(
             }
             cancelImportTimeout()
             coursesSession = parsed
+            if (playbackWaitingForCourses && parsed.droppedCount == 0 && parsed.weeksTrimmedCount == 0) {
+                val automatic = WarehouseCoursesImportApply.automaticConfirmation(parsed.draft, recorded)
+                if (automatic != null) finalizeCoursesImport(automatic)
+            }
         }
     }
 
@@ -1956,8 +1987,7 @@ fun WarehouseWebLoginHost(
 
     /**
      * 回放旁路（N6 取用侧）：confirm / prompt / singleSelection 用录制的应答直接
-     * resolve，不进挂起弹层；`saveCourseConfig` 是表单交互，没有录制应答，
-     * 照常弹给用户（与 Dart 一致）。
+     * resolve，不进挂起弹层；配置表单仅在已确认的同一学期内自动回答。
      *
      * 兜底口径（逐字对齐 Dart §1.5 表）：confirm 未记录**默认 true**（自动化导入
      * 不因旧宏没见过该弹窗而被取消）；prompt 未记录用脚本 defaultValue；
@@ -1999,10 +2029,17 @@ fun WarehouseWebLoginHost(
                 answerRequest(request.requestId, index.toString(), kind = "singleSelection(replay)")
             }
 
-            is WarehouseBridgeDialogRequest.SaveConfig ->
-                // 不可达兜底：挂点已排除 saveCourseConfig（表单交互不旁路，照常弹层）。
-                // 万一上游条件变化走到这里，降级默认值回答比挂死脚本的 Promise 好。
-                handleDialogFallback(raw)
+            is WarehouseBridgeDialogRequest.SaveConfig -> {
+                val values = WarehouseCoursesImportApply.replayCourseConfig(
+                    request.fields.associate { it.key to it.value }, record.dialogResponses,
+                )
+                if (values == null) {
+                    pendingDialog = request
+                    pauseExecutionBudget()
+                    return
+                }
+                handleSaveConfig(WarehouseBridgeDialogUserAction.SaveConfig(request.requestId, values))
+            }
         }
     }
 
@@ -2099,7 +2136,7 @@ fun WarehouseWebLoginHost(
 
                         else -> {
                             val replayRecord = playbackMacroRecord
-                            if (replayRecord != null && isMacroReplaying() && type != "saveCourseConfig") {
+                            if (replayRecord != null && isMacroReplaying()) {
                                 // 回放旁路（N6 取用侧）：录过的答案直接 resolve，
                                 // 不进挂起弹层（门禁后、分发前，对齐方案 §4.12）。
                                 resolveReplayDialogAnswer(replayRecord, raw)

@@ -175,19 +175,8 @@ fun shouldSkipWarehouseStaleClickStep(
  *   跳错了则是整条导入拿不到数据（人还停在登录页，后面每一步都「元素不存在」）。
  * - INACTIVE 是明确失效，更不能跳。
  *
- * ## 甲当前**尚未接线**（2026-11-12 全仓核实）
- *
- * 会话探针在本仓**只有判据、没有生产端**：[WarehouseSessionProbeVerdict] 枚举
- * （`WarehouseImportPolicy.kt:72`）、settle 策略 [sessionProbeMayStillSettle]（同文件 :179）与它的
- * 唯一消费点（:185）之外，**找不到任何产生 verdict 的 producer**——发起探测、回写裁决、超时兜底
- * 三处都没有调用方。是否有意为之**未核实**。
- *
- * 所以本函数目前**没有生产调用点**，接线待 verdict producer 落地。
- *
- * 在那之前**不要**在这里伪造数据源（比如看 cookie 在不在、URL 像不像登录页去猜一个 verdict）：
- * 猜出来的 ACTIVE 会让上面「不确定不冒险」的取舍当场失效，而丢错登录前缀的后果是整条导入拿不到
- * 数据。注意「已离开登录页」这个信号**已经另作他用**了——它只够放宽**登录段内单步**的容忍
- * （见 [shouldSkipWarehouseAuthFillStep]），**不足以**证明会话仍然有效到可以整段跳登录。
+ * [WarehouseMacroReplayer] 使用宿主传入的 [WarehouseSessionProbe] 裁决。
+ * 没有配置探针的学校保留登录步骤；Cookie 存在或 URL 改变都不算已登录证明。
  *
  * @param verdict 会话探针裁决；null = 没有结果，等同于未知。
  */

@@ -29,6 +29,7 @@ class WarehouseMacroReplayerTest {
         var errorMessage: String? = null
         var pauseResume: Boolean = true
         var pauseCount = 0
+        var onPause: () -> Unit = {}
 
         override fun onProgress(progress: WarehouseReplayProgress) {
             progressEvents.add(progress)
@@ -36,6 +37,7 @@ class WarehouseMacroReplayerTest {
 
         override suspend fun onPauseForManualInput(step: WarehouseMacroStep, reason: String): Boolean {
             pauseCount++
+            onPause()
             return pauseResume
         }
 
@@ -93,6 +95,8 @@ class WarehouseMacroReplayerTest {
         clock: VirtualClock,
         callbacks: RecordingCallbacks,
         loadedUrls: MutableList<String>,
+        login: WarehouseRememberedLogin? = null,
+        verdict: WarehouseSessionProbeVerdict? = null,
     ): WarehouseMacroReplayer = WarehouseMacroReplayer(
         evalJs = { script -> page.evalJs(script) },
         loadUrl = { url ->
@@ -104,7 +108,111 @@ class WarehouseMacroReplayerTest {
         callbacks = callbacks,
         sleep = { clock.sleep(it) },
         nowMs = { clock.nowMs() },
+        rememberedLogin = login,
+        trustedLoginHosts = setOf("jw.example.edu.cn"),
+        sessionVerdict = { verdict },
     )
+
+    @Test
+    fun savedPasswordFillsRecordedFieldAndContinuesWithoutPause() {
+        val page = FakePage()
+        page.elementResult = { script ->
+            if (script.contains("getClientRects")) "false" else """{"found":true}"""
+        }
+        val callbacks = RecordingCallbacks()
+        val login = WarehouseRememberedLogin("saved-user", "secret-123", "jw.example.edu.cn")
+        val record = macro(listOf(
+            fill("#user", "recorded-user"),
+            WarehouseMacroStep.waitForManualInput("manual_input_password", "#pwd", "password"),
+            WarehouseMacroStep.click("#login"),
+        ))
+        runSuspend { newReplayer(page, VirtualClock(), callbacks, mutableListOf(), login).execute(record) }
+        assertEquals(true, callbacks.success)
+        assertEquals(0, callbacks.pauseCount)
+        assertTrue(page.executedScripts.contains(WarehouseMacroReplayer.fillElementJs("#pwd", "secret-123")))
+        assertTrue(page.executedScripts.contains(WarehouseMacroReplayer.fillElementJs("#user", "saved-user")))
+        assertTrue(!record.encode().contains("secret-123"))
+        assertTrue(callbacks.progressEvents.none { it.currentStep.value == "secret-123" })
+    }
+
+    @Test
+    fun passwordWithoutTrustedCredentialsStillPausesAndCaptchaAlwaysPauses() {
+        val logins = listOf(
+            null,
+            WarehouseRememberedLogin("u", "secret", "other.example.edu.cn"),
+            WarehouseRememberedLogin("u", "", "jw.example.edu.cn"),
+        )
+        for (login in logins) {
+            val page = FakePage()
+            val callbacks = RecordingCallbacks()
+            runSuspend {
+                newReplayer(page, VirtualClock(), callbacks, mutableListOf(), login).execute(macro(listOf(
+                    WarehouseMacroStep.waitForManualInput("manual_input_password", "#pwd", "password"),
+                )))
+            }
+            assertEquals(true, callbacks.success)
+            assertEquals(1, callbacks.pauseCount)
+            assertTrue(page.executedScripts.none { it.contains("secret") })
+        }
+        val callbacks = RecordingCallbacks()
+        val page = FakePage()
+        runSuspend {
+            newReplayer(page, VirtualClock(), callbacks, mutableListOf(),
+                WarehouseRememberedLogin("u", "secret", "jw.example.edu.cn"),
+            ).execute(macro(listOf(
+                WarehouseMacroStep.waitForManualInput("manual_input_captcha", "#code", "captcha"),
+            )))
+        }
+        assertEquals(1, callbacks.pauseCount)
+        assertTrue(page.executedScripts.none { it.contains("secret") })
+    }
+
+    @Test
+    fun rejectedSavedPasswordWaitsForManualLoginWithoutResubmitting() {
+        val page = FakePage()
+        var loginFormVisible = true
+        page.elementResult = { script ->
+            if (script.contains("getClientRects")) loginFormVisible.toString() else """{"found":true}"""
+        }
+        val callbacks = RecordingCallbacks()
+        callbacks.onPause = { loginFormVisible = false }
+        val clock = VirtualClock()
+        runSuspend {
+            newReplayer(page, clock, callbacks, mutableListOf(),
+                WarehouseRememberedLogin("u", "wrong-password", "jw.example.edu.cn"),
+            ).execute(macro(listOf(
+                WarehouseMacroStep.waitForManualInput("manual_input_password", "#pwd", "password"),
+                WarehouseMacroStep.click("#login"),
+            )))
+        }
+        assertEquals(true, callbacks.success)
+        assertEquals(1, callbacks.pauseCount)
+        assertTrue(clock.now >= 15000)
+        assertEquals(1, page.executedScripts.count { it == WarehouseMacroReplayer.fillElementJs("#pwd", "wrong-password") })
+    }
+
+    @Test
+    fun verifiedActiveSessionSkipsLoginAndOpensRecordedCoursePage() {
+        val page = FakePage()
+        page.elementResult = { """{"found":true}""" }
+        val callbacks = RecordingCallbacks()
+        val loaded = mutableListOf<String>()
+        runSuspend {
+            newReplayer(page, VirtualClock(), callbacks, loaded, verdict = WarehouseSessionProbeVerdict.ACTIVE)
+                .execute(macro(listOf(
+                    fill("#user"),
+                    WarehouseMacroStep.waitForManualInput("manual_input_password", "#pwd", "password"),
+                    WarehouseMacroStep.click("#login"),
+                    WarehouseMacroStep.delay(800),
+                    WarehouseMacroStep.click("#menu"),
+                    WarehouseMacroStep.delay(800),
+                ), scriptPageUrl = "http://jw.example.edu.cn/courses"))
+        }
+        assertEquals(true, callbacks.success)
+        assertEquals(0, callbacks.pauseCount)
+        assertEquals(listOf("http://jw.example.edu.cn/courses"), loaded)
+        assertTrue(page.executedScripts.none { it.contains("#pwd") || it.contains("#login") })
+    }
 
     private fun record(
         steps: List<WarehouseMacroStep>,

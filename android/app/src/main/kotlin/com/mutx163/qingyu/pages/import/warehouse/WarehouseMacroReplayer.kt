@@ -64,7 +64,12 @@ class WarehouseMacroReplayer(
      * 才能断言「第几步、什么状态、耗时、跳过原因」真的被记下来。
      */
     private val importLog: WarehouseImportLogBuffer = WarehouseImportLog.buffer,
+    private val rememberedLogin: WarehouseRememberedLogin? = null,
+    private val trustedLoginHosts: Set<String> = emptySet(),
+    private val sessionVerdict: suspend () -> WarehouseSessionProbeVerdict? = { null },
 ) {
+    private var autofilledPasswordStep: WarehouseMacroStep? = null
+
     /** 回放引擎回调（Dart `ReplayCallbacks` 同形）。 */
     interface Callbacks {
         /** 进度更新（覆盖层「第 N / M 步」+「正在……」行）。 */
@@ -103,6 +108,8 @@ class WarehouseMacroReplayer(
             fullSteps,
             scriptPageUrl = macro.scriptPageUrl,
             importUrl = macro.importUrl,
+        ).drop(
+            if (shouldDropAuthPrefixOnReplay(sessionVerdict())) warehouseMacroAuthPrefixSteps(fullSteps).size else 0,
         )
         if (acceleratedSteps.size < fullSteps.size) {
             val acceleratedSucceeded = runSteps(
@@ -139,6 +146,7 @@ class WarehouseMacroReplayer(
         reportFailureToHost: Boolean,
         importUrl: String,
     ): Boolean {
+        autofilledPasswordStep = null
         // 登录前缀的步数（前缀内最后一个下标 + 1）：前缀内的 fill/waitForSelector 才允许
         // 「元素不在 + 已离开入口登录页」时跳过。用与加速回放同一个前缀判据（同一个口径，
         // 不另写一份定义）；识别不出前缀时为 0 ⇒ 一条都不跳。
@@ -156,6 +164,10 @@ class WarehouseMacroReplayer(
             val hrefBeforeStep = if (step.type == WarehouseMacroStepType.CLICK) currentDocumentHref() else null
             val detail: String = try {
                 executeStep(step)
+                if (i == authPrefixEnd - 1 && steps.take(authPrefixEnd).any { it.type == WarehouseMacroStepType.CLICK }) {
+                    autofilledPasswordStep?.let { waitForLoginAfterAutofill(it) }
+                    autofilledPasswordStep = null
+                }
                 if (hrefBeforeStep != null) {
                     previousClickNavigated =
                         warehouseMacroDocumentChanged(hrefBeforeStep, currentDocumentHref())
@@ -308,7 +320,8 @@ class WarehouseMacroReplayer(
 
     private suspend fun executeFillField(step: WarehouseMacroStep) {
         val selector = step.selector ?: ""
-        val value = step.value ?: ""
+        val login = if (step.fieldType == "username") loginForCurrentPage() else null
+        val value = login?.username?.takeIf { it.isNotEmpty() } ?: step.value.orEmpty()
         if (selector.isEmpty()) throw IllegalStateException(encodeMacroServiceMessage("macro_fill_selector_empty"))
         runElementStep(selector, step.waitMs, fillElementJs(selector, value))
         // 填充后等待页面响应。
@@ -349,10 +362,41 @@ class WarehouseMacroReplayer(
     }
 
     private suspend fun executeWaitForManualInput(step: WarehouseMacroStep) {
+        if (step.fieldType == "password" && !step.selector.isNullOrEmpty()) {
+            val login = loginForCurrentPage()
+            if (login != null && login.password.isNotEmpty()) {
+                runElementStep(step.selector, step.waitMs, fillElementJs(step.selector, login.password))
+                autofilledPasswordStep = step
+                return
+            }
+        }
         val reason = step.value ?: MANUAL_INPUT_DEFAULT_CODE
         val shouldContinue = callbacks.onPauseForManualInput(step, reason)
         if (!shouldContinue) {
             throw IllegalStateException(CODE_USER_CANCELLED)
+        }
+    }
+
+    private suspend fun loginForCurrentPage(): WarehouseRememberedLogin? =
+        rememberedLogin.takeIf { rememberedLoginAllowsUrl(it, currentDocumentHref(), trustedLoginHosts) }
+
+    private suspend fun waitForLoginAfterAutofill(step: WarehouseMacroStep) {
+        val selectors = MiniJson.encode(warehouseMacroSelectorCandidates(requireNotNull(step.selector)))
+        val probe = """
+            (() => $selectors.some(selector => {
+              const field = document.querySelector(selector);
+              return !!field && !field.disabled && field.getClientRects().length > 0;
+            }))()
+        """.trimIndent()
+        while (true) {
+            val deadline = nowMs() + MACRO_DEFAULT_NAVIGATION_WAIT_MS
+            while (nowMs() < deadline) {
+                if (evalJs(probe) == "false") return
+                sleep(pollIntervalMs)
+            }
+            if (!callbacks.onPauseForManualInput(step, manualInputReasonForFieldType("password"))) {
+                throw IllegalStateException(CODE_USER_CANCELLED)
+            }
         }
     }
 
