@@ -46,8 +46,23 @@ interface AiOperationExecutor {
     suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult
 }
 
-data class AiOperationReceipt(val requestId: String, val toolName: String, val result: AiOperationResult)
+enum class AiOperationStatus { RUNNING, WAITING, COMPLETED, CANCELLED, FAILED }
+
+data class AiOperationReceipt(
+    val requestId: String,
+    val toolName: String,
+    val result: AiOperationResult? = null,
+    val status: AiOperationStatus = when (result) {
+        null -> AiOperationStatus.RUNNING
+        is AiOperationResult.NeedsUserAction -> AiOperationStatus.WAITING
+        is AiOperationResult.Completed -> AiOperationStatus.COMPLETED
+        is AiOperationResult.Cancelled -> AiOperationStatus.CANCELLED
+        is AiOperationResult.Failed -> AiOperationStatus.FAILED
+    },
+)
 
 interface AiExternalOperationGateway {
-    suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationReceipt
+    fun submit(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationReceipt
+    fun status(requestId: String): AiOperationReceipt?
+    fun cancel(requestId: String): AiOperationReceipt?
 }
