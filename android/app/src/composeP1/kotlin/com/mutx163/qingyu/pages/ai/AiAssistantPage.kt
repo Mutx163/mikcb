@@ -16,15 +16,26 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.components.*
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import com.mutx163.qingyu.platform.*
 import com.mutx163.qingyu.pages.course.CourseFollowupStrings
+import com.mutx163.qingyu.pages.timetable.HomeTopBarBallSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.More
@@ -52,6 +63,21 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
     var temporary by remember { mutableStateOf(false) }
     var history by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
+    val menuAnchor = rememberGlassPopupAnchor()
+    val menuMounted = remember { mutableStateOf(false) }
+    var menuBackdrop by remember { mutableStateOf<Backdrop?>(null) }
+    val menuIcon: @Composable () -> Unit = {
+        Icon(MiuixIcons.Symbol.More.toImageVector(), contentDescription = com.mutx163.qingyu.pages.course.AddCourseStrings.moreActionsTooltip.text)
+    }
+    LaunchedEffect(showMenu) {
+        if (showMenu) {
+            menuMounted.value = true
+            return@LaunchedEffect
+        }
+        if (!menuMounted.value) return@LaunchedEffect
+        delay(480)
+        if (!showMenu) menuMounted.value = false
+    }
     var showSource by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val bottomClearance = LocalGlassDockScrollRelief.current
@@ -207,8 +233,10 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                 lastOperation = null
             })
             TextButton(text = AiStrings.history.text, onClick = { history = true })
-            IconButton(onClick = { showMenu = true }) {
-                Icon(MiuixIcons.Symbol.More.toImageVector(), contentDescription = com.mutx163.qingyu.pages.course.AddCourseStrings.moreActionsTooltip.text)
+            GlassIconButton(onClick = { showMenu = true }, backdrop = menuBackdrop, size = HomeTopBarBallSize,
+                modifier = Modifier.size(HomeTopBarBallSize)
+                    .glassPopupAnchor(menuAnchor, cornerRadius = HomeTopBarBallSize / 2, floating = true)) {
+                Box(Modifier.glassPopupAnchorContent(menuAnchor)) { menuIcon() }
             }
         },
         bottomBar = {
@@ -255,11 +283,13 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                 }
             }
         }) {
+        val backdrop = LocalQingyuPageBackdrop.current
+        SideEffect { menuBackdrop = backdrop }
         QingyuPageList(innerPadding = innerPadding, scrollBehavior = scrollBehavior,
             state = listState, verticalArrangement = Arrangement.spacedBy(20.dp), contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp)) {
             item {
                 Text(listOfNotNull(AiCalendar.profile(repository.snapshot).name.takeIf(String::isNotBlank),
-                    store.selected()?.model, AiStrings.temporary.text.takeIf { temporary }).joinToString(" · "),
+                    store.selected()?.model, AiStrings.temporary.text.takeIf { temporary }, usage?.let { "Token: $it" }).joinToString(" · "),
                     Modifier.padding(horizontal = 24.dp), style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -374,19 +404,34 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
             Spacer(Modifier.height(bottomInset))
         }
     }
-    QingyuSheet(show = showMenu, title = AiStrings.assistantTitle.text, onDismissRequest = { showMenu = false }) {
-        ArrowPreference(title = AiStrings.services.text, onClick = { showMenu = false; onSettings() })
-        ArrowPreference(title = AiStrings.preferences.text, onClick = { showMenu = false; showPreferences = true })
-        SwitchPreference(title = AiStrings.temporary.text, checked = temporary, enabled = !busy, onCheckedChange = {
-            temporary = it; chat = AiConversation(profileId = profileId, title = AiStrings.newChat.text, date = LocalDate.now()); proposal = null
-            showMenu = false
-        })
-        lastOperation?.let { operation -> TextButton(text = AiStrings.undo.text, onClick = {
-            scope.launch { try { withContext(Dispatchers.IO) { changes.undo(operation) }; lastOperation = null; showMenu = false; snackbar.show(AiStrings.success.text) }
-            catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) } }
-        }) }
-        usage?.let { Text("Token: $it", Modifier.padding(vertical = 12.dp), style = MiuixTheme.textStyles.footnote1) }
-        Text(AiStrings.requestNotice.text, Modifier.padding(vertical = 12.dp), style = MiuixTheme.textStyles.body2)
+    PopupLayout(visible = menuMounted, enableWindowDim = false, enableBackHandler = false,
+        enterTransition = EnterTransition.None, exitTransition = ExitTransition.None) {
+        Box(Modifier.fillMaxSize()) {
+            GlassIconDropdownMenu(show = showMenu, anchor = menuAnchor, anchorContent = menuIcon,
+                backdrop = menuBackdrop, collapseOnSelection = true,
+                onDismissRequest = { showMenu = false },
+                entries = listOf(DropdownEntry(items = buildList {
+                    add(DropdownItem(text = AiStrings.services.text, onClick = {
+                        showMenu = false; menuMounted.value = false; onSettings()
+                    }))
+                    add(DropdownItem(text = AiStrings.preferences.text, onClick = {
+                        showMenu = false; menuMounted.value = false; showPreferences = true
+                    }))
+                    add(DropdownItem(text = AiStrings.temporary.text, selected = temporary, enabled = !busy, onClick = {
+                        temporary = !temporary
+                        chat = AiConversation(profileId = profileId, title = AiStrings.newChat.text, date = LocalDate.now())
+                        proposal = null; showMenu = false; menuMounted.value = false
+                    }))
+                    lastOperation?.let { operation -> add(DropdownItem(text = AiStrings.undo.text, onClick = {
+                        showMenu = false; menuMounted.value = false
+                        scope.launch {
+                            try { withContext(Dispatchers.IO) { changes.undo(operation) }; lastOperation = null; snackbar.show(AiStrings.success.text) }
+                            catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
+                        }
+                    })) }
+                })),
+            )
+        }
     }
     QingyuSheet(show = showPreferences, title = AiStrings.preferences.text, onDismissRequest = { showPreferences = false }) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
