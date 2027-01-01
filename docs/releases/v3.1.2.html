@@ -5,18 +5,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>轻屿课表 v3.1.2 更新日志 - Android 课表 App</title>
-    <meta name="description" content="教务网页导入加载与视口全面修复、补齐加载动画、新增一键网页调试报告" />
+    <meta name="description" content="教务网页：教务网页导入新增「复制网页调试报告」" />
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="轻屿课表" />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:title" content="轻屿课表 v3.1.2 更新日志 - Android 课表 App" />
-    <meta property="og:description" content="教务网页导入加载与视口全面修复、补齐加载动画、新增一键网页调试报告" />
+    <meta property="og:description" content="教务网页：教务网页导入新增「复制网页调试报告」" />
     <meta property="og:url" content="https://163366.xyz/releases/v3.1.2.html" />
     <meta property="og:image" content="https://163366.xyz/app-icon.png" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="轻屿课表 v3.1.2 更新日志 - Android 课表 App" />
-    <meta name="twitter:description" content="教务网页导入加载与视口全面修复、补齐加载动画、新增一键网页调试报告" />
+    <meta name="twitter:description" content="教务网页：教务网页导入新增「复制网页调试报告」" />
     <link rel="canonical" href="https://163366.xyz/releases/v3.1.2.html" />
     <link rel="icon" href="../favicon.ico" sizes="48x48" />
     <link rel="icon" href="../favicon-48.png" type="image/png" sizes="48x48" />
@@ -26,7 +26,7 @@
     <link rel="apple-touch-icon" href="../apple-touch-icon.png" sizes="180x180" />
     <link rel="stylesheet" href="../styles.css" />
     <script src="../clarity-consent.js" defer></script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"轻屿课表 v3.1.2 更新日志","description":"教务网页导入加载与视口全面修复 · 补齐加载动画 · 新增一键网页调试报告","datePublished":"2026-12-28T16:35:25Z","dateModified":"2026-12-28T16:35:25Z","author":{"@type":"Person","name":"Mutx163"},"publisher":{"@type":"Organization","name":"轻屿课表","url":"https://163366.xyz/"},"mainEntityOfPage":"https://163366.xyz/releases/v3.1.2.html"}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"轻屿课表 v3.1.2 更新日志","description":"教务网页：教务网页导入新增「复制网页调试报告」。在登录页右上角「更多」菜单里一键导出脱敏诊断信息（不包含账号密码和登录票据），包含视口缩放、元素遮挡、跳转线索与近期日志，方便反馈排查个别学校登录页异常。 · 教务网页：网页容器行为补齐。教务网页容器改用官方 androidx.webkit 标准库，并补回自动缩放到屏宽、新窗口转回主页面以及 HTTP 错误上报…","datePublished":"2026-12-28T16:35:25Z","dateModified":"2026-12-28T16:35:25Z","author":{"@type":"Person","name":"Mutx163"},"publisher":{"@type":"Organization","name":"轻屿课表","url":"https://163366.xyz/"},"mainEntityOfPage":"https://163366.xyz/releases/v3.1.2.html"}</script>
     <script>
       document.addEventListener("DOMContentLoaded", function () {
         var toggle = document.querySelector(".seo-page .nav-toggle");
@@ -107,8 +107,8 @@
   <h1>轻屿课表 v3.1.2 更新日志</h1>
   <p class="seo-release-meta">发布时间：2026-12-28 · Android 课表 App · HyperOS / 教务导入 / 课程提醒</p>
   <p class="seo-lead">本次共 7 项更新：新增 1、优化 3、修复 3。</p>
-  <section class="seo-keypoints"><h2 class="seo-keypoints-kicker">本次重点</h2><ul class="seo-keypoints-list"><li>教务网页导入加载与视口全面修复</li><li>补齐加载动画</li><li>新增一键网页调试报告</li></ul></section>
-  <section class="seo-release-section"><h2>新增 · <span class="seo-section-count">1</span></h2><ul class="detail-list"><li>教务网页导入新增「复制网页调试报告」：在登录页右上角「更多」菜单里一键导出脱敏诊断信息（不包含账号密码和登录票据），包含视口缩放、元素遮挡、跳转线索与近期日志，方便反馈排查个别学校登录页异常。</li></ul></section><section class="seo-release-section"><h2>优化 · <span class="seo-section-count">3</span></h2><ul class="detail-list"><li>教务网页容器改用官方 androidx.webkit 标准库，并补回自动缩放到屏宽、新窗口转回主页面以及 HTTP 错误上报等默认行为。</li><li>教务网页登录页补上顶部进度条与居中转圈动画；遇到先加载空壳、再异步渲染表单的慢页面时，动画会继续保持到画面出现内容（最多 12 秒），减少白屏等待时的迷茫感。</li><li>补齐日文、韩文界面遗漏译文，并修正英文示例、韩文倒计时与分享名称文案。</li></ul></section><section class="seo-release-section"><h2>修复 · <span class="seo-section-count">3</span></h2><ul class="detail-list"><li>桌面视口改写提前到页面开头生效，并确保视口标签位于 &lt;head&gt; 内、遇到冲突或错位时强制重插，消除首屏先窄后宽跳变以及部分学校登录框左侧被裁切的问题。</li><li>桌面视口增加持续看护并显式允许双指缩放，防止单页应用启动后把视口改回禁止缩放的手机模式，恢复放大、缩小与拖动。</li><li>教务网页首次加载改为等待容器完成非零尺寸布局后再发起，并自动修复根高度归零导致登录面板被裁剪的异常（监测时长延长至 15 秒，覆盖重庆大学等慢挂载登录页）。</li></ul></section>
+  <section class="seo-keypoints"><h2 class="seo-keypoints-kicker">本次重点</h2><ul class="seo-keypoints-list"><li>教务网页：教务网页导入新增「复制网页调试报告」。在登录页右上角「更多」菜单里一键导出脱敏诊断信息…</li></ul></section>
+  <section class="seo-release-section"><h2>新增 · <span class="seo-section-count">1</span></h2><ul class="detail-list"><li>教务网页：教务网页导入新增「复制网页调试报告」。在登录页右上角「更多」菜单里一键导出脱敏诊断信息（不包含账号密码和登录票据），包含视口缩放、元素遮挡、跳转线索与近期日志，方便反馈排查个别学校登录页异常。</li></ul></section><section class="seo-release-section"><h2>优化 · <span class="seo-section-count">3</span></h2><ul class="detail-list"><li>教务网页：网页容器行为补齐。教务网页容器改用官方 androidx.webkit 标准库，并补回自动缩放到屏宽、新窗口转回主页面以及 HTTP 错误上报等默认行为。</li><li>教务网页：登录页补上加载提示。教务网页登录页补上顶部进度条与居中转圈动画；遇到先加载空壳、再异步渲染表单的慢页面时，动画会继续保持到画面出现内容（最多 12 秒），减少白屏等待时的迷茫感。</li><li>语言：补齐译文与示例文案。补齐日文、韩文界面遗漏译文，并修正英文示例、韩文倒计时与分享名称文案。</li></ul></section><section class="seo-release-section"><h2>修复 · <span class="seo-section-count">3</span></h2><ul class="detail-list"><li>教务网页：登录页面按屏宽显示。桌面视口改写提前到页面开头生效，并确保视口标签位于 head 标签 内、遇到冲突或错位时强制重插，消除首屏先窄后宽跳变以及部分学校登录框左侧被裁切的问题。</li><li>教务网页：恢复双指缩放与拖动。桌面视口增加持续看护并显式允许双指缩放，防止单页应用启动后把视口改回禁止缩放的手机模式，恢复放大、缩小与拖动。</li><li>教务网页：修复首次加载白屏。教务网页首次加载改为等待容器完成非零尺寸布局后再发起，并自动修复根高度归零导致登录面板被裁剪的异常（监测时长延长至 15 秒，覆盖重庆大学等慢挂载登录页）。</li></ul></section>
   <div class="seo-related-links"><a class="primary-cta" href="https://github.com/Mutx163/mikcb/releases/download/v3.1.2/mikcb-3.1.2-arm64-v8a.apk" target="_blank" rel="noreferrer">下载此版本</a><a class="secondary-cta" href="https://github.com/Mutx163/mikcb/releases/tag/v3.1.2" target="_blank" rel="noreferrer">查看 GitHub Release</a><a class="secondary-cta" href="./">返回更新列表</a></div>
 </section></main>
     <footer class="site-footer">
