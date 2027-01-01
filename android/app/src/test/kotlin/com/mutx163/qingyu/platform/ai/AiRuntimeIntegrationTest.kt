@@ -9,7 +9,6 @@ import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.pages.ai.*
 import com.mutx163.qingyu.pages.live.LiveDisplayCodec
 import com.mutx163.qingyu.platform.AiLocalStore
-import java.io.File
 import java.lang.reflect.Proxy
 import java.time.LocalDate
 import kotlinx.coroutines.*
@@ -20,7 +19,6 @@ import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
-import sun.misc.Unsafe
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AiRuntimeIntegrationTest {
@@ -41,7 +39,7 @@ class AiRuntimeIntegrationTest {
 
     @Before fun setup() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        application = TestApplication.create()
+        application = TestApplication()
         repository = TimetableRepository(TimetableStore(InMemoryKeyValueStore()))
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     }
@@ -56,15 +54,20 @@ class AiRuntimeIntegrationTest {
             assertEquals(definitions.size, definitions.map { it.name }.distinct().size)
             val endpoint = AiEndpoint("s", "s", "https://example.com/v1", "m")
             var sent = emptySet<String>()
+            var sentCount = 0
             val http = QingyuKoogHttpClient(endpoint, "secret") { spec ->
                 val buffer = Buffer(); spec.body!!.writeTo(buffer)
                 val request = Json.parseToJsonElement(buffer.readUtf8()).jsonObject
-                sent = request.getValue("tools").jsonArray.map { it.jsonObject.getValue("function").jsonObject.getValue("name").jsonPrimitive.content }.toSet()
+                val tools = request.getValue("tools").jsonArray
+                sentCount = tools.size
+                sent = tools.map { it.jsonObject.getValue("function").jsonObject.getValue("name").jsonPrimitive.content }.toSet()
                 """{"id":"r","object":"chat.completion","created":1,"model":"m","choices":[{"index":0,"message":{"role":"assistant","content":"done"},"finish_reason":"stop"}]}"""
             }
             AiKoogRunner().run(endpoint, http, listOf(AiMessage("user", "hello")), execution, bindings, host)
             assertEquals(definitions.map { it.name }.toSet(), sent)
-            println("AI_FULL_DIRECTORY diagnostics=$diagnostics definitions=${definitions.size} modelTools=${sent.size}")
+            assertEquals(definitions.size, sentCount)
+            assertTrue("actual tools count=$sentCount", sentCount <= 128)
+            println("AI_FULL_DIRECTORY diagnostics=$diagnostics definitions=${definitions.size} modelTools=$sentCount")
         }
     }
 
@@ -99,13 +102,26 @@ class AiRuntimeIntegrationTest {
 
     @Test fun stableLiveDirectoryExecutesPrerequisiteAndChildInTheSameRun() = runBlocking {
         val bindings = AiOperationBindings(application, repository, host, session, scope)
-        val initial = bindings.definitions(execution).first { it.name == "live_update" }
-        for ((id, value) in listOf("during.follow_before" to false, "during.label_image" to true, "during.label_size" to 24)) {
-            val result = bindings.execute("live_update", MiniJson.encode(mapOf("operationId" to id, "value" to value)), execution.copy(operationId = id))
-            assertTrue("$id: $result", result is AiOperationResult.Completed)
+        val steps = listOf("during.follow_before" to false, "during.label_image" to true, "during.label_size" to 24)
+        val schemas = mutableListOf<JsonElement>()
+        var round = 0
+        val endpoint = AiEndpoint("s", "s", "https://example.com/v1", "m")
+        val http = QingyuKoogHttpClient(endpoint, "secret") { spec ->
+            val buffer = Buffer(); spec.body!!.writeTo(buffer)
+            val request = Json.parseToJsonElement(buffer.readUtf8()).jsonObject
+            schemas += request.getValue("tools").jsonArray.first { it.jsonObject.getValue("function").jsonObject.getValue("name").jsonPrimitive.content == "live_update" }.jsonObject.getValue("function").jsonObject.getValue("parameters")
+            val step = steps.getOrNull(round++)
+            val message = if (step == null) mapOf("role" to "assistant", "content" to "done")
+                else mapOf("role" to "assistant", "content" to null, "tool_calls" to listOf(mapOf(
+                    "id" to "live_$round", "type" to "function", "function" to mapOf("name" to "live_update",
+                        "arguments" to MiniJson.encode(mapOf("operationId" to step.first, "value" to step.second, "_operationId" to step.first))))))
+            MiniJson.encode(mapOf("id" to "reply_$round", "object" to "chat.completion", "created" to 1, "model" to "m",
+                "choices" to listOf(mapOf("index" to 0, "message" to message, "finish_reason" to if (step == null) "stop" else "tool_calls"))))
         }
+        AiKoogRunner().run(endpoint, http, listOf(AiMessage("user", "Use separate during-class settings, enable label image and set size to 24")), execution, bindings, host)
         assertEquals(24.0, LiveDisplayCodec.readDuringEnd(repository.settingsJson()).miuiIslandLabelFontSize, 0.0)
-        assertEquals(initial.inputSchema, bindings.definitions(execution).first { it.name == "live_update" }.inputSchema)
+        assertEquals(steps.size + 1, schemas.size)
+        assertEquals(1, schemas.distinct().size)
     }
 
     @Test fun modelRetriesDoNotCreateAnotherTaskButANewOperationDoes() = runBlocking {
@@ -187,21 +203,14 @@ class AiRuntimeIntegrationTest {
 
     // Only the Android storage boundary is in memory; all factories, providers, Koog and ViewModel above are production code.
     class TestApplication : Application() {
-        lateinit var directory: File
-        lateinit var preferences: MutableMap<String, SharedPreferences>
+        val directory = kotlin.io.path.createTempDirectory("ai-runtime").toFile()
+        private val preferences = java.util.concurrent.ConcurrentHashMap<String, SharedPreferences>()
         var diagnostics = false
         override fun getApplicationContext(): Context = this
         override fun getPackageName() = if (diagnostics) "com.mutx163.qingyu.debug" else "com.mutx163.qingyu"
         override fun getFilesDir() = directory
         override fun getSharedPreferences(name: String, mode: Int) = preferences.getOrPut(name) { memoryPreferences() }
         companion object {
-            fun create(): TestApplication {
-                val unsafe = Unsafe::class.java.getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null) as Unsafe
-                return (unsafe.allocateInstance(TestApplication::class.java) as TestApplication).apply {
-                    directory = kotlin.io.path.createTempDirectory("ai-runtime").toFile()
-                    preferences = java.util.concurrent.ConcurrentHashMap()
-                }
-            }
             private fun memoryPreferences(): SharedPreferences {
                 val values = java.util.concurrent.ConcurrentHashMap<String, Any>()
                 return Proxy.newProxyInstance(SharedPreferences::class.java.classLoader, arrayOf(SharedPreferences::class.java)) { proxy, method, args ->
