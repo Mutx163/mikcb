@@ -545,6 +545,26 @@ class TimetableRepository(
         drainPendingNotify()
     }
 
+    /** Read, classify and commit against one active-profile generation; publish after unlocking. */
+    fun updateSettingsForProfile(
+        profileId: String?,
+        transform: (Map<String, Any?>) -> Map<String, Any?>,
+    ) {
+        synchronized(this) {
+            val before = store.loadSettingsJson()
+            val patch = settingsDiffPatch(before, transform(before))
+            if (patch.isEmpty()) return
+            check(patch.keys.all { it in AppGlobalSettingsStore.KEYS } ||
+                profileId == snapshot.activeProfileId) { "settings_profile_changed" }
+            updateSettingsPatchLocked(patch)
+            val disk = store.loadSettingsJson()
+            check(patch.all { (key, value) -> MiniJson.encode(disk[key]) == MiniJson.encode(value) }) {
+                "settings_save_failed"
+            }
+        }
+        drainPendingNotify()
+    }
+
     @Synchronized
     private fun updateSettingsPatchLocked(patch: Map<String, Any?>) {
         if (patch.isEmpty()) return
