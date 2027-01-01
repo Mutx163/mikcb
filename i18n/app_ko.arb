@@ -5758,6 +5758,14 @@
       }
     }
   },
+  "glassDockEditorHintBody": "위 항목을 누르면 추가되고, 독 버튼을 누르면 삭제됩니다.\n독 버튼을 길게 누른 뒤 좌우로 끌어 순서를 바꿀 수 있습니다.\n최대 {max}개까지 추가할 수 있으며, 최소 1개는 남겨야 합니다.",
+  "@glassDockEditorHintBody": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "homeGridEditorHintBody": "항목 길게 눌러 드래그해 순서 변경(최대 {max}개).",
   "@homeGridEditorHintBody": {
     "placeholders": {

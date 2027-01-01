@@ -3,6 +3,7 @@ package com.mutx163.qingyu.pages.settings
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,6 +32,8 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -114,7 +117,7 @@ fun GlassDockEditorScreen(
         },
         canAdd = enabled.size < SettingsGlassDockEditorPage.MAX_SLOTS,
         enabledTitle = SettingsStringsExt4.homeGridEditorEnabledTitle.text,
-        hintText = SettingsStringsExt4.homeGridEditorHintBody
+        hintText = SettingsStringsExt4.glassDockEditorHintBody
             .filled("max", SettingsGlassDockEditorPage.MAX_SLOTS.toString()),
         allAddedText = SettingsStringsExt4.homeGridEditorAllAdded.text,
         maxReachedText = SettingsStringsExt4.homeGridEditorMaxReached.text,
@@ -228,6 +231,27 @@ private fun EditorPage(
             // 提示句排在「已启用」上方：先看到「按住条目可排序」，再看那一列图标。
             // 原先压在该列表下面，用户得先把列表扫完才知道能拖。
             item(key = "editor.hint") {
+                if (floatingEnabled) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Info.toImageVector(),
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            text = hintText,
+                            modifier = Modifier.weight(1f),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                    return@item
+                }
                 EditorDescription(hintText)
             }
             if (!floatingEnabled) {

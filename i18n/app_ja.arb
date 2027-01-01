@@ -5696,6 +5696,14 @@
       "max": { "type": "int" }
     }
   },
+  "glassDockEditorHintBody": "上の項目をタップして追加、ドックのボタンをタップして削除します。\nドックのボタンを長押しし、左右にドラッグして並べ替えます。\n最大 {max} 個まで追加でき、1 個以上残す必要があります。",
+  "@glassDockEditorHintBody": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "homeGridEditorHintBody": "項目を長押しして並べ替え、最大 {max} 個まで。",
   "@homeGridEditorHintBody": {
     "placeholders": {

@@ -29,6 +29,10 @@ object SettingsStringsExt4 {
     // ------------------------------------------------------------ 底栏编辑器（settings_glass_dock_editor.dart:89-116）
 
     val glassDockCustomizeTitle = ArbText("glassDockCustomizeTitle", "自定义底栏按钮")
+    val glassDockEditorHintBody = ArbText(
+        "glassDockEditorHintBody",
+        "点击上方条目添加，点击底栏按钮移除。\n长按底栏按钮，左右拖动调整顺序。\n最多放 {max} 个，至少保留 1 个。",
+    )
     val homeGridEditorEnabledTitle = ArbText("homeGridEditorEnabledTitle", "已启用")
     val homeGridEditorHintBody = ArbText("homeGridEditorHintBody", "最多放 {max} 个，按住条目可排序")
     val homeDockEditorViewCategory = ArbText("homeDockEditorViewCategory", "视图切换")
@@ -158,6 +162,7 @@ object SettingsStringsExt4 {
      */
     val allTexts: List<ArbText> = listOf(
         glassDockCustomizeTitle,
+        glassDockEditorHintBody,
         homeGridEditorEnabledTitle,
         homeGridEditorHintBody,
         homeDockEditorViewCategory,

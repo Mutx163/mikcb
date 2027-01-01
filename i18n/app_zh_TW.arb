@@ -5758,6 +5758,14 @@
       }
     }
   },
+  "glassDockEditorHintBody": "點擊上方項目新增，點擊底欄按鈕移除。\n長按底欄按鈕，左右拖曳調整順序。\n最多放 {max} 個，至少保留 1 個。",
+  "@glassDockEditorHintBody": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "homeGridEditorHintBody": "最多放 {max} 個，按住項目可排序",
   "@homeGridEditorHintBody": {
     "placeholders": {

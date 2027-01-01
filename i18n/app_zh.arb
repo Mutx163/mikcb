@@ -5862,6 +5862,14 @@
       }
     }
   },
+  "glassDockEditorHintBody": "点击上方条目添加，点击底栏按钮移除。\n长按底栏按钮，左右拖动调整顺序。\n最多放 {max} 个，至少保留 1 个。",
+  "@glassDockEditorHintBody": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "homeGridEditorHintBody": "最多放 {max} 个，按住条目可排序",
   "@homeGridEditorHintBody": {
     "placeholders": {

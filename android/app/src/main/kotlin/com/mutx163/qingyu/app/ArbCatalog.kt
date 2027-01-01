@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3350 条）──
+    // ── en（3351 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key) ?: lookupen12(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -1055,6 +1055,7 @@ object ArbCatalog {
         "glassDockButtonIconTitle" -> "Round button icon"
         "glassDockCustomizeSectionTitle" -> "Bottom dock"
         "glassDockCustomizeTitle" -> "Customize dock"
+        "glassDockEditorHintBody" -> "Tap an entry above to add it, or a dock button to remove it.\nPress and hold a dock button, then drag left or right to reorder.\nKeep at least 1 button, up to {max}."
         "glassDockExtraButtonSemanticLabel" -> "Add"
         "glassDockRoundActionLabel" -> "Round button action"
         "glassDockShowAddButtonSubtitle" -> "Shows a button beside the pill"
@@ -1234,10 +1235,10 @@ object ArbCatalog {
         "homePageWallpaperFileMissingToast" -> "The wallpaper file is missing. Fell back to a solid background — pick a new image"
         "homePageWallpaperRecentImageLabel" -> "Photo"
         "homePageWallpaperRecentSubtitle" -> "Tap back; ✕ removes; max 10"
-        "homePageWallpaperRecentTitle" -> "Recently used"
         else -> null
     }
     private fun lookupen5(key: String): String? = when (key) {
+        "homePageWallpaperRecentTitle" -> "Recently used"
         "homePageWallpaperTitle" -> "Background image"
         "homePullQuickImportFetchingCourses" -> "Fetching new courses…"
         "homePullQuickImportNeedsManualAction" -> "Manual action needed. Open the warehouse import page to continue"
@@ -1537,10 +1538,10 @@ object ArbCatalog {
         "layoutShowConflictBadgeTitle" -> "Home conflict pill"
         "layoutShowDescriptionTitle" -> "Show description"
         "layoutShowOtherWeeksSubtitle" -> "Shown faint outside this week"
-        "layoutShowOtherWeeksTitle" -> "Show other weeks"
         else -> null
     }
     private fun lookupen6(key: String): String? = when (key) {
+        "layoutShowOtherWeeksTitle" -> "Show other weeks"
         "layoutShowTeacherTitle" -> "Show teacher"
         "layoutShowTimeLabelsTitle" -> "Show time labels"
         "layoutShowTimeTitle" -> "Show time"
@@ -1840,10 +1841,10 @@ object ArbCatalog {
         "logAppLifecycleChanged" -> "App lifecycle changed"
         "logAppLogRecordingEnabled" -> "App log recording enabled"
         "logAppLogRecordingRemainsEnabled" -> "App log recording remains enabled"
-        "logAppLoggerInitialized" -> "App log service initialized"
         else -> null
     }
     private fun lookupen7(key: String): String? = when (key) {
+        "logAppLoggerInitialized" -> "App log service initialized"
         "logAppLogsDefaultMigrated" -> "App log recording enabled by default during migration"
         "logBingWallpaperAutoApplyFailed" -> "Bing daily wallpaper: auto-apply failed"
         "logBingWallpaperRequestFailed" -> "Bing daily wallpaper: request failed"
@@ -2143,10 +2144,10 @@ object ArbCatalog {
         "monthViewEmptyMonthHint" -> "Add a class and its dots appear here"
         "monthViewEmptyMonthNoSemesterHint" -> "No semester start date yet, so classes can't be placed on the calendar. Set it in timetable settings to show them"
         "monthViewEmptyMonthOutsideSemesterHint" -> "This month is outside the semester, so no classes are shown"
-        "monthViewEmptyMonthTitle" -> "Nothing scheduled this month"
         else -> null
     }
     private fun lookupen8(key: String): String? = when (key) {
+        "monthViewEmptyMonthTitle" -> "Nothing scheduled this month"
         "monthViewExamCountSemantics" -> "Exams: {count}"
         "monthViewExpandCalendar" -> "Expand calendar"
         "monthViewHolidayBadge" -> "Off"
@@ -2446,10 +2447,10 @@ object ArbCatalog {
         "saveCourseConfigFailedWithError" -> "Failed to save course config: {error}"
         "saveDebugRecordAction" -> "Save debug record"
         "saveExam" -> "Save Exam"
-        "saveFailed" -> "Save failed"
         else -> null
     }
     private fun lookupen9(key: String): String? = when (key) {
+        "saveFailed" -> "Save failed"
         "saveFailedWithError" -> "Save failed: {error}"
         "saveSectionTimesFailedWithError" -> "Failed to save section times: {error}"
         "saveTask" -> "Save Task"
@@ -2749,10 +2750,10 @@ object ArbCatalog {
         "serviceMsgSectionCountBelowUsageDetail" -> "Section count cannot be less than the maximum section in use (section {requiredMaxSection}). In use: {profileName} · {courseName} (weekday {dayOfWeek} sections {startSection}-{endSection}, {usageType})"
         "serviceMsgSectionCrossesMidnight" -> "Section {sectionNumber} would cross midnight. Overnight classes are not supported"
         "serviceMsgSectionEndMustAfterStart" -> "Section {sectionNumber} end time must be later than start time. Overnight classes are not supported"
-        "serviceMsgSectionOutOfRange" -> "Section {section} is outside the time scheme range (1-{maxSection})"
         else -> null
     }
     private fun lookupen10(key: String): String? = when (key) {
+        "serviceMsgSectionOutOfRange" -> "Section {section} is outside the time scheme range (1-{maxSection})"
         "serviceMsgSectionStartBeforePreviousEnd" -> "Section {sectionNumber} start time cannot be earlier than the previous section end time"
         "serviceMsgSectionTimeOverlap" -> "Section {sectionNumber} overlaps the previous section. Adjust it before saving"
         "serviceMsgShareBackupSubject" -> "Qingyu Timetable backup"
@@ -3052,10 +3053,10 @@ object ArbCatalog {
         "suspendAllWeeks" -> "All weeks"
         "suspendAllWeeksDesc" -> "Suspend all weeks"
         "suspendSheetSubtitle" -> "Choose suspension scope"
-        "suspendSheetTitle" -> "Suspend"
         else -> null
     }
     private fun lookupen11(key: String): String? = when (key) {
+        "suspendSheetTitle" -> "Suspend"
         "suspendThisWeek" -> "This week"
         "suspendThisWeekDesc" -> "Suspend this week only"
         "suspendedBadgeLabel" -> "Suspended"
@@ -3355,10 +3356,10 @@ object ArbCatalog {
         "weatherUseCurrentLocation" -> "Use my location"
         "webAddressHint" -> "Enter web address"
         "webDebugReportCopiedTip" -> "Web debug report copied. Paste it to an AI assistant."
-        "webDebugReportCopyAction" -> "Copy web debug report"
         else -> null
     }
     private fun lookupen12(key: String): String? = when (key) {
+        "webDebugReportCopyAction" -> "Copy web debug report"
         "webLoginImport" -> "Web login import"
         "webdavPasswordReentryBody" -> "This update changed how the password is stored on this device. Please re-enter your app-specific password once; your server address, account and sync settings have been kept."
         "wechatLabel" -> "WeChat"
@@ -3412,7 +3413,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3350 条）──
+    // ── ja（3351 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key) ?: lookupja12(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -4444,6 +4445,7 @@ object ArbCatalog {
         "glassDockButtonIconTitle" -> "丸ボタンのアイコン"
         "glassDockCustomizeSectionTitle" -> "下部ナビゲーション"
         "glassDockCustomizeTitle" -> "ドックをカスタマイズ"
+        "glassDockEditorHintBody" -> "上の項目をタップして追加、ドックのボタンをタップして削除します。\nドックのボタンを長押しし、左右にドラッグして並べ替えます。\n最大 {max} 個まで追加でき、1 個以上残す必要があります。"
         "glassDockExtraButtonSemanticLabel" -> "追加"
         "glassDockRoundActionLabel" -> "丸ボタンの機能"
         "glassDockShowAddButtonSubtitle" -> "ピル右側に別ボタンを表示"
@@ -4623,10 +4625,10 @@ object ArbCatalog {
         "homePageWallpaperFileMissingToast" -> "壁紙ファイルがないため単色の背景に戻りました。新しい画像を選んでください"
         "homePageWallpaperRecentImageLabel" -> "写真"
         "homePageWallpaperRecentSubtitle" -> "タップ切替、✕削除、最大 10 枚"
-        "homePageWallpaperRecentTitle" -> "最近使った壁紙"
         else -> null
     }
     private fun lookupja5(key: String): String? = when (key) {
+        "homePageWallpaperRecentTitle" -> "最近使った壁紙"
         "homePageWallpaperTitle" -> "背景画像"
         "homePullQuickImportFetchingCourses" -> "新しい授業を取得中…"
         "homePullQuickImportNeedsManualAction" -> "手動操作が必要です。教務インポート画面で続行してください"
@@ -4926,10 +4928,10 @@ object ArbCatalog {
         "layoutShowConflictBadgeTitle" -> "競合カプセルを表示"
         "layoutShowDescriptionTitle" -> "授業概要を表示"
         "layoutShowOtherWeeksSubtitle" -> "今週外は薄いグレーで表示"
-        "layoutShowOtherWeeksTitle" -> "非今週の授業を表示"
         else -> null
     }
     private fun lookupja6(key: String): String? = when (key) {
+        "layoutShowOtherWeeksTitle" -> "非今週の授業を表示"
         "layoutShowTeacherTitle" -> "教師を表示"
         "layoutShowTimeLabelsTitle" -> "開始・終了時刻を表示"
         "layoutShowTimeTitle" -> "時間を表示"
@@ -5229,10 +5231,10 @@ object ArbCatalog {
         "logAppLifecycleChanged" -> "アプリのライフサイクルが変わりました"
         "logAppLogRecordingEnabled" -> "アプリのログ記録を有効にしました"
         "logAppLogRecordingRemainsEnabled" -> "アプリのログ記録は引き続き有効です"
-        "logAppLoggerInitialized" -> "アプリのログサービスを初期化しました"
         else -> null
     }
     private fun lookupja7(key: String): String? = when (key) {
+        "logAppLoggerInitialized" -> "アプリのログサービスを初期化しました"
         "logAppLogsDefaultMigrated" -> "移行時にアプリのログ記録を既定で有効にしました"
         "logBingWallpaperAutoApplyFailed" -> "Bing の日替わり壁紙：自動適用に失敗しました"
         "logBingWallpaperRequestFailed" -> "Bing の日替わり壁紙：取得要求に失敗しました"
@@ -5532,10 +5534,10 @@ object ArbCatalog {
         "monthViewEmptyMonthHint" -> "授業を追加すると、カレンダーに点が表示されます"
         "monthViewEmptyMonthNoSemesterHint" -> "学期開始日が未設定のため、授業をカレンダーに表示できません。時間割設定で学期開始日を入力すると表示されます"
         "monthViewEmptyMonthOutsideSemesterHint" -> "この月は学期外のため、授業は表示されません"
-        "monthViewEmptyMonthTitle" -> "この月は予定がありません"
         else -> null
     }
     private fun lookupja8(key: String): String? = when (key) {
+        "monthViewEmptyMonthTitle" -> "この月は予定がありません"
         "monthViewExamCountSemantics" -> "{count}件の試験"
         "monthViewExpandCalendar" -> "カレンダーを展開"
         "monthViewHolidayBadge" -> "休"
@@ -5835,10 +5837,10 @@ object ArbCatalog {
         "saveCourseConfigFailedWithError" -> "授業設定の保存失敗：{error}"
         "saveDebugRecordAction" -> "デバッグレコードを保存"
         "saveExam" -> "試験保存"
-        "saveFailed" -> "保存失敗"
         else -> null
     }
     private fun lookupja9(key: String): String? = when (key) {
+        "saveFailed" -> "保存失敗"
         "saveFailedWithError" -> "保存失敗：{error}"
         "saveSectionTimesFailedWithError" -> "時限時間の保存失敗：{error}"
         "saveTask" -> "タスクを保存"
@@ -6138,10 +6140,10 @@ object ArbCatalog {
         "serviceMsgSectionCountBelowUsageDetail" -> "時限数は、使用中の最大時限（第 {requiredMaxSection} 時限）未満にできません。使用中：{profileName} · {courseName}（曜日 {dayOfWeek}、{startSection}-{endSection} 時限、{usageType}）"
         "serviceMsgSectionCrossesMidnight" -> "第 {sectionNumber} 時限が翌日にまたがります。日付をまたぐ授業には対応していません"
         "serviceMsgSectionEndMustAfterStart" -> "第 {sectionNumber} 時限の終了時刻は開始時刻より後にしてください。日付をまたぐ授業には対応していません"
-        "serviceMsgSectionOutOfRange" -> "第 {section} 時限は時間テンプレートの範囲（1-{maxSection}）外です"
         else -> null
     }
     private fun lookupja10(key: String): String? = when (key) {
+        "serviceMsgSectionOutOfRange" -> "第 {section} 時限は時間テンプレートの範囲（1-{maxSection}）外です"
         "serviceMsgSectionStartBeforePreviousEnd" -> "第 {sectionNumber} 時限の開始時刻は、前の時限の終了時刻より前にできません"
         "serviceMsgSectionTimeOverlap" -> "第 {sectionNumber} 時限の時間が前の時限と重なっています。保存前に調整してください"
         "serviceMsgShareBackupSubject" -> "軽屿時間割のバックアップ"
@@ -6441,10 +6443,10 @@ object ArbCatalog {
         "suspendAllWeeks" -> "全週停止"
         "suspendAllWeeksDesc" -> "全週次を一時停止"
         "suspendSheetSubtitle" -> "停止範囲を選択"
-        "suspendSheetTitle" -> "授業停止"
         else -> null
     }
     private fun lookupja11(key: String): String? = when (key) {
+        "suspendSheetTitle" -> "授業停止"
         "suspendThisWeek" -> "今週停止"
         "suspendThisWeekDesc" -> "現在の週のみ一時停止"
         "suspendedBadgeLabel" -> "停"
@@ -6744,10 +6746,10 @@ object ArbCatalog {
         "weatherUseCurrentLocation" -> "現在地を使う"
         "webAddressHint" -> "Webアドレスを入力"
         "webDebugReportCopiedTip" -> "Webデバッグ情報をコピーしました。AIに貼り付けてください"
-        "webDebugReportCopyAction" -> "Webデバッグ情報をコピー"
         else -> null
     }
     private fun lookupja12(key: String): String? = when (key) {
+        "webDebugReportCopyAction" -> "Webデバッグ情報をコピー"
         "webLoginImport" -> "Webログインインポート"
         "webdavPasswordReentryBody" -> "今回の更新でパスワードの保存方法が変更されたため、アプリ専用パスワードをもう一度入力してください。サーバーアドレス、アカウント、同期設定は保持されています。"
         "wechatLabel" -> "WeChat"
@@ -6801,7 +6803,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3350 条）──
+    // ── ko（3351 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key) ?: lookupko12(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -7833,6 +7835,7 @@ object ArbCatalog {
         "glassDockButtonIconTitle" -> "라운드 버튼 아이콘"
         "glassDockCustomizeSectionTitle" -> "하단 내비게이션"
         "glassDockCustomizeTitle" -> "독 버튼 사용자 지정"
+        "glassDockEditorHintBody" -> "위 항목을 누르면 추가되고, 독 버튼을 누르면 삭제됩니다.\n독 버튼을 길게 누른 뒤 좌우로 끌어 순서를 바꿀 수 있습니다.\n최대 {max}개까지 추가할 수 있으며, 최소 1개는 남겨야 합니다."
         "glassDockExtraButtonSemanticLabel" -> "추가"
         "glassDockRoundActionLabel" -> "라운드 버튼 기능"
         "glassDockShowAddButtonSubtitle" -> "필 옆에 별도 버튼 표시"
@@ -8012,10 +8015,10 @@ object ArbCatalog {
         "homePageWallpaperFileMissingToast" -> "배경화면 파일이 없어 단색 배경으로 되돌렸습니다. 새 이미지를 선택하세요"
         "homePageWallpaperRecentImageLabel" -> "사진"
         "homePageWallpaperRecentSubtitle" -> "탭 전환, ✕ 삭제, 최대 10장"
-        "homePageWallpaperRecentTitle" -> "최근 사용"
         else -> null
     }
     private fun lookupko5(key: String): String? = when (key) {
+        "homePageWallpaperRecentTitle" -> "최근 사용"
         "homePageWallpaperTitle" -> "배경 이미지"
         "homePullQuickImportFetchingCourses" -> "새 수업을 가져오는 중…"
         "homePullQuickImportNeedsManualAction" -> "수동 작업이 필요합니다. 교무 가져오기 페이지에서 계속하세요"
@@ -8315,10 +8318,10 @@ object ArbCatalog {
         "layoutShowConflictBadgeTitle" -> "홈에 충돌 캡슐 표시"
         "layoutShowDescriptionTitle" -> "수업 개요 표시"
         "layoutShowOtherWeeksSubtitle" -> "이번 주 외 수업은 반투명 회색"
-        "layoutShowOtherWeeksTitle" -> "비이번주 수업 표시"
         else -> null
     }
     private fun lookupko6(key: String): String? = when (key) {
+        "layoutShowOtherWeeksTitle" -> "비이번주 수업 표시"
         "layoutShowTeacherTitle" -> "교사 표시"
         "layoutShowTimeLabelsTitle" -> "시작·종료 시각 표시"
         "layoutShowTimeTitle" -> "시간 표시"
@@ -8618,10 +8621,10 @@ object ArbCatalog {
         "logAppLifecycleChanged" -> "앱 생명 주기 변경"
         "logAppLogRecordingEnabled" -> "앱 로그 기록 활성화"
         "logAppLogRecordingRemainsEnabled" -> "앱 로그 기록 활성 상태 유지"
-        "logAppLoggerInitialized" -> "앱 로그 서비스 초기화 완료"
         else -> null
     }
     private fun lookupko7(key: String): String? = when (key) {
+        "logAppLoggerInitialized" -> "앱 로그 서비스 초기화 완료"
         "logAppLogsDefaultMigrated" -> "이전 과정에서 앱 로그 기록을 기본으로 활성화"
         "logBingWallpaperAutoApplyFailed" -> "Bing 일일 배경화면: 자동 적용 실패"
         "logBingWallpaperRequestFailed" -> "Bing 일일 배경화면: 요청 실패"
@@ -8921,10 +8924,10 @@ object ArbCatalog {
         "monthViewEmptyMonthHint" -> "수업을 추가하면 달력에 점이 표시됩니다"
         "monthViewEmptyMonthNoSemesterHint" -> "학기 시작일이 설정되지 않아 수업을 달력에 표시할 수 없습니다. 시간표 설정에서 학기 시작일을 입력하면 표시됩니다"
         "monthViewEmptyMonthOutsideSemesterHint" -> "이번 달은 학기 기간이 아니어서 수업이 표시되지 않습니다"
-        "monthViewEmptyMonthTitle" -> "이번 달에 일정이 없습니다"
         else -> null
     }
     private fun lookupko8(key: String): String? = when (key) {
+        "monthViewEmptyMonthTitle" -> "이번 달에 일정이 없습니다"
         "monthViewExamCountSemantics" -> "{count}개 시험"
         "monthViewExpandCalendar" -> "달력 펼치기"
         "monthViewHolidayBadge" -> "휴"
@@ -9224,10 +9227,10 @@ object ArbCatalog {
         "saveCourseConfigFailedWithError" -> "수업 설정 저장 실패: {error}"
         "saveDebugRecordAction" -> "디버그 레코드 저장"
         "saveExam" -> "시험 저장"
-        "saveFailed" -> "저장 실패"
         else -> null
     }
     private fun lookupko9(key: String): String? = when (key) {
+        "saveFailed" -> "저장 실패"
         "saveFailedWithError" -> "저장 실패: {error}"
         "saveSectionTimesFailedWithError" -> "교시 시간 저장 실패: {error}"
         "saveTask" -> "할 일 저장"
@@ -9527,10 +9530,10 @@ object ArbCatalog {
         "serviceMsgSectionCountBelowUsageDetail" -> "교시 수는 사용 중인 마지막 교시({requiredMaxSection}교시)보다 적을 수 없습니다. 사용 중: {profileName} · {courseName} (요일 {dayOfWeek}, {startSection}-{endSection}교시, {usageType})"
         "serviceMsgSectionCrossesMidnight" -> "{sectionNumber}교시가 자정을 넘어갑니다. 자정을 넘기는 수업은 지원하지 않습니다."
         "serviceMsgSectionEndMustAfterStart" -> "{sectionNumber}교시 종료 시간은 시작 시간보다 늦어야 합니다. 자정을 넘기는 수업은 지원하지 않습니다."
-        "serviceMsgSectionOutOfRange" -> "{section}교시가 시간 템플릿 범위(1-{maxSection})를 벗어났습니다."
         else -> null
     }
     private fun lookupko10(key: String): String? = when (key) {
+        "serviceMsgSectionOutOfRange" -> "{section}교시가 시간 템플릿 범위(1-{maxSection})를 벗어났습니다."
         "serviceMsgSectionStartBeforePreviousEnd" -> "{sectionNumber}교시 시작 시간은 이전 교시의 종료 시간보다 이를 수 없습니다."
         "serviceMsgSectionTimeOverlap" -> "{sectionNumber}교시 시간이 이전 교시와 겹칩니다. 저장 전에 조정하세요"
         "serviceMsgShareBackupSubject" -> "칭위 시간표 백업"
@@ -9830,10 +9833,10 @@ object ArbCatalog {
         "suspendAllWeeks" -> "전체 중단"
         "suspendAllWeeksDesc" -> "모든 주차 일시 중단"
         "suspendSheetSubtitle" -> "중단 범위 선택"
-        "suspendSheetTitle" -> "수업 중단"
         else -> null
     }
     private fun lookupko11(key: String): String? = when (key) {
+        "suspendSheetTitle" -> "수업 중단"
         "suspendThisWeek" -> "이번주 중단"
         "suspendThisWeekDesc" -> "현재 주만 일시 중단"
         "suspendedBadgeLabel" -> "정"
@@ -10133,10 +10136,10 @@ object ArbCatalog {
         "weatherUseCurrentLocation" -> "현재 위치 사용"
         "webAddressHint" -> "웹 주소 입력"
         "webDebugReportCopiedTip" -> "웹 디버그 정보를 복사했습니다. AI에 붙여 넣으세요"
-        "webDebugReportCopyAction" -> "웹 디버그 정보 복사"
         else -> null
     }
     private fun lookupko12(key: String): String? = when (key) {
+        "webDebugReportCopyAction" -> "웹 디버그 정보 복사"
         "webLoginImport" -> "웹 로그인 가져오기"
         "webdavPasswordReentryBody" -> "이번 업데이트로 비밀번호 저장 방식이 변경되었습니다. 앱 비밀번호를 한 번 다시 입력해 주세요. 서버 주소, 계정 및 동기화 설정은 유지됩니다."
         "wechatLabel" -> "WeChat"
@@ -10190,7 +10193,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3350 条）──
+    // ── zh（3351 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key) ?: lookupzh12(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -11222,6 +11225,7 @@ object ArbCatalog {
         "glassDockButtonIconTitle" -> "圆钮图标"
         "glassDockCustomizeSectionTitle" -> "底部导航栏"
         "glassDockCustomizeTitle" -> "自定义底栏按钮"
+        "glassDockEditorHintBody" -> "点击上方条目添加，点击底栏按钮移除。\n长按底栏按钮，左右拖动调整顺序。\n最多放 {max} 个，至少保留 1 个。"
         "glassDockExtraButtonSemanticLabel" -> "添加"
         "glassDockRoundActionLabel" -> "圆钮功能"
         "glassDockShowAddButtonSubtitle" -> "在药丸右侧单独显示"
@@ -11401,10 +11405,10 @@ object ArbCatalog {
         "homePageWallpaperFileMissingToast" -> "壁纸文件已丢失，已恢复为纯色背景，请重新选择一张"
         "homePageWallpaperRecentImageLabel" -> "照片"
         "homePageWallpaperRecentSubtitle" -> "点按切回，点角标移除，最多 10 张"
-        "homePageWallpaperRecentTitle" -> "最近使用"
         else -> null
     }
     private fun lookupzh5(key: String): String? = when (key) {
+        "homePageWallpaperRecentTitle" -> "最近使用"
         "homePageWallpaperTitle" -> "背景图片"
         "homePullQuickImportFetchingCourses" -> "正在获取新课程……"
         "homePullQuickImportNeedsManualAction" -> "需要手动操作，请前往教务导入页面继续"
@@ -11704,10 +11708,10 @@ object ArbCatalog {
         "layoutShowConflictBadgeTitle" -> "首页显示冲突小胶囊"
         "layoutShowDescriptionTitle" -> "显示课程简介"
         "layoutShowOtherWeeksSubtitle" -> "非本周课程以半透明灰色显示"
-        "layoutShowOtherWeeksTitle" -> "显示非本周课程"
         else -> null
     }
     private fun lookupzh6(key: String): String? = when (key) {
+        "layoutShowOtherWeeksTitle" -> "显示非本周课程"
         "layoutShowTeacherTitle" -> "显示教师"
         "layoutShowTimeLabelsTitle" -> "显示上下课字样"
         "layoutShowTimeTitle" -> "显示时间"
@@ -12007,10 +12011,10 @@ object ArbCatalog {
         "logAppLifecycleChanged" -> "应用生命周期已变更"
         "logAppLogRecordingEnabled" -> "应用日志记录已开启"
         "logAppLogRecordingRemainsEnabled" -> "应用日志记录保持开启"
-        "logAppLoggerInitialized" -> "应用日志服务已初始化"
         else -> null
     }
     private fun lookupzh7(key: String): String? = when (key) {
+        "logAppLoggerInitialized" -> "应用日志服务已初始化"
         "logAppLogsDefaultMigrated" -> "迁移时已默认开启应用日志记录"
         "logBingWallpaperAutoApplyFailed" -> "Bing 每日壁纸：自动更换失败"
         "logBingWallpaperRequestFailed" -> "Bing 每日壁纸：请求失败"
@@ -12310,10 +12314,10 @@ object ArbCatalog {
         "monthViewEmptyMonthHint" -> "先加一节课，日历上就会显示圆点"
         "monthViewEmptyMonthNoSemesterHint" -> "还没设置开学日期，课程暂时排不进日历；到课表设置里填好就会显示"
         "monthViewEmptyMonthOutsideSemesterHint" -> "这个月不在学期内，日历上不显示课程"
-        "monthViewEmptyMonthTitle" -> "这个月还没有安排"
         else -> null
     }
     private fun lookupzh8(key: String): String? = when (key) {
+        "monthViewEmptyMonthTitle" -> "这个月还没有安排"
         "monthViewExamCountSemantics" -> "{count}场考试"
         "monthViewExpandCalendar" -> "展开日历"
         "monthViewHolidayBadge" -> "休"
@@ -12613,10 +12617,10 @@ object ArbCatalog {
         "saveCourseConfigFailedWithError" -> "保存课程配置失败：{error}"
         "saveDebugRecordAction" -> "保存调试记录"
         "saveExam" -> "保存考试"
-        "saveFailed" -> "保存失败"
         else -> null
     }
     private fun lookupzh9(key: String): String? = when (key) {
+        "saveFailed" -> "保存失败"
         "saveFailedWithError" -> "保存失败：{error}"
         "saveSectionTimesFailedWithError" -> "保存节次时间失败：{error}"
         "saveTask" -> "保存任务"
@@ -12916,10 +12920,10 @@ object ArbCatalog {
         "serviceMsgSectionCountBelowUsageDetail" -> "节次数不能小于已用最大节次 第 {requiredMaxSection} 节。正在使用：{profileName} · {courseName} 周 {dayOfWeek} 第 {startSection} 至 {endSection} 节 {usageType}"
         "serviceMsgSectionCrossesMidnight" -> "第 {sectionNumber} 节会跨到次日，当前暂不支持跨 0 点课程"
         "serviceMsgSectionEndMustAfterStart" -> "第 {sectionNumber} 节结束时间必须晚于开始时间，暂不支持跨 0 点课程"
-        "serviceMsgSectionOutOfRange" -> "节次 {section} 超出作息范围 1 至 {maxSection}"
         else -> null
     }
     private fun lookupzh10(key: String): String? = when (key) {
+        "serviceMsgSectionOutOfRange" -> "节次 {section} 超出作息范围 1 至 {maxSection}"
         "serviceMsgSectionStartBeforePreviousEnd" -> "第 {sectionNumber} 节开始时间不能早于上一节的结束时间"
         "serviceMsgSectionTimeOverlap" -> "第 {sectionNumber} 节时间与上一节重叠，保存前请调整"
         "serviceMsgShareBackupSubject" -> "轻屿课表备份"
@@ -13219,10 +13223,10 @@ object ArbCatalog {
         "suspendAllWeeks" -> "全部停"
         "suspendAllWeeksDesc" -> "暂停所有周次"
         "suspendSheetSubtitle" -> "选择停课范围"
-        "suspendSheetTitle" -> "停课"
         else -> null
     }
     private fun lookupzh11(key: String): String? = when (key) {
+        "suspendSheetTitle" -> "停课"
         "suspendThisWeek" -> "停本周"
         "suspendThisWeekDesc" -> "仅暂停当前周"
         "suspendedBadgeLabel" -> "停"
@@ -13522,10 +13526,10 @@ object ArbCatalog {
         "weatherUseCurrentLocation" -> "使用当前位置"
         "webAddressHint" -> "输入网页地址"
         "webDebugReportCopiedTip" -> "已复制网页调试报告，粘贴给 AI 即可"
-        "webDebugReportCopyAction" -> "复制网页调试报告"
         else -> null
     }
     private fun lookupzh12(key: String): String? = when (key) {
+        "webDebugReportCopyAction" -> "复制网页调试报告"
         "webLoginImport" -> "网页登录导入"
         "webdavPasswordReentryBody" -> "本次更新更改了密码的本地保存方式，需要重新输入一次应用专用密码；服务器地址、账号与同步设置均已保留。"
         "wechatLabel" -> "微信"
@@ -13579,7 +13583,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3350 条）──
+    // ── zh_HK（3351 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key) ?: lookupzhHK12(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -14611,6 +14615,7 @@ object ArbCatalog {
         "glassDockButtonIconTitle" -> "圓鈕圖示"
         "glassDockCustomizeSectionTitle" -> "底部導覽列"
         "glassDockCustomizeTitle" -> "自訂底欄按鈕"
+        "glassDockEditorHintBody" -> "點擊上方項目新增，點擊底欄按鈕移除。\n長按底欄按鈕，左右拖曳調整順序。\n最多放 {max} 個，至少保留 1 個。"
         "glassDockExtraButtonSemanticLabel" -> "新增"
         "glassDockRoundActionLabel" -> "圓鈕功能"
         "glassDockShowAddButtonSubtitle" -> "在藥丸右側單獨顯示"
@@ -14790,10 +14795,10 @@ object ArbCatalog {
         "homePageWallpaperFileMissingToast" -> "桌布檔案已遺失，已還原做純色背景，請重新揀一張"
         "homePageWallpaperRecentImageLabel" -> "相片"
         "homePageWallpaperRecentSubtitle" -> "撳下切返，撳角標移除，最多 10 張"
-        "homePageWallpaperRecentTitle" -> "最近使用"
         else -> null
     }
     private fun lookupzhHK5(key: String): String? = when (key) {
+        "homePageWallpaperRecentTitle" -> "最近使用"
         "homePageWallpaperTitle" -> "背景圖片"
         "homePullQuickImportFetchingCourses" -> "正在獲取新課程…"
         "homePullQuickImportNeedsManualAction" -> "需要手動操作，請前往教務匯入頁面繼續"
@@ -15093,10 +15098,10 @@ object ArbCatalog {
         "layoutShowConflictBadgeTitle" -> "首頁顯示衝突小膠囊"
         "layoutShowDescriptionTitle" -> "顯示課程簡介"
         "layoutShowOtherWeeksSubtitle" -> "非本週課程以半透明灰色顯示"
-        "layoutShowOtherWeeksTitle" -> "顯示非本週課程"
         else -> null
     }
     private fun lookupzhHK6(key: String): String? = when (key) {
+        "layoutShowOtherWeeksTitle" -> "顯示非本週課程"
         "layoutShowTeacherTitle" -> "顯示教師"
         "layoutShowTimeLabelsTitle" -> "顯示上下課字樣"
         "layoutShowTimeTitle" -> "顯示時間"
@@ -15396,10 +15401,10 @@ object ArbCatalog {
         "logAppLifecycleChanged" -> "應用生命週期已變更"
         "logAppLogRecordingEnabled" -> "應用日志記錄已開啟"
         "logAppLogRecordingRemainsEnabled" -> "應用日志記錄保持開啟"
-        "logAppLoggerInitialized" -> "應用日志服務已初始化"
         else -> null
     }
     private fun lookupzhHK7(key: String): String? = when (key) {
+        "logAppLoggerInitialized" -> "應用日志服務已初始化"
         "logAppLogsDefaultMigrated" -> "遷移時已默認開啟應用日志記錄"
         "logBingWallpaperAutoApplyFailed" -> "Bing 每日桌布：自動更換失敗"
         "logBingWallpaperRequestFailed" -> "Bing 每日桌布：請求失敗"
@@ -15699,10 +15704,10 @@ object ArbCatalog {
         "monthViewEmptyMonthHint" -> "先加一節課，日曆上就會顯示圓點"
         "monthViewEmptyMonthNoSemesterHint" -> "還沒設定開學日期，課程暫時排不進日曆；到課表設定裡填好就會顯示"
         "monthViewEmptyMonthOutsideSemesterHint" -> "這個月不在學期內，日曆上不顯示課程"
-        "monthViewEmptyMonthTitle" -> "這個月還沒有安排"
         else -> null
     }
     private fun lookupzhHK8(key: String): String? = when (key) {
+        "monthViewEmptyMonthTitle" -> "這個月還沒有安排"
         "monthViewExamCountSemantics" -> "{count}場考試"
         "monthViewExpandCalendar" -> "展開日曆"
         "monthViewHolidayBadge" -> "休"
@@ -16002,10 +16007,10 @@ object ArbCatalog {
         "saveCourseConfigFailedWithError" -> "保存課程配置失敗：{error}"
         "saveDebugRecordAction" -> "保存偵錯記錄"
         "saveExam" -> "儲存考試"
-        "saveFailed" -> "保存失敗"
         else -> null
     }
     private fun lookupzhHK9(key: String): String? = when (key) {
+        "saveFailed" -> "保存失敗"
         "saveFailedWithError" -> "保存失敗：{error}"
         "saveSectionTimesFailedWithError" -> "保存節次時間失敗：{error}"
         "saveTask" -> "儲存任務"
@@ -16305,10 +16310,10 @@ object ArbCatalog {
         "serviceMsgSectionCountBelowUsageDetail" -> "節次數不能小於已用最大節次 第 {requiredMaxSection} 節。正在使用：{profileName} · {courseName} 週 {dayOfWeek} 第 {startSection} 至 {endSection} 節 {usageType}"
         "serviceMsgSectionCrossesMidnight" -> "Section {sectionNumber} would cross midnight. Overnight classes are not supported."
         "serviceMsgSectionEndMustAfterStart" -> "Section {sectionNumber} end time must be later than start time. Overnight classes are not supported."
-        "serviceMsgSectionOutOfRange" -> "節次 {section} 超出作息範圍 1 至 {maxSection}"
         else -> null
     }
     private fun lookupzhHK10(key: String): String? = when (key) {
+        "serviceMsgSectionOutOfRange" -> "節次 {section} 超出作息範圍 1 至 {maxSection}"
         "serviceMsgSectionStartBeforePreviousEnd" -> "Section {sectionNumber} start time cannot be earlier than the previous section end time."
         "serviceMsgSectionTimeOverlap" -> "第 {sectionNumber} 節時間與上一節重疊，儲存前請調整"
         "serviceMsgShareBackupSubject" -> "Qingyu Timetable backup"
@@ -16608,10 +16613,10 @@ object ArbCatalog {
         "suspendAllWeeks" -> "全部週次停課"
         "suspendAllWeeksDesc" -> "套用到所有週次"
         "suspendSheetSubtitle" -> "選擇停課範圍"
-        "suspendSheetTitle" -> "停課"
         else -> null
     }
     private fun lookupzhHK11(key: String): String? = when (key) {
+        "suspendSheetTitle" -> "停課"
         "suspendThisWeek" -> "本週停課"
         "suspendThisWeekDesc" -> "只停本週"
         "suspendedBadgeLabel" -> "停"
@@ -16911,10 +16916,10 @@ object ArbCatalog {
         "weatherUseCurrentLocation" -> "使用目前位置"
         "webAddressHint" -> "輸入網頁地址"
         "webDebugReportCopiedTip" -> "已複製網頁偵錯報告，貼給 AI 即可"
-        "webDebugReportCopyAction" -> "複製網頁偵錯報告"
         else -> null
     }
     private fun lookupzhHK12(key: String): String? = when (key) {
+        "webDebugReportCopyAction" -> "複製網頁偵錯報告"
         "webLoginImport" -> "網頁登入匯入"
         "webdavPasswordReentryBody" -> "本次更新更改了密碼的本機儲存方式，需要重新輸入一次應用程式專用密碼；伺服器位址、帳號與同步設定均已保留。"
         "wechatLabel" -> "微信"
@@ -16968,7 +16973,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3350 条）──
+    // ── zh_TW（3351 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key) ?: lookupzhTW12(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -18000,6 +18005,7 @@ object ArbCatalog {
         "glassDockButtonIconTitle" -> "圓鈕圖示"
         "glassDockCustomizeSectionTitle" -> "底部導覽列"
         "glassDockCustomizeTitle" -> "自訂底欄按鈕"
+        "glassDockEditorHintBody" -> "點擊上方項目新增，點擊底欄按鈕移除。\n長按底欄按鈕，左右拖曳調整順序。\n最多放 {max} 個，至少保留 1 個。"
         "glassDockExtraButtonSemanticLabel" -> "新增"
         "glassDockRoundActionLabel" -> "圓鈕功能"
         "glassDockShowAddButtonSubtitle" -> "在藥丸右側單獨顯示"
@@ -18179,10 +18185,10 @@ object ArbCatalog {
         "homePageWallpaperFileMissingToast" -> "桌布檔案已遺失，已恢復為純色背景，請重新選一張"
         "homePageWallpaperRecentImageLabel" -> "照片"
         "homePageWallpaperRecentSubtitle" -> "點按切回，點角標移除，最多 10 張"
-        "homePageWallpaperRecentTitle" -> "最近使用"
         else -> null
     }
     private fun lookupzhTW5(key: String): String? = when (key) {
+        "homePageWallpaperRecentTitle" -> "最近使用"
         "homePageWallpaperTitle" -> "背景圖片"
         "homePullQuickImportFetchingCourses" -> "正在取得新課程…"
         "homePullQuickImportNeedsManualAction" -> "需要手動操作，請前往教務匯入頁面繼續"
@@ -18482,10 +18488,10 @@ object ArbCatalog {
         "layoutShowConflictBadgeTitle" -> "首頁顯示衝突小膠囊"
         "layoutShowDescriptionTitle" -> "顯示課程簡介"
         "layoutShowOtherWeeksSubtitle" -> "非本週課程以半透明灰色顯示"
-        "layoutShowOtherWeeksTitle" -> "顯示非本週課程"
         else -> null
     }
     private fun lookupzhTW6(key: String): String? = when (key) {
+        "layoutShowOtherWeeksTitle" -> "顯示非本週課程"
         "layoutShowTeacherTitle" -> "顯示教師"
         "layoutShowTimeLabelsTitle" -> "顯示上下課字樣"
         "layoutShowTimeTitle" -> "顯示時間"
@@ -18785,10 +18791,10 @@ object ArbCatalog {
         "logAppLifecycleChanged" -> "應用程式生命週期已變更"
         "logAppLogRecordingEnabled" -> "應用程式日誌記錄已開啟"
         "logAppLogRecordingRemainsEnabled" -> "應用程式日誌記錄保持開啟"
-        "logAppLoggerInitialized" -> "應用程式日誌服務已初始化"
         else -> null
     }
     private fun lookupzhTW7(key: String): String? = when (key) {
+        "logAppLoggerInitialized" -> "應用程式日誌服務已初始化"
         "logAppLogsDefaultMigrated" -> "遷移時已預設開啟應用程式日誌記錄"
         "logBingWallpaperAutoApplyFailed" -> "Bing 每日桌布：自動更換失敗"
         "logBingWallpaperRequestFailed" -> "Bing 每日桌布：請求失敗"
@@ -19088,10 +19094,10 @@ object ArbCatalog {
         "monthViewEmptyMonthHint" -> "先加一節課，日曆上就會顯示圓點"
         "monthViewEmptyMonthNoSemesterHint" -> "還沒設定開學日期，課程暫時排不進日曆；到課表設定裡填好就會顯示"
         "monthViewEmptyMonthOutsideSemesterHint" -> "這個月不在學期內，日曆上不顯示課程"
-        "monthViewEmptyMonthTitle" -> "這個月還沒有安排"
         else -> null
     }
     private fun lookupzhTW8(key: String): String? = when (key) {
+        "monthViewEmptyMonthTitle" -> "這個月還沒有安排"
         "monthViewExamCountSemantics" -> "{count}場考試"
         "monthViewExpandCalendar" -> "展開日曆"
         "monthViewHolidayBadge" -> "休"
@@ -19391,10 +19397,10 @@ object ArbCatalog {
         "saveCourseConfigFailedWithError" -> "保存課程配置失敗：{error}"
         "saveDebugRecordAction" -> "保存偵錯記錄"
         "saveExam" -> "儲存考試"
-        "saveFailed" -> "保存失敗"
         else -> null
     }
     private fun lookupzhTW9(key: String): String? = when (key) {
+        "saveFailed" -> "保存失敗"
         "saveFailedWithError" -> "保存失敗：{error}"
         "saveSectionTimesFailedWithError" -> "保存節次時間失敗：{error}"
         "saveTask" -> "儲存任務"
@@ -19694,10 +19700,10 @@ object ArbCatalog {
         "serviceMsgSectionCountBelowUsageDetail" -> "節次數不能小於已用最大節次 第 {requiredMaxSection} 節。正在使用：{profileName} · {courseName} 週 {dayOfWeek} 第 {startSection} 至 {endSection} 節 {usageType}"
         "serviceMsgSectionCrossesMidnight" -> "Section {sectionNumber} would cross midnight. Overnight classes are not supported."
         "serviceMsgSectionEndMustAfterStart" -> "Section {sectionNumber} end time must be later than start time. Overnight classes are not supported."
-        "serviceMsgSectionOutOfRange" -> "節次 {section} 超出作息範圍 1 至 {maxSection}"
         else -> null
     }
     private fun lookupzhTW10(key: String): String? = when (key) {
+        "serviceMsgSectionOutOfRange" -> "節次 {section} 超出作息範圍 1 至 {maxSection}"
         "serviceMsgSectionStartBeforePreviousEnd" -> "Section {sectionNumber} start time cannot be earlier than the previous section end time."
         "serviceMsgSectionTimeOverlap" -> "第 {sectionNumber} 節時間與上一節重疊，儲存前請調整"
         "serviceMsgShareBackupSubject" -> "Qingyu Timetable backup"
@@ -19997,10 +20003,10 @@ object ArbCatalog {
         "suspendAllWeeks" -> "全部週次停課"
         "suspendAllWeeksDesc" -> "套用到所有週次"
         "suspendSheetSubtitle" -> "選擇停課範圍"
-        "suspendSheetTitle" -> "停課"
         else -> null
     }
     private fun lookupzhTW11(key: String): String? = when (key) {
+        "suspendSheetTitle" -> "停課"
         "suspendThisWeek" -> "本週停課"
         "suspendThisWeekDesc" -> "只停本週"
         "suspendedBadgeLabel" -> "停"
@@ -20300,10 +20306,10 @@ object ArbCatalog {
         "weatherUseCurrentLocation" -> "使用目前位置"
         "webAddressHint" -> "輸入網頁地址"
         "webDebugReportCopiedTip" -> "已複製網頁偵錯報告，貼給 AI 即可"
-        "webDebugReportCopyAction" -> "複製網頁偵錯報告"
         else -> null
     }
     private fun lookupzhTW12(key: String): String? = when (key) {
+        "webDebugReportCopyAction" -> "複製網頁偵錯報告"
         "webLoginImport" -> "網頁登入匯入"
         "webdavPasswordReentryBody" -> "本次更新更改了密碼的本機儲存方式，需要重新輸入一次應用程式專用密碼；伺服器位址、帳號與同步設定均已保留。"
         "wechatLabel" -> "微信"

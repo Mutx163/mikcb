@@ -5758,6 +5758,14 @@
       }
     }
   },
+  "glassDockEditorHintBody": "Tap an entry above to add it, or a dock button to remove it.\nPress and hold a dock button, then drag left or right to reorder.\nKeep at least 1 button, up to {max}.",
+  "@glassDockEditorHintBody": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "homeGridEditorHintBody": "Drag to reorder, up to {max} buttons.",
   "@homeGridEditorHintBody": {
     "placeholders": {
