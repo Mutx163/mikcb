@@ -416,6 +416,73 @@ class ImportFlowModelTest {
     }
 
     @Test
+    fun `秋季六门与春季五门经确认切换和重载后课程校历作息各自保留`() {
+        val raw = InMemoryKeyValueStore()
+        val store = TimetableStore(raw)
+        val autumnSettings = TimetableSettings(
+            sections = oldSections, activeTimeSchemeId = "shared",
+            semesterStartDate = importDay, semesterWeekCount = 20,
+        )
+        val autumnCourses = (1..6).map {
+            course("autumn-$it", name = "秋季课程$it", dayOfWeek = it).copy(endSection = 1)
+        }
+        store.saveTimeSchemes(listOf(TimeScheme("shared", "秋季作息", oldSections, importDay, importDay)))
+        store.saveProfiles(listOf(TimetableProfile(
+            "autumn", "秋季", courses = autumnCourses, settings = autumnSettings,
+            currentWeek = 1, createdAt = importDay, lastUsedAt = importDay,
+        )))
+        store.saveActiveProfileId("autumn")
+        store.saveSettings(autumnSettings)
+        store.saveCurrentWeek(1)
+        val repository = TimetableRepository(TimetableStore(raw))
+        val autumn = repository.snapshot.profiles.single()
+        val springDate = LocalDateTime.of(2027, 2, 22, 0, 0)
+        val springCourses = (1..5).map {
+            course("spring-$it", name = "春季课程$it", dayOfWeek = it).copy(endSection = 1)
+        }
+        val draft = TimetableProfileDraft("spring", "春季", autumn.id, autumnSettings.copy(semesterStartDate = null))
+        val confirmation = ImportReviewConfirmation(
+            draft.id, springDate, 18, springCourses, newSections, ImportReviewMode.Replace,
+        )
+        val before = store.captureRestoreKeysSnapshot()
+        val cancelled = ImportConfirmation(repository, draft.id, draft, importClock)
+        assertTrue(cancelled.cancel())
+        assertSame(ImportConfirmation.Result.Unavailable, cancelled.confirm(confirmation))
+        assertEquals(before, store.captureRestoreKeysSnapshot())
+        assertEquals(listOf(autumn), TimetableRepository(TimetableStore(raw)).snapshot.profiles)
+
+        val session = ImportConfirmation(repository, draft.id, draft, importClock)
+        assertEquals(ImportConfirmation.Result.Applied(draft.id, 5), session.confirm(confirmation))
+        assertSame(ImportConfirmation.Result.Unavailable, session.confirm(confirmation))
+        val reopened = TimetableRepository(TimetableStore(raw))
+        val spring = reopened.snapshot.profiles.single { it.id == draft.id }
+        assertEquals(autumn, reopened.snapshot.profiles.single { it.id == autumn.id })
+        assertEquals(5, spring.courses.size)
+        assertEquals(springCourses.map { it.id }, spring.courses.map { it.id })
+        assertEquals(setOf("08:30"), spring.courses.map { it.startTime }.toSet())
+        assertEquals(springDate, spring.settings.semesterStartDate)
+        assertEquals(18, spring.settings.semesterWeekCount)
+        assertEquals(newSections, spring.settings.sections)
+        assertTrue(spring.settings.activeTimeSchemeId != "shared")
+        assertEquals(oldSections, reopened.snapshot.timeSchemes.single { it.id == "shared" }.sections)
+
+        for (target in listOf(autumn, spring, autumn, spring)) {
+            val switching = TimetableRepository(TimetableStore(raw))
+            switching.replaceAllProfilesAndSettings(switching.snapshot.profiles, target.id, target.settings)
+            val read = TimetableRepository(TimetableStore(raw)).snapshot
+            assertEquals(target.id, read.activeProfileId)
+            assertEquals(target.courses, read.courses)
+            assertEquals(target.settings, read.settings)
+            assertEquals(autumn, read.profiles.single { it.id == autumn.id })
+            assertEquals(spring, read.profiles.single { it.id == spring.id })
+        }
+        assertEquals(6, autumn.courses.size)
+        assertEquals(setOf("08:00"), autumn.courses.map { it.startTime }.toSet())
+        assertEquals(importDay, autumn.settings.semesterStartDate)
+        assertEquals(20, autumn.settings.semesterWeekCount)
+    }
+
+    @Test
     fun `最后一笔写入失败会回滚并能重试 新旧课表钟点各自保留`() {
         val raw = InMemoryKeyValueStore()
         seedImportProfiles(raw)

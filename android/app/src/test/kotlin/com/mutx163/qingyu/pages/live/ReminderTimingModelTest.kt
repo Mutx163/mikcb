@@ -1,9 +1,14 @@
 package com.mutx163.qingyu.pages.live
 
 import com.mutx163.qingyu.app.TimetableSnapshot
+import com.mutx163.qingyu.app.InMemoryKeyValueStore
+import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.TimetableSettings
+import com.mutx163.qingyu.core.TimetableProfile
+import java.time.LocalDateTime
 import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,6 +31,51 @@ import org.junit.Test
  * 6. 状态清洗与枚举反序列化。
  */
 class ReminderTimingModelTest {
+
+    @Test
+    fun `提醒开关与分钟按档案重载 两入口同源且切档预览使用目标课程`() {
+        val raw = InMemoryKeyValueStore()
+        val store = TimetableStore(raw)
+        val date = LocalDateTime.of(2026, 9, 7, 0, 0)
+        val lesson = Course(
+            id = "autumn-course", name = "秋季首课", teacher = "", location = "", dayOfWeek = 1,
+            startSection = 1, endSection = 1, startTime = "14:00", endTime = "14:45", startWeek = 2,
+        )
+        val autumn = TimetableProfile(
+            "autumn", "秋季", courses = listOf(lesson),
+            settings = TimetableSettings(semesterStartDate = date, sections = listOf(SectionTime("14:00", "14:45"))),
+            currentWeek = 1, createdAt = date, lastUsedAt = date,
+        )
+        val spring = autumn.copy(
+            id = "spring", name = "春季",
+            courses = listOf(lesson.copy(id = "spring-course", name = "春季首课", startTime = "08:30", endTime = "09:15")),
+            settings = autumn.settings.copy(sections = listOf(SectionTime("08:30", "09:15"))),
+        )
+        store.saveProfiles(listOf(autumn, spring))
+        store.saveActiveProfileId(autumn.id)
+        store.saveSettings(autumn.settings)
+        for (enabled in listOf(false, true)) {
+            val timing = ReminderTimingState(liveEnableBeforeClass = enabled, liveShowBeforeClassMinutes = 10)
+            for ((target, minutes) in listOf(autumn to 10, spring to 15)) {
+                val repository = TimetableRepository(TimetableStore(raw))
+                repository.replaceAllProfilesAndSettings(repository.snapshot.profiles, target.id, target.settings)
+                LiveDisplayStore(TimetableStore(raw)).saveReminderTiming(timing.copy(liveShowBeforeClassMinutes = minutes))
+            }
+            for ((target, minutes, expected) in listOf(
+                Triple(autumn, 10, "13:50"), Triple(spring, 15, "08:15"), Triple(autumn, 10, "13:50"),
+            )) {
+                val repository = TimetableRepository(TimetableStore(raw))
+                repository.replaceAllProfilesAndSettings(repository.snapshot.profiles, target.id, target.settings)
+                val reloaded = TimetableRepository(TimetableStore(raw)).snapshot
+                val first = checkNotNull(reloaded.firstReminderLesson())
+                val saved = LiveDisplayStore(TimetableStore(raw)).loadReminderTiming()
+                assertEquals(timing.copy(liveShowBeforeClassMinutes = minutes), saved)
+                assertEquals(target.courses.single().id, first.course.id)
+                assertEquals(expected, saved.previewClock(first))
+                assertEquals(listOf(autumn, spring), reloaded.profiles)
+            }
+        }
+    }
 
     @Test
     fun `空表补录后按首个有效课次预览 切档不沿用原课表时间`() {
