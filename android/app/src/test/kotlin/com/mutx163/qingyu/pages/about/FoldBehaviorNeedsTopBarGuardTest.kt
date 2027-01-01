@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.about
 
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
+import com.mutx163.qingyu.testutil.stripKotlinComments as stripSourceComments
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,6 +39,30 @@ import java.io.File
  * 只收模块目录，这份守卫要能被 L0 跑到；判据本身扫全 `composeP1`。
  */
 class FoldBehaviorNeedsTopBarGuardTest {
+
+    @Test
+    fun `短列表上拉及回弹位移传给顶栏模糊`() {
+        val code = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/components/QingyuPageList.kt",
+        )
+        val callback = Regex("""overScrollVertical\(\s*onOffsetChanged\s*=\s*\{\s*offset\s*->\s*scrollBehavior\?\.state\?\.overscrollOffset\s*=\s*offset\s*}\s*,?\s*\)""")
+        assertTrue("短列表回弹未将实际位移传给顶栏，检查中上拉时模糊不会显示", callback.containsMatchIn(code))
+        assertTrue(
+            "回弹修饰必须在顶栏嵌套滚动之前，保证实际滚动和回弹各自传递",
+            callback.find(code)!!.range.last < code.indexOf("Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)"),
+        )
+        assertFalse("无回调的旧写法必须失败", callback.containsMatchIn("Modifier.overScrollVertical()"))
+        assertFalse(
+            "注释中的回调不能当作已接线",
+            callback.containsMatchIn(stripSourceComments(
+                "// Modifier.overScrollVertical(onOffsetChanged = { offset -> scrollBehavior?.state?.overscrollOffset = offset })",
+            )),
+        )
+        assertFalse(
+            "回弹归零必须同步给顶栏，不能丢弃零位移",
+            callback.containsMatchIn("Modifier.overScrollVertical(onOffsetChanged = { offset -> if (offset != 0f) scrollBehavior?.state?.overscrollOffset = offset })"),
+        )
+    }
 
     private fun repoRoot(): File {
         var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile

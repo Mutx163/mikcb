@@ -141,7 +141,11 @@ fun QingyuPageList(
                 // 官方 pageScrollModifiers 的三件：末端触感 + 过度滚动 + 顶栏联动
                 modifier = Modifier
                     .then(if (allowScroll && enableScrollEndHaptic) Modifier.scrollEndHaptic() else Modifier)
-                    .then(if (allowScroll) Modifier.overScrollVertical() else Modifier)
+                    .then(if (allowScroll) Modifier.overScrollVertical(
+                        onOffsetChanged = { offset ->
+                            scrollBehavior?.state?.overscrollOffset = offset
+                        },
+                    ) else Modifier)
                     .then(
                         if (scrollBehavior != null) {
                             Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
