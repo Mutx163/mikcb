@@ -1,6 +1,9 @@
 package com.mutx163.qingyu.pages.shell
 
 import com.mutx163.qingyu.testutil.stripKotlinComments
+import com.mutx163.qingyu.testutil.assertSourceContains
+import com.mutx163.qingyu.testutil.assertSourceLacks
+import com.mutx163.qingyu.testutil.readKotlinSourceNormalized
 import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -27,6 +30,18 @@ import org.junit.Test
  * 数值咬合探针在 `DockPagerMotionTest` 的 KDoc 里记录。
  */
 class DockPagerWiringGuardTest {
+    @Test
+    fun `底栏增删后分页数量索引与内容读取同一份最新列表`() {
+        val activity = readKotlinSourceNormalized(ACTIVITY)
+        assertSourceContains(activity, "val currentDockPageIds by rememberUpdatedState(dockPageIds)")
+        val pagerState = activity.substringAfter("val pagerState = rememberPagerState(")
+            .substringBefore("SideEffect")
+        assertSourceContains(pagerState, "currentDockPageIds.size")
+        assertSourceContains(activity, "key = { pageIndex -> currentDockPageIds[pageIndex] }")
+        assertSourceContains(activity, "val pageItemId = currentDockPageIds[page]")
+        assertSourceLacks(activity, "key = { pageIndex -> dockPageIds[pageIndex] }")
+    }
+
 
     // ---------------------------------------------------------------- 壳层接线
 

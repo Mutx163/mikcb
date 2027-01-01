@@ -45,6 +45,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateMap
@@ -909,10 +910,12 @@ private fun PagesShell(
     // 当前主屏条目：**高亮与滑动目标的事实源**。点击底栏立即更新（选中态即时响应），
     // 内容区由 [animateDockPagerTo] 在点击作用域内直接滑到对应页。
     var currentRootId by remember { mutableStateOf(initialRootId) }
+    // 页数更新早于旧索引回调卸载，三处必须通过同一个快照状态读取最新列表。
+    val currentDockPageIds by rememberUpdatedState(dockPageIds)
     val pagerState = rememberPagerState(
         initialPage = DockPagerMotion.indexOfPage(dockPageIds, initialRootId) ?: 0,
     ) {
-        dockPageIds.size
+        currentDockPageIds.size
     }
     // 接线 E（2026-11-12）：外层主屏 Pager 正在滑行时，页内周/日/月切换当帧落定，
     // 不再叠加一段页内动画（否则「滑行中又抖一下」）。惰性默认 false：不接也不改变现有行为，
@@ -1683,10 +1686,10 @@ private fun PagesShell(
                                     beyondViewportPageCount = dockPreloadPages,
                                     // 按条目 id 做稳定 key：默认用下标做 key，底栏排列或当前页变化时相邻页会因下标错位被卸载重挂，
                                     // 返回主屏时整棵课表视图（含月份标题、展开态、周翻页协程）就会重建闪一下。
-                                    key = { pageIndex -> dockPageIds[pageIndex] },
+                                    key = { pageIndex -> currentDockPageIds[pageIndex] },
                                 ) { page ->
                                     // 滑动时 Pager 会在可见页两端继续扩展。跨页点击的目标始终保留。
-                                    val pageItemId = dockPageIds[page]
+                                    val pageItemId = currentDockPageIds[page]
                                     val inRange by remember(pagerState, page) {
                                         derivedStateOf { kotlin.math.abs(page - pagerState.currentPage) <= 1 }
                                     }
