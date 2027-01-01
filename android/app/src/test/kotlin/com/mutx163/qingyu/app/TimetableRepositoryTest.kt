@@ -16,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -487,6 +488,7 @@ class TimetableRepositoryTest {
     fun setCurrentWeekOnWriteFailureDoesNotNotify() {
         val failing = FailingWriteStore()
         val repository = TimetableRepository(TimetableStore(failing))
+        val before = repository.snapshot
         val seen = mutableListOf<TimetableSnapshot>()
         repository.observe { seen.add(it) }
 
@@ -497,7 +499,29 @@ class TimetableRepositoryTest {
             assertEquals("disk_full", expected.message)
         }
 
+        assertEquals(before, repository.snapshot)
         assertTrue("落盘失败不许通知", seen.isEmpty())
+    }
+
+    @Test
+    fun failedSwitchAndSettingsWriteKeepOriginalProfileAndSettings() {
+        val raw = InMemoryKeyValueStore()
+        val store = TimetableStore(raw)
+        store.saveProfiles(listOf(profile("p1"), profile("p2")))
+        store.saveActiveProfileId("p1")
+        val failing = SelectiveFailStore(raw, setOf(TimetableStore.KEY_ACTIVE_PROFILE_ID, TimetableStore.KEY_PROFILES))
+        val repository = TimetableRepository(TimetableStore(failing))
+        val before = repository.snapshot
+        val seen = mutableListOf<TimetableSnapshot>()
+        repository.observe { seen.add(it) }
+
+        assertThrows(IOException::class.java) { repository.setActiveProfile("p2") }
+        assertEquals(before, repository.snapshot)
+        assertThrows(IOException::class.java) {
+            repository.updateSettings(before.settings.copy(semesterWeekCount = 7))
+        }
+        assertEquals(before, repository.snapshot)
+        assertTrue(seen.isEmpty())
     }
 
     // ---------- 写失败（IOException 形态：与 PrefsKeyValueStore 的 commit() 失败同型） ----------
