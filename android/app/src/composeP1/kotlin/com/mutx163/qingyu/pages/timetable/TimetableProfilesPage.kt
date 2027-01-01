@@ -70,7 +70,6 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.glass.GlassPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -924,7 +923,6 @@ private fun BoxScope.ProfileMoreActionsDialog(
             enabled = show,
             onClick = onDuplicate,
         )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
         if (profile.isActive) {
             GlassPopupItem(
                 text = TimetableStrings.clearCoursesAction.text,
