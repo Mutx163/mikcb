@@ -133,26 +133,24 @@ pwsh -NoProfile -File scripts/compose-style-lint.ps1 -Domain <域>
 
 </details>
 
-## 贡献者
+## 开发与教务适配
 
-<a href="https://github.com/Mutx163/mikcb/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=Mutx163/mikcb" alt="轻屿课表代码贡献者" />
-</a>
+轻屿课表由 [Mutx163](https://github.com/Mutx163) 独立开发和维护。
 
-<details>
-<summary>教务适配贡献者</summary>
-
-[轻屿教务适配仓库](https://github.com/Mutx163/qingyu_warehouse)从 [shiguang_warehouse](https://github.com/XingHeYuZhuan/shiguang_warehouse) 同步学校解析规则。感谢上游项目的贡献者。
-
-<!-- CONTRIBUTORS:AUTO:START -->
-<img src="docs/contributors/upstream.svg" alt="XingHeYuZhuan/shiguang_warehouse 贡献者" />
-<!-- CONTRIBUTORS:AUTO:END -->
-
-以下开发者直接向轻屿教务适配仓库提交了代码。
+感谢为[轻屿教务适配仓库](https://github.com/Mutx163/qingyu_warehouse)编写和维护学校导入规则的贡献者。
 
 <!-- CONTRIBUTORS_DIRECT:AUTO:START -->
 <img src="docs/contributors/direct.svg" alt="Mutx163/qingyu_warehouse 直接贡献者" />
 <!-- CONTRIBUTORS_DIRECT:AUTO:END -->
+
+<details>
+<summary>上游教务适配贡献者</summary>
+
+轻屿课表也从 [shiguang_warehouse](https://github.com/XingHeYuZhuan/shiguang_warehouse) 同步学校导入规则。感谢上游项目的贡献者。
+
+<!-- CONTRIBUTORS:AUTO:START -->
+<img src="docs/contributors/upstream.svg" alt="XingHeYuZhuan/shiguang_warehouse 贡献者" />
+<!-- CONTRIBUTORS:AUTO:END -->
 
 </details>
 
