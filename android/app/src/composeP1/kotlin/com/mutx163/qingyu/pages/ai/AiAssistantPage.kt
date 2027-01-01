@@ -251,12 +251,15 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                     QingyuCard(Modifier.fillMaxWidth(), cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
                         colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
                         if (images.isNotEmpty()) {
-                            Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 8.dp).horizontalScroll(rememberScrollState()),
+                            Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                images.filter { context.contentResolver.getType(it) != "application/pdf" }.forEach { uri ->
-                                    AsyncImage(model = uri, contentDescription = AiStrings.viewSource.text, modifier = Modifier.size(56.dp))
+                                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    images.filter { context.contentResolver.getType(it) != "application/pdf" }.forEach { uri ->
+                                        AsyncImage(model = uri, contentDescription = AiStrings.viewSource.text, modifier = Modifier.size(56.dp))
+                                    }
+                                    Text(AiStrings.imageSelected.text, style = MiuixTheme.textStyles.footnote1)
                                 }
-                                Text(AiStrings.imageSelected.text, style = MiuixTheme.textStyles.footnote1)
                                 IconButton(enabled = !busy, onClick = { images = emptyList() }, modifier = Modifier.size(44.dp)) {
                                     Icon(MiuixIcons.Symbol.Close.toImageVector(), contentDescription = AiStrings.removeImage.text, modifier = Modifier.size(20.dp))
                                 }
@@ -344,9 +347,8 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                 item(key = "proposal:${current.id}") {
                     Row(Modifier.fillMaxWidth().padding(end = QingyuPageCardMargin), verticalAlignment = Alignment.CenterVertically) {
                         QingyuSectionTitle(AiStrings.changesTitle.text, modifier = Modifier.weight(1f))
-                        IconButton(enabled = !busy, onClick = { proposal = null }, modifier = Modifier.size(44.dp)) {
-                            Icon(MiuixIcons.Symbol.Close.toImageVector(), contentDescription = AiStrings.cancel.text, modifier = Modifier.size(20.dp))
-                        }
+                        TextButton(text = AiStrings.cancel.text, enabled = !busy, onClick = { proposal = null },
+                            minHeight = 44.dp, insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
                     }
                     Text(AiStrings.reviewNotice.text, Modifier.padding(horizontal = 28.dp),
                         style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
@@ -377,18 +379,6 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                         }
                     }
                 }
-                item(key = "proposal-details:${current.id}") {
-                    QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
-                        ArrowPreference(title = AiStrings.courseDetails.text, onClick = { proposalDetails = !proposalDetails })
-                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(text = AiStrings.editProposal.text, onClick = { editingProposal = lastCommand },
-                                enabled = !busy, modifier = Modifier.weight(1f))
-                            Button(onClick = { apply(false) }, enabled = !busy && current.conflicts.isEmpty(),
-                                colors = ButtonDefaults.buttonColorsPrimary(), modifier = Modifier.weight(1f)) { Text(AiStrings.confirm.text) }
-                        }
-                    }
-                }
                 item(key = "proposal-notices:${current.id}") {
                     Column(Modifier.padding(horizontal = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (proposalDetails && (current.dateRules != current.baseline.scheduleDateRules || current.locationGroups != current.baseline.locationTimeGroups)) {
@@ -403,6 +393,18 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                         }
                         current.conflicts.forEach { pair -> Text("${pair.first.title} / ${pair.second.title} · ${pair.first.start}", color = MiuixTheme.colorScheme.error) }
                         if (current.conflicts.isNotEmpty()) TextButton(text = AiStrings.allowConflict.text, onClick = { apply(true) })
+                    }
+                }
+                item(key = "proposal-details:${current.id}") {
+                    QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
+                        ArrowPreference(title = AiStrings.courseDetails.text, onClick = { proposalDetails = !proposalDetails })
+                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(text = AiStrings.editProposal.text, onClick = { editingProposal = lastCommand },
+                                enabled = !busy, modifier = Modifier.weight(1f))
+                            Button(onClick = { apply(false) }, enabled = !busy && current.conflicts.isEmpty(),
+                                colors = ButtonDefaults.buttonColorsPrimary(), modifier = Modifier.weight(1f)) { Text(AiStrings.confirm.text) }
+                        }
                     }
                 }
             }
