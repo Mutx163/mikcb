@@ -60,6 +60,7 @@ object PickupCodeLauncher {
         rawUri: String?,
         packageName: String?,
         clearTask: Boolean,
+        beforeLaunch: () -> String? = { null },
     ): Map<String, Any?> {
         val uri = parseUri(rawUri) ?: return failure("invalid_uri")
         if (!packageName.isNullOrBlank() && !PACKAGE_PATTERN.matches(packageName)) {
@@ -72,6 +73,7 @@ object PickupCodeLauncher {
             }
             addFlags(launchFlags(clearTask))
         }
+        beforeLaunch()?.let { return failure(it) }
         return try {
             activity.startActivity(intent)
             success()
@@ -95,6 +97,7 @@ object PickupCodeLauncher {
         activity: Activity,
         packageName: String?,
         clearTask: Boolean,
+        beforeLaunch: () -> String? = { null },
     ): Map<String, Any?> {
         if (packageName.isNullOrBlank() || !PACKAGE_PATTERN.matches(packageName)) {
             return failure("invalid_package")
@@ -105,6 +108,7 @@ object PickupCodeLauncher {
         if (clearTask) {
             launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
         }
+        beforeLaunch()?.let { return failure(it) }
         return try {
             activity.startActivity(launch)
             success()

@@ -12,6 +12,8 @@ import com.mutx163.qingyu.pages.guide.UserGuideModel
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import com.mutx163.qingyu.platform.AndroidTransferShareAdapter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -84,11 +86,17 @@ internal suspend fun shareAppFile(context: Context, host: AiHostActions, executi
         "action" to "save_file", "fileName" to fileName, "content" to content, "mimeType" to mimeType, "text" to text))))
     return withContext(Dispatchers.Main) {
         execution.checkpoint()?.let { return@withContext it }
-        when (val outcome = AndroidTransferShareAdapter(context).share(fileName, content, text, text, mimeType)) {
-            is AndroidTransferShareAdapter.Outcome.Launched -> appCompleted(mapOf("status" to "external_started", "fileName" to outcome.fileName, "delivered" to null)).also {
-                kotlin.coroutines.coroutineContext[AiOperationCommitState]?.record(it)
-            }
-            is AndroidTransferShareAdapter.Outcome.Failed -> AiOperationResult.Failed("share_failed", outcome.failure.name)
+        val operationContext = currentCoroutineContext()
+        val completed = appCompleted(mapOf("status" to "external_started", "fileName" to fileName, "delivered" to null))
+        var denied: AiOperationResult.Failed? = null
+        when (val outcome = AndroidTransferShareAdapter(context).share(fileName, content, text, text, mimeType,
+            beforeLaunch = {
+                operationContext.ensureActive()
+                denied = execution.authorize?.invoke()
+                denied == null
+            }, onLaunched = { operationContext[AiOperationCommitState]?.record(completed) })) {
+            is AndroidTransferShareAdapter.Outcome.Launched -> completed
+            is AndroidTransferShareAdapter.Outcome.Failed -> denied ?: AiOperationResult.Failed("share_failed", outcome.failure.name)
         }
     }
 }

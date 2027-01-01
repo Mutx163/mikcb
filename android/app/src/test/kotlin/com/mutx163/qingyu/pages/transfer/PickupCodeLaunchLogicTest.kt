@@ -26,6 +26,7 @@ class PickupCodeLaunchLogicTest {
         private val installed: Set<String>? = null,
         private val defaultOutcome: PickupCodeLaunchOutcome = PickupCodeLaunchOutcome(false, "no_activity"),
         private val throwOnInstalled: Boolean = false,
+        private val afterLaunch: () -> Unit = {},
     ) : PickupCodePlatform {
         val calls = mutableListOf<String>()
 
@@ -35,11 +36,13 @@ class PickupCodeLaunchLogicTest {
             clearTask: Boolean,
         ): PickupCodeLaunchOutcome {
             calls.add("uri:$uri")
+            afterLaunch()
             return uriResults[uri] ?: defaultOutcome
         }
 
         override fun launchApp(packageName: String, clearTask: Boolean): PickupCodeLaunchOutcome {
             calls.add("app:$packageName")
+            afterLaunch()
             return appResults[packageName] ?: defaultOutcome
         }
 
@@ -63,6 +66,60 @@ class PickupCodeLaunchLogicTest {
     )
 
     // ── 1. 直达链接 ──
+
+    @Test fun revokedWhileFirstLaunchBlocksStopsEveryFallback() {
+        val entered = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val allowed = java.util.concurrent.atomic.AtomicBoolean(true)
+        val calls = mutableListOf<String>()
+        val platform = object : PickupCodePlatform {
+            override val supported = true
+            override fun launchUri(uri: String, packageName: String?, clearTask: Boolean): PickupCodeLaunchOutcome {
+                calls += uri
+                entered.countDown()
+                check(release.await(3, java.util.concurrent.TimeUnit.SECONDS))
+                return PickupCodeLaunchOutcome(false, "no_activity")
+            }
+            override fun launchApp(packageName: String, clearTask: Boolean): PickupCodeLaunchOutcome = error("revoked fallback")
+            override fun installedPackages(packages: List<String>): Set<String>? = null
+        }
+        val outcome = java.util.concurrent.atomic.AtomicReference<PickupCodeRunResult>()
+        val worker = Thread {
+            outcome.set(PickupCodeRunner(platform).run(preset, beforeLaunch = {
+                if (allowed.get()) null else "ai_forbidden"
+            }, onLaunched = { error("revoked launch") }))
+        }
+        worker.start()
+        try {
+            assertTrue(entered.await(3, java.util.concurrent.TimeUnit.SECONDS))
+            allowed.set(false)
+            release.countDown()
+            worker.join(3000)
+            assertFalse(worker.isAlive)
+            assertEquals(listOf("demo://first"), calls)
+            assertEquals("ai_forbidden", outcome.get().reason)
+        } finally { release.countDown(); worker.join(3000) }
+    }
+
+    @Test fun eachSuccessfulRouteIsRecordedBeforeRunnerReturnsEvenWhenRequestStopsDuringLaunch() {
+        val scenarios = listOf(
+            preset to PickupCodeRunStatus.LAUNCHED,
+            preset.copy(links = emptyList()) to PickupCodeRunStatus.OPENED_APP,
+            preset.copy(links = emptyList(), appPackages = emptyList()) to PickupCodeRunStatus.OPENED_WEB,
+        )
+        for ((entry, expected) in scenarios) {
+            var allowed = true
+            val platform = FakePlatform(defaultOutcome = PickupCodeLaunchOutcome(true), afterLaunch = { allowed = false })
+            val recorded = mutableListOf<String>()
+            val result = PickupCodeRunner(platform).run(entry, beforeLaunch = { if (allowed) null else "ai_forbidden" }, onLaunched = {
+                assertEquals(1, platform.calls.size)
+                assertFalse(allowed)
+                recorded += it
+            })
+            assertEquals(expected, result.status)
+            assertEquals(listOf(expected), recorded)
+        }
+    }
 
     @Test
     fun `第一条直达就成功时不再尝试后面任何一级`() {

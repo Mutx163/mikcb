@@ -86,6 +86,8 @@ class AndroidTransferShareAdapter(
         shareText: String,
         shareSubject: String,
         mimeType: String = TransferShareContract.MIME_JSON,
+        beforeLaunch: () -> Boolean = { true },
+        onLaunched: (Outcome.Launched) -> Unit = {},
     ): Outcome {
         // 1) 文件名护栏：缓存目录之外的文件不该被 FileProvider 授出去。
         //    providerCacheRelativePath 只是字符串拼接，不校验；这里补上唯一的一处校验。
@@ -133,7 +135,8 @@ class AndroidTransferShareAdapter(
             return Outcome.Failed(TransferShareContract.Failure.NO_TARGET)
         }
 
-        return try {
+        if (!beforeLaunch()) return Outcome.Failed(TransferShareContract.Failure.LAUNCH_FAILED)
+        val launched = try {
             context.startActivity(chooser)
             Outcome.Launched(fileName = fileName, uri = contentUri.toString())
         } catch (e: ActivityNotFoundException) {
@@ -144,6 +147,8 @@ class AndroidTransferShareAdapter(
             // AndroidRuntimeException 之类（例如非 Activity 上下文漏了 NEW_TASK 的旧机型）。
             Outcome.Failed(TransferShareContract.Failure.LAUNCH_FAILED)
         }
+        if (launched is Outcome.Launched) onLaunched(launched)
+        return launched
     }
 
     /**

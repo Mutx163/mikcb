@@ -99,6 +99,8 @@ class PickupCodeRunner(
     fun run(
         preset: PickupCodesModel.Preset,
         alreadyInstalled: Set<String>? = null,
+        beforeLaunch: () -> String? = { null },
+        onLaunched: (String) -> Unit = {},
     ): PickupCodeRunResult {
         if (!platform.supported) {
             return PickupCodeRunResult(PickupCodeRunStatus.UNSUPPORTED)
@@ -118,8 +120,10 @@ class PickupCodeRunner(
             if (uri.isEmpty()) {
                 continue
             }
+            beforeLaunch()?.let { return finish(PickupCodeRunStatus.FAILED, it) }
             val outcome = platform.launchUri(uri, link.packageName, preset.clearTask)
             if (outcome.ok) {
+                onLaunched(PickupCodeRunStatus.LAUNCHED)
                 return finish(PickupCodeRunStatus.LAUNCHED)
             }
             lastReason = outcome.reason ?: lastReason
@@ -133,8 +137,10 @@ class PickupCodeRunner(
             if (!budgetLeft()) {
                 return finish(PickupCodeRunStatus.FAILED, PickupCodesModel.REASON_TIMEOUT)
             }
+            beforeLaunch()?.let { return finish(PickupCodeRunStatus.FAILED, it) }
             val outcome = platform.launchApp(packageName, preset.clearTask)
             if (outcome.ok) {
+                onLaunched(PickupCodeRunStatus.OPENED_APP)
                 return finish(PickupCodeRunStatus.OPENED_APP)
             }
             lastReason = outcome.reason ?: lastReason
@@ -145,8 +151,10 @@ class PickupCodeRunner(
             if (!budgetLeft()) {
                 return finish(PickupCodeRunStatus.FAILED, PickupCodesModel.REASON_TIMEOUT)
             }
+            beforeLaunch()?.let { return finish(PickupCodeRunStatus.FAILED, it) }
             val outcome = platform.launchUri(webUri, null, preset.clearTask)
             if (outcome.ok) {
+                onLaunched(PickupCodeRunStatus.OPENED_WEB)
                 return finish(PickupCodeRunStatus.OPENED_WEB)
             }
             lastReason = outcome.reason ?: lastReason

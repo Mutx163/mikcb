@@ -18,6 +18,8 @@ import com.mutx163.qingyu.PickupCodeLauncher
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -30,14 +32,24 @@ fun AiPickupActionHost(request: com.mutx163.qingyu.pages.ai.AiUserActionRequest,
         request.authorize?.invoke()?.let { onResult(it); return@LaunchedEffect }
         val arguments = com.mutx163.qingyu.core.MiniJson.parse(request.payloadJson) as Map<*, *>
         val preset = PickupCodesModel.presets.first { it.titleKey == arguments["entry"] }
-        val result = withContext(Dispatchers.IO) { PickupCodeRunner(LauncherPickupCodePlatform(context.findActivity())).run(preset) }
+        val operationContext = currentCoroutineContext()
+        val beforeLaunch = {
+            operationContext.ensureActive()
+            request.authorize?.invoke()?.code
+        }
+        val result = withContext(Dispatchers.IO) {
+            PickupCodeRunner(LauncherPickupCodePlatform(context.findActivity(), beforeLaunch)).run(preset,
+                beforeLaunch = beforeLaunch, onLaunched = { route ->
+                    request.recordCommitted?.invoke(com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(
+                        com.mutx163.qingyu.core.MiniJson.encode(mapOf("status" to "external_started", "route" to route, "pickupCompleted" to null))))
+                })
+        }
         if (!result.ok) {
             onResult(com.mutx163.qingyu.pages.ai.AiOperationResult.Failed(result.reason ?: "launch_failed", result.status))
             return@LaunchedEffect
         }
         val completed = com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(com.mutx163.qingyu.core.MiniJson.encode(mapOf(
             "status" to "external_started", "route" to result.status, "pickupCompleted" to null)))
-        request.recordCommitted?.invoke(completed)
         onResult(completed)
     }
 }
@@ -164,7 +176,9 @@ fun PickupCodesHost(
  * 不在这里判「链接能不能接」——试一遍就知道，而 `canResolve` 在包可见性没配好时会
  * 一律返回 false，拿它做前置判断反而会把本来能跳的入口挡掉。
  */
-private class LauncherPickupCodePlatform(private val activity: Activity?) : PickupCodePlatform {
+private class LauncherPickupCodePlatform(private val activity: Activity?,
+    private val beforeLaunch: () -> String? = { null },
+) : PickupCodePlatform {
 
     override val supported: Boolean get() = activity != null
 
@@ -174,12 +188,12 @@ private class LauncherPickupCodePlatform(private val activity: Activity?) : Pick
         clearTask: Boolean,
     ): PickupCodeLaunchOutcome {
         val target = activity ?: return unsupported()
-        return toOutcome(PickupCodeLauncher.launch(target, uri, packageName, clearTask))
+        return toOutcome(PickupCodeLauncher.launch(target, uri, packageName, clearTask, beforeLaunch))
     }
 
     override fun launchApp(packageName: String, clearTask: Boolean): PickupCodeLaunchOutcome {
         val target = activity ?: return unsupported()
-        return toOutcome(PickupCodeLauncher.launchApp(target, packageName, clearTask))
+        return toOutcome(PickupCodeLauncher.launchApp(target, packageName, clearTask, beforeLaunch))
     }
 
     override fun installedPackages(packages: List<String>): Set<String>? {
