@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
+import com.mutx163.qingyu.platform.readWarehouseFetchOptions
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.*
@@ -70,7 +72,13 @@ class WarehouseChecks internal constructor(
 }
 
 @Composable
-internal fun WarehouseCheckHost(checks: WarehouseChecks, fetch: WarehouseFetch, foreground: Int) {
+internal fun WarehouseCheckHost(
+    checks: WarehouseChecks,
+    fetch: WarehouseFetch,
+    foreground: Int,
+    authorizeBinding: (() -> com.mutx163.qingyu.pages.ai.AiOperationResult.Failed?)? = null,
+    onBound: (() -> Unit)? = null,
+) {
     val repo = checks.repository
     val store = checks.store
     val snackbar = LocalAppSnackbar.current
@@ -101,8 +109,15 @@ internal fun WarehouseCheckHost(checks: WarehouseChecks, fetch: WarehouseFetch, 
                 checks.schedule.load(), now, store.lastSuccess(binding), store.lastAttempt(binding),
             ) != CourseAutoRefreshDecision.RUN
         ) return
-        store.recordAttempt(binding, now)
-        checks.run = CheckRun(binding, WarehouseCourseCheck(current), automatic)
+        val run = CheckRun(binding, WarehouseCourseCheck(current), automatic)
+        if (!WarehouseCourseCheckGate.acquire(repo, run)) return
+        try {
+            store.recordAttempt(binding, now)
+        } catch (error: IOException) {
+            WarehouseCourseCheckGate.release(repo, run)
+            throw error
+        }
+        checks.run = run
         if (!automatic) snackbar.show(WarehouseStrings.schoolChecking.text)
     }
     LaunchedEffect(foreground) {
@@ -177,7 +192,13 @@ internal fun WarehouseCheckHost(checks: WarehouseChecks, fetch: WarehouseFetch, 
             ))
             TextButton(text = WarehouseStrings.schoolBind.text, onClick = {
                 write {
+                    authorizeBinding?.invoke()?.let {
+                        snackbar.show(it.message)
+                        checks.offer = null
+                        return@write
+                    }
                     store.bind(binding)
+                    onBound?.invoke()
                     checks.offer = null
                 }
             })
@@ -206,6 +227,7 @@ internal fun WarehouseCheckHost(checks: WarehouseChecks, fetch: WarehouseFetch, 
         },
     )
     checks.run?.let { run ->
+        DisposableEffect(run) { onDispose { WarehouseCourseCheckGate.release(repo, run) } }
         key(run) {
             ReadSchoolCourses(run, checks.prefs, fetch) { update ->
                 if (checks.run !== run) return@ReadSchoolCourses
@@ -241,7 +263,7 @@ private fun loadBoundScript(binding: WarehouseCheckBinding, service: WarehouseRe
 }
 
 @Composable
-private fun ReadSchoolCourses(run: CheckRun, prefs: KeyValueStore, fetch: WarehouseFetch, finish: (SchoolCourseUpdate?) -> Unit) {
+internal fun ReadSchoolCourses(run: CheckRun, prefs: KeyValueStore, fetch: WarehouseFetch, finish: (SchoolCourseUpdate?) -> Unit) {
     val url = run.binding.resultUrl
     val controller = rememberWarehouseWebViewController()
     var script by remember { mutableStateOf<String?>(null) }

@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
+import com.mutx163.qingyu.platform.readWarehouseFetchOptions
+
 import android.os.Build
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.glass.GlassDialog
@@ -170,6 +172,13 @@ fun WarehouseWebLoginHost(
     courseChecks: WarehouseChecks? = null,
     targetId: String? = null,
     newProfile: TimetableProfileDraft? = null,
+    providedConfirmation: ImportConfirmation? = null,
+    onConfirmationCancelled: (() -> Unit)? = null,
+    aiSessionId: String? = null,
+    aiControlProfileId: String? = null,
+    aiAuthorize: (() -> com.mutx163.qingyu.pages.ai.AiOperationResult.Failed?)? = null,
+    debugScript: String? = null,
+    aiRecordCommitted: ((com.mutx163.qingyu.pages.ai.AiOperationResult.Completed) -> Unit)? = null,
 ) {
     val appSnackbar = LocalAppSnackbar.current
 
@@ -240,11 +249,11 @@ fun WarehouseWebLoginHost(
         newProfile?.id ?: targetId ?: repository?.snapshot?.activeProfileId ?: TimetableRepository.DEFAULT_PROFILE_ID
     }
     var attempt by remember { mutableIntStateOf(0) }
-    val confirmation = remember(repository, selectedId, newProfile, attempt) {
-        repository?.let { ImportConfirmation(it, selectedId, newProfile) }
+    val confirmation = remember(repository, selectedId, newProfile, attempt, providedConfirmation) {
+        providedConfirmation ?: repository?.let { ImportConfirmation(it, selectedId, newProfile) }
     }
     androidx.compose.runtime.DisposableEffect(confirmation) {
-        onDispose { confirmation?.cancel() }
+        onDispose { if (providedConfirmation == null) confirmation?.cancel() }
     }
     var webConfig by remember { mutableStateOf<WarehouseCourseConfigResolution?>(null) }
     var webFirstWeek by remember { mutableStateOf<Int?>(null) }
@@ -342,6 +351,7 @@ fun WarehouseWebLoginHost(
     // 保存询问（0 步骤不问；对齐 Dart _completeMacroAndPop / _stopMacroRecording 的确认框）。
     var macroSavePrompt by remember { mutableStateOf<WarehouseMacroSavePrompt?>(null) }
     var macroBusy by remember { mutableStateOf(false) }
+    var recordingPaused by remember { mutableStateOf(false) }
 
     // ---- 宏录制方法（P1，对齐 Dart _startMacroRecording / _stopMacroRecording / _completeMacroAndPop）----
     // 注意：这段必须声明在 confirmCoursesImport / finalizeCoursesImport 之前——
@@ -349,6 +359,7 @@ fun WarehouseWebLoginHost(
 
     fun resetMacroRecording() {
         macroState = WarehouseMacroActionState.IDLE
+        recordingPaused = false
         recordedStepsCount = 0
         macroRawEvents = emptyList()
         macroDialogResponses.clear()
@@ -365,6 +376,8 @@ fun WarehouseWebLoginHost(
         // 不能把旧应答泄漏进新宏（Dart _startMacroRecording 的防泄漏注释同款）。
         macroDialogResponses.clear()
         controller.injectJavaScript(WarehouseMacroRecorderJs.INJECT_SCRIPT)
+        controller.injectJavaScript("window.__qingyuMacroRecordedSteps = []; window.__qingyuMacroRecorderPaused = false;")
+        recordingPaused = false
         appSnackbar.show(
             if (autoRecord) {
                 WarehouseStrings.courseImportAutoRecordingStartedTip.text
@@ -431,8 +444,9 @@ fun WarehouseWebLoginHost(
         }
     }
 
-    fun saveCurrentMacro() {
+    fun saveCurrentMacro(authorize: (() -> com.mutx163.qingyu.pages.ai.AiOperationResult.Failed?)? = aiAuthorize, onCommitted: (() -> Unit)? = null, onSaved: ((Boolean) -> Unit)? = null) {
         val prompt = macroSavePrompt ?: return
+        if (authorize?.invoke() != null) { onSaved?.invoke(false); return }
         macroBusy = true
         scope.launch {
             val scriptPageUrl = sanitizeWarehouseScriptPageUrl(
@@ -441,6 +455,7 @@ fun WarehouseWebLoginHost(
             val desktopMode = controller.isDesktopMode
             val saved = withContext(Dispatchers.IO) {
                 try {
+                    if (authorize?.invoke() != null) return@withContext false
                     val now = LocalDateTime.now()
                     macroStore.saveMacro(
                         WarehouseMacroRecord(
@@ -462,12 +477,17 @@ fun WarehouseWebLoginHost(
                             useDesktopMode = desktopMode,
                         ),
                     )
+                    val completed = com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(MiniJson.encode(mapOf(
+                        "status" to "macro_saved", "schoolId" to school.id, "adapterId" to adapter.id)))
+                    aiRecordCommitted?.invoke(completed)
+                    onCommitted?.invoke()
                     true
                 } catch (error: Exception) {
                     Log.w(LOG_TAG, "macro save failed: ${error.javaClass.simpleName}")
                     false
                 }
             }
+            onSaved?.invoke(saved)
             macroBusy = false
             macroSavePrompt = null
             resetMacroRecording()
@@ -496,7 +516,7 @@ fun WarehouseWebLoginHost(
 
     /** `macro:event` 分支：录制态收事件进缓冲（坏 payload 丢这一条，不中断录制）。 */
     fun handleMacroEvent(raw: String) {
-        if (macroState != WarehouseMacroActionState.RECORDING) return
+        if (macroState != WarehouseMacroActionState.RECORDING || recordingPaused) return
         val event = parseWarehouseMacroEventPayload(raw) ?: return
         macroRawEvents = macroRawEvents + event
         recordedStepsCount += 1
@@ -523,7 +543,7 @@ fun WarehouseWebLoginHost(
      * 选项顺序也不会选错，回放时还原成下标属 P2）。
      */
     fun recordMacroDialogResponse(value: Any?) {
-        if (macroState != WarehouseMacroActionState.RECORDING) return
+        if (macroState != WarehouseMacroActionState.RECORDING || recordingPaused) return
         val key = pendingDialogResponseKey ?: return
         if (value == null) return
         macroDialogResponses[key] = value
@@ -1079,6 +1099,7 @@ fun WarehouseWebLoginHost(
     }
 
     fun executeImportScript(checkOnly: Boolean = false) {
+        if (aiAuthorize?.invoke() != null) return
         if (isExecuting || scriptActive || importWriting || courseParsing || coursesSession != null ||
             coursesFinalizePlan != null || courseCheckParsing != null || courseUpdate != null
         ) return
@@ -1153,7 +1174,7 @@ fun WarehouseWebLoginHost(
                         return@launch
                     }
                     val loaded = withContext(Dispatchers.IO) {
-                        service.loadAdapterScript(school, adapter)
+                        debugScript?.let { WarehouseLoad.Ok(it, "custom-debug", 0) } ?: service.loadAdapterScript(school, adapter)
                     }
                     if (check != null && courseCheck !== check) {
                         isExecuting = false
@@ -1472,6 +1493,7 @@ fun WarehouseWebLoginHost(
         endScriptWindow()
         Log.i(LOG_TAG, "courses import cancelled by user interrupted=$interrupted")
         showToasts(listOf(message))
+        onConfirmationCancelled?.invoke()
     }
 
     /** 完成提示（Done 文案口径与旧写回层一致，计数来自本次会话）。 */
@@ -1860,6 +1882,7 @@ fun WarehouseWebLoginHost(
         val baseName = lastImportedBaseSchemeName
         scope.launch {
             val result = withContext(Dispatchers.IO) {
+                if (aiAuthorize?.invoke() != null || (aiSessionId != null && repo.snapshot.activeProfileId != selectedId)) return@withContext null
                 WarehouseComboScheduleWriteBack.applyPayload(
                     repository = repo,
                     payload = request.payload,
@@ -1867,8 +1890,12 @@ fun WarehouseWebLoginHost(
                     baseSchemeId = baseSchemeId,
                     baseSchemeName = baseName,
                     prefs = PrefsKeyValueStore(context),
-                )
+                ).also { result ->
+                    if (result is WarehouseComboScheduleWriteBack.PayloadResult.Applied) aiRecordCommitted?.invoke(
+                        com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(MiniJson.encode(mapOf("status" to "combo_schedule_saved", "rules" to result.ruleCount))))
+                }
             }
+            if (result == null) { answerRequest(request.requestId, MiniJson.encode("ai_stale"), kind = "saveComboSchedule"); return@launch }
             if (result is WarehouseComboScheduleWriteBack.PayloadResult.Applied) {
                 comboScheduleSavedInSession = true
                 Log.i(LOG_TAG, "saveComboSchedule applied rules=${result.ruleCount}")
@@ -1912,12 +1939,17 @@ fun WarehouseWebLoginHost(
             .filled("schoolName", school.name)
         scope.launch {
             val result = withContext(Dispatchers.IO) {
+                if (aiAuthorize?.invoke() != null || (aiSessionId != null && repo.snapshot.activeProfileId != selectedId)) return@withContext null
                 WarehousePresetTimeSlotsWriteBack.applyPayload(
                     repository = repo,
                     payload = request.payload,
                     schemeName = schemeName,
-                )
+                ).also { result ->
+                    if (result is WarehousePresetTimeSlotsWriteBack.PayloadResult.Applied) aiRecordCommitted?.invoke(
+                        com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(MiniJson.encode(mapOf("status" to "preset_time_saved", "schemeId" to result.schemeId))))
+                }
             }
+            if (result == null) { answerRequest(request.requestId, "false", kind = "savePresetTimeSlots"); return@launch }
             when (result) {
                 is WarehousePresetTimeSlotsWriteBack.PayloadResult.Applied -> {
                     appliedSectionsSignature = result.signature
@@ -2241,6 +2273,76 @@ fun WarehouseWebLoginHost(
 
             else -> Log.i(LOG_TAG, "bridge message type=$type")
         }
+    }
+
+    val currentAiControl by androidx.compose.runtime.rememberUpdatedState<suspend (AiWarehouseControl) -> com.mutx163.qingyu.pages.ai.AiOperationResult>({ control ->
+        withContext(Dispatchers.Main.immediate) {
+            control.authorize?.invoke()?.let { return@withContext it }
+            val action = control.action
+            val enabled = control.enabled
+            aiAuthorize?.invoke()?.let { return@withContext it }
+            fun result(status: String) = com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(MiniJson.encode(mapOf(
+                "status" to status, "stage" to session.stage.name, "recording" to macroState.name,
+                "paused" to recordingPaused, "recordedSteps" to recordedStepsCount, "desktop" to controller.isDesktopMode)))
+            when (action) {
+                "status" -> result("observed")
+                "refresh" -> { controller.reload(); result("reload_requested") }
+                "desktop" -> { controller.setDesktopMode(requireNotNull(enabled) { "ai_information_missing" }); result("assigned") }
+                "copy_login_url", "copy_script_path" -> {
+                    val text = when (action) { "copy_login_url" -> target.loginUrl; else -> WarehouseRepositoryUrls.rawGitHubUrl(WarehouseRepositorySource.DEFAULT, adapter.script) }
+                    if (text.isBlank()) return@withContext com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("ai_target_missing", WarehouseStrings.scriptEmpty.text)
+                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText(action, text))
+                    result("copied")
+                }
+                "execute_import" -> {
+                    if (isExecuting || scriptActive || importWriting || coursesSession != null) return@withContext result("busy")
+                    executeImportScript()
+                    result(if (isExecuting) "started" else "blocked")
+                }
+                "record_start" -> { startMacroRecording(false); result(if (macroState == WarehouseMacroActionState.RECORDING) "recording" else "blocked") }
+                "record_pause", "record_resume" -> {
+                    require(macroState == WarehouseMacroActionState.RECORDING && !macroBusy) { "ai_recording_inactive" }
+                    val paused = action == "record_pause"
+                    val changed = kotlinx.coroutines.suspendCancellableCoroutine<Boolean> { continuation ->
+                        controller.evaluateJavaScript("window.__qingyuMacroRecorderPaused = $paused; window.__qingyuMacroRecorderPaused === $paused;") { value ->
+                            if (continuation.isActive) continuation.resumeWith(Result.success(value == "true"))
+                        }
+                    }
+                    require(changed) { "ai_webview_unavailable" }
+                    recordingPaused = paused
+                    result(if (paused) "paused" else "recording")
+                }
+                "record_stop" -> {
+                    require(macroState == WarehouseMacroActionState.RECORDING && !macroBusy) { "ai_recording_inactive" }
+                    stopMacroRecording()
+                    snapshotFlow { macroBusy }.first { !it }
+                    result(if (macroSavePrompt == null) "empty" else "awaiting_save")
+                }
+                "record_save" -> {
+                    require(macroSavePrompt != null && !macroBusy) { "ai_recording_not_stopped" }
+                    val saved = kotlinx.coroutines.suspendCancellableCoroutine<Boolean> { continuation ->
+                        saveCurrentMacro(control.authorize, onCommitted = {
+                            control.recordCommitted?.invoke(com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(MiniJson.encode(mapOf("status" to "macro_saved"))))
+                        }, onSaved = { saved ->
+                            if (continuation.isActive) continuation.resumeWith(Result.success(saved))
+                        })
+                    }
+                    if (!saved) return@withContext com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("ai_save_failed", WarehouseStrings.saveFailed.text)
+                    result("saved")
+                }
+                "record_discard" -> { require(!macroBusy); discardCurrentMacro(); result("discarded") }
+                "replay_cancel" -> { cancelMacroPlayback(); result("cancelled") }
+                "replay_retry" -> { retryMacroPlayback(); result("retry_requested") }
+                "replay_continue" -> { val gate = requireNotNull(pauseGate) { "ai_replay_not_paused" }; gate(true); result("continued") }
+                "manual" -> { switchToManualImportAfterTimeout(); result("manual_started") }
+                else -> com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("ai_unknown_action", "ai_unknown_action")
+            }
+        }
+    })
+    androidx.compose.runtime.DisposableEffect(aiSessionId, selectedId) {
+        val registration = aiSessionId?.let { id -> AiWarehouseControls.register(id, aiControlProfileId ?: selectedId) { control -> currentAiControl(control) } }
+        onDispose { registration?.close() }
     }
 
     // ---- 执行窗口的阶段提示（六条 ARB 阶段文案接到现有状态）----

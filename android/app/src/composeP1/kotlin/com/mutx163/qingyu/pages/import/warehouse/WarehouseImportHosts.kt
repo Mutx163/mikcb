@@ -21,16 +21,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import com.mutx163.qingyu.app.KeyValueStore
-import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.components.AppSnackbarController
 import com.mutx163.qingyu.components.LocalAppSnackbar
-import com.mutx163.qingyu.infra.AppUpdateDownloadChannel
-import com.mutx163.qingyu.infra.AppUpdateDownloadSource
-import com.mutx163.qingyu.pages.about.AppUpdateSettings
-import com.mutx163.qingyu.pages.about.resolveMirrorUrlPrefix
 import com.mutx163.qingyu.pages.settings.SettingsStrings
 import com.mutx163.qingyu.platform.PrefsKeyValueStore
+import com.mutx163.qingyu.platform.readWarehouseFetchOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -734,27 +729,3 @@ private class WarehousePickerLocalRecords(
     val macroRecords: List<WarehouseMacroRecord>,
     val cachedRootIndex: WarehouseRepositoryCache.Cached<WarehouseRootIndex>?,
 )
-
-/**
- * 由「更新下载渠道 / 下载来源 / 镜像预设」推出适配仓拉取偏好。
- *
- * 逐字对齐 Dart `WarehouseFetchOptions.fromSettings`（`warehouse_repository_service.dart:33-45`）：
- * - `preferGitCode` = 渠道是 **GitCode 或蒲公英**（两者都国内可直连，见
- *   `preferGitCodeSync`：`timetable_settings_extensions.dart:446-450`）；
- * - 镜像前缀**只在下载来源 = mirror 时**才拼（`original` 渠道不该把请求丢给第三方代理，
- *   同 Dart `_buildCandidateUris` 的 `downloadSource != mirror → [originalUri]`）。
- *
- * 为什么读全部设置再映射、而不是只读两个键：`AppUpdateSettings.fromJson` 已经封了
- * 「缺键/非法值按默认回落」的口径，自己挑键会把那份口径抄第二遍。
- */
-internal fun readWarehouseFetchOptions(prefs: KeyValueStore): WarehouseFetchOptions {
-    val settings = AppUpdateSettings.fromJson(TimetableStore(prefs).loadSettingsJson())
-    val preferGitCode = settings.downloadChannel == AppUpdateDownloadChannel.GITCODE ||
-        settings.downloadChannel == AppUpdateDownloadChannel.PGYER
-    val mirrorUrlPrefix = if (settings.downloadSource == AppUpdateDownloadSource.MIRROR) {
-        resolveMirrorUrlPrefix(settings.mirrorPreset, settings.mirrorUrlPrefix)
-    } else {
-        null
-    }
-    return WarehouseFetchOptions(preferGitCode = preferGitCode, mirrorUrlPrefix = mirrorUrlPrefix)
-}

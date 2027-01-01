@@ -85,6 +85,7 @@ object WarehouseMacroRecorderJs {
   }
 
   function _macroEmit(entry) {
+    if (window.__qingyuMacroRecorderPaused) return;
     window.__qingyuMacroRecordedSteps.push(entry);
     try {
       QingyuBridge.postMessage(JSON.stringify({

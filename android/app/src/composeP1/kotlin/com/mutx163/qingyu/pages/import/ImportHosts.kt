@@ -407,7 +407,7 @@ private fun FileImportHost(
 }
 
 @Composable
-private fun FileReviewHost(
+internal fun FileReviewHost(
     file: FileImportReview,
     session: ImportConfirmation,
     onBack: () -> Unit,

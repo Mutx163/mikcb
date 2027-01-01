@@ -36,6 +36,9 @@ import com.mutx163.qingyu.core.SectionTime
 import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.pages.course.CourseFollowupStrings
 import com.mutx163.qingyu.pages.course.CourseActionSheetStrings
+import com.mutx163.qingyu.pages.course.AddCoursePage
+import com.mutx163.qingyu.pages.course.AddCourseEntryClock
+import com.mutx163.qingyu.pages.course.AddCourseStrings
 import com.mutx163.qingyu.pages.export.ExportDatePickerSheet
 import com.mutx163.qingyu.pages.import.ImportWeekAlignment.Need
 import com.mutx163.qingyu.pages.import.ImportWeekAlignment.SemesterStart
@@ -66,6 +69,31 @@ fun ImportReviewPage(
     val listState = rememberLazyListState()
     var coursesExpanded by rememberSaveable(draft.target.id) { mutableStateOf(false) }
     var editor by remember(draft.target.id) { mutableStateOf<TimeSchemeEditorModel?>(null) }
+    var editingCourse by remember(draft.target.id) { mutableStateOf<Course?>(null) }
+    editingCourse?.let { original ->
+        AddCoursePage(
+            initialCourse = original,
+            availableWeeks = (1..draft.calendar.semesterWeekCount).toList(),
+            globalSectionCount = draft.sections.size,
+            timeSchemes = draft.times.snapshot.timeSchemes,
+            clockResolver = { entry ->
+                val course = original.copy(dayOfWeek = entry.dayOfWeek, startSection = entry.startSection,
+                    endSection = entry.endSection, location = entry.location, timeSchemeIdOverride = entry.timeSchemeIdOverride)
+                val settings = draft.target.settings.copy(sections = draft.sections,
+                    activeTimeSchemeId = draft.target.settings.activeTimeSchemeId.takeIf { draft.editedSections == null })
+                val clock = draft.times.resolve(draft.target.copy(settings = settings), course, null).clock
+                AddCourseEntryClock(clock?.startTime.orEmpty(), clock?.endTime.orEmpty(), original.hasCustomTime)
+            },
+            onBack = { editingCourse = null },
+            onSave = { payload ->
+                onDraftChange(draft.replaceCourse(original.id, payload.courses))
+                editingCourse = null
+                true
+            },
+            onDelete = { onDraftChange(draft.replaceCourse(original.id, emptyList())); editingCourse = null },
+        )
+        return
+    }
     editor?.let { model ->
         TimeSchemeDraftEditor(
             model = model,
@@ -278,6 +306,9 @@ fun ImportReviewPage(
             if (!coursesExpanded) return@QingyuPageList
             items(courses) { course ->
                 QingyuCard(card, insideMargin = margin) {
+                    TextButton(AddCourseStrings.editCourseTitle.text, onClick = {
+                        editingCourse = draft.calendar.originalCourses.single { it.id == course.id }
+                    })
                     Text(course.name, style = MiuixTheme.textStyles.title4.shiftWeight(QingyuWeightDelta.MEDIUM))
                     val weeks = WarehouseStrings.schoolCheckWeeks.filled("weeks",
                         CourseActionSheetStrings.formatWeekList(course.activeWeeks))

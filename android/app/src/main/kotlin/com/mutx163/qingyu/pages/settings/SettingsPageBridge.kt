@@ -436,6 +436,9 @@ object SettingsPageBridge {
         dailyMinuteOfDay: Int,
         lastSuccess: LocalDateTime?,
         nextRun: LocalDateTime?,
+        boundSource: String? = null,
+        hasDraft: Boolean = false,
+        canUndo: Boolean = false,
     ): AutoRefreshState = AutoRefreshState(
         enabled = enabled,
         mode = CourseAutoRefreshMode.entries.firstOrNull { it.value == modeValue }
@@ -444,6 +447,9 @@ object SettingsPageBridge {
         dailyMinuteOfDay = dailyMinuteOfDay,
         lastSuccessLabel = lastSuccess?.let { shortDateTime(it) },
         nextRunLabel = nextRun?.let { shortDateTime(it) },
+        boundSource = boundSource,
+        hasDraft = hasDraft,
+        canUndo = canUndo,
     )
 
     /**

@@ -34,30 +34,15 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val CUSTOM_DEBUG_LOG_TAG = "WarehouseCustomDebugHost"
 
-/**
- * 自定义调试页的**真宿主**（`g2.customDebug`）。
- *
- * ## 每个按钮的落点
- *
- * | 控件 | 真落点 |
- * |---|---|
- * | 保存调试记录 | [WarehouseCustomDebugStore.save] → 盘上 `warehouse_custom_debug_records`（键与 JSON 形状和 Dart 逐字一致） |
- * | 删除 | 官方 [OverlayDialog] 先确认 → [WarehouseCustomDebugStore.delete] → Toast「已删除调试记录：…」 |
- * | 开始调试 | **诚实失败**：脚本引擎（F08-8c）未移植，Toast「执行失败：不可用」，原因进 Log。⚠️ 按钮本体渲染在 [WarehouseCustomDebugPage]（另一泳道文件），宿主侧隐藏不了——2026-11-05 死控件收口时已把「隐藏入口」的诉求记录在此：引擎移植前这个按钮点了必失败，正确做法是在页面里给 [WarehouseCustomDebugPage.onRunDebug] 加 `showRunButton` 一类开关（默认 false）由宿主关掉；接引擎时删开关、接真执行 |
- * | 列表读取 | 进页读一次盘；保存/删除后就地刷新 |
- *
- * ## 诚实边界
- *
- * - 「开始调试」没有假装成功：Dart 那边是在 WebView 里注入记录里的脚本抓课表，
- *   Kotlin 的脚本引擎还没移植（与 `WarehouseImportHosts` 的诚实边界同一条），
- *   所以这里只能明确报「不可用」。
- * - 保存是同步 `commit()` 落盘（[PrefsKeyValueStore] 的实现口径），因此页面能在
- *   写失败时留在表单上并显示「保存失败」，而不是先收起表单再悄悄丢数据。
- * - 真机未对照：本刀只证明 JVM 单测与代码可读；用户需在开发壳里新增/删除一条记录
- *   并杀进程重开，确认记录还在。
- */
+/** 保存、删除和运行调试记录；运行复用教务 WebView 的脚本桥及导入核对。 */
 @Composable
-fun WarehouseCustomDebugHost(onBack: () -> Unit) {
+fun WarehouseCustomDebugHost(
+    onBack: () -> Unit,
+    repository: com.mutx163.qingyu.app.TimetableRepository? = null,
+    fetch: WarehouseFetch = com.mutx163.qingyu.platform.OkHttpWarehouseFetch(),
+    aiRequest: com.mutx163.qingyu.pages.ai.AiUserActionRequest? = null,
+    onRun: ((WarehouseCustomDebugRecord) -> Unit)? = null,
+) {
     val appSnackbar = LocalAppSnackbar.current
 
     val context = LocalContext.current
@@ -66,6 +51,14 @@ fun WarehouseCustomDebugHost(onBack: () -> Unit) {
     var records by remember { mutableStateOf<List<WarehouseCustomDebugRecord>>(emptyList()) }
     var pendingDelete by remember { mutableStateOf<WarehouseCustomDebugRecord?>(null) }
     var reloadToken by remember { mutableStateOf(0) }
+    var running by remember { mutableStateOf<WarehouseCustomDebugRecord?>(null) }
+    val loginState = remember { WarehouseShellState() }
+    val prefs = remember(context) { WarehouseImportPrefs(PrefsKeyValueStore(context)) }
+    running?.let { record ->
+        WarehouseWebLoginHost(loginState, prefs, onBack = { running = null }, onOpenPage = { running = null },
+            repository = repository, fetch = fetch, debugScript = record.script)
+        return
+    }
 
     LaunchedEffect(reloadToken) {
         records = withContext(Dispatchers.IO) {
@@ -81,26 +74,26 @@ fun WarehouseCustomDebugHost(onBack: () -> Unit) {
             records = records,
             onBack = onBack,
             onRunDebug = { record ->
-                // 脚本引擎未移植（F08-8c）：不假装执行成功，给一句明确的失败原因。
-                // ⚠️ 按钮本体在 WarehouseCustomDebugPage（非本泳道文件），无法从宿主侧隐藏；
-                // 隐藏方案见本文件头 KDoc「开始调试」行——引擎移植前它就是一颗点了必失败的按钮。
-                Log.w(
-                    CUSTOM_DEBUG_LOG_TAG,
-                    "script execution unavailable record=${record.id} (engine not ported, F08-8c)",
-                )
-                appSnackbar.show(
-                    WarehouseStrings.executeFailedWithError.filled(
-                        "error",
-                        SettingsStrings.aboutUnavailable.text,
-                    ),
-                )
+                val adapter = WarehouseAdapterEntry(record.id, record.name, "debug.js", importUrl = record.customUrl.orEmpty())
+                when {
+                    resolveWarehouseWebLoginTarget(adapter, null) == null || repository == null -> appSnackbar.show(WarehouseStrings.invalidImportUrl.text)
+                    onRun != null -> onRun(record)
+                    else -> {
+                        loginState.school = WarehouseSchoolEntry("custom-debug", record.name, resourceFolder = "custom-debug")
+                        loginState.adapter = adapter
+                        running = record
+                    }
+                }
             },
             onSaveRecord = { record ->
+                if (aiRequest?.authorize?.invoke() != null) return@WarehouseCustomDebugPage false
                 val saved = runCatching { store.save(record) }.getOrElse { error ->
                     Log.w(CUSTOM_DEBUG_LOG_TAG, "save failed id=${record.id}: ${error.message}")
                     false
                 }
                 if (saved) {
+                    aiRequest?.recordCommitted?.invoke(com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(
+                        com.mutx163.qingyu.core.MiniJson.encode(mapOf("status" to "debug_saved", "id" to record.id))))
                     records = runCatching { store.load() }.getOrDefault(records)
                 }
                 saved
@@ -161,6 +154,7 @@ fun WarehouseCustomDebugHost(onBack: () -> Unit) {
                         modifier = Modifier.weight(1f),
                         text = WarehouseStrings.deleteAction.text,
                         onClick = {
+                            aiRequest?.authorize?.invoke()?.let { appSnackbar.show(it.message); return@TextButton }
                             val record = pendingDelete
                             pendingDelete = null
                             if (record != null) {
@@ -172,6 +166,8 @@ fun WarehouseCustomDebugHost(onBack: () -> Unit) {
                                     false
                                 }
                                 if (deleted) {
+                                    aiRequest?.recordCommitted?.invoke(com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(
+                                        com.mutx163.qingyu.core.MiniJson.encode(mapOf("status" to "debug_deleted", "id" to record.id))))
                                     records = runCatching { store.load() }.getOrDefault(
                                         records.filterNot { it.id == record.id },
                                     )
