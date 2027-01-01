@@ -28,6 +28,12 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import com.mutx163.qingyu.app.AiDomainPageSessions
+import com.mutx163.qingyu.pages.ai.AiOperationResult
+import com.mutx163.qingyu.core.MiniJson
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -160,6 +166,44 @@ fun UserGuidePage(
             WelcomeTarget.Import -> onImportCourses()
             WelcomeTarget.Restore -> onRestoreBackup()
         }
+    }
+
+    val guideAction by rememberUpdatedState<suspend (Map<*, *>) -> AiOperationResult>({ args ->
+        when (val action = args["action"] as String) {
+            "page", "next", "back" -> {
+                val target = when (action) {
+                    "next" -> currentPage + 1
+                    "back" -> currentPage - 1
+                    else -> (args["page"] as Number).toInt()
+                }
+                require(target in 0 until pageCount) { "ai_invalid_request" }
+                if (gatedToPrivacy && target > 1) AiOperationResult.Failed("privacy_consent_required", "privacy_consent_required")
+                else {
+                    pagerState.animateScrollToPage(target)
+                    AiOperationResult.Completed(MiniJson.encode(mapOf("page" to pagerState.currentPage, "pageCount" to pageCount)))
+                }
+            }
+            "permission" -> {
+                val permission = GuidePermissionAction.valueOf(args["permission"] as String)
+                onPermissionAction(permission)
+                AiOperationResult.Completed(MiniJson.encode(mapOf("status" to "permission_flow_started", "permission" to permission.name, "granted" to null)))
+            }
+            "refresh" -> {
+                onRefreshPermissions()
+                AiOperationResult.Completed("{\"refreshRequested\":true}")
+            }
+            "state" -> AiOperationResult.Completed(MiniJson.encode(mapOf(
+                "page" to currentPage, "pageCount" to pageCount, "privacyConsentRequired" to gatedToPrivacy,
+                "permissions" to UserGuideModel.permissionItems(permissionState).map { mapOf("id" to it.id, "title" to it.title, "enabled" to it.enabled) },
+                "settings" to mapOf("homeMenuGrid" to settings.homeMenuGrid, "materialSolid" to settings.materialSolid,
+                    "themeMode" to settings.themeMode.name, "seedHex" to settings.seedHex))))
+            else -> AiOperationResult.Failed("ai_invalid_request", "ai_invalid_request")
+        }
+    })
+    val guideSession: suspend (Map<*, *>) -> AiOperationResult = remember { { args -> guideAction(args) } }
+    DisposableEffect(guideSession) {
+        AiDomainPageSessions.guide = guideSession
+        onDispose { if (AiDomainPageSessions.guide === guideSession) AiDomainPageSessions.guide = null }
     }
 
     val back: () -> Unit = back@{

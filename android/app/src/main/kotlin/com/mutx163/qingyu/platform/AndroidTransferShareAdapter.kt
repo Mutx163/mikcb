@@ -85,6 +85,7 @@ class AndroidTransferShareAdapter(
         content: String,
         shareText: String,
         shareSubject: String,
+        mimeType: String = TransferShareContract.MIME_JSON,
     ): Outcome {
         // 1) 文件名护栏：缓存目录之外的文件不该被 FileProvider 授出去。
         //    providerCacheRelativePath 只是字符串拼接，不校验；这里补上唯一的一处校验。
@@ -123,7 +124,7 @@ class AndroidTransferShareAdapter(
             return Outcome.Failed(TransferShareContract.Failure.PROVIDER_UNAVAILABLE)
         }
 
-        val chooser = createChooser(contentUri, fileName, shareText, shareSubject)
+        val chooser = createChooser(contentUri, fileName, shareText, shareSubject, mimeType)
 
         // 5) 先解析再拉起。检查的是**选择器**（`android.intent.action.CHOOSER`）而不是内层
         //    ACTION_SEND：选择器由系统框架自己提供，不受 Android 11+ 包可见性（<queries>）过滤，
@@ -155,9 +156,10 @@ class AndroidTransferShareAdapter(
         fileName: String,
         shareText: String,
         shareSubject: String,
+        mimeType: String,
     ): Intent {
         val send = Intent(Intent.ACTION_SEND).apply {
-            type = TransferShareContract.MIME_JSON
+            type = mimeType
             putExtra(Intent.EXTRA_STREAM, contentUri)
             putExtra(Intent.EXTRA_TEXT, shareText)
             putExtra(Intent.EXTRA_SUBJECT, shareSubject)

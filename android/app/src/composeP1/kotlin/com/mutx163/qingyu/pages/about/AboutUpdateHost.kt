@@ -411,9 +411,9 @@ private fun isDebuggableBuild(context: Context): Boolean =
 private const val UPDATE_LOG_CATEGORY_CHECK = "update_check"
 private const val UPDATE_LOG_CHECK_FAILED = DiagnosticLogMessages.LOG_UPDATE_CHECK_FAILED
 
-private data class HostPackageInfo(val appName: String, val version: String)
+internal data class HostPackageInfo(val appName: String, val version: String)
 
-private fun readHostPackageInfo(context: Context): HostPackageInfo? = runCatching {
+internal fun readHostPackageInfo(context: Context): HostPackageInfo? = runCatching {
     @Suppress("DEPRECATION")
     val info = context.packageManager.getPackageInfo(context.packageName, 0)
     val name = context.applicationInfo.loadLabel(context.packageManager).toString()
@@ -445,7 +445,7 @@ private fun readHostPackageInfo(context: Context): HostPackageInfo? = runCatchin
  * 就把它的 SHA 补上（安装闸门据此决定「直接装」还是「引导去 Release 页」）。
  * 窗口宽度由宿主用 [DIGEST_BACKFILL_WINDOW_MS] 定，地基只认参数、不写死数字。
  */
-private suspend fun checkForUpdatesAcrossManifestSources(
+internal suspend fun checkForUpdatesAcrossManifestSources(
     currentVersion: String,
     channel: AppUpdateDownloadChannel,
     includePrerelease: Boolean,
@@ -605,7 +605,7 @@ private fun parseGithubResponses(
  * 2026-11-14 起走统一入口 [QingyuHttp]（不再自带 `HttpURLConnection`）：失败四类
  * 与耗时都由地基写进 `AppLogStore` 的 `category=network`，诊断页可筛。
  */
-private fun probeUrlHead(url: String): DownloadProbeResult = runCatching {
+internal fun probeUrlHead(url: String): DownloadProbeResult = runCatching {
     val result = QingyuHttp.getText(
         QingyuHttp.HttpCallSpec(
             url = url,

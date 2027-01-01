@@ -69,7 +69,7 @@ private fun readNoticesText(context: Context): String {
  * 与 Flutter `loadOpenSourcePackageLicenses()` 的结果同源（Flutter 的 `LicenseRegistry` 读的也是这份
  * `NOTICES`）。任何一步失败都抛出，由 [OpenSourceLicensesHost] 落到「加载失败」态，不静默吞。
  */
-private fun loadOpenSourcePackageLicenses(context: Context): List<OpenSourcePackageLicense> {
+internal fun loadOpenSourcePackageLicenses(context: Context): List<OpenSourcePackageLicense> {
     val text = readNoticesText(context)
     return buildOpenSourcePackageLicenses(parseFlutterNotices(text))
 }

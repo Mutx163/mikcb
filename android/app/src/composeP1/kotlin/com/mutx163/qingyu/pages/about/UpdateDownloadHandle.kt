@@ -54,6 +54,8 @@ internal class UpdateDownloadHandle(
     private val settingsProvider: () -> AppUpdateSettings,
     private val appendLog: (level: String, category: String, message: String) -> Unit,
     private val toast: (String) -> Unit,
+    private val beforeInstall: () -> Boolean = { true },
+    private val onInstallStarted: () -> Unit = {},
 ) {
     /** 进行中的下载快照；null = 当前没有可画的进度（页面据此开关进度弹窗）。 */
     var ui: AboutUpdateDownloadUi? by mutableStateOf(null)
@@ -318,12 +320,17 @@ internal class UpdateDownloadHandle(
         }
 
     private fun launchInstaller(uri: Uri) {
+        if (!beforeInstall()) {
+            outcome = UpdateDownloadOutcome.CANCELLED
+            return
+        }
         val install = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, AppUpdateDownloadContract.MIME_APK)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         if (runCatching { context.startActivity(install) }.isSuccess) {
+            onInstallStarted()
             outcome = UpdateDownloadOutcome.COMPLETE
             failureMessage = null
             queued = false

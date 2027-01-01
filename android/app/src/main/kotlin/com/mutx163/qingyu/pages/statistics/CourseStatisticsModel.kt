@@ -675,7 +675,7 @@ object CourseStatisticsLogic {
  * 与 `StatsWidgetSnapshotBuilder` 内部那份私有换装同口径（那边是 private，
  * 这里不能复用它）；只取统计实际消费的字段。
  */
-private fun Course.toStatisticsStub(): CourseStub = CourseStub(
+internal fun Course.toStatisticsStub(): CourseStub = CourseStub(
     name = name,
     teacher = teacher,
     location = location,

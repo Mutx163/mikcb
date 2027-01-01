@@ -82,6 +82,15 @@ object WeeklyReportScheduler {
      */
     fun isEnabled(context: Context): Boolean = readPrefs(context).enabled
 
+    fun scheduleStatus(context: Context): Map<String, Any?> {
+        val report = readPrefs(context)
+        val deliverable = canDeliver(context)
+        return mapOf("enabled" to report.enabled, "canDeliver" to deliverable,
+            "persistedFireAtMillis" to report.fireAtMillis.takeIf { report.enabled && it > 0 },
+            "alarmRegistrationVerified" to false,
+            "unavailableReason" to when { !report.enabled -> "disabled"; !deliverable -> "notifications_unavailable"; report.fireAtMillis <= 0 -> "not_scheduled"; else -> null })
+    }
+
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return

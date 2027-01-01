@@ -222,7 +222,7 @@ fun LiveTestingFixtureHost(
  * 成员一律一行转发：装课/清空的**时序**（先清旧、再套节次、再写入）全在
  * [LiveFixtureActions] 里，这里只回答「怎么落到仓储」。
  */
-private class RepositoryFixtureHost(
+internal class RepositoryFixtureHost(
     private val repository: TimetableRepository,
 ) : FixtureHostPort {
 

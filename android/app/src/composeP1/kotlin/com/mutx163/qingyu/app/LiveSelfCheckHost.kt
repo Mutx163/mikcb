@@ -308,6 +308,21 @@ fun LiveSelfCheckHost(
     var rawDebugJson by remember { mutableStateOf("") }
     var refreshedAtText by remember { mutableStateOf<String?>(null) }
     var autoRefreshEnabled by remember { mutableStateOf(true) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        AiSelfCheckSession.autoRefresh = autoRefreshEnabled
+        val update: (Boolean) -> Unit = { enabled ->
+            autoRefreshEnabled = enabled
+            AiSelfCheckSession.autoRefresh = enabled
+        }
+        AiSelfCheckSession.setAutoRefresh = update
+        onDispose {
+            if (AiSelfCheckSession.setAutoRefresh === update) {
+                AiSelfCheckSession.setAutoRefresh = null
+                AiSelfCheckSession.autoRefresh = null
+            }
+        }
+    }
+    LaunchedEffect(autoRefreshEnabled) { AiSelfCheckSession.autoRefresh = autoRefreshEnabled }
     var clearingDiagnostics by remember { mutableStateOf(false) }
     var exportingDiagnostics by remember { mutableStateOf(false) }
     var holidayOverrideEnabled by remember { mutableStateOf(false) }

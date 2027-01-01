@@ -23,6 +23,25 @@ import kotlinx.coroutines.withContext
 
 private const val TAG = "PickupCodes"
 
+@Composable
+fun AiPickupActionHost(request: com.mutx163.qingyu.pages.ai.AiUserActionRequest, onResult: (com.mutx163.qingyu.pages.ai.AiOperationResult) -> Unit) {
+    val context = LocalContext.current
+    LaunchedEffect(request.id) {
+        request.authorize?.invoke()?.let { onResult(it); return@LaunchedEffect }
+        val arguments = com.mutx163.qingyu.core.MiniJson.parse(request.payloadJson) as Map<*, *>
+        val preset = PickupCodesModel.presets.first { it.titleKey == arguments["entry"] }
+        val result = withContext(Dispatchers.IO) { PickupCodeRunner(LauncherPickupCodePlatform(context.findActivity())).run(preset) }
+        if (!result.ok) {
+            onResult(com.mutx163.qingyu.pages.ai.AiOperationResult.Failed(result.reason ?: "launch_failed", result.status))
+            return@LaunchedEffect
+        }
+        val completed = com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(com.mutx163.qingyu.core.MiniJson.encode(mapOf(
+            "status" to "external_started", "route" to result.status, "pickupCompleted" to null)))
+        request.recordCommitted?.invoke(completed)
+        onResult(completed)
+    }
+}
+
 /**
  * 「取件码」页的**宿主**：把七个固定入口接到真的外部跳转上。
  *

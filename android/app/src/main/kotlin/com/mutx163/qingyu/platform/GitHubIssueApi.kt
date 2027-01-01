@@ -49,6 +49,9 @@ internal object GitHubIssueApi {
         bundle: ProblemReportBundle,
         description: GitHubIssueDescription,
         previousGist: GitHubIssueSubmitter.UploadedGist?,
+        authorize: () -> Boolean = { true },
+        onUploaded: (String) -> Unit = {},
+        onStarted: (String) -> Unit = {},
     ): SubmitResult {
         val token = GitHubTokenStore.token(context)
         if (token.isNullOrBlank()) return SubmitResult.Failure(null, "unauthorized")
@@ -60,6 +63,8 @@ internal object GitHubIssueApi {
         )
 
         val gist = GitHubIssueSubmitter.uploadOrReuse(GitHubTokenStore.login(context), previousGist) {
+            if (!authorize()) return SubmitResult.Failure(null, "authorization_changed")
+            onStarted("attachments_upload")
             val gistRes = QingyuHttp.getText(
                 QingyuHttp.HttpCallSpec(
                     url = "https://api.github.com/gists",
@@ -78,6 +83,9 @@ internal object GitHubIssueApi {
             }
             gistUrl
         }
+        onUploaded(gist.url)
+        if (!authorize()) return SubmitResult.Failure(null, "authorization_changed", uploadedGist = gist)
+        onStarted("issue_submit")
 
         val issueUrlApi = "https://api.github.com/repos/${GitHubIssueSubmitter.OWNER}/${GitHubIssueSubmitter.REPO}/issues"
         val issueRes = QingyuHttp.getText(

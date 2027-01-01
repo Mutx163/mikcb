@@ -464,7 +464,7 @@ fun CloudBackupListPage(
  * 退场期间用 [rememberLastNonNull] 保留的最后一份非空 info 继续渲染。
  */
 @Composable
-private fun SyncConflictChoiceDialog(
+internal fun SyncConflictChoiceDialog(
     info: SyncConflictInfo?,
     busy: Boolean,
     onChoice: (SyncConflictChoice) -> Unit,

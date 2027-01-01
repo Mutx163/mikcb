@@ -22,6 +22,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
+import com.mutx163.qingyu.app.AiDomainPageSessions
+import com.mutx163.qingyu.pages.ai.AiOperationResult
+import com.mutx163.qingyu.core.MiniJson
 import androidx.compose.runtime.CompositionLocalProvider
 import com.mutx163.qingyu.components.QingyuLocalWindowAdaptive
 import com.mutx163.qingyu.components.rememberQingyuWindowAdaptive
@@ -151,6 +156,32 @@ fun CourseStatisticsPage(
     onOpenSessions: () -> Unit,
     isExporting: Boolean = false,
 ) {
+    val statisticsAction by rememberUpdatedState<suspend (Map<*, *>) -> AiOperationResult>({ args ->
+        when (args["action"]) {
+            "week" -> {
+                val week = (args["week"] as Number).toInt()
+                require(week in 1..viewState.semesterWeekCount) { "ai_invalid_request" }
+                onWeekChanged(week)
+            }
+            "range" -> {
+                require(args["range"] in setOf("semester", "week")) { "ai_invalid_request" }
+                onTabSelected(if (args["range"] == "semester") 0 else 1)
+            }
+            "detail" -> onOpenAnalysis(StatisticsAnalysisModule.valueOf(args["module"] as String))
+            "sessions" -> onOpenSessions()
+            "state" -> Unit
+            else -> error("ai_invalid_request")
+        }
+        AiOperationResult.Completed(MiniJson.encode(mapOf("action" to args["action"], "selectedWeek" to
+            if (args["action"] == "week") args["week"] else viewState.selectedWeek,
+            "range" to if (args["action"] == "range") args["range"] else if (viewState.selectedTabIndex == 0) "semester" else "week",
+            "detailModule" to args["module"], "hasData" to viewState.hasData)))
+    })
+    val statisticsSession: suspend (Map<*, *>) -> AiOperationResult = remember { { args -> statisticsAction(args) } }
+    DisposableEffect(statisticsSession) {
+        AiDomainPageSessions.statistics = statisticsSession
+        onDispose { if (AiDomainPageSessions.statistics === statisticsSession) AiDomainPageSessions.statistics = null }
+    }
     val dark = isSystemInDarkTheme()
     val currentSelectableWeek = viewState.currentWeek.takeIf { it in 1..viewState.semesterWeekCount }
     var activeAchievementDetail by remember { mutableStateOf<AchievementView?>(null) }

@@ -281,7 +281,9 @@ fun shareStatisticsExport(
     text: String,
     subject: String,
     notify: (String) -> Unit,
-) {
+    fallbackToText: Boolean = true,
+    authorize: () -> Boolean = { true },
+): Boolean {
     val png = StatisticsExportImageRender.renderPng(
         context = context,
         options = options,
@@ -307,13 +309,16 @@ fun shareStatisticsExport(
             ChartsStrings.serviceMsgStatisticsShareFailed
                 .filled("detail", EXPORT_FAILED_DETAIL),
         )
-        shareStatisticsTextOnly(context, text, subject)
-        return
+        if (fallbackToText && authorize()) shareStatisticsTextOnly(context, text, subject)
+        return false
     }
     // `launchImageShare` 在「没有能收图的应用」时自己弹提示并回 false → 再降级成纯文本。
+    if (!authorize()) return false
     if (!launchImageShare(context, payload, uri, notify)) {
-        shareStatisticsTextOnly(context, text, subject)
+        if (fallbackToText && authorize()) shareStatisticsTextOnly(context, text, subject)
+        return false
     }
+    return true
 }
 
 /**

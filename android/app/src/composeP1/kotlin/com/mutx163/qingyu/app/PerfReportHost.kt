@@ -112,6 +112,27 @@ fun PerfReportHost(onBack: () -> Unit) {
         if (showRaw && installed) PerfProbe.reportText() else ""
     }
 
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val perform: suspend (Map<*, *>) -> com.mutx163.qingyu.pages.ai.AiOperationResult = perform@{ arguments ->
+            if (!installed) return@perform com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("probe_unavailable", "probe_unavailable")
+            if (arguments["action"] == "copy" && context.getSystemService(Context.CLIPBOARD_SERVICE) !is ClipboardManager)
+                return@perform com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("clipboard_unavailable", "clipboard_unavailable")
+            (arguments["showRaw"] as? Boolean)?.takeIf { arguments["action"] == "set" }?.let { showRaw = it }
+            if (arguments["action"] == "clear") { PerfProbe.reset(); tick++ }
+            if (arguments["action"] == "refresh") tick++
+            if (arguments["action"] == "copy") copyToClipboard(
+                if (arguments["format"] == "json") perfSnapshotJsonText(PerfProbe.snapshotJson()) else PerfProbe.reportText())
+            val exported = if (arguments["action"] == "export") PerfProbe.exportSnapshot(context) else null
+            if (arguments["action"] == "export" && exported == null)
+                return@perform com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("export_failed", "export_failed")
+            com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(com.mutx163.qingyu.core.MiniJson.encode(mapOf(
+                "installed" to installed, "showRaw" to showRaw, "snapshot" to PerfProbe.snapshotJson(),
+                "rawText" to if (showRaw) PerfProbe.reportText() else null, "exportedPath" to exported)))
+        }
+        AiDiagnosticsPageSession.performance = perform
+        onDispose { if (AiDiagnosticsPageSession.performance === perform) AiDiagnosticsPageSession.performance = null }
+    }
+
     PerfReportPage(
         viewState = viewState,
         onBack = onBack,

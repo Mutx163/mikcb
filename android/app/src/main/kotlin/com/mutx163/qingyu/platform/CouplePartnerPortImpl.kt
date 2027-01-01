@@ -191,6 +191,7 @@ class CouplePartnerPortImpl(
 
     override fun notifyTimetableChanged() {
         repository.notifyStateChanged()
+        com.mutx163.qingyu.pages.sync.CoupleDomainChanges.emit()
     }
 
     private fun partnerProfile(): TimetableProfile? =

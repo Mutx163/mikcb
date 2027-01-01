@@ -38,6 +38,16 @@ import kotlinx.coroutines.withContext
  */
 private const val LOG_TAG = "[timetable-share]"
 
+/** Await image preparation and the real Android share launch. */
+suspend fun shareTimetableImageResult(context: Context, doc: TimetableShareImageModel.Document, exportWidthDp: Float,
+    authorize: () -> Boolean = { true }, onLaunched: () -> Unit = {}): Boolean {
+    val uri = exportToCacheUri(context, doc, exportWidthDp) ?: return false
+    return withContext(Dispatchers.Main) {
+        if (!authorize()) return@withContext false
+        launchImageShare(context, doc, uri).also { if (it) onLaunched() }
+    }
+}
+
 /**
  * 导出并分享「干净课表图」。
  *

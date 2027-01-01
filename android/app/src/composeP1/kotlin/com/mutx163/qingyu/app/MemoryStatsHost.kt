@@ -144,6 +144,29 @@ fun MemoryStatsHost(
         appSnackbar.show(MemoryStatsStrings.copiedJsonToast)
     }
 
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val perform: suspend (Map<*, *>) -> com.mutx163.qingyu.pages.ai.AiOperationResult = perform@{ arguments ->
+            (arguments["autoRefresh"] as? Boolean)?.takeIf { arguments["action"] == "set" }?.let { autoRefreshEnabled = it }
+            if (arguments["action"] == "refresh") {
+                val next = withContext(Dispatchers.IO) { MemoryStatsCollector.buildSnapshot(context.applicationContext) }
+                snapshot = next
+                errorText = memorySnapshotError(next)
+                lastRefreshedAt = LocalTime.now()
+            }
+            if (arguments["action"] == "copy") {
+                val current = snapshot
+                val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                if (current == null || manager == null) return@perform com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("clipboard_unavailable", "clipboard_unavailable")
+                manager.setPrimaryClip(ClipData.newPlainText(MemoryStatsStrings.pageTitle, memorySnapshotJson(current)))
+            }
+            com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(com.mutx163.qingyu.core.MiniJson.encode(mapOf(
+                "autoRefresh" to autoRefreshEnabled, "resumed" to resumed, "snapshot" to snapshot,
+                "lastRefreshedAt" to lastRefreshedAt?.toString(), "error" to errorText)))
+        }
+        AiDiagnosticsPageSession.memory = perform
+        onDispose { if (AiDiagnosticsPageSession.memory === perform) AiDiagnosticsPageSession.memory = null }
+    }
+
     // 首帧立刻采一次（Dart `:39` 的 `_refresh(showLoading: true)`）。
     LaunchedEffect(Unit) { refresh(showLoading = true) }
 

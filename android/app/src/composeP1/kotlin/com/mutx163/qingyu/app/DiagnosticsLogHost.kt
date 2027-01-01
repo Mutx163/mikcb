@@ -43,6 +43,7 @@ import com.mutx163.qingyu.pages.diagnostics.LogViewerEntryLogic
 import com.mutx163.qingyu.pages.diagnostics.buildDiagnosticsFullLogText
 import com.mutx163.qingyu.pages.diagnostics.buildDiagnosticsLogViewState
 import com.mutx163.qingyu.pages.diagnostics.buildDiagnosticsLogContent
+import com.mutx163.qingyu.pages.diagnostics.chronologicalDiagnosticsEntries
 import com.mutx163.qingyu.pages.diagnostics.diagnosticsEntryIdAtItemIndex
 import com.mutx163.qingyu.pages.diagnostics.diagnosticsItemIndexOfEntry
 import com.mutx163.qingyu.pages.diagnostics.isStuckToLatest
@@ -131,6 +132,66 @@ fun DiagnosticsLogHost(
 
     // 「加载更早」后的视口锚定：记下点之前第一可见条目的 id 与像素偏移。
     var pendingAnchor by remember { mutableStateOf<Pair<String, Int>?>(null) }
+
+    androidx.compose.runtime.DisposableEffect(source) {
+        val perform: suspend (Map<*, *>) -> com.mutx163.qingyu.pages.ai.AiOperationResult = perform@{ arguments ->
+            val authorization = kotlin.coroutines.coroutineContext[com.mutx163.qingyu.pages.ai.AiOperationAuthorization]
+            authorization?.check?.invoke()?.let { return@perform it }
+            val action = arguments["action"]
+            if (action == "set") {
+                (arguments["level"] as? String)?.let { selectedLevel = DiagnosticsLogLevel.valueOf(it.uppercase()) }
+                (arguments["networkOnly"] as? Boolean)?.let { networkOnly = it }
+                (arguments["view"] as? String)?.let { viewMode = DiagnosticsLogViewMode.valueOf(it.uppercase()) }
+                (arguments["order"] as? String)?.let { timeSort = if (it == "asc") DiagnosticsLogTimeSort.ASCENDING else DiagnosticsLogTimeSort.DESCENDING }
+                (arguments["expandedIds"] as? List<*>)?.let { expandedEntryIds = it.map { id -> id as String }.toSet() }
+                viewport = DiagnosticsLogViewport()
+            }
+            if (action == "refresh") {
+                val text = withContext(Dispatchers.IO) {
+                    when (source) { AppLogSource.LIVE -> AppLogStore.readNativeText(); AppLogSource.MERGED -> AppLogStore.readMergedText(true); else -> AppLogStore.readText(true) }
+                }
+                feed = DiagnosticsLogFeedLogic.onLoaded(feed, text, config.title)
+                reloadKey++
+            }
+            if (action == "copy") {
+                val text = buildDiagnosticsFullLogText(feed.parsed, selectedLevel)
+                (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("diagnostics", text))
+            }
+            if (action == "export") {
+                val text = buildDiagnosticsFullLogText(feed.parsed, selectedLevel)
+                val launched = withContext(Dispatchers.IO) { shareLogText(context, text, LogViewerEntryLogic.exportFileName(source, System.currentTimeMillis()), config.shareText, config.shareSubject, authorize = { authorization?.check?.invoke() == null }) }
+                if (!launched) return@perform com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("share_failed", "share_failed")
+            }
+            if (action == "clear") {
+                require(config.supportsClear) { "ai_forbidden" }
+                val cleared = withContext(Dispatchers.IO) {
+                    authorization?.check?.invoke()?.let { return@withContext false }
+                    val app = AppLogStore.clear()
+                    val native = if (source == AppLogSource.MERGED) AppLogStore.clearNative() else null
+                    kotlin.coroutines.coroutineContext[com.mutx163.qingyu.pages.ai.AiOperationCommitState]?.record(com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(com.mutx163.qingyu.core.MiniJson.encode(mapOf("cleared" to (app && native != false), "app" to app, "native" to native))))
+                    app && native != false
+                }
+                if (!cleared) return@perform com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("clear_failed", "clear_failed")
+                feed = DiagnosticsLogFeedLogic.onCleared(feed)
+                expandedEntryIds = emptySet()
+                viewport = DiagnosticsLogViewport()
+                reloadKey++
+            }
+            val rows = chronologicalDiagnosticsEntries(feed.parsed, selectedLevel, networkOnly).let { if (timeSort == DiagnosticsLogTimeSort.ASCENDING) it else it.reversed() }
+            val resolved = DiagnosticsLogPaging.resolve(rows.size, viewport)
+            if (action == "load_earlier") viewport = DiagnosticsLogPaging.loadEarlier(resolved)
+            com.mutx163.qingyu.pages.ai.AiOperationResult.Completed(com.mutx163.qingyu.core.MiniJson.encode(mapOf(
+                "level" to selectedLevel.name, "networkOnly" to networkOnly, "view" to viewMode.name, "order" to timeSort.name,
+                "expandedIds" to expandedEntryIds.toList(), "loadedEntries" to feed.parsed.entries.size,
+                "window" to mapOf("stickToLatest" to viewport.stickToLatest, "pinnedStartIndex" to viewport.pinnedStartIndex,
+                    "windowEndPin" to viewport.windowEndPin, "startIndex" to viewport.currentStartIndex,
+                    "visibleCount" to viewport.visibleCount, "hasEarlierEntries" to viewport.hasEarlierEntries),
+                "exportStatus" to if (action == "export") "external_started" else null,
+                "rows" to rows.drop(DiagnosticsLogPaging.resolve(rows.size, viewport).currentStartIndex).take(DiagnosticsLogPaging.resolve(rows.size, viewport).visibleCount).map { mapOf("id" to it.stableId, "raw" to it.rawBlock) })))
+        }
+        AiDiagnosticsPageSession.logs = perform
+        onDispose { if (AiDiagnosticsPageSession.logs === perform) AiDiagnosticsPageSession.logs = null }
+    }
 
     // 首帧：读时间排序偏好（Dart `_loadViewerPreferences` 118-129 行）与记录开关。
     LaunchedEffect(Unit) {
@@ -513,6 +574,7 @@ internal fun shareLogText(
     fileName: String,
     shareText: String,
     shareSubject: String,
+    authorize: () -> Boolean = { true },
 ): Boolean {
     // 必须写进 cacheDir 的**已登记子目录**：FileProvider 只放行 `res/xml/file_paths.xml`
     // 里列出的路径，写在 cacheDir 根目录会让 getUriForFile 抛 IllegalArgumentException，
@@ -550,6 +612,7 @@ internal fun shareLogText(
     if (context !is android.app.Activity) {
         chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
+    if (!authorize()) return false
     return runCatching {
         context.startActivity(chooser)
         true

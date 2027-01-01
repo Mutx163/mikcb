@@ -25,6 +25,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
+import com.mutx163.qingyu.app.AiDomainPageSessions
+import com.mutx163.qingyu.pages.ai.AiOperationResult
+import com.mutx163.qingyu.core.MiniJson
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,6 +88,92 @@ fun MiuixShowcasePage(
     }
     var activeCategory by remember { mutableStateOf<ShowcaseCategoryId?>(null) }
     var interactionState by remember { mutableStateOf(ShowcaseInteractionState()) }
+    val showcaseAction by rememberUpdatedState<suspend (Map<*, *>) -> AiOperationResult>({ args ->
+        when (args["action"]) {
+            "search" -> {
+                searchQuery = args["query"] as String
+                searchHistory = MiuixShowcaseCatalog.addSearchHistory(searchHistory, searchQuery)
+            }
+            "remove_history" -> searchHistory = MiuixShowcaseCatalog.removeSearchHistoryItem(searchHistory, args["query"] as String)
+            "clear_history" -> searchHistory = emptyList()
+            "category" -> activeCategory = (args["category"] as? String)?.let { key -> ShowcaseCategoryId.entries.first { it.key == key } }
+            "interact" -> {
+                val number = (args["value"] as? Number)?.toFloat()
+                val index = number?.toInt()
+                interactionState = with(interactionState) { when (args["field"]) {
+                    "button" -> onButtonClick(args["text"] as String)
+                    "wifi" -> toggleWifi()
+                    "bluetooth" -> toggleBluetooth()
+                    "airplane" -> toggleAirplaneMode()
+                    "remember" -> toggleRememberPassword()
+                    "autoLogin" -> copy(autoLogin = !autoLogin)
+                    "triState" -> cycleTriState()
+                    "radio" -> setRadioOption(requireNotNull(index))
+                    "slider" -> setContinuousSlider(requireNotNull(number))
+                    "steppedSlider" -> setSteppedSlider(requireNotNull(index))
+                    "range" -> setRange(requireNotNull(number), (args["end"] as Number).toFloat())
+                    "verticalSlider" -> copy(verticalSliderValue = requireNotNull(number).coerceIn(0f, 1f))
+                    "username" -> setUsername(args["text"] as String)
+                    "location" -> toggleLocation()
+                    "themeMode" -> setThemeModeIndex(requireNotNull(index))
+                    "brightness" -> setBrightness(requireNotNull(number))
+                    "fontSize" -> setFontSize(requireNotNull(number))
+                    "dropdown" -> setDropdownIndex(requireNotNull(index))
+                    "spinner" -> setSpinnerIndex(requireNotNull(index))
+                    "hour" -> setTime(requireNotNull(index), pickerMinute)
+                    "minute" -> setTime(pickerHour, requireNotNull(index))
+                    "colorSpace" -> setColorSpaceIndex(requireNotNull(index))
+                    "date" -> java.time.LocalDate.parse(args["text"] as String).let { setDate(it.year, it.monthValue, it.dayOfMonth) }
+                    "basicDialog" -> showBasicDialog(args["enabled"] as Boolean)
+                    "confirmDialog" -> showConfirmDialog(args["enabled"] as Boolean)
+                    "snackbar" -> showSnackbar(args["text"] as? String)
+                    "progress" -> stepProgress(requireNotNull(number))
+                    "resetProgress" -> resetProgress()
+                    "bottomSheet" -> showBottomSheet(args["enabled"] as Boolean)
+                    "actionSheet" -> showActionSheet(args["enabled"] as Boolean)
+                    "increment" -> incrementCounter()
+                    "decrement" -> decrementCounter()
+                    "tab" -> setTabRowIndex(requireNotNull(index))
+                    "contourTab" -> setContourTabIndex(requireNotNull(index))
+                    "navigation" -> setNavDestinationIndex(requireNotNull(index))
+                    "seedColor" -> setSeedColor((args["text"] as String).removePrefix("#").toLong(16))
+                    "paletteStyle" -> setPaletteStyle(requireNotNull(index))
+                    "darkTheme" -> toggleDarkTheme()
+                    "blurRadius" -> setBlurRadius(requireNotNull(number))
+                    "saturation" -> setBlurSaturation(requireNotNull(number))
+                    "squircleRadius" -> setSquircleRadius(requireNotNull(number))
+                    "hapticType" -> setHapticTypeIndex(requireNotNull(index))
+                    else -> error("ai_invalid_request")
+                } }
+            }
+            "state" -> Unit
+            else -> error("ai_invalid_request")
+        }
+        AiOperationResult.Completed(MiniJson.encode(mapOf("query" to searchQuery, "history" to searchHistory,
+            "category" to activeCategory?.key, "entries" to MiuixShowcaseCatalog.filterEntries(searchQuery).map { mapOf("id" to it.id, "title" to it.title, "summary" to it.summary) },
+            "state" to with(interactionState) { mapOf(
+                "buttonClickCount" to buttonClickCount, "lastClickedButton" to lastClickedButton, "wifiEnabled" to wifiEnabled,
+                "bluetoothEnabled" to bluetoothEnabled, "airplaneMode" to airplaneMode, "rememberPassword" to rememberPassword,
+                "autoLogin" to autoLogin, "triState" to triState, "selectedRadioOption" to selectedRadioOption,
+                "continuousSliderValue" to continuousSliderValue, "steppedSliderValue" to steppedSliderValue, "rangeStart" to rangeStart,
+                "rangeEnd" to rangeEnd, "verticalSliderValue" to verticalSliderValue, "usernameInput" to usernameInput,
+                "locationEnabled" to locationEnabled, "themeModeIndex" to themeModeIndex, "brightness" to brightness,
+                "fontSize" to fontSize, "dropdownSelectedIndex" to dropdownSelectedIndex, "spinnerSelectedIndex" to spinnerSelectedIndex,
+                "pickerHour" to pickerHour, "pickerMinute" to pickerMinute, "pickerColorSpaceIndex" to pickerColorSpaceIndex,
+                "pickerYear" to pickerYear, "pickerMonth" to pickerMonth, "pickerDay" to pickerDay,
+                "isBasicDialogOpen" to isBasicDialogOpen, "isConfirmDialogOpen" to isConfirmDialogOpen, "snackbarMessage" to snackbarMessage,
+                "progress" to progress, "isProgressPlaying" to isProgressPlaying, "isBottomSheetOpen" to isBottomSheetOpen,
+                "isActionSheetOpen" to isActionSheetOpen, "counter" to counter, "selectedTabRowIndex" to selectedTabRowIndex,
+                "selectedContourTabIndex" to selectedContourTabIndex, "selectedNavDestinationIndex" to selectedNavDestinationIndex, "selectedSeedColorHex" to selectedSeedColorHex,
+                "themePaletteStyleIndex" to themePaletteStyleIndex, "isDarkTheme" to isDarkTheme, "blurRadius" to blurRadius,
+                "blurSaturation" to blurSaturation, "squircleRadius" to squircleRadius, "hapticTypeIndex" to hapticTypeIndex
+            ) })))
+    })
+    val showcaseSession: suspend (Map<*, *>) -> AiOperationResult = remember { { args -> showcaseAction(args) } }
+    DisposableEffect(showcaseSession) {
+        AiDomainPageSessions.showcase = showcaseSession
+        onDispose { if (AiDomainPageSessions.showcase === showcaseSession) AiDomainPageSessions.showcase = null }
+    }
 
     val filteredEntries = remember(searchQuery) {
         MiuixShowcaseCatalog.filterEntries(searchQuery)
