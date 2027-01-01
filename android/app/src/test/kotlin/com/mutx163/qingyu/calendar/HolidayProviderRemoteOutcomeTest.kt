@@ -143,4 +143,29 @@ class HolidayProviderRemoteOutcomeTest {
             refreshed.snapshot.remoteFetchSucceeded,
         )
     }
+    @Test fun revokedAfterRemoteFetchCannotWriteAnnualCache() {
+        val memory = InMemoryKeyValueStore()
+        var allowed = true
+        val preferences = HolidayPreferences(memory) { check(allowed) { "revoked" } }
+        val gateway = object : HolidayRemoteGateway {
+            override fun fetchYear(year: Int, log: (String) -> Unit): HolidayData {
+                allowed = false
+                return HolidayData(year = 2026, version = 1, entries = listOf(entry()))
+            }
+        }
+        val subject = provider(gateway, preferences)
+        org.junit.Assert.assertThrows(IllegalStateException::class.java) { subject.refresh() }
+        assertTrue(memory.rawSnapshot().isEmpty())
+    }
+
+    @Test fun reloadOnlyReadsCacheAndNotifiesActualConsumers() {
+        val gateway = FailingGateway()
+        val subject = provider(gateway)
+        var changes = 0
+        subject.addListener { changes++ }
+        subject.reloadCached()
+        assertEquals(0, gateway.calls)
+        assertEquals(1, changes)
+        assertEquals(false, subject.snapshot.refreshing)
+    }
 }

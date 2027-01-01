@@ -181,6 +181,14 @@ class WeatherProvider(
         notifyChanged()
     }
 
+    /** Re-read preferences after another in-app settings writer has committed. */
+    fun reloadCached() {
+        loaded = false
+        loadCached()
+        state = if (forecast == null) WeatherState.IDLE else WeatherState.READY
+        notifyChanged()
+    }
+
     /** 过期就刷新。[force] 跳过 TTL 判定（设置页「重试」用）。 */
     fun ensureFresh(force: Boolean = false) {
         if (refreshing) return

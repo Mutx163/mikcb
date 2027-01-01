@@ -31,7 +31,7 @@ import com.mutx163.qingyu.app.KeyValueStore
  * 另注：Dart `saveCustomHolidays` 成功后调 `notifyUserDataChangedForSync()` 通知云同步；
  * 本层**不碰**同步链路（那是 Phase 3.5 接线层的职责，硬接会让本目录进不了 JVM 单测）。
  */
-class HolidayPreferences(private val store: KeyValueStore) {
+class HolidayPreferences(private val store: KeyValueStore, private val beforeWrite: () -> Unit = {}) {
 
     companion object {
         const val DATA_KEY_PREFIX = "holiday_data_"
@@ -74,6 +74,7 @@ class HolidayPreferences(private val store: KeyValueStore) {
 
     /** 写 [year] 的缓存。写失败**不抛**（Dart `:236-243` 同口径：缓存只是加速，不该让取网失败）。 */
     fun saveYear(year: Int, data: HolidayData) {
+        beforeWrite()
         try {
             store.putString(dataKey(year), data.toJsonString())
         } catch (_: Exception) {
@@ -83,6 +84,7 @@ class HolidayPreferences(private val store: KeyValueStore) {
 
     /** 清掉 [year] 的缓存（Dart `clearCache`，`:581-601`）。失败同样不抛，只影响下次是否读旧值。 */
     fun clearYear(year: Int) {
+        beforeWrite()
         try {
             store.remove(dataKey(year))
         } catch (_: Exception) {
@@ -116,6 +118,7 @@ class HolidayPreferences(private val store: KeyValueStore) {
      * @throws HolidayCustomSaveException 序列化或写盘失败（调用方必须让用户知道没存上）。
      */
     fun saveCustomHolidays(entries: List<HolidayEntry>) {
+        beforeWrite()
         try {
             store.putString(CUSTOM_HOLIDAYS_KEY, CustomHolidayListOps.encodePersistedList(entries))
         } catch (e: Exception) {

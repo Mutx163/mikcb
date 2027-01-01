@@ -15,7 +15,7 @@ import com.mutx163.qingyu.app.KeyValueStore
  * 契约键**不带前缀**、物理前缀由存储实现统一加。三个键同 Dart：
  * [ENABLED_KEY] / [LOCATION_KEY] / [FORECAST_KEY]。
  */
-class WeatherPreferences(private val store: KeyValueStore) {
+class WeatherPreferences(private val store: KeyValueStore, private val beforeWrite: () -> Unit = {}) {
 
     companion object {
         const val ENABLED_KEY = "weather_enabled_v1"
@@ -28,18 +28,27 @@ class WeatherPreferences(private val store: KeyValueStore) {
 
     fun isEnabled(): Boolean = store.getBool(ENABLED_KEY, DEFAULT_ENABLED)
 
-    fun setEnabled(enabled: Boolean) = store.putBool(ENABLED_KEY, enabled)
+    fun setEnabled(enabled: Boolean) {
+        beforeWrite()
+        store.putBool(ENABLED_KEY, enabled)
+    }
 
     fun loadLocation(): WeatherLocation? = WeatherLocation.tryDecode(store.getString(LOCATION_KEY))
 
-    fun saveLocation(location: WeatherLocation) =
+    fun saveLocation(location: WeatherLocation) {
+        beforeWrite()
         store.putString(LOCATION_KEY, location.toJsonString())
+    }
 
     fun loadForecast(): WeatherForecast? = WeatherForecast.tryDecode(store.getString(FORECAST_KEY))
 
     fun saveForecast(forecast: WeatherForecast) {
+        beforeWrite()
         store.putString(FORECAST_KEY, forecast.toJsonString())
     }
 
-    fun clearForecast() = store.remove(FORECAST_KEY)
+    fun clearForecast() {
+        beforeWrite()
+        store.remove(FORECAST_KEY)
+    }
 }

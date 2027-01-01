@@ -471,4 +471,24 @@ class WeatherProviderTest {
         assertFalse(provider.isLoadingWeather) // 拿到数据后立刻退出加载态
         assertNotNull(provider.forecast)
     }
+    @Test fun revokedAfterForecastFetchCannotWriteTheReturnedCache() {
+        val memory = InMemoryKeyValueStore()
+        val baseline = WeatherPreferences(memory)
+        baseline.setEnabled(true)
+        baseline.saveLocation(hangzhou)
+        val disk = memory.rawSnapshot()
+        var allowed = true
+        val preferences = WeatherPreferences(memory) { check(allowed) { "revoked" } }
+        val gateway = object : WeatherGateway by FakeGateway() {
+            override fun fetchForecastWithDiagnostics(location: WeatherLocation): WeatherFetchResult {
+                allowed = false
+                return WeatherFetchResult(forecastAt(LocalDateTime.of(2026, 10, 28, 8, 0)), WeatherFetchDiagnostics(
+                    source = WeatherSource.OPEN_METEO, failure = null))
+            }
+        }
+        val subject = WeatherProvider(gateway, preferences, FakeLocationSource(DeviceLocationOutcome.failure(DeviceLocationFailure.TIMEOUT)))
+        subject.loadCached()
+        org.junit.Assert.assertThrows(IllegalStateException::class.java) { subject.retry() }
+        assertEquals(disk, memory.rawSnapshot())
+    }
 }

@@ -185,6 +185,19 @@ class HolidayProvider(
         notifyChanged()
     }
 
+    /** Re-read data committed by another app settings entry without forcing a remote update. */
+    fun reloadCached() {
+        memoryCache.clear()
+        val today = clock()
+        val years = holidayYearsToLoad(LocalDateTime.of(today, LocalTime.NOON))
+        val current = readCachedYear(today.year) ?: HolidayData(today.year, 1, emptyList())
+        val entries = years.flatMap { year -> (readCachedYear(year) ?: HolidayData(year, 1, emptyList())).entries }
+        val customs = preferences.loadCustomHolidays()
+        snapshot = HolidaySnapshot(today.year, current.copy(entries = entries), customs.orEmpty(),
+            customCorrupted = customs == null, refreshing = false, logs = logs)
+        notifyChanged()
+    }
+
     /**
      * 只读读取某年的本地官方假期（本地缓存 → 内置资产，不联网、不改内存缓存）。
      *

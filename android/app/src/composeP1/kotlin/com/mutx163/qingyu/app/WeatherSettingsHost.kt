@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.app
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -73,6 +74,7 @@ fun WeatherSettingsHost(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var model by remember(store) { mutableStateOf(store.load()) }
+    val editingProfileId = rememberSaveable(store) { mutableStateOf(store.activeProfileId) }.value
     var version by remember { mutableStateOf(0) }
 
     // 订阅 provider 变化 → 触发重组。
@@ -91,8 +93,8 @@ fun WeatherSettingsHost(
 
     fun writeModel(next: TimetableSettingsModel) {
         // 落盘失败绝不进内存：否则界面显示已保存、重启后回退（静默失败）。
-        runCatching { store.save(next) }.fold(
-            onSuccess = { model = next },
+        runCatching { store.saveChanges(model, next, editingProfileId) }.fold(
+            onSuccess = { model = it },
             onFailure = {
                 appSnackbar.show(SettingsStringsExt2.saveFailed.text)
             },
