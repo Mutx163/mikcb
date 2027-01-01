@@ -59,7 +59,7 @@ class HomePullQuickImportWiringGuardTest {
         )
         val enabledLine = source.lineSequence().firstOrNull { it.contains("val pullImportEnabled =") }
         assertTrue(
-            "`ShellWiring` 里找不到 `val pullImportEnabled =`（锚点被内联 / 改名 / 删除）：" +
+            "`ShellTimetableHost` 里找不到 `val pullImportEnabled =`（锚点被内联 / 改名 / 删除）：" +
                 "下面那条「不许乘视图态」的判据在空串上会恒真，等于没守。",
             enabledLine != null,
         )
@@ -109,6 +109,6 @@ class HomePullQuickImportWiringGuardTest {
 
     private companion object {
         const val SHELL_WIRING =
-            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt"
+            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellTimetableHost.kt"
     }
 }

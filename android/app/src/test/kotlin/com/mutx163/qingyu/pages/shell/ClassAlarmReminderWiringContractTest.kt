@@ -13,7 +13,7 @@ import java.io.File
 /**
  * 「已设提醒」块接线的**双半边契约**（2026-11-03）：
  *
- * 1. **接线半边**：壳 `ShellWiring` 必须把 `existingReminderMinuteOfDay` 读侧与
+ * 1. **接线半边**：壳 `ShellCourseActions` 必须把 `existingReminderMinuteOfDay` 读侧与
  *    `onRemoveReminder` 写侧真接进子弹层——两个参数任一缺接，`ClassAlarmSheet`
  *    按约定整块不渲染，用户永远看不到「已设提醒：HH:mm / 取消」。接线发生在
  *    Compose 函数体里，反射与编译产物都不保留，所以读源码文本（与同目录
@@ -30,15 +30,15 @@ class ClassAlarmReminderWiringContractTest {
     @Test
     fun `宿主必须把已设提醒读侧与移除回调接进子弹层`() {
         val wiring = readSource(
-            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt",
+            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellCourseActions.kt",
         )
         assertTrue(
-            "`ShellWiring` 没有把 `existingReminderMinuteOfDay` 传进 `CourseActionSheet`——" +
+            "`ShellCourseActions` 没有把 `existingReminderMinuteOfDay` 传进 `CourseActionSheet`——" +
                 "null 会让子弹层整块不画「已设提醒」，用户看不到已设过什么。",
             "existingReminderMinuteOfDay = existingReminderMinuteOfDay" in wiring,
         )
         assertTrue(
-            "`ShellWiring` 没有把 `onRemoveReminder` 接到 `removeTargetClassReminder()`——" +
+            "`ShellCourseActions` 没有把 `onRemoveReminder` 接到 `removeTargetClassReminder()`——" +
                 "「取消」按钮点了没反应。",
             "onRemoveReminder = { removeTargetClassReminder() }" in wiring,
         )
@@ -52,7 +52,7 @@ class ClassAlarmReminderWiringContractTest {
     @Test
     fun `移除链路必须走共享逻辑与合并写且成功才收弹层`() {
         val wiring = readSource(
-            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt",
+            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellCourseActions.kt",
         )
         val start = wiring.indexOf("fun removeTargetClassReminder")
         assertTrue("找不到 `removeTargetClassReminder`——移除回调没有实现。", start >= 0)
@@ -112,9 +112,9 @@ class ClassAlarmReminderWiringContractTest {
     @Test
     fun `守卫本身没有空转`() {
         val wiring = readSource(
-            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt",
+            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellCourseActions.kt",
         )
-        assertTrue("ShellWiring.kt 读出来太短（${wiring.length} 字符），定位可能坏了", wiring.length > 1000)
+        assertTrue("ShellCourseActions.kt 读出来太短（${wiring.length} 字符），定位可能坏了", wiring.length > 1000)
         assertTrue("源文件里应当有 CourseActionSheet( 挂载", "CourseActionSheet(" in wiring)
     }
 
