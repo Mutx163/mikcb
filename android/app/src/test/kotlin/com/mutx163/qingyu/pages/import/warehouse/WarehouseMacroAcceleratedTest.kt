@@ -83,6 +83,28 @@ class WarehouseMacroAcceleratedTest {
     }
 
     @Test
+    fun postLoginFormInputIsNotPartOfTheAuthPrefixOrAcceleratedAway() {
+        for (filter in listOf(
+            WarehouseMacroStep.fillField("#semester", "2026-2027-1", "other"),
+            WarehouseMacroStep.waitForManualInput("select_semester", "#semester", "other"),
+        )) {
+            val steps = fullSteps() + listOf(filter, WarehouseMacroStep.click("#query"))
+            assertEquals(steps.take(3), warehouseMacroAuthPrefixSteps(steps))
+            assertSame(steps, buildWarehouseAcceleratedMacroSteps(steps, "http://x/main", "http://x/login"))
+        }
+    }
+
+    @Test
+    fun ordinaryFormInputDoesNotCreateAnAuthPrefix() {
+        val steps = listOf(
+            WarehouseMacroStep.fillField("#semester", "2026-2027-1", "other"),
+            WarehouseMacroStep.click("#query"),
+        )
+        assertTrue(warehouseMacroAuthPrefixSteps(steps).isEmpty())
+        assertSame(steps, buildWarehouseAcceleratedMacroSteps(steps, "http://x/main", "http://x/login"))
+    }
+
+    @Test
     fun `空步骤原样返回`() {
         val steps = emptyList<WarehouseMacroStep>()
         assertSame(steps, buildWarehouseAcceleratedMacroSteps(steps, "http://x/main", "http://x/login"))

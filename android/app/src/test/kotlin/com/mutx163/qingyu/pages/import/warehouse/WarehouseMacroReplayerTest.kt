@@ -129,8 +129,8 @@ class WarehouseMacroReplayerTest {
         runSuspend { newReplayer(page, VirtualClock(), callbacks, mutableListOf(), login).execute(record) }
         assertEquals(true, callbacks.success)
         assertEquals(0, callbacks.pauseCount)
-        assertTrue(page.executedScripts.contains(WarehouseMacroReplayer.fillElementJs("#pwd", "secret-123")))
-        assertTrue(page.executedScripts.contains(WarehouseMacroReplayer.fillElementJs("#user", "saved-user")))
+        assertTrue(page.executedScripts.any { it.contains(WarehouseMacroReplayer.fillElementJs("#pwd", "secret-123")) })
+        assertTrue(page.executedScripts.any { it.contains(WarehouseMacroReplayer.fillElementJs("#user", "saved-user")) })
         assertTrue(!record.encode().contains("secret-123"))
         assertTrue(callbacks.progressEvents.none { it.currentStep.value == "secret-123" })
     }
@@ -168,6 +168,90 @@ class WarehouseMacroReplayerTest {
     }
 
     @Test
+    fun rememberedCredentialsStopFillingAfterCrossHostNavigation() {
+        for (fieldType in listOf("username", "password")) {
+            val page = FakePage()
+            var untrustedFills = 0
+            page.elementResult = { script ->
+                if (script.contains("focus()")) {
+                    if (page.href == "https://untrusted.example/login") untrustedFills++
+                    page.href = "https://untrusted.example/login"
+                }
+                """{"found":false}"""
+            }
+            val callbacks = RecordingCallbacks()
+            val step = when (fieldType) {
+                "password" -> WarehouseMacroStep.waitForManualInput("manual_input_password", "#pwd", fieldType)
+                else -> WarehouseMacroStep.fillField("#user", "recorded", fieldType)
+            }
+            runSuspend {
+                newReplayer(page, VirtualClock(), callbacks, mutableListOf(),
+                    WarehouseRememberedLogin("saved-user", "secret", "jw.example.edu.cn"),
+                ).execute(macro(listOf(step)))
+            }
+            assertTrue(callbacks.completed)
+            assertEquals("Credentials reached another host for $fieldType", 0, untrustedFills)
+        }
+    }
+
+    @Test
+    fun correctedPasswordIsSubmittedWhenContinuing() {
+        val page = FakePage()
+        var submissions = 0
+        var corrected = false
+        var loginFormVisible = true
+        page.elementResult = { script ->
+            if (script == WarehouseMacroReplayer.clickElementJs("#login")) {
+                submissions++
+                if (corrected) loginFormVisible = false
+            }
+            if (script.contains("getClientRects")) loginFormVisible.toString() else """{"found":true}"""
+        }
+        val callbacks = RecordingCallbacks()
+        callbacks.onPause = {
+            corrected = true
+            if (callbacks.pauseCount > 1) callbacks.pauseResume = false
+        }
+        runSuspend {
+            newReplayer(page, VirtualClock(), callbacks, mutableListOf(),
+                WarehouseRememberedLogin("u", "wrong-password", "jw.example.edu.cn"),
+            ).execute(macro(listOf(
+                WarehouseMacroStep.waitForManualInput("manual_input_password", "#pwd", "password"),
+                WarehouseMacroStep.click("#login"),
+            )))
+        }
+        assertEquals(true, callbacks.success)
+        assertEquals(1, callbacks.pauseCount)
+        assertEquals(2, submissions)
+        assertEquals(1, page.executedScripts.count { it.contains("wrong-password") })
+    }
+
+    @Test
+    fun semesterFilterIsPreservedWithAndWithoutAnActiveSession() {
+        for (verdict in listOf(WarehouseSessionProbeVerdict.ACTIVE, WarehouseSessionProbeVerdict.INACTIVE)) {
+            val page = FakePage()
+            page.elementResult = { """{"found":true}""" }
+            val callbacks = RecordingCallbacks()
+            runSuspend {
+                newReplayer(page, VirtualClock(), callbacks, mutableListOf(), verdict = verdict).execute(macro(listOf(
+                    fill("#user"),
+                    WarehouseMacroStep.waitForManualInput("manual_input_password", "#pwd", "password"),
+                    WarehouseMacroStep.click("#login"), WarehouseMacroStep.delay(500),
+                    WarehouseMacroStep.click("#menu"), WarehouseMacroStep.delay(500),
+                    WarehouseMacroStep.fillField("#semester", "2026-2027-1", "other"),
+                    WarehouseMacroStep.click("#search"), WarehouseMacroStep.delay(500),
+                ), scriptPageUrl = "http://jw.example.edu.cn/courses"))
+            }
+            assertEquals(true, callbacks.success)
+            assertTrue("Semester filter skipped for $verdict",
+                page.executedScripts.contains(WarehouseMacroReplayer.fillElementJs("#semester", "2026-2027-1")))
+            assertTrue(page.executedScripts.contains(WarehouseMacroReplayer.clickElementJs("#search")))
+            assertEquals(verdict != WarehouseSessionProbeVerdict.ACTIVE,
+                page.executedScripts.contains(WarehouseMacroReplayer.clickElementJs("#login")))
+        }
+    }
+
+    @Test
     fun rejectedSavedPasswordWaitsForManualLoginWithoutResubmitting() {
         val page = FakePage()
         var loginFormVisible = true
@@ -188,7 +272,8 @@ class WarehouseMacroReplayerTest {
         assertEquals(true, callbacks.success)
         assertEquals(1, callbacks.pauseCount)
         assertTrue(clock.now >= 15000)
-        assertEquals(1, page.executedScripts.count { it == WarehouseMacroReplayer.fillElementJs("#pwd", "wrong-password") })
+        assertEquals(1, page.executedScripts.count { it == WarehouseMacroReplayer.clickElementJs("#login") })
+        assertEquals(1, page.executedScripts.count { it.contains(WarehouseMacroReplayer.fillElementJs("#pwd", "wrong-password")) })
     }
 
     @Test

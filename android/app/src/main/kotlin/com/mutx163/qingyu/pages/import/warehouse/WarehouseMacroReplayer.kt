@@ -151,6 +151,7 @@ class WarehouseMacroReplayer(
         // 「元素不在 + 已离开入口登录页」时跳过。用与加速回放同一个前缀判据（同一个口径，
         // 不另写一份定义）；识别不出前缀时为 0 ⇒ 一条都不跳。
         val authPrefixEnd = warehouseMacroAuthPrefixSteps(steps).size
+        val loginSubmitStep = steps.take(authPrefixEnd).lastOrNull { it.type == WarehouseMacroStepType.CLICK }
         // 上一步点击有没有把文档带走（作废步骤判据的第三条件）。
         var previousClickNavigated = false
         for (i in steps.indices) {
@@ -164,8 +165,8 @@ class WarehouseMacroReplayer(
             val hrefBeforeStep = if (step.type == WarehouseMacroStepType.CLICK) currentDocumentHref() else null
             val detail: String = try {
                 executeStep(step)
-                if (i == authPrefixEnd - 1 && steps.take(authPrefixEnd).any { it.type == WarehouseMacroStepType.CLICK }) {
-                    autofilledPasswordStep?.let { waitForLoginAfterAutofill(it) }
+                if (i == authPrefixEnd - 1 && loginSubmitStep != null) {
+                    autofilledPasswordStep?.let { waitForLoginAfterAutofill(it, loginSubmitStep) }
                     autofilledPasswordStep = null
                 }
                 if (hrefBeforeStep != null) {
@@ -323,7 +324,7 @@ class WarehouseMacroReplayer(
         val login = if (step.fieldType == "username") loginForCurrentPage() else null
         val value = login?.username?.takeIf { it.isNotEmpty() } ?: step.value.orEmpty()
         if (selector.isEmpty()) throw IllegalStateException(encodeMacroServiceMessage("macro_fill_selector_empty"))
-        runElementStep(selector, step.waitMs, fillElementJs(selector, value))
+        runElementStep(selector, step.waitMs, fillElementJs(selector, value), login)
         // 填充后等待页面响应。
         waitForPageReady(timeoutMs = 15000)
     }
@@ -365,7 +366,7 @@ class WarehouseMacroReplayer(
         if (step.fieldType == "password" && !step.selector.isNullOrEmpty()) {
             val login = loginForCurrentPage()
             if (login != null && login.password.isNotEmpty()) {
-                runElementStep(step.selector, step.waitMs, fillElementJs(step.selector, login.password))
+                runElementStep(step.selector, step.waitMs, fillElementJs(step.selector, login.password), login)
                 autofilledPasswordStep = step
                 return
             }
@@ -380,7 +381,7 @@ class WarehouseMacroReplayer(
     private suspend fun loginForCurrentPage(): WarehouseRememberedLogin? =
         rememberedLogin.takeIf { rememberedLoginAllowsUrl(it, currentDocumentHref(), trustedLoginHosts) }
 
-    private suspend fun waitForLoginAfterAutofill(step: WarehouseMacroStep) {
+    private suspend fun waitForLoginAfterAutofill(step: WarehouseMacroStep, submitStep: WarehouseMacroStep) {
         val selectors = MiniJson.encode(warehouseMacroSelectorCandidates(requireNotNull(step.selector)))
         val probe = """
             (() => $selectors.some(selector => {
@@ -397,6 +398,9 @@ class WarehouseMacroReplayer(
             if (!callbacks.onPauseForManualInput(step, manualInputReasonForFieldType("password"))) {
                 throw IllegalStateException(CODE_USER_CANCELLED)
             }
+            if (evalJs(probe) == "true" && loginForCurrentPage() != null) {
+                executeClick(submitStep)
+            }
         }
     }
 
@@ -404,13 +408,33 @@ class WarehouseMacroReplayer(
      * 反复尝试直到脚本明确回报「找到了」，预算用完才报元素不存在。
      * 导航进行中 JS 上下文会被销毁，那一拍读不到属正常——继续轮询，不当成功。
      */
-    private suspend fun runElementStep(selector: String, waitMs: Int, js: String) {
+    private suspend fun runElementStep(
+        selector: String,
+        waitMs: Int,
+        js: String,
+        login: WarehouseRememberedLogin? = null,
+    ) {
+        // 原生侧读网址与网页执行之间仍可能导航，脚本必须在同一拍限制填充站点。
+        val guardedJs = login?.let {
+            val hosts = it.host.trim().lowercase().takeIf { host -> host.isNotEmpty() }
+                ?.let { host -> listOf(host) } ?: trustedLoginHosts
+            """
+                (() => {
+                  const host = location.hostname.toLowerCase();
+                  if (!${MiniJson.encode(hosts.toList())}.some(trusted => host === trusted || host.endsWith('.' + trusted))) {
+                    return JSON.stringify({found: false, selector: ${MiniJson.encode(selector)}});
+                  }
+                  return $js
+                })()
+            """.trimIndent()
+        } ?: js
         val budgetMs = (if (waitMs > 0) waitMs else defaultElementWaitMs).toLong()
         val deadlineAt = nowMs() + budgetMs
         var found = false
         while (nowMs() < deadlineAt) {
             val normalized = try {
-                evalJs(js)
+                if (login != null && !rememberedLoginAllowsUrl(login, currentDocumentHref(), trustedLoginHosts)) break
+                evalJs(guardedJs)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
