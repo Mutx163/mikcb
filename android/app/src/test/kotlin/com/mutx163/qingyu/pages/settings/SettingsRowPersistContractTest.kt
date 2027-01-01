@@ -71,7 +71,7 @@ class SettingsRowPersistContractTest {
     @Test
     fun `两个宿主都接了防抖写盘器与离页补写`() {
         val source = settingsHostSource()
-        val writerCount = Regex("""DebouncedSettingsWriter\(store, scope\)""").findAll(source).count()
+        val writerCount = Regex("""DebouncedSettingsWriter\(store, editingProfileId, scope\)""").findAll(source).count()
         assertEquals(
             "DebouncedSettingsWriter 只挂在一处：另一个宿主的滑杆还在每帧同步落盘（主宿主 + 课表页面设置宿主各一处）",
             2,
@@ -91,7 +91,7 @@ class SettingsRowPersistContractTest {
         // TimetablePageSettingsHost 的 commitWrite：滑杆分支只改内存 + schedule，
         // 非滑杆分支先 flush 再 commitModel（顺序反了 = 防抖欠档会被旧值盖回去）。
         val sliderBranch = Regex(
-            """if \(actual in sliderRowIds\) \{\s*\n\s*// [^\n]*\n\s*model = result\.model\s*\n\s*writer\.schedule\(result\.model\)""",
+            """if \(actual in sliderRowIds\) \{\s*\n\s*// [^\n]*\n\s*writer\.schedule\(model, result\.model\)\s*\n\s*model = result\.model""",
         )
         assertTrue(
             "课表页面设置宿主的滑杆分支不再走 writer.schedule：拖动中每帧同步落盘",
@@ -111,7 +111,7 @@ class SettingsRowPersistContractTest {
         // schedule 的三件套：记 pending、取消上一个 job、再 launch——顺序反了或漏了
         // cancel，一个窗口内就会排队多次落盘。
         val scheduleBody = Regex(
-            """fun schedule\(next: TimetableSettingsModel\) \{\s*\n\s*pending = next\s*\n\s*job\?\.cancel\(\)\s*\n\s*job = scope\.launch \{""",
+            """fun schedule\(before: TimetableSettingsModel, next: TimetableSettingsModel\) \{\s*\n\s*pending\.schedule\(before, next\)\s*\n\s*job\?\.cancel\(\)\s*\n\s*job = scope\.launch \{""",
         )
         assertTrue(
             "DebouncedSettingsWriter.schedule 不再是「记档 → 取消旧 job → 重排」的形态：一个拖动窗口会落盘多次",
@@ -124,7 +124,7 @@ class SettingsRowPersistContractTest {
         // flush 消费掉 pending：不置空就会在下一次 flush 时重复落盘同一档。
         assertTrue(
             "flush 必须取走并清空 pending（否则同一档会被写两次）",
-            Regex("""val next = pending \?: return\s*\n\s*pending = null""").containsMatchIn(source),
+            "runCatching { pending.flush() }" in source,
         )
     }
 

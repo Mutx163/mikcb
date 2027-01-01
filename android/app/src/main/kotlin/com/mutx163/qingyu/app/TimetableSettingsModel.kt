@@ -1172,7 +1172,10 @@ data class TimetableSettingsModel(
  * 与 `TimetableStore.loadSettings/saveSettings`（core 4 键 + `classReminders`）共用同一个键与同一套合并语义
  * （都走 `TimetableStore.saveSettingsPatch`），所以两边互不覆盖。
  */
-class TimetableSettingsModelStore(private val store: TimetableStore) {
+class TimetableSettingsModelStore(
+    private val store: TimetableStore,
+    internal val repository: TimetableRepository = TimetableRepository(store),
+) {
     // 只留上一份。首页、设置页和报告共用这个仓库，转场时避免反复解析整份课程档案。
     private data class Sources(
         val profiles: String?,
@@ -1255,6 +1258,29 @@ class TimetableSettingsModelStore(private val store: TimetableStore) {
         val patch = model.toJsonPatch()
         // saveSettingsPatch 同时落活动档案内嵌 settings（真源）与顶层镜像。
         store.saveSettingsPatch(patch)
+    }
+
+    val activeProfileId: String? get() = repository.snapshot.activeProfileId
+
+    fun saveFieldPatch(patch: Map<String, Any?>, profileId: String?): TimetableSettingsModel {
+        repository.updateSettingsForProfile(profileId) { it + patch }
+        return load()
+    }
+
+    fun saveChanges(before: TimetableSettingsModel, after: TimetableSettingsModel,
+        profileId: String? = activeProfileId): TimetableSettingsModel {
+        val patch = SettingsOperations.changedFields(before.toJsonPatch(), after.toJsonPatch())
+        val disk = saveFieldPatch(patch, profileId)
+        check(SettingsActionDispatcher.persistLanded(before, after, disk)) { "settings_save_failed" }
+        return disk
+    }
+
+    fun restoreOwnedFields(profileId: String?, baseline: Map<String, Any?>, written: Map<String, Any?>): TimetableSettingsModel {
+        repository.updateSettingsForProfile(profileId) { disk ->
+            disk + written.filter { (key, value) -> MiniJson.encode(disk[key]) == MiniJson.encode(value) }
+                .mapValues { (key, _) -> baseline[key] }
+        }
+        return load()
     }
 
     /**

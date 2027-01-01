@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.app
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -221,6 +222,7 @@ fun SettingsHost(
     val appSnackbar = LocalAppSnackbar.current
 
     var model by remember(store) { mutableStateOf(store.load()) }
+    val editingProfileId = rememberSaveable(store) { mutableStateOf(store.activeProfileId) }.value
     // 防抖写盘器是 `remember` 的长生命周期对象，拿不到后续重组的新回调；
     // 用 `rememberUpdatedState` 让它始终调用**最新**那一个。
     val latestOnModelChanged by rememberUpdatedState(onModelChanged)
@@ -321,7 +323,7 @@ fun SettingsHost(
     var sliderDragActive by remember { mutableStateOf(false) }
 
     val writer = remember(store) {
-        DebouncedSettingsWriter(store, scope) { before ->
+        DebouncedSettingsWriter(store, editingProfileId, scope) { before ->
             // 滑杆那一档没落盘：内存拉回盘上真值 + 提示（Dart `resetDraft` + `saveFailed`）。
             model = runCatching { store.load() }.getOrNull() ?: before
             // 主题桥可能已经按拖动中的草稿换过肤，这里必须把它拉回真值，
@@ -357,7 +359,7 @@ fun SettingsHost(
     // `reportSettingsPersistFailure(resetDraft)` 同一语义：草稿回到存档真值）。
     fun commitModel(next: TimetableSettingsModel): Boolean {
         val before = model
-        val persisted = saveVerified(store, before, next)
+        val persisted = saveVerified(store, before, next, editingProfileId)
         model = if (persisted) next else runCatching { store.load() }.getOrNull() ?: before
         // 当场回推给壳（主题桥 / 预览）。失败时回推的是盘上真值，不是这次没存下的草稿。
         onModelChanged(model)
@@ -651,6 +653,7 @@ fun SettingsHost(
                 notifyRuntimePrefs(rowId, result.model)
                 if (rowId in sliderRowIds) {
                     // 拖动中只改内存，250ms 后一次落盘（落盘失败由 writer 回读后纠正）。
+                    writer.schedule(model, result.model)
                     model = result.model
                     // 全局换肤**不在这里广播**（见 [sliderDragActive]）：拖动中每 tick 换一次
                     // `LocalDensity` 会把滑杆自己的拖动会话打断——用户报的「拉到一半就断」。
@@ -658,7 +661,6 @@ fun SettingsHost(
                     // （`SettingsInline.textScaleFactor`），一次拖动结束再由 [finishSliderEdit]
                     // 补广播一次全局换肤。
                     sliderDragActive = true
-                    writer.schedule(result.model)
                 } else {
                     // 先补写防抖里欠着的那一档，避免旧值后落地把新值盖回去。
                     writer.flush()
@@ -974,14 +976,15 @@ private fun saveVerified(
     store: TimetableSettingsModelStore,
     before: TimetableSettingsModel,
     next: TimetableSettingsModel,
+    profileId: String?,
 ): Boolean {
-    store.save(next)
-    val disk = runCatching { store.load() }.getOrNull() ?: return false
+    val disk = runCatching { store.saveChanges(before, next, profileId) }.getOrNull() ?: return false
     return SettingsActionDispatcher.persistLanded(before, next, disk)
 }
 
 private class DebouncedSettingsWriter(
     private val store: TimetableSettingsModelStore,
+    private val profileId: String?,
     private val scope: CoroutineScope,
     /**
      * 防抖那一档**写失败**时的回调（2026-10-29 补口）：
@@ -990,14 +993,11 @@ private class DebouncedSettingsWriter(
     private val onWriteFailed: (TimetableSettingsModel) -> Unit,
 ) {
 
-    private var pending: TimetableSettingsModel? = null
+    private val pending = PendingSettingsEdits(store, profileId)
     private var job: Job? = null
 
-    /** 上一次成功落盘的模型；读回校验的「改动前」基准（null = 还没写过，flush 时现读盘）。 */
-    private var lastLanded: TimetableSettingsModel? = null
-
-    fun schedule(next: TimetableSettingsModel) {
-        pending = next
+    fun schedule(before: TimetableSettingsModel, next: TimetableSettingsModel) {
+        pending.schedule(before, next)
         job?.cancel()
         job = scope.launch {
             delay(DEBOUNCE_MILLIS)
@@ -1008,14 +1008,7 @@ private class DebouncedSettingsWriter(
     fun flush() {
         job?.cancel()
         job = null
-        val next = pending ?: return
-        pending = null
-        val before = lastLanded ?: store.load()
-        if (saveVerified(store, before, next)) {
-            lastLanded = next
-        } else {
-            onWriteFailed(before)
-        }
+        runCatching { pending.flush() }.onFailure { onWriteFailed(store.load()) }
     }
 
     companion object {
@@ -1310,6 +1303,7 @@ fun HomeNavigationHost(
     val appSnackbar = LocalAppSnackbar.current
 
     var model by remember(store) { mutableStateOf(store.load()) }
+    val editingProfileId = rememberSaveable(store) { mutableStateOf(store.activeProfileId) }.value
     /** 等待二次确认的重置作用域；null = 没有弹窗（Dart `settings_reset.dart:249-258`）。 */
     var pendingReset by remember { mutableStateOf<SettingsResetScope?>(null) }
     val context = LocalContext.current
@@ -1320,7 +1314,7 @@ fun HomeNavigationHost(
 
     fun apply(newModel: TimetableSettingsModel): Boolean {
         // 与 SettingsHost 同一条写路径：写完读回校验，没落盘就不改内存（界面停在旧值）。
-        val landed = saveVerified(store, model, newModel)
+        val landed = saveVerified(store, model, newModel, editingProfileId)
         if (landed) {
             model = newModel
         } else {
@@ -1454,6 +1448,7 @@ fun TimetablePageSettingsHost(
     val appSnackbar = LocalAppSnackbar.current
 
     var model by remember(store) { mutableStateOf(store.load()) }
+    val editingProfileId = rememberSaveable(store) { mutableStateOf(store.activeProfileId) }.value
     var pendingReset by remember { mutableStateOf<SettingsResetScope?>(null) }
     var pendingColor by remember { mutableStateOf<ColorEdit?>(null) }
     val context = LocalContext.current
@@ -1493,7 +1488,7 @@ fun TimetablePageSettingsHost(
         debouncedSliderRowIds(spec.nodes)
     }
     val writer = remember(store) {
-        DebouncedSettingsWriter(store, scope) {
+        DebouncedSettingsWriter(store, editingProfileId, scope) {
             // 滑杆那一档没落盘：内存拉回盘上真值并提示（与主宿主 `resetDraft` 同语义）。
             model = runCatching { store.load() }.getOrNull() ?: model
             Log.e(LOG_TAG, "timetable-page debounced settings save did not land")
@@ -1506,7 +1501,7 @@ fun TimetablePageSettingsHost(
     /** 算好的新模型 → 落盘 → **读回校验** → 更新状态；失败时回到盘上真值并提示。 */
     fun commitModel(next: TimetableSettingsModel): Boolean {
         val before = model
-        val persisted = saveVerified(store, before, next)
+        val persisted = saveVerified(store, before, next, editingProfileId)
         model = if (persisted) next else runCatching { store.load() }.getOrNull() ?: before
         if (!persisted) {
             Log.e(LOG_TAG, "timetable page settings save did not land")
@@ -1532,8 +1527,8 @@ fun TimetablePageSettingsHost(
             is SettingsDispatch.Write -> {
                 if (actual in sliderRowIds) {
                     // 拖动中只改内存，250ms 静默后落一次盘；预览跟着 `model` 当场变。
+                    writer.schedule(model, result.model)
                     model = result.model
-                    writer.schedule(result.model)
                 } else {
                     // 先补写防抖里欠着的那一档，避免旧值后落地把新值盖回去（主宿主同口径）。
                     writer.flush()
@@ -1684,6 +1679,7 @@ fun GlassDockEditorHost(
     val appSnackbar = LocalAppSnackbar.current
 
     var model by remember(store) { mutableStateOf(store.load()) }
+    val editingProfileId = rememberSaveable(store) { mutableStateOf(store.activeProfileId) }.value
     // 写盘失败要说话：底栏编辑器的状态类没有错误通道（也不该为了这件事膨胀结构），
     // 宿主持有 Context 就在这里补一句 toast —— 与设置页其它行同一条口径、同一个键。
     val context = LocalContext.current
@@ -1701,7 +1697,7 @@ fun GlassDockEditorHost(
             base,
         )
         if (result is SettingsDispatch.Write) {
-            if (saveVerified(store, model, result.model)) {
+            if (saveVerified(store, model, result.model, editingProfileId)) {
                 model = result.model
             } else {
                 Log.e(LOG_TAG, "glass dock editor save did not land")
@@ -1734,6 +1730,7 @@ fun HomeMenuEditorHost(
     val appSnackbar = LocalAppSnackbar.current
 
     var model by remember(store) { mutableStateOf(store.load()) }
+    val editingProfileId = rememberSaveable(store) { mutableStateOf(store.activeProfileId) }.value
     // 同底栏编辑器：菜单编辑器也没有错误通道，写盘失败在宿主这里给一句 toast。
     val context = LocalContext.current
     fun write(rowId: String, target: String?) {
@@ -1747,7 +1744,7 @@ fun HomeMenuEditorHost(
             base,
         )
         if (result is SettingsDispatch.Write) {
-            if (saveVerified(store, model, result.model)) {
+            if (saveVerified(store, model, result.model, editingProfileId)) {
                 model = result.model
             } else {
                 Log.e(LOG_TAG, "home menu editor save did not land")
