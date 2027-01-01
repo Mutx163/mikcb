@@ -8,6 +8,16 @@ import org.junit.Test
 
 class PriorityComponentsGuardTest {
     @Test
+    fun `问题报告宿主包住首页而不是透明覆盖首页`() {
+        val overlay = body("app/ProblemReportShotOverlay.kt", "internal fun ProblemReportShotOverlayBox(")
+        val scaffold = SourceSlice.functionBody(overlay, "Scaffold(")
+        assertSourceContains(scaffold, "content()", "报告宿主必须包含首页，透明平级容器会挡住首页点击")
+        assertSourceContains(scaffold, "ProblemReportBundleSheet(")
+        assertSourceContains(scaffold, "bundleOrNull = preview")
+        assertSourceContains(scaffold, "onDismiss = { preview = null }")
+    }
+
+    @Test
     fun `主要按钮使用同一套主色与文字颜色`() {
         val overview = body("pages/course/CourseOverviewPage.kt", "private fun CourseOverviewActionButton(")
         assertSourceContains(overview, "colors = ButtonDefaults.buttonColorsPrimary()")

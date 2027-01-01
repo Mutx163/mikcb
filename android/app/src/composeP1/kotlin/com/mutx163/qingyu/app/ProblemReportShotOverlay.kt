@@ -191,52 +191,52 @@ internal fun ProblemReportShotOverlayBox(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .onSizeChanged { containerSize = it },
-    ) {
-        content()
-        if (ReportMonitor.active && overlayVisible) {
-            val maxX = (containerSize.width - cardSize.width).coerceAtLeast(0).toFloat()
-            val maxY = (containerSize.height - cardSize.height).coerceAtLeast(0).toFloat()
-            ProblemReportShotOverlayCard(
-                shotCount = shotCount,
-                busy = capturing || stopping,
-                onCaptureShot = ::captureScreenshot,
-                onMarkProblem = {
-                    if (ReportActionTrail.markProblem()) snackbar.show(DiagnosticsStrings.problemReportMarked.text)
-                },
-                onStopAndReport = ::stopAndShowReport,
-                modifier = Modifier
-                    .offset {
-                        IntOffset(
-                            x = offsetX.coerceIn(0f, maxX).roundToInt(),
-                            y = offsetY.coerceIn(0f, maxY).roundToInt(),
-                        )
-                    }
-                    .onSizeChanged { cardSize = it }
-                    .pointerInput(containerSize, cardSize) {
-                        detectDragGestures { change, dragAmount ->
-                            change.consume()
-                            val boundX = (containerSize.width - cardSize.width).coerceAtLeast(0).toFloat()
-                            val boundY = (containerSize.height - cardSize.height).coerceAtLeast(0).toFloat()
-                            offsetX = (offsetX + dragAmount.x).coerceIn(0f, boundX)
-                            offsetY = (offsetY + dragAmount.y).coerceIn(0f, boundY)
-                        }
+    // 透明宿主必须包住首页；作为平级覆盖层时，它的输入节点会挡住整屏点击。
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    ) { _ ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .onSizeChanged { containerSize = it },
+        ) {
+            content()
+            if (ReportMonitor.active && overlayVisible) {
+                val maxX = (containerSize.width - cardSize.width).coerceAtLeast(0).toFloat()
+                val maxY = (containerSize.height - cardSize.height).coerceAtLeast(0).toFloat()
+                ProblemReportShotOverlayCard(
+                    shotCount = shotCount,
+                    busy = capturing || stopping,
+                    onCaptureShot = ::captureScreenshot,
+                    onMarkProblem = {
+                        if (ReportActionTrail.markProblem()) snackbar.show(DiagnosticsStrings.problemReportMarked.text)
                     },
-            )
+                    onStopAndReport = ::stopAndShowReport,
+                    modifier = Modifier
+                        .offset {
+                            IntOffset(
+                                x = offsetX.coerceIn(0f, maxX).roundToInt(),
+                                y = offsetY.coerceIn(0f, maxY).roundToInt(),
+                            )
+                        }
+                        .onSizeChanged { cardSize = it }
+                        .pointerInput(containerSize, cardSize) {
+                            detectDragGestures { change, dragAmount ->
+                                change.consume()
+                                val boundX = (containerSize.width - cardSize.width).coerceAtLeast(0).toFloat()
+                                val boundY = (containerSize.height - cardSize.height).coerceAtLeast(0).toFloat()
+                                offsetX = (offsetX + dragAmount.x).coerceIn(0f, boundX)
+                                offsetY = (offsetY + dragAmount.y).coerceIn(0f, boundY)
+                            }
+                        },
+                )
+            }
         }
-        // 悬浮窗位于 PagesShell 的根 Scaffold 之外；透明 Scaffold 保持组合，托管报告的进场和退场。
-        Scaffold(
-            containerColor = Color.Transparent,
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        ) { _ ->
-            ProblemReportBundleSheet(
-                bundleOrNull = preview,
-                onDismiss = { preview = null },
-            )
-        }
+        ProblemReportBundleSheet(
+            bundleOrNull = preview,
+            onDismiss = { preview = null },
+        )
     }
 }
 
