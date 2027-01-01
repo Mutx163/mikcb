@@ -12,8 +12,6 @@ import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,20 +57,9 @@ import com.mutx163.qingyu.pages.import.CourseAutoRefreshModel
 import com.mutx163.qingyu.pages.import.CourseAutoRefreshSchedule
 import com.mutx163.qingyu.pages.import.CourseAutoRefreshSettingsLogic
 import com.mutx163.qingyu.pages.import.CourseAutoRefreshStore
-import com.mutx163.qingyu.pages.shellPageIdForRoute
-import com.mutx163.qingyu.pages.settings.GlassDockEditorScreen
-import com.mutx163.qingyu.pages.settings.GlassDockEditorState
-import com.mutx163.qingyu.pages.settings.HomeMenuEditorScreen
-import com.mutx163.qingyu.pages.settings.MiuixRowComponent
 import com.mutx163.qingyu.pages.settings.NavigationBackState
 import com.mutx163.qingyu.pages.settings.SettingsAction
 import com.mutx163.qingyu.pages.settings.SettingsGeneralPage
-import com.mutx163.qingyu.pages.settings.SettingsGlassDockEditorPage
-import com.mutx163.qingyu.pages.settings.SettingsHomeMenuEditorPage
-import com.mutx163.qingyu.pages.settings.SettingsHomeMenuEditorState
-import com.mutx163.qingyu.pages.settings.HomeTitlePreviewCard
-import com.mutx163.qingyu.core.TimetableSettings
-import com.mutx163.qingyu.pages.settings.SettingsHomeNavigationPage
 import com.mutx163.qingyu.pages.settings.SettingsPageBridge
 import com.mutx163.qingyu.pages.settings.SettingsPageScreen
 import com.mutx163.qingyu.pages.settings.SettingsResetScope
@@ -82,16 +69,8 @@ import com.mutx163.qingyu.pages.settings.SettingsThemeManagePage
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt2
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt3
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt4
-import com.mutx163.qingyu.pages.settings.SettingsTimetablePageSettingsPage
 import com.mutx163.qingyu.pages.settings.debouncedSliderRowIds
 import com.mutx163.qingyu.pages.settings.settingsPreviewDraft
-import com.mutx163.qingyu.theme.QingyuTheme
-import com.mutx163.qingyu.core.MiniJson
-import com.mutx163.qingyu.platform.PrefsKeyValueStore
-import com.mutx163.qingyu.platform.ScreenCaptureWatcher
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -100,12 +79,6 @@ import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 import java.util.Locale
 
@@ -331,7 +304,7 @@ fun SettingsHost(
             sliderDragActive = false
             latestOnTransitionSpeedChanged(model.pageTransitionSpeed)
             latestOnModelChanged(model)
-            Log.e(LOG_TAG, "debounced settings save did not land")
+            Log.e(SETTINGS_LOG_TAG, "debounced settings save did not land")
             toast(SettingsStringsExt2.saveFailed.text)
         }
     }
@@ -364,199 +337,26 @@ fun SettingsHost(
         // 当场回推给壳（主题桥 / 预览）。失败时回推的是盘上真值，不是这次没存下的草稿。
         onModelChanged(model)
         if (!persisted) {
-            Log.e(LOG_TAG, "settings save did not land: page=$pageId")
+            Log.e(SETTINGS_LOG_TAG, "settings save did not land: page=$pageId")
             toast(SettingsStringsExt2.saveFailed.text)
         }
         return persisted
     }
 
-    // ================================================================ 意图消费端
-    //
-    // 2026-10-29 补口（一轮审核 P0）：`SHEET` / `DIALOG` / `CLIPBOARD_EXPORT` /
-    // `CLIPBOARD_IMPORT` / `RECOLOR_SHEET` 以前全部落到 `onIntent`，而它的默认值是 `{}`、
-    // 壳一处都没传 ⇒ 主题管理页四处 + 课卡「重新配色」**点了完全没反应**。
-    // 现在默认值改成 `null`，不传就走下面这套内置实现；壳想自己接管时再传 `onIntent`。
-    //
-    // ⚠️ 顺序有讲究：这些是 `@Composable` 体内的**局部函数**，Kotlin 不允许前向引用，
-    // 所以 `deliverIntent`（调用 `handleIntent`）必须排在 `handleIntent` **之后**。
-    // 2026-10-29 L1 就因此红过一次（`Unresolved reference 'handleIntent'`）。
-
-    fun clipboardManager(): ClipboardManager? =
-        context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-
-    /** 「导出主题」：当前设置 → 主题配置 JSON → 剪贴板（Dart `_exportTheme`，`:823-838`）。 */
-    fun exportTheme() {
-        val json = MiniJson.encode(SettingsActionDispatcher.themeConfigOf(model))
-        val manager = clipboardManager()
-        if (manager == null) {
-            Log.e(LOG_TAG, "clipboard unavailable: export theme")
-            toast(SettingsStringsExt2.saveFailed.text)
-            return
-        }
-        manager.setPrimaryClip(ClipData.newPlainText(CLIPBOARD_LABEL_THEME, json))
-        toast(SettingsStrings.themeExportSuccess.text)
-    }
-
-    /**
-     * 「导入主题」：剪贴板 → 结构校验 → 写回 + 换检查点（Dart `_importTheme`，`:845-880`）。
-     *
-     * 三种失败都归到同一句 `themeImportFailed`（与 Dart 同口径）：剪贴板为空 / 不是 JSON 对象 /
-     * v2 缺 `seed` 或 `ccl`。**不**部分应用——宁可一句「格式错误」，也不留半套主题。
-     */
-    fun importTheme() {
-        val raw = clipboardManager()?.primaryClip
-            ?.takeIf { it.itemCount > 0 }
-            ?.getItemAt(0)
-            ?.coerceToText(context)
-            ?.toString()
-        val parsed = raw?.let { MiniJson.tryParse(it) } as? Map<*, *>
-        val config: Map<String, Any?>? = parsed
-            ?.entries
-            ?.mapNotNull { (key, value) -> (key as? String)?.let { it to value } }
-            ?.toMap()
-        if (config == null || !SettingsActionDispatcher.themeConfigIsUsable(config)) {
-            toast(SettingsStrings.themeImportFailed.text)
-            return
-        }
-        // Dart 导入成功也把检查点换成这份配置
-        // （`_applyThemeWithUndo(config, themeName: l10n.themeImport)`）。
-        commitModel(
-            SettingsActionDispatcher.applyThemeConfig(model, config).copy(
-                themeCheckpointName = SettingsStrings.themeImport.text,
-                themeCheckpointConfig = config,
-            ),
-        )
-        toast(SettingsStrings.themeImportSuccess.text)
-    }
-
-    /** 已存主题的名字（行 id → 列表里的 name）；找不到返回空串。 */
-    fun savedThemeName(id: String): String =
-        model.savedThemes
-            .firstOrNull { it[SettingsActionDispatcher.SAVED_THEME_KEY_ID] == id }
-            ?.get(SettingsActionDispatcher.SAVED_THEME_KEY_NAME) as? String ?: ""
-
-    /**
-     * 已存主题的预览数据（Dart `ThemeConfig.previewColors` + 档名/主题色）。
-     *
-     * `themeData` 存的是 `ThemeConfig.toJson` 的**短键**（`lib/models/timetable_settings.dart:142-155`）：
-     * `seed` / `mode` / `ccl` / `cdl` / `wbl` / `wal`。色板口径逐字照
-     * `ThemeConfig.previewColors`（同文件 `:283-300`）：seed → ccl → cdl → wbl → wal，`take(4)`。
-     */
-    fun savedThemePreview(id: String): SavedThemePreview {
-        val raw = model.savedThemes
-            .firstOrNull { it[SettingsActionDispatcher.SAVED_THEME_KEY_ID] == id }
-            ?: return SavedThemePreview()
-        val themeData = raw[SettingsActionDispatcher.SAVED_THEME_KEY_THEME_DATA] as? Map<*, *>
-            ?: return SavedThemePreview()
-        fun color(key: String): String? = (themeData[key] as? String)?.takeIf { it.isNotBlank() }
-        val colors = listOfNotNull(
-            color("seed"),
-            color("ccl"),
-            color("cdl"),
-            color("wbl"),
-            color("wal"),
-        ).take(4)
-        val modeLabel = (themeData["mode"] as? String)?.let { value ->
-            // ⚠️ 全限定：`app` 包里另有一个只带 value 的同名枚举（`TimetableSettingsModel.kt:1281`，
-            // 磁盘值），带档名文案的是 `pages/settings` 这个（`SettingsPageState.kt:101`）。
-            com.mutx163.qingyu.pages.settings.AppThemeMode.entries
-                .firstOrNull { it.value == value }
-                ?.label
-                ?.text
-        }
-        return SavedThemePreview(
-            colors = colors,
-            modeLabel = modeLabel,
-            // 发布版 `theme_manage_sheets.dart:125-127`：`seedColor ?? previewColors.firstOrNull()`。
-            // 只读 `seed` 会漏掉「色板有、seed 没记」的旧主题（那行会整块消失）。
-            seedHex = color("seed") ?: colors.firstOrNull(),
-        )
-    }
-
-    /**
-     * 真正落一次「应用已存主题」。干净态与「放弃并应用」确认后都走这里，只有这一条写路径。
-     *
-     * 抽出本函数的理由：草稿态确认框的「放弃并应用」必须**绕过**门控直接落盘，
-     * 若回调再走 `runSavedThemeAction(APPLY)` 会重新命中 `hasThemeModifications` 再弹一次，
-     * 形成关不掉的循环。
-     *
-     * ⚠️ 必须定义在 [runSavedThemeAction] **之前**：本文件这些都是 `@Composable` 体内的
-     * 局部函数，Kotlin **不允许前向引用**（与 `deliverIntent` 同一条规矩）。2026-11-10
-     * 编译早筛抓到过 `unresolved reference 'applySavedThemeNow'`——L0 不编 composeP1，
-     * 只有 L1 能看见，别再把定义挪到调用方下面。
-     */
-    fun applySavedThemeNow(id: String) {
-        val previous = model
-        val next = SettingsActionDispatcher.applySavedTheme(model, id)
-        if (next == null) {
-            Log.w(LOG_TAG, "saved theme not found: $id")
-            return
-        }
-        commitModel(next)
-        // Dart `_applyThemeWithUndo` 弹「已切换到 X + 撤销」；撤销在这里用同一个对话框承载。
-        notice = SettingsNotice(
-            title = SettingsStrings.themeApply.text,
-            body = SettingsStrings.themeChanged.filled("themeName", savedThemeName(id)),
-            undoLabel = SettingsStrings.themeUndo.text,
-            onUndo = { commitModel(previous) },
-        )
-    }
-
-    /**
-     * 已存主题的四种动作（Dart `showSavedThemeActionSheet` + 四个 handler，`:612-700`）。
-     *
-     * **应用**分两条路（2026-11-10 收口「应用已存主题不走先保存确认」这一笔账）：
-     * - 当前主题**没有**未保存改动 ⇒ 直接生效（不弹任何确认，行为与改造前一致）；
-     * - 当前主题是**草稿态**（`hasThemeModifications`）⇒ 先弹 [ThemeDialogMode.APPLY_CONFIRM]
-     *   让用户选「取消 / 保存当前主题 / 放弃并应用」，避免一次点击静默丢掉草稿。
-     *
-     * 门控放在这里而不是弹层里：预览弹层与动作表两条入口都汇到本函数，只有一处判据。
-     */
-    fun runSavedThemeAction(action: ThemeRowAction, id: String) {
-        val name = savedThemeName(id)
-        when (action) {
-            ThemeRowAction.APPLY -> {
-                if (SettingsActionDispatcher.hasThemeModifications(model)) {
-                    // 草稿态：先确认（此时**不动** model，也不换检查点）。
-                    themeDialog = ThemeDialogState(
-                        mode = ThemeDialogMode.APPLY_CONFIRM,
-                        themeId = id,
-                        themeName = name,
-                    )
-                } else {
-                    applySavedThemeNow(id)
-                }
-            }
-
-            ThemeRowAction.RENAME ->
-                themeDialog = ThemeDialogState(ThemeDialogMode.RENAME, id, name)
-
-            ThemeRowAction.DUPLICATE -> {
-                val next = SettingsActionDispatcher.duplicateSavedTheme(
-                    model = model,
-                    sourceId = id,
-                    newId = themeEntryId(System.currentTimeMillis()),
-                    newName = SettingsStrings.themeDuplicateCopyName.filled("name", name),
-                    createdAtIso = LocalDateTime.now().toString(),
-                )
-                if (next == null) {
-                    Log.w(LOG_TAG, "duplicate saved theme failed: $id")
-                    return
-                }
-                commitModel(next)
-            }
-
-            ThemeRowAction.DELETE ->
-                themeDialog = ThemeDialogState(ThemeDialogMode.DELETE, id, name)
-        }
-    }
+    val themes = SettingsThemeActions(
+        currentModel = { model },
+        commitModel = ::commitModel,
+        showDialog = { themeDialog = it },
+        showNotice = { notice = it },
+        toast = ::toast,
+    )
 
     /** 内置意图消费：五种此前「意图被丢弃」的动作都在这里有落点。 */
     fun handleIntent(dispatch: SettingsDispatch) {
         when (dispatch) {
-            is SettingsDispatch.ClipboardExport -> exportTheme()
+            is SettingsDispatch.ClipboardExport -> themes.exportTheme(context)
 
-            is SettingsDispatch.ClipboardImport -> importTheme()
+            is SettingsDispatch.ClipboardImport -> themes.importTheme(context)
 
             is SettingsDispatch.ShowDialog ->
                 if (dispatch.rowId == SettingsActionDispatcher.ROW_THEME_CURRENT_SAVE ||
@@ -565,7 +365,7 @@ fun SettingsHost(
                     themeDialog = ThemeDialogState(ThemeDialogMode.SAVE_CURRENT)
                 } else {
                     // 其它弹层不在本宿主范围：留痕 + 一句实话，不假装成功。
-                    Log.w(LOG_TAG, "unhandled dialog: rowId=${dispatch.rowId}")
+                    Log.w(SETTINGS_LOG_TAG, "unhandled dialog: rowId=${dispatch.rowId}")
                     toast(SettingsStrings.aboutUnavailable.text)
                 }
 
@@ -573,7 +373,7 @@ fun SettingsHost(
                 val id = SettingsActionDispatcher.savedThemeIdOf(dispatch.rowId)
                 when {
                     id == null -> {
-                        Log.w(LOG_TAG, "unhandled sheet: rowId=${dispatch.rowId}")
+                        Log.w(SETTINGS_LOG_TAG, "unhandled sheet: rowId=${dispatch.rowId}")
                         toast(SettingsStrings.aboutUnavailable.text)
                     }
                     // 行尾「更多操作」：动作表（发布版 `showSavedThemeActionSheet`）。
@@ -581,15 +381,15 @@ fun SettingsHost(
                         themeDialog = ThemeDialogState(
                             mode = ThemeDialogMode.ACTIONS,
                             themeId = id,
-                            themeName = savedThemeName(id),
+                            themeName = themes.savedThemeName(id),
                         )
                     // 点行：预览弹层（发布版 `showSavedThemePreviewSheet`）。
                     else -> {
-                        val preview = savedThemePreview(id)
+                        val preview = themes.savedThemePreview(id)
                         themeDialog = ThemeDialogState(
                             mode = ThemeDialogMode.PREVIEW,
                             themeId = id,
-                            themeName = savedThemeName(id),
+                            themeName = themes.savedThemeName(id),
                             previewColors = preview.colors,
                             previewModeLabel = preview.modeLabel,
                             previewSeedHex = preview.seedHex,
@@ -613,7 +413,7 @@ fun SettingsHost(
             }
 
             is SettingsDispatch.Ignored -> Log.w(
-                LOG_TAG,
+                SETTINGS_LOG_TAG,
                 "ignored: rowId=${dispatch.rowId} target=${dispatch.target} reason=${dispatch.reason}",
             )
 
@@ -625,7 +425,7 @@ fun SettingsHost(
             is SettingsDispatch.ConfirmReset,
             -> Unit
 
-            is SettingsDispatch.RunNow -> Log.w(LOG_TAG, "unhandled run-now: rowId=${dispatch.rowId}")
+            is SettingsDispatch.RunNow -> Log.w(SETTINGS_LOG_TAG, "unhandled run-now: rowId=${dispatch.rowId}")
         }
     }
 
@@ -671,7 +471,7 @@ fun SettingsHost(
                 // 「没写」也要留痕，再交给消费端（默认 [handleIntent]）。
                 if (result is SettingsDispatch.Ignored) {
                     Log.w(
-                        LOG_TAG,
+                        SETTINGS_LOG_TAG,
                         "ignored setting write: rowId=${result.rowId} target=${result.target} " +
                             "reason=${result.reason}",
                     )
@@ -706,7 +506,7 @@ fun SettingsHost(
      */
     fun applyReset(scope: SettingsResetScope) {
         val next = SettingsActionDispatcher.applyResetScope(model, scope.arg) ?: run {
-            Log.w(LOG_TAG, "unknown reset scope: ${scope.arg}")
+            Log.w(SETTINGS_LOG_TAG, "unknown reset scope: ${scope.arg}")
             return
         }
         writer.flush()
@@ -724,7 +524,7 @@ fun SettingsHost(
             current = schedule ?: CourseAutoRefreshSchedule(),
         )
         if (next == null) {
-            Log.w(LOG_TAG, "ignored auto-refresh edit: rowId=$rowId target=$target")
+            Log.w(SETTINGS_LOG_TAG, "ignored auto-refresh edit: rowId=$rowId target=$target")
             return
         }
         if (autoStore.saveSchedule(next)) {
@@ -732,7 +532,7 @@ fun SettingsHost(
             if (!next.enabled) courseChecks?.cancelAutomatic()
         } else {
             // 落盘失败：屏上继续显示旧值（Dart 也是把草稿拉回存档真值再提示）。
-            Log.e(LOG_TAG, "auto-refresh schedule save failed: rowId=$rowId")
+            Log.e(SETTINGS_LOG_TAG, "auto-refresh schedule save failed: rowId=$rowId")
         }
     }
 
@@ -755,7 +555,7 @@ fun SettingsHost(
                     }
                     courseChecks?.action = rowId
                 }
-                else -> Log.w(LOG_TAG, "unexpected auto-refresh action: rowId=$rowId action=$action")
+                else -> Log.w(SETTINGS_LOG_TAG, "unexpected auto-refresh action: rowId=$rowId action=$action")
             }
             return
         }
@@ -774,7 +574,7 @@ fun SettingsHost(
             SettingsActionKind.RESET_SCOPE -> target?.let { arg ->
                 val parsed = SettingsResetScope.fromArg(arg)
                 if (parsed == null) {
-                    Log.w(LOG_TAG, "unknown reset scope: $arg")
+                    Log.w(SETTINGS_LOG_TAG, "unknown reset scope: $arg")
                 } else {
                     pendingReset = parsed
                 }
@@ -863,7 +663,7 @@ fun SettingsHost(
                     if (autoStore.saveSchedule(next)) {
                         schedule = next
                     } else {
-                        Log.e(LOG_TAG, "auto-refresh daily time save failed")
+                        Log.e(SETTINGS_LOG_TAG, "auto-refresh daily time save failed")
                     }
                 }
             },
@@ -878,52 +678,19 @@ fun SettingsHost(
             onDismiss = { themeDialog = null },
             onSaveCurrent = { name ->
                 themeDialog = null
-                val next = SettingsActionDispatcher.saveTheme(
-                    model = model,
-                    name = name,
-                    id = themeEntryId(System.currentTimeMillis()),
-                    createdAtIso = LocalDateTime.now().toString(),
-                )
-                if (next == null) {
-                    // 名字为空：不写盘、不假装成功（确认按钮本来就是禁用的，这里再兜一层）。
-                    Log.w(LOG_TAG, "save theme rejected: blank name")
-                } else {
-                    commitModel(next)
-                }
+                themes.saveCurrent(name)
             },
             onRename = { id, name ->
                 themeDialog = null
-                val next = SettingsActionDispatcher.renameSavedTheme(model, id, name)
-                if (next == null) {
-                    Log.w(LOG_TAG, "rename theme failed: id=$id")
-                    toast(SettingsStringsExt2.saveFailed.text)
-                } else {
-                    commitModel(next)
-                }
+                themes.rename(id, name)
             },
             onDelete = { id ->
                 themeDialog = null
-                val deletedName = savedThemeName(id)
-                val next = SettingsActionDispatcher.deleteSavedTheme(model, id)
-                if (next == null) {
-                    Log.w(LOG_TAG, "delete theme failed: id=$id")
-                    toast(SettingsStringsExt2.saveFailed.text)
-                } else {
-                    // 删掉的正是「当前主题」那一份 ⇒ 检查点一起清掉，否则「当前主题」卡片
-                    // 会指着一份已经不存在的存档（Dart 侧 `deleteTheme` 后也不会再选中它）。
-                    val cleared = if (deletedName.isNotEmpty() &&
-                        next.themeCheckpointName == deletedName
-                    ) {
-                        next.copy(themeCheckpointName = null, themeCheckpointConfig = null)
-                    } else {
-                        next
-                    }
-                    commitModel(cleared)
-                }
+                themes.delete(id)
             },
-            onAction = { action, id -> themeDialog = null; runSavedThemeAction(action, id) },
+            onAction = { action, id -> themeDialog = null; themes.runSavedThemeAction(action, id) },
             // 草稿态确认后的「放弃并应用」：直接落盘，不再走一次草稿门控（否则会循环弹框）。
-            onApplyConfirmed = { id -> themeDialog = null; applySavedThemeNow(id) },
+            onApplyConfirmed = { id -> themeDialog = null; themes.applySavedThemeNow(id) },
             // 「保存当前主题」：换成保存框，保存完**不**应用（发布版 `onSaveRequested` 同义）。
             onSaveBeforeApply = { themeDialog = ThemeDialogState(ThemeDialogMode.SAVE_CURRENT) },
         )
@@ -954,68 +721,7 @@ private val NAVIGATION_BACK_ROWS = setOf(
 )
 
 /** 日志标签：只进 logcat，不上屏（不上屏就不归 i18n 管）。 */
-private const val LOG_TAG = "SettingsHost"
-
-/**
- * 拖动类设置行的**防抖落盘**（Dart `settings_general.dart:109-126` 的 Kotlin 版）。
- *
- * 拖动中只更新内存，最后一次改动之后 [DEBOUNCE_MILLIS] 毫秒才 `save` 一次；
- * 离开页面时由宿主的 `DisposableEffect` 调 [flush] 补写，所以**不会丢最后一档**。
- *
- * 为什么非要做：`PrefsKeyValueStore.putString` 是 `commit()`（同步落盘），
- * 而滑杆的 `onValueChange` 每个像素都会回调一次 —— 不做防抖就是主线程上每帧
- * 一次「读-合并-序列化-写盘」。
- */
-/**
- * 落盘 + **读回校验**：返回「这次改动真的进盘了」。
- *
- * 单一实现，宿主与本文件里另外三个（导航 / 两个编辑器）写路径共用——写盘失败时
- * 一律**不改内存模型**（界面停在旧值），不制造「看起来改了」的假象。
- */
-private fun saveVerified(
-    store: TimetableSettingsModelStore,
-    before: TimetableSettingsModel,
-    next: TimetableSettingsModel,
-    profileId: String?,
-): Boolean {
-    val disk = runCatching { store.saveChanges(before, next, profileId) }.getOrNull() ?: return false
-    return SettingsActionDispatcher.persistLanded(before, next, disk)
-}
-
-private class DebouncedSettingsWriter(
-    private val store: TimetableSettingsModelStore,
-    private val profileId: String?,
-    private val scope: CoroutineScope,
-    /**
-     * 防抖那一档**写失败**时的回调（2026-10-29 补口）：
-     * 宿主据此把内存模型拉回盘上真值并提示，与 Dart 的 `resetDraft` 同语义。
-     */
-    private val onWriteFailed: (TimetableSettingsModel) -> Unit,
-) {
-
-    private val pending = PendingSettingsEdits(store, profileId)
-    private var job: Job? = null
-
-    fun schedule(before: TimetableSettingsModel, next: TimetableSettingsModel) {
-        pending.schedule(before, next)
-        job?.cancel()
-        job = scope.launch {
-            delay(DEBOUNCE_MILLIS)
-            flush()
-        }
-    }
-
-    fun flush() {
-        job?.cancel()
-        job = null
-        runCatching { pending.flush() }.onFailure { onWriteFailed(store.load()) }
-    }
-
-    companion object {
-        /** Dart 侧同一个数（`settings_general.dart:116` 的 `Duration(milliseconds: 250)`）。 */
-        const val DEBOUNCE_MILLIS: Long = 250L
-    }
-}
+internal const val SETTINGS_LOG_TAG = "SettingsHost"
 
 /**
  * 「每天更新时刻」弹层：时 / 分两列官方 `NumberPicker` + 取消 / 确认。
@@ -1106,7 +812,7 @@ private fun AutoRefreshDailyTimeSheet(
 }
 
 /** 选色弹窗的一次编辑目标：行 id + 当前色。 */
-private data class ColorEdit(val rowId: String, val hex: String)
+internal data class ColorEdit(val rowId: String, val hex: String)
 
 /**
  * 恢复默认确认弹窗（**全仓唯一一份**，[SettingsHost] / [HomeNavigationHost] /
@@ -1205,7 +911,7 @@ internal fun SettingsConfirmResetDialog(
  * `show` 驱动官方退场动画；退场期间用保留的最后一份初值继续渲染。
  */
 @Composable
-private fun SettingsColorPickerDialog(
+internal fun SettingsColorPickerDialog(
     initialHex: String?,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
@@ -1276,566 +982,6 @@ private fun Color.toHexRgb(): String {
         argb and 0xFF,
     )
 }
-
-// =====================================================================================
-// S2 接线：首页与导航 + 两个编辑器（真数据 / 真落盘）
-// =====================================================================================
-
-/**
- * 「首页与导航」设置页的**真宿主**（S2 接线，替代壳里 no-op 的 `SettingsScreen`）。
- *
- * 与 [SettingsHost] 同一套「读模型 → 建 spec → 动作回分派 → 合并落盘」循环，差异三点：
- * 1. spec 由 [SettingsHomeNavigationPage.spec] 出（不是 [SettingsPageBridge.specFor] 的那 4 页）；
- * 2. `NAVIGATE` 交给壳的 [onNavigate]（路由串 → 页面 id 由壳映射后推页）；
- * 3. `RESET_SCOPE` 只登记作用域、弹 [SettingsConfirmResetDialog]，**确认后**才调
- *    [SettingsActionDispatcher.applyResetScope]（Dart `settings_reset.dart:249-258`；
- *    2026-11-01 修：此前这里收到重置意图直接落盘，破坏性动作没有确认框）。
- *
- * Dart 原文 `settings_home_navigation.dart:168-172` 的「三子页返回后重读草稿」，由「每次进入
- * 本页都重新 `store.load()` 建宿主」自然满足：壳按 pageId 重组，从子页返回即重建、重新读盘。
- */
-@Composable
-fun HomeNavigationHost(
-    store: TimetableSettingsModelStore,
-    onBack: () -> Unit,
-    onNavigate: (route: String) -> Unit = {},
-) {
-    val appSnackbar = LocalAppSnackbar.current
-
-    var model by remember(store) { mutableStateOf(store.load()) }
-    val editingProfileId = rememberSaveable(store) { mutableStateOf(store.activeProfileId) }.value
-    /** 等待二次确认的重置作用域；null = 没有弹窗（Dart `settings_reset.dart:249-258`）。 */
-    var pendingReset by remember { mutableStateOf<SettingsResetScope?>(null) }
-    val context = LocalContext.current
-
-    fun toast(message: String) {
-        appSnackbar.show(message)
-    }
-
-    fun apply(newModel: TimetableSettingsModel): Boolean {
-        // 与 SettingsHost 同一条写路径：写完读回校验，没落盘就不改内存（界面停在旧值）。
-        val landed = saveVerified(store, model, newModel, editingProfileId)
-        if (landed) {
-            model = newModel
-        } else {
-            Log.e(LOG_TAG, "home navigation save did not land")
-            // 首页导航保存失败以前也只写日志：用户点完看不出没生效，重进页面又回到旧值。
-            // model 保持不动（没落盘就不改内存），这里补一句和设置页其它行同键的提示。
-            toast(SettingsStringsExt2.saveFailed.text)
-        }
-        return landed
-    }
-    val state = SettingsPageBridge.toHomeNavigationState(model)
-
-    // ── 首页标题预览：真组件需要的两样输入 ──
-    // ① 壁纸 / 材质 / 墨色：与首页、外观编辑页预览**同一份**推导（唯一入口），
-    //    所以「壁纸样例与其他预览一致」不是靠约定的，是同一个函数算出来的。
-    val homeChrome = rememberHomeBackdropChrome(model)
-    // ② brand 档副行是**当前课表名**（真首页 `TimetableTopBar` 的同一个入参）。
-    //    档案 JSON 含全部课程，解析放 IO、只在进页读一次；读不到留 null ⇒ 真页同一状态
-    //    显示「点击切换课表」，这里不编一个假课表名。
-    var previewProfileName by remember(context) { mutableStateOf<String?>(null) }
-    LaunchedEffect(context) {
-        previewProfileName = withContext(Dispatchers.IO) {
-            runCatching {
-                val timetableStore = TimetableStore(PrefsKeyValueStore(context))
-                TimetableHostLogic.resolveProfileName(
-                    profiles = timetableStore.loadProfiles().profiles,
-                    activeProfileId = timetableStore.loadActiveProfileId(),
-                )
-            }.getOrNull()
-        }
-    }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        SettingsPageScreen(
-            spec = SettingsHomeNavigationPage.spec(state),
-            onBack = onBack,
-            // 「首页标题」那张预览卡改由宿主喂真组件（2026-11-10 用户报预览失真）：
-            // 真壁纸样例 + 真玻璃带 + 真 `TimetableTopBar`，模型只占位不带样张文字。
-            inlineSlots = mapOf(
-                SettingsHomeNavigationPage.HOME_TITLE_PREVIEW_ID to {
-                    HomeTitlePreviewCard(
-                        chrome = homeChrome,
-                        brand = model.homeTitleStyle == HomeTitleStyle.BRAND,
-                        profileName = previewProfileName,
-                    )
-                },
-            ),
-            onAction = { action, target, rowId ->
-                when (val kind = SettingsPageBridge.toKind(action)) {
-                    SettingsActionKind.WRITE_SETTING -> {
-                        val result = SettingsActionDispatcher.dispatch(
-                            SettingsActionKind.WRITE_SETTING,
-                            target,
-                            rowId,
-                            model,
-                        )
-                        if (result is SettingsDispatch.Write) apply(result.model)
-                    }
-
-                    SettingsActionKind.NAVIGATE -> target?.let(onNavigate)
-
-                    // 破坏性动作先确认：这里只登记作用域，落盘在弹窗的 onConfirm 里。
-                    SettingsActionKind.RESET_SCOPE -> target?.let { arg ->
-                        val parsed = SettingsResetScope.fromArg(arg)
-                        if (parsed == null) {
-                            Log.w(LOG_TAG, "unknown reset scope: $arg")
-                        } else {
-                            pendingReset = parsed
-                        }
-                    }
-
-                    // 「没写 / 没导航」也要留痕：静默分支排查时什么都看不到（与 SettingsHost 同口径）。
-                    else -> Log.w(LOG_TAG, "unhandled home-navigation action: $kind rowId=$rowId")
-                }
-            },
-        )
-
-        // 常驻组合：pendingReset 只切 show，退场动画才播得出来（同 SettingsHost 主宿主）。
-        SettingsConfirmResetDialog(
-            pendingScope = pendingReset,
-            onDismiss = { pendingReset = null },
-            onConfirm = {
-                val scope = pendingReset
-                pendingReset = null
-                scope?.let {
-                    SettingsActionDispatcher.applyResetScope(model, it.arg)?.let { next ->
-                        if (apply(next)) {
-                            toast(SettingsStringsExt4.settingsResetDoneMessage.text)
-                        }
-                    }
-                }
-            },
-        )
-    }
-}
-
-/**
- * 「课表页面设置」真宿主（S2 接线第二批；2026-11-01 背景 / 字色 / 恢复默认接通）。
- *
- * 与 [SettingsHost] 同一套「读模型 → 建 spec → 动作回分派 → 合并落盘」循环；差异是
- * spec 由 [SettingsTimetablePageSettingsPage.spec] 出，状态是页面私有的
- * `TimetablePageSettingsState`（不是共享的 `SettingsPageState`）。
- *
- * ## 四类动作各自的落点
- *
- * - `WRITE_SETTING`：分派器写模型 → 读回校验 → 重组。开关取反、滑杆收口、
- *   背景色合法化都在分派器里，本宿主不再写第二份。
- * - `COLOR_PICKER`：三行页面字色。初值取 [SettingsPageBridge.currentColorHex]，
- *   确认后仍走同一条 `WRITE_SETTING`（`ROW_TP_TEXT_*`），不另建写路径。
- * - `RESET_SCOPE`：先弹确认框，确认后 [SettingsActionDispatcher.applyResetScope]。
- *   作用域字段清单在分派器里（`SCOPE_TIMETABLE_PAGE`），本宿主不复制。
- * - `SHEET`：壁纸选图 / 最近使用。两行合并到同一个壁纸面板入口 `b.backdropFlow`
- *   （R13：PICKER 页本身就含选图与「最近使用」，不再单列 `b.recentWallpaper`），
- *   本宿主按 rowId 认领这两行并 `onNavigate(route)` 推页；路由已在壳里接好。
- *
- * ## 背景色板的 rowId 翻译（重要）
- *
- * 渲染层的 `ColorChipGroup` 历史原因固定回传 `ROW_CARD_COLOR_CHIPS`（课卡统一色）。
- * 本页唯一色板是「课表背景色」，所以这里把该 rowId 翻成
- * [SettingsActionDispatcher.ROW_TP_BG_CHIPS]——**不是**写成课卡统一色。翻错一个字段
- * 就是「点了色块，课卡全变色、背景没动」，这类写错比不写更糟。
- */
-@Composable
-fun TimetablePageSettingsHost(
-    store: TimetableSettingsModelStore,
-    onBack: () -> Unit,
-    onNavigate: (route: String) -> Unit = {},
-    /** 顶部预览槽（4:6 分栏）；null = 不画预览。入参是**本宿主当前草稿**（与 `SettingsHost` 同一口径）。 */
-    preview: (@Composable (TimetableSettingsModel) -> Unit)? = null,
-) {
-    val appSnackbar = LocalAppSnackbar.current
-
-    var model by remember(store) { mutableStateOf(store.load()) }
-    val editingProfileId = rememberSaveable(store) { mutableStateOf(store.activeProfileId) }.value
-    var pendingReset by remember { mutableStateOf<SettingsResetScope?>(null) }
-    var pendingColor by remember { mutableStateOf<ColorEdit?>(null) }
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-
-    fun toast(message: String) {
-        if (message.isNotBlank()) {
-            appSnackbar.show(message)
-        }
-    }
-
-    // spec 提出来一份：滑杆行集合要从它推（`remember(spec)`），Box 里渲染也复用这一份。
-    // 截屏检测开关的行可见性跟着设备能力走：Android 14+（官方 ScreenCaptureCallback）
-    // 才出现这一行，不支持的平台整行不出现（Dart `_screenshotShareSupported` 同口径）。
-    // 此前走桥的默认 false 恒隐藏；能力判据唯一真源在 ScreenCaptureWatcher.isSupported。
-    val spec = SettingsTimetablePageSettingsPage.spec(
-        SettingsPageBridge.toTimetablePageState(
-            model,
-            screenshotShareSupported = ScreenCaptureWatcher.isSupported,
-        ),
-    )
-
-    // 预览槽入参收成一条：永远是**当前草稿**（与 `SettingsHost` 同一份接线），
-    // 不读第二次盘 —— 旧实现是壳在预览槽里自己 `store.load()`，所以改开关要重进才变。
-    val previewSlot: (@Composable () -> Unit)? = preview?.let { slot ->
-        { slot(settingsPreviewDraft(model)) }
-    }
-
-    /**
-     * 拖动类（滑杆）行：拖动中只改内存，**250ms 静默后落一次盘**。
-     *
-     * 与 [SettingsHost] 主宿主、Dart `settings_timetable_page.dart` 同一策略。本页有四根
-     * 滑杆（行高 / 课卡间距 / 回到本周按钮不透明度 / 壁纸模糊），此前这里没有防抖：
-     * 每个拖动 tick 都会同步 `store.save()`（`commit()` 落盘）＋读回校验一次。
-     */
-    val sliderRowIds = remember(spec) {
-        debouncedSliderRowIds(spec.nodes)
-    }
-    val writer = remember(store) {
-        DebouncedSettingsWriter(store, editingProfileId, scope) {
-            // 滑杆那一档没落盘：内存拉回盘上真值并提示（与主宿主 `resetDraft` 同语义）。
-            model = runCatching { store.load() }.getOrNull() ?: model
-            Log.e(LOG_TAG, "timetable-page debounced settings save did not land")
-            toast(SettingsStringsExt2.saveFailed.text)
-        }
-    }
-    // 离开本页：把防抖里欠着的那一档补写掉（主宿主 `DisposableEffect` 同口径）。
-    DisposableEffect(writer) { onDispose { writer.flush() } }
-
-    /** 算好的新模型 → 落盘 → **读回校验** → 更新状态；失败时回到盘上真值并提示。 */
-    fun commitModel(next: TimetableSettingsModel): Boolean {
-        val before = model
-        val persisted = saveVerified(store, before, next, editingProfileId)
-        model = if (persisted) next else runCatching { store.load() }.getOrNull() ?: before
-        if (!persisted) {
-            Log.e(LOG_TAG, "timetable page settings save did not land")
-            toast(SettingsStringsExt2.saveFailed.text)
-        }
-        return persisted
-    }
-
-    fun commitWrite(target: String?, rowId: String) {
-        val actual = if (rowId == SettingsActionDispatcher.ROW_CARD_COLOR_CHIPS) {
-            SettingsActionDispatcher.ROW_TP_BG_CHIPS
-        } else {
-            rowId
-        }
-        when (
-            val result = SettingsActionDispatcher.dispatch(
-                kind = SettingsActionKind.WRITE_SETTING,
-                target = target,
-                rowId = actual,
-                model = model,
-            )
-        ) {
-            is SettingsDispatch.Write -> {
-                if (actual in sliderRowIds) {
-                    // 拖动中只改内存，250ms 静默后落一次盘；预览跟着 `model` 当场变。
-                    writer.schedule(model, result.model)
-                    model = result.model
-                } else {
-                    // 先补写防抖里欠着的那一档，避免旧值后落地把新值盖回去（主宿主同口径）。
-                    writer.flush()
-                    commitModel(result.model)
-                }
-            }
-            // 没写也要留痕：宿主不静默吞掉未知 rowId，排查时能按日志定位。
-            is SettingsDispatch.Ignored -> Log.w(
-                LOG_TAG,
-                "ignored timetable-page write: rowId=${result.rowId} " +
-                    "target=${result.target} reason=${result.reason}",
-            )
-            else -> Unit
-        }
-    }
-
-    fun applyReset(scope: SettingsResetScope) {
-        val next = SettingsActionDispatcher.applyResetScope(model, scope.arg)
-        if (next == null) {
-            // 作用域没实现就明说，不弹一个「确认后什么都没变」的假成功。
-            Log.w(LOG_TAG, "reset scope not implemented: ${scope.arg}")
-            toast(SettingsStrings.aboutUnavailable.text)
-            return
-        }
-        writer.flush()
-        if (commitModel(next)) {
-            toast(SettingsStringsExt4.settingsResetDoneMessage.text)
-        }
-    }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        SettingsPageScreen(
-            spec = spec,
-            preview = previewSlot,
-            onBack = onBack,
-            onAction = { action, target, rowId ->
-                when (val kind = SettingsPageBridge.toKind(action)) {
-                    SettingsActionKind.WRITE_SETTING -> commitWrite(target, rowId)
-
-                    SettingsActionKind.NAVIGATE -> target?.let(onNavigate)
-
-                    // 三行页面字色：初值取桥（与页面状态同源），写回仍是分派器那条路。
-                    SettingsActionKind.COLOR_PICKER -> {
-                        val current = SettingsPageBridge.currentColorHex(model, rowId)
-                        if (current == null) {
-                            Log.w(LOG_TAG, "timetable-page color row unknown: rowId=$rowId")
-                            toast(SettingsStrings.aboutUnavailable.text)
-                        } else {
-                            pendingColor = ColorEdit(rowId, current)
-                        }
-                    }
-
-                    // 恢复默认：先确认，确认后由分派器按作用域写回并落盘。
-                    SettingsActionKind.RESET_SCOPE -> target?.let { arg ->
-                        val parsed = SettingsResetScope.fromArg(arg)
-                        if (parsed == null) {
-                            Log.w(LOG_TAG, "unknown reset scope: $arg")
-                        } else {
-                            pendingReset = parsed
-                        }
-                    }
-
-                    // 壁纸选图 / 最近使用：两行合并到同一个壁纸面板入口 `b.backdropFlow`
-                    // （R13：PICKER 页本身就含选图与「最近使用」，不再单列 `b.recentWallpaper`）。
-                    // 落点靠 rowId 区分（SHEET 动作的 target 是空的，见
-                    // SettingsActionDispatcher.writeSetting）。路由已在壳里接好；这里仍先判一次
-                    // 映射：能解析就推页，解析不到**如实提示**（不做「点了没反应」）。
-                    SettingsActionKind.SHEET -> {
-                        val route = timetablePageSheetRoute(rowId)
-                        if (route != null && shellPageIdForRoute(route) != null) {
-                            onNavigate(route)
-                        } else {
-                            Log.w(LOG_TAG, "timetable-page sheet has no route: rowId=$rowId")
-                            toast(SettingsStrings.aboutUnavailable.text)
-                        }
-                    }
-
-                    else -> Log.w(LOG_TAG, "unhandled timetable-page action: $kind rowId=$rowId")
-                }
-            },
-        )
-
-        // 常驻组合：pending 状态只切 show，退场动画才播得出来（同 SettingsHost 主宿主）。
-        SettingsConfirmResetDialog(
-            pendingScope = pendingReset,
-            onDismiss = { pendingReset = null },
-            onConfirm = {
-                val scope = pendingReset
-                pendingReset = null
-                scope?.let { applyReset(it) }
-            },
-        )
-
-        SettingsColorPickerDialog(
-            initialHex = pendingColor?.hex,
-            onDismiss = { pendingColor = null },
-            onConfirm = { hex ->
-                val edit = pendingColor
-                pendingColor = null
-                edit?.let { commitWrite(hex, it.rowId) }
-            },
-        )
-    }
-}
-
-/** 编辑器「已启用」初始值：空表回退出厂默认，否则按当前值清洗脏/不可见 id（同 Dart 种子口径）。 */
-private fun dockEditorSeed(raw: List<String>): List<String> =
-    if (raw.isEmpty()) {
-        SettingsGlassDockEditorPage.DEFAULT_ACTIONS
-    } else {
-        SettingsGlassDockEditorPage.sanitize(raw, debugBuild = false)
-    }
-
-private fun menuEditorSeed(raw: List<String>): List<String> =
-    SettingsHomeMenuEditorPage.editorSeed(raw)
-
-/** 课表页「背景图片」行与「最近使用」行共同的目标页：壁纸面板第一页（R13 合并）。 */
-private const val ROUTE_BACKDROP_FLOW = "b.backdropFlow"
-
-/**
- * 课表页两个 `SHEET` 行 → 已存在的面板宿主页 id。
- *
- * 分派产生的 `SHEET` 不带 target（`SettingsActionDispatcher.writeSetting`），
- * 所以只能按 rowId 认领；未知 rowId 返回 null，调用方照旧提示不可用。
- *
- * ⚠️ 返回的是**页 id**，要经由壳的 `shellPageIdForRoute` 出站。那张表目前缺这两条
- * 自映射（见本批报告的待办），补齐前点这两行不会跳转。
- */
-private fun timetablePageSheetRoute(rowId: String): String? = when (rowId) {
-    // 两行都进同一个壁纸面板：PICKER 页本身就含「选图行 + 最近使用缩略图条」，没有
-    // 独立的「最近使用」页（Dart `settings_home_backdrop_flow.dart:439-472`）。R13 前
-    // 这里映射到多余的 `b.recentWallpaper`，两条路由都落 PICKER、语义重复，现合并。
-    SettingsActionDispatcher.ROW_TP_BG_IMAGE,
-    SettingsActionDispatcher.ROW_TP_BG_RECENT -> ROUTE_BACKDROP_FLOW
-    else -> null
-}
-
-/**
- * 「自定义底栏按钮」编辑器真宿主：把 [GlassDockEditorScreen] 的增/删/移/恢复回调翻译成
- * `dock.*` 分派 → 写回 `glassDockActions` → 合并落盘。
- */
-@Composable
-fun GlassDockEditorHost(
-    store: TimetableSettingsModelStore,
-    onBack: () -> Unit,
-    timetableSettings: TimetableSettings = TimetableSettings(),
-) {
-    val appSnackbar = LocalAppSnackbar.current
-
-    var model by remember(store) { mutableStateOf(store.load()) }
-    val editingProfileId = rememberSaveable(store) { mutableStateOf(store.activeProfileId) }.value
-    // 写盘失败要说话：底栏编辑器的状态类没有错误通道（也不该为了这件事膨胀结构），
-    // 宿主持有 Context 就在这里补一句 toast —— 与设置页其它行同一条口径、同一个键。
-    val context = LocalContext.current
-    fun write(rowId: String, target: String?) {
-        // 以界面上那份**清洗后的列表**为基准（与 HomeMenuEditorHost 同一口径）：
-        // 旧版本残留的未知 / 当前构建不可见 id 不能继续占槽位。否则界面只画得出 N-1 项，
-        // 而分派器按原始表 size 判满格（`SettingsActionDispatcher.ROW_DOCK_ADD`），
-        // 点候选被直接拒、没有任何反应——与用户报的「八宫格 8 变 7」同一种病。
-        // 空表仍在 dockEditorSeed 里回退出厂排列。
-        val base = model.copy(glassDockActions = dockEditorSeed(model.glassDockActions))
-        val result = SettingsActionDispatcher.dispatch(
-            SettingsActionKind.WRITE_SETTING,
-            target,
-            rowId,
-            base,
-        )
-        if (result is SettingsDispatch.Write) {
-            if (saveVerified(store, model, result.model, editingProfileId)) {
-                model = result.model
-            } else {
-                Log.e(LOG_TAG, "glass dock editor save did not land")
-                // 以前只有日志：用户点了「加/删/移」看不出没生效。model 保持不动（没落盘就不改界面）。
-                appSnackbar.show(SettingsStringsExt2.saveFailed.text)
-            }
-        }
-    }
-    GlassDockEditorScreen(
-        state = GlassDockEditorState(enabledIds = dockEditorSeed(model.glassDockActions)),
-        settingsModel = model,
-        timetableSettings = timetableSettings,
-        onBack = onBack,
-        onAdd = { id -> write(SettingsActionDispatcher.ROW_DOCK_ADD, id) },
-        onRemove = { id -> write(SettingsActionDispatcher.ROW_DOCK_REMOVE, id) },
-        onMove = { from, to -> write(SettingsActionDispatcher.ROW_DOCK_MOVE, "$from:$to") },
-        onReset = { write(SettingsActionDispatcher.ROW_DOCK_RESET, null) },
-    )
-}
-
-/**
- * 「自定义菜单按钮」编辑器真宿主：把 [HomeMenuEditorScreen] 的增/删/移/恢复回调翻译成
- * `menu.*` 分派 → 写回 `homeGridMenuActions` → 合并落盘。
- */
-@Composable
-fun HomeMenuEditorHost(
-    store: TimetableSettingsModelStore,
-    onBack: () -> Unit,
-) {
-    val appSnackbar = LocalAppSnackbar.current
-
-    var model by remember(store) { mutableStateOf(store.load()) }
-    val editingProfileId = rememberSaveable(store) { mutableStateOf(store.activeProfileId) }.value
-    // 同底栏编辑器：菜单编辑器也没有错误通道，写盘失败在宿主这里给一句 toast。
-    val context = LocalContext.current
-    fun write(rowId: String, target: String?) {
-        // 以界面上那份清洗后的列表为基准：旧版本残留的未知 id 不能继续占槽位，
-        // 否则界面 7 项、原始 8 项，添加会被满格判断直接拒绝。
-        val base = model.copy(homeGridMenuActions = menuEditorSeed(model.homeGridMenuActions))
-        val result = SettingsActionDispatcher.dispatch(
-            SettingsActionKind.WRITE_SETTING,
-            target,
-            rowId,
-            base,
-        )
-        if (result is SettingsDispatch.Write) {
-            if (saveVerified(store, model, result.model, editingProfileId)) {
-                model = result.model
-            } else {
-                Log.e(LOG_TAG, "home menu editor save did not land")
-                appSnackbar.show(SettingsStringsExt2.saveFailed.text)
-            }
-        }
-    }
-    HomeMenuEditorScreen(
-        state = SettingsHomeMenuEditorState(enabledIds = menuEditorSeed(model.homeGridMenuActions)),
-        settingsModel = model,
-        onBack = onBack,
-        onAdd = { id -> write(SettingsActionDispatcher.ROW_MENU_ADD, id) },
-        onRemove = { id -> write(SettingsActionDispatcher.ROW_MENU_REMOVE, id) },
-        onMove = { from, to -> write(SettingsActionDispatcher.ROW_MENU_MOVE, "$from:$to") },
-        onReset = { write(SettingsActionDispatcher.ROW_MENU_RESET, null) },
-    )
-}
-
-// ============================================================================
-// 主题管理页的四类弹层 + 「能力未接」说明框 + 落盘读回校验
-// （2026-10-29 补口，一轮审核 P0/P1；此前这四类动作的意图对象全仓 0 消费者）
-// ============================================================================
-
-/** 剪贴板里主题 JSON 的标签（Android 10+ 会在系统提示里显示它，属于系统 UI 我们的部分）。 */
-private const val CLIPBOARD_LABEL_THEME = "qingyu-theme"
-
-/** 主题条目的 id：Dart `DateTime.now().millisecondsSinceEpoch.toString()`（`timetable_theme_service.dart:73`）。 */
-internal fun themeEntryId(epochMillis: Long): String = epochMillis.toString()
-
-/** 主题弹层的四种形态（Dart 那边是四个独立函数）。 */
-internal enum class ThemeDialogMode {
-    /** 「保存当前主题」：输入名字 → 追加一条已存主题（Dart `_showSaveThemeDialog`）。 */
-    SAVE_CURRENT,
-
-    /** 重命名（Dart `_showRenameDialog`）。 */
-    RENAME,
-
-    /** 删除确认（Dart `showThemeDeleteConfirmDialog`）。 */
-    DELETE,
-
-    /** 已存主题的动作表：应用 / 重命名 / 复制 / 删除（Dart `showSavedThemeActionSheet`）。 */
-    ACTIONS,
-
-    /**
-     * 已存主题的预览（Dart `showSavedThemePreviewSheet`，`theme_manage_sheets.dart:118-179`）。
-     *
-     * 发布版点「我的主题」那一行先看预览（色板 + 主题模式 + 主题色），弹层底部才是
-     * 「应用」。Compose 之前把行点击直接接到动作表、预览整块没有——用户点行看不到
-     * 这套主题长什么样。行尾「更多操作」仍走 [ACTIONS]（见 `SAVED_THEME_ACTIONS_TARGET`）。
-     */
-    PREVIEW,
-
-    /**
-     * 草稿态下「应用已存主题」的确认（2026-11-10 补回）。
-     *
-     * 发布版本就有这一步：`theme_manage_sheets.dart:60-69` 的 `showThemeUnsavedChangesDialog`
-     * 用 `themeUnsavedChangesTitle` / `themeUnsavedChangesMessage` / `themeSaveCurrent` /
-     * `themeDiscardAndApply` 拼一个**三动作弹框**（取消 / 保存当前主题 / 放弃并应用），
-     * 由 `settings_appearance.dart:636-645` 处调 `confirmApplyThemeWithUnsavedCheck`
-     * （`theme_manage_sheets.dart:327-347`）在草稿态拦一下。
-     * **不是发布版设计漏接，是 Kotlin 迁移时丢了这一步**；本弹层按发布版语义恢复：
-     * 干净态直通，草稿态三动作——「保存当前主题」打开保存框且不应用，「放弃并应用」才落盘。
-     */
-    APPLY_CONFIRM,
-}
-
-/** 已存主题预览弹层要用的数据（[SettingsHost.savedThemePreview] 的返回值）。 */
-internal data class SavedThemePreview(
-    val colors: List<String> = emptyList(),
-    val modeLabel: String? = null,
-    val seedHex: String? = null,
-)
-
-/** 已存主题动作表里的四项。 */
-internal enum class ThemeRowAction { APPLY, RENAME, DUPLICATE, DELETE }
-
-internal data class ThemeDialogState(
-    val mode: ThemeDialogMode,
-    /** 目标已存主题 id；`SAVE_CURRENT` 时为 null。 */
-    val themeId: String? = null,
-    /** 已存主题的名字（弹层标题/删除正文要用）。 */
-    val themeName: String = "",
-    /**
-     * 预览弹层要展示的三样（只在 [ThemeDialogMode.PREVIEW] 用）：
-     * 色板最多 4 块（Dart `ThemeConfig.previewColors` 的 `take(4)`）、
-     * 主题模式档名、主题色 hex（`ThemeConfig` 的 `seed`/`mode` 短键）。
-     */
-    val previewColors: List<String> = emptyList(),
-    val previewModeLabel: String? = null,
-    val previewSeedHex: String? = null,
-)
 
 /**
  * 一个「说明框」：标题 + 正文 +（可选）撤销按钮。

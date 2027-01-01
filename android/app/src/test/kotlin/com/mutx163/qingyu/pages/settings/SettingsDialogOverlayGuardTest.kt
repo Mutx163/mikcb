@@ -41,7 +41,7 @@ class SettingsDialogOverlayGuardTest {
 
         val markers = listOf(
             "internal fun SettingsConfirmResetDialog(",
-            "private fun SettingsColorPickerDialog(",
+            "internal fun SettingsColorPickerDialog(",
         )
         val blocks = markers.map { marker -> marker to functionBlock(source, marker) }
         // 防守卫空跑：两个函数都真的被截出来了。

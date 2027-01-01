@@ -3,7 +3,8 @@ package com.mutx163.qingyu.pages.settings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
+import com.mutx163.qingyu.testutil.SourceSlice
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 
 /**
  * 外观与配色页「改了设置当场生效」的接线守卫（2026-11-02 建立）。
@@ -43,7 +44,7 @@ class AppearanceLiveThemeWiringGuardTest {
 
     @Test
     fun `主题桥默认继承外层外观档位`() {
-        val source = readSource("$COMPOSE/components/QingyuPageTheme.kt")
+        val source = readKotlinSourceNoStrings("$COMPOSE/components/QingyuPageTheme.kt")
         val required = listOf(
             "seedColor: String? = LocalQingyuPageAppearance.current.seedColor",
             "userFontWeight: Int = LocalQingyuPageAppearance.current.userFontWeight",
@@ -65,7 +66,7 @@ class AppearanceLiveThemeWiringGuardTest {
 
     @Test
     fun `字号缩放使用缩放前基准避免嵌套平方放大`() {
-        val source = readSource("$COMPOSE/components/QingyuPageTheme.kt")
+        val source = readKotlinSourceNoStrings("$COMPOSE/components/QingyuPageTheme.kt")
         assertTrue(
             "字号缩放必须先读 LocalQingyuBaseDensity（缩放前基准）；直接用 LocalDensity.current " +
                 "会让嵌套的页面主题把 fontScale 乘两次（1.2 变 1.44）。",
@@ -79,8 +80,9 @@ class AppearanceLiveThemeWiringGuardTest {
 
     @Test
     fun `滑杆拖动中只走页面草稿松手才回推全局换肤`() {
-        val host = readSource("$COMPOSE/app/SettingsHost.kt")
-        val renderers = readSource("$COMPOSE/pages/settings/SettingsPageRenderers.kt")
+        val host = readKotlinSourceNoStrings("$COMPOSE/app/SettingsHost.kt")
+        val cards = readKotlinSourceNoStrings("$COMPOSE/pages/settings/SettingsInlineCards.kt")
+        val slider = readKotlinSourceNoStrings("$COMPOSE/pages/settings/SettingsSliderRow.kt")
 
         // ── ① 滑杆分支**不得**再「拖动中每 tick 广播全局换肤」。这是 2026-11-05 用户报的
         //     「外观页拖字号，拉到一半就断、得松手重按」的成因：本页的 onModelChanged 是壳的
@@ -101,7 +103,7 @@ class AppearanceLiveThemeWiringGuardTest {
 
         // ── ② 拖动中「跟手」只能靠**页面草稿**（三种预览各一条）。
         //    字号：外观页样例句按草稿 appTextScale 就地缩放（发布版 `fontSize: 16 * _draft...`）。
-        val appearance = readSource("$MAIN/pages/settings/SettingsAppearancePage.kt")
+        val appearance = readKotlinSourceNoStrings("$MAIN/pages/settings/SettingsAppearancePage.kt")
         assertTrue(
             "外观页样例句不再吃草稿字号（appearance.fontPreview.textScaleFactor）：拖字号时" +
                 "屏上除了行尾数字没有任何反馈",
@@ -115,15 +117,15 @@ class AppearanceLiveThemeWiringGuardTest {
         )
         assertTrue(
             "样例句没有把草稿字号倍率用起来（SettingsInline.textScaleFactor → 字号）",
-            "node.textScaleFactor.toFloat()" in renderers,
+            "node.textScaleFactor.toFloat()" in cards,
         )
         assertTrue(
             "样例句没有把草稿字重按**相对增量**平移（shiftWeight(weightDelta)）；" +
                 "写死 fontWeight 既丢跟手又违反 R7",
-            "scaledStyle.shiftWeight(weightDelta)" in renderers,
+            "scaledStyle.shiftWeight(weightDelta)" in cards,
         )
         //    材质预览：外观编辑页的缩尺首页吃本页草稿 model（材质滑杆的落点），与设置宿主无关。
-        val editor = readSource("$COMPOSE/app/AppearanceEditorHost.kt")
+        val editor = readKotlinSourceNoStrings("$COMPOSE/app/AppearanceEditorHost.kt")
         assertTrue(
             "外观编辑页（材质面板）的预览不再读页面草稿：材质滑杆拖动中预览不跟手",
             "draft = model," in editor,
@@ -162,7 +164,7 @@ class AppearanceLiveThemeWiringGuardTest {
         )
         assertTrue(
             "渲染层没有把滑杆的「松手」报出来（onValueChangeFinished）",
-            "onValueChangeFinished = { onEditFinished(row.id) }" in renderers,
+            "onValueChangeFinished = { onEditFinished(row.id) }" in slider,
         )
 
         // 非滑杆写入（下拉 / 开关 / 恢复默认）仍是「一次动作一次回推」，别被拖动闸门拖下水。
@@ -182,42 +184,47 @@ class AppearanceLiveThemeWiringGuardTest {
 
     @Test
     fun `外观与主题页把回推接到壳`() {
-        val index = readSource("$MAIN/pages/ShellPageIndex.kt")
+        val index = readKotlinSourceNoStrings("$MAIN/pages/ShellPageIndex.kt")
         assertTrue(
             "ShellPageContent 没有 `onSettingsChanged` 形参",
             "onSettingsChanged: (TimetableSettingsModel) -> Unit = {}" in index,
         )
-        val wired = Regex("""onModelChanged = onSettingsChanged""").findAll(index).count()
-        assertEquals(
-            "外观 / 主题管理 / 恢复默认 / 通用四页里接上即时回推的只有 $wired 处，应当恰好 4 处" +
-                "（少哪页，哪页改完设置就不生效；通用页漏接会让语言只写盘、界面不换）。",
-            4,
-            wired,
-        )
-
-        val shell = readSource("$MAIN/pages/PagesShellActivity.kt")
-        val forwarded = Regex("""onSettingsChanged = onReloadSettings""").findAll(shell).count()
-        assertTrue(
-            "PagesShellActivity 里把 `onSettingsChanged` 接到 `onReloadSettings` 的只有 " +
-                "$forwarded 处（主屏 / 普通页 / 缩放页三条 ShellPageContent 都要接）。",
-            forwarded >= 3,
-        )
-    }
-
-    // ------------------------------------------------------------------ 解析
-
-    /**
-     * 从工作目录向上找仓库根再定位文件：L0 脚本与 Gradle 的工作目录不同，
-     * 所以按「向上找标志文件」而不是写死相对路径；**找不到仍判失败**。
-     */
-    private fun readSource(relative: String): String {
-        var dir: File? = File("").absoluteFile
-        repeat(8) {
-            val candidate = File(dir, relative)
-            if (candidate.isFile) return candidate.readText(Charsets.UTF_8)
-            dir = dir?.parentFile
+        listOf("SettingsAppearancePage", "SettingsThemeManagePage", "SettingsResetPage").forEach { page ->
+            val call = SourceSlice.between(
+                index,
+                "SettingsHost(\n            pageId = $page.ID,",
+                "\n        )",
+            )
+            assertTrue("$page 必须回推即时设置", "onModelChanged = onSettingsChanged," in call)
         }
-        error("找不到 $relative（工作目录 ${File("").absolutePath}）")
+        assertTrue(
+            "通用页必须把即时设置回调交给拆出的宿主",
+            "GeneralSettingsShellHost(wiring, onBack, onOpenPage, onSettingsChanged)" in index,
+        )
+        val general = SourceSlice.functionBody(
+            readKotlinSourceNoStrings("$COMPOSE/pages/settings/SettingsShellHost.kt"),
+            "fun GeneralSettingsShellHost(",
+        )
+        assertTrue("通用页必须把即时回推接到 SettingsHost", "onModelChanged = onSettingsChanged," in general)
+
+        val shell = readKotlinSourceNoStrings("$MAIN/pages/PagesShellActivity.kt")
+        val home = readKotlinSourceNoStrings("$MAIN/pages/ShellHomeHost.kt")
+        val homeCall = SourceSlice.between(shell, "ShellHomeHost(", "\n                                        )")
+        assertTrue(
+            "主屏宿主必须收到即时设置回调",
+            "onReloadSettings = onReloadSettings," in homeCall,
+        )
+        val homePage = SourceSlice.between(home, "ShellPageContent(", "\n                    )")
+        assertTrue(
+            "主屏页面必须继续把即时设置回调交给 ShellPageContent",
+            "onSettingsChanged = onReloadSettings," in homePage,
+        )
+        val pageCalls = Regex("""ShellPageContent\([\s\S]*?\n                                        \)""")
+            .findAll(shell).map { it.value }.toList()
+        assertEquals("普通页与缩放页都必须挂 ShellPageContent", 2, pageCalls.size)
+        pageCalls.forEach { call ->
+            assertTrue("推入页必须接上即时设置回调", "onSettingsChanged = onReloadSettings," in call)
+        }
     }
 
     private companion object {

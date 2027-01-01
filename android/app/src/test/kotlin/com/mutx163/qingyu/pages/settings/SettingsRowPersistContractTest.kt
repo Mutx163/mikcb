@@ -107,7 +107,7 @@ class SettingsRowPersistContractTest {
 
     @Test
     fun `防抖器一个静默窗口只留最后一次且窗口为250毫秒`() {
-        val source = settingsHostSource()
+        val source = appSource("SettingsPersistence.kt")
         // schedule 的三件套：记 pending、取消上一个 job、再 launch——顺序反了或漏了
         // cancel，一个窗口内就会排队多次落盘。
         val scheduleBody = Regex(
@@ -161,14 +161,11 @@ class SettingsRowPersistContractTest {
 
     // ------------------------------------------------------------------ 解析
 
-    private fun settingsHostSource(): String {
-        val host = File(
-            androidSrc(),
-            "composeP1/kotlin/com/mutx163/qingyu/app/SettingsHost.kt",
-        )
-        assertTrue("SettingsHost.kt 不存在：${host.path}", host.isFile)
-        return host.readText()
-    }
+    private fun settingsHostSource(): String =
+        listOf("SettingsHost.kt", "TimetablePageSettingsHost.kt").joinToString("\n") { appSource(it) }
+
+    private fun appSource(name: String): String =
+        File(androidSrc(), "composeP1/kotlin/com/mutx163/qingyu/app/$name").readText()
 
     /** 从当前工作目录向上找 `android/app/src`（兼容 L0 脚本与 Gradle 两种工作目录）。 */
     private fun androidSrc(): File {

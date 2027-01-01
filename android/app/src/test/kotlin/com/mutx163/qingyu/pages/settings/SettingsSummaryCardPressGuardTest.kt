@@ -36,7 +36,7 @@ class SettingsSummaryCardPressGuardTest {
         // 读法走 `testutil` 共享剥离（2026-11-11 迁移）：剥注释 + 中性化字符串，
         // 注释里的 `onClick = click` 或字符串里的同名字样都不再能满足/违反判据。
         val src = readKotlinSourceNoStrings(RENDERERS)
-        val start = src.indexOf("private fun SummaryCardRow(")
+        val start = src.indexOf("internal fun SummaryCardRow(")
         assertTrue("渲染层找不到 SummaryCardRow（改名后本守卫需要跟着改）", start >= 0)
         val end = src.indexOf("\n@Composable", start).let { if (it < 0) src.length else it }
         return src.substring(start, end)
@@ -86,6 +86,6 @@ class SettingsSummaryCardPressGuardTest {
 
     private companion object {
         const val RENDERERS =
-            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsPageRenderers.kt"
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsRows.kt"
     }
 }

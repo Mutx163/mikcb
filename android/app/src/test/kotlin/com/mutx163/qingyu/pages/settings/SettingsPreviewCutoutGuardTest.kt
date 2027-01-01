@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.pages.settings
 
 import com.mutx163.qingyu.core.PreviewCutoutGeometry
+import com.mutx163.qingyu.testutil.SourceSlice
+import com.mutx163.qingyu.testutil.readSourceNormalized
 import com.mutx163.qingyu.testutil.stripKotlinComments
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,11 +73,8 @@ class SettingsPreviewCutoutGuardTest {
     }
 
     /** 读相对 `src/` 的源文件；不存在判失败（守卫不许静默跳过）。 */
-    private fun sourceOf(relative: String): String {
-        val file = File(androidSrc(), relative)
-        assertTrue("源文件不存在：$relative（${file.path}）", file.isFile)
-        return file.readText()
-    }
+    private fun sourceOf(relative: String): String =
+        readSourceNormalized("android/app/src/$relative")
 
     /**
      * 去掉注释再判（KDoc 里摆的示例/说明不能算违规）。
@@ -111,7 +110,11 @@ class SettingsPreviewCutoutGuardTest {
                 "不许再画自绘缩略图（2026-11-03 用户口径「不许重新做样式」）",
             dead.exists(),
         )
-        val shell = codeOf(sourceOf("main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt"))
+        val shell = codeOf(
+            sourceOf("main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt") + "\n" +
+                sourceOf("composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsShellHost.kt"),
+        )
+        assertTrue("壳层预览源码不能为空", shell.isNotBlank())
         assertFalse(
             "壳里还有对自绘缩略图的代码引用（注释不算）：预览槽必须是真组件挖洞",
             "SettingsWeekPreview" in shell,
@@ -120,7 +123,10 @@ class SettingsPreviewCutoutGuardTest {
 
     @Test
     fun `两页预览槽接的是真组件挖洞件`() {
-        val shell = codeOf(sourceOf("main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt"))
+        val shell = codeOf(
+            sourceOf("main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt") + "\n" +
+                sourceOf("composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsShellHost.kt"),
+        )
         assertEquals(
             "壳里应恰好一处使用 QingyuPreviewCutout（预览槽函数内）；多了说明又有人在页里各写一套",
             1,
@@ -130,7 +136,7 @@ class SettingsPreviewCutoutGuardTest {
             "课程卡片与课表页面两页的 preview 槽都应接 SettingsTimetablePreviewSlot（挖洞真预览），" +
                 "并传进宿主当前草稿（不跟草稿就要退出重进才变）",
             2,
-            Regex("SettingsTimetablePreviewSlot\\(wiring, it\\)").findAll(shell).count(),
+            Regex("""preview\s*=\s*\{\s*SettingsTimetablePreviewSlot\(wiring, it\)\s*}""").findAll(shell).count(),
         )
     }
 
@@ -146,58 +152,62 @@ class SettingsPreviewCutoutGuardTest {
      */
     @Test
     fun `两页预览槽星期栏钉住只有网格滚且无圆角`() {
-        val shell = codeOf(sourceOf("main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt"))
+        val shell = codeOf(sourceOf("composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsShellHost.kt"))
+        val slot = SourceSlice.functionBody(
+            shell,
+            "fun SettingsTimetablePreviewSlot(wiring: ShellWiring, settingsModel: TimetableSettingsModel)",
+        )
         assertEquals(
             "预览槽必须 fitToBox = true（内容按窗口尺寸排版，星期栏才能钉在顶上）",
             1,
-            Regex("fitToBox = true").findAll(shell).count(),
+            Regex("fitToBox = true").findAll(slot).count(),
         )
         assertEquals(
             "预览槽 contentWidth 必须取窗口宽（=maxWidth，scale 恒 1、整像素不缩放）",
             1,
-            Regex("contentWidth = maxWidth").findAll(shell).count(),
+            Regex("contentWidth = maxWidth").findAll(slot).count(),
         )
         assertEquals(
             "预览槽 contentHeight 必须取窗口高（内容按框排版、星期栏钉在顶上），" +
                 "不再把整页当一条长纸带",
             1,
-            Regex("contentHeight = maxHeight").findAll(shell).count(),
+            Regex("contentHeight = maxHeight").findAll(slot).count(),
         )
         assertEquals(
             "旧写法「contentHeight = 整屏高 / 自然长条」必须删净",
             0,
-            Regex("contentHeight = configuration\\.screenHeightDp\\.dp").findAll(shell).count(),
+            Regex("contentHeight = configuration\\.screenHeightDp\\.dp").findAll(slot).count(),
         )
         assertEquals(
             "旧写法「contentHeight = 自然长条」必须删净（长条滚会把星期栏顶出窗口）",
             0,
-            Regex("contentHeight = contentHeightDp\\.dp").findAll(shell).count(),
+            Regex("contentHeight = contentHeightDp\\.dp").findAll(slot).count(),
         )
         assertEquals(
             "预览槽必须把「首页网格可用高」当节高基准传下去（previewSectionBasisDp）——" +
                 "不然自动充满会在 4 行高的窗口里把 12 节压成 27dp 一行",
             1,
-            Regex("previewSectionBasisDp = homeGridHeightDp").findAll(shell).count(),
+            Regex("previewSectionBasisDp = homeGridHeightDp").findAll(slot).count(),
         )
         assertEquals(
             "预览槽必须用 WeekdayHeaderMetrics.HEIGHT_DP 当星期栏高（首页网格可用高要扣掉它）",
             1,
-            Regex("WeekdayHeaderMetrics\\.HEIGHT_DP").findAll(shell).count(),
+            Regex("WeekdayHeaderMetrics\\.HEIGHT_DP").findAll(slot).count(),
         )
         assertEquals(
             "预览槽必须 isolateGestures = false（手势放给网格，框内上下滑才能滚）",
             1,
-            Regex("isolateGestures = false").findAll(shell).count(),
+            Regex("isolateGestures = false").findAll(slot).count(),
         )
         assertEquals(
             "预览槽必须 cornerRadius = 0.dp（方角，对齐 Flutter 已发布版无圆角）",
             1,
-            Regex("cornerRadius = 0\\.dp").findAll(shell).count(),
+            Regex("cornerRadius = 0\\.dp").findAll(slot).count(),
         )
         assertEquals(
             "预览槽必须传 previewMode = true（不画状态栏/顶栏、星期栏当首行）",
             1,
-            Regex("previewMode = true").findAll(shell).count(),
+            Regex("previewMode = true").findAll(slot).count(),
         )
     }
 
@@ -213,15 +223,11 @@ class SettingsPreviewCutoutGuardTest {
      */
     @Test
     fun `预览自然高与首页同口径且天气浮钮都接进预览`() {
-        val shell = codeOf(sourceOf("main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt"))
-        val slotMarker =
-            "private fun SettingsTimetablePreviewSlot(wiring: ShellWiring, settingsModel: TimetableSettingsModel)"
-        val slotStart = shell.indexOf(slotMarker)
-        assertTrue("找不到预览槽声明：$slotMarker", slotStart >= 0)
-        val slot = shell.substring(slotStart).let { rest ->
-            val end = rest.indexOf("\nprivate fun ")
-            if (end > 0) rest.substring(0, end) else rest
-        }
+        val shell = codeOf(sourceOf("composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsShellHost.kt"))
+        val slot = SourceSlice.functionBody(
+            shell,
+            "fun SettingsTimetablePreviewSlot(wiring: ShellWiring, settingsModel: TimetableSettingsModel)",
+        )
 
         assertTrue(
             "预览的自动充满可用高必须扣掉状态栏（WindowInsets.statusBars）：" +

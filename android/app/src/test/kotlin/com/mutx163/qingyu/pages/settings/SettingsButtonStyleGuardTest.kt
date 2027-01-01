@@ -88,10 +88,10 @@ class SettingsButtonStyleGuardTest {
 
     @Test
     fun `控制卡按钮必须整宽`() {
-        val entry = GUARDED_FILES.first { it.endsWith("SettingsPageRenderers.kt") }
+        val entry = GUARDED_FILES.first { it.endsWith("SettingsInlineCards.kt") }
         val stripped = stripCommentsAndStrings(File(repoRoot(), entry).readText())
         val body = functionBody(stripped, "private fun ControlCard(")
-        assertTrue("SettingsPageRenderers.kt 里找不到 ControlCard(，判据已失效", body != null)
+        assertTrue("SettingsInlineCards.kt 里找不到 ControlCard(，判据已失效", body != null)
         val buttons = buttonCalls(body!!)
         assertTrue("ControlCard 体内扫不到 Button(，判据已失效", buttons.isNotEmpty())
         val violations = buttons
@@ -340,12 +340,16 @@ class SettingsButtonStyleGuardTest {
 
     private companion object {
         /**
-         * 只守本批改过的两个设置域文件（多 Agent 并行，别把别人在途的文件记进来）。
-         * HomeWidgetPreviewCarousel = 页面级按钮；SettingsPageRenderers = ControlCard 共享渲染层。
+         * 设置页各渲染文件都检查按钮与容器配色。
+         * HomeWidgetPreviewCarousel = 页面级按钮；SettingsInlineCards = ControlCard 共享渲染层。
          */
         val GUARDED_FILES = listOf(
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/HomeWidgetPreviewCarousel.kt",
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsPageRenderers.kt",
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsRows.kt",
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsInlineCards.kt",
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsRowIcons.kt",
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsSliderRow.kt",
         )
 
         const val COLOR_LITERAL = "Color(0x"

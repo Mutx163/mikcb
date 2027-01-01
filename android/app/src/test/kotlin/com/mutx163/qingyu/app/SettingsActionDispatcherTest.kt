@@ -1209,9 +1209,15 @@ class SettingsActionDispatcherTest {
     // 现在按判据性质分两个视图：
     // - rendererSource() = 默认档（剥注释、保留字符串）：本文件有字面量判据（"themeResetToPreset"）；
     // - rendererCode()   = 中性化档（剥注释 + 抹字符串）：判「有没有空的 onClick = { }」。
-    private fun rendererSource(): String = readKotlinSourceNormalized(RENDERER_PATH)
+    private fun rendererSource(): String = readKotlinSourceNormalized("$RENDERERS/SettingsInlineCards.kt")
 
-    private fun rendererCode(): String = readKotlinSourceNoStrings(RENDERER_PATH)
+    private fun rendererCode(): String = listOf(
+        "SettingsPageRenderers.kt",
+        "SettingsRows.kt",
+        "SettingsRowIcons.kt",
+        "SettingsSliderRow.kt",
+        "SettingsInlineCards.kt",
+    ).joinToString("\n") { readKotlinSourceNoStrings("$RENDERERS/$it") }
 
     /** 从 [signature] 起截出函数体（按花括号配平，含签名行本身）。 */
     private fun functionBody(source: String, signature: String): String {
@@ -1234,7 +1240,7 @@ class SettingsActionDispatcherTest {
 
     private companion object {
         /** 渲染层源码的仓库相对路径（`readSourceNormalized` 自己向上找仓库根）。 */
-        const val RENDERER_PATH =
-            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsPageRenderers.kt"
+        const val RENDERERS =
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings"
     }
 }

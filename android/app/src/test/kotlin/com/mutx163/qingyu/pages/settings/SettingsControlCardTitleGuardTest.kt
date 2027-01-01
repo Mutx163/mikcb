@@ -47,7 +47,9 @@ class SettingsControlCardTitleGuardTest {
     // 若将来加一条「某字面量必须/不许出现」的判据，改那一处走 readKotlinSourceNormalized 即可。
 
     /** 渲染层源码的代码骨架（注释与字符串内容都已抹掉）。 */
-    private fun renderersCode(): String = readKotlinSourceNoStrings(RENDERERS)
+    private fun renderersCode(): String = readKotlinSourceNoStrings(INLINE_CARDS)
+
+    private fun rowsCode(): String = readKotlinSourceNoStrings(ROWS)
 
     /** 天气页源码的代码骨架（同上：接线判据只看代码）。 */
     private fun weatherCode(): String = readKotlinSourceNoStrings(WEATHER_PAGE)
@@ -98,7 +100,7 @@ class SettingsControlCardTitleGuardTest {
         val code = renderersCode()
         assertTrue(
             "找不到 FooterBar —— 固定底栏被改回通用节点渲染了",
-            code.contains("private fun FooterBar("),
+            code.contains("internal fun FooterBar("),
         )
         assertTrue(
             "底栏按钮没有取主色：miuix Button 默认是 secondaryVariant（灰），" +
@@ -134,7 +136,7 @@ class SettingsControlCardTitleGuardTest {
                 "（发布版 settings_weather.dart:71-78）",
             weather.contains("trailingSpinner = data.locating"),
         )
-        val code = renderersCode()
+        val code = rowsCode()
         assertTrue(
             "渲染层没有消费 trailingSpinner（传了也不生效）",
             code.contains("if (row.trailingSpinner)"),
@@ -167,7 +169,7 @@ class SettingsControlCardTitleGuardTest {
         assertTrue("更新日志是一卡多条目，必须显式走紧凑档", logRow.compact)
         assertTrue("紧凑档只挂在上下两行的堆叠行上", logRow.stacked)
 
-        val code = renderersCode()
+        val code = rowsCode()
         assertTrue(
             "渲染层没有消费 compact（传了也不生效）",
             code.contains("if (row.compact)"),
@@ -202,8 +204,10 @@ class SettingsControlCardTitleGuardTest {
     // （旧实现不识别字符串里的 `//`，会把字符串后面的真代码当成注释吃掉）。
 
     private companion object {
-        const val RENDERERS =
-            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsPageRenderers.kt"
+        const val ROWS =
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsRows.kt"
+        const val INLINE_CARDS =
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsInlineCards.kt"
         const val WEATHER_PAGE =
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsWeatherPage.kt"
     }

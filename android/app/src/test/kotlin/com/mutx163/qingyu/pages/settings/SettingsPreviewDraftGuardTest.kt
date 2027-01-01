@@ -1,10 +1,11 @@
 package com.mutx163.qingyu.pages.settings
 
+import com.mutx163.qingyu.testutil.SourceSlice
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * 「课程卡片 / 课表页面两页的挖洞预览不跟草稿」的判据与守卫（2026-11-03 用户实报：
@@ -12,7 +13,7 @@ import java.io.File
  *
  * ## 根因（为什么要这条守卫）
  *
- * 两页的预览槽由壳注入（`ShellPageIndex.SettingsTimetablePreviewSlot`），旧实现在槽里
+ * 两页的预览槽由壳注入（`SettingsShellHost.SettingsTimetablePreviewSlot`），旧实现在槽里
  * 自己 `remember(wiring) { wiring.settingsModel.load() }` 读了一次盘；而页面里的写入
  * 走「先改内存草稿、滑杆 250ms 防抖才落盘」⇒ 预览永远停在进页那一刻的存档。
  *
@@ -25,53 +26,11 @@ class SettingsPreviewDraftGuardTest {
 
     // ── 源码守卫 ────────────────────────────────────────────────────────
 
-    private fun androidSrc(): File {
-        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
-        while (dir != null) {
-            val candidate = File(dir, "android/app/src")
-            if (candidate.isDirectory) return candidate
-            val direct = File(dir, "app/src")
-            if (direct.isDirectory && File(dir, "app/build.gradle").isFile) return direct
-            dir = dir.parentFile
-        }
-        throw AssertionError(
-            "找不到 android/app/src —— 守卫无法验证，按失败处理。当前工作目录：" +
-                System.getProperty("user.dir"),
-        )
-    }
-
-    /** 去掉块注释与行注释再判（KDoc 里摆的说明不能算违规）。 */
-    private fun codeOf(source: String): String = source
-        .replace(Regex("""/\*[\s\S]*?\*/"""), "")
-        .replace(Regex("""//[^\n]*"""), "")
-
-    /** 从声明后的第一个 `{` 起按花括号配平，截出函数体（不必依赖下一个函数的位置）。 */
-    private fun bodyAfter(code: String, declaration: String): String {
-        val start = code.indexOf(declaration)
-        if (start < 0) return ""
-        val brace = code.indexOf('{', start)
-        if (brace < 0) return ""
-        var depth = 0
-        for (i in brace until code.length) {
-            when (code[i]) {
-                '{' -> depth++
-                '}' -> {
-                    depth--
-                    if (depth == 0) return code.substring(brace, i + 1)
-                }
-            }
-        }
-        return code.substring(brace)
-    }
-
     @Test
     fun `两个宿主都按同一份草稿回推预览`() {
-        val file = File(
-            androidSrc(),
-            "composeP1/kotlin/com/mutx163/qingyu/app/SettingsHost.kt",
-        )
-        assertTrue("SettingsHost.kt 不存在：${file.path}", file.isFile)
-        val code = codeOf(file.readText())
+        val code = listOf("SettingsHost.kt", "TimetablePageSettingsHost.kt").joinToString("\n") {
+            readKotlinSourceNoStrings("android/app/src/composeP1/kotlin/com/mutx163/qingyu/app/$it")
+        }
 
         assertEquals(
             "课程卡片 / 课表页面两个宿主都要收「草稿 → 预览」的回推参数（不许一个跟一个不跟）",
@@ -98,24 +57,25 @@ class SettingsPreviewDraftGuardTest {
 
     @Test
     fun `壳的预览槽接草稿且不再自己读盘`() {
-        val file = File(
-            androidSrc(),
-            "main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt",
+        val index = readKotlinSourceNoStrings(
+            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt",
         )
-        assertTrue("ShellPageIndex.kt 不存在：${file.path}", file.isFile)
-        val code = codeOf(file.readText())
+        val host = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsShellHost.kt",
+        )
 
         assertEquals(
             "课程卡片 / 课表页面两处都必须把草稿传进同一个预览槽",
             2,
-            Regex("""SettingsTimetablePreviewSlot\(wiring, it\)""").findAll(code).count(),
+            Regex("""preview\s*=\s*\{\s*SettingsTimetablePreviewSlot\(wiring, it\)\s*}""")
+                .findAll(index + "\n" + host).count(),
         )
-        val declaration = "private fun SettingsTimetablePreviewSlot(wiring: ShellWiring, settingsModel: TimetableSettingsModel)"
+        val declaration = "fun SettingsTimetablePreviewSlot(wiring: ShellWiring, settingsModel: TimetableSettingsModel)"
         assertTrue(
             "预览槽必须收宿主草稿（两个参数），否则只能回头自己读盘",
-            declaration in code,
+            declaration in host,
         )
-        val body = bodyAfter(code, declaration)
+        val body = SourceSlice.functionBody(host, declaration)
         assertFalse(
             "预览槽内部又读盘了：preview 会停在进页时的存档，改开关要重进才变",
             "wiring.settingsModel.load()" in body,

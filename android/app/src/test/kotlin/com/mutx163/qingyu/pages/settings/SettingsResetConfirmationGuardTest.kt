@@ -102,7 +102,7 @@ class SettingsResetConfirmationGuardTest {
 
     @Test
     fun `首页与导航先弹确认再落盘 成功后给提示`() {
-        val host = functionBlock(settingsHostSource(), "fun HomeNavigationHost(")
+        val host = functionBlock(composeSource("HomeNavigationHost.kt"), "fun HomeNavigationHost(")
         assertTrue("必须先登记待确认作用域", "pendingReset" in host)
         assertTrue("必须弹同一份确认弹窗", "SettingsConfirmResetDialog(" in host)
         assertTrue("作用域走 SettingsResetScope.fromArg", "SettingsResetScope.fromArg" in host)
@@ -126,12 +126,10 @@ class SettingsResetConfirmationGuardTest {
     }
 
     @Test
-    fun `设置族两处重置成功都要给提示`() {
-        // SettingsHost.applyReset（覆盖 b.reset 等页）与 HomeNavigationHost 各一处。
-        val count = Regex("settingsResetDoneMessage")
-            .findAll(settingsHostSource())
-            .count()
-        assertTrue("SettingsHost.kt 应有两处完成提示，实际 $count", count >= 2)
+    fun `设置族各宿主重置成功都要给提示`() {
+        listOf("SettingsHost.kt", "HomeNavigationHost.kt", "TimetablePageSettingsHost.kt").forEach { file ->
+            assertTrue("$file 缺少重置完成提示", "settingsResetDoneMessage" in composeSource(file))
+        }
     }
 
     // ------------------------------------------------------------ 工具

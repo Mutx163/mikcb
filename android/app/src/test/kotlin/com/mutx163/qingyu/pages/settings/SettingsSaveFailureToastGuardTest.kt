@@ -23,7 +23,7 @@ import java.io.File
  */
 class SettingsSaveFailureToastGuardTest {
 
-    private val source: String by lazy { stripKotlinComments(readSettingsHostSource()) }
+    private val source: String by lazy { stripKotlinComments(readHomeNavigationSource()) }
 
     @Test
     fun `三个宿主写盘失败必须给用户提示 不能只写日志`() {
@@ -69,7 +69,7 @@ class SettingsSaveFailureToastGuardTest {
     /**
      * 取 `marker` 之后的一段窗口（默认 600 字符）。
      *
-     * 为什么不用「按花括号配平取函数块」：`SettingsHost.kt` 里的日志文案与字符串模板含括号，
+     * 为什么不用「按花括号配平取函数块」：`HomeNavigationHost.kt` 里的日志文案与字符串模板含括号，
      * 朴素配平会提前收尾/越界，判据会假绿或假红。这里只关心「日志那行之后紧跟着提示」，
      * 定长窗口足够（实测两处提示都在 200 字符内），且删除 toast 后窗口里必然为空 —— 探针能咬合。
      */
@@ -79,15 +79,15 @@ class SettingsSaveFailureToastGuardTest {
         return source.substring(at, minOf(source.length, at + size))
     }
 
-    private fun readSettingsHostSource(): String {
-        val relative = "android/app/src/composeP1/kotlin/com/mutx163/qingyu/app/SettingsHost.kt"
+    private fun readHomeNavigationSource(): String {
+        val relative = "android/app/src/composeP1/kotlin/com/mutx163/qingyu/app/HomeNavigationHost.kt"
         var dir: File? = File("").absoluteFile
         repeat(8) {
             val candidate = File(dir, relative)
             if (candidate.isFile) return candidate.readText(Charsets.UTF_8)
             dir = dir?.parentFile
         }
-        error("找不到 SettingsHost.kt（当前目录 ${File("").absolutePath}）")
+        error("找不到 HomeNavigationHost.kt（当前目录 ${File("").absolutePath}）")
     }
 
     /**

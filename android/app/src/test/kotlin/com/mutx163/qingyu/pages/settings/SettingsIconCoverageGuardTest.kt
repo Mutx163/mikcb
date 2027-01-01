@@ -52,7 +52,7 @@ class SettingsIconCoverageGuardTest {
 
         val renderer = File(
             androidSrc(),
-            "composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsPageRenderers.kt",
+            "composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsRowIcons.kt",
         )
         assertTrue("渲染层文件不存在：${renderer.path}", renderer.isFile)
         val body = renderer.readText()

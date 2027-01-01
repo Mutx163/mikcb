@@ -15,7 +15,7 @@ import java.io.File
  * ## 这笔账是什么
  *
  * 主题管理页的「我的主题」有两处「应用」入口（预览弹层底部、动作表第一行），
- * 它们都汇到 `SettingsHost.runSavedThemeAction(APPLY)`。发布版在草稿态会先拦一下：
+ * 它们都汇到 `SettingsThemeActions.runSavedThemeAction(APPLY)`。发布版在草稿态会先拦一下：
  * `settings_appearance.dart:636-645` → `confirmApplyThemeWithUnsavedCheck`
  * （`theme_manage_sheets.dart:327-347`）→ `showThemeUnsavedChangesDialog`
  * （同文件 `:60-69`）弹一个**三动作框**：取消 / 保存当前主题 / 放弃并应用
@@ -173,7 +173,7 @@ class ThemeApplyConfirmGuardTest {
         )
         assertTrue(
             "`onApplyConfirmed` 必须调 `applySavedThemeNow(`",
-            "onApplyConfirmed = { id -> themeDialog = null; applySavedThemeNow(id) }" in hostSource,
+            "onApplyConfirmed = { id -> themeDialog = null; themes.applySavedThemeNow(id) }" in hostSource,
         )
         // 弹层的「放弃并应用」按钮只能走 onApplyConfirmed，不许走 onAction(APPLY)。
         val confirmBranch = dialogBranchBody("APPLY_CONFIRM")
@@ -306,11 +306,12 @@ class ThemeApplyConfirmGuardTest {
 
     /** APPLY 分支的函数体：从 `ThemeRowAction.APPLY ->` 到分支结束（下一个 `ThemeRowAction.` 之前）。 */
     private fun applyBranchBody(): String {
-        val start = hostSource.indexOf("ThemeRowAction.APPLY ->")
-        assertTrue("SettingsHost 里找不到 `ThemeRowAction.APPLY ->` 分支", start >= 0)
-        val end = hostSource.indexOf("ThemeRowAction.RENAME ->", start)
+        val actions = stripKotlinComments(settingsHostSource("SettingsThemeActions.kt"))
+        val start = actions.indexOf("ThemeRowAction.APPLY ->")
+        assertTrue("SettingsThemeActions 里找不到 `ThemeRowAction.APPLY ->` 分支", start >= 0)
+        val end = actions.indexOf("ThemeRowAction.RENAME ->", start)
         assertTrue("找不到 APPLY 分支的终点（RENAME 分支）", end > start)
-        return hostSource.substring(start, end)
+        return actions.substring(start, end)
     }
 
     /** 某个弹层分支的函数体：从 `ThemeDialogMode.X ->` 到下一个 `ThemeDialogMode.` 分支之前。 */
@@ -325,12 +326,12 @@ class ThemeApplyConfirmGuardTest {
         return hostSource.substring(start, end)
     }
 
-    private fun settingsHostSource(): String {
+    private fun settingsHostSource(file: String = "SettingsHost.kt"): String {
         val host = File(
             androidSrc(),
-            "composeP1/kotlin/com/mutx163/qingyu/app/SettingsHost.kt",
+            "composeP1/kotlin/com/mutx163/qingyu/app/$file",
         )
-        assertTrue("SettingsHost.kt 不存在：${host.path}", host.isFile)
+        assertTrue("$file 不存在：${host.path}", host.isFile)
         return host.readText()
     }
 

@@ -10,7 +10,7 @@ class DockMenuPreviewWiringGuardTest {
         "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/DockMenuEditors.kt",
     )
     private val host = readKotlinSourceNormalized(
-        "android/app/src/composeP1/kotlin/com/mutx163/qingyu/app/SettingsHost.kt",
+        "android/app/src/composeP1/kotlin/com/mutx163/qingyu/app/HomeNavigationHost.kt",
     )
     private val topBar = readKotlinSourceNormalized(
         "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableTopBar.kt",
@@ -28,7 +28,7 @@ class DockMenuPreviewWiringGuardTest {
         assertSourceLacks(editors, "private fun dockGlyph(")
         assertSourceContains(editors, "HomeNavIcons.iconOf(")
         val dockHost = host.substringAfter("fun GlassDockEditorHost(").substringBefore("fun HomeMenuEditorHost(")
-        val menuHost = host.substringAfter("fun HomeMenuEditorHost(").substringBefore("private const val CLIPBOARD_LABEL_THEME")
+        val menuHost = host.substringAfter("fun HomeMenuEditorHost(")
         assertSourceContains(dockHost, "settingsModel = model")
         assertSourceContains(menuHost, "settingsModel = model")
     }

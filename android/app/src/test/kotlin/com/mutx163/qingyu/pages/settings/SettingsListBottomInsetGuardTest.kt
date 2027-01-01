@@ -120,13 +120,14 @@ class SettingsListBottomInsetGuardTest {
     @Test
     fun `底栏自己的导航栏内边距仍保留`() {
         val src = renderersSource()
+        val cards = File(androidSrc(), "composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsInlineCards.kt")
         assertTrue(
             "FooterBar 没有收到 navBottom —— 底栏按钮会压在系统导航栏上",
             src.contains("FooterBar(node = footer, navBottom = navBottom"),
         )
         assertTrue(
             "FooterBar 丢了 12.dp + navBottom 的内边距 —— 栏式底栏要自己把按钮垫到导航栏上方",
-            src.contains("bottom = 12.dp + navBottom"),
+            stripKotlinComments(cards.readText()).contains("bottom = 12.dp + navBottom"),
         )
     }
 }

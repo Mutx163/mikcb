@@ -11,7 +11,7 @@ import java.io.File
  * ## 防的是什么
  *
  * 用户实报「预览和实际差距太远，看不出来预览效果」：那张卡曾经走通用样张管线
- * （`SettingsPageRenderers.PreviewCard` → `PreviewTile`：72dp、主色蓝底、`body2` /
+ * （`SettingsInlineCards.PreviewCard` → `PreviewTile`：72dp、主色蓝底、`body2` /
  * `footnote1` 两行白字），跟真标题零共用代码。真首页那行字是压在壁纸上的、坐在玻璃带里、
  * 字色还随壁纸明暗翻面——色块永远画不出这个。
  *
@@ -82,6 +82,7 @@ class HomeTitlePreviewInjectionGuardTest {
     @Test
     fun `渲染层的注入槽默认空表 并且按 node id 找宿主内容`() {
         val renderers = stripKotlinComments(renderersSource())
+        val cards = stripKotlinComments(renderersSource("SettingsInlineCards.kt"))
         val slotSignature = "inlineSlots: Map<String, @Composable () -> Unit> = emptyMap()"
         val declarations = Regex(Regex.escape(slotSignature)).findAll(renderers).count()
         assertTrue(
@@ -95,9 +96,9 @@ class HomeTitlePreviewInjectionGuardTest {
         )
         assertTrue(
             "PreviewCard 没有按 node id 取宿主内容（`inlineSlots[node.id]`）",
-            "inlineSlots[node.id]" in renderers,
+            "inlineSlots[node.id]" in cards,
         )
-        val card = functionBlock(renderers, "private fun PreviewCard(")
+        val card = functionBlock(cards, "private fun PreviewCard(")
         assertTrue(
             "PreviewCard 拿到宿主内容却没画（`injected()`）",
             "injected()" in card,
@@ -186,11 +187,11 @@ class HomeTitlePreviewInjectionGuardTest {
             .readText()
             .replace("\r\n", "\n")
 
-    private fun renderersSource(): String =
-        File(settingsComposeDir(), "SettingsPageRenderers.kt").readText().replace("\r\n", "\n")
+    private fun renderersSource(file: String = "SettingsPageRenderers.kt"): String =
+        File(settingsComposeDir(), file).readText().replace("\r\n", "\n")
 
     private fun hostSource(): String =
-        File(androidSrc(), "composeP1/kotlin/com/mutx163/qingyu/app/SettingsHost.kt")
+        File(androidSrc(), "composeP1/kotlin/com/mutx163/qingyu/app/HomeNavigationHost.kt")
             .readText()
             .replace("\r\n", "\n")
 

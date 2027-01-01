@@ -39,9 +39,9 @@ import org.junit.Test
  */
 class SettingsRowRenderingCapabilityGuardTest {
 
-    private fun renderersSource(): String =
+    private fun renderersSource(file: String = "SettingsPageRenderers.kt"): String =
         readKotlinSourceNoStrings(
-            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsPageRenderers.kt",
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/$file",
         )
 
     // ------------------------------------------------------------ 行为断言（模型）
@@ -67,7 +67,7 @@ class SettingsRowRenderingCapabilityGuardTest {
 
     @Test
     fun renderersWireLongPress() {
-        val src = renderersSource()
+        val src = renderersSource("SettingsRows.kt")
         assertTrue(
             "渲染层缺少长按接线：row.longPressAction 没有被读",
             src.contains("row.longPressAction"),
@@ -84,7 +84,7 @@ class SettingsRowRenderingCapabilityGuardTest {
 
     @Test
     fun renderersRenderStackedRows() {
-        val src = renderersSource()
+        val src = renderersSource("SettingsRows.kt")
         assertTrue(
             "渲染层缺少 stacked 行：日志条目会退化成「左标题 + 右结尾」一行横排",
             src.contains("row.stacked -> StackedRow(row = row)"),
@@ -93,7 +93,7 @@ class SettingsRowRenderingCapabilityGuardTest {
 
     @Test
     fun renderersRespectInlineBusy() {
-        val src = renderersSource()
+        val src = renderersSource("SettingsInlineCards.kt")
         assertTrue(
             "控制卡按钮没有读 SettingsInline.busy —— 刷新期间按钮仍可连点（Dart :807 是 `onPressed: _refreshing ? null : …`）",
             src.contains("!node.busy"),
