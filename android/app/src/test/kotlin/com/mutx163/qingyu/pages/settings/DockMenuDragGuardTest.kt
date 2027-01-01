@@ -32,7 +32,7 @@ class DockMenuDragGuardTest {
     fun `悬浮底栏按实际按钮宽度左右排序并适配从右到左布局`() {
         val dockPreview = previews.substringAfter("internal fun GlassDockEditorPreview(")
             .substringBefore("private fun rememberEditorItemModifier(")
-        assertSourceContains(dockPreview, "rememberEditorItemModifier(ids, onMove, horizontal = true)")
+        assertSourceContains(dockPreview, "horizontal = true, displaceNeighbors = true")
         assertSourceContains(reorder, "val pitch = if (horizontal) size.width.toFloat() else pitchPx")
         assertSourceContains(reorder, "horizontal && layoutDirection == LayoutDirection.Rtl")
         assertSourceContains(reorder, "translationX = if (horizontal) dragOffset else 0f")
@@ -98,6 +98,7 @@ class DockMenuDragGuardTest {
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/shell/GlassDockNavigationBar.kt",
         )
         assertSourceContains(dock, "val editing = itemModifier != null")
+        assertSourceContains(dock, "val hasSelection = !editing && selectedIndex in items.indices")
         assertSourceContains(dock, "isBlurActive && !editing")
         assertSourceContains(dock, "when (editing)")
         assertSourceContains(dock, "false -> dampedDrag.modifier")

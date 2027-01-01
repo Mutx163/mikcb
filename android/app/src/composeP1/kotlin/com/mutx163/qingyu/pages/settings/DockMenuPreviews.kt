@@ -164,7 +164,9 @@ internal fun GlassDockEditorPreview(
 ) {
     val previewModel = settingsModel.copy(homeNavigationForm = HomeNavigationForm.GLASS_DOCK)
     val ids = settingsModel.glassDockActions
-    val itemModifier = rememberEditorItemModifier(ids, onMove, horizontal = true)
+    val itemModifier = rememberEditorItemModifier(
+        ids, onMove, horizontal = true, displaceNeighbors = true,
+    )
     val selectedId = when (settingsModel.timetableHomeViewMode) {
         TimetableHomeViewMode.WEEK -> HomeDockNavModel.ACTION_WEEK
         TimetableHomeViewMode.DAY -> HomeDockNavModel.ACTION_DAY

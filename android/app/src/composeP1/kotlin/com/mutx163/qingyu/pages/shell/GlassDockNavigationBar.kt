@@ -231,7 +231,7 @@ fun GlassDockNavigationBar(
     // （`soft_glass_tab_bar.dart:225,343`）。钳成 0 会硬亮一格**根本没打开**的视图，
     // 用户以为点错了（2026-10-31 审核 P1-4）。拖拽/动画仍需要一个数值起点，所以
     // `safeIndex` 只给内部用，屏上表现由 [hasSelection] 决定。
-    val hasSelection = selectedIndex in items.indices
+    val hasSelection = !editing && selectedIndex in items.indices
     val safeIndex = if (hasSelection) selectedIndex else 0
     val colors = MiuixTheme.colorScheme
     val accentColor = colors.primary
