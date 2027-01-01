@@ -9,7 +9,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.ByteArrayOutputStream
 import com.mutx163.qingyu.core.MiniJson
 
-class OkHttpAiClient {
+class OkHttpAiClient(private val send: ((QingyuHttp.HttpCallSpec) -> String)? = null) {
     @Volatile private var call: QingyuHttp.HttpCall? = null
     @Volatile private var cancelled = false
     fun cancel() { cancelled = true; call?.cancel() }
@@ -19,17 +19,20 @@ class OkHttpAiClient {
         val timer = java.util.Timer("ai-request-timeout", true)
         timer.schedule(object : java.util.TimerTask() { override fun run() { call?.cancel() } }, endpoint.timeoutSeconds * 1000L)
         try {
-        val (_, result) = QingyuHttp.stream(
-            QingyuHttp.HttpCallSpec(endpoint.completionUrl, "POST", mapOf("Authorization" to "Bearer $key", "Accept" to "application/json"),
+        val spec = QingyuHttp.HttpCallSpec(endpoint.completionUrl, "POST", mapOf("Authorization" to "Bearer $key", "Accept" to "application/json"),
                 AiProtocol.request(endpoint, messages).toRequestBody("application/json".toMediaType()),
                 connectTimeoutMs = 20_000, readTimeoutMs = minOf(endpoint.timeoutSeconds * 1000L, 60_000), maxBytes = 2 * 1024 * 1024,
-                followRedirects = false),
+                followRedirects = false)
+        val response = send?.invoke(spec) ?: run {
+        val (_, result) = QingyuHttp.stream(spec,
             onChunk = { chunk, count -> bytes.write(chunk, 0, count) },
             onCallStarted = { started -> call = started; if (cancelled) started.cancel() },
         )
         check(!cancelled) { "ai_cancelled" }
         require(result.isSuccess && result.status == 200) { "ai_http_${result.status ?: result.failure}" }
-        val response = bytes.toString(Charsets.UTF_8.name())
+        bytes.toString(Charsets.UTF_8.name())
+        }
+        check(!cancelled) { "ai_cancelled" }
         if (decodeCommand) return AiProtocol.reply(response)
         val root = MiniJson.parse(response) as Map<*, *>
         val choice = (root["choices"] as List<*>).first() as Map<*, *>

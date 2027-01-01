@@ -9,9 +9,8 @@ import com.mutx163.qingyu.pages.ai.AiTranscriptionEndpoint
 import java.time.LocalDate
 import java.io.IOException
 
-class AiLocalStore(context: Context) {
+class AiLocalStore(context: Context, private val cipher: SecretCipher = KeystoreSecretCipher("qingyu_ai_credentials")) {
     private val prefs = context.getSharedPreferences("qingyu_ai_private", Context.MODE_PRIVATE)
-    private val cipher = KeystoreSecretCipher("qingyu_ai_credentials")
     fun endpoints(): List<AiEndpoint> = (MiniJson.tryParse(prefs.getString("endpoints", null)) as? List<*>)
         ?.map { AiEndpoint.fromJson(it as Map<*, *>) }.orEmpty()
     fun selected(vision: Boolean = false): AiEndpoint? = endpoints().let { entries ->
@@ -73,12 +72,23 @@ class AiLocalStore(context: Context) {
         savePendingAction(null)
     }
     fun transcription(): AiTranscriptionEndpoint? = (MiniJson.tryParse(prefs.getString("transcription", null)) as? Map<*, *>)?.let(AiTranscriptionEndpoint::fromJson)
+    fun transcriptionState(): Map<String, Any?> = transcription().let { endpoint ->
+        endpoint?.toJson().orEmpty() + mapOf("hasKey" to (endpoint?.let(::transcriptionKey)?.isNotBlank() == true))
+    }
+    fun clearTranscriptionKey() {
+        if (!prefs.edit().remove("transcriptionKey").commit()) throw IOException("ai_save_failed")
+    }
     fun transcriptionKey(endpoint: AiTranscriptionEndpoint): String {
         endpoint.credentialServiceId?.let { id ->
             if (endpoints().none { it.id == id }) return ""
             return key(id)
         }
         return prefs.getString("transcriptionKey", null)?.let(cipher::decrypt).orEmpty()
+    }
+    fun updateTranscription(endpoint: AiTranscriptionEndpoint) {
+        val saved = requireNotNull(transcription()) { "ai_invalid_service" }
+        require(endpoint.url == saved.url && endpoint.credentialServiceId == saved.credentialServiceId) { "ai_invalid_parameters" }
+        if (!prefs.edit().putString("transcription", MiniJson.encode(endpoint.toJson())).commit()) throw IOException("ai_save_failed")
     }
     fun saveTranscription(endpoint: AiTranscriptionEndpoint, key: String) {
         val editor = prefs.edit().putString("transcription", MiniJson.encode(endpoint.toJson()))

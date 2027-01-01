@@ -8,6 +8,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.*
 import com.mutx163.qingyu.platform.AiLocalStore
+import com.mutx163.qingyu.core.MiniJson
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -17,18 +19,22 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun AiTranscriptionSettings(currentServiceId: String?, revision: Int = 0) {
+fun AiTranscriptionSettings(currentServiceId: String?, revision: Int = 0, request: AiUserActionRequest? = null,
+    token: Int = -1, session: AiSessionViewModel? = null,
+) {
     val context = LocalContext.current
     val store = remember { AiLocalStore(context.applicationContext) }
     var saved by remember { mutableStateOf(store.transcription()) }
     LaunchedEffect(revision) { saved = store.transcription() }
-    var expanded by remember { mutableStateOf(false) }
-    var url by remember { mutableStateOf(saved?.url.orEmpty()) }
-    var model by remember { mutableStateOf(saved?.model ?: "whisper-1") }
-    var reference by remember { mutableStateOf(saved?.credentialServiceId != null) }
-    var referenceId by remember { mutableStateOf(saved?.credentialServiceId ?: currentServiceId) }
+    val arguments = remember(request?.id, token) { request?.let { MiniJson.parse(it.payloadJson) as Map<*, *> } }
+    var expanded by remember(request?.id, token) { mutableStateOf(request != null) }
+    var url by remember(request?.id, token) { mutableStateOf(arguments?.get("url") as? String ?: saved?.url.orEmpty()) }
+    var model by remember(request?.id, token) { mutableStateOf(arguments?.get("model") as? String ?: saved?.model ?: "whisper-1") }
+    val credentialId = if (arguments?.containsKey("credentialServiceId") == true) arguments["credentialServiceId"] as? String else saved?.credentialServiceId
+    var reference by remember(request?.id, token) { mutableStateOf(credentialId != null) }
+    var referenceId by remember(request?.id, token) { mutableStateOf(credentialId ?: currentServiceId) }
     var pickingReference by remember { mutableStateOf(false) }
-    var key by remember { mutableStateOf("") }
+    var key by remember(request?.id, token) { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val snackbar = LocalAppSnackbar.current
@@ -47,20 +53,46 @@ fun AiTranscriptionSettings(currentServiceId: String?, revision: Int = 0) {
                 onClick = { pickingReference = true })
             if (!reference) AiTextField(key, { key = it }, label = AiStrings.key.text, visualTransformation = PasswordVisualTransformation(), singleLine = true)
             Text(AiStrings.transcriptionHint.text, style = MiuixTheme.textStyles.body2)
-            Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColorsPrimary(), onClick = {
+            Button(enabled = !busy && arguments?.get("action") != "clear_transcription_key", modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColorsPrimary(), onClick = {
                 busy = true
                 scope.launch {
                     try {
-                        val endpoint = AiTranscriptionEndpoint(url.trim(), model.trim(), if (reference) requireNotNull(referenceId) else null)
+                        val endpoint = AiTranscriptionEndpoint(url.trim(), model.trim(), if (reference) requireNotNull(referenceId) else null,
+                            (arguments?.get("timeoutSeconds") as? Number)?.toInt() ?: saved?.timeoutSeconds ?: 120)
                         if (reference) require(store.transcriptionKey(endpoint).isNotBlank()) { "ai_transcription_missing" }
-                        withContext(Dispatchers.IO) { store.saveTranscription(endpoint, key) }
+                        val result = withContext(Dispatchers.IO) {
+                            commitAiSettingsEdit(request, token, session) {
+                                store.saveTranscription(endpoint, key)
+                                AiOperationResult.Completed(MiniJson.encode(store.transcriptionState()))
+                            }
+                        }
                         saved = endpoint
                         key = ""
+                        if (request != null && arguments?.get("action") in setOf("configure_transcription", "edit_transcription")) session?.complete(request.id, result, token)
                         snackbar.show(AiStrings.saved.text)
-                    } catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
+                    } catch (cancelled: CancellationException) { throw cancelled }
+                    catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
                     finally { busy = false }
                 }
             }) { Text(AiStrings.save.text) }
+            ArrowPreference(title = AiStrings.clearKey.text, enabled = !busy && (request == null || arguments?.get("action") == "clear_transcription_key"), onClick = {
+                busy = true
+                scope.launch {
+                    try {
+                        val result = withContext(Dispatchers.IO) {
+                            commitAiSettingsEdit(request, token, session) {
+                                store.clearTranscriptionKey()
+                                AiOperationResult.Completed(MiniJson.encode(store.transcriptionState() + mapOf("independentKeyCleared" to true)))
+                            }
+                        }
+                        key = ""
+                        if (request != null && arguments?.get("action") == "clear_transcription_key") session?.complete(request.id, result, token)
+                        snackbar.show(AiStrings.saved.text)
+                    } catch (cancelled: CancellationException) { throw cancelled }
+                    catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
+                    finally { busy = false }
+                }
+            })
         }
     }
     QingyuSheet(show = pickingReference, title = AiStrings.currentService.text, onDismissRequest = { pickingReference = false }) {

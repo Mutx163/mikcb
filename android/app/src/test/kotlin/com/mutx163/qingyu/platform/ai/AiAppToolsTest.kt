@@ -20,10 +20,246 @@ import com.mutx163.qingyu.pages.diagnostics.*
 import com.mutx163.qingyu.platform.GitHubIssueApi
 import com.mutx163.qingyu.platform.GitHubTokenStore
 import com.mutx163.qingyu.platform.QingyuHttp
+import com.mutx163.qingyu.platform.AiLocalStore
+import com.mutx163.qingyu.platform.OkHttpAiClient
+import com.mutx163.qingyu.platform.SecretCipher
+import androidx.lifecycle.ViewModelStore
+import okio.Buffer
 import com.mutx163.qingyu.share.TransferApplyMode
 import com.mutx163.qingyu.share.TransferChannel
 
 class AiAppToolsTest {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun assistantResponseFormatSurvivesThePublishedSchemaAndRealStoreReload() = runBlocking {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        val application = AiRuntimeIntegrationTest.TestApplication()
+        val store = com.mutx163.qingyu.platform.AiLocalStore(application)
+        val endpoint = AiEndpoint("chat", "Chat", "https://example.com/v1", "model")
+        application.getSharedPreferences("qingyu_ai_private", 0).edit()
+            .putString("endpoints", MiniJson.encode(listOf(endpoint.toJson()))).commit()
+        val provider = AiAssistantTools(store, assistantSession, object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult = error("Format changes must save directly")
+        })
+        val execution = AiExecutionContext("format", null, LocalDate.of(2027, 1, 1))
+        try {
+            val arguments = """{"action":"configure_service","id":"chat","responseFormat":"json_object"}"""
+            appArguments(arguments, provider.definitions(execution).single())
+            assertTrue(provider.execute("ai_manage", arguments, execution) is AiOperationResult.Completed)
+            assertEquals("json_object", com.mutx163.qingyu.platform.AiLocalStore(application).endpoints().single().responseFormat)
+        } finally { Dispatchers.resetMain(); application.directory.deleteRecursively() }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun assistantTranscriptionUpdatesExistingConfigurationButWaitsForRecipientApproval() = runBlocking {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        val application = AiRuntimeIntegrationTest.TestApplication()
+        val store = AiLocalStore(application, assistantCipher)
+        val endpoint = AiTranscriptionEndpoint("https://approved.example/audio", "old-model", "chat")
+        assertThrows(IllegalArgumentException::class.java) { store.updateTranscription(endpoint) }
+        assertNull(store.transcription())
+        store.saveTranscription(endpoint, "")
+        val requests = mutableListOf<AiUserActionRequest>()
+        val provider = AiAssistantTools(store, assistantSession, object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                requests += request
+                return AiOperationResult.NeedsUserAction(request)
+            }
+        })
+        val execution = AiExecutionContext("transcription", null, LocalDate.of(2027, 1, 1))
+        try {
+            val arguments = """{"action":"configure_transcription","model":"new-model"}"""
+            appArguments(arguments, provider.definitions(execution).single())
+            assertTrue(provider.execute("ai_manage", arguments, execution) is AiOperationResult.Completed)
+            val reloaded = com.mutx163.qingyu.platform.AiLocalStore(application)
+            assertEquals(endpoint.copy(model = "new-model"), reloaded.transcription())
+            val read = provider.execute("ai_manage", """{"action":"read_transcription"}""", execution) as AiOperationResult.Completed
+            assertEquals(false, (MiniJson.parse(read.text) as Map<*, *>)["hasKey"])
+            val redirect = """{"action":"configure_transcription","url":"https://new-recipient.example/audio"}"""
+            assertTrue(provider.execute("ai_manage", redirect, execution) is AiOperationResult.NeedsUserAction)
+            assertEquals(AiUserActionKind.EDIT_SERVICE, requests.single().kind)
+            assertEquals(redirect, requests.single().payloadJson)
+            assertEquals(endpoint.copy(model = "new-model"), reloaded.transcription())
+            for (cleared in listOf(false, true)) {
+                val independent = endpoint.copy(credentialServiceId = null)
+                store.saveTranscription(independent, "independent-key")
+                if (cleared) store.clearTranscriptionKey()
+                for ((update, expected) in listOf(
+                    """{"action":"configure_transcription","model":"new-model"}""" to independent.copy(model = "new-model"),
+                    """{"action":"configure_transcription","timeoutSeconds":180}""" to independent.copy(model = "new-model", timeoutSeconds = 180),
+                )) {
+                    appArguments(update, provider.definitions(execution).single())
+                    val result = provider.execute("ai_manage", update, execution) as AiOperationResult.Completed
+                    val saved = AiLocalStore(application, assistantCipher)
+                    assertEquals(expected, saved.transcription())
+                    assertEquals(!cleared, (MiniJson.parse(result.text) as Map<*, *>)["hasKey"])
+                    assertEquals(if (cleared) "" else "independent-key", saved.transcriptionKey(expected))
+                    assertEquals(!cleared, application.getSharedPreferences("qingyu_ai_private", 0).contains("transcriptionKey"))
+                }
+                for (redirected in listOf(redirect, """{"action":"configure_transcription","credentialServiceId":"chat"}""")) {
+                    val before = store.transcriptionState()
+                    assertTrue(provider.execute("ai_manage", redirected, execution) is AiOperationResult.NeedsUserAction)
+                    assertEquals(AiUserActionKind.EDIT_SERVICE, requests.last().kind)
+                    assertEquals(redirected, requests.last().payloadJson)
+                    assertEquals(before, store.transcriptionState())
+                }
+                val before = store.transcriptionState()
+                for (changed in listOf(
+                    requireNotNull(store.transcription()).copy(url = "https://new-recipient.example/audio"),
+                    requireNotNull(store.transcription()).copy(credentialServiceId = "chat"),
+                )) {
+                    assertThrows(IllegalArgumentException::class.java) { store.updateTranscription(changed) }
+                    assertEquals(before, store.transcriptionState())
+                }
+            }
+        } finally { Dispatchers.resetMain(); application.directory.deleteRecursively() }
+    }
+
+    private val assistantSession = object : AiSessionManagement {
+        override fun currentConversation() = error("unused")
+        override fun isTemporary() = false
+        override fun newConversation(temporary: Boolean) = error("unused")
+        override fun selectConversation(conversation: AiConversation) = error("unused")
+        override fun clearConversation() = error("unused")
+    }
+
+    private val assistantCipher = object : SecretCipher {
+        override fun encrypt(plaintext: String) = "test:" + plaintext.reversed()
+        override fun decrypt(ciphertext: String) = ciphertext.removePrefix("test:").reversed()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun assistantVisionTestSendsARealPngThroughOkHttpAndRejectsUnreadableImages() = runBlocking {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        val application = AiRuntimeIntegrationTest.TestApplication()
+        val store = AiLocalStore(application, assistantCipher)
+        val endpoint = AiEndpoint("vision", "Vision", "https://127.0.0.1:1/proxy/v1", "image-model", responseFormat = "json_object")
+        store.save(endpoint, "local-vision-key", true)
+        val host = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult = error("Image test must use HTTP")
+        }
+        val execution = AiExecutionContext("vision", null, LocalDate.of(2027, 1, 1))
+        try {
+            for (text in listOf("QY 123", "unreadable")) {
+                var calls = 0
+                val provider = AiAssistantTools(store, assistantSession, host) { spec ->
+                    calls++
+                    assertEquals(endpoint.completionUrl, spec.url)
+                    assertEquals("POST", spec.method)
+                    assertEquals("Bearer local-vision-key", spec.headers["Authorization"])
+                    assertFalse(spec.followRedirects)
+                    val buffer = Buffer(); requireNotNull(spec.body).writeTo(buffer)
+                    val body = MiniJson.parse(buffer.readUtf8()) as Map<*, *>
+                    assertFalse(body.containsKey("tools"))
+                    assertEquals("json_object", (body["response_format"] as Map<*, *>)["type"])
+                    val message = (body["messages"] as List<*>).single() as Map<*, *>
+                    val part = (message["content"] as List<*>).map { it as Map<*, *> }.single { it["type"] == "image_url" }
+                    val imageUrl = (part["image_url"] as Map<*, *>)["url"] as String
+                    assertTrue(imageUrl.startsWith("data:image/png;base64,"))
+                    val bitmap = javax.imageio.ImageIO.read(java.io.ByteArrayInputStream(java.util.Base64.getDecoder().decode(imageUrl.substringAfter(','))))
+                    assertEquals(200, bitmap.width)
+                    assertEquals(100, bitmap.height)
+                    assertTrue((0 until bitmap.width).any { x -> (0 until bitmap.height).any { y -> bitmap.getRGB(x, y) != -1 } })
+                    MiniJson.encode(mapOf("choices" to listOf(mapOf("finish_reason" to "stop", "message" to mapOf("content" to
+                        MiniJson.encode(mapOf("action" to "reply", "reply" to text)))))))
+                }
+                val result = runCatching { provider.execute("ai_manage", """{"action":"test_service","id":"vision","vision":true}""", execution) }
+                assertEquals(1, calls)
+                if (text == "QY 123") assertEquals(AiOperationResult.Completed("vision_supported"), result.getOrThrow())
+                if (text == "unreadable") assertEquals("ai_invalid_response", result.exceptionOrNull()?.message)
+            }
+            lateinit var cancelled: OkHttpAiClient
+            cancelled = OkHttpAiClient { cancelled.cancel(); "{}" }
+            assertEquals("ai_cancelled", runCatching { verifyAiVision(cancelled, endpoint, "local-vision-key") }.exceptionOrNull()?.message)
+        } finally { Dispatchers.resetMain(); application.directory.deleteRecursively() }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun assistantControlledEditsPersistBeforeReceiptAndRejectWrongOrRevokedRequests() = runBlocking {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        val application = AiRuntimeIntegrationTest.TestApplication()
+        val store = AiLocalStore(application, assistantCipher)
+        val endpoint = AiTranscriptionEndpoint("https://approved.example/audio", "whisper-1")
+        store.saveTranscription(endpoint, "old-independent-key")
+        store.save(AiEndpoint("chat", "Chat", "https://chat.example/v1", "chat"), "chat-only-key", false)
+        val viewModel = AiSessionViewModel(application)
+        val owner = ViewModelStore(); owner.put("assistant-settings", viewModel)
+        var recorded: AiOperationResult.Completed? = null
+        val host = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest) = viewModel.perform(request.copy(
+                authorize = { if (!store.permission("settings")) AiOperationResult.Failed("ai_permission_denied", "denied") else null },
+                recordCommitted = { result ->
+                    assertFalse(application.getSharedPreferences("qingyu_ai_private", 0).all.toString().contains("new-independent-key"))
+                    val facts = MiniJson.parse(result.text) as Map<*, *>
+                    if (facts.containsKey("hasKey")) assertEquals(store.transcriptionState()["hasKey"], facts["hasKey"])
+                    if (facts.containsKey("write")) assertEquals(store.permission("write"), facts["write"])
+                    recorded = result
+                }))
+        }
+        val provider = AiAssistantTools(store, assistantSession, host)
+        val execution = AiExecutionContext("controlled", null, LocalDate.of(2027, 1, 1))
+        try {
+            assertThrows(IllegalArgumentException::class.java) {
+                appArguments("""{"action":"edit_transcription","key":"never-send-to-model"}""", provider.definitions(execution).single())
+            }
+            val arguments = """{"action":"configure_transcription","url":"https://new-recipient.example/audio"}"""
+            val operation = async { provider.execute("ai_manage", arguments, execution) }
+            withTimeout(3000) { while (store.pendingAction() == null) yield() }
+            val request = requireNotNull(viewModel.pending)
+            val token = viewModel.actionToken
+            val changed = endpoint.copy(url = "https://new-recipient.example/audio")
+            for ((candidate, candidateToken) in listOf(request to token + 1, request.copy(id = "other-request") to token)) {
+                assertTrue(runCatching { commitAiSettingsEdit(candidate, candidateToken, viewModel) {
+                    store.saveTranscription(changed, "new-independent-key"); appCompleted(store.transcriptionState())
+                } }.exceptionOrNull() is CancellationException)
+                assertEquals(endpoint, store.transcription())
+                assertNull(recorded)
+            }
+            val saved = commitAiSettingsEdit(request, token, viewModel) {
+                store.saveTranscription(changed, "new-independent-key"); appCompleted(store.transcriptionState())
+            }
+            assertEquals(changed, AiLocalStore(application, assistantCipher).transcription())
+            assertEquals("new-independent-key", AiLocalStore(application, assistantCipher).transcriptionKey(changed))
+            assertEquals(saved, recorded)
+            assertFalse(saved.text.contains("new-independent-key"))
+            assertFalse(viewModel.complete(request.id, saved, token + 1))
+            assertTrue(viewModel.complete(request.id, saved, token))
+            assertEquals(saved, operation.await())
+            val clearing = async { provider.execute("ai_manage", """{"action":"clear_transcription_key"}""", execution) }
+            withTimeout(3000) { while (store.pendingAction() == null) yield() }
+            val clearRequest = requireNotNull(viewModel.pending)
+            val clearToken = viewModel.actionToken
+            assertFalse(viewModel.complete(request.id, saved, token))
+            val cleared = commitAiSettingsEdit(clearRequest, clearToken, viewModel) {
+                store.clearTranscriptionKey(); appCompleted(store.transcriptionState())
+            }
+            assertEquals("", AiLocalStore(application, assistantCipher).transcriptionKey(changed))
+            assertEquals("chat-only-key", store.key("chat"))
+            assertTrue(viewModel.complete(clearRequest.id, cleared, clearToken))
+            assertEquals(cleared, clearing.await())
+            val permissions = async { provider.execute("ai_manage", """{"action":"permissions"}""", execution) }
+            withTimeout(3000) { while (store.pendingAction() == null) yield() }
+            val permissionRequest = requireNotNull(viewModel.pending)
+            val permissionToken = viewModel.actionToken
+            val permissionResult = commitAiSettingsEdit(permissionRequest, permissionToken, viewModel) {
+                store.savePermission("write", false); appCompleted(mapOf("write" to store.permission("write")))
+            }
+            assertFalse(AiLocalStore(application).permission("write"))
+            assertEquals(permissionResult, recorded)
+            assertTrue(viewModel.complete(permissionRequest.id, permissionResult, permissionToken))
+            assertEquals(permissionResult, permissions.await())
+            val revoked = async { provider.execute("ai_manage", arguments, execution) }
+            withTimeout(3000) { while (store.pendingAction() == null) yield() }
+            store.savePermission("settings", false)
+            val revokedRequest = requireNotNull(viewModel.pending)
+            assertTrue(runCatching { commitAiSettingsEdit(revokedRequest, viewModel.actionToken, viewModel) {
+                store.saveTranscription(endpoint, "must-not-save"); appCompleted(store.transcriptionState())
+            } }.exceptionOrNull() is CancellationException)
+            assertEquals("ai_permission_denied", (revoked.await() as AiOperationResult.Failed).code)
+            assertEquals(changed, store.transcription())
+            assertEquals("", store.transcriptionKey(changed))
+        } finally { owner.clear(); Dispatchers.resetMain(); application.directory.deleteRecursively() }
+    }
+
     @Test fun realQrExportThenReceiverOverwritePreservesOutOfScopeDataAndOriginalWeekDates() = runBlocking {
         val application = AiRuntimeIntegrationTest.TestApplication()
         val source = TimetableRepository(TimetableStore(InMemoryKeyValueStore()))
