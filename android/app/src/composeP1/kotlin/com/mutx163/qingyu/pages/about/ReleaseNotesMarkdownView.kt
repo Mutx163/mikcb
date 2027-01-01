@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.about
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +22,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mutx163.qingyu.components.QingyuWeightDelta
+import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.shiftWeight
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
@@ -36,7 +38,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 主入口；发布说明里的链接点击属低频，避免为此引入 Text 的 LinkAnnotation 兼容问题）。
  */
 @Composable
-fun ReleaseNotesMarkdownView(blocks: List<MdBlock>) {
+fun ReleaseNotesMarkdownView(blocks: List<MdBlock>, moduleColumn: Boolean = false) {
     val colors = MiuixTheme.colorScheme
     val base = MiuixTheme.textStyles.body2.copy(lineHeight = 22.sp)
 
@@ -52,17 +54,30 @@ fun ReleaseNotesMarkdownView(blocks: List<MdBlock>) {
             when (block.kind) {
                 MdBlockKind.RULE -> HorizontalDivider(Modifier.padding(vertical = 4.dp))
 
-                MdBlockKind.HEADING1, MdBlockKind.HEADING2, MdBlockKind.HEADING3, MdBlockKind.HEADING4 ->
+                MdBlockKind.HEADING1, MdBlockKind.HEADING2, MdBlockKind.HEADING3, MdBlockKind.HEADING4 -> {
+                    if (moduleColumn) {
+                        QingyuSectionTitle(
+                            text = block.spans.joinToString("") { it.text },
+                            insideMargin = PaddingValues(vertical = 4.dp),
+                        )
+                        previousModule = null
+                        continue
+                    }
                     Text(
                         text = annotated(block.spans, colors),
                         style = base.shiftWeight(QingyuWeightDelta.SEMIBOLD),
                         color = colors.onSurface,
                     )
+                }
 
                 MdBlockKind.BULLET -> {
                     val entry = splitReleaseNotesModuleEntry(block.spans.joinToString("") { it.text })
                     if (entry != null) {
-                        ReleaseNotesModuleRow(entry, showModule = entry.module != previousModule)
+                        ReleaseNotesModuleRow(
+                            entry,
+                            showModule = entry.module != previousModule,
+                            moduleColumn = moduleColumn,
+                        )
                         previousModule = entry.module
                         continue
                     }

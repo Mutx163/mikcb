@@ -87,7 +87,7 @@ fun AboutUpdatePage(
     val phase = resolveAboutUpdatePagePhase(packageInfoAvailable, checking, result)
     val readyResult = result?.takeIf { it.hasRelease && phase != AboutUpdatePagePhase.CHECK_FAILED }
     val body = readyResult?.latestRelease?.body.orEmpty()
-    val notes = remember(body) { buildReleaseNotesMarkdownBlocks(body) }
+    val notes = remember(body) { buildReleaseNotesMarkdownBlocks(body, stripDeclaredHighlights = true) }
     val showPageTitle by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
     QingyuPageScaffold(
         title = if (showPageTitle) AboutUpdatePageStrings.screenTitle else "",
@@ -317,7 +317,7 @@ private fun NotesSection(blocks: List<MdBlock>, modifier: Modifier) {
                 .fillMaxWidth()
                 .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 14.dp),
         ) {
-            ReleaseNotesMarkdownView(blocks)
+            ReleaseNotesMarkdownView(blocks, moduleColumn = true)
         }
     }
 }
@@ -385,31 +385,40 @@ private fun DownloadProgressDialog(download: AboutUpdateDownloadUi, onCancel: ()
 
 /** 预览用假数据：一版已发布的说明，格式与本仓 `docs/releases/v*.md` 一致（导语 + 分类分组）。 */
 private fun previewUpdateRelease(): AppReleaseInfo = AppReleaseInfo(
-    version = "2.1.5",
-    title = "周视图可拖动调课",
+    version = "3.2.0",
+    title = "v3.2.0",
     body = """
-        # v2.1.5
+        # v3.2.0
 
-        > 本次重点：周视图可拖动调课、导入自动识别表头、小组件刷新提速
+        > 本次重点：课程统计换上 12 枚立体勋章、返回手势和动画可自定义、问题报告支持复现录制
 
         ## 新增 · 2
 
-        - 周视图长按课表格子即可拖动换课，松手后按周次补到对应星期
-        - 课程详情支持直接改上课地点，不必再回编辑页
+        - 通用：返回手势与动画可自定义。在「设置 → 通用 → 返回与动效」分别开关预测性返回和横移返回，选择默认、缩放或无动画。
+        - 问题报告：支持复现录制。从「诊断」或「问题反馈」开始录制，记录操作、页面变化和运行环境。点一下小旗，标记问题发生的时刻。
 
-        ## 优化 · 1
+        ## 优化 · 2
 
-        - 桌面小组件刷新从约 800ms 降到约 480ms
+        - 课程统计：换上 12 枚立体勋章。点开勋章可旋转、翻面，也能查看获得条件和当前进度。
+        - 月视图：翻月与展开更方便。翻月箭头移到顶栏，整页左右滑动也能翻月。
+
+        ## 修复 · 1
+
+        - 问题报告：系统回收后可找回待保存报告。再次打开应用仍可继续保存。连续录制时，每份报告只附带本次截图。
+
+        ## 未验
+
+        返回手势和动画、截图小窗、异常退出报告、GitHub 提交和勋章翻面待真机验证。
     """.trimIndent(),
-    releaseUrl = "https://github.com/Mutx163/mikcb/releases/tag/v2.1.5",
-    downloadUrl = "https://github.com/Mutx163/mikcb/releases/download/v2.1.5/app-release.apk",
+    releaseUrl = "https://github.com/Mutx163/mikcb/releases/tag/v3.2.0",
+    downloadUrl = "https://github.com/Mutx163/mikcb/releases/download/v3.2.0/mikcb-3.2.0-arm64-v8a.apk",
     updatedAtMillis = 1794096000000L,
 )
 
 private fun previewUpdateResult(hasUpdate: Boolean): AppUpdateCheckResult = AppUpdateCheckResult(
     hasRelease = true,
     hasUpdate = hasUpdate,
-    currentVersion = if (hasUpdate) "2.1.4.1" else "2.1.5",
+    currentVersion = if (hasUpdate) "3.1.2" else "3.2.0",
     latestRelease = previewUpdateRelease(),
     message = if (hasUpdate) "update_available" else "already_latest",
 )

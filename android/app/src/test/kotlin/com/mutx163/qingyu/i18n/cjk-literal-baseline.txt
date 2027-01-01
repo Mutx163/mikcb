@@ -77,7 +77,7 @@ com/mutx163/qingyu/pages/guide/StartupFlowPage.kt:9
 com/mutx163/qingyu/pages/timetable/day/DayViewPage.kt:9
 com/mutx163/qingyu/pages/sync/CloudSyncPage.kt:8
 com/mutx163/qingyu/pages/time_scheme/LocationTimeMatchPage.kt:8
-com/mutx163/qingyu/pages/about/AboutUpdatePage.kt:7
+com/mutx163/qingyu/pages/about/AboutUpdatePage.kt:6
 com/mutx163/qingyu/pages/diagnostics/MemoryStatsPage.kt:7
 com/mutx163/qingyu/pages/sync/CloudBackupListPage.kt:7
 com/mutx163/qingyu/pages/import/warehouse/WarehouseCustomDebugPage.kt:6

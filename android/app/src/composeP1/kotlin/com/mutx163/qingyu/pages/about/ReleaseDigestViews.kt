@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -205,61 +206,91 @@ internal fun ReleaseNotesEntryRow(entry: ReleaseChangeEntry, showModule: Boolean
 
 /** 图标与字重属于应用展示，发布正文仍是可直接阅读的普通文字。 */
 @Composable
-internal fun ReleaseNotesModuleRow(entry: ReleaseNotesModuleEntry, showModule: Boolean) {
+internal fun ReleaseNotesModuleRow(
+    entry: ReleaseNotesModuleEntry,
+    showModule: Boolean,
+    moduleColumn: Boolean = false,
+) {
     val colors = MiuixTheme.colorScheme
+    val text = buildAnnotatedString {
+        withStyle(SpanStyle(color = colors.onSurface).shiftWeight(QingyuWeightDelta.SEMIBOLD)) {
+            append(entry.title)
+        }
+        if (entry.description.isNotEmpty()) {
+            append(" ")
+            append(entry.description)
+        }
+    }
+    if (moduleColumn) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Box(modifier = Modifier.width(88.dp)) {
+                if (showModule) ReleaseNotesModuleLabel(entry.module, compact = true)
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = text,
+                modifier = Modifier.weight(1f),
+                style = MiuixTheme.textStyles.footnote1,
+                color = colors.onSurfaceSecondary,
+                lineHeight = 20.sp,
+            )
+        }
+        return
+    }
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         if (showModule) {
-            val symbol = when (entry.module) {
-                ReleaseNotesModule.GENERAL, ReleaseNotesModule.SETTINGS,
-                ReleaseNotesModule.BACK_GESTURE -> MiuixIcons.Symbol.Settings
-                ReleaseNotesModule.COURSE_CARD, ReleaseNotesModule.COURSE_EDITOR,
-                ReleaseNotesModule.COURSE_DETAIL, ReleaseNotesModule.DAY,
-                ReleaseNotesModule.SCHEDULE -> MiuixIcons.Symbol.Notes
-                ReleaseNotesModule.IMPORT -> MiuixIcons.Symbol.Import
-                ReleaseNotesModule.REPORT, ReleaseNotesModule.PERFORMANCE -> MiuixIcons.Symbol.Report
-                ReleaseNotesModule.STATISTICS -> MiuixIcons.Symbol.Promotions
-                ReleaseNotesModule.MONTH, ReleaseNotesModule.HOLIDAY -> MiuixIcons.Symbol.Months
-                ReleaseNotesModule.HOME, ReleaseNotesModule.WELCOME,
-                ReleaseNotesModule.STARTUP -> MiuixIcons.Symbol.HomeScreen
-                ReleaseNotesModule.SEMESTER -> MiuixIcons.Symbol.Weeks
-                ReleaseNotesModule.ISLAND -> MiuixIcons.Symbol.Messages
-                ReleaseNotesModule.BACKUP, ReleaseNotesModule.CLOUD_BACKUP -> MiuixIcons.Symbol.UploadCloud
-                ReleaseNotesModule.UPDATE -> MiuixIcons.Symbol.Update
-                ReleaseNotesModule.SCHOOL_TIME, ReleaseNotesModule.TIME -> MiuixIcons.Symbol.Stopwatch
-                ReleaseNotesModule.SCHOOL_WEB -> MiuixIcons.Symbol.Link
-                ReleaseNotesModule.CALENDAR_EXPORT -> MiuixIcons.Symbol.File
-                ReleaseNotesModule.SCAN -> MiuixIcons.Symbol.GridView
-                ReleaseNotesModule.PERMISSION -> MiuixIcons.Symbol.Info
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = symbol.toImageVector(),
-                    contentDescription = null,
-                    tint = colors.onSurfaceSecondary,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = entry.module.label,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = colors.onSurfaceSecondary,
-                )
-            }
+            ReleaseNotesModuleLabel(entry.module)
             Spacer(Modifier.height(4.dp))
         }
         Text(
-            text = buildAnnotatedString {
-                withStyle(SpanStyle(color = colors.onSurface).shiftWeight(QingyuWeightDelta.SEMIBOLD)) {
-                    append(entry.title)
-                }
-                if (entry.description.isNotEmpty()) {
-                    append(" ")
-                    append(entry.description)
-                }
-            },
+            text = text,
             style = MiuixTheme.textStyles.body2,
             color = colors.onSurfaceSecondary,
             lineHeight = 22.sp,
+        )
+    }
+}
+
+@Composable
+private fun ReleaseNotesModuleLabel(module: ReleaseNotesModule, compact: Boolean = false) {
+    val colors = MiuixTheme.colorScheme
+    val symbol = when (module) {
+        ReleaseNotesModule.GENERAL, ReleaseNotesModule.SETTINGS,
+        ReleaseNotesModule.BACK_GESTURE -> MiuixIcons.Symbol.Settings
+        ReleaseNotesModule.COURSE_CARD, ReleaseNotesModule.COURSE_EDITOR,
+        ReleaseNotesModule.COURSE_DETAIL, ReleaseNotesModule.DAY,
+        ReleaseNotesModule.SCHEDULE -> MiuixIcons.Symbol.Notes
+        ReleaseNotesModule.IMPORT -> MiuixIcons.Symbol.Import
+        ReleaseNotesModule.REPORT, ReleaseNotesModule.PERFORMANCE -> MiuixIcons.Symbol.Report
+        ReleaseNotesModule.STATISTICS -> MiuixIcons.Symbol.Promotions
+        ReleaseNotesModule.MONTH, ReleaseNotesModule.HOLIDAY -> MiuixIcons.Symbol.Months
+        ReleaseNotesModule.HOME, ReleaseNotesModule.WELCOME,
+        ReleaseNotesModule.STARTUP -> MiuixIcons.Symbol.HomeScreen
+        ReleaseNotesModule.SEMESTER -> MiuixIcons.Symbol.Weeks
+        ReleaseNotesModule.ISLAND -> MiuixIcons.Symbol.Messages
+        ReleaseNotesModule.BACKUP, ReleaseNotesModule.CLOUD_BACKUP -> MiuixIcons.Symbol.UploadCloud
+        ReleaseNotesModule.UPDATE -> MiuixIcons.Symbol.Update
+        ReleaseNotesModule.SCHOOL_TIME, ReleaseNotesModule.TIME -> MiuixIcons.Symbol.Stopwatch
+        ReleaseNotesModule.SCHOOL_WEB -> MiuixIcons.Symbol.Link
+        ReleaseNotesModule.CALENDAR_EXPORT -> MiuixIcons.Symbol.File
+        ReleaseNotesModule.SCAN -> MiuixIcons.Symbol.GridView
+        ReleaseNotesModule.PERMISSION -> MiuixIcons.Symbol.Info
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = symbol.toImageVector(),
+            contentDescription = null,
+            tint = colors.onSurfaceSecondary,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = module.label,
+            style = if (compact) MiuixTheme.textStyles.footnote2 else MiuixTheme.textStyles.footnote1,
+            color = colors.onSurfaceSecondary,
         )
     }
 }

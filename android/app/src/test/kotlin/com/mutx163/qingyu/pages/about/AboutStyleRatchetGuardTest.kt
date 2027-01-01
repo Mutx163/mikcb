@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.about
 
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
+import com.mutx163.qingyu.testutil.stripKotlinComments as stripSourceComments
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,6 +27,24 @@ import java.io.File
  * 所有源码匹配都**先剥注释**（与弹层守卫同一纪律）：注释里讲历史、引用旧写法不算违规。
  */
 class AboutStyleRatchetGuardTest {
+
+    @Test
+    fun `version update notes enable module columns and reject disabled or commented wiring`() {
+        val update = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/AboutUpdatePage.kt",
+        )
+        assertTrue("版本更新页源码读取异常", update.isNotBlank())
+        assertTrue("版本更新页下方的说明没有启用功能图标左栏", updateNotesUseModuleColumn(update))
+        val noModuleColumn = update.replace("moduleColumn = true", "moduleColumn = false")
+        assertTrue("缺少图标左栏的失败样本未构造成功", noModuleColumn != update)
+        assertFalse("关掉图标左栏后守卫仍判通过", updateNotesUseModuleColumn(noModuleColumn))
+        val commentedCall = update.replace(
+            "ReleaseNotesMarkdownView(blocks, moduleColumn = true)",
+            "// ReleaseNotesMarkdownView(blocks, moduleColumn = true)",
+        )
+        assertTrue("注释掉接线的失败样本未构造成功", commentedCall != update)
+        assertFalse("注释掉图标左栏接线后守卫仍判通过", updateNotesUseModuleColumn(stripSourceComments(commentedCall)))
+    }
 
     // ---- 定位仓库根（与 FlutterAssetsDecouplingGuardTest 同一找法） ----
 
@@ -193,3 +213,7 @@ private fun updateNotesShowFullBody(updateCode: String): Boolean =
         updateCode.contains("ReleaseNotesMarkdownView(") &&
         !updateCode.contains("ReleaseNotesExpandToggle(") &&
         !updateCode.contains("ReleaseNotesExpandableBody(")
+
+private fun updateNotesUseModuleColumn(updateCode: String): Boolean =
+    Regex("""ReleaseNotesMarkdownView\(\s*blocks\s*,\s*moduleColumn\s*=\s*true\s*\)""")
+        .containsMatchIn(updateCode)

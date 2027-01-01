@@ -58,6 +58,7 @@ private val blockquotePattern = Regex("""^\s*>\s?(.*)$""")
 fun buildReleaseNotesMarkdownBlocks(
     data: String,
     stripVersionHeading: Boolean = true,
+    stripDeclaredHighlights: Boolean = false,
 ): List<MdBlock> {
     if (data.isBlank()) return emptyList()
     var lines = data.replace("\r\n", "\n").replace("\r", "\n").split("\n")
@@ -124,6 +125,10 @@ fun buildReleaseNotesMarkdownBlocks(
         }
         val quote = blockquotePattern.matchEntire(line)
         if (quote != null) {
+            if (stripDeclaredHighlights && isReleaseNotesHighlightDeclaration(quote.groupValues[1])) {
+                flushParagraph()
+                continue
+            }
             // 引用块按普通段落画（Dart 的 blockquote 也是复用 body 样式，只多左缩进）。
             paragraph.add(quote.groupValues[1].trim())
             continue

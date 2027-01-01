@@ -182,6 +182,12 @@ private val declaredBlockquoteEnPattern = Regex(
     RegexOption.IGNORE_CASE,
 )
 
+internal fun isReleaseNotesHighlightDeclaration(text: String): Boolean {
+    val plainText = cleanInline(text)
+    return declaredBlockquotePattern.containsMatchIn(plainText) ||
+        declaredBlockquoteEnPattern.containsMatchIn(plainText)
+}
+
 /** 用来声明重点的小节标题，例如 `## 本次重点`。 */
 private val declaredSectionPattern = Regex("^(?:本次|这次)?(?:更新|版本)?(?:的)?(?:重点|亮点|看点)$")
 private val declaredSectionEnPattern = Regex(
