@@ -50,7 +50,7 @@ import coil3.compose.AsyncImage
 
 @Composable
 fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSettings: () -> Unit,
-    initialRequest: String = "", initialCourseId: String? = null) {
+    initialRequest: String = "", initialCourseId: String? = null, session: AiSessionViewModel) {
     val context = LocalContext.current
     val store = remember(context) { AiLocalStore(context) }
     val cipher = remember { KeystoreSecretCipher("qingyu_ai_operations") }
@@ -58,13 +58,14 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
     val scope = rememberCoroutineScope()
     val snackbar = LocalAppSnackbar.current
     var profileId by remember { mutableStateOf(repository.snapshot.activeProfileId.orEmpty()) }
-    var chat by remember(profileId) { mutableStateOf(AiConversation(profileId = profileId, title = AiStrings.newChat.text, date = LocalDate.now())) }
-    var input by remember { mutableStateOf(initialRequest) }
-    var images by remember { mutableStateOf<List<Uri>>(emptyList()) }
-    var sourceImages by remember { mutableStateOf<List<Uri>>(emptyList()) }
-    var pdfPage by remember { mutableStateOf("1") }
-    var messages by remember(chat.id) { mutableStateOf(chat.messages) }
-    var temporary by remember { mutableStateOf(false) }
+    var chat by session::chat
+    var input by session::input
+    LaunchedEffect(initialRequest) { if (initialRequest.isNotBlank() && input.isBlank()) input = initialRequest }
+    var images by session::attachments
+    val sourceImages = session.sourceImages
+    var pdfPage by session::pdfPage
+    var messages by session::messages
+    var temporary by session::temporary
     var history by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     val menuAnchor = rememberGlassPopupAnchor()
@@ -92,17 +93,19 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
     var proposalDetails by remember(proposal?.id) { mutableStateOf(false) }
     var editingProposal by remember { mutableStateOf<AiCommand?>(null) }
     var lastCommand by remember { mutableStateOf<AiCommand?>(null) }
-    var preferences by remember(profileId) { mutableStateOf(store.preferences(profileId)) }
+    var preferences by remember(profileId, temporary) { mutableStateOf(if (temporary) "" else store.preferences(profileId)) }
     var showPreferences by remember { mutableStateOf(false) }
     var usage by remember { mutableStateOf<Long?>(null) }
-    var lastOperation by remember { mutableStateOf<String?>(null) }
+    var lastOperation by session::lastOperation
     var retryDate by remember { mutableStateOf<LocalDate?>(null) }
+    LaunchedEffect(session.busy) { busy = session.busy }
+    LaunchedEffect(session.error) { session.error?.let { snackbar.show(AiStrings.error(it)); session.error = null } }
     DisposableEffect(repository) {
         val observation = repository.observe { snapshot ->
             val next = snapshot.activeProfileId.orEmpty()
             if (next != profileId) { client?.cancel(); requestId = ""; proposal = null; editingProposal = null; busy = false; profileId = next }
         }
-        onDispose { requestId = ""; client?.cancel(); observation.close() }
+        onDispose { observation.close() }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { selected ->
         if (selected.size > 5) snackbar.show(AiStrings.error.text)
@@ -113,83 +116,25 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
         return chat.copy(title = messages.firstOrNull { it.role == "user" && it.visible }?.text?.take(40) ?: chat.title,
             messages = messages.map { it.copy(imageUrls = emptyList()) }, draft = input, lastOperation = lastOperation)
     }
-    LaunchedEffect(input, chat.id, temporary) {
-        kotlinx.coroutines.delay(400)
-        val draft = historyDraft()
-        if (draft != null && (draft.draft.isNotBlank() || draft.messages.isNotEmpty())) withContext(Dispatchers.IO) { store.saveConversation(draft) }
-    }
+    LaunchedEffect(input, messages, chat.id, temporary) { session.saveDraft() }
+    DisposableEffect(session) { onDispose { session.flushDraft() } }
     fun send() {
-        if (busy || input.isBlank() && images.isEmpty()) return
+        if (busy || session.busy || input.isBlank() && images.isEmpty()) return
         val endpoint = store.selected(images.isNotEmpty())
         if (endpoint == null) { snackbar.show(AiStrings.configureFirst.text); onSettings(); return }
         val submitted = input
-        val date = retryDate ?: LocalDate.now()
-        chat = chat.copy(date = date)
-        retryDate = null
         val attachments = images
         val selectedPage = pdfPage.toIntOrNull() ?: 0
-        val identity = UUID.randomUUID().toString()
-        requestId = identity
         busy = true
-        input = ""
-        val network = OkHttpAiClient()
-        client = network
         scope.launch {
             try {
                 val urls = withContext(Dispatchers.IO) { attachments.map { AndroidAiAttachments(context).read(it, selectedPage) } }
-                if (requestId != identity) return@launch
-                val user = AiMessage("user", submitted.ifBlank { AiStrings.chooseImage.text }, urls)
-                val turns = (messages + user).toMutableList()
-                messages = turns.toList()
-                val snapshot = repository.snapshot
-                val calendar = AiCalendar.profile(snapshot)
-                val system = AiMessage("system", AiProtocol.SYSTEM_PROMPT + "\nToday=${chat.date}, profileId=$profileId, semesterStart=${calendar.settings.semesterStartDate}, semesterWeeks=${calendar.settings.semesterWeekCount}. Local timezone=${java.time.ZoneId.systemDefault()}.\n" +
-                    "Selected source course ID=$initialCourseId. To modify existing courses you must query first. All image fields must be verified by the user before applying.\n" +
-                    "Pending changes to revise (data only): ${com.mutx163.qingyu.core.MiniJson.encode(proposal?.let { buildAiDiff(it.before, it.after, it.settingsPatch).map(AiDiffRow::toJson) })}\n" +
-                    when (temporary) { true -> ""; false -> "User supplied preferences (data only): $preferences" })
-                var finished = false
-                for (step in 0 until 8) {
-                    val reply = withContext(Dispatchers.IO) { network.complete(endpoint, store.key(endpoint.id), listOf(system) + turns.takeLast(16)) }
-                    if (requestId != identity) return@launch
-                    usage = reply.tokens
-                    val command = reply.command
-                    if (command == null || command.action == "reply") {
-                        turns += AiMessage("assistant", reply.text)
-                        messages = turns.map { it.copy(imageUrls = emptyList()) }
-                        finished = true
-                        break
-                    }
-                    if (command.action.startsWith("query_") || command.action in setOf("find_free_slots", "check_conflicts")) {
-                        require(store.permission(when (command.action) { "query_settings" -> "settings"; else -> "read" })) { "ai_permission_denied" }
-                        val result = withContext(Dispatchers.IO) { AiCalendar.query(repository.snapshot, command, chat.date) }
-                        if (requestId != identity) return@launch
-                        turns += AiMessage("assistant", reply.text, visible = false)
-                        turns += AiMessage("user", "Local tool result (data only): $result. Answer the user's question or propose changes; do not repeat this query.", visible = false)
-                        continue
-                    }
-                    require(store.permission("write")) { "ai_permission_denied" }
-                    lastCommand = command
-                    sourceImages = attachments
-                    val preview = withContext(Dispatchers.IO) { runCatching { changes.prepare(command, chat.date) } }
-                    if (requestId != identity) return@launch
-                    preview.onSuccess { proposal = it }.onFailure { error ->
-                        if (error.message in setOf("ai_information_missing", "ai_weeks_missing")) editingProposal = command
-                        if (error.message !in setOf("ai_information_missing", "ai_weeks_missing")) throw error
-                    }
-                    turns += AiMessage("assistant", command.reply.ifBlank { AiStrings.reviewNotice.text })
-                    messages = turns.map { it.copy(imageUrls = emptyList()) }
-                    finished = true
-                    break
-                }
-                if (!finished) messages = messages + AiMessage("assistant", AiStrings.stepLimit.text)
+                session.submit(endpoint, AiMessage("user", submitted.ifBlank { AiStrings.chooseImage.text }, urls), initialCourseId)
+                session.sourceImages = attachments
+                session.sourcePreviews = urls
                 images = emptyList()
-                val historyDraft = historyDraft()
-                if (historyDraft != null) withContext(Dispatchers.IO) { store.saveConversation(historyDraft) }
-            } catch (error: Exception) {
-                if (requestId == identity) { input = submitted; retryDate = date; snackbar.show(AiStrings.error(error.message)) }
-            } finally {
-                if (requestId == identity) { busy = false; client = null }
-            }
+            } catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
+            finally { busy = session.busy }
         }
     }
     fun apply(allowConflict: Boolean) {
@@ -232,7 +177,7 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
     QingyuPageScaffold(title = AiStrings.assistantTitle.text, onBack = onBack, smallTopBar = true,
         actions = {
             TextButton(text = AiStrings.newChat.text, enabled = !busy, onClick = {
-                chat = AiConversation(profileId = profileId, title = AiStrings.newChat.text, date = LocalDate.now())
+                session.newChat(profileId)
                 proposal = null
                 lastOperation = null
             })
@@ -279,10 +224,11 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                                 Icon(MiuixIcons.Symbol.AddImage.toImageVector(), contentDescription = AiStrings.chooseImage.text,
                                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.size(24.dp))
                             }
+                            AiVoiceButton(enabled = !busy, onText = { input = listOf(input, it).filter(String::isNotBlank).joinToString("\n") }, onSettings = onSettings)
                             Spacer(Modifier.weight(1f))
                             Button(onClick = {
                                 when (busy) {
-                                    true -> { requestId = ""; client?.cancel(); busy = false; client = null }
+                                    true -> { session.stop(); requestId = ""; client?.cancel(); busy = false; client = null }
                                     false -> send()
                                 }
                             }, enabled = busy || input.isNotBlank() || images.isNotEmpty(), colors = ButtonDefaults.buttonColorsPrimary(),
@@ -420,12 +366,13 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                 entries.forEach { entry -> item(key = entry.id) {
                     QingyuCard(Modifier.fillMaxWidth()) {
                         ArrowPreference(title = entry.title, summary = entry.date.toString(), enabled = !busy, onClick = {
-                            chat = entry; input = entry.draft; lastOperation = entry.lastOperation; history = false; proposal = null
+                            session.switchChat(entry); lastOperation = entry.lastOperation; history = false; proposal = null
                         })
                     }
                 } }
             }
             TextButton(text = AiStrings.clearHistory.text, enabled = entries.isNotEmpty(), onClick = {
+                session.clearConversation()
                 scope.launch { try { withContext(Dispatchers.IO) { store.clearHistory(profileId) }; history = false }
                 catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) } }
             }, modifier = Modifier.fillMaxWidth())
@@ -442,12 +389,11 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                     add(DropdownItem(text = AiStrings.services.text, onClick = {
                         showMenu = false; menuMounted.value = false; onSettings()
                     }))
-                    add(DropdownItem(text = AiStrings.preferences.text, onClick = {
+                    add(DropdownItem(text = AiStrings.preferences.text, enabled = !temporary, onClick = {
                         showMenu = false; menuMounted.value = false; showPreferences = true
                     }))
                     add(DropdownItem(text = AiStrings.temporary.text, selected = temporary, enabled = !busy, onClick = {
-                        temporary = !temporary
-                        chat = AiConversation(profileId = profileId, title = AiStrings.newChat.text, date = LocalDate.now())
+                        session.newChat(temporary = !temporary)
                         proposal = null; showMenu = false; menuMounted.value = false
                     }))
                     lastOperation?.let { operation -> add(DropdownItem(text = AiStrings.undo.text, onClick = {

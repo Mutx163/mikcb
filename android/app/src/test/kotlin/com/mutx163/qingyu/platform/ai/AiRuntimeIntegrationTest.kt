@@ -1,0 +1,236 @@
+package com.mutx163.qingyu.platform.ai
+
+import android.app.Application
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.lifecycle.ViewModelStore
+import com.mutx163.qingyu.app.*
+import com.mutx163.qingyu.core.MiniJson
+import com.mutx163.qingyu.pages.ai.*
+import com.mutx163.qingyu.pages.live.LiveDisplayCodec
+import com.mutx163.qingyu.platform.AiLocalStore
+import java.io.File
+import java.lang.reflect.Proxy
+import java.time.LocalDate
+import kotlinx.coroutines.*
+import kotlinx.coroutines.test.*
+import kotlinx.serialization.json.*
+import okio.Buffer
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import sun.misc.Unsafe
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AiRuntimeIntegrationTest {
+    private lateinit var application: TestApplication
+    private lateinit var repository: TimetableRepository
+    private lateinit var scope: CoroutineScope
+    private val execution get() = AiExecutionContext("run", repository.snapshot.activeProfileId, LocalDate.of(2027, 1, 1))
+    private val session = object : AiSessionManagement {
+        override fun currentConversation() = error("unused")
+        override fun isTemporary() = false
+        override fun newConversation(temporary: Boolean) = error("unused")
+        override fun selectConversation(conversation: AiConversation) = error("unused")
+        override fun clearConversation() = error("unused")
+    }
+    private val host = object : AiHostActions {
+        override suspend fun perform(request: AiUserActionRequest): AiOperationResult = error("unexpected interaction")
+    }
+
+    @Before fun setup() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        application = TestApplication.create()
+        repository = TimetableRepository(TimetableStore(InMemoryKeyValueStore()))
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    }
+    @After fun cleanup() { scope.cancel(); Dispatchers.resetMain(); application.directory.deleteRecursively() }
+
+    @Test fun completeRealDirectoryIsSentToOfficialKoogWithoutTruncation() = runBlocking {
+        val bindings = AiOperationBindings(application, repository, host, session, scope)
+        for (diagnostics in listOf(false, true)) {
+            application.diagnostics = diagnostics
+            val definitions = bindings.definitions(execution)
+            assertTrue("tools count=${definitions.size}", definitions.size <= 128)
+            assertEquals(definitions.size, definitions.map { it.name }.distinct().size)
+            val endpoint = AiEndpoint("s", "s", "https://example.com/v1", "m")
+            var sent = emptySet<String>()
+            val http = QingyuKoogHttpClient(endpoint, "secret") { spec ->
+                val buffer = Buffer(); spec.body!!.writeTo(buffer)
+                val request = Json.parseToJsonElement(buffer.readUtf8()).jsonObject
+                sent = request.getValue("tools").jsonArray.map { it.jsonObject.getValue("function").jsonObject.getValue("name").jsonPrimitive.content }.toSet()
+                """{"id":"r","object":"chat.completion","created":1,"model":"m","choices":[{"index":0,"message":{"role":"assistant","content":"done"},"finish_reason":"stop"}]}"""
+            }
+            AiKoogRunner().run(endpoint, http, listOf(AiMessage("user", "hello")), execution, bindings, host)
+            assertEquals(definitions.map { it.name }.toSet(), sent)
+            println("AI_FULL_DIRECTORY diagnostics=$diagnostics definitions=${definitions.size} modelTools=${sent.size}")
+        }
+    }
+
+    @Test fun permissionsFilterDataActionsAndRevocationIsCheckedAfterConfirmation() = runBlocking {
+        val store = AiLocalStore(application)
+        val bindings = AiOperationBindings(application, repository, host, session, scope)
+        store.savePermission("settings", false)
+        var definitions = bindings.definitions(execution)
+        assertFalse(definitions.any { it.name == "settings_read_profile" })
+        val queries = MiniJson.parse(definitions.first { it.name == "timetable_query" }.inputSchema) as Map<*, *>
+        val action = (queries["properties"] as Map<*, *>)["action"] as Map<*, *>
+        assertFalse((action["enum"] as List<*>).contains("query_settings"))
+        assertTrue(bindings.execute("timetable_query", "{\"action\":\"query_settings\"}", execution) is AiOperationResult.Failed)
+        store.savePermission("read", false)
+        definitions = bindings.definitions(execution)
+        assertFalse(definitions.any { it.name == "timetable_query" })
+        store.savePermission("settings", true)
+        store.savePermission("write", false)
+        assertTrue(bindings.definitions(execution).any { it.name == "settings_read_profile" })
+        store.savePermission("write", true)
+        application.getSharedPreferences("qingyu_ai_private", 0).edit().putString("endpoints", MiniJson.encode(listOf(AiEndpoint("s", "s", "https://old.example/v1", "m").toJson()))).commit()
+        val revokeHost = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                store.savePermission("write", false)
+                return AiOperationResult.Completed("confirmed")
+            }
+        }
+        val protected = AiOperationBindings(application, repository, revokeHost, session, scope)
+        assertTrue(protected.execute("ai_manage", "{\"action\":\"delete_service\",\"id\":\"s\"}", execution) is AiOperationResult.Failed)
+        assertEquals("s", store.endpoints().single().id)
+    }
+
+    @Test fun stableLiveDirectoryExecutesPrerequisiteAndChildInTheSameRun() = runBlocking {
+        val bindings = AiOperationBindings(application, repository, host, session, scope)
+        val initial = bindings.definitions(execution).first { it.name == "live_update" }
+        for ((id, value) in listOf("during.follow_before" to false, "during.label_image" to true, "during.label_size" to 24)) {
+            val result = bindings.execute("live_update", MiniJson.encode(mapOf("operationId" to id, "value" to value)), execution.copy(operationId = id))
+            assertTrue("$id: $result", result is AiOperationResult.Completed)
+        }
+        assertEquals(24.0, LiveDisplayCodec.readDuringEnd(repository.settingsJson()).miuiIslandLabelFontSize, 0.0)
+        assertEquals(initial.inputSchema, bindings.definitions(execution).first { it.name == "live_update" }.inputSchema)
+    }
+
+    @Test fun modelRetriesDoNotCreateAnotherTaskButANewOperationDoes() = runBlocking {
+        val approve = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest) = AiOperationResult.Completed("confirmed")
+        }
+        val provider = AiCourseTools(repository, AiChanges(repository, { it }, { it }), approve)
+        val executor = AiCapabilityCatalog(listOf(provider))
+        var round = 0
+        val endpoint = AiEndpoint("s", "s", "https://example.com/v1", "m")
+        val http = QingyuKoogHttpClient(endpoint, "secret") {
+            round++
+            val operation = listOf("first", "first", "second").getOrNull(round - 1)
+            val message = if (operation == null) mapOf("role" to "assistant", "content" to "done")
+                else mapOf("role" to "assistant", "content" to null, "tool_calls" to listOf(mapOf(
+                    "id" to "call_$round", "type" to "function", "function" to mapOf("name" to "timetable_change",
+                        "arguments" to MiniJson.encode(mapOf("action" to "add_task", "name" to "Read chapter", "_operationId" to operation))))))
+            MiniJson.encode(mapOf("id" to "reply_$round", "object" to "chat.completion", "created" to 1, "model" to "m",
+                "choices" to listOf(mapOf("index" to 0, "message" to message, "finish_reason" to if (operation == null) "stop" else "tool_calls"))))
+        }
+        AiKoogRunner().run(endpoint, http, listOf(AiMessage("user", "Create two identical tasks")), execution, executor, approve)
+        repository.reload()
+        val tasks = AiCalendar.profile(repository.snapshot).tasks
+        assertEquals(listOf("Read chapter", "Read chapter"), tasks.map { it.title })
+        assertEquals(2, tasks.map { it.id }.distinct().size)
+    }
+
+    @Test fun serviceDestinationChangeRequiresOriginalUserRequestAndKeepsStoredAddress() = runBlocking {
+        val store = AiLocalStore(application)
+        val endpoint = AiEndpoint("s", "service", "https://old.example/v1", "m")
+        application.getSharedPreferences("qingyu_ai_private", 0).edit().putString("endpoints", MiniJson.encode(listOf(endpoint.toJson()))).commit()
+        var requested: AiUserActionRequest? = null
+        val editor = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult { requested = request; return AiOperationResult.Cancelled("cancelled") }
+        }
+        val bindings = AiOperationBindings(application, repository, editor, session, scope)
+        val result = bindings.execute("ai_manage", "{\"action\":\"configure_service\",\"id\":\"s\",\"baseUrl\":\"https://new.example/v1\"}", execution)
+        assertTrue(result is AiOperationResult.Cancelled)
+        assertEquals(AiUserActionKind.EDIT_SERVICE, requested?.kind)
+        assertEquals("s", (MiniJson.parse(requested!!.payloadJson) as Map<*, *>)["id"])
+        assertEquals(endpoint.baseUrl, store.endpoints().single().baseUrl)
+        val transcription = AiTranscriptionEndpoint("https://voice.example/transcribe", "voice", "s")
+        store.saveTranscription(transcription, "")
+        store.delete("s")
+        assertEquals("s", store.transcription()?.credentialServiceId)
+        assertEquals("", store.transcriptionKey(transcription))
+    }
+
+    @Test fun realViewModelSeparatesTemporaryConversationAndInvalidatesOldWaiter() = runBlocking {
+        val viewModel = AiSessionViewModel(application)
+        val owner = ViewModelStore(); owner.put("assistant", viewModel)
+        viewModel.bind(repository)
+        viewModel.messages = listOf(AiMessage("user", "normal"))
+        viewModel.lastOperation = "old"
+        viewModel.newChat(temporary = true)
+        assertTrue(viewModel.messages.isEmpty()); assertNull(viewModel.lastOperation)
+        viewModel.messages = listOf(AiMessage("user", "private"))
+        viewModel.input = "private draft"
+        viewModel.newChat(temporary = false)
+        assertTrue(viewModel.messages.isEmpty()); assertEquals("", viewModel.input)
+        val wait = async { viewModel.perform(AiUserActionRequest("old", AiUserActionKind.CONFIRM, null, "confirm", "{}", execution.profileId)) }
+        withTimeout(2000) { while (viewModel.pending == null) yield() }
+        val token = viewModel.actionToken
+        viewModel.stop()
+        assertFalse(viewModel.complete("old", AiOperationResult.Completed("late"), token))
+        assertTrue(runCatching { wait.await() }.exceptionOrNull() is CancellationException)
+        val stale = viewModel.executor as AiExternalOperationGateway
+        owner.clear()
+        assertNull(AiGlobalOperations.gateway)
+        assertEquals(AiOperationStatus.FAILED, stale.submit("app_list_pages", "{}", execution).status)
+        val store = AiLocalStore(application)
+        assertFalse(store.conversations(execution.profileId!!).any { it.messages.any { message -> message.text == "private" } })
+        val staleVersion = store.historyVersion(execution.profileId!!)
+        val staleDraft = AiConversation(profileId = execution.profileId!!, title = "old", date = execution.date, messages = listOf(AiMessage("user", "cleared")))
+        store.clearHistory(execution.profileId!!)
+        store.saveConversation(staleDraft, staleVersion)
+        assertTrue(store.conversations(execution.profileId!!).isEmpty())
+    }
+
+    // Only the Android storage boundary is in memory; all factories, providers, Koog and ViewModel above are production code.
+    class TestApplication : Application() {
+        lateinit var directory: File
+        lateinit var preferences: MutableMap<String, SharedPreferences>
+        var diagnostics = false
+        override fun getApplicationContext(): Context = this
+        override fun getPackageName() = if (diagnostics) "com.mutx163.qingyu.debug" else "com.mutx163.qingyu"
+        override fun getFilesDir() = directory
+        override fun getSharedPreferences(name: String, mode: Int) = preferences.getOrPut(name) { memoryPreferences() }
+        companion object {
+            fun create(): TestApplication {
+                val unsafe = Unsafe::class.java.getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null) as Unsafe
+                return (unsafe.allocateInstance(TestApplication::class.java) as TestApplication).apply {
+                    directory = kotlin.io.path.createTempDirectory("ai-runtime").toFile()
+                    preferences = java.util.concurrent.ConcurrentHashMap()
+                }
+            }
+            private fun memoryPreferences(): SharedPreferences {
+                val values = java.util.concurrent.ConcurrentHashMap<String, Any>()
+                return Proxy.newProxyInstance(SharedPreferences::class.java.classLoader, arrayOf(SharedPreferences::class.java)) { proxy, method, args ->
+                    when (method.name) {
+                        "getAll" -> values.toMap()
+                        "contains" -> values.containsKey(args!![0])
+                        "getString", "getBoolean", "getInt", "getLong", "getFloat", "getStringSet" -> values[args!![0]] ?: args[1]
+                        "hashCode" -> System.identityHashCode(proxy)
+                        "equals" -> proxy === args!![0]
+                        "edit" -> {
+                            val changes = mutableMapOf<String, Any?>()
+                            var clear = false
+                            Proxy.newProxyInstance(SharedPreferences.Editor::class.java.classLoader, arrayOf(SharedPreferences.Editor::class.java)) { editor, operation, parameters ->
+                                when (operation.name) {
+                                    "clear" -> { clear = true; editor }
+                                    "remove" -> { changes[parameters!![0] as String] = null; editor }
+                                    "commit", "apply" -> {
+                                        if (clear) values.clear()
+                                        changes.forEach { (key, value) -> if (value == null) values.remove(key) else values[key] = value }
+                                        true
+                                    }
+                                    else -> { changes[parameters!![0] as String] = parameters[1]; editor }
+                                }
+                            }
+                        }
+                        else -> null
+                    }
+                } as SharedPreferences
+            }
+        }
+    }
+}

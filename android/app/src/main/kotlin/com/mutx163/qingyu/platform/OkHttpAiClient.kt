@@ -13,7 +13,7 @@ class OkHttpAiClient {
     @Volatile private var call: QingyuHttp.HttpCall? = null
     @Volatile private var cancelled = false
     fun cancel() { cancelled = true; call?.cancel() }
-    fun complete(endpoint: AiEndpoint, key: String, messages: List<AiMessage>): AiReply {
+    fun complete(endpoint: AiEndpoint, key: String, messages: List<AiMessage>, decodeCommand: Boolean = true): AiReply {
         check(!cancelled) { "ai_cancelled" }
         val bytes = ByteArrayOutputStream()
         val timer = java.util.Timer("ai-request-timeout", true)
@@ -29,16 +29,30 @@ class OkHttpAiClient {
         )
         check(!cancelled) { "ai_cancelled" }
         require(result.isSuccess && result.status == 200) { "ai_http_${result.status ?: result.failure}" }
-        return AiProtocol.reply(bytes.toString(Charsets.UTF_8.name()))
+        val response = bytes.toString(Charsets.UTF_8.name())
+        if (decodeCommand) return AiProtocol.reply(response)
+        val root = MiniJson.parse(response) as Map<*, *>
+        val choice = (root["choices"] as List<*>).first() as Map<*, *>
+        require(choice["finish_reason"] == "stop") { "ai_incomplete_response" }
+        val message = choice["message"] as Map<*, *>
+        require(message["refusal"] == null) { "ai_refused" }
+        return AiReply(message["content"] as String)
         } finally { timer.cancel(); call = null }
     }
     fun models(endpoint: AiEndpoint, key: String): List<String> {
-        val result = QingyuHttp.getText(QingyuHttp.HttpCallSpec(endpoint.modelsUrl,
+        check(!cancelled) { "ai_cancelled" }
+        val bytes = ByteArrayOutputStream()
+        try {
+        val (_, result) = QingyuHttp.stream(QingyuHttp.HttpCallSpec(endpoint.modelsUrl,
             headers = mapOf("Authorization" to "Bearer $key"), connectTimeoutMs = 20_000, readTimeoutMs = 30_000,
-            maxBytes = 1024 * 1024, followRedirects = false))
+            maxBytes = 1024 * 1024, followRedirects = false),
+            onChunk = { chunk, count -> bytes.write(chunk, 0, count) },
+            onCallStarted = { started -> call = started; if (cancelled) started.cancel() })
+        check(!cancelled) { "ai_cancelled" }
         require(result.isSuccess && result.status == 200) { "ai_http_${result.status ?: result.failure}" }
-        val root = MiniJson.parse(requireNotNull(result.body)) as? Map<*, *> ?: error("ai_invalid_response")
+        val root = MiniJson.parse(bytes.toString(Charsets.UTF_8.name())) as? Map<*, *> ?: error("ai_invalid_response")
         return (root["data"] as? List<*>)?.map { (it as? Map<*, *>)?.get("id") as? String ?: error("ai_invalid_response") }
             ?: error("ai_invalid_response")
+        } finally { call = null }
     }
 }

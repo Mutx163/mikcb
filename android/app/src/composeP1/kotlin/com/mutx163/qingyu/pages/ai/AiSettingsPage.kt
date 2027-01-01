@@ -10,7 +10,9 @@ import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.*
 import com.mutx163.qingyu.platform.AiLocalStore
 import com.mutx163.qingyu.platform.OkHttpAiClient
+import com.mutx163.qingyu.core.MiniJson
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.*
@@ -26,48 +28,72 @@ import top.yukonga.miuix.kmp.utils.overScrollVertical
 import java.util.UUID
 
 @Composable
-fun AiSettingsPage(onBack: () -> Unit) {
+fun AiSettingsPage(onBack: () -> Unit, session: AiSessionViewModel? = null) {
     val context = LocalContext.current
     val store = remember(context) { AiLocalStore(context) }
     val scope = rememberCoroutineScope()
     val snackbar = LocalAppSnackbar.current
+    val editRequest = session?.pending?.takeIf { it.kind == AiUserActionKind.EDIT_SERVICE }
+    val editToken = session?.actionToken ?: -1
+    androidx.activity.compose.BackHandler(enabled = editRequest != null) {
+        editRequest?.let { session?.complete(it.id, AiOperationResult.Cancelled("ai_cancelled"), editToken) }
+        onBack()
+    }
+    val editArguments = remember(editRequest?.id, editToken) { editRequest?.let { MiniJson.parse(it.payloadJson) as Map<*, *> } }
     var entries by remember { mutableStateOf(store.endpoints()) }
-    var selected by remember { mutableStateOf(store.selected()) }
-    var name by remember(selected) { mutableStateOf(selected?.name.orEmpty()) }
-    var address by remember(selected) { mutableStateOf(selected?.baseUrl.orEmpty()) }
-    var model by remember(selected) { mutableStateOf(selected?.model.orEmpty()) }
+    var selected by remember(editToken) { mutableStateOf(if (editRequest == null || editArguments?.get("action") == "permissions") store.selected()
+        else entries.firstOrNull { it.id == editArguments?.get("id") }) }
+    var name by remember(selected, editToken) { mutableStateOf(editArguments?.get("name") as? String ?: selected?.name.orEmpty()) }
+    var address by remember(selected, editToken) { mutableStateOf(editArguments?.get("baseUrl") as? String ?: selected?.baseUrl.orEmpty()) }
+    var model by remember(selected, editToken) { mutableStateOf(editArguments?.get("model") as? String ?: selected?.model.orEmpty()) }
     var key by remember(selected) { mutableStateOf(selected?.id?.let(store::key).orEmpty()) }
-    var temperature by remember(selected) { mutableStateOf(selected?.temperature?.toString().orEmpty()) }
-    var topP by remember(selected) { mutableStateOf(selected?.topP?.toString().orEmpty()) }
-    var tokens by remember(selected) { mutableStateOf(selected?.maxTokens?.toString().orEmpty()) }
-    var timeout by remember(selected) { mutableStateOf((selected?.timeoutSeconds ?: 120).toString()) }
-    var parameter by remember(selected) { mutableStateOf(selected?.tokenParameter ?: "max_completion_tokens") }
-    var json by remember(selected) { mutableStateOf(selected?.responseFormat == "json_object") }
-    var vision by remember(selected) { mutableStateOf(store.selected(true)?.id == selected?.id) }
+    var temperature by remember(selected, editToken) { mutableStateOf(if (editArguments?.containsKey("temperature") == true) editArguments["temperature"]?.toString().orEmpty() else selected?.temperature?.toString().orEmpty()) }
+    var topP by remember(selected, editToken) { mutableStateOf(if (editArguments?.containsKey("topP") == true) editArguments["topP"]?.toString().orEmpty() else selected?.topP?.toString().orEmpty()) }
+    var tokens by remember(selected, editToken) { mutableStateOf(if (editArguments?.containsKey("maxTokens") == true) editArguments["maxTokens"]?.toString().orEmpty() else selected?.maxTokens?.toString().orEmpty()) }
+    var timeout by remember(selected, editToken) { mutableStateOf((editArguments?.get("timeoutSeconds") ?: selected?.timeoutSeconds ?: 120).toString()) }
+    var parameter by remember(selected, editToken) { mutableStateOf(editArguments?.get("tokenParameter") as? String ?: selected?.tokenParameter ?: "max_completion_tokens") }
+    var json by remember(selected, editToken) { mutableStateOf((editArguments?.get("responseFormat") ?: selected?.responseFormat) == "json_object") }
+    var vision by remember(selected, editToken) { mutableStateOf(editArguments?.get("vision") as? Boolean ?: (store.selected(true)?.id == selected?.id)) }
     var advanced by remember { mutableStateOf(false) }
     var permissionsExpanded by remember { mutableStateOf(false) }
     var testsExpanded by remember { mutableStateOf(false) }
     var pickingService by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var client by remember { mutableStateOf<OkHttpAiClient?>(null) }
+    var toolClient by remember { mutableStateOf<com.mutx163.qingyu.platform.ai.QingyuKoogHttpClient?>(null) }
     var showKey by remember { mutableStateOf(false) }
     var availableModels by remember { mutableStateOf<List<String>>(emptyList()) }
     var readPermission by remember { mutableStateOf(store.permission("read")) }
     var settingsPermission by remember { mutableStateOf(store.permission("settings")) }
     var writePermission by remember { mutableStateOf(store.permission("write")) }
-    DisposableEffect(Unit) { onDispose { client?.cancel() } }
+    var storeRevision by remember { mutableIntStateOf(0) }
+    LaunchedEffect(editRequest?.id, editToken) {
+        if (editRequest == null) return@LaunchedEffect
+        if (editArguments?.get("action") == "permissions") permissionsExpanded = true
+    }
+    DisposableEffect(Unit) { onDispose { client?.cancel(); toolClient?.close() } }
     fun endpoint() = AiEndpoint(selected?.id ?: UUID.randomUUID().toString(), name.ifBlank { model }, address.trim(), model.trim(),
         temperature.takeIf(String::isNotBlank)?.toDouble(), topP.takeIf(String::isNotBlank)?.toDouble(), tokens.takeIf(String::isNotBlank)?.toInt(),
         parameter, when (json) { true -> "json_object"; false -> "prompt" }, timeout.toInt())
     fun run(test: Boolean, imageTest: Boolean = false) {
         if (busy) return
         busy = true
+        val request = editRequest
+        val token = editToken
+        val action = editArguments?.get("action")
+        val target = editArguments?.get("id") as? String
         scope.launch {
             try {
                 val draft = endpoint()
                 withContext(Dispatchers.IO) {
                     when (test) {
                         true -> {
+                            if (!imageTest) {
+                                val connection = com.mutx163.qingyu.platform.ai.QingyuKoogHttpClient(draft, key)
+                                toolClient = connection
+                                com.mutx163.qingyu.platform.ai.AiKoogRunner().verifyToolSupport(draft, connection)
+                                return@withContext
+                            }
                             val request = OkHttpAiClient(); client = request
                             val image = when (imageTest) {
                                 true -> {
@@ -88,13 +114,24 @@ fun AiSettingsPage(onBack: () -> Unit) {
                             }, image)))
                             if (imageTest) require(response.text.contains("123")) { "ai_invalid_response" }
                         }
-                        false -> store.save(draft, key, vision)
+                        false -> {
+                            if (request != null && session?.isCurrent(request.id, token) != true) throw CancellationException("ai_cancelled")
+                            store.save(draft, key, vision)
+                            if (request != null && action in setOf("edit_service", "configure_service") && (target == null || target == draft.id))
+                                request.recordCommitted?.invoke(AiOperationResult.Completed(MiniJson.encode(store.endpoints().first { it.id == draft.id }.toJson())))
+                        }
                     }
                 }
-                if (!test) { entries = store.endpoints(); selected = draft }
+                if (!test) {
+                    entries = store.endpoints(); selected = draft
+                    storeRevision++
+                    if (request != null && action in setOf("edit_service", "configure_service") && (target == null || target == draft.id))
+                        session?.complete(request.id, AiOperationResult.Completed(MiniJson.encode(store.endpoints().first { it.id == draft.id }.toJson())), token)
+                }
                 snackbar.show(when (test) { true -> AiStrings.testPassed.text; false -> AiStrings.saved.text })
-            } catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
-            finally { busy = false; client = null }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
+            finally { busy = false; client = null; toolClient = null }
         }
     }
     fun getModels() {
@@ -103,17 +140,40 @@ fun AiSettingsPage(onBack: () -> Unit) {
             busy = true
             try {
                 val draft = endpoint()
-                availableModels = withContext(Dispatchers.IO) { OkHttpAiClient().models(draft, key) }
+                val request = OkHttpAiClient()
+                client = request
+                availableModels = withContext(Dispatchers.IO) { request.models(draft, key) }
             } catch (error: Exception) {
                 snackbar.show(AiStrings.error(error.message))
             } finally {
                 busy = false
+                client = null
             }
+        }
+    }
+    fun setPermission(name: String, allowed: Boolean, onSaved: () -> Unit) {
+        if (busy) return
+        busy = true
+        val request = editRequest
+        val token = editToken
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    if (request != null && session?.isCurrent(request.id, token) != true) throw CancellationException("ai_cancelled")
+                    store.savePermission(name, allowed)
+                }
+                onSaved()
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
+            finally { busy = false }
         }
     }
     QingyuPageScaffold(
         title = AiStrings.services.text,
-        onBack = onBack,
+        onBack = {
+            editRequest?.let { session?.complete(it.id, AiOperationResult.Cancelled("ai_cancelled"), editToken) }
+            onBack()
+        },
         bottomBar = {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Button(onClick = { run(false) }, enabled = !busy, modifier = Modifier.fillMaxWidth(),
@@ -123,11 +183,12 @@ fun AiSettingsPage(onBack: () -> Unit) {
     ) {
         QingyuPageList(innerPadding = innerPadding, scrollBehavior = scrollBehavior,
             contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { AiTranscriptionSettings(selected?.id, storeRevision) }
             item {
                 QingyuSectionTitle(AiStrings.currentService.text)
                 QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
                     ArrowPreference(title = selected?.name ?: AiStrings.newService.text, summary = selected?.model,
-                        enabled = !busy, onClick = { pickingService = true })
+                        enabled = !busy && editRequest == null, onClick = { pickingService = true })
                 }
             }
             item {
@@ -181,14 +242,20 @@ fun AiSettingsPage(onBack: () -> Unit) {
                 QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
                     ArrowPreference(title = AiStrings.permissions.text, onClick = { permissionsExpanded = !permissionsExpanded })
                     if (permissionsExpanded) {
-                        SwitchPreference(title = AiStrings.readTimetable.text, checked = readPermission, onCheckedChange = { allowed ->
-                            scope.launch { withContext(Dispatchers.IO) { store.savePermission("read", allowed) }; readPermission = allowed }
+                        SwitchPreference(title = AiStrings.readTimetable.text, checked = readPermission, enabled = !busy, onCheckedChange = { allowed ->
+                            setPermission("read", allowed) { readPermission = allowed }
                         })
-                        SwitchPreference(title = AiStrings.readSettings.text, checked = settingsPermission, onCheckedChange = { allowed ->
-                            scope.launch { withContext(Dispatchers.IO) { store.savePermission("settings", allowed) }; settingsPermission = allowed }
+                        SwitchPreference(title = AiStrings.readSettings.text, checked = settingsPermission, enabled = !busy, onCheckedChange = { allowed ->
+                            setPermission("settings", allowed) { settingsPermission = allowed }
                         })
-                        SwitchPreference(title = AiStrings.writeChanges.text, checked = writePermission, onCheckedChange = { allowed ->
-                            scope.launch { withContext(Dispatchers.IO) { store.savePermission("write", allowed) }; writePermission = allowed }
+                        SwitchPreference(title = AiStrings.writeChanges.text, checked = writePermission, enabled = !busy, onCheckedChange = { allowed ->
+                            setPermission("write", allowed) { writePermission = allowed }
+                        })
+                        if (editArguments?.get("action") == "permissions") TextButton(text = AiStrings.confirm.text, enabled = !busy, onClick = {
+                            editRequest?.let { request ->
+                                session?.complete(request.id, AiOperationResult.Completed(MiniJson.encode(mapOf(
+                                    "read" to store.permission("read"), "settings" to store.permission("settings"), "write" to store.permission("write")))), editToken)
+                            }
                         })
                     }
                 }
@@ -202,17 +269,31 @@ fun AiSettingsPage(onBack: () -> Unit) {
                             Button(onClick = { run(true, true) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(AiStrings.testVision.text) }
                         }
                     }
-                    if (busy) TextButton(text = AiStrings.stop.text, onClick = { client?.cancel() }, modifier = Modifier.fillMaxWidth())
+                    if (busy) TextButton(text = AiStrings.stop.text, onClick = { client?.cancel(); toolClient?.close() }, modifier = Modifier.fillMaxWidth())
                 }
             }
             selected?.let { entry -> item {
                 QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
                     ArrowPreference(title = AiStrings.clearKey.text, enabled = !busy, onClick = {
-                        scope.launch { try { withContext(Dispatchers.IO) { store.clearKey(entry.id) }; key = "" }
-                            catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) } }
+                        val request = editRequest
+                        val token = editToken
+                        val matches = editArguments?.get("action") == "clear_key" && editArguments["id"] == entry.id
+                        busy = true
+                        scope.launch { try {
+                            withContext(Dispatchers.IO) {
+                                if (request != null && session?.isCurrent(request.id, token) != true) throw CancellationException("ai_cancelled")
+                                store.clearKey(entry.id)
+                                if (matches) request?.recordCommitted?.invoke(AiOperationResult.Completed("key_cleared"))
+                            }; key = ""
+                            storeRevision++
+                            if (matches && request != null && store.key(entry.id).isEmpty()) session?.complete(request.id, AiOperationResult.Completed("key_cleared"), token)
+                        }
+                            catch (cancelled: CancellationException) { throw cancelled }
+                            catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
+                            finally { busy = false } }
                     })
                     ArrowPreference(title = AiStrings.delete.text, enabled = !busy, onClick = {
-                        scope.launch { try { withContext(Dispatchers.IO) { store.delete(entry.id) }; entries = store.endpoints(); selected = null }
+                        scope.launch { try { withContext(Dispatchers.IO) { store.delete(entry.id) }; entries = store.endpoints(); selected = null; storeRevision++ }
                             catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) } }
                     })
                 }

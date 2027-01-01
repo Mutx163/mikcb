@@ -5,6 +5,7 @@ import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.pages.ai.AiEndpoint
 import com.mutx163.qingyu.pages.ai.AiConversation
 import com.mutx163.qingyu.pages.ai.AiMessage
+import com.mutx163.qingyu.pages.ai.AiTranscriptionEndpoint
 import java.time.LocalDate
 import java.io.IOException
 
@@ -36,11 +37,15 @@ class AiLocalStore(context: Context) {
                 (map["messages"] as List<*>).map { raw -> val message = raw as Map<*, *>; AiMessage(message["role"] as String, message["text"] as String, visible = message["visible"] as? Boolean ?: true) },
                 map["draft"] as? String ?: "", map["lastOperation"] as? String)
         }.orEmpty()
-    fun saveConversation(conversation: AiConversation) {
+    fun historyVersion(profileId: String): Long = prefs.getLong("historyVersion:$profileId", 0)
+    fun saveConversation(conversation: AiConversation, expectedVersion: Long = historyVersion(conversation.profileId)) = synchronized(prefs) {
+        if (historyVersion(conversation.profileId) != expectedVersion) return@synchronized
         val entries = (conversations(conversation.profileId).filterNot { it.id == conversation.id } + conversation).takeLast(50)
         if (!prefs.edit().putString("history:${conversation.profileId}", "[${entries.joinToString(",") { it.encode() }}]").commit()) throw IOException("ai_save_failed")
     }
-    fun clearHistory(profileId: String) { if (!prefs.edit().remove("history:$profileId").commit()) throw IOException("ai_save_failed") }
+    fun clearHistory(profileId: String) = synchronized(prefs) {
+        if (!prefs.edit().putLong("historyVersion:$profileId", historyVersion(profileId) + 1).remove("history:$profileId").commit()) throw IOException("ai_save_failed")
+    }
     fun permission(name: String): Boolean = prefs.getBoolean("permission:$name", true)
     fun savePermission(name: String, allowed: Boolean) {
         if (!prefs.edit().putBoolean("permission:$name", allowed).commit()) throw IOException("ai_save_failed")
@@ -51,4 +56,37 @@ class AiLocalStore(context: Context) {
         if (!prefs.edit().putString("preference:$profileId", text).commit()) throw IOException("ai_save_failed")
     }
     fun clearKey(id: String) { if (!prefs.edit().remove("key:$id").commit()) throw IOException("ai_save_failed") }
+    fun select(id: String, vision: Boolean = false) {
+        require(endpoints().any { it.id == id }) { "ai_invalid_service" }
+        if (!prefs.edit().putString(if (vision) "vision" else "selected", id).commit()) throw IOException("ai_save_failed")
+    }
+    fun update(endpoint: AiEndpoint) {
+        require(endpoints().any { it.id == endpoint.id }) { "ai_invalid_service" }
+        if (!prefs.edit().putString("endpoints", MiniJson.encode(endpoints().map { if (it.id == endpoint.id) endpoint.toJson() else it.toJson() })).commit()) throw IOException("ai_save_failed")
+    }
+    fun pendingAction(): String? = prefs.getString("pendingAction", null)
+    @Synchronized fun savePendingAction(description: String?) {
+        if (!prefs.edit().putString("pendingAction", description).commit()) throw IOException("ai_save_failed")
+    }
+    @Synchronized fun clearPendingAction(expected: String) {
+        if (prefs.getString("pendingAction", null) != expected) return
+        savePendingAction(null)
+    }
+    fun transcription(): AiTranscriptionEndpoint? = (MiniJson.tryParse(prefs.getString("transcription", null)) as? Map<*, *>)?.let(AiTranscriptionEndpoint::fromJson)
+    fun transcriptionKey(endpoint: AiTranscriptionEndpoint): String {
+        endpoint.credentialServiceId?.let { id ->
+            if (endpoints().none { it.id == id }) return ""
+            return key(id)
+        }
+        return prefs.getString("transcriptionKey", null)?.let(cipher::decrypt).orEmpty()
+    }
+    fun saveTranscription(endpoint: AiTranscriptionEndpoint, key: String) {
+        val editor = prefs.edit().putString("transcription", MiniJson.encode(endpoint.toJson()))
+        if (endpoint.credentialServiceId == null) {
+            require(key.isNotBlank() || prefs.contains("transcriptionKey")) { "ai_invalid_key" }
+            require(key.none(Char::isISOControl)) { "ai_invalid_key" }
+            if (key.isNotBlank()) editor.putString("transcriptionKey", cipher.encrypt(key))
+        }
+        if (!editor.commit()) throw IOException("ai_save_failed")
+    }
 }

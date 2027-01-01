@@ -435,6 +435,7 @@ dependencies {
     implementation 'io.coil-kt.coil3:coil-network-okhttp:3.7.0'
     implementation 'androidx.work:work-runtime-ktx:2.12.0'
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2'
 
     // Compose 页面源码自 2026-10-29 起全部挂在 `main` 源集（composeP1 / composeUi 两个
     // 迁移期变体已删），所以下面这些依赖对**所有**变体生效。
