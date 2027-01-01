@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.statistics
 
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
+import com.mutx163.qingyu.testutil.readKotlinSourceNormalized
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -115,7 +117,7 @@ class WeeklyReportShellWiringGuardTest {
     }
 
     private fun branchBody(id: String): String {
-        val source = readSource(
+        val source = readKotlinSourceNormalized(
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt",
         )
         val matches = BRANCH.findAll(source).toList()
@@ -123,7 +125,14 @@ class WeeklyReportShellWiringGuardTest {
         assertTrue("ShellPageIndex.kt 里找不到分支 `$id`", index >= 0)
         val start = matches[index].range.last + 1
         val end = matches.getOrNull(index + 1)?.range?.first ?: source.length
-        return source.substring(start, end)
+        val branch = source.substring(start, end)
+        assertTrue("统计设置路由必须委托宿主", "StatisticsSettingsShellHost(wiring, onBack)" in branch)
+        val hosts = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/statistics/StatisticsShellHost.kt",
+        )
+        val body = hosts.substringAfter("fun StatisticsSettingsShellHost(", "").substringBefore("fun AnalysisShellHost(")
+        assertTrue("统计设置宿主不可为空", body.isNotBlank())
+        return body
     }
 
     /** 从工作目录向上找仓库根再定位文件；找不到仍判失败，守卫不许静默跳过。 */

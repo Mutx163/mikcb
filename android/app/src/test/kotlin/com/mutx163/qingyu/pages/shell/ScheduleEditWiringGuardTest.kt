@@ -54,6 +54,10 @@ class ScheduleEditWiringGuardTest {
 
     /** 宿主：剥注释 + 中性化字符串（判的全是实参名与属性访问）。 */
     private val host by lazy { readKotlinSourceNoStrings(SCHEDULE_EDIT_HOST) }
+    private val editor by lazy {
+        readKotlinSourceNoStrings(SCHEDULE_EDIT_HOST.replace("ScheduleEditHost.kt", "ScheduleShellHost.kt"))
+            .substringAfter("fun ScheduleEditorShellHost(", "")
+    }
 
     // ───────────────────── 0. 守卫自己不能空跑 ─────────────────────
 
@@ -69,7 +73,7 @@ class ScheduleEditWiringGuardTest {
         )
         assertTrue(
             "ShellPageIndex.kt 没有 import ScheduleEditHost（接线改了必须同步本守卫）",
-            shellCode.contains("import com.mutx163.qingyu.pages.schedule.ScheduleEditHost"),
+            shellCode.contains("import com.mutx163.qingyu.pages.schedule.ScheduleEditorShellHost"),
         )
     }
 
@@ -80,7 +84,7 @@ class ScheduleEditWiringGuardTest {
         val branch = branchOf()
         assertTrue(
             "d2.addSchedule 分支必须调 `ScheduleEditHost(`（宿主管落盘反馈 + 通知权限状态机）",
-            branch.contains("ScheduleEditHost("),
+            branch.contains("ScheduleEditorShellHost(wiring, onBack)") && editor.contains("ScheduleEditHost("),
         )
         assertFalse(
             "d2.addSchedule 分支又在直调 `AddScheduleItemPage(`：绕过宿主会同时丢掉失败提示与" +
@@ -89,7 +93,7 @@ class ScheduleEditWiringGuardTest {
         )
         assertTrue(
             "分支必须传 `onFinish =`（宿主成功后关页 + 清一次性意图的唯一出口）",
-            branch.contains("onFinish ="),
+            editor.contains("onFinish =") && editor.contains("wiring.clearScheduleIntent()") && editor.contains("onBack()"),
         )
     }
 

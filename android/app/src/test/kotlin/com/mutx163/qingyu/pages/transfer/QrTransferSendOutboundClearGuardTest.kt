@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.transfer
 
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -50,10 +51,14 @@ class QrTransferSendOutboundClearGuardTest {
 
     @Test
     fun `导航层不许顺手清发送槽`() {
+        val transfer = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/transfer/TransferShellHost.kt",
+        )
+        assertTrue("找不到发送桥的导航接线", transfer.contains("val transferBridge = TransferShellBridge"))
         assertFalse(
             "ShellPageIndex.kt 里出现了 clearOutbound——导航层清会把 remember(payload) 还要用的包抽走；" +
                 "清除点只能是 QrTransferSendHost 页面层",
-            shellIndex.contains("clearOutbound"),
+            (shellIndex + transfer).contains("clearOutbound"),
         )
     }
 

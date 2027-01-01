@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.timetable.day
 
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -60,8 +61,8 @@ class WeatherGateGuardTest {
 
     @Test
     fun `壳必须把当前页周次传给日卡天气取数器`() {
-        val source = readSource(
-            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt",
+        val source = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableShellHost.kt",
         )
         val block = slice(source, "dataProvider = { week, dayOfWeek ->", "onCloseToWeekView")
         assertTrue(

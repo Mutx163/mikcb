@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.shell
 
+import com.mutx163.qingyu.testutil.readKotlinSourceNormalized
 import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -53,14 +54,16 @@ class TaskWiringGuardTest {
             // 定位串必须带 `->`：只写 `"d2.taskList"` 会先命中前面的
             // `onOpenPage("d2.taskList")` 调用点，再靠 6000 字上限兜底截取——
             // 2026-11-01 新增代码后两者距离超过上限，守卫误判成「分支里没有 TaskListHost」。
-            branchOf(index, """"d2.taskList" ->""", index).contains("TaskListHost("),
+            branchOf(index, """"d2.taskList" ->""", index).contains("TaskListShellHost(") &&
+                source("task/TaskShellHost.kt").substringAfter("fun TaskListShellHost(", "")
+                    .substringBefore("fun TaskEditorShellHost(").contains("TaskListHost("),
         )
     }
 
     @Test
     fun `主屏分支不许自己构造页面宿主`() {
         val activity = source("PagesShellActivity.kt")
-        val rootBranch = branchOf(activity, "entry<ShellRoute.Dock>", activity)
+        val rootBranch = rootHost(activity)
         // 主屏只能把「条目 id」翻译成「壳页面 id」，渲染交给 ShellPageContent。
         // 一旦这里又出现某个具体宿主，第二个渲染点就回来了（且必然慢慢长第二套数据来路）。
         for (host in listOf("TaskListHost(", "ScheduleListHost(", "TimetableHost(", "TimetableWeekPage(")) {
@@ -79,7 +82,7 @@ class TaskWiringGuardTest {
     @Test
     fun `主屏分支必须把条目 id 交给页面映射表`() {
         val activity = source("PagesShellActivity.kt")
-        val rootBranch = branchOf(activity, "entry<ShellRoute.Dock>", activity)
+        val rootBranch = rootHost(activity)
         assertTrue(
             "主屏分支没有调用 rootPageIdFor(——底栏条目必须经 `shellTimetableMenuPageId` " +
                 "那张唯一的映射表取页面，不许在分支里写死页面 id",
@@ -110,7 +113,7 @@ class TaskWiringGuardTest {
         // 防空转：文本解析一旦因格式变化失效，上面几条「零违规」会全部变绿——
         // 那比没有守卫更糟。这里把「确实解析到了东西」钉住。
         val activity = source("PagesShellActivity.kt")
-        val rootBranch = branchOf(activity, "entry<ShellRoute.Dock>", activity)
+        val rootBranch = rootHost(activity)
         assertTrue(
             "解析出的主屏分支太短（${rootBranch.length} 字符），文本定位可能失效了",
             rootBranch.length >= 200,
@@ -139,7 +142,7 @@ class TaskWiringGuardTest {
         repeat(8) {
             for (relative in candidates) {
                 val candidate = File(dir, relative)
-                if (candidate.isFile) return stripLineComments(candidate.readText(Charsets.UTF_8))
+                if (candidate.isFile) return readKotlinSourceNormalized(relative)
             }
             dir = dir?.parentFile
         }
@@ -149,9 +152,13 @@ class TaskWiringGuardTest {
         )
     }
 
-    /** 去掉 `//` 行注释（保留换行，行号语义不变）。 */
-    private fun stripLineComments(text: String): String =
-        text.lineSequence().joinToString("\n") { line -> line.substringBefore("//") }
+    private fun rootHost(activity: String): String {
+        val branch = branchOf(activity, "entry<ShellRoute.Dock>", activity)
+        assertTrue("主屏必须委托首页宿主", branch.contains("ShellHomeHost("))
+        val home = source("ShellHomeHost.kt").substringAfter("fun ShellHomeHost(", "")
+        assertTrue("找不到首页宿主", home.isNotBlank())
+        return home
+    }
 
     /**
      * 截取「从 [marker] 起到下一个同级分支」的那段文本。

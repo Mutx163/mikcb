@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
+import com.mutx163.qingyu.testutil.readKotlinSourceNormalized
 import java.io.File
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
@@ -276,11 +277,10 @@ class WarehouseImportHandoffGuardTest {
 
     @Test
     fun `壳的导入分流必须先看交接件再判 state 且不许只读 state school`() {
-        val shell = stripKotlinComments(
-            relativeSource("android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt")
-                .readText(Charsets.UTF_8),
+        val shell = readKotlinSourceNormalized(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseShellHost.kt",
         )
-        val body = functionBody(shell, "private fun WarehouseImportBranch(")
+        val body = functionBody(shell, "internal fun WarehouseImportBranch(")
 
         assertTrue(
             "分流必须用只读 peek 看交接件，不能 take——拿走了里面的适配器宿主就取不到学校",

@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
+import com.mutx163.qingyu.testutil.stripKotlinComments
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,6 +36,18 @@ import org.junit.Test
  * 进不了 JVM 单测，只能读源码）。
  */
 class ShellBridgeSingletonWiringGuardTest {
+    private val transferSource by lazy {
+        readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/transfer/TransferShellHost.kt",
+        )
+    }
+    private fun transferHost(name: String): String {
+        val start = transferSource.indexOf("fun $name(")
+        assertTrue("找不到传输宿主 $name", start >= 0)
+        val end = transferSource.indexOf("\n}", start)
+        assertTrue("找不到传输宿主 $name 的边界", end > start)
+        return transferSource.substring(start, end)
+    }
 
     private val shellSource: String by lazy {
         strip(relativeSource("android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt"))
@@ -108,20 +122,22 @@ class ShellBridgeSingletonWiringGuardTest {
 
         assertTrue(
             "壳里必须直接用单例（`val transferBridge = TransferShellBridge`）。",
-            Regex("""(?m)^\s*val transferBridge = TransferShellBridge\s*$""")
-                .containsMatchIn(shellSource),
+            listOf("QrSendShellHost", "QrScanShellHost").all { name ->
+                Regex("""(?m)^\s*val transferBridge = TransferShellBridge\s*$""")
+                    .containsMatchIn(transferHost(name))
+            },
         )
         // 2026-11-10 J12：导入宿主改成直接调 object 后，壳里那条 `val importBridge = …`
         // 已是没人读的别名，删掉；这里钉「壳不许再给导入宿主传桥，也不许自己再造一份」。
         assertFalse(
             "壳里不该再有 `val importBridge = ImportShellBridge` 这种没人读的别名（J12 已删）。",
             Regex("""(?m)^\s*val importBridge = ImportShellBridge\s*$""")
-                .containsMatchIn(shellSource),
+                .containsMatchIn(shellSource + transferSource),
         )
         assertFalse(
             "桥不许再在路由条目里 new 一份（`remember { TransferShellBridge() }` 就是事故原样）。",
             Regex("""val\s+transferBridge\s*=\s*remember\s*\{\s*TransferShellBridge\(\)\s*\}""")
-                .containsMatchIn(shellSource),
+                .containsMatchIn(shellSource + transferSource),
         )
         assertFalse(
             "桥不许再在路由条目里 new 一份（`remember { ImportShellBridge() }` 就是事故原样）。",
@@ -157,7 +173,9 @@ class ShellBridgeSingletonWiringGuardTest {
 
     @Test
     fun `发送页必须从进程级桥读载荷与标题`() {
-        val sendBranch = branch(shellSource, "\"g3.qrSend\" ->", "\"g3.qrScan\" ->")
+        val route = branch(shellSource, "\"g3.qrSend\" ->", "\"g3.qrScan\" ->")
+        assertTrue("发送路由必须接发送宿主", "QrSendShellHost(onBack)" in stripKotlinComments(route, neutralizeStrings = true))
+        val sendBranch = transferHost("QrSendShellHost")
         assertTrue(
             "发送页没有从桥里取传输包（session 恒 null、出不了码）。",
             Regex("""(?m)^\s*val payload = transferBridge\.outboundPayload""")
@@ -180,7 +198,9 @@ class ShellBridgeSingletonWiringGuardTest {
     @Test
     fun `扫码回填进进程级桥 且消费仍用 snapshotFlow`() {
         // 终点用**代码行**锚（J14①：整份源码先剥注释，注释锚会失效）
-        val scanBranch = branch(shellSource, "\"g3.qrScan\" ->", "\"g3.icsExport\" ->")
+        val route = branch(shellSource, "\"g3.qrScan\" ->", "\"g3.icsExport\" ->")
+        assertTrue("扫码路由必须接扫码宿主", "QrScanShellHost(onBack)" in stripKotlinComments(route, neutralizeStrings = true))
+        val scanBranch = transferHost("QrScanShellHost")
         assertTrue(
             "扫码收齐的字节没有写回桥（回本页后没有任何事发生）。",
             Regex("""(?m)^\s*transferBridge\.inboundBytes = raw\s*$""")

@@ -148,19 +148,19 @@ class EmptySlotLongPressGuardTest {
             hostSpan!!.contains("onOpenAddCourseSpan"),
         )
 
-        val shell = stripKotlinComments(readAndroidSource(SHELL_WIRING_PATH))
+        val shell = stripKotlinComments(readAndroidSource(SHELL_TIMETABLE_PATH))
         val shellSpan = lambdaArg(shell, "onOpenAddCourseSpan = {")
-        assertNotNull("ShellWiring 没接 TimetableHost 的 onOpenAddCourseSpan——退回两参，止节丢失。", shellSpan)
+        assertNotNull("ShellTimetableHost 没接 TimetableHost 的 onOpenAddCourseSpan——退回两参，止节丢失。", shellSpan)
         assertTrue(
-            "ShellWiring 的 onOpenAddCourseSpan 没记下止节（pendingAddCourseSpan = Triple(…)）。",
+            "ShellTimetableHost 的 onOpenAddCourseSpan 没记下止节（pendingAddCourseSpan = Triple(…)）。",
             shellSpan!!.contains("pendingAddCourseSpan = Triple("),
         )
 
-        val pageIndex = stripKotlinComments(readAndroidSource(PAGE_INDEX_PATH))
+        val courseHost = stripKotlinComments(readAndroidSource(COURSE_HOST_PATH))
         assertTrue(
-            "ShellPageIndex 的加课页没带 initialEndSection = wiring.pendingAddCourseEndSection——" +
+            "CourseShellHost 的加课页没带 initialEndSection = wiring.pendingAddCourseEndSection——" +
                 "止节记下了却没交给表单。",
-            pageIndex.contains("initialEndSection = wiring.pendingAddCourseEndSection"),
+            courseHost.contains("initialEndSection = wiring.pendingAddCourseEndSection"),
         )
     }
 
@@ -256,9 +256,9 @@ class EmptySlotLongPressGuardTest {
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekPage.kt"
         const val HOST_PATH =
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/app/TimetableHost.kt"
-        const val SHELL_WIRING_PATH =
-            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt"
-        const val PAGE_INDEX_PATH =
-            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt"
+        const val SHELL_TIMETABLE_PATH =
+            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellTimetableHost.kt"
+        const val COURSE_HOST_PATH =
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/course/CourseShellHost.kt"
     }
 }

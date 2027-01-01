@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.shell
 
+import com.mutx163.qingyu.testutil.SourceSlice
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -46,7 +48,7 @@ class HomeSettingsRefreshGuardTest {
 
     @Test
     fun `周视图必须订阅设置变更序号`() {
-        val wiring = readSource("${MAIN}/pages/ShellWiring.kt")
+        val wiring = readSource("${MAIN}/pages/ShellTimetableHost.kt")
         assertTrue(
             "`TimetableWithCourseActions`（c1.week 的宿主）没有读 " +
                 "`wiring.settingsRevision`：返回首页时不会重组合，材质 / 壁纸不刷新。",
@@ -61,20 +63,21 @@ class HomeSettingsRefreshGuardTest {
 
     @Test
     fun `日视图与月视图必须订阅设置变更序号`() {
-        val index = readSource("${MAIN}/pages/ShellPageIndex.kt")
-        val subscriptions = Regex("""remember\(wiring\.settingsRevision\)""")
-            .findAll(index)
-            .count()
-        assertTrue(
-            "`ShellPageIndex.kt` 里订阅 `wiring.settingsRevision` 的分支只有 $subscriptions 处，" +
-                "应当至少两处（`c2.month` 与 `c3.day`）：少哪个分支，哪个视图返回后不刷新材质。",
-            subscriptions >= 2,
+        val source = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableShellHost.kt",
         )
+        for (host in listOf("MonthShellHost", "DayShellHost")) {
+            val body = SourceSlice.functionBody(source, "fun $host(")
+            assertTrue(
+                "$host 没有订阅 wiring.settingsRevision，返回首页后材质不会刷新。",
+                "remember(wiring.settingsRevision)" in body,
+            )
+        }
     }
 
     @Test
     fun `回到主屏必须自增设置变更序号`() {
-        val shell = readSource("${MAIN}/pages/PagesShellActivity.kt")
+        val shell = readSource("${MAIN}/pages/ShellSettingsEffects.kt")
         val effect = atRootEffectBody(shell)
         assertTrue(
             "`LaunchedEffect(atRoot)` 里没有 `onReloadSettings(`：主题 / 底栏不会随设置更新。",
@@ -90,7 +93,7 @@ class HomeSettingsRefreshGuardTest {
     @Test
     fun `守卫本身没有空转`() {
         // 防空转：解析器坏了会让上面几条全部变绿 —— 那比没有守卫更糟。
-        val shell = readSource("${MAIN}/pages/PagesShellActivity.kt")
+        val shell = readSource("${MAIN}/pages/ShellSettingsEffects.kt")
         assertTrue(
             "`LaunchedEffect(atRoot)` 解析出来太短（${atRootEffectBody(shell).length} 字符），" +
                 "解析可能坏了",

@@ -32,11 +32,14 @@ import org.junit.Test
 class DockPagerWiringGuardTest {
     @Test
     fun `底栏增删后分页数量索引与内容读取同一份最新列表`() {
-        val activity = readKotlinSourceNormalized(ACTIVITY)
-        assertSourceContains(activity, "val currentDockPageIds by rememberUpdatedState(dockPageIds)")
-        val pagerState = activity.substringAfter("val pagerState = rememberPagerState(")
+        val navigation = readKotlinSourceNormalized(NAVIGATION)
+        val activity = readKotlinSourceNormalized(HOME)
+        assertSourceContains(navigation, "val currentDockPageIds = rememberUpdatedState(dockPageIds)")
+        assertSourceContains(navigation, "ShellHomePager(initialRootId, currentDockPageIds, pagerState")
+        assertSourceContains(activity, "val currentDockPageIds by navigation.home.pageIds")
+        val pagerState = navigation.substringAfter("val pagerState = rememberPagerState(")
             .substringBefore("SideEffect")
-        assertSourceContains(pagerState, "currentDockPageIds.size")
+        assertSourceContains(pagerState, "currentDockPageIds.value.size")
         assertSourceContains(activity, "key = { pageIndex -> currentDockPageIds[pageIndex] }")
         assertSourceContains(activity, "val pageItemId = currentDockPageIds[page]")
         assertSourceLacks(activity, "key = { pageIndex -> dockPageIds[pageIndex] }")
@@ -47,7 +50,7 @@ class DockPagerWiringGuardTest {
 
     @Test
     fun `底栏切换必须走官方Pager形态`() {
-        val activity = codeOnly(source(ACTIVITY))
+        val activity = codeOnly(source(HOME)) + codeOnly(source(NAVIGATION))
         assertTrue(
             "壳层没有完整的 Pager 切换链（HorizontalPager + 手势关闭 + springAnimateToPage " +
                 "+ 降级判据 + 方向判据）：底栏切页必须滑过去，不许闪现。",
@@ -62,7 +65,7 @@ class DockPagerWiringGuardTest {
 
     @Test
     fun `壳与导航层不许出现自研转场`() {
-        val activity = codeOnly(source(ACTIVITY))
+        val activity = codeOnly(source(ACTIVITY)) + codeOnly(source(HOME)) + codeOnly(source(NAVIGATION))
         val route = codeOnly(source(ROUTE))
         assertTrue(
             "壳层出现了自研转场 API（${FORBIDDEN.joinToString()}）——页面动效只能用 " +
@@ -82,7 +85,7 @@ class DockPagerWiringGuardTest {
 
     @Test
     fun `栈底替换不许复活`() {
-        val activity = codeOnly(source(ACTIVITY))
+        val activity = codeOnly(source(ACTIVITY)) + codeOnly(source(NAVIGATION))
         assertTrue(
             "壳层又出现了栈底替换（instantOnReplace / backStack[0] = ...）：" +
                 "miuix-nav 对 Replace 官方就是瞬时直切，换底栏条目只能改 currentRootId 走 Pager 滑动",
@@ -103,7 +106,7 @@ class DockPagerWiringGuardTest {
 
     @Test
     fun `底栏切换动画必须由点击作用域直接启动`() {
-        val activity = codeOnly(source(ACTIVITY))
+        val activity = codeOnly(source(NAVIGATION))
         assertTrue(
             "壳里没有点击作用域内的滑动启动器（animateDockPagerTo + pagerAnimScope.launch）：" +
                 "动画若经由 LaunchedEffect(currentRootId) 触发，起步要等下一帧重组，" +
@@ -137,7 +140,7 @@ class DockPagerWiringGuardTest {
 
     @Test
     fun `首页首帧提交后才预组合两侧各一页`() {
-        val activity = codeOnly(source(ACTIVITY))
+        val activity = codeOnly(source(HOME))
         assertTrue(preloadsAfterDockFrame(activity))
         val regressions = listOf(
             "mutableIntStateOf(0)" to "mutableIntStateOf(1)",
@@ -161,7 +164,8 @@ class DockPagerWiringGuardTest {
             "PagesShellActivity.kt 读出来太短（${activity.length} 字符），解析可能坏了",
             activity.length > 1000,
         )
-        val pagerBranch = branchOf(codeOnly(activity), "entry<ShellRoute.Dock>")
+        assertSourceContains(codeOnly(activity), "ShellHomeHost(")
+        val pagerBranch = branchOf(codeOnly(source(HOME)), "fun ShellHomeHost(")
         assertTrue(
             "entry<ShellRoute.Dock> 分支解析出来太短（${pagerBranch.length} 字符），定位可能失效",
             pagerBranch.length >= 200,
@@ -200,7 +204,7 @@ class DockPagerWiringGuardTest {
             !text.contains("LaunchedEffect(currentRootId")
 
     private fun preloadsAfterDockFrame(text: String): Boolean {
-        val dock = branchOf(text, "entry<ShellRoute.Dock>")
+        val dock = branchOf(text, "fun ShellHomeHost(")
         return dock.contains("var dockPreloadPages by remember { mutableIntStateOf(0) }") &&
             dock.contains("navScope.relativeDepth <= 0f") &&
             dock.contains("if (dockPreloadPages == 0 && dockAtFront)") &&
@@ -242,6 +246,10 @@ class DockPagerWiringGuardTest {
     private companion object {
         const val ACTIVITY =
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/PagesShellActivity.kt"
+        const val HOME =
+            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellHomeHost.kt"
+        const val NAVIGATION =
+            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellNavigation.kt"
 
         const val ROUTE =
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellRoute.kt"

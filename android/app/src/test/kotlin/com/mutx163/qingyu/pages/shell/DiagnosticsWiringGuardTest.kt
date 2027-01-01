@@ -72,7 +72,7 @@ class DiagnosticsWiringGuardTest {
         val blocks = branchBlocks(readKotlinSourceNormalized(DISPATCH_SOURCE))
         val wrong = MANAGED.entries
             .flatMap { (id, symbols) ->
-                val body = blocks[id].orEmpty()
+                val body = managedBody(id, blocks[id].orEmpty())
                 val code = stripKotlinComments(body, neutralizeStrings = true)
                 // 空读会让下面的 "!in" 把**所有**符号都报成缺失：看着像接线回归，其实是锚点改名。
                 // 先在「读不到」上红，失败消息才指向真因（2026-11-12 恒真断言审计）。
@@ -95,7 +95,7 @@ class DiagnosticsWiringGuardTest {
         val blocks = branchBlocks(readKotlinSourceNormalized(DISPATCH_SOURCE))
         val offences = mutableListOf<String>()
         for ((id, _) in MANAGED) {
-            val body = stripKotlinComments(blocks[id].orEmpty(), neutralizeStrings = true)
+            val body = stripKotlinComments(managedBody(id, blocks[id].orEmpty()), neutralizeStrings = true)
             assertTrue("$id 的分支块读成空，不能检查空数据与空回调", body.isNotBlank())
             for ((pattern, why) in FORBIDDEN) {
                 if (pattern.containsMatchIn(body)) {
@@ -147,7 +147,42 @@ class DiagnosticsWiringGuardTest {
         return blocks
     }
 
+    private fun managedBody(id: String, branch: String): String {
+        val target = DELEGATED[id] ?: return branch
+        val (file, function) = target
+        val code = stripKotlinComments(branch, neutralizeStrings = true)
+        assertTrue("$id 必须调用 $function", "$function(" in code)
+        val source = readKotlinSourceNormalized("$DOMAIN_SOURCE/$file")
+        val start = source.indexOf("fun $function(")
+        assertTrue("找不到宿主 $function", start >= 0)
+        val end = source.indexOf("\n}", start)
+        assertTrue("找不到宿主 $function 的函数边界", end > start)
+        val bodyStart = source.indexOf(") {", start)
+        assertTrue("找不到宿主 $function 的函数体", bodyStart in start until end)
+        return branch + "\n" + source.substring(bodyStart + 3, end)
+    }
+
     private companion object {
+        const val DOMAIN_SOURCE = "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages"
+        val DELEGATED = mapOf(
+            "b.settingsHome" to ("settings/SettingsShellHost.kt" to "SettingsHomeShellHost"),
+            "b.general" to ("settings/SettingsShellHost.kt" to "GeneralSettingsShellHost"),
+            "b.appearanceEditor" to ("settings/SettingsShellHost.kt" to "AppearanceShellHost"),
+            "b.materialGeneral" to ("settings/SettingsShellHost.kt" to "AppearanceShellHost"),
+            "b.materialCourseCard" to ("settings/SettingsShellHost.kt" to "AppearanceShellHost"),
+            "b.backdropFlow" to ("settings/SettingsShellHost.kt" to "AppearanceShellHost"),
+            "b.courseCard" to ("settings/SettingsShellHost.kt" to "CourseCardSettingsShellHost"),
+            "c1.profiles" to ("timetable/TimetableShellHost.kt" to "ProfilesShellHost"),
+            "d1.addCourse" to ("course/CourseShellHost.kt" to "CourseEditorShellHost"),
+            "d2.addSchedule" to ("schedule/ScheduleShellHost.kt" to "ScheduleEditorShellHost"),
+            "e.statistics" to ("statistics/StatisticsShellHost.kt" to "StatisticsShellHost"),
+            "e.statisticsSettings" to ("statistics/StatisticsShellHost.kt" to "StatisticsSettingsShellHost"),
+            "e.session" to ("statistics/StatisticsShellHost.kt" to "SessionShellHost"),
+            "g3.qrSend" to ("transfer/TransferShellHost.kt" to "QrSendShellHost"),
+            "g3.qrScan" to ("transfer/TransferShellHost.kt" to "QrScanShellHost"),
+            "j.keepAlive" to ("live/KeepAliveShellHost.kt" to "KeepAliveShellHost"),
+            "k.feedback" to ("feedback/FeedbackShellHost.kt" to "FeedbackShellHost"),
+        )
         const val DISPATCH_SOURCE =
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt"
 
@@ -215,9 +250,9 @@ class DiagnosticsWiringGuardTest {
             "b.appearance" to listOf("SettingsHost", "SettingsAppearancePage.ID"),
             "b.theme" to listOf("SettingsHost", "SettingsThemeManagePage.ID"),
             "b.appearanceEditor" to listOf("AppearanceEditorHost"),
-            "b.materialGeneral" to listOf("AppearanceEditorHost", "MaterialSheetPages.GENERAL"),
-            "b.materialCourseCard" to listOf("AppearanceEditorHost", "MaterialSheetPages.COURSE_CARD"),
-            "b.backdropFlow" to listOf("AppearanceEditorHost", "WallpaperSheetPages.PICKER"),
+            "b.materialGeneral" to listOf("AppearanceEditorHost", "MaterialSheetPages.GENERAL", "initialMaterialPage = initialMaterialPage"),
+            "b.materialCourseCard" to listOf("AppearanceEditorHost", "MaterialSheetPages.COURSE_CARD", "initialMaterialPage = initialMaterialPage"),
+            "b.backdropFlow" to listOf("AppearanceEditorHost", "WallpaperSheetPages.PICKER", "initialWallpaperPage = initialWallpaperPage"),
             "b.bingGallery" to listOf("BingGalleryHost"),
             "b.homeNavigation" to listOf("HomeNavigationHost"),
             // 2026-10-31 F20：桌面小组件页从空构造 state 换成真宿主（读设置模型 +

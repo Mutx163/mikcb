@@ -9,6 +9,10 @@ class TimetableNavigationGuardTest {
     private val activity = readKotlinSourceNormalized("$pages/PagesShellActivity.kt")
     private val index = readKotlinSourceNormalized("$pages/ShellPageIndex.kt")
     private val wiring = readKotlinSourceNormalized("$pages/ShellWiring.kt")
+    private val navigation = readKotlinSourceNormalized("$pages/ShellNavigation.kt")
+    private val timetable = readKotlinSourceNormalized("$pages/ShellTimetableHost.kt")
+    private val course = readKotlinSourceNormalized("android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/course/CourseShellHost.kt")
+    private val timeScheme = readKotlinSourceNormalized("android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/time_scheme/TimeSchemeShellHost.kt")
 
     @Test
     fun `首启与系统返回保留入口且恢复和存课分别完成`() {
@@ -16,10 +20,10 @@ class TimetableNavigationGuardTest {
         assertTrue("""popPage("predictive_back", topRoute)""" in activity)
         assertTrue("""popPage("nav_back", topRoute)""" in activity)
         assertTrue("""popPage("page_back", route)""" in activity)
-        assertTrue("entry.onCancel" in activity && "GuideTarget.Welcome" in activity)
+        assertTrue("entry.onCancel" in navigation && "GuideTarget.Welcome" in navigation)
         assertTrue("returnToWelcome = true" in index)
-        assertTrue("entry.afterSuccess" in activity && "TimetableSuccess.CoursesSaved" in activity)
-        assertTrue("TimetableSuccess.BackupRestored" in activity && "GuideTarget.Appearance" in activity)
+        assertTrue("entry.afterSuccess" in navigation && "TimetableSuccess.CoursesSaved" in navigation)
+        assertTrue("TimetableSuccess.BackupRestored" in navigation && "GuideTarget.Appearance" in navigation)
         assertTrue("FirstRunAppearanceHost(" in index)
         assertTrue("BackupRestoreResult.Success -> onBackToRoot()" in index)
         assertTrue("BackupRestoreResult.Cancelled -> onBack()" in index)
@@ -36,10 +40,13 @@ class TimetableNavigationGuardTest {
 
     @Test
     fun `新表与续填传目标并保留日常编辑及外部导入`() {
-        assertTrue("navigation = TimetableProfileNavigation(" in index)
-        assertTrue("onEmptyTimetableAction =" in wiring)
-        assertTrue("manualConfirmation =" in index && "onManualSaved =" in index)
-        assertTrue("wiring.applyAddCourseSave(payload)" in index)
+        val profiles = readKotlinSourceNormalized("android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableShellHost.kt")
+        assertTrue("ProfilesShellHost(wiring, onBack, onBackToRoot)" in index)
+        assertTrue("navigation = TimetableProfileNavigation(" in profiles)
+        assertTrue("onEmptyTimetableAction =" in timetable)
+        assertTrue("CourseEditorShellHost(wiring, onBack, onBackToRoot, onReloadEditor, timetableTarget)" in index)
+        assertTrue("manualConfirmation =" in course && "onManualSaved =" in course)
+        assertTrue("wiring.applyAddCourseSave(payload)" in course)
         assertTrue("onNewProfile =" in index)
         for (host in listOf("IcsImportHost", "SpreadsheetImportHost", "AiImageCourseImportHost")) {
             val call = index.substringAfter("$host(", "").substringBefore("\n        )")
@@ -47,13 +54,15 @@ class TimetableNavigationGuardTest {
         }
         val web = index.substringAfter("WarehouseWebLoginHost(", "").substringBefore("\n        )")
         assertTrue("targetId =" in web && "newProfile =" in web && "onImported = onBackToRoot" in web)
-        assertTrue("WarehouseImportHandoff.publish(" in wiring && "WarehouseRoutes.WEB_LOGIN" in wiring)
+        assertTrue("WarehouseImportHandoff.publish(" in timetable && "WarehouseRoutes.WEB_LOGIN" in timetable)
         assertTrue("ShellExternalEntryEffect(" in activity && "ImportShellBridge.markImported()" in index)
     }
 
     @Test
     fun `课表详情和地点预览都收到档案快照`() {
-        assertTrue("snapshot = snapshot" in wiring.substringAfter("CourseActionSheet(\n                course =", "").take(500))
-        assertTrue("snapshot = snapshot" in index.substringAfter("LocationTimeMatchHost(", "").take(500))
+        val actions = readKotlinSourceNormalized("$pages/ShellCourseActions.kt")
+        assertTrue("snapshot = snapshot" in actions.substringAfter("CourseActionSheet(", "").take(500))
+        assertTrue("LocationMatchShellHost(wiring, onBack)" in index)
+        assertTrue("snapshot = snapshot" in timeScheme.substringAfter("LocationTimeMatchHost(", "").take(500))
     }
 }

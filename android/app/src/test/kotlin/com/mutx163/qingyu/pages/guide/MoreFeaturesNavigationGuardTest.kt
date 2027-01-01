@@ -11,7 +11,7 @@ import org.junit.Test
  * ## 它防的是哪一类事故
  *
  * 「全部功能」（`MoreFeaturesWithSearch`）是一张索引：39 行，每行一个 `item.id`。
- * 点一行 → 壳用一张 id→页面 id 的表（`ShellWiring.shellTimetableMenuPageId`）翻成页面，
+ * 点一行 → 壳用一张 id→页面 id 的表（`ShellMenuRoutes.shellTimetableMenuPageId`）翻成页面，
  * 再交给分派层（`ShellPageIndex.kt`）渲染。这条链上有三处**编译期查不出来**的断点：
  *
  * 1. 条目 id 在表里没有 → 点了**完全没反应**（2026-10-29 之前的真实现状：
@@ -25,8 +25,7 @@ import org.junit.Test
  *
  * ## 为什么读文本而不是直接调函数
  *
- * `shellTimetableMenuPageId` 住在 `ShellWiring.kt`，那个文件 import 了 `android.*`
- * 与 Compose，进不了 L0 的 JVM classpath（`scripts/test-kotlin-module.ps1` 会把整目录跳过）；
+ * `shellTimetableMenuPageId` 位于壳装配层 `ShellMenuRoutes.kt`，不在 guide 域的 L0 编译范围内。
  * `ShellPageCatalog` 倒是纯 Kotlin，但它是 `pages/shell` 域的类型——guide 域的测试
  * 直接 import 它，guide 的 L0 就得把 shell 域整个拉进来（跨域引用治理，2026-11-03）。
  * 所以两处都读源码文本——与 `SettingsRouteWiringGuardTest` 同一套做法。
@@ -45,10 +44,10 @@ class MoreFeaturesNavigationGuardTest {
 
     /** 壳的 id → 页面 id 表（解析源码文本）。 */
     private fun shellMenuTable(): Map<String, String> {
-        val text = shellWiringSource()
+        val text = shellMenuRoutesSource()
         val body = text.substringAfter("fun shellTimetableMenuPageId", "")
         assertTrue(
-            "没在 ShellWiring.kt 里找到 shellTimetableMenuPageId",
+            "没在 ShellMenuRoutes.kt 里找到 shellTimetableMenuPageId",
             body.isNotBlank(),
         )
         // 只取函数体：从 { 到配对的 } —— 用「下一个顶层 fun」截断更简单可靠。
@@ -218,9 +217,9 @@ class MoreFeaturesNavigationGuardTest {
         )
     }
 
-    private fun shellWiringSource(): String = locateSource(
+    private fun shellMenuRoutesSource(): String = locateSource(
         listOf(
-            "main/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt",
+            "main/kotlin/com/mutx163/qingyu/pages/ShellMenuRoutes.kt",
         ),
     )
 

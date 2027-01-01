@@ -85,10 +85,10 @@ class SettingsRouteWiringGuardTest {
      * `composeUi` 源集已并入 `main`；在 `main` / `composeP1` 候选路径中定位，
      * **都不在即判失败**——守卫不许因为「路径变了」静默跳过。
      */
-    private fun shellWiringSource(): String {
+    private fun shellMenuRoutesSource(): String {
         val candidates = listOf(
-            "main/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt",
-            "composeP1/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt",
+            "main/kotlin/com/mutx163/qingyu/pages/ShellMenuRoutes.kt",
+            "composeP1/kotlin/com/mutx163/qingyu/pages/ShellMenuRoutes.kt",
         )
         val file = candidates.map { File(androidSrc(), it) }.firstOrNull { it.isFile }
         assertTrue(
@@ -110,7 +110,7 @@ class SettingsRouteWiringGuardTest {
     private fun shellRouteBody(source: String): String {
         val anchor = "fun shellPageIdForRoute"
         val start = source.indexOf(anchor)
-        assertTrue("Cannot find shellPageIdForRoute in ShellWiring.kt", start >= 0)
+        assertTrue("Cannot find shellPageIdForRoute in ShellMenuRoutes.kt", start >= 0)
         val open = source.indexOf('{', start)
         assertTrue("shellPageIdForRoute has no brace-delimited body", open >= 0)
 
@@ -298,7 +298,7 @@ class SettingsRouteWiringGuardTest {
     /** 截断自检：函数体必须停在 `shellPageIdForRoute` 的右括号，不能漏进后面的兄弟函数。 */
     @Test
     fun shellRouteBodyStopsAtEndOfFunction() {
-        val body = shellRouteBody(shellWiringSource())
+        val body = shellRouteBody(shellMenuRoutesSource())
         assertTrue(
             "shellPageIdForRoute body has no route mapping; extraction is broken.",
             "\"/settings/live\" ->" in body,
@@ -346,7 +346,7 @@ class SettingsRouteWiringGuardTest {
     @Test
     fun everyReferencedNavigationTargetIsMappedByShell() {
         // 必须先去注释：注释掉的行在运行时同样不存在，算「已落点」就是假绿。
-        val body = stripComments(shellRouteBody(shellWiringSource()))
+        val body = stripComments(shellRouteBody(shellMenuRoutesSource()))
         val targets = referencedTargets()
         assertTrue(
             "Guard collected zero navigation targets. The scanner is broken, not the code.",
@@ -368,7 +368,7 @@ class SettingsRouteWiringGuardTest {
                 missing.forEach { appendLine("  ${it.value}  <-  ${it.origin}") }
                 appendLine()
                 appendLine(
-                    "Fix: add `<target> -> \"<page id>\"` inside shellPageIdForRoute in ShellWiring.kt. " +
+                    "Fix: add `<target> -> \"<page id>\"` inside shellPageIdForRoute in ShellMenuRoutes.kt. " +
                         "Keep the string exactly as declared (no leading slash is added for page-id targets).",
                 )
             },

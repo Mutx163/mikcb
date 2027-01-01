@@ -65,6 +65,10 @@ class AddCourseTimeSchemeWiringGuardTest {
     private fun pageSource(name: String): String =
         readKotlinSourceNoStrings("android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/course/$name")
 
-    private fun shellIndexSource(): String =
-        readKotlinSourceNoStrings("android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt")
+    private fun shellIndexSource(): String {
+        val index = readKotlinSourceNoStrings("android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt")
+        assertTrue("编辑入口必须接课程宿主", index.contains("CourseEditorShellHost(wiring, onBack, onBackToRoot, onReloadEditor, timetableTarget)"))
+        return pageSource("CourseShellHost.kt").substringAfter("fun CourseEditorShellHost(", "")
+            .substringBefore("fun CourseConflictShellHost(")
+    }
 }

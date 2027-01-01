@@ -48,7 +48,7 @@ class PriorityComponentsGuardTest {
             assertSourceLacks(popup, "show = true", marker)
         }
         assertSourceContains(source("pages/import/warehouse/WarehouseCheckHost.kt"), "show = offer != null && !checks.manual && offer.first.matches(snapshot)")
-        val shell = readKotlinSourceNoStrings(mainRoot + "pages/ShellPageIndex.kt")
+        val shell = body("pages/timetable/TimetableShellHost.kt", "fun rememberMovedDetail(")
         assertSourceContains(shell, "show = movedDetail != null")
         assertSourceLacks(shell, "movedDetail?.let { course ->")
     }
@@ -80,11 +80,26 @@ class PriorityComponentsGuardTest {
 
     @Test
     fun `重新配色全部调用点由显隐驱动且空课表不自动触发关闭`() {
-        listOf("pages/PagesShellActivity.kt", "pages/ShellPageIndex.kt", "pages/ShellWiring.kt").forEach { path ->
+        for (path in listOf("pages/ShellHomeHost.kt", "pages/ShellTimetableHost.kt")) {
             val file = readKotlinSourceNoStrings(mainRoot + path)
             assertSourceContains(file, "CourseRecolorSheetHost(", path)
-            assertSourceContains(file, "show =", path)
+            assertSourceContains(file.substringAfter("CourseRecolorSheetHost(", ""), "show =", path)
             assertSourceLacks(file, "if (showRecolorSheet) {", path)
+        }
+        val timetable = "pages/timetable/TimetableShellHost.kt"
+        val sheet = body(timetable, "fun ShellRecolorSheet(")
+        assertSourceContains(sheet, "CourseRecolorSheetHost(")
+        assertSourceContains(sheet, "show = show")
+        assertSourceLacks(sheet, "if (show) {")
+        for ((path, host) in listOf(
+            timetable to "MonthShellHost",
+            timetable to "DayShellHost",
+            "pages/settings/SettingsShellHost.kt" to "CourseCardSettingsShellHost",
+        )) {
+            val caller = body(path, "fun $host(")
+            assertSourceContains(caller, "ShellRecolorSheet(", host)
+            assertSourceContains(caller, ", showRecolorSheet)", host)
+            assertSourceLacks(caller, "if (showRecolorSheet) {", host)
         }
         val recolor = body("app/CourseRecolorSheet.kt", "fun CourseRecolorSheetHost(")
         assertSourceContains(recolor, "if (show && snapshot.courses.isEmpty())")

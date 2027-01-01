@@ -440,7 +440,7 @@ class DayAgendaWallpaperInkWiringGuardTest {
         )
 
         val shellCall = callBlockNoStrings(
-            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt",
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableShellHost.kt",
             "DayViewPage(",
         )
         assertTrue(

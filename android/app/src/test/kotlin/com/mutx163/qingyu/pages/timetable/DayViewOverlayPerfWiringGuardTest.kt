@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.timetable
 
+import com.mutx163.qingyu.testutil.SourceSlice
 import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -37,7 +38,7 @@ class DayViewOverlayPerfWiringGuardTest {
     @Test
     fun `展开层必须复用宿主已解析的设置模型`() {
         val shell = readSource(ShellPageIndex)
-        val wiring = readSource(ShellWiring)
+        val wiring = readSource(ShellTimetableHost)
 
         assertTrue(
             "`DayViewOverlayBinding` 没有 `settingsModel` 字段——展开层拿不到宿主那份模型，",
@@ -45,10 +46,10 @@ class DayViewOverlayPerfWiringGuardTest {
         )
         assertTrue(
             "`c3.day` 没有优先使用 `dayOverlay?.settingsModel`——会在展开首帧重复解析整份设置。",
-            "dayOverlay?.settingsModel" in shell,
+            "dayOverlay?.settingsModel" in dayHost,
         )
         assertTrue(
-            "`ShellWiring` 构造展开层时没有传 `settingsModel = settingsModel`——参数断了，日视图又会自己 load()。",
+            "`ShellTimetableHost` 构造展开层时没有传 `settingsModel = settingsModel`——参数断了，日视图又会自己 load()。",
             // 必须看 `DayViewOverlayBinding(...)` **这个调用块**：同一个文件里
             // `TimetableHost(settingsModel = settingsModel, …)` 也有同样的字样，
             // 全文 contains 会在参数被删掉时仍然通过（已用咬合探针验过）。
@@ -58,7 +59,7 @@ class DayViewOverlayPerfWiringGuardTest {
 
     @Test
     fun `日视图装配必须带数据版本`() {
-        val shell = readSource(ShellPageIndex)
+        val shell = dayHost
         val day = readSource(DayViewPage)
 
         assertTrue(
@@ -393,11 +394,17 @@ class DayViewOverlayPerfWiringGuardTest {
      */
     private fun readSource(relative: String): String = readKotlinSourceNoStrings(relative)
 
+    private val dayHost by lazy {
+        SourceSlice.functionBody(readKotlinSourceNoStrings(TimetableShellHost), "fun DayShellHost(")
+    }
+
     private companion object {
         const val ShellPageIndex =
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt"
-        const val ShellWiring =
-            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt"
+        const val ShellTimetableHost =
+            "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellTimetableHost.kt"
+        const val TimetableShellHost =
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableShellHost.kt"
         const val DayViewPage =
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/day/DayViewPage.kt"
         const val TimetableWeekPage =

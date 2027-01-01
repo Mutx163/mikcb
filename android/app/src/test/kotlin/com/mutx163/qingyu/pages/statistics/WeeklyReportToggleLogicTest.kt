@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.statistics
 
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -163,9 +164,9 @@ class WeeklyReportToggleLogicTest {
 
     @Test
     fun `壳的周报开关必须委派给共享逻辑 不许内联重排顺序`() {
-        val source = stripKotlinComments(
-            readSource("android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt"),
-        )
+        val source = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/statistics/StatisticsShellHost.kt",
+        ).substringAfter("fun StatisticsSettingsShellHost(", "").substringBefore("fun AnalysisShellHost(")
         assertTrue(
             "`e.statisticsSettings` 的开关回调必须走 WeeklyReportToggleLogic.applyToggle(...)",
             source.contains("WeeklyReportToggleLogic.applyToggle("),

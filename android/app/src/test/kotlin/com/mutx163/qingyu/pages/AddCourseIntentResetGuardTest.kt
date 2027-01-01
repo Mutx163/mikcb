@@ -29,9 +29,15 @@ class AddCourseIntentResetGuardTest {
 
     private val files = listOf(
         "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt",
-        "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellWiring.kt",
-        "android/app/src/main/kotlin/com/mutx163/qingyu/pages/PagesShellActivity.kt",
+        "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellNavigation.kt",
+        "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellAddActions.kt",
+        "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellCourseActions.kt",
+        "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellTimetableHost.kt",
         "android/app/src/main/kotlin/com/mutx163/qingyu/pages/CourseOverviewHost.kt",
+        "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/course/CourseShellHost.kt",
+        "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/statistics/StatisticsShellHost.kt",
+        "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/task/TaskShellHost.kt",
+        "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableShellHost.kt",
     )
 
     private val navigation = Regex("""\b(onOpenPage|pushPage|onNavigate)\("d1\.addCourse"\)""")

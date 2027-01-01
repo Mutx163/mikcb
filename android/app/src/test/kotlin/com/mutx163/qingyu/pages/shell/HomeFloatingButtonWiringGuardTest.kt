@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.shell
 
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -44,7 +45,11 @@ class HomeFloatingButtonWiringGuardTest {
         val source = readSource(
             "android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt",
         )
-        val branch = branchBody(source, "c3.day")
+        val dispatch = branchBody(source, "c3.day")
+        assertTrue("日视图必须交给同一宿主", "DayShellHost(wiring, onBack, onOpenPage, dayOverlay)" in dispatch)
+        val branch = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableShellHost.kt",
+        ).substringAfter("fun DayShellHost(", "").substringBefore("fun ShellRecolorSheet(")
         for (expected in listOf(
             "floatingButtonBottomInset = floatingInsets.buttonBottom",
             "contentBottomInset = floatingInsets.contentBottom",

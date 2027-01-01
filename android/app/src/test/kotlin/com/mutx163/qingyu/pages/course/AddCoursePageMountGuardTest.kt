@@ -144,8 +144,12 @@ class AddCoursePageMountGuardTest {
     }
 
     /** 壳页索引：`ShellPageIndex.kt`（课程域宿主接线，读源码判，不上编译单元）。 */
-    private fun shellIndexSource(): String =
-        readKotlinSourceNoStrings("android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt")
+    private fun shellIndexSource(): String {
+        val index = readKotlinSourceNoStrings("android/app/src/main/kotlin/com/mutx163/qingyu/pages/ShellPageIndex.kt")
+        assertTrue("编辑入口必须接课程宿主", index.contains("CourseEditorShellHost(wiring, onBack, onBackToRoot, onReloadEditor, timetableTarget)"))
+        return readKotlinSourceNoStrings("android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/course/CourseShellHost.kt")
+            .substringAfter("fun CourseEditorShellHost(", "").substringBefore("fun CourseConflictShellHost(")
+    }
 
     private fun pageSource(): String =
         readKotlinSourceNoStrings("android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/course/AddCoursePage.kt")

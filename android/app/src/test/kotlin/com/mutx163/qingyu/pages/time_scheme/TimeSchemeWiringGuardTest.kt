@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.time_scheme
 
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
+import com.mutx163.qingyu.testutil.readKotlinSourceNormalized
 import com.mutx163.qingyu.testutil.SourceSlice
 import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import java.io.File
@@ -188,7 +190,22 @@ class TimeSchemeWiringGuardTest {
         check(start >= 0) { "ShellPageIndex.kt 里找不到分支标记 $startMarker" }
         val end = indexSource.indexOf(endMarker, start + startMarker.length)
         check(end > start) { "ShellPageIndex.kt 里找不到 $startId 之后的 $endMarker" }
-        return indexSource.substring(start, end)
+        val branch = indexSource.substring(start, end)
+        if (startId == "d3.timeSchemes") return branch
+        val function = when (startId) {
+            "d3.timeSchemeEditor" -> "TimeSchemeEditorShellHost"
+            "d3.locationMatch" -> "LocationMatchShellHost"
+            else -> error("未登记的作息路由 $startId")
+        }
+        assertTrue("$startId 必须调用 $function", "$function(wiring, onBack)" in branch)
+        val hosts = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/time_scheme/TimeSchemeShellHost.kt",
+        )
+        val hostStart = hosts.indexOf("fun $function(")
+        assertTrue("找不到宿主 $function", hostStart >= 0)
+        val hostEnd = hosts.indexOf("\n}", hostStart)
+        assertTrue("找不到宿主 $function 的边界", hostEnd > hostStart)
+        return hosts.substring(hostStart, hostEnd)
     }
 
     private fun readIndexSource(): String {
@@ -200,7 +217,7 @@ class TimeSchemeWiringGuardTest {
         repeat(8) {
             for (relative in candidates) {
                 val candidate = File(dir, relative)
-                if (candidate.isFile) return candidate.readText(Charsets.UTF_8)
+                if (candidate.isFile) return readKotlinSourceNormalized(relative)
             }
             dir = dir?.parentFile
         }
