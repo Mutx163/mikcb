@@ -12,6 +12,8 @@ class ImportConfirmation(
     private val targetId: String,
     newProfile: TimetableProfileDraft? = null,
     private val clock: () -> LocalDateTime = LocalDateTime::now,
+    private val authorize: () -> String? = { null },
+    private val onApplied: (Result.Applied) -> Unit = {},
 ) {
     sealed interface Result {
         data class Applied(val profileId: String, val importedCount: Int) : Result
@@ -41,6 +43,8 @@ class ImportConfirmation(
             )
         }
     private val state = AtomicReference(State.Open)
+    @Volatile var appliedResult: Result.Applied? = null
+        private set
 
     fun cancel() = state.compareAndSet(State.Open, State.Closed)
 
@@ -49,6 +53,7 @@ class ImportConfirmation(
         if (!state.compareAndSet(State.Open, State.Writing)) return Result.Unavailable
         var importedCount = confirmation.courses.size
         try {
+            authorize()?.let { return Result.Rejected(it) }
             val rejection = repository.commitCourseImport(
                 baseline, targetId, draft, confirmation.editedSections,
                 prepare = { profile ->
@@ -66,10 +71,15 @@ class ImportConfirmation(
                         lastUsedAt = clock(),
                     )
                 },
-                onCommitted = { state.set(State.Closed) },
+                onCommitted = {
+                    state.set(State.Closed)
+                    val applied = Result.Applied(targetId, importedCount)
+                    appliedResult = applied
+                    onApplied(applied)
+                },
             )
             if (rejection != null) return Result.Rejected(rejection)
-            return Result.Applied(targetId, importedCount)
+            return Result.Applied(targetId, importedCount).also { appliedResult = it }
         } catch (error: Exception) {
             if (state.get() == State.Closed) throw error
             return Result.Failed(error)

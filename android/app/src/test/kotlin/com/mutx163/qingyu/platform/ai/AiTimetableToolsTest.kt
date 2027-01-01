@@ -1,0 +1,306 @@
+package com.mutx163.qingyu.platform.ai
+
+import com.mutx163.qingyu.app.*
+import com.mutx163.qingyu.core.*
+import com.mutx163.qingyu.pages.ai.*
+import com.mutx163.qingyu.pages.import.*
+import java.time.LocalDate
+import kotlin.coroutines.*
+import org.junit.Assert.*
+import org.junit.Test
+
+class AiTimetableToolsTest {
+    private val date = LocalDate.of(2027, 1, 4)
+    private fun context(repo: TimetableRepository, request: String = "request") = AiExecutionContext(request, repo.snapshot.activeProfileId, date)
+    private fun run(block: suspend () -> AiOperationResult): AiOperationResult {
+        var value: Result<AiOperationResult>? = null
+        block.startCoroutine(object : Continuation<AiOperationResult> {
+            override val context = EmptyCoroutineContext
+            override fun resumeWith(result: Result<AiOperationResult>) { value = result }
+        })
+        return requireNotNull(value).getOrThrow()
+    }
+    private val approve = object : AiHostActions {
+        override suspend fun perform(request: AiUserActionRequest) = AiOperationResult.Completed("confirmed")
+    }
+    private fun repo() = TimetableRepository(TimetableStore(InMemoryKeyValueStore())).apply {
+        updateSettings(snapshot.settings.copy(semesterStartDate = date.atStartOfDay()))
+    }
+
+    @Test fun readActionsRequireOnlyTheirOwnDataPermission() {
+        val repo = repo()
+        val providers = listOf(AiCourseTools(repo, AiChanges(repo, { it }, { it }), approve),
+            AiProfileTools(repo, approve), AiTimeSchemeTools(repo, approve), AiImportTools(repo, InMemoryKeyValueStore(), approve))
+        val definitions = providers.flatMap { it.definitions(context(repo)) }.associateBy { it.name }
+        assertEquals(setOf(AiDataPermission.READ_TIMETABLE), definitions.getValue("timetable_query").accessFor(mapOf("action" to "query_courses")).permissions)
+        assertEquals(setOf(AiDataPermission.READ_SETTINGS), definitions.getValue("timetable_query").accessFor(mapOf("action" to "query_settings")).permissions)
+        assertFalse(definitions.getValue("timetable_auto_refresh").accessFor(mapOf("action" to "get")).mutating)
+        assertFalse(definitions.getValue("timetable_time_scheme").accessFor(mapOf("action" to "list")).mutating)
+    }
+
+    @Test fun revokeWhileConfirmingPreventsRealCourseSave() {
+        val repo = repo()
+        var allowed = true
+        val host = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                allowed = false
+                return AiOperationResult.Completed("confirmed")
+            }
+        }
+        val ctx = context(repo).copy(authorize = { when (allowed) { true -> null; false -> AiOperationResult.Failed("revoked", "revoked") } })
+        val result = run { AiCourseTools(repo, AiChanges(repo, { it }, { it }), host).execute("timetable_change",
+            """{"action":"add_course","name":"Math","dayOfWeek":1,"startSection":1,"weeks":[1]}""", ctx) }
+        assertTrue(result is AiOperationResult.Failed)
+        assertTrue(repo.snapshot.courses.isEmpty())
+    }
+
+    @Test fun invalidColorGroupDoesNotPartiallySaveEnabled() {
+        val repo = repo()
+        val store = InMemoryKeyValueStore()
+        val before = ImportRandomColorStore(store).snapshot()
+        assertThrows(IllegalArgumentException::class.java) { run { AiImportTools(repo, store, approve).execute("timetable_import_colors",
+            MiniJson.encode(mapOf("enabled" to !before.enabled, "groupId" to "missing")), context(repo)) } }
+        assertEquals(before, ImportRandomColorStore(store).snapshot())
+    }
+
+    @Test fun importChecksAuthorizationAtTheActualConfirmation() {
+        val repo = repo()
+        var allowed = true
+        val host = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                val session = requireNotNull(AiImportSessions.find(request.id))
+                allowed = false
+                val event = requireNotNull(session.file).draft.withStartDate(date).confirmation()!!
+                assertTrue(session.confirmation.confirm(event) is ImportConfirmation.Result.Rejected)
+                return AiOperationResult.Cancelled("revoked")
+            }
+        }
+        val ctx = context(repo).copy(operationId = "import-1", authorize = {
+            when (allowed) { true -> null; false -> AiOperationResult.Failed("revoked", "revoked") }
+        })
+        val args = MiniJson.encode(mapOf("source" to "spreadsheet", "text" to "课程名称,星期,开始节数,结束节数,周数\nPhysics,1,1,2,1-2"))
+        run { AiImportTools(repo, InMemoryKeyValueStore(), host).execute("timetable_import", args, ctx) }
+        repo.reload()
+        assertTrue(repo.snapshot.courses.isEmpty())
+        assertNull(AiImportSessions.find("import-1:import"))
+    }
+
+    @Test fun attachmentRecognitionAndCorrectionUseTheSameNewTargetConfirmation() {
+        val repo = repo()
+        val originalId = repo.snapshot.activeProfileId
+        val host = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                val session = requireNotNull(AiImportSessions.find(request.id))
+                val original = session.confirmation
+                assertTrue(AiImportSessions.recognize(request.id, """{"schema":"mikcb_ai_import_v1","courses":[{"name":"Wrong","dayOfWeek":2,"startSection":1,"endSection":2,"customWeeks":[1,2]}]}"""))
+                assertSame(original, session.confirmation)
+                val draft = requireNotNull(session.file).draft.withStartDate(date)
+                val course = draft.calendar.originalCourses.single()
+                val corrected = draft.replaceCourse(course.id, listOf(course.copy(name = "Corrected", teacher = "Teacher")))
+                assertTrue(original.confirm(requireNotNull(corrected.confirmation())) is ImportConfirmation.Result.Applied)
+                return AiOperationResult.Completed("saved")
+            }
+        }
+        val result = run { AiImportTools(repo, InMemoryKeyValueStore(), host).execute("timetable_import",
+            """{"source":"image","newProfileName":"Recognized"}""", context(repo).copy(operationId = "image-1")) }
+        assertTrue(result is AiOperationResult.Completed)
+        repo.reload()
+        assertNotEquals(originalId, repo.snapshot.activeProfileId)
+        assertEquals("Corrected", repo.snapshot.courses.single().name)
+        assertEquals("Teacher", repo.snapshot.courses.single().teacher)
+        assertFalse(AiImportSessions.recognize("image-1:import", "late"))
+    }
+
+    @Test fun courseProviderConfirmsThenWritesAndRejectsChangedProfile() {
+        val repo = repo()
+        val tools = AiCourseTools(repo, AiChanges(repo, { it }, { it }), approve)
+        val result = run { tools.execute("timetable_change", """{"action":"add_course","name":"Math","dayOfWeek":1,"startSection":1,"weeks":[1,2]}""", context(repo)) }
+        assertTrue(result is AiOperationResult.Completed)
+        assertEquals("Math", repo.snapshot.courses.single().name)
+        val wrong = AiExecutionContext("wrong", "another", date)
+        assertTrue(run { tools.execute("timetable_query", """{"action":"query_courses"}""", wrong) } is AiOperationResult.Failed)
+    }
+
+    @Test fun clearCoursesUsesRealControllerAndKeepsManualTaskAndExam() {
+        val repo = repo()
+        val course = Course("c", "Math", teacher = "", location = "", dayOfWeek = 1, startSection = 1, endSection = 1, startTime = "08:00", endTime = "08:45")
+        repo.addCourse(course)
+        repo.replaceActiveProfileContent(courses = repo.snapshot.courses, tasks = listOf(CourseTask("manual", "Manual", createdAt = date.atStartOfDay(), updatedAt = date.atStartOfDay())),
+            exams = listOf(Exam("e", "c", "Exam", date.atStartOfDay(), "18:00", "19:00", createdAt = date.atStartOfDay(), updatedAt = date.atStartOfDay())))
+        val tools = AiProfileTools(repo, approve)
+        assertTrue(run { tools.execute("timetable_profile", """{"action":"clear_courses"}""", context(repo)) } is AiOperationResult.Completed)
+        repo.reload()
+        val stored = AiCalendar.profile(repo.snapshot)
+        assertTrue(stored.courses.isEmpty())
+        assertEquals("manual", stored.tasks.single().id)
+        assertEquals("e", stored.exams.single().id)
+    }
+
+    @Test fun profileWaitingConfirmationCannotWriteAfterManualChange() {
+        val repo = repo()
+        repo.addCourse(Course("c", "Math", teacher = "", location = "", dayOfWeek = 1, startSection = 1, endSection = 1, startTime = "08:00", endTime = "08:45"))
+        val host = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                repo.updateSettings(repo.snapshot.settings.copy(semesterWeekCount = 16))
+                return AiOperationResult.Completed("confirmed")
+            }
+        }
+        assertTrue(run { AiProfileTools(repo, host).execute("timetable_profile", """{"action":"clear_courses"}""", context(repo)) } is AiOperationResult.Failed)
+        assertEquals(1, repo.snapshot.courses.size)
+    }
+
+    @Test fun quickGeneratePersistsAndReferencedSchemeCannotBeDeleted() {
+        val repo = repo()
+        val tools = AiTimeSchemeTools(repo, approve)
+        assertTrue(run { tools.execute("timetable_time_scheme", """{"action":"create","name":"Quick","quick":{"morningCount":2,"afternoonCount":0,"eveningCount":0,"morningStartTime":"09:00","classDurationMinutes":45,"breakDurationMinutes":10}}""", context(repo)) } is AiOperationResult.Completed)
+        val scheme = repo.snapshot.timeSchemes.last()
+        assertEquals(2, scheme.sections.size)
+        assertEquals("09:55", scheme.sections.last().startTime)
+        val apply = MiniJson.encode(mapOf("action" to "apply", "id" to scheme.id))
+        assertTrue(run { tools.execute("timetable_time_scheme", apply, context(repo)) } is AiOperationResult.Completed)
+        assertTrue(run { tools.execute("timetable_time_scheme", MiniJson.encode(mapOf("action" to "delete", "id" to scheme.id)), context(repo)) } is AiOperationResult.Failed)
+    }
+
+    @Test fun importCannotTreatNavigationAsSuccessAndClosesOriginalSession() {
+        val repo = repo()
+        val tools = AiImportTools(repo, InMemoryKeyValueStore(), approve)
+        val result = run { tools.execute("timetable_import", """{"source":"ics"}""", context(repo)) }
+        assertTrue(result is AiOperationResult.Failed)
+        assertNull(AiImportSessions.find("request"))
+        assertTrue(repo.snapshot.courses.isEmpty())
+    }
+
+    @Test fun importCsvUsesOriginalReviewAndReportsActualSavedCount() {
+        val repo = repo()
+        val host = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                val session = requireNotNull(AiImportSessions.find(request.id))
+                val draft = requireNotNull(session.file).draft
+                val event = requireNotNull(draft.withStartDate(date).confirmation())
+                assertTrue(session.confirmation.confirm(event) is ImportConfirmation.Result.Applied)
+                return AiOperationResult.Completed("saved")
+            }
+        }
+        val args = MiniJson.encode(mapOf("source" to "spreadsheet", "text" to "课程名称,星期,开始节数,结束节数,老师,地点,周数\nPhysics,1,1,2,T,A,1-2"))
+        val result = run { AiImportTools(repo, InMemoryKeyValueStore(), host).execute("timetable_import", args, context(repo)) }
+        assertTrue(result is AiOperationResult.Completed)
+        repo.reload()
+        assertEquals("Physics", repo.snapshot.courses.single().name)
+        assertTrue((result as AiOperationResult.Completed).text.contains("\"importedCount\":1"))
+    }
+
+    @Test fun refreshSettingsUseExistingStoreAndExplicitValuesAreStable() {
+        val repo = repo()
+        val store = InMemoryKeyValueStore()
+        val tools = AiImportTools(repo, store, approve)
+        repeat(2) { run { tools.execute("timetable_auto_refresh", """{"action":"set","enabled":false,"mode":"dailyAt","dailyMinuteOfDay":480}""", context(repo)) } }
+        val saved = CourseAutoRefreshStore(store).load()
+        assertFalse(saved.enabled)
+        assertEquals(CourseAutoRefreshMode.DAILY_AT, saved.mode)
+        assertEquals(480, saved.dailyMinuteOfDay)
+    }
+
+    @Test fun formGenerationUsesTheActualCourseFormRules() {
+        val repo = repo()
+        val tools = AiCourseTools(repo, AiChanges(repo, { it }, { it }), approve)
+        val short = run { tools.execute("timetable_course_form", """{"action":"short_name","name":"😀Physics"}""", context(repo)) } as AiOperationResult.Completed
+        assertEquals("😀P", (MiniJson.parse(short.text) as Map<*, *>)["shortName"])
+        val weeks = run { tools.execute("timetable_course_form", """{"action":"weeks","startWeek":1,"endWeek":6,"parity":"even"}""", context(repo)) } as AiOperationResult.Completed
+        assertEquals(listOf(2L,4L,6L), (MiniJson.parse(weeks.text) as Map<*, *>)["weeks"])
+        assertTrue(repo.snapshot.courses.isEmpty())
+    }
+
+    @Test fun editedConfirmationRepreparesAndRequiresSecondApproval() {
+        val repo = repo()
+        var confirmations = 0
+        val host = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                confirmations++
+                val payload = MiniJson.parse(request.payloadJson) as Map<*, *>
+                assertNotNull(payload["command"])
+                assertTrue(repo.snapshot.courses.isEmpty())
+                if (confirmations == 1) return AiOperationResult.Completed("""{"editedCommand":{"action":"add_course","name":"Edited","dayOfWeek":2,"startSection":1,"weeks":[1]}}""")
+                return AiOperationResult.Completed("confirmed")
+            }
+        }
+        val tools = AiCourseTools(repo, AiChanges(repo, { it }, { it }), host)
+        assertTrue(run { tools.execute("timetable_change", """{"action":"add_course","name":"Original","dayOfWeek":1,"startSection":1,"weeks":[1]}""", context(repo)) } is AiOperationResult.Completed)
+        assertEquals(2, confirmations)
+        assertEquals("Edited", repo.snapshot.courses.single().name)
+        assertEquals(2, repo.snapshot.courses.single().dayOfWeek)
+    }
+
+    @Test fun editedConfirmationCannotUpgradeOriginalCommandToGlobalRules() {
+        for (batch in listOf(false, true)) {
+            val repo = repo()
+            var confirmations = 0
+            val host = object : AiHostActions {
+                override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                    confirmations++
+                    return AiOperationResult.Completed("""{"editedCommand":{"action":"propose_changes","changes":[{"action":"delete_date_rule","id":"rule"}]}}""")
+                }
+            }
+            val add = mapOf("action" to "add_course", "name" to "Math", "dayOfWeek" to 1, "startSection" to 1, "weeks" to listOf(1))
+            val original = when (batch) { true -> mapOf("action" to "propose_changes", "changes" to listOf(add)); false -> add }
+            val ctx = context(repo).copy(arguments = original, authorize = { null })
+            val result = run { AiCourseTools(repo, AiChanges(repo, { it }, { it }), host).execute("timetable_change", MiniJson.encode(original), ctx) }
+            assertEquals("ai_forbidden", (result as AiOperationResult.Failed).code)
+            assertEquals(1, confirmations)
+            assertTrue(repo.snapshot.courses.isEmpty())
+        }
+    }
+
+    @Test fun locationRematchReleasesManualOverrideAndCanBeUndone() {
+        val repo = repo()
+        val original = repo.createTimeScheme("Original", listOf(SectionTime("08:00", "08:45")))
+        val matched = repo.createTimeScheme("Matched", listOf(SectionTime("10:00", "10:45")))
+        repo.addCourse(Course("c", "Math", teacher = "", location = "A101", dayOfWeek = 1, startSection = 1, endSection = 1,
+            startTime = "08:00", endTime = "08:45", customWeeks = listOf(1), timeSchemeIdOverride = original.id))
+        repo.updateLocationTimeGroups(listOf(LocationTimeGroup("g", "A", matched.id, keywords = listOf(LocationKeyword("A")))))
+        val changes = AiChanges(repo, { it }, { it })
+        val result = run { AiTimeSchemeTools(repo, approve, changes).execute("timetable_time_scheme", """{"action":"apply_location_rules"}""", context(repo)) } as AiOperationResult.Completed
+        assertNull(repo.snapshot.courses.single().timeSchemeIdOverride)
+        assertEquals("10:00", repo.snapshot.courses.single().startTime)
+        changes.undo((MiniJson.parse(result.text) as Map<*, *>)["id"] as String)
+        assertEquals(original.id, repo.snapshot.courses.single().timeSchemeIdOverride)
+    }
+    @Test fun warehouseDebugSaveEditsOriginalRecordAndRechecksAuthorization() {
+        val repo = repo()
+        val store = InMemoryKeyValueStore()
+        val tools = AiImportTools(repo, store, approve)
+        val created = run { tools.execute("timetable_warehouse_records", """{"action":"save_debug","name":"A","script":"return [];","url":"https://school.example/schedule"}""", context(repo)) } as AiOperationResult.Completed
+        val id = (MiniJson.parse(created.text) as Map<*, *>)["id"] as String
+        run { tools.execute("timetable_warehouse_records", MiniJson.encode(mapOf("action" to "save_debug", "id" to id, "name" to "B")), context(repo)) }
+        val saved = com.mutx163.qingyu.pages.import.warehouse.WarehouseCustomDebugStore(store).load().single()
+        assertEquals("B", saved.name)
+        assertEquals("return [];", saved.script)
+        var allowed = true
+        val host = object : AiHostActions {
+            override suspend fun perform(request: AiUserActionRequest): AiOperationResult { allowed = false; return AiOperationResult.Completed("confirmed") }
+        }
+        val result = run { AiImportTools(repo, store, host).execute("timetable_warehouse_records",
+            MiniJson.encode(mapOf("action" to "save_debug", "id" to id, "name" to "Denied")),
+            context(repo).copy(authorize = { when (allowed) { true -> null; false -> AiOperationResult.Failed("revoked", "revoked") } })) }
+        assertTrue(result is AiOperationResult.Failed)
+        assertEquals("B", com.mutx163.qingyu.pages.import.warehouse.WarehouseCustomDebugStore(store).load().single().name)
+    }
+
+    @Test fun colorsReportPartialPersistenceWhenTheActualStoreFails() {
+        val repo = repo()
+        val actual = InMemoryKeyValueStore()
+        val store = object : KeyValueStore by actual {
+            override fun putString(key: String, value: String) {
+                if (key == ImportRandomColorStore.KEY_GROUP) throw java.io.IOException("disk")
+                actual.putString(key, value)
+            }
+        }
+        val result = run { AiImportTools(repo, store, approve).execute("timetable_import_colors",
+            """{"action":"set","enabled":false,"groupId":"all"}""", context(repo)) } as AiOperationResult.Completed
+        val fields = MiniJson.parse(result.text) as Map<*, *>
+        assertEquals("save_failed", fields["status"])
+        assertEquals(listOf("enabled"), fields["savedFields"])
+        assertEquals("groupId", fields["failedField"])
+        assertFalse(ImportRandomColorStore(actual).isEnabled())
+    }
+
+}

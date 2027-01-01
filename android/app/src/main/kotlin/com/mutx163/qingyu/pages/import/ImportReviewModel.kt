@@ -48,6 +48,13 @@ data class ImportReviewDraft(
 
     fun toggleSections() = copy(sectionsExpanded = !sectionsExpanded)
 
+    fun replaceCourse(id: String, replacements: List<Course>): ImportReviewDraft {
+        require(calendar.originalCourses.any { it.id == id }) { "ai_target_missing" }
+        return copy(calendar = calendar.copy(originalCourses = calendar.originalCourses.flatMap { course ->
+            when (course.id) { id -> replacements; else -> listOf(course) }
+        }))
+    }
+
     fun confirmation(): ImportReviewConfirmation? {
         if (alignment.needs.isNotEmpty() || firstTime?.clock == null) return null
         val mode = when (manual) {

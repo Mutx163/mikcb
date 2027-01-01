@@ -72,7 +72,7 @@ const val AI_IMPORT_SYSTEM_PROMPT = """你是轻屿课表的专属视觉解析�
 /**
  * 提取并解析 AI 返回的 JSON 字符串（自动剥离 ```json 围栏）。
  */
-fun parseAiImageImportJson(rawInput: String): AiCourseImportParseResult {
+fun parseAiImageImportJson(rawInput: String, requireExplicitSchedule: Boolean = false): AiCourseImportParseResult {
     val trimmed = rawInput.trim()
     if (trimmed.isEmpty()) {
         return AiCourseImportParseResult(warnings = listOf(WarehouseStrings.aiPasteJsonFirst.text))
@@ -95,6 +95,22 @@ fun parseAiImageImportJson(rawInput: String): AiCourseImportParseResult {
     }
 
     val schema = parsed["schema"] as? String
+    if (requireExplicitSchedule) {
+        require(schema == "mikcb_ai_import_v1" && parsed.keys.all { it in setOf("schema", "courses", "warnings") }) { "ai_invalid_response" }
+        val records = parsed["courses"]
+        require(records is List<*> && records.isNotEmpty() && records.size <= 1000) { "ai_invalid_response" }
+        for (record in records) {
+            require(record is Map<*, *> && record.keys.all { it in setOf("name", "teacher", "location", "dayOfWeek", "startSection", "endSection", "customWeeks", "courseNature", "note") }) { "ai_invalid_response" }
+            require(record["name"] is String && (record["name"] as String).isNotBlank()) { "ai_information_missing" }
+            for ((key, range) in listOf("dayOfWeek" to 1..7, "startSection" to 1..30, "endSection" to 1..30)) {
+                val value = record[key]
+                require(value is Number && value.toDouble() == value.toInt().toDouble() && value.toInt() in range) { "ai_information_missing" }
+            }
+            require((record["endSection"] as Number).toInt() >= (record["startSection"] as Number).toInt()) { "ai_invalid_parameters" }
+            val weeks = record["customWeeks"]
+            require(weeks is List<*> && weeks.isNotEmpty() && weeks.all { it is Number && it.toDouble() == it.toInt().toDouble() && it.toInt() in 1..30 }) { "ai_weeks_missing" }
+        }
+    }
     val warnings = mutableListOf<String>()
     if (schema != "mikcb_ai_import_v1") {
         warnings.add("schema mismatch or missing: $schema")
