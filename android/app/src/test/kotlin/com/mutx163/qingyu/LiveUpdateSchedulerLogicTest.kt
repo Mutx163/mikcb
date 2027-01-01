@@ -582,7 +582,7 @@ class LiveUpdateSchedulerLogicTest {
         customWeeks: List<Int>? = null,
         suspendedWeeks: List<Int>? = null,
         holidayDates: Set<String> = emptySet(),
-    ): LiveSchedulerTestSnapshot {
+    ): NativeScheduleSnapshot {
         return LiveSchedulerTestSnapshot(
             currentWeek = 5,
             semesterStartMillis = semesterStartMillis,
@@ -755,4 +755,92 @@ class LiveUpdateSchedulerLogicTest {
             ),
         )
     }
+}
+
+internal data class LiveSchedulerActiveSelection(
+    val courseId: String,
+    val stage: String,
+)
+
+internal fun LiveSchedulerTestCourse(
+    id: String,
+    dayOfWeek: Int,
+    startSection: Int,
+    endSection: Int,
+    startTime: String,
+    endTime: String,
+    startWeek: Int,
+    endWeek: Int,
+    isOddWeek: Boolean = false,
+    isEvenWeek: Boolean = false,
+    customWeeks: List<Int>? = null,
+    suspendedWeeks: List<Int>? = null,
+): NativeCourse = NativeCourse(
+    id = id,
+    name = id,
+    shortName = null,
+    teacher = "",
+    location = "",
+    note = null,
+    dayOfWeek = dayOfWeek,
+    startSection = startSection,
+    endSection = endSection,
+    startTime = startTime,
+    endTime = endTime,
+    startWeek = startWeek,
+    endWeek = endWeek,
+    isOddWeek = isOddWeek,
+    isEvenWeek = isEvenWeek,
+    customWeeks = customWeeks,
+    suspendedWeeks = suspendedWeeks,
+)
+
+internal fun LiveSchedulerTestSnapshot(
+    currentWeek: Int,
+    semesterStartMillis: Long?,
+    endReminderLeadMillis: Long = 600_000L,
+    holidayDates: Set<String> = emptySet(),
+    adjustedWorkdayDates: Set<String> = emptySet(),
+    holidayOverrideEnabled: Boolean = false,
+    enableHolidayMarking: Boolean = true,
+    courses: List<NativeCourse>,
+): NativeScheduleSnapshot {
+    val display = liveMethodPayload(emptyMap()).display
+    return NativeScheduleSnapshot(
+        currentWeek = currentWeek,
+        semesterStartMillis = semesterStartMillis,
+        endReminderLeadMillis = endReminderLeadMillis,
+        isHoliday = false,
+        isHolidayDate = null,
+        holidayDates = holidayDates,
+        adjustedWorkdayDates = adjustedWorkdayDates,
+        holidayOverrideEnabled = holidayOverrideEnabled,
+        enableHolidayMarking = enableHolidayMarking,
+        courses = courses,
+        settings = NativeLiveSettings(
+            sections = emptyList(),
+            semesterWeekCount = 20,
+            liveEnableBeforeClass = true,
+            liveEnableDuringClass = true,
+            liveEnableBeforeEnd = true,
+            livePromoteDuringClass = true,
+            liveShowDuringClassNotification = true,
+            liveDuringEndFollowBeforeClass = true,
+            beforeClass = display,
+            duringAndEnd = display,
+            liveShowBeforeClassMinutes = 20,
+            liveClassReminderStartMinutes = 0,
+            liveEndSecondsCountdownThreshold = 60,
+            liveTimeCorrectionSeconds = 0,
+            liveBeforeClassQuickAction = "none",
+            liveBeforeClassQuickActionAutoMinutes = 0,
+        ),
+    )
+}
+
+internal fun liveSchedulerFindActiveSelection(
+    snapshot: NativeScheduleSnapshot,
+    nowMillis: Long,
+): LiveSchedulerActiveSelection? = snapshot.activeLiveSelection(nowMillis, selfCheck = false)?.let {
+    LiveSchedulerActiveSelection(it.currentCourse.id, it.stage)
 }

@@ -198,7 +198,7 @@ class WidgetWakeupSourceGuardTest {
 
     @Test
     fun `buildNotification 走 chrome 策略且标准通知不走字`() {
-        val body = functionBody(liveUpdateSource(), "private fun buildNotification(")
+        val body = functionBody(liveUpdateSource(), "fun buildNotification(")
         assertNotNull("buildNotification 必须存在", body)
         assertTrue(
             "buildNotification 必须通过 LiveUpdateChromePolicy.chromeFor 决定 when",
@@ -387,5 +387,5 @@ class WidgetWakeupSourceGuardTest {
     private fun widgetProviderSource(): String = source("BaseQingyuWidgetProvider.kt")
     private fun widgetStorageSource(): String = source("HomeWidgetStorage.kt")
     private fun workerSource(): String = source("WidgetRefreshWorker.kt")
-    private fun liveUpdateSource(): String = source("LiveUpdateService.kt")
+    private fun liveUpdateSource(): String = source("LiveUpdateNotification.kt")
 }

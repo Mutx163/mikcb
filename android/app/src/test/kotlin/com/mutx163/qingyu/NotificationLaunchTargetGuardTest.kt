@@ -43,7 +43,7 @@ class NotificationLaunchTargetGuardTest {
     private val guardTargets = listOf(
         "ExamReminderScheduler.kt",
         "WeeklyReportScheduler.kt",
-        "LiveUpdateService.kt",
+        "LiveUpdateNotification.kt",
         "LanEditForegroundService.kt",
         "TodayWidgetSupport.kt",
     )
@@ -72,15 +72,15 @@ class NotificationLaunchTargetGuardTest {
      */
     @Test
     fun `超级岛字符串与兜底都不再指向 Flutter 入口`() {
-        val live = literalsKept("LiveUpdateService.kt")
+        val live = literalsKept("LiveUpdateNotification.kt")
         // 否定式断言在空读上恒真：先钉一个必须存在的正向锚（AGENTS.md「源码守卫」那条纪律）。
         assertTrue(
-            "LiveUpdateService.kt 读不到 `class LiveUpdateService`：路径/读法错了，" +
+            "LiveUpdateNotification.kt 读不到 `class LiveUpdateNotification`：路径/读法错了，" +
                 "下一行的 /.MainActivity 否定式断言会在空文本上恒真",
-            live.contains("class LiveUpdateService"),
+            live.contains("class LiveUpdateNotification"),
         )
         assertFalse(
-            "LiveUpdateService 的超级岛 actionIntent 仍写死 /.MainActivity",
+            "LiveUpdateNotification 的超级岛 actionIntent 仍写死 /.MainActivity",
             live.contains("/.MainActivity"),
         )
         val target = codeOnly("NotificationLaunchTarget.kt")

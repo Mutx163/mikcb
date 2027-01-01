@@ -22,7 +22,7 @@ import org.junit.Test
  * 或反过来），所以四个判据必须同时立着：
  *
  * 1. **正向锚**：标题 / 岛名仍在这两处算出来（文件没被挪走、概念还在），否定式断言才有意义；
- * 2. **真实现不切**：`LiveUpdateService.kt` 与共享纯函数 `LiveNotificationTitles.kt` 里
+ * 2. **真实现不切**：`LiveUpdateNotification.kt` 与共享纯函数 `LiveNotificationTitles.kt` 里
  *    不许出现 `substring(0, 8)` / `substring(0, 5)` 这类按字数的切法；
  * 3. **预览同口径**：`DisplaySettingsModel.kt` 里同样不许有；
  * 4. **前缀不进标题**：标题只放课名（`val title = titleCourseName`），阶段前缀走副标题槽，
@@ -67,7 +67,7 @@ class CourseNameNotTruncatedGuardTest {
 
     private companion object {
         const val LIVE_UPDATE =
-            "android/app/src/main/kotlin/com/mutx163/qingyu/LiveUpdateService.kt"
+            "android/app/src/main/kotlin/com/mutx163/qingyu/LiveUpdateNotification.kt"
         const val LIVE_TITLES =
             "android/app/src/main/kotlin/com/mutx163/qingyu/app/LiveNotificationTitles.kt"
         const val DISPLAY_SETTINGS =

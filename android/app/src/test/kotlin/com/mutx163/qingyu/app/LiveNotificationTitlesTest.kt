@@ -88,7 +88,7 @@ class LiveNotificationTitlesTest {
 
     private companion object {
         const val LIVE_SERVICE_PATH =
-            "android/app/src/main/kotlin/com/mutx163/qingyu/LiveUpdateService.kt"
+            "android/app/src/main/kotlin/com/mutx163/qingyu/LiveUpdateNotification.kt"
 
         /** 旧写法：通知标题 8 字 + `..`、岛标题 5 字截断。 */
         val HARD_CUT_PATTERNS = listOf(
