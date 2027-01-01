@@ -10,6 +10,33 @@ import java.io.File
 class ReleaseNotesMarkdownModelTest {
 
     @Test
+    fun `version update starts at changes while keeping ordinary prose and final caveats`() {
+        val release = generateSequence(File(".").absoluteFile, File::getParentFile)
+            .map { it.resolve("docs/releases/v3.2.0.md") }
+            .first { it.isFile }.readText()
+        val blocks = buildReleaseNotesMarkdownBlocks(release, stripDeclaredHighlights = true)
+        assertEquals(MdBlockKind.HEADING2, blocks.first().kind)
+        assertEquals("新增 · 8", blocks.first().spans.joinToString("") { it.text })
+        assertEquals(45, blocks.count { it.kind == MdBlockKind.BULLET })
+        assertTrue(blocks.last().spans.joinToString("") { it.text }.contains("也待真机验证"))
+        val prose = buildReleaseNotesMarkdownBlocks(
+            "> **本次重点**：支持新功能\n\n> 更新前请先备份。\n\n普通导语。",
+            stripDeclaredHighlights = true,
+        )
+        assertEquals(
+            listOf("更新前请先备份。", "普通导语。"),
+            prose.map { block -> block.spans.joinToString("") { it.text } },
+        )
+        assertEquals(
+            3,
+            buildReleaseNotesMarkdownBlocks(
+                "> Key points: New feature\n\n## New\n- One\n\nFinal caveat.",
+                stripDeclaredHighlights = true,
+            ).size,
+        )
+    }
+
+    @Test
     fun `plain release entry splits module title and complete description`() {
         val entry = splitReleaseNotesModuleEntry("通用：返回手势可自定义。设置入口：通用。退出方向可跟随手势。")!!
         assertEquals(ReleaseNotesModule.GENERAL, entry.module)
