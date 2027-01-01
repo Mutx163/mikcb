@@ -179,15 +179,16 @@ object AppLogStore {
      * 追加一段**已格式化**的条目（崩溃落盘用：格式化与脱敏在纯函数
      * `formatCrashEntry`，见 `infra/CrashLog.kt`）。
      *
-     * 与 [append] 共用同一把写锁、截断逻辑与隐私同意门控；未同意、未初始化或写失败返回 false，不抛。
+     * 普通日志文件受记录开关控制；用户主动开启的问题录制仍收取本次崩溃。
+     * 与 [append] 共用写锁、截断逻辑与隐私同意门控；未同意、未初始化或写失败返回 false，不抛。
      */
     fun appendRawPayload(payload: String): Boolean {
         if (!privacyConsentGate()) {
             return false
         }
-        if (isReportRecordingActive()) {
+        val recorded = isReportRecordingActive() &&
             appendReportRecordingPayload(ReportRedactor.redactLogEntry(payload))
-        }
+        if (!loggingEnabledGate()) return recorded
         val file = logFile ?: return false
         return try {
             synchronized(writeLock) {

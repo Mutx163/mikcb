@@ -184,6 +184,23 @@ class AppLogStoreTest {
     }
 
     @Test
+    fun crashPayloadRespectsLoggingSwitchWhileExplicitRecordingStaysAvailable() {
+        var loggingEnabled = false
+        AppLogStore.configureGates(privacyAccepted = { true }, loggingEnabled = { loggingEnabled })
+        val payload = "time=200\nlevel=error\ncategory=native_crash\nmessage=crash\n\n"
+        assertFalse(AppLogStore.appendRawPayload(payload))
+        assertFalse(logFile().exists())
+        val recording = requireNotNull(AppLogStore.startReportRecording())
+        assertTrue(AppLogStore.appendRawPayload(payload))
+        AppLogStore.stopReportRecording()
+        assertEquals("crash", ReportRecording.completed(recording.readText())!!.entries.single { it.category == "native_crash" }.message)
+        assertFalse(logFile().exists())
+        loggingEnabled = true
+        assertTrue(AppLogStore.appendRawPayload(payload))
+        assertTrue(logFile().readText().contains("category=native_crash"))
+    }
+
+    @Test
     fun `录制期间收集应用与原生诊断日志且不打开常规日志开关`() {
         var privacyAccepted = true
         AppLogStore.configureGates(

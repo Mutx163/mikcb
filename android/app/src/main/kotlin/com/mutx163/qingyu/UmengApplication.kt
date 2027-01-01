@@ -53,11 +53,13 @@ class UmengApplication : Application() {
         ).hasAcceptedPrivacyPolicy()
         privacyConsentAccepted.set(privacyAccepted)
         AppLogStore.initialize(this)
+        com.mutx163.qingyu.platform.ExitReportMonitor.install(this)
         getSharedPreferences(PrefsKeyValueStore.PREFS_NAME, MODE_PRIVATE)
             .registerOnSharedPreferenceChangeListener(privacyListener)
         com.mutx163.qingyu.platform.ReportMonitor.install(this)
         AppLogStore.configureGates(
             privacyAccepted = { privacyConsentAccepted.get() },
+            loggingEnabled = { com.mutx163.qingyu.platform.ExitReportMonitor.enabled },
         )
         // 本地崩溃落盘**不在 Application 启动时安装**（2026-11-10 B1 复核修正）：
         // 旧版 Dart 在未同意隐私政策前连崩溃都不落盘（`app_log_service.dart:424-426`

@@ -145,9 +145,11 @@ internal fun ProblemReportHost(
     var preview by remember { mutableStateOf<ProblemReportBundle?>(null) }
     var recentList by remember { mutableStateOf<List<SavedReportSummary>?>(null) }
     var hasExitHistory by remember { mutableStateOf(false) }
+    val exitReportsEnabled = com.mutx163.qingyu.platform.ExitReportMonitor.enabled
 
-    LaunchedEffect(Unit) {
-        hasExitHistory = withContext(Dispatchers.IO) {
+    LaunchedEffect(exitReportsEnabled) {
+        if (!exitReportsEnabled && preview?.stopReason == "exit_history") preview = null
+        hasExitHistory = exitReportsEnabled && withContext(Dispatchers.IO) {
             com.mutx163.qingyu.platform.ExitHistoryReader.read(context).isNotEmpty()
         }
     }
@@ -247,7 +249,7 @@ internal fun ProblemReportHost(
             }
         }
     }, {
-        if (busy || active == true) return@content
+        if (busy || active == true || !exitReportsEnabled) return@content
         busy = true
         scope.launch {
             try {
@@ -266,6 +268,7 @@ internal fun ProblemReportHost(
                         )
                     }
                 }
+                if (!com.mutx163.qingyu.platform.ExitReportMonitor.enabled) return@launch
                 hasExitHistory = report != null
                 if (report == null) snackbar.show(DiagnosticsStrings.problemReportExitNone.text) else preview = report
             } catch (_: IOException) {

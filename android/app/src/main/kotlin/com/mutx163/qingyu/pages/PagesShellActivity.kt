@@ -1516,6 +1516,11 @@ private fun PagesShell(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { _ ->
+    com.mutx163.qingyu.app.ExitReportPromptHost(
+        model = settingsModel,
+        coreSettings = { wiring.timetable.snapshot.settings },
+        backdrop = backdrop.takeIf { recordBackdrop },
+    )
     // 震动总开关的落点：整棵页面树都挂在它下面（含玻璃坞与两个入口页）。
     // 宽屏自适应注入（第 2 批）：Rail 出现后，页面骨架的限宽/顶栏按「内容区宽」取值
     // （`QingyuPageScaffold` 经第 1 批预留的 [QingyuLocalWindowAdaptive] 消费）；

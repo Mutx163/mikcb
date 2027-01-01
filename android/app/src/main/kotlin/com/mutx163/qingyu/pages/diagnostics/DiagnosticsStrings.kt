@@ -46,6 +46,12 @@ object DiagnosticsStrings {
     val problemReportShotFailed = ArbText("problemReportShotFailed", "截图失败，请重试")
     val problemReportShotLimit = ArbText("problemReportShotLimit", "已达 {count} 张截图上限")
     val problemReportExitSource = ArbText("problemReportExitSource", "系统异常退出记录已读取并脱敏。")
+    val problemReportExitPromptTitle = ArbText("problemReportExitPromptTitle", "上次运行异常退出")
+    val problemReportExitPromptBody = ArbText("problemReportExitPromptBody", "你已开启记录应用日志。可先查看脱敏报告，再决定是否反馈。")
+    val problemReportExitPromptTime = ArbText("problemReportExitPromptTime", "发生时间：{time}")
+    val problemReportExitPromptDismiss = ArbText("problemReportExitPromptDismiss", "暂不反馈")
+    val problemReportExitPromptReview = ArbText("problemReportExitPromptReview", "查看并反馈")
+    val problemReportExitPromptPreparing = ArbText("problemReportExitPromptPreparing", "正在生成…")
     val problemReportIssueShots = ArbText("problemReportIssueShots", "，截图 {shots} 张")
     val problemReportIssueDuration = ArbText("problemReportIssueDuration", "录制 {seconds} 秒")
     val problemReportLogTimeRange = ArbText("problemReportLogTimeRange", "日志时间范围：{from} 至 {to}")
@@ -232,6 +238,12 @@ object DiagnosticsStrings {
             problemReportNoShotHint,
             problemReportSummaryLine,
             problemReportExitSource,
+            problemReportExitPromptTitle,
+            problemReportExitPromptBody,
+            problemReportExitPromptTime,
+            problemReportExitPromptDismiss,
+            problemReportExitPromptReview,
+            problemReportExitPromptPreparing,
             problemReportExitNone,
             problemReportStopped,
             problemReportWriteFailed,

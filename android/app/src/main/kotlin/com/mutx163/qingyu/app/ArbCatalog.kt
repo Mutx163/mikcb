@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3361 条）──
+    // ── en（3367 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key) ?: lookupen12(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2267,6 +2267,12 @@ object ArbCatalog {
         "problemReportExitHint" -> "Includes ANR and system crashes"
         "problemReportExitHistory" -> "Last abnormal exit"
         "problemReportExitNone" -> "No exportable system exit records were found."
+        "problemReportExitPromptBody" -> "App logging is enabled. You can review the redacted report before deciding whether to send feedback."
+        "problemReportExitPromptDismiss" -> "Not now"
+        "problemReportExitPromptPreparing" -> "Preparing…"
+        "problemReportExitPromptReview" -> "Review report"
+        "problemReportExitPromptTime" -> "Occurred at: {time}"
+        "problemReportExitPromptTitle" -> "The app closed unexpectedly"
         "problemReportExitSource" -> "System exit record ready. Sensitive data is removed."
         "problemReportExportFailed" -> "Could not export the report ZIP"
         "problemReportFormActual" -> "What happened"
@@ -2441,15 +2447,15 @@ object ArbCatalog {
         "restoreCloudVersion" -> "Cloud backup"
         "restoreFromFile" -> "Restore from a file"
         "restoreLocalFile" -> "Local backup file"
+        else -> null
+    }
+    private fun lookupen9(key: String): String? = when (key) {
         "restoreRepositoryAddressAction" -> "Restore repository address"
         "restoredRepositoryImportUrl" -> "Repository login address restored"
         "reuseExistingCourseHelper" -> "Fills in existing info"
         "reuseExistingCourseLabel" -> "Reuse course"
         "sameAsClassroom" -> "Same as classroom"
         "sampleCourseAdvancedMath" -> "Calculus"
-        else -> null
-    }
-    private fun lookupen9(key: String): String? = when (key) {
         "sampleCourseEnglish" -> "English"
         "sampleTeacherLi" -> "Prof. Li"
         "sampleTeacherZhang" -> "Prof. Zhang"
@@ -2744,15 +2750,15 @@ object ArbCatalog {
         "serviceMsgMacroReplayWaitManual" -> "Waiting for user action…"
         "serviceMsgMacroReplayWaitSelector" -> "Waiting for page element…"
         "serviceMsgMacroReplayWaitUrl" -> "Waiting for navigation…"
+        else -> null
+    }
+    private fun lookupen10(key: String): String? = when (key) {
         "serviceMsgMacroStepFailed" -> "Step {stepIndex}/{totalSteps} failed: {detail}"
         "serviceMsgMacroUrlPatternEmpty" -> "URL pattern is empty."
         "serviceMsgMacroUserCancelled" -> "Cancelled by user."
         "serviceMsgMacroWaitSelectorEmpty" -> "Wait selector is empty."
         "serviceMsgManualInputCaptcha" -> "Enter the captcha manually, then tap Continue."
         "serviceMsgManualInputPassword" -> "Enter the password manually. If it was auto-filled, tap Continue."
-        else -> null
-    }
-    private fun lookupen10(key: String): String? = when (key) {
         "serviceMsgMissingFullBackupData" -> "Complete backup data is missing."
         "serviceMsgMissingSettingsData" -> "Settings data is missing."
         "serviceMsgMissingSyncTimetableData" -> "Cloud sync timetable data is missing."
@@ -3047,15 +3053,15 @@ object ArbCatalog {
         "supportCompleteThanks" -> "Thanks for supporting Qingyu Timetable ❤️"
         "supportConfirmedShort" -> "Supported"
         "supportCreatorTitle" -> "Buy the Creator a Coffee"
+        else -> null
+    }
+    private fun lookupen11(key: String): String? = when (key) {
         "supportHeroSubtitle" -> "Your support goes directly into timetable maintenance, academic adapter updates, and overall experience improvements"
         "supportHeroTitle" -> "Support Qingyu Timetable"
         "supportMethodTitle" -> "Choose a Support Method"
         "supportRunningBadge" -> "Active"
         "supportSaveShort" -> "Save"
         "supportTapQrHint" -> "Tap to enlarge"
-        else -> null
-    }
-    private fun lookupen11(key: String): String? = when (key) {
         "supportWeChatHint" -> "Use WeChat to scan and support the creator"
         "supportedFilesImageHint" -> "If you only have screenshots, go back and choose Image Import instead"
         "supportedFilesSuffix" -> "The file extension must be .ics."
@@ -3350,15 +3356,15 @@ object ArbCatalog {
         "weatherShowOnSheetTitle" -> "Course detail sheet"
         "weatherShowOnWeekCardSubtitle" -> "One item only, temp first"
         "weatherShowOnWeekCardTitle" -> "Week view cards"
+        else -> null
+    }
+    private fun lookupen12(key: String): String? = when (key) {
         "weatherShowPhenomenonSubtitle" -> "Such as light rain"
         "weatherShowPhenomenonTitle" -> "Condition"
         "weatherShowProbabilitySubtitle" -> "Hidden below 30%"
         "weatherShowProbabilityTitle" -> "Rain chance"
         "weatherShowTemperatureTitle" -> "Temperature"
         "weatherSnow" -> "Snow"
-        else -> null
-    }
-    private fun lookupen12(key: String): String? = when (key) {
         "weatherSnowGrains" -> "Snow grains"
         "weatherSnowShowers" -> "Snow showers"
         "weatherStatusFailed" -> "Last update failed"
@@ -3423,7 +3429,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3361 条）──
+    // ── ja（3367 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key) ?: lookupja12(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5667,6 +5673,12 @@ object ArbCatalog {
         "problemReportExitHint" -> "ANR・システムクラッシュを含む"
         "problemReportExitHistory" -> "前回の異常終了"
         "problemReportExitNone" -> "書き出せるシステム終了記録がありません。"
+        "problemReportExitPromptBody" -> "アプリのログ記録は有効です。個人情報を除いたレポートを確認してから、報告するかどうかを選べます。"
+        "problemReportExitPromptDismiss" -> "今は報告しない"
+        "problemReportExitPromptPreparing" -> "作成中…"
+        "problemReportExitPromptReview" -> "確認して報告"
+        "problemReportExitPromptTime" -> "発生日時：{time}"
+        "problemReportExitPromptTitle" -> "前回の起動中に異常終了しました"
         "problemReportExitSource" -> "システム異常終了の記録を読み込みました。個人情報は除去済みです。"
         "problemReportExportFailed" -> "レポート ZIP をエクスポートできませんでした"
         "problemReportFormActual" -> "実際に起きたこと"
@@ -5841,15 +5853,15 @@ object ArbCatalog {
         "restoreCloudVersion" -> "クラウドバックアップ"
         "restoreFromFile" -> "ファイルから復元"
         "restoreLocalFile" -> "端末のバックアップファイル"
+        else -> null
+    }
+    private fun lookupja9(key: String): String? = when (key) {
         "restoreRepositoryAddressAction" -> "リポジトリアドレスを復元"
         "restoredRepositoryImportUrl" -> "リポジトリのログインアドレスを復元済み"
         "reuseExistingCourseHelper" -> "既存の情報を入力"
         "reuseExistingCourseLabel" -> "既存授業を流用"
         "sameAsClassroom" -> "授業教室と同じ"
         "sampleCourseAdvancedMath" -> "高数"
-        else -> null
-    }
-    private fun lookupja9(key: String): String? = when (key) {
         "sampleCourseEnglish" -> "英語"
         "sampleTeacherLi" -> "李先生"
         "sampleTeacherZhang" -> "張先生"
@@ -6144,15 +6156,15 @@ object ArbCatalog {
         "serviceMsgMacroReplayWaitManual" -> "ユーザーの操作を待機中…"
         "serviceMsgMacroReplayWaitSelector" -> "ページの要素を待機中…"
         "serviceMsgMacroReplayWaitUrl" -> "ページの移動を待機中…"
+        else -> null
+    }
+    private fun lookupja10(key: String): String? = when (key) {
         "serviceMsgMacroStepFailed" -> "手順 {stepIndex}/{totalSteps} に失敗しました：{detail}"
         "serviceMsgMacroUrlPatternEmpty" -> "URL パターンが空です。"
         "serviceMsgMacroUserCancelled" -> "ユーザーがキャンセルしました。"
         "serviceMsgMacroWaitSelectorEmpty" -> "待機対象のセレクターが空です。"
         "serviceMsgManualInputCaptcha" -> "画像認証の文字を手入力してから「続行」をタップしてください。"
         "serviceMsgManualInputPassword" -> "パスワードを手入力してください。自動入力済みなら、そのまま「続行」をタップしてください。"
-        else -> null
-    }
-    private fun lookupja10(key: String): String? = when (key) {
         "serviceMsgMissingFullBackupData" -> "完全なバックアップデータがありません。"
         "serviceMsgMissingSettingsData" -> "設定データがありません。"
         "serviceMsgMissingSyncTimetableData" -> "クラウド同期の時間割データがありません。"
@@ -6447,15 +6459,15 @@ object ArbCatalog {
         "supportCompleteThanks" -> "軽屿時間割の継続的な改善を支援していただきありがとうございます ❤️"
         "supportConfirmedShort" -> "支援済み"
         "supportCreatorTitle" -> "作者にコーヒーをおごる"
+        else -> null
+    }
+    private fun lookupja11(key: String): String? = when (key) {
         "supportHeroSubtitle" -> "あなたの支援は時間割のメンテナンス、教務インポート適応とUX改善に直接活用されます"
         "supportHeroTitle" -> "軽屿時間割の継続的更新を支援"
         "supportMethodTitle" -> "支援方法を選択"
         "supportRunningBadge" -> "稼働中"
         "supportSaveShort" -> "保存"
         "supportTapQrHint" -> "タップで拡大"
-        else -> null
-    }
-    private fun lookupja11(key: String): String? = when (key) {
         "supportWeChatHint" -> "WeChatでQRコードをスキャンして作者を支援"
         "supportedFilesImageHint" -> "スクリーンショットしかない場合は、前のページに戻って「画像認識インポート」を選択してください"
         "supportedFilesSuffix" -> "ファイル拡張子は.icsである必要があります。"
@@ -6750,15 +6762,15 @@ object ArbCatalog {
         "weatherShowOnSheetTitle" -> "授業詳細シート"
         "weatherShowOnWeekCardSubtitle" -> "狭いので気温を優先表示"
         "weatherShowOnWeekCardTitle" -> "週表示のカード"
+        else -> null
+    }
+    private fun lookupja12(key: String): String? = when (key) {
         "weatherShowPhenomenonSubtitle" -> "「小雨」など"
         "weatherShowPhenomenonTitle" -> "天気"
         "weatherShowProbabilitySubtitle" -> "30% 未満のときは表示しません"
         "weatherShowProbabilityTitle" -> "降水確率"
         "weatherShowTemperatureTitle" -> "気温"
         "weatherSnow" -> "雪"
-        else -> null
-    }
-    private fun lookupja12(key: String): String? = when (key) {
         "weatherSnowGrains" -> "霧雪"
         "weatherSnowShowers" -> "にわか雪"
         "weatherStatusFailed" -> "前回の更新に失敗しました"
@@ -6823,7 +6835,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3361 条）──
+    // ── ko（3367 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key) ?: lookupko12(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -9067,6 +9079,12 @@ object ArbCatalog {
         "problemReportExitHint" -> "ANR 및 시스템 충돌 포함"
         "problemReportExitHistory" -> "마지막 비정상 종료"
         "problemReportExitNone" -> "가져올 시스템 종료 기록이 없어요."
+        "problemReportExitPromptBody" -> "앱 로그 기록이 켜져 있어요. 개인정보가 제거된 보고서를 확인한 뒤 제보 여부를 결정할 수 있어요."
+        "problemReportExitPromptDismiss" -> "나중에"
+        "problemReportExitPromptPreparing" -> "생성 중…"
+        "problemReportExitPromptReview" -> "확인 후 제보"
+        "problemReportExitPromptTime" -> "발생 시각: {time}"
+        "problemReportExitPromptTitle" -> "지난 실행 중 앱이 비정상 종료됐어요"
         "problemReportExitSource" -> "시스템 종료 기록을 읽었어요. 개인정보는 제거했어요."
         "problemReportExportFailed" -> "보고서 ZIP을 내보낼 수 없어요"
         "problemReportFormActual" -> "실제로 일어난 일"
@@ -9241,15 +9259,15 @@ object ArbCatalog {
         "restoreCloudVersion" -> "클라우드 백업"
         "restoreFromFile" -> "파일에서 복원"
         "restoreLocalFile" -> "로컬 백업 파일"
+        else -> null
+    }
+    private fun lookupko9(key: String): String? = when (key) {
         "restoreRepositoryAddressAction" -> "저장소 주소 복원"
         "restoredRepositoryImportUrl" -> "저장소의 로그인 주소를 복원했습니다"
         "reuseExistingCourseHelper" -> "기존 정보를 채웁니다"
         "reuseExistingCourseLabel" -> "기존 수업 활용"
         "sameAsClassroom" -> "수업 강의실과 동일"
         "sampleCourseAdvancedMath" -> "미적"
-        else -> null
-    }
-    private fun lookupko9(key: String): String? = when (key) {
         "sampleCourseEnglish" -> "영어"
         "sampleTeacherLi" -> "이 선생님"
         "sampleTeacherZhang" -> "장 선생님"
@@ -9544,15 +9562,15 @@ object ArbCatalog {
         "serviceMsgMacroReplayWaitManual" -> "사용자 조작 대기 중…"
         "serviceMsgMacroReplayWaitSelector" -> "페이지 요소 대기 중…"
         "serviceMsgMacroReplayWaitUrl" -> "페이지 이동 대기 중…"
+        else -> null
+    }
+    private fun lookupko10(key: String): String? = when (key) {
         "serviceMsgMacroStepFailed" -> "{stepIndex}/{totalSteps}단계 실패: {detail}"
         "serviceMsgMacroUrlPatternEmpty" -> "URL 패턴이 비어 있습니다."
         "serviceMsgMacroUserCancelled" -> "사용자가 취소했습니다."
         "serviceMsgMacroWaitSelectorEmpty" -> "기다릴 요소의 선택자가 비어 있습니다."
         "serviceMsgManualInputCaptcha" -> "자동입력 방지 코드를 직접 입력한 뒤 계속을 누르세요."
         "serviceMsgManualInputPassword" -> "비밀번호를 직접 입력하세요. 자동으로 입력되어 있다면 계속을 누르세요."
-        else -> null
-    }
-    private fun lookupko10(key: String): String? = when (key) {
         "serviceMsgMissingFullBackupData" -> "전체 백업 데이터가 없습니다."
         "serviceMsgMissingSettingsData" -> "설정 데이터가 없습니다."
         "serviceMsgMissingSyncTimetableData" -> "클라우드 동기화 시간표 데이터가 없습니다."
@@ -9847,15 +9865,15 @@ object ArbCatalog {
         "supportCompleteThanks" -> "칭위 시간표의 지속적인 개선을 지원해 주셔서 감사합니다 ❤️"
         "supportConfirmedShort" -> "후원함"
         "supportCreatorTitle" -> "개발자에게 커피 한 잔"
+        else -> null
+    }
+    private fun lookupko11(key: String): String? = when (key) {
         "supportHeroSubtitle" -> "여러분의 지원은 시간표 유지보수, 교무 가져오기 적응 및 UX 개선에 직접 사용됩니다"
         "supportHeroTitle" -> "칭위 시간표의 업데이트를 응원해 주세요"
         "supportMethodTitle" -> "지원 방법 선택"
         "supportRunningBadge" -> "운영 중"
         "supportSaveShort" -> "저장"
         "supportTapQrHint" -> "탭하여 확대"
-        else -> null
-    }
-    private fun lookupko11(key: String): String? = when (key) {
         "supportWeChatHint" -> "WeChat으로 QR 코드를 스캔하여 개발자 지원"
         "supportedFilesImageHint" -> "스크린샷만 있다면 이곳이 아닌 이전 페이지에서 '이미지 인식 가져오기'를 선택하세요"
         "supportedFilesSuffix" -> "파일 확장자는 .ics여야 합니다."
@@ -10150,15 +10168,15 @@ object ArbCatalog {
         "weatherShowOnSheetTitle" -> "수업 상세 시트"
         "weatherShowOnWeekCardSubtitle" -> "칸이 좁아 한 항목만(기온 우선)"
         "weatherShowOnWeekCardTitle" -> "주간 보기 카드"
+        else -> null
+    }
+    private fun lookupko12(key: String): String? = when (key) {
         "weatherShowPhenomenonSubtitle" -> "약한 비 등"
         "weatherShowPhenomenonTitle" -> "날씨 현상"
         "weatherShowProbabilitySubtitle" -> "30% 미만이면 표시하지 않습니다"
         "weatherShowProbabilityTitle" -> "강수 확률"
         "weatherShowTemperatureTitle" -> "기온"
         "weatherSnow" -> "눈"
-        else -> null
-    }
-    private fun lookupko12(key: String): String? = when (key) {
         "weatherSnowGrains" -> "싸락눈"
         "weatherSnowShowers" -> "눈 소나기"
         "weatherStatusFailed" -> "지난 업데이트 실패"
@@ -10223,7 +10241,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3361 条）──
+    // ── zh（3367 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key) ?: lookupzh12(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -12467,6 +12485,12 @@ object ArbCatalog {
         "problemReportExitHint" -> "含 ANR 与系统崩溃记录"
         "problemReportExitHistory" -> "上次异常退出"
         "problemReportExitNone" -> "没有检测到可导出的系统异常退出记录。"
+        "problemReportExitPromptBody" -> "你已开启记录应用日志。可先查看脱敏报告，再决定是否反馈。"
+        "problemReportExitPromptDismiss" -> "暂不反馈"
+        "problemReportExitPromptPreparing" -> "正在生成…"
+        "problemReportExitPromptReview" -> "查看并反馈"
+        "problemReportExitPromptTime" -> "发生时间：{time}"
+        "problemReportExitPromptTitle" -> "上次运行异常退出"
         "problemReportExitSource" -> "系统异常退出记录已读取并脱敏。"
         "problemReportExportFailed" -> "无法导出报告 ZIP"
         "problemReportFormActual" -> "实际发生了什么"
@@ -12641,15 +12665,15 @@ object ArbCatalog {
         "restoreCloudVersion" -> "云端备份"
         "restoreFromFile" -> "从文件恢复"
         "restoreLocalFile" -> "本地备份文件"
+        else -> null
+    }
+    private fun lookupzh9(key: String): String? = when (key) {
         "restoreRepositoryAddressAction" -> "恢复仓库地址"
         "restoredRepositoryImportUrl" -> "已恢复仓库里的登录地址"
         "reuseExistingCourseHelper" -> "带入这门课已有的信息"
         "reuseExistingCourseLabel" -> "沿用已有课程"
         "sameAsClassroom" -> "同上课教室"
         "sampleCourseAdvancedMath" -> "高数"
-        else -> null
-    }
-    private fun lookupzh9(key: String): String? = when (key) {
         "sampleCourseEnglish" -> "英语"
         "sampleTeacherLi" -> "李老师"
         "sampleTeacherZhang" -> "张老师"
@@ -12944,15 +12968,15 @@ object ArbCatalog {
         "serviceMsgMacroReplayWaitManual" -> "等待用户操作"
         "serviceMsgMacroReplayWaitSelector" -> "等待页面元素……"
         "serviceMsgMacroReplayWaitUrl" -> "等待页面跳转……"
+        else -> null
+    }
+    private fun lookupzh10(key: String): String? = when (key) {
         "serviceMsgMacroStepFailed" -> "第 {stepIndex}/{totalSteps} 步失败：{detail}"
         "serviceMsgMacroUrlPatternEmpty" -> "URL 模式为空"
         "serviceMsgMacroUserCancelled" -> "用户取消"
         "serviceMsgMacroWaitSelectorEmpty" -> "等待元素的选择器为空"
         "serviceMsgManualInputCaptcha" -> "请手动输入验证码；完成后点击继续"
         "serviceMsgManualInputPassword" -> "请手动输入密码；如已自动填充请直接继续"
-        else -> null
-    }
-    private fun lookupzh10(key: String): String? = when (key) {
         "serviceMsgMissingFullBackupData" -> "缺少完整备份数据"
         "serviceMsgMissingSettingsData" -> "缺少设置数据"
         "serviceMsgMissingSyncTimetableData" -> "缺少云同步课表数据"
@@ -13247,15 +13271,15 @@ object ArbCatalog {
         "supportCompleteThanks" -> "感谢你支持轻屿课表继续打磨"
         "supportConfirmedShort" -> "已支持"
         "supportCreatorTitle" -> "请作者喝杯咖啡"
+        else -> null
+    }
+    private fun lookupzh11(key: String): String? = when (key) {
         "supportHeroSubtitle" -> "你的支持会直接用于维护课表、教务导入适配与体验优化"
         "supportHeroTitle" -> "支持轻屿课表继续更新"
         "supportMethodTitle" -> "选择支持方式"
         "supportRunningBadge" -> "运行中"
         "supportSaveShort" -> "保存"
         "supportTapQrHint" -> "点击放大扫码"
-        else -> null
-    }
-    private fun lookupzh11(key: String): String? = when (key) {
         "supportWeChatHint" -> "使用微信扫一扫支持作者"
         "supportedFilesImageHint" -> "课表截图请返回上一页使用识图导入"
         "supportedFilesSuffix" -> "文件后缀必须是 .ics"
@@ -13550,15 +13574,15 @@ object ArbCatalog {
         "weatherShowOnSheetTitle" -> "课程详情弹窗"
         "weatherShowOnWeekCardSubtitle" -> "格子窄，只写一项，优先温度"
         "weatherShowOnWeekCardTitle" -> "周视图课卡"
+        else -> null
+    }
+    private fun lookupzh12(key: String): String? = when (key) {
         "weatherShowPhenomenonSubtitle" -> "例如 小雨、多云"
         "weatherShowPhenomenonTitle" -> "天气现象"
         "weatherShowProbabilitySubtitle" -> "低于 30% 时不显示"
         "weatherShowProbabilityTitle" -> "降水概率"
         "weatherShowTemperatureTitle" -> "温度"
         "weatherSnow" -> "中雪"
-        else -> null
-    }
-    private fun lookupzh12(key: String): String? = when (key) {
         "weatherSnowGrains" -> "米雪"
         "weatherSnowShowers" -> "阵雪"
         "weatherStatusFailed" -> "上次更新失败"
@@ -13623,7 +13647,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3361 条）──
+    // ── zh_HK（3367 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key) ?: lookupzhHK12(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -15867,6 +15891,12 @@ object ArbCatalog {
         "problemReportExitHint" -> "含 ANR 與系統當機記錄"
         "problemReportExitHistory" -> "上次異常退出"
         "problemReportExitNone" -> "沒有檢測到可匯出的系統異常退出記錄。"
+        "problemReportExitPromptBody" -> "你已開啟記錄應用程式日誌。可先查看脫敏報告，再決定是否回報。"
+        "problemReportExitPromptDismiss" -> "暫不回報"
+        "problemReportExitPromptPreparing" -> "正在產生…"
+        "problemReportExitPromptReview" -> "查看並回報"
+        "problemReportExitPromptTime" -> "發生時間：{time}"
+        "problemReportExitPromptTitle" -> "上次執行異常退出"
         "problemReportExitSource" -> "系統異常退出記錄已讀取並脫敏。"
         "problemReportExportFailed" -> "無法匯出報告 ZIP"
         "problemReportFormActual" -> "實際發生了甚麼"
@@ -16041,15 +16071,15 @@ object ArbCatalog {
         "restoreCloudVersion" -> "雲端備份"
         "restoreFromFile" -> "從檔案還原"
         "restoreLocalFile" -> "本機備份檔案"
+        else -> null
+    }
+    private fun lookupzhHK9(key: String): String? = when (key) {
         "restoreRepositoryAddressAction" -> "恢複倉庫地址"
         "restoredRepositoryImportUrl" -> "已恢複倉庫裡的登入地址"
         "reuseExistingCourseHelper" -> "帶入這門課已有的資訊"
         "reuseExistingCourseLabel" -> "沿用已有課程"
         "sameAsClassroom" -> "同上課教室"
         "sampleCourseAdvancedMath" -> "高數"
-        else -> null
-    }
-    private fun lookupzhHK9(key: String): String? = when (key) {
         "sampleCourseEnglish" -> "英語"
         "sampleTeacherLi" -> "李老師"
         "sampleTeacherZhang" -> "張老師"
@@ -16344,15 +16374,15 @@ object ArbCatalog {
         "serviceMsgMacroReplayWaitManual" -> "Waiting for user action…"
         "serviceMsgMacroReplayWaitSelector" -> "Waiting for page element…"
         "serviceMsgMacroReplayWaitUrl" -> "Waiting for navigation…"
+        else -> null
+    }
+    private fun lookupzhHK10(key: String): String? = when (key) {
         "serviceMsgMacroStepFailed" -> "Step {stepIndex}/{totalSteps} failed: {detail}"
         "serviceMsgMacroUrlPatternEmpty" -> "URL pattern is empty."
         "serviceMsgMacroUserCancelled" -> "Cancelled by user."
         "serviceMsgMacroWaitSelectorEmpty" -> "Wait selector is empty."
         "serviceMsgManualInputCaptcha" -> "Enter the captcha manually, then tap Continue."
         "serviceMsgManualInputPassword" -> "Enter the password manually. If it was auto-filled, tap Continue."
-        else -> null
-    }
-    private fun lookupzhHK10(key: String): String? = when (key) {
         "serviceMsgMissingFullBackupData" -> "Complete backup data is missing."
         "serviceMsgMissingSettingsData" -> "Settings data is missing."
         "serviceMsgMissingSyncTimetableData" -> "Cloud sync timetable data is missing."
@@ -16647,15 +16677,15 @@ object ArbCatalog {
         "supportCompleteThanks" -> "感謝你支持輕嶼課表繼續打磨 ❤️"
         "supportConfirmedShort" -> "已支持"
         "supportCreatorTitle" -> "請作者喝杯咖啡"
+        else -> null
+    }
+    private fun lookupzhHK11(key: String): String? = when (key) {
         "supportHeroSubtitle" -> "你的支持會直接用於維護課表、教務匯入適配與體驗優化"
         "supportHeroTitle" -> "支持輕嶼課表繼續更新"
         "supportMethodTitle" -> "選擇支持方式"
         "supportRunningBadge" -> "運行中"
         "supportSaveShort" -> "保存"
         "supportTapQrHint" -> "點擊放大掃碼"
-        else -> null
-    }
-    private fun lookupzhHK11(key: String): String? = when (key) {
         "supportWeChatHint" -> "使用微信掃一掃支持作者"
         "supportedFilesImageHint" -> "課表截圖請返回上一頁使用識圖匯入"
         "supportedFilesSuffix" -> "檔案後綴必須是 .ics"
@@ -16950,15 +16980,15 @@ object ArbCatalog {
         "weatherShowOnSheetTitle" -> "課程詳情彈窗"
         "weatherShowOnWeekCardSubtitle" -> "格子窄，只寫一項，優先溫度"
         "weatherShowOnWeekCardTitle" -> "週檢視課卡"
+        else -> null
+    }
+    private fun lookupzhHK12(key: String): String? = when (key) {
         "weatherShowPhenomenonSubtitle" -> "例如 小雨、多雲"
         "weatherShowPhenomenonTitle" -> "天氣現象"
         "weatherShowProbabilitySubtitle" -> "低於 30% 時不顯示"
         "weatherShowProbabilityTitle" -> "降水概率"
         "weatherShowTemperatureTitle" -> "溫度"
         "weatherSnow" -> "中雪"
-        else -> null
-    }
-    private fun lookupzhHK12(key: String): String? = when (key) {
         "weatherSnowGrains" -> "米雪"
         "weatherSnowShowers" -> "陣雪"
         "weatherStatusFailed" -> "上次更新失敗"
@@ -17023,7 +17053,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3361 条）──
+    // ── zh_TW（3367 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key) ?: lookupzhTW12(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -19267,6 +19297,12 @@ object ArbCatalog {
         "problemReportExitHint" -> "含 ANR 與系統當機記錄"
         "problemReportExitHistory" -> "上次異常退出"
         "problemReportExitNone" -> "沒有檢測到可匯出的系統異常退出記錄。"
+        "problemReportExitPromptBody" -> "你已開啟記錄應用程式日誌。可先查看去識別化報告，再決定是否回報。"
+        "problemReportExitPromptDismiss" -> "暫不回報"
+        "problemReportExitPromptPreparing" -> "正在產生…"
+        "problemReportExitPromptReview" -> "查看並回報"
+        "problemReportExitPromptTime" -> "發生時間：{time}"
+        "problemReportExitPromptTitle" -> "上次執行異常結束"
         "problemReportExitSource" -> "系統異常退出記錄已讀取並去識別化。"
         "problemReportExportFailed" -> "無法匯出報告 ZIP"
         "problemReportFormActual" -> "實際發生了什麼"
@@ -19441,15 +19477,15 @@ object ArbCatalog {
         "restoreCloudVersion" -> "雲端備份"
         "restoreFromFile" -> "從檔案還原"
         "restoreLocalFile" -> "本機備份檔案"
+        else -> null
+    }
+    private fun lookupzhTW9(key: String): String? = when (key) {
         "restoreRepositoryAddressAction" -> "恢複倉庫地址"
         "restoredRepositoryImportUrl" -> "已恢複倉庫裡的登入地址"
         "reuseExistingCourseHelper" -> "帶入這門課既有的資訊"
         "reuseExistingCourseLabel" -> "沿用已有課程"
         "sameAsClassroom" -> "同上課教室"
         "sampleCourseAdvancedMath" -> "高數"
-        else -> null
-    }
-    private fun lookupzhTW9(key: String): String? = when (key) {
         "sampleCourseEnglish" -> "英語"
         "sampleTeacherLi" -> "李老師"
         "sampleTeacherZhang" -> "張老師"
@@ -19744,15 +19780,15 @@ object ArbCatalog {
         "serviceMsgMacroReplayWaitManual" -> "Waiting for user action…"
         "serviceMsgMacroReplayWaitSelector" -> "Waiting for page element…"
         "serviceMsgMacroReplayWaitUrl" -> "Waiting for navigation…"
+        else -> null
+    }
+    private fun lookupzhTW10(key: String): String? = when (key) {
         "serviceMsgMacroStepFailed" -> "Step {stepIndex}/{totalSteps} failed: {detail}"
         "serviceMsgMacroUrlPatternEmpty" -> "URL pattern is empty."
         "serviceMsgMacroUserCancelled" -> "Cancelled by user."
         "serviceMsgMacroWaitSelectorEmpty" -> "Wait selector is empty."
         "serviceMsgManualInputCaptcha" -> "Enter the captcha manually, then tap Continue."
         "serviceMsgManualInputPassword" -> "Enter the password manually. If it was auto-filled, tap Continue."
-        else -> null
-    }
-    private fun lookupzhTW10(key: String): String? = when (key) {
         "serviceMsgMissingFullBackupData" -> "Complete backup data is missing."
         "serviceMsgMissingSettingsData" -> "Settings data is missing."
         "serviceMsgMissingSyncTimetableData" -> "Cloud sync timetable data is missing."
@@ -20047,15 +20083,15 @@ object ArbCatalog {
         "supportCompleteThanks" -> "感謝你支持輕嶼課表繼續打磨 ❤️"
         "supportConfirmedShort" -> "已支持"
         "supportCreatorTitle" -> "請作者喝杯咖啡"
+        else -> null
+    }
+    private fun lookupzhTW11(key: String): String? = when (key) {
         "supportHeroSubtitle" -> "你的支持會直接用於維護課表、教務匯入適配與體驗優化"
         "supportHeroTitle" -> "支持輕嶼課表繼續更新"
         "supportMethodTitle" -> "選擇支持方式"
         "supportRunningBadge" -> "運行中"
         "supportSaveShort" -> "保存"
         "supportTapQrHint" -> "點擊放大掃碼"
-        else -> null
-    }
-    private fun lookupzhTW11(key: String): String? = when (key) {
         "supportWeChatHint" -> "使用微信掃一掃支持作者"
         "supportedFilesImageHint" -> "課表截圖請返回上一頁使用識圖匯入"
         "supportedFilesSuffix" -> "檔案後綴必須是 .ics"
@@ -20350,15 +20386,15 @@ object ArbCatalog {
         "weatherShowOnSheetTitle" -> "課程詳情彈窗"
         "weatherShowOnWeekCardSubtitle" -> "格子窄，只寫一項，優先溫度"
         "weatherShowOnWeekCardTitle" -> "週檢視課卡"
+        else -> null
+    }
+    private fun lookupzhTW12(key: String): String? = when (key) {
         "weatherShowPhenomenonSubtitle" -> "例如 小雨、多雲"
         "weatherShowPhenomenonTitle" -> "天氣現象"
         "weatherShowProbabilitySubtitle" -> "低於 30% 時不顯示"
         "weatherShowProbabilityTitle" -> "降水機率"
         "weatherShowTemperatureTitle" -> "溫度"
         "weatherSnow" -> "中雪"
-        else -> null
-    }
-    private fun lookupzhTW12(key: String): String? = when (key) {
         "weatherSnowGrains" -> "米雪"
         "weatherSnowShowers" -> "陣雪"
         "weatherStatusFailed" -> "上次更新失敗"
