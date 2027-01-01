@@ -8,10 +8,10 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,7 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -68,6 +70,9 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
@@ -163,6 +168,7 @@ fun TimetableProfilesPage(
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
     var copyId by rememberSaveable { mutableStateOf<String?>(null) }
     var activeMenuProfile by remember { mutableStateOf<TimetableProfileItem?>(null) }
+    var menuAnchorBounds by remember { mutableStateOf(Rect.Zero) }
     var renamingProfile by remember { mutableStateOf<TimetableProfileItem?>(null) }
     var clearingProfile by remember { mutableStateOf<TimetableProfileItem?>(null) }
     var deletingProfile by remember { mutableStateOf<TimetableProfileItem?>(null) }
@@ -206,6 +212,7 @@ fun TimetableProfilesPage(
 
     // Dart timetable_profiles_screen.dart:27-29 的 HyperosSubpage 标题是纯 Text ⇒ 可折叠大标题。
     val scrollBehavior = MiuixScrollBehavior()
+    val menuProfile = rememberLastNonNull(activeMenuProfile)
 
     Scaffold(
         modifier = modifier,
@@ -269,12 +276,46 @@ fun TimetableProfilesPage(
                             dark = dark,
                             onSelect = { selectProfile(profile) },
                             onDuplicate = { duplicate(profile) },
-                            onMoreClick = { activeMenuProfile = profile },
+                            onMoreClick = { bounds ->
+                                menuAnchorBounds = bounds
+                                activeMenuProfile = profile
+                            },
                         )
                     }
                 }
             }
 
+            ProfileMoreActionsDialog(
+                profileOrNull = activeMenuProfile,
+                show = activeMenuProfile != null,
+                canDelete = menuProfile?.let { profiles.size > 1 && !it.isPartnerImported } ?: false,
+                anchorBounds = menuAnchorBounds,
+                onDismiss = { activeMenuProfile = null },
+                onSwitch = {
+                    activeMenuProfile = null
+                    menuProfile?.let { selectProfile(it) }
+                },
+                onRename = {
+                    activeMenuProfile = null
+                    renamingProfile = menuProfile
+                },
+                onDuplicate = {
+                    activeMenuProfile = null
+                    menuProfile?.let { duplicate(it) }
+                },
+                onClear = {
+                    activeMenuProfile = null
+                    clearingProfile = menuProfile
+                },
+                onDelete = {
+                    activeMenuProfile = null
+                    deletingProfile = menuProfile
+                },
+                onCannotDeleteWarning = {
+                    activeMenuProfile = null
+                    localToast = TimetableStrings.keepAtLeastOneProfile.text
+                },
+            )
         }
     }
 
@@ -305,41 +346,6 @@ fun TimetableProfilesPage(
             }
             showCreateDialog = false
             onCreateProfile(name)
-        },
-    )
-
-    // 4.2 更多操作弹层：同样**常驻组合**——`?.let {}` 也是条件挂载，退场动画同样被打断。
-    // 关闭时宿主把状态置空，因此回调用 `rememberLastNonNull` 的上一份快照取 id。
-    val menuProfile = rememberLastNonNull(activeMenuProfile)
-    ProfileMoreActionsDialog(
-        profileOrNull = activeMenuProfile,
-        show = activeMenuProfile != null,
-        canDelete = menuProfile?.let { profiles.size > 1 && !it.isPartnerImported } ?: false,
-        dark = dark,
-        onDismiss = { activeMenuProfile = null },
-        onSwitch = {
-            activeMenuProfile = null
-            menuProfile?.let { selectProfile(it) }
-        },
-        onRename = {
-            activeMenuProfile = null
-            renamingProfile = menuProfile
-        },
-        onDuplicate = {
-            activeMenuProfile = null
-            menuProfile?.let { duplicate(it) }
-        },
-        onClear = {
-            activeMenuProfile = null
-            clearingProfile = menuProfile
-        },
-        onDelete = {
-            activeMenuProfile = null
-            deletingProfile = menuProfile
-        },
-        onCannotDeleteWarning = {
-            activeMenuProfile = null
-            localToast = TimetableStrings.keepAtLeastOneProfile.text
         },
     )
 
@@ -425,7 +431,7 @@ private fun TimetableProfileRow(
     dark: Boolean,
     onSelect: () -> Unit,
     onDuplicate: () -> Unit,
-    onMoreClick: () -> Unit,
+    onMoreClick: (Rect) -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -453,7 +459,11 @@ private fun TimetableProfileRow(
                 )
             }
             if (!profile.isPartnerImported) {
-                IconButton(onClick = onMoreClick, modifier = Modifier.size(48.dp)) {
+                var moreBounds by remember { mutableStateOf(Rect.Zero) }
+                IconButton(
+                    onClick = { onMoreClick(moreBounds) },
+                    modifier = Modifier.size(48.dp).onGloballyPositioned { moreBounds = it.boundsInWindow() },
+                ) {
                     Icon(
                         imageVector = MiuixIcons.Symbol.More.toImageVector(),
                         contentDescription = TimetableStrings.moreActionsTooltip.text,
@@ -867,11 +877,11 @@ private fun DeleteProfileConfirmDialog(
  * 更多操作弹层菜单。
  */
 @Composable
-private fun ProfileMoreActionsDialog(
+private fun BoxScope.ProfileMoreActionsDialog(
     profileOrNull: TimetableProfileItem?,
     show: Boolean,
     canDelete: Boolean,
-    dark: Boolean,
+    anchorBounds: Rect,
     onDismiss: () -> Unit,
     onSwitch: () -> Unit,
     onRename: () -> Unit,
@@ -880,135 +890,56 @@ private fun ProfileMoreActionsDialog(
     onDelete: () -> Unit,
     onCannotDeleteWarning: () -> Unit,
 ) {
-    // 常驻组合：退场动画期间入参已被宿主置空，用最后一份非空快照继续渲染。
     val current = rememberLastNonNull(profileOrNull)
-    // Dart 是 `HyperosSheet` 底部弹层，不是居中 Dialog。
-    QingyuSheet(
+    GlassPopup(
         show = show,
-        title = current?.name.orEmpty(),
+        anchorBounds = anchorBounds,
+        backdrop = LocalQingyuPageBackdrop.current,
         onDismissRequest = onDismiss,
     ) {
-        val profile = current ?: return@QingyuSheet
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // 1. 切换到此课表（非激活状态展示）
-            if (!profile.isActive) {
-                ActionMenuItem(
-                    title = TimetableStrings.switchToThisTimetable.text,
-                    icon = MiuixIcons.Symbol.Ok.toImageVector(),
-                    onClick = onSwitch,
-                    dark = dark,
-                )
-            }
-
-            // 2. 重命名
-            ActionMenuItem(
-                title = TimetableStrings.renameAction.text,
-                icon = MiuixIcons.Symbol.Edit.toImageVector(),
-                onClick = onRename,
-                dark = dark,
+        val profile = current ?: return@GlassPopup
+        if (!profile.isActive) {
+            GlassPopupItem(
+                text = TimetableStrings.switchToThisTimetable.text,
+                icon = MiuixIcons.Symbol.Ok.toImageVector(),
+                enabled = show,
+                onClick = onSwitch,
             )
-
-            // 3. 复制
-            ActionMenuItem(
-                title = TimetableStrings.duplicateAction.text,
-                icon = MiuixIcons.Symbol.Copy.toImageVector(),
-                onClick = onDuplicate,
-                dark = dark,
-            )
-
-            // 4. 清空课程（仅当前激活课表展示）
-            if (profile.isActive) {
-                val canClear = profile.courseCount > 0
-                ActionMenuItem(
-                    title = TimetableStrings.clearCoursesAction.text,
-                    icon = MiuixIcons.Symbol.Clear.toImageVector(),
-                    isDestructive = true,
-                    enabled = canClear,
-                    onClick = onClear,
-                    dark = dark,
-                )
-            }
-
-            // 5. 删除课表
-            // 这里**不再**用 `enabled = canDelete` 把整行置灰：置灰后 `clickable(enabled=false)`
-            // 把下面的 `onCannotDeleteWarning()` 变成不可达分支，用户点「删除」既不删也不提示，
-            // 看起来就是「点了没反应」。现在可删 → 走确认；不可删 → 弹「至少保留一个课表」。
-            ActionMenuItem(
-                title = TimetableStrings.deleteAction.text,
-                icon = MiuixIcons.Symbol.Delete.toImageVector(),
-                isDestructive = true,
-                onClick = {
-                    if (canDelete) {
-                        onDelete()
-                    } else {
-                        onCannotDeleteWarning()
-                    }
-                },
-                dark = dark,
-            )
-
-            // 取消按钮
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onDismiss)
-                    .padding(vertical = 14.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = TimetableStrings.cancelAction.text,
-                    style = MiuixTheme.textStyles.body1,
-                    color = Color(QingyuTheme.secondaryText(dark)),
-                )
-            }
         }
-    }
-}
-
-/**
- * 弹层菜单单项。
- */
-@Composable
-private fun ActionMenuItem(
-    title: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    dark: Boolean,
-    modifier: Modifier = Modifier,
-    isDestructive: Boolean = false,
-    enabled: Boolean = true,
-) {
-    val textColor = when {
-        !enabled -> Color(QingyuTheme.secondaryText(dark)).copy(alpha = 0.38f)
-        isDestructive -> Color(QingyuTheme.error(dark))
-        else -> Color(QingyuTheme.primaryText(dark))
-    }
-    val iconColor = when {
-        !enabled -> Color(QingyuTheme.actionIcon(dark)).copy(alpha = 0.38f)
-        isDestructive -> Color(QingyuTheme.error(dark))
-        else -> Color(QingyuTheme.actionIcon(dark))
-    }
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
-            // 横向留白由 QingyuSheet 给（单边 16dp）；这里再加会叠成 36dp。
-            .padding(vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = iconColor,
-            modifier = Modifier.size(20.dp),
+        GlassPopupItem(
+            text = TimetableStrings.renameAction.text,
+            icon = MiuixIcons.Symbol.Edit.toImageVector(),
+            enabled = show,
+            onClick = onRename,
         )
-        Text(
-            text = title,
-            style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.MEDIUM),
-            color = textColor,
-            modifier = Modifier.weight(1f),
+        GlassPopupItem(
+            text = TimetableStrings.duplicateAction.text,
+            icon = MiuixIcons.Symbol.Copy.toImageVector(),
+            enabled = show,
+            onClick = onDuplicate,
+        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        if (profile.isActive) {
+            GlassPopupItem(
+                text = TimetableStrings.clearCoursesAction.text,
+                icon = MiuixIcons.Symbol.Clear.toImageVector(),
+                contentColor = MiuixTheme.colorScheme.error,
+                enabled = show && profile.courseCount > 0,
+                onClick = onClear,
+            )
+        }
+        GlassPopupItem(
+            text = TimetableStrings.deleteAction.text,
+            icon = MiuixIcons.Symbol.Delete.toImageVector(),
+            contentColor = MiuixTheme.colorScheme.error,
+            enabled = show,
+            onClick = {
+                if (canDelete) {
+                    onDelete()
+                    return@GlassPopupItem
+                }
+                onCannotDeleteWarning()
+            },
         )
     }
 }

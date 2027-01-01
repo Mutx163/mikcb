@@ -18,7 +18,7 @@ import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
  * 现在：
  *
  * - 重命名 / 清空确认 / 删除确认 → 官方 `GlassDialog`（单边 16dp）；
- * - 新建与复制 / 更多操作 → `QingyuSheet`，表单滚动时保留底部操作。
+ * - 新建与复制 → `QingyuSheet`，表单滚动时保留底部操作；更多操作 → 卡片按钮旁的 `GlassPopup`。
  *
  * ## 为什么读源码文本
  *
@@ -30,7 +30,7 @@ class TimetableProfilesDialogGuardTest {
     @Test
     fun `导入和手填只交出草稿 稍后添加才创建空表`() {
         val page = SourceSlice.functionBody(pageSource(), "fun TimetableProfilesPage(")
-        val create = SourceSlice.between(page, "CreateProfileDialog(", "ProfileMoreActionsDialog(")
+        val create = SourceSlice.between(page, "CreateProfileDialog(", "RenameProfileDialog(")
         assertFalse("不能只确认名称就写入课表", "onCreateProfile(name)" in create.substringBefore("ProfileMethod.Later ->"))
         assertTrue("必须先生成草稿", "prepareProfile(name)" in create)
         assertTrue("返回只能关闭新建弹窗", "onDismiss = { showCreateDialog = false }" in create)
@@ -73,6 +73,28 @@ class TimetableProfilesDialogGuardTest {
                 "QingyuCard(" in block,
             )
         }
+    }
+
+    @Test
+    fun `更多菜单锚定卡片按钮并保留操作限制`() {
+        val source = pageSource()
+        val page = SourceSlice.functionBody(source, "fun TimetableProfilesPage(")
+        val menu = functionBlock(source, MORE_ACTIONS)
+        val row = functionBlock(source, "private fun TimetableProfileRow(")
+        assertTrue("菜单必须挂在页面完整容器内", "ProfileMoreActionsDialog(" in SourceSlice.functionBody(page, "Box(modifier = Modifier.fillMaxSize())"))
+        assertTrue("锚点必须来自按钮的窗口坐标", "moreBounds = it.boundsInWindow()" in row)
+        assertTrue("点击必须传出该按钮位置", "onMoreClick(moreBounds)" in row)
+        assertTrue("菜单必须使用本次点击的锚点", "anchorBounds = menuAnchorBounds" in page)
+        assertTrue("菜单必须使用页面玻璃采样源", "backdrop = LocalQingyuPageBackdrop.current" in menu)
+        assertTrue("菜单行必须使用官方组件", "GlassPopupItem(" in menu)
+        assertTrue("危险操作需要分组", "HorizontalDivider(" in menu)
+        assertTrue("非当前课表才能切换", "onClick = onSwitch" in SourceSlice.functionBody(menu, "if (!profile.isActive)"))
+        val clear = SourceSlice.functionBody(menu, "if (profile.isActive)")
+        assertTrue("空课表不可清空且退场时停止响应", "enabled = show && profile.courseCount > 0" in clear)
+        assertTrue("清空仍须经过原确认入口", "onClick = onClear" in clear)
+        assertTrue("删除仍须经过原确认入口", "onDelete()" in SourceSlice.functionBody(menu, "if (canDelete)"))
+        assertTrue("最后一个课表仍须提示不能删除", "onCannotDeleteWarning()" in menu)
+        assertFalse("菜单不得再退回底部面板", "QingyuSheet(" in menu)
     }
 
     @Test
@@ -288,7 +310,7 @@ class TimetableProfilesDialogGuardTest {
         const val RENAME = "private fun RenameProfileDialog("
         const val CLEAR = "private fun ClearCoursesConfirmDialog("
         const val DELETE = "private fun DeleteProfileConfirmDialog("
-        const val MORE_ACTIONS = "private fun ProfileMoreActionsDialog("
+        const val MORE_ACTIONS = "private fun BoxScope.ProfileMoreActionsDialog("
 
         val OVERLAY_FUNCTIONS = listOf(RENAME, CLEAR, DELETE)
 
@@ -298,7 +320,7 @@ class TimetableProfilesDialogGuardTest {
             RENAME to "GlassDialog(",
             CLEAR to "GlassDialog(",
             DELETE to "GlassDialog(",
-            MORE_ACTIONS to "QingyuSheet(",
+            MORE_ACTIONS to "GlassPopup(",
         )
     }
 }
