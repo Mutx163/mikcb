@@ -6,6 +6,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -218,8 +220,11 @@ fun GlassDockNavigationBar(
     maxWidthDp: Int = 380,
     trailingContent: (@Composable () -> Unit)? = null,
     isTab: (index: Int) -> Boolean = { true },
+    itemModifier: ((Int) -> Modifier)? = null,
+    itemOverlay: (@Composable BoxScope.(Int) -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
+    val editing = itemModifier != null
     // `selectedIndex == -1` 是**合法状态**，不是越界：当前主屏内容不在底栏排列里时
     // （例如用户把「日课表」从底栏删了、却仍停在日视图），Dart 整栏不亮、不画指示器
     // （`soft_glass_tab_bar.dart:225,343`）。钳成 0 会硬亮一格**根本没打开**的视图，
@@ -512,62 +517,71 @@ fun GlassDockNavigationBar(
     val labelStyle = labelTextStyle()
 
     /** 条目内容。**被复用三次**：外壳、② 折射副本、③ 指示器副本。 */
-    val tabsContent: @Composable RowScope.() -> Unit = {
+    val tabsContent: @Composable RowScope.(Boolean) -> Unit = { editorControls ->
         items.forEachIndexed { index, item ->
             // 选中墨色跟**报告的选中项**走（safeIndex），不跟拖动中的动画索引：
             // 否则手指拖过中间格时中间格会先亮一下。
             val itemInk = if (hasSelection && index == safeIndex) selectedInk else unselectedInk
-            Column(
-                modifier = Modifier
-                    .semantics(mergeDescendants = true) {
-                        selected = hasSelection && index == currentIndex
-                        role = Role.Tab
-                        // 只在**没有可见文字**时才回退到 contentDescription：
-                        // mergeDescendants 会把子 Text 合并进来，两样都给读屏就念两遍
-                        // （"课表，课表"）。demo 一项都不设，只靠 Text 说话。
-                        if (item.label == null) {
-                            item.contentDescription?.let { contentDescription = it }
-                        }
-                        onClick {
-                            activateTab(index)
-                            true
-                        }
-                    }
-                    .weight(1f)
-                    .fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(
-                    GlassDockGeometry.IconLabelGapDp.dp,
-                    Alignment.CenterVertically,
+            Box(
+                modifier = Modifier.weight(1f).fillMaxHeight().then(
+                    when (editorControls) {
+                        true -> itemModifier?.invoke(index) ?: Modifier
+                        false -> Modifier
+                    },
                 ),
-                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // 图标与文字共用这一份 [itemInk]（判据只有 DockInkRule 一处）：
-                // 以前图标吃的是 `LocalContentColor` 的主题墨色、文字有时被另一层
-                // provider 覆盖，于是会出现「图标还行、字发灰」。
-                CompositionLocalProvider(LocalContentColor provides itemInk) {
-                    Icon(
-                        modifier = Modifier.size(GlassDockGeometry.GlassIconSizeDp.dp),
-                        imageVector = item.icon,
-                        // 装饰性：相邻的文字已经说明了这一项是什么，
-                        // 这里再给 contentDescription 会让读屏念两遍。
-                        contentDescription = null,
-                    )
-                    val label = item.label
-                    if (label != null) {
-                        Text(
-                            text = label,
-                            style = labelStyle.shiftWeight(
-                                if (hasSelection && index == currentIndex) {
-                                    QingyuWeightDelta.SEMIBOLD
-                                } else {
-                                    0
-                                },
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                Column(
+                    modifier = Modifier
+                        .semantics(mergeDescendants = true) {
+                            selected = hasSelection && index == currentIndex
+                            role = Role.Tab
+                            // 只在**没有可见文字**时才回退到 contentDescription：
+                            // mergeDescendants 会把子 Text 合并进来，两样都给读屏就念两遍
+                            // （"课表，课表"）。demo 一项都不设，只靠 Text 说话。
+                            if (item.label == null) {
+                                item.contentDescription?.let { contentDescription = it }
+                            }
+                            onClick {
+                                activateTab(index)
+                                true
+                            }
+                        }
+                        .fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(
+                        GlassDockGeometry.IconLabelGapDp.dp,
+                        Alignment.CenterVertically,
+                    ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    // 图标与文字共用这一份 [itemInk]（判据只有 DockInkRule 一处）：
+                    // 以前图标吃的是 `LocalContentColor` 的主题墨色、文字有时被另一层
+                    // provider 覆盖，于是会出现「图标还行、字发灰」。
+                    CompositionLocalProvider(LocalContentColor provides itemInk) {
+                        Icon(
+                            modifier = Modifier.size(GlassDockGeometry.GlassIconSizeDp.dp),
+                            imageVector = item.icon,
+                            // 装饰性：相邻的文字已经说明了这一项是什么，
+                            // 这里再给 contentDescription 会让读屏念两遍。
+                            contentDescription = null,
                         )
+                        val label = item.label
+                        if (label != null) {
+                            Text(
+                                text = label,
+                                style = labelStyle.shiftWeight(
+                                    if (hasSelection && index == currentIndex) {
+                                        QingyuWeightDelta.SEMIBOLD
+                                    } else {
+                                        0
+                                    },
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
+                if (editorControls) itemOverlay?.invoke(this, index)
             }
         }
     }
@@ -679,18 +693,23 @@ fun GlassDockNavigationBar(
                             },
                         )
                         .then(
-                            if (isBlurActive) {
+                            if (isBlurActive && !editing) {
                                 interactiveHighlight.modifier
                                     .then(interactiveHighlight.gestureModifier)
                             } else {
                                 Modifier
                             },
                         )
-                        .then(dampedDrag.modifier)
+                        .then(
+                            when (editing) {
+                                true -> Modifier
+                                false -> dampedDrag.modifier
+                            },
+                        )
                         .height(GlassDockGeometry.HeightDp.dp)
                         .padding(GlassDockGeometry.GlassContentPaddingDp.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    content = tabsContent,
+                    content = { tabsContent(true) },
                 )
             }
 
@@ -746,7 +765,7 @@ fun GlassDockNavigationBar(
                                 horizontal = GlassDockGeometry.GlassContentPaddingDp.dp,
                             ),
                         verticalAlignment = Alignment.CenterVertically,
-                        content = tabsContent,
+                        content = { tabsContent(false) },
                     )
                 }
             }

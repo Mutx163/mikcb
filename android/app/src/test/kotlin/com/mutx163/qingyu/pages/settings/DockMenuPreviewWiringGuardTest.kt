@@ -22,6 +22,8 @@ class DockMenuPreviewWiringGuardTest {
         assertSourceContains(editors, "GlassDockEditorPreview(")
         assertSourceContains(editors, "settingsModel.copy(homeGridMenuActions = enabled)")
         assertSourceContains(editors, "settingsModel.copy(glassDockActions = enabled)")
+        assertSourceLacks(editors, "item(key = \"editor.preview\")")
+        assertSourceContains(editors, "enabledContent()")
         assertSourceLacks(editors, "private fun EditorPreviewCard(")
         assertSourceLacks(editors, "private fun dockGlyph(")
         assertSourceContains(editors, "HomeNavIcons.iconOf(")
@@ -51,9 +53,11 @@ class DockMenuPreviewWiringGuardTest {
         assertSourceContains(previews, "semesterWeekCount = timetableSettings.semesterWeekCount")
         assertSourceContains(previews, "onRoundButton = {}")
         assertSourceContains(previews, "TimetableMenuGrid(")
-        assertSourceContains(previews, "TimetableTopBar(")
-        assertSourceContains(previews, "homeMenuStyle = settingsModel.homeMenuStyle")
-        assertSourceContains(previews, "menuItems = entries")
+        assertSourceContains(previews, "GlassPopupItem(")
+        assertSourceContains(previews, "onRemove = onRemove")
+        assertSourceContains(previews, "rememberEditorItemModifier(")
+        assertSourceContains(previews, "itemOverlay =")
+        assertSourceLacks(previews, "TimetableTopBar(")
         assertSourceLacks(previews, "store.save(")
     }
 }

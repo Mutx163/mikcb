@@ -2,6 +2,7 @@ package com.mutx163.qingyu.pages.shell
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
@@ -102,6 +103,8 @@ fun HomeGlassDock(
     semesterStartDate: LocalDate? = null,
     /** 学期总周数（`TimetableSettings.semesterWeekCount`），用于判定今天是否仍在学期内。 */
     semesterWeekCount: Int = 0,
+    itemModifier: ((Int) -> Modifier)? = null,
+    itemOverlay: (@Composable BoxScope.(Int) -> Unit)? = null,
 ) {
     if (!homeDockVisible(settingsModel) || replacedByRail) return
 
@@ -116,7 +119,8 @@ fun HomeGlassDock(
     // 底栏条目：**由用户存档决定**（Dart `resolveGlassDockActionIds`）。空表回退默认排列；
     // 用户没自定义过时，开发壳的「页面索引」追加到末尾（用户拿它当预览导航，要保留）。
     // 走 `resolveDockIds` 合一入口：壳的 Pager 页列表、Rail 都由同一方法解析，三处同源。
-    val dockIds = remember(settingsModel, isNavigable) {
+    val dockIds = remember(settingsModel, isNavigable, itemModifier != null) {
+        if (itemModifier != null) return@remember settingsModel.glassDockActions
         HomeDockNavModel.resolveDockIds(settingsModel.glassDockActions) { id ->
             isNavigable(id)
         }
@@ -170,6 +174,8 @@ fun HomeGlassDock(
     val resolvedWallpaperLuminance = wallpaperLuminance ?: cachedDockLuminance
 
     GlassDockNavigationBar(
+        itemModifier = itemModifier,
+        itemOverlay = itemOverlay,
         // 图标 + 文案来自共享解析（与宽屏档 Rail 同一份，见 HomeNavIcons.dockItems）。
         items = remember(dockIds, today, semesterStartDate, semesterWeekCount) {
             HomeNavIcons.dockItems(dockIds, today, semesterStartDate, semesterWeekCount)

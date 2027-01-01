@@ -12,6 +12,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -815,6 +816,8 @@ internal fun TimetableMenuGrid(
     accent: Color,
     hasAvailableUpdate: Boolean = false,
     onSelect: (String) -> Unit,
+    itemModifier: ((Int) -> Modifier)? = null,
+    itemOverlay: (@Composable BoxScope.(Int) -> Unit)? = null,
 ) {
     val sheetInk = Color(QingyuTheme.primaryText(isSystemInDarkTheme()))
     BoxWithConstraints(
@@ -839,7 +842,7 @@ internal fun TimetableMenuGrid(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(spacing),
         ) {
-            entries.chunked(columns).forEach { rowItems ->
+            entries.chunked(columns).forEachIndexed { rowIndex, rowItems ->
                 // 满行按 4 列均分（宽屏时 itemGap 已经把余量摊开）；
                 // 尾行不满 4 格时居中收拢，不在右下角留一个「缺了一格」的洞。
                 val fullRow = rowItems.size == columns
@@ -851,7 +854,9 @@ internal fun TimetableMenuGrid(
                         Arrangement.spacedBy(spacing, Alignment.CenterHorizontally)
                     },
                 ) {
-                    rowItems.forEach { item ->
+                    rowItems.forEachIndexed { columnIndex, item ->
+                        val index = rowIndex * columns + columnIndex
+                        Box(modifier = Modifier.width(itemWidth).then(itemModifier?.invoke(index) ?: Modifier)) {
                         TimetableMenuTile(
                             item = item,
                             accent = accent,
@@ -862,9 +867,11 @@ internal fun TimetableMenuGrid(
                             badgeText = updateBadgeLabel.takeIf {
                                 hasAvailableUpdate && item.id == TimetableMenuDefaults.UPDATE_ID
                             },
-                            modifier = Modifier.width(itemWidth),
+                            modifier = Modifier.fillMaxWidth(),
                             onClick = { onSelect(item.id) },
                         )
+                        itemOverlay?.invoke(this, index)
+                        }
                     }
                 }
             }
