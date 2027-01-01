@@ -1,5 +1,10 @@
 package com.mutx163.qingyu.pages.course
 
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -41,7 +46,6 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -117,13 +121,13 @@ fun CourseNoteSheet(
 
     // 每次打开读取备注，取消时保留输入到退出动画结束。
     val initial = remember(course?.id, week) { CourseNoteModel.initialDraft(course, week) }
-    var wholeText by remember { mutableStateOf(initial.wholeNote) }
-    var sessionText by remember { mutableStateOf(initial.sessionNote) }
+    val wholeTextState = remember { TextFieldState(initial.wholeNote) }
+    val sessionTextState = remember { TextFieldState(initial.sessionNote) }
     LaunchedEffect(show, course?.id, week) {
         if (show) {
             val openedDraft = CourseNoteModel.initialDraft(course, week)
-            wholeText = openedDraft.wholeNote
-            sessionText = openedDraft.sessionNote
+            wholeTextState.setTextAndPlaceCursorAtEnd(openedDraft.wholeNote)
+            sessionTextState.setTextAndPlaceCursorAtEnd(openedDraft.sessionNote)
         }
     }
 
@@ -215,14 +219,12 @@ fun CourseNoteSheet(
                 secondaryText = secondaryText,
             )
             Spacer(modifier = Modifier.height(8.dp))
-            TextField(
-                value = wholeText,
-                onValueChange = { wholeText = it },
+            GlassTextField(
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 4),
+                state = wholeTextState,
                 label = CourseNoteStrings.courseNoteWholeCoursePlaceholder.text,
                 useLabelAsPlaceholder = true,
                 enabled = editable,
-                minLines = 2,
-                maxLines = 4,
                 interactionSource = wholeInteraction,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -238,14 +240,12 @@ fun CourseNoteSheet(
                 secondaryText = secondaryText,
             )
             Spacer(modifier = Modifier.height(8.dp))
-            TextField(
-                value = sessionText,
-                onValueChange = { sessionText = it },
+            GlassTextField(
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 4),
+                state = sessionTextState,
                 label = CourseNoteStrings.courseNoteSessionPlaceholder.text,
                 useLabelAsPlaceholder = true,
                 enabled = editable,
-                minLines = 2,
-                maxLines = 4,
                 interactionSource = sessionInteraction,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -282,8 +282,8 @@ fun CourseNoteSheet(
                             // Dart `:153`：先收键盘再保存。
                             focusManager.clearFocus()
                             val payload = CourseNoteDraft(
-                                wholeNote = wholeText,
-                                sessionNote = sessionText,
+                                wholeNote = wholeTextState.text.toString(),
+                                sessionNote = sessionTextState.text.toString(),
                             ).savePayload
                             onSave(payload.wholeNote, payload.sessionNote)
                         },

@@ -1,5 +1,9 @@
 package com.mutx163.qingyu.pages.schedule
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
@@ -105,9 +109,9 @@ fun AddScheduleItemPage(
     val isEditing = scheduleItem != null
     val isOccurrenceEditing = occurrenceDate != null && (scheduleItem?.isRecurring == true || scheduleItem?.seriesId != null)
 
-    var title by remember { mutableStateOf(scheduleItem?.title ?: "") }
-    var location by remember { mutableStateOf(scheduleItem?.location ?: "") }
-    var note by remember { mutableStateOf(scheduleItem?.note ?: "") }
+    val titleState = remember { TextFieldState(scheduleItem?.title ?: "") }
+    val locationState = remember { TextFieldState(scheduleItem?.location ?: "") }
+    val noteState = remember { TextFieldState(scheduleItem?.note ?: "") }
     var startDate by remember { mutableStateOf(scheduleItem?.startDate ?: initialDate) }
     var endDate by remember { mutableStateOf(scheduleItem?.endDate ?: initialDate) }
     var startTime by remember { mutableStateOf(scheduleItem?.startTime ?: "09:00") }
@@ -157,7 +161,7 @@ fun AddScheduleItemPage(
             return
         }
 
-        val trimmedTitle = title.trim()
+        val trimmedTitle = titleState.text.toString().trim()
         if (trimmedTitle.isEmpty()) {
             revealValidationError(ScheduleStrings.scheduleTitleRequired.text)
             return
@@ -180,8 +184,8 @@ fun AddScheduleItemPage(
         val draft = ScheduleItemData(
             id = scheduleItem?.id ?: "draft_${System.currentTimeMillis()}",
             title = trimmedTitle,
-            location = location.trim().ifEmpty { null },
-            note = note.trim().ifEmpty { null },
+            location = locationState.text.toString().trim().ifEmpty { null },
+            note = noteState.text.toString().trim().ifEmpty { null },
             startDate = startDate,
             endDate = endDate,
             startTime = startTime,
@@ -322,7 +326,7 @@ fun AddScheduleItemPage(
                                     .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                val activePreset = scheduleQuickPresetActiveId(appliedPresetId, title)
+                                val activePreset = scheduleQuickPresetActiveId(appliedPresetId, titleState.text.toString())
                                 for (preset in kScheduleQuickPresets) {
                                     val isSelected = activePreset == preset.id
                                     val presetTitle = scheduleQuickPresetTitle(preset.id)
@@ -351,12 +355,12 @@ fun AddScheduleItemPage(
                                                     appliedPresetId = null
                                                     // 编辑态取消选中时**不许清用户已填标题**：只有标题仍是这个模板名
                                                     // （= 没被用户改过）才清空；用户手写的标题原样保留。
-                                                    if (title == presetTitle) {
-                                                        title = ""
+                                                    if (titleState.text.toString() == presetTitle) {
+                                                        titleState.setTextAndPlaceCursorAtEnd("")
                                                     }
                                                 } else {
                                                     appliedPresetId = preset.id
-                                                    title = presetTitle
+                                                    titleState.setTextAndPlaceCursorAtEnd(presetTitle)
                                                     selectedColor = preset.colorHex
                                                     val win = resolveSchedulePresetWindow(
                                                         ScheduleDateUtils.parseMinutes(startTime),
@@ -413,22 +417,20 @@ fun AddScheduleItemPage(
                                 color = MiuixTheme.colorScheme.onSurfaceVariantActions,
                             )
                             TextField(
-                                value = title,
-                                singleLine = true,
-                                onValueChange = { title = it },
+                                lineLimits = TextFieldLineLimits.SingleLine,
+                                state = titleState,
                                 label = ScheduleStrings.scheduleTitleLabel.text,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             TextField(
-                                value = location,
-                                singleLine = true,
-                                onValueChange = { location = it },
+                                lineLimits = TextFieldLineLimits.SingleLine,
+                                state = locationState,
                                 label = ScheduleStrings.scheduleLocationLabel.text,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             TextField(
-                                value = note,
-                                onValueChange = { note = it },
+                                lineLimits = TextFieldLineLimits.Default,
+                                state = noteState,
                                 label = ScheduleStrings.scheduleNoteLabel.text,
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -765,9 +767,9 @@ fun AddScheduleItemPage(
                     showOccurrenceScopeDialog = false
                     val draft = ScheduleItemData(
                         id = scheduleItem?.id ?: "",
-                        title = title.trim(),
-                        location = location.trim().ifEmpty { null },
-                        note = note.trim().ifEmpty { null },
+                        title = titleState.text.toString().trim(),
+                        location = locationState.text.toString().trim().ifEmpty { null },
+                        note = noteState.text.toString().trim().ifEmpty { null },
                         startDate = startDate,
                         endDate = endDate,
                         startTime = startTime,
@@ -793,9 +795,9 @@ fun AddScheduleItemPage(
                     showOccurrenceScopeDialog = false
                     val draft = ScheduleItemData(
                         id = scheduleItem?.id ?: "",
-                        title = title.trim(),
-                        location = location.trim().ifEmpty { null },
-                        note = note.trim().ifEmpty { null },
+                        title = titleState.text.toString().trim(),
+                        location = locationState.text.toString().trim().ifEmpty { null },
+                        note = noteState.text.toString().trim().ifEmpty { null },
                         startDate = startDate,
                         endDate = endDate,
                         startTime = startTime,

@@ -1,5 +1,15 @@
 package com.mutx163.qingyu.pages.sync
 
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -59,7 +68,7 @@ import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -169,13 +178,15 @@ fun CloudSyncPage(
                                     onCheckedChange = onToggleEnabled,
                                     title = viewState.syncEnabledTitle,
                                 )
-                                WindowDropdownPreference(
+                                GlassDropdownPreference(
+                                    backdrop = LocalQingyuPageBackdrop.current,
                                     items = viewState.providerLabels,
                                     selectedIndex = viewState.providerIndex,
                                     title = viewState.providerTitle,
                                     onSelectedIndexChange = onProviderSelected,
                                 )
-                                WindowDropdownPreference(
+                                GlassDropdownPreference(
+                                    backdrop = LocalQingyuPageBackdrop.current,
                                     items = viewState.modeLabels,
                                     selectedIndex = viewState.modeIndex,
                                     title = viewState.modeTitle,
@@ -193,48 +204,65 @@ fun CloudSyncPage(
                                 insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                             ) {
                                 Column(modifier = Modifier.fillMaxWidth()) {
-                                    var baseUrl by remember(viewState.baseUrl) { mutableStateOf(viewState.baseUrl) }
+                                    val baseUrlInputState = rememberTextFieldState(viewState.baseUrl)
+                                    val baseUrlInputStateValue by rememberUpdatedState(viewState.baseUrl)
+                                    val baseUrlInputStateChange by rememberUpdatedState<(String) -> Unit>(onBaseUrlChange)
+                                    LaunchedEffect(viewState.baseUrl) {
+                                        if (viewState.baseUrl != baseUrlInputState.text.toString()) baseUrlInputState.setTextAndPlaceCursorAtEnd(viewState.baseUrl)
+                                    }
+                                    LaunchedEffect(baseUrlInputState) {
+                                        snapshotFlow { baseUrlInputState.text.toString() }.collect {
+                                            if (it != baseUrlInputStateValue) baseUrlInputStateChange(it)
+                                        }
+                                    }
                                     TextField(
-                                        value = baseUrl,
-                                        singleLine = true,
-                                        onValueChange = {
-                                            baseUrl = it
-                                            onBaseUrlChange(it)
-                                        },
+                                        lineLimits = TextFieldLineLimits.SingleLine,
+                                        state = baseUrlInputState,
                                         label = viewState.baseUrlLabel,
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                     Spacer(modifier = Modifier.height(10.dp))
-                                    var remoteFolder by remember(viewState.remoteFolder) {
-                                        mutableStateOf(viewState.remoteFolder)
+                                    val remoteFolderInputState = rememberTextFieldState(viewState.remoteFolder)
+                                    val remoteFolderInputStateValue by rememberUpdatedState(viewState.remoteFolder)
+                                    val remoteFolderInputStateChange by rememberUpdatedState<(String) -> Unit>(onRemoteFolderChange)
+                                    LaunchedEffect(viewState.remoteFolder) {
+                                        if (viewState.remoteFolder != remoteFolderInputState.text.toString()) remoteFolderInputState.setTextAndPlaceCursorAtEnd(viewState.remoteFolder)
+                                    }
+                                    LaunchedEffect(remoteFolderInputState) {
+                                        snapshotFlow { remoteFolderInputState.text.toString() }.collect {
+                                            if (it != remoteFolderInputStateValue) remoteFolderInputStateChange(it)
+                                        }
                                     }
                                     TextField(
-                                        value = remoteFolder,
-                                        singleLine = true,
-                                        onValueChange = {
-                                            remoteFolder = it
-                                            onRemoteFolderChange(it)
-                                        },
+                                        lineLimits = TextFieldLineLimits.SingleLine,
+                                        state = remoteFolderInputState,
                                         label = viewState.remoteFolderLabel,
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                     Spacer(modifier = Modifier.height(10.dp))
-                                    var deviceLabel by remember(viewState.deviceLabel) {
-                                        mutableStateOf(viewState.deviceLabel)
+                                    val deviceLabelInputState = rememberTextFieldState(viewState.deviceLabel)
+                                    val deviceLabelInputStateValue by rememberUpdatedState(viewState.deviceLabel)
+                                    val deviceLabelInputStateChange by rememberUpdatedState<(String) -> Unit>(onDeviceLabelChange)
+                                    LaunchedEffect(viewState.deviceLabel) {
+                                        if (viewState.deviceLabel != deviceLabelInputState.text.toString()) deviceLabelInputState.setTextAndPlaceCursorAtEnd(viewState.deviceLabel)
+                                    }
+                                    LaunchedEffect(deviceLabelInputState) {
+                                        snapshotFlow { deviceLabelInputState.text.toString() }.collect {
+                                            if (it != deviceLabelInputStateValue) deviceLabelInputStateChange(it)
+                                        }
                                     }
                                     TextField(
-                                        value = deviceLabel,
-                                        singleLine = true,
-                                        onValueChange = {
-                                            deviceLabel = it
-                                            onDeviceLabelChange(it)
-                                        },
+                                        lineLimits = TextFieldLineLimits.SingleLine,
+                                        state = deviceLabelInputState,
                                         label = viewState.deviceLabelTitle,
                                         modifier = Modifier.fillMaxWidth(),
                                         // 发布版口径：打字只改内存草稿，**提交（完成键）才落盘**；
                                         // 每键一次同步 commit() 会在慢盘上卡输入法。
                                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                        keyboardActions = KeyboardActions(onDone = { onDeviceLabelSubmit() }),
+                                        onKeyboardAction = {
+                                            onDeviceLabelChange(deviceLabelInputState.text.toString())
+                                            onDeviceLabelSubmit()
+                                        },
                                     )
                                     Text(
                                         text = viewState.deviceLabelHint,
@@ -391,14 +419,16 @@ fun CloudSyncPage(
                                     modifier = Modifier.fillMaxWidth(),
                                     insideMargin = PaddingValues(0.dp),
                                 ) {
-                                    WindowDropdownPreference(
+                                    GlassDropdownPreference(
+                                        backdrop = LocalQingyuPageBackdrop.current,
                                         items = viewState.maxCountOptionLabels,
                                         selectedIndex = viewState.maxCountSelectedIndex,
                                         title = viewState.maxCountTitle,
                                         summary = viewState.maxCountSubtitle,
                                         onSelectedIndexChange = onMaxCountSelected,
                                     )
-                                    WindowDropdownPreference(
+                                    GlassDropdownPreference(
+                                        backdrop = LocalQingyuPageBackdrop.current,
                                         items = viewState.maxAgeOptionLabels,
                                         selectedIndex = viewState.maxAgeSelectedIndex,
                                         title = viewState.maxAgeTitle,
@@ -635,7 +665,7 @@ fun WebdavConnectSheet(
         if (show) com.mutx163.qingyu.infra.AppLogStore.setReportSensitivePaused(true)
         onDispose { if (show) com.mutx163.qingyu.infra.AppLogStore.setReportSensitivePaused(false) }
     }
-    var username by remember(initialUsername) { mutableStateOf(initialUsername) }
+    val usernameState = remember(initialUsername) { TextFieldState(initialUsername) }
     var password by remember { mutableStateOf("") }
 
     QingyuSheet(
@@ -650,16 +680,15 @@ fun WebdavConnectSheet(
                 color = Color(QingyuTheme.secondaryText(dark)),
             )
             Spacer(modifier = Modifier.height(14.dp))
-            TextField(
-                value = username,
-                singleLine = true,
-                onValueChange = { username = it },
+            GlassTextField(
+                lineLimits = TextFieldLineLimits.SingleLine,
+                state = usernameState,
                 label = SyncStrings.cloudSyncUsernameLabel.text,
                 useLabelAsPlaceholder = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(10.dp))
-            TextField(
+            GlassTextField(
                 value = password,
                 singleLine = true,
                 onValueChange = { password = it },
@@ -676,7 +705,7 @@ fun WebdavConnectSheet(
             ) {
                 // 次要：先测连接（不落盘）。
                 Button(
-                    onClick = { onTestConnection(username.trim(), password) },
+                    onClick = { onTestConnection(usernameState.text.toString().trim(), password) },
                     enabled = !testing && !connecting,
                     colors = ButtonDefaults.buttonColors(),
                     modifier = Modifier.weight(1f),
@@ -689,7 +718,7 @@ fun WebdavConnectSheet(
                 }
                 // 主色：确认连接并落盘。
                 Button(
-                    onClick = { onConfirm(username.trim(), password) },
+                    onClick = { onConfirm(usernameState.text.toString().trim(), password) },
                     enabled = !connecting,
                     colors = ButtonDefaults.buttonColorsPrimary(),
                     modifier = Modifier.weight(1f),

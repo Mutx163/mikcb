@@ -1,5 +1,9 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,7 +84,7 @@ fun WarehouseAdapterDetailPage(
      */
     scriptStatus: WarehouseScriptStatus = WarehouseScriptStatus.Loading,
 ) {
-    var editUrl by remember(customImportUrl) { mutableStateOf(customImportUrl ?: "") }
+    val editUrlState = remember(customImportUrl) { TextFieldState(customImportUrl ?: "") }
     val isCustomized = !customImportUrl.isNullOrBlank()
 
     // Dart warehouse_adapter_detail_screen.dart 的 HyperosSubpage 标题是纯 Text ⇒ 可折叠大标题，
@@ -212,12 +216,11 @@ fun WarehouseAdapterDetailPage(
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         TextField(
-                            value = editUrl,
-                            onValueChange = { editUrl = it },
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            state = editUrlState,
                             modifier = Modifier.fillMaxWidth(),
                             label = adapter.importUrl.ifEmpty { "https://..." },
                             useLabelAsPlaceholder = true,
-                            singleLine = true,
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Row(
@@ -226,14 +229,14 @@ fun WarehouseAdapterDetailPage(
                         ) {
                             Button(
                                 colors = ButtonDefaults.buttonColorsPrimary(),
-                                onClick = { onSaveCustomUrl(editUrl) },
+                                onClick = { onSaveCustomUrl(editUrlState.text.toString()) },
                                 modifier = Modifier.weight(1f),
                                 content = { Text(text = WarehouseStrings.saveAction.text) },
                             )
                             if (isCustomized) {
                                 Button(
                                     onClick = {
-                                        editUrl = ""
+                                        editUrlState.setTextAndPlaceCursorAtEnd("")
                                         onClearCustomUrl()
                                     },
                                     modifier = Modifier.weight(1f),

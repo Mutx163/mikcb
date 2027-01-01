@@ -1,5 +1,13 @@
 package com.mutx163.qingyu.pages.diagnostics
 
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,7 +30,6 @@ import com.mutx163.qingyu.platform.GitHubTokenStore
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -121,7 +128,7 @@ internal fun ProblemReportSheet(
     ) {
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (tokenDialog) {
-                TextField(
+                GlassTextField(
                     value = tokenInput,
                     onValueChange = {
                         tokenInput = it
@@ -176,7 +183,7 @@ internal fun ProblemReportSheet(
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
-                ProblemReportField(title, { title = it.take(120) }, s.problemReportFormTitle.text, !busy, singleLine = true)
+                ProblemReportField(title, { title = it }, s.problemReportFormTitle.text, !busy, singleLine = true)
                 ProblemReportField(actual, { actual = it }, s.problemReportFormActual.text, !busy)
                 ProblemReportField(steps, { steps = it }, s.problemReportFormSteps.text, !busy)
                 ProblemReportField(expected, { expected = it }, s.problemReportFormExpected.text, !busy)
@@ -310,14 +317,25 @@ private fun ProblemReportField(
     enabled: Boolean,
     singleLine: Boolean = false,
 ) {
-    TextField(
-        value = value,
-        onValueChange = onValueChange,
+    val valueInputState = rememberTextFieldState(value)
+    val valueInputStateValue by rememberUpdatedState(value)
+    val valueInputStateChange by rememberUpdatedState<(String) -> Unit>(onValueChange)
+    LaunchedEffect(value) {
+        if (value != valueInputState.text.toString()) valueInputState.setTextAndPlaceCursorAtEnd(value)
+    }
+    LaunchedEffect(valueInputState) {
+        snapshotFlow { valueInputState.text.toString() }.collect {
+            if (it != valueInputStateValue) valueInputStateChange(it)
+        }
+    }
+    GlassTextField(
+        inputTransformation = if (singleLine) {
+            InputTransformation { if (length > 120) replace(120, length, "") }
+        } else null,
+        lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 4),
+        state = valueInputState,
         label = label,
         enabled = enabled,
-        singleLine = singleLine,
-        minLines = if (singleLine) 1 else 2,
-        maxLines = if (singleLine) 1 else 4,
         modifier = Modifier.fillMaxWidth(),
     )
 }

@@ -1,5 +1,12 @@
 package com.mutx163.qingyu.pages.settings
 
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.drop
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import com.mutx163.qingyu.infra.ReportActionTrail as Trail
 
 import androidx.compose.foundation.background
@@ -108,7 +115,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Alarm
 import top.yukonga.miuix.kmp.icon.symbol.All
@@ -1184,15 +1190,18 @@ private fun SliderValueDialog(
     onDismiss: () -> Unit,
     onConfirm: (Double) -> Unit,
 ) {
-    var text by remember {
-        mutableStateOf(SettingsSliderValueLogic.inputText(initialValue, min, max, divisions))
+    val textState = remember {
+        TextFieldState(SettingsSliderValueLogic.inputText(initialValue, min, max, divisions))
     }
     var invalid by remember { mutableStateOf(false) }
+    LaunchedEffect(textState) {
+        snapshotFlow { textState.text.toString() }.drop(1).collect { invalid = false }
+    }
     // 弹窗常驻组合（关闭不摘组件，官方退场动画才播得出来）：每次重新打开
     // 都按当前值重置输入——`remember` 的初值只在首次组合时算一次，靠这里补。
     LaunchedEffect(show) {
         if (show) {
-            text = SettingsSliderValueLogic.inputText(initialValue, min, max, divisions)
+            textState.setTextAndPlaceCursorAtEnd(SettingsSliderValueLogic.inputText(initialValue, min, max, divisions))
             invalid = false
         }
     }
@@ -1208,16 +1217,12 @@ private fun SliderValueDialog(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            TextField(
-                value = text,
-                onValueChange = {
-                    text = it
-                    invalid = false
-                },
+            GlassTextField(
+                lineLimits = TextFieldLineLimits.SingleLine,
+                state = textState,
                 modifier = Modifier.fillMaxWidth(),
                 // Dart `TextInputType.numberWithOptions(decimal: true)`：小数键盘。
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
             )
             Text(
                 // Dart 解析失败时把 `helper` 塞进 `_errorText`，文案不变、只是变红。
@@ -1242,7 +1247,7 @@ private fun SliderValueDialog(
                 )
                 Button(
                     onClick = {
-                        val parsed = text.trim().toDoubleOrNull()
+                        val parsed = textState.text.toString().trim().toDoubleOrNull()
                         if (parsed == null) {
                             invalid = true
                         } else {

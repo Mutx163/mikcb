@@ -38,11 +38,11 @@ class AddCoursePageMountGuardTest {
         )
         assertTrue(
             "输入草稿不应随关闭或确认回写重建",
-            source.contains("var text by remember { mutableStateOf(value) }"),
+            source.contains("val textState = remember { TextFieldState(value) }"),
         )
         assertTrue(
             "每次打开才读取当前值，退场期间保留筛选内容",
-            Regex("""LaunchedEffect\(show\)\s*\{\s*if \(show\) text = value\s*}""").containsMatchIn(source),
+            Regex("""LaunchedEffect\(show\)\s*\{\s*if \(show\) textState\.setTextAndPlaceCursorAtEnd\(value\)\s*}""").containsMatchIn(source),
         )
     }
 

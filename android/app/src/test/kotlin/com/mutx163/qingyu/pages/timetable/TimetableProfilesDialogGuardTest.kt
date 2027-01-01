@@ -133,7 +133,7 @@ class TimetableProfilesDialogGuardTest {
         val footer = block.substringAfter(form)
         assertTrue("操作区要避开系统栏", "bottom = bottomInset" in footer)
         assertTrue("取消必须留在表单外", "onClick = onDismiss" in footer)
-        assertTrue("确认必须留在表单外", "onConfirm(nameInput.trim(), method)" in footer)
+        assertTrue("确认必须留在表单外", "onConfirm(nameInputState.text.toString().trim(), method)" in footer)
     }
 
     @Test

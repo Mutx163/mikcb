@@ -1,5 +1,9 @@
 package com.mutx163.qingyu.pages.schedule
 
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import androidx.compose.foundation.clickable
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
@@ -46,7 +50,6 @@ import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -336,9 +339,9 @@ onConfirm: (ScheduleDateRuleData) -> Unit,
 var shownDraft by remember { mutableStateOf(draft) }
 if (draft != null) shownDraft = draft
 val currentDraft = shownDraft
-var name by remember(session) { mutableStateOf(currentDraft?.name.orEmpty()) }
-var startDate by remember(session) { mutableStateOf(currentDraft?.startDate.orEmpty()) }
-var endDate by remember(session) { mutableStateOf(currentDraft?.endDate.orEmpty()) }
+val nameState = remember(session) { TextFieldState(currentDraft?.name.orEmpty()) }
+val startDateState = remember(session) { TextFieldState(currentDraft?.startDate.orEmpty()) }
+val endDateState = remember(session) { TextFieldState(currentDraft?.endDate.orEmpty()) }
 var schemeId by remember(session) { mutableStateOf(currentDraft?.timeSchemeId.orEmpty()) }
 var enabled by remember(session) { mutableStateOf(currentDraft?.enabled ?: true) }
 var dialogError by remember(session) { mutableStateOf<String?>(null) }
@@ -377,26 +380,23 @@ GlassDialog(
                             )
                         }
 
-                        TextField(
-                            value = name,
-                            singleLine = true,
-                            onValueChange = { name = it },
+                        GlassTextField(
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            state = nameState,
                             label = ScheduleStrings.scheduleDateRuleNameLabel.text,
                             modifier = Modifier.fillMaxWidth(),
                         )
 
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextField(
-                                value = startDate,
-                                singleLine = true,
-                                onValueChange = { startDate = it },
+                            GlassTextField(
+                                lineLimits = TextFieldLineLimits.SingleLine,
+                                state = startDateState,
                                 label = ScheduleStrings.scheduleDateRuleStartDate.text,
                                 modifier = Modifier.weight(1f),
                             )
-                            TextField(
-                                value = endDate,
-                                singleLine = true,
-                                onValueChange = { endDate = it },
+                            GlassTextField(
+                                lineLimits = TextFieldLineLimits.SingleLine,
+                                state = endDateState,
                                 label = ScheduleStrings.scheduleDateRuleEndDate.text,
                                 modifier = Modifier.weight(1f),
                             )
@@ -407,7 +407,7 @@ GlassDialog(
                             style = MiuixTheme.textStyles.footnote1,
                             color = MiuixTheme.colorScheme.onSurfaceVariantActions,
                         )
-                        endHint(currentDraft.copy(endDate = endDate, enabled = enabled))?.let {
+                        endHint(currentDraft.copy(endDate = endDateState.text.toString(), enabled = enabled))?.let {
                             Text(
                                 text = it,
                                 style = MiuixTheme.textStyles.footnote1,
@@ -486,9 +486,9 @@ GlassDialog(
                     text = ScheduleStrings.saveAction.text,
                     onClick = {
                         val candidate = currentDraft.copy(
-                            name = name.trim(),
-                            startDate = startDate.trim(),
-                            endDate = endDate.trim(),
+                            name = nameState.text.toString().trim(),
+                            startDate = startDateState.text.toString().trim(),
+                            endDate = endDateState.text.toString().trim(),
                             timeSchemeId = schemeId,
                             enabled = enabled,
                         )

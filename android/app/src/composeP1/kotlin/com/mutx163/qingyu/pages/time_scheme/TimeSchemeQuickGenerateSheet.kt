@@ -1,5 +1,12 @@
 package com.mutx163.qingyu.pages.time_scheme
 
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+
 import androidx.compose.foundation.layout.Arrangement
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Column
@@ -37,7 +44,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -583,15 +589,26 @@ private fun NumberField(
     onValueChange: (String) -> Unit,
     label: String,
 ) {
-    TextField(
-        value = value,
-        onValueChange = { raw ->
-            // 只留数字、最多两位：键盘类型挡不住粘贴与部分输入法，这里再兜一层，
-            // 但**不**在空值上做补救——空值要留给 `_submit` 报「请把节数和时长填写为数字」。
-            onValueChange(raw.filter { it.isDigit() }.take(2))
+    val valueInputState = rememberTextFieldState(value)
+    val valueInputStateValue by rememberUpdatedState(value)
+    val valueInputStateChange by rememberUpdatedState(onValueChange)
+    LaunchedEffect(value) {
+        if (value != valueInputState.text.toString()) valueInputState.setTextAndPlaceCursorAtEnd(value)
+    }
+    LaunchedEffect(valueInputState) {
+        snapshotFlow { valueInputState.text.toString() }.collect {
+            if (it != valueInputStateValue) valueInputStateChange(it)
+        }
+    }
+    GlassTextField(
+        // 粘贴也只留两位数字，空值交给提交时的表单校验。
+        inputTransformation = {
+            val filtered = asCharSequence().filter { it.isDigit() }.take(2).toString()
+            if (filtered != asCharSequence().toString()) replace(0, length, filtered)
         },
+        lineLimits = TextFieldLineLimits.SingleLine,
+        state = valueInputState,
         label = label,
-        singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth(),
     )
@@ -640,19 +657,47 @@ private fun BreakRuleRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        TextField(
-            value = draft.afterSection,
-            onValueChange = { raw -> onChange(draft.copy(afterSection = raw.filter { it.isDigit() }.take(2))) },
+        val afterSectionInputState = rememberTextFieldState(draft.afterSection)
+        val afterSectionInputStateValue by rememberUpdatedState(draft.afterSection)
+        val afterSectionInputStateChange by rememberUpdatedState<(String) -> Unit>({ raw -> onChange(draft.copy(afterSection = raw)) })
+        LaunchedEffect(draft.afterSection) {
+            if (draft.afterSection != afterSectionInputState.text.toString()) afterSectionInputState.setTextAndPlaceCursorAtEnd(draft.afterSection)
+        }
+        LaunchedEffect(afterSectionInputState) {
+            snapshotFlow { afterSectionInputState.text.toString() }.collect {
+                if (it != afterSectionInputStateValue) afterSectionInputStateChange(it)
+            }
+        }
+        GlassTextField(
+            inputTransformation = {
+                val filtered = asCharSequence().filter { it.isDigit() }.take(2).toString()
+                if (filtered != asCharSequence().toString()) replace(0, length, filtered)
+            },
+            lineLimits = TextFieldLineLimits.SingleLine,
+            state = afterSectionInputState,
             label = TimeSchemeManagementStrings.afterSectionLabel.text,
-            singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.weight(1f),
         )
-        TextField(
-            value = draft.duration,
-            onValueChange = { raw -> onChange(draft.copy(duration = raw.filter { it.isDigit() }.take(3))) },
+        val durationInputState = rememberTextFieldState(draft.duration)
+        val durationInputStateValue by rememberUpdatedState(draft.duration)
+        val durationInputStateChange by rememberUpdatedState<(String) -> Unit>({ raw -> onChange(draft.copy(duration = raw)) })
+        LaunchedEffect(draft.duration) {
+            if (draft.duration != durationInputState.text.toString()) durationInputState.setTextAndPlaceCursorAtEnd(draft.duration)
+        }
+        LaunchedEffect(durationInputState) {
+            snapshotFlow { durationInputState.text.toString() }.collect {
+                if (it != durationInputStateValue) durationInputStateChange(it)
+            }
+        }
+        GlassTextField(
+            inputTransformation = {
+                val filtered = asCharSequence().filter { it.isDigit() }.take(3).toString()
+                if (filtered != asCharSequence().toString()) replace(0, length, filtered)
+            },
+            lineLimits = TextFieldLineLimits.SingleLine,
+            state = durationInputState,
             label = TimeSchemeManagementStrings.breakDurationMinutesLabel.text,
-            singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.weight(1f),
         )

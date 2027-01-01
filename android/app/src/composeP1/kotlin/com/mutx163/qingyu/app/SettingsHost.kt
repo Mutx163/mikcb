@@ -1,5 +1,10 @@
 package com.mutx163.qingyu.app
 
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import android.util.Log
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.glass.GlassDialog
@@ -92,7 +97,6 @@ import top.yukonga.miuix.kmp.basic.ColorPicker
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -1909,9 +1913,9 @@ internal fun SettingsThemeDialogHost(
             val initial = if (current.mode == ThemeDialogMode.RENAME) current.themeName else ""
             // 每次**打开**都按该形态的初值重铺。不能只写 `remember(current)`：同名重命名时
             // 新旧 state 相等（data class），键不变 ⇒ 上一次取消掉的输入会原样留在框里。
-            var text by remember { mutableStateOf(initial) }
+            val textState = remember { TextFieldState(initial) }
             val opened = state != null
-            LaunchedEffect(opened) { if (opened) text = initial }
+            LaunchedEffect(opened) { if (opened) textState.setTextAndPlaceCursorAtEnd(initial) }
             GlassDialog(
                 backdrop = LocalQingyuPageBackdrop.current,
                 insideMargin = DpSize(16.dp, 16.dp),
@@ -1923,12 +1927,11 @@ internal fun SettingsThemeDialogHost(
                 },
                 onDismissRequest = onDismiss,
             ) {
-                TextField(
-                    value = text,
-                    onValueChange = { text = it },
+                GlassTextField(
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    state = textState,
                     label = SettingsStrings.themeNameHint.text,
                     useLabelAsPlaceholder = true,
-                    singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 16.dp),
@@ -1945,14 +1948,14 @@ internal fun SettingsThemeDialogHost(
                     Button(
                         modifier = Modifier.weight(1f),
                         // 空名字点不动：Dart 的保存对话框同样不给提交空名。
-                        enabled = text.isNotBlank(),
+                        enabled = textState.text.toString().isNotBlank(),
                         colors = ButtonDefaults.buttonColorsPrimary(),
                         onClick = {
                             val id = current.themeId
                             if (current.mode == ThemeDialogMode.RENAME && id != null) {
-                                onRename(id, text)
+                                onRename(id, textState.text.toString())
                             } else {
-                                onSaveCurrent(text)
+                                onSaveCurrent(textState.text.toString())
                             }
                         },
                     ) {

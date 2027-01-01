@@ -1,5 +1,11 @@
 package com.mutx163.qingyu.pages.task
 
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
@@ -12,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -256,22 +261,30 @@ fun AddTaskPage(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Column(modifier = Modifier.fillMaxWidth()) {
+                                    val titleInputState = rememberTextFieldState(viewState.title)
+                                    val titleInputStateValue by rememberUpdatedState(viewState.title)
+                                    val titleInputStateChange by rememberUpdatedState<(String) -> Unit>(onTitleChange)
+                                    LaunchedEffect(viewState.title) {
+                                        if (viewState.title != titleInputState.text.toString()) titleInputState.setTextAndPlaceCursorAtEnd(viewState.title)
+                                    }
+                                    LaunchedEffect(titleInputState) {
+                                        snapshotFlow { titleInputState.text.toString() }.collect {
+                                            if (it != titleInputStateValue) titleInputStateChange(it)
+                                        }
+                                    }
                                     TextField(
-                                        value = viewState.title,
-                                        onValueChange = onTitleChange,
+                                        lineLimits = TextFieldLineLimits.SingleLine,
+                                        state = titleInputState,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .focusRequester(titleFocus),
                                         label = TaskStrings.taskTitleLabel,
-                                        singleLine = true,
                                         // B5：Dart `textInputAction: next`，提交后把焦点
                                         // 交给备注框（`:205-206`）。
                                         keyboardOptions = KeyboardOptions(
                                             imeAction = ImeAction.Next,
                                         ),
-                                        keyboardActions = KeyboardActions(
-                                            onNext = { noteFocus.requestFocus() },
-                                        ),
+                                        onKeyboardAction = { noteFocus.requestFocus() },
                                     )
                                     if (!viewState.titleError.isNullOrBlank()) {
                                         // Dart `helper: field.errorText` 排在框下
@@ -286,25 +299,31 @@ fun AddTaskPage(
                                     }
                                 }
 
+                                val noteInputState = rememberTextFieldState(viewState.note)
+                                val noteInputStateValue by rememberUpdatedState(viewState.note)
+                                val noteInputStateChange by rememberUpdatedState<(String) -> Unit>(onNoteChange)
+                                LaunchedEffect(viewState.note) {
+                                    if (viewState.note != noteInputState.text.toString()) noteInputState.setTextAndPlaceCursorAtEnd(viewState.note)
+                                }
+                                LaunchedEffect(noteInputState) {
+                                    snapshotFlow { noteInputState.text.toString() }.collect {
+                                        if (it != noteInputStateValue) noteInputStateChange(it)
+                                    }
+                                }
                                 TextField(
-                                    value = viewState.note,
-                                    onValueChange = onNoteChange,
+                                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 1, maxHeightInLines = 4),
+                                    state = noteInputState,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .focusRequester(noteFocus),
                                     label = TaskStrings.taskNoteLabel,
-                                    singleLine = false,
-                                    minLines = 1,
-                                    maxLines = 4,
                                     // B5：备注是表单里最后一个输入框，Dart 用 `done` +
                                     // `onSubmitted: (_) => _save()` 直接保存（`:222-223`），
                                     // 不再把焦点推到开关上（开关不可输入，停在那里什么也不会发生）。
                                     keyboardOptions = KeyboardOptions(
                                         imeAction = ImeAction.Done,
                                     ),
-                                    keyboardActions = KeyboardActions(
-                                        onDone = { onSave() },
-                                    ),
+                                    onKeyboardAction = { onSave() },
                                 )
                             }
                         }

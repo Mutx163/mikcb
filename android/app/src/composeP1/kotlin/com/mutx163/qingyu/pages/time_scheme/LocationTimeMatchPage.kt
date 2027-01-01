@@ -1,5 +1,8 @@
 package com.mutx163.qingyu.pages.time_scheme
 
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Arrangement
@@ -88,7 +91,7 @@ fun LocationTimeMatchPage(
     hits: Map<String, List<String>> = emptyMap(),
 ) {
     val dark = isSystemInDarkTheme()
-    var previewInput by remember { mutableStateOf("") }
+    val previewInputState = remember { TextFieldState("") }
 
     // 共享骨架：官方 TopAppBar + 标准返回键 + 顶栏毛玻璃 + actions 槽；大标题可折叠。
     QingyuPageScaffold(
@@ -155,13 +158,12 @@ fun LocationTimeMatchPage(
                         ) {
                             Column {
                                 TextField(
-                                    value = previewInput,
-                                    onValueChange = { previewInput = it },
+                                    lineLimits = TextFieldLineLimits.SingleLine,
+                                    state = previewInputState,
                                     label = model.previewLabel,
-                                    singleLine = true,
                                 )
                                 Spacer(Modifier.height(6.dp))
-                                val preview = model.previewText(previewInput)
+                                val preview = model.previewText(previewInputState.text.toString())
                                 Text(
                                     text = preview ?: model.previewHint,
                                     style = MiuixTheme.textStyles.footnote1,

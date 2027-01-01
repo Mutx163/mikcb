@@ -1,5 +1,10 @@
 package com.mutx163.qingyu.pages.course
 
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import androidx.compose.foundation.clickable
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.lazy.LazyColumn
@@ -35,7 +40,6 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Clear
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -73,15 +77,15 @@ fun CourseFieldPickerSheet(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
-    var text by remember { mutableStateOf(value) }
+    val textState = remember { TextFieldState(value) }
     LaunchedEffect(show) {
-        if (show) text = value
+        if (show) textState.setTextAndPlaceCursorAtEnd(value)
     }
     val dark = isSystemInDarkTheme()
     val primaryText = Color(QingyuTheme.primaryText(dark))
     val secondaryText = Color(QingyuTheme.secondaryText(dark))
     // 输入即过滤（发布版 `filterFieldSuggestions`：大小写不敏感的子串匹配）。
-    val normalized = text.trim().lowercase()
+    val normalized = textState.text.toString().trim().lowercase()
     val visible = if (normalized.isEmpty()) {
         suggestions
     } else {
@@ -102,16 +106,15 @@ fun CourseFieldPickerSheet(
                 .fillMaxWidth()
                 .padding(bottom = bottomInset),
         ) {
-            TextField(
-                value = text,
-                onValueChange = { text = it },
+            GlassTextField(
+                lineLimits = TextFieldLineLimits.SingleLine,
+                state = textState,
                 label = label,
                 useLabelAsPlaceholder = true,
-                singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 trailingIcon = {
-                    if (text.isNotEmpty()) {
-                        IconButton(onClick = { text = "" }) {
+                    if (textState.text.toString().isNotEmpty()) {
+                        IconButton(onClick = { textState.setTextAndPlaceCursorAtEnd("") }) {
                             Icon(
                                 imageVector = MiuixIcons.Symbol.Clear.toImageVector(),
                                 contentDescription = cancelLabel,
@@ -167,7 +170,7 @@ fun CourseFieldPickerSheet(
                 }
                 Button(
                     modifier = Modifier.weight(1f),
-                    onClick = { onConfirm(text) },
+                    onClick = { onConfirm(textState.text.toString()) },
                     colors = ButtonDefaults.buttonColorsPrimary(),
                 ) {
                     Text(text = confirmLabel)

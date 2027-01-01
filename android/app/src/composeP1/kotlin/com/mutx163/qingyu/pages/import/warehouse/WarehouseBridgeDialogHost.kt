@@ -1,5 +1,14 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import kotlinx.coroutines.flow.drop
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
@@ -31,7 +40,6 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -158,10 +166,13 @@ fun WarehouseBridgeDialogHost(
     // prompt：底部输入弹层（Dart showHyperosSheet + 输入框的对应物）
     // ------------------------------------------------------------------
     val prompt = current as? WarehouseBridgeDialogRequest.Prompt
-    var promptText by remember(current?.requestId) {
-        mutableStateOf((current as? WarehouseBridgeDialogRequest.Prompt)?.defaultValue.orEmpty())
+    val promptTextState = remember(current?.requestId) {
+        TextFieldState((current as? WarehouseBridgeDialogRequest.Prompt)?.defaultValue.orEmpty())
     }
     var promptInvalid by remember(current?.requestId) { mutableStateOf(false) }
+    LaunchedEffect(promptTextState) {
+        snapshotFlow { promptTextState.text.toString() }.drop(1).collect { promptInvalid = false }
+    }
     QingyuSheet(
         show = request is WarehouseBridgeDialogRequest.Prompt,
         onDismissRequest = { prompt?.let { onAction(WarehouseBridgeDialogUserAction.Dismiss(it.requestId)) } },
@@ -179,13 +190,9 @@ fun WarehouseBridgeDialogHost(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             }
-            TextField(
-                value = promptText,
-                onValueChange = {
-                    promptText = it
-                    promptInvalid = false
-                },
-                singleLine = true,
+            GlassTextField(
+                lineLimits = TextFieldLineLimits.SingleLine,
+                state = promptTextState,
                 modifier = Modifier.fillMaxWidth(),
             )
             if (promptInvalid) {
@@ -203,8 +210,8 @@ fun WarehouseBridgeDialogHost(
                 onCancel = { onAction(WarehouseBridgeDialogUserAction.Dismiss(p.requestId)) },
                 onConfirm = {
                     // 校验不过不关层（对齐 Dart validate 分支：提示 + 留在原地）。
-                    if (p.validate(promptText)) {
-                        onAction(WarehouseBridgeDialogUserAction.Prompt(p.requestId, promptText))
+                    if (p.validate(promptTextState.text.toString())) {
+                        onAction(WarehouseBridgeDialogUserAction.Prompt(p.requestId, promptTextState.text.toString()))
                     } else {
                         promptInvalid = true
                     }
@@ -282,17 +289,29 @@ fun WarehouseBridgeDialogHost(
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 edits.forEach { edit ->
                     when (edit.kind) {
-                        WarehouseBridgeFormFieldKind.TEXT, WarehouseBridgeFormFieldKind.NUMBER -> TextField(
-                            value = edit.text,
-                            onValueChange = { value ->
+                        WarehouseBridgeFormFieldKind.TEXT, WarehouseBridgeFormFieldKind.NUMBER -> {
+                            val textInputState = rememberTextFieldState(edit.text)
+                            val textInputStateValue by rememberUpdatedState(edit.text)
+                            val textInputStateChange by rememberUpdatedState<(String) -> Unit>({ value ->
                                 updateEdit(edit.key) { it.copy(text = value) }
-                            },
-                            // 键名原样当占位：字段从网页传什么就显示什么，不翻译。
-                            label = edit.key,
-                            useLabelAsPlaceholder = true,
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                            })
+                            LaunchedEffect(edit.text) {
+                                if (edit.text != textInputState.text.toString()) textInputState.setTextAndPlaceCursorAtEnd(edit.text)
+                            }
+                            LaunchedEffect(textInputState) {
+                                snapshotFlow { textInputState.text.toString() }.collect {
+                                    if (it != textInputStateValue) textInputStateChange(it)
+                                }
+                            }
+                            GlassTextField(
+                                lineLimits = TextFieldLineLimits.SingleLine,
+                                state = textInputState,
+                                // 键名原样当占位：字段从网页传什么就显示什么，不翻译。
+                                label = edit.key,
+                                useLabelAsPlaceholder = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
 
                         WarehouseBridgeFormFieldKind.FLAG -> SwitchPreference(
                             checked = edit.flagValue == true,

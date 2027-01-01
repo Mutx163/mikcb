@@ -1,5 +1,10 @@
 package com.mutx163.qingyu.pages.sync
 
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,7 +33,6 @@ import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -76,20 +80,20 @@ fun CoupleWebdavConnectSheet(
     onConfirm: (username: String, password: String, mySlot: Int) -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
-    var username by remember { mutableStateOf(initialUsername) }
+    val usernameState = remember { TextFieldState(initialUsername) }
     var password by remember { mutableStateOf("") }
     var slot by remember { mutableStateOf(if (initialSlot == 2) 2 else 1) }
     // 常驻后重组不再重建组件：每次打开重新吃宿主初值（旧版靠重新挂载天然做到）。
     LaunchedEffect(show, initialUsername, initialSlot) {
         if (show) {
-            username = initialUsername
+            usernameState.setTextAndPlaceCursorAtEnd(initialUsername)
             password = ""
             slot = if (initialSlot == 2) 2 else 1
         }
     }
 
     // Dart `_credentialsFilled`：两项都填了才允许测试/连接（否则点了只会闪一下转圈，不说原因）。
-    val credentialsFilled = username.trim().isNotEmpty() && password.isNotEmpty()
+    val credentialsFilled = usernameState.text.toString().trim().isNotEmpty() && password.isNotEmpty()
     val busy = testing || connecting
 
     // 弹层常驻组合、show 由宿主驱动（2026-11-03 弹层审计）：宿主原先
@@ -125,16 +129,15 @@ fun CoupleWebdavConnectSheet(
                             color = Color(QingyuTheme.secondaryText(dark)),
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        TextField(
-                            value = username,
-                            singleLine = true,
-                            onValueChange = { username = it },
+                        GlassTextField(
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            state = usernameState,
                             label = texts.usernameLabel,
                             useLabelAsPlaceholder = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(modifier = Modifier.height(12.dp))
-                        TextField(
+                        GlassTextField(
                             value = password,
                             singleLine = true,
                             onValueChange = { password = it },
@@ -187,7 +190,7 @@ fun CoupleWebdavConnectSheet(
             ) {
                 // 次要：先测连接（不落盘）。
                 Button(
-                    onClick = { onTest(username.trim(), password) },
+                    onClick = { onTest(usernameState.text.toString().trim(), password) },
                     enabled = credentialsFilled && !busy,
                     colors = ButtonDefaults.buttonColors(),
                     modifier = Modifier.weight(1f),
@@ -200,7 +203,7 @@ fun CoupleWebdavConnectSheet(
                 }
                 // 主色：连上并立刻拉一次对方课表。
                 Button(
-                    onClick = { onConfirm(username.trim(), password, slot) },
+                    onClick = { onConfirm(usernameState.text.toString().trim(), password, slot) },
                     enabled = credentialsFilled && !busy,
                     colors = ButtonDefaults.buttonColorsPrimary(),
                     modifier = Modifier.weight(1f),

@@ -1,5 +1,10 @@
 package com.mutx163.qingyu.pages.timetable
 
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import com.mutx163.qingyu.core.TimetableProfileDraft
 import androidx.compose.animation.AnimatedVisibility
 import com.mutx163.qingyu.components.LocalAppSnackbar
@@ -78,7 +83,6 @@ import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -587,12 +591,12 @@ private fun CreateProfileDialog(
     onDismiss: () -> Unit,
     onConfirm: (String, ProfileMethod) -> Unit,
 ) {
-    var nameInput by rememberSaveable(show, copying) {
+    val nameInputState = rememberSaveable(show, copying, saver = TextFieldState.Saver) {
         val initial = when (copying) {
             true -> TimetableStrings.themeDuplicateCopyName.filled("name", source?.name.orEmpty())
             false -> ""
         }
-        mutableStateOf(initial)
+        TextFieldState(initial)
     }
     val chooseMethod = canAddCourses && !copying
     var method by rememberSaveable(show, chooseMethod) {
@@ -634,15 +638,14 @@ private fun CreateProfileDialog(
                             text = TimetableStrings.timetableNameLabel.text,
                             insideMargin = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
                         )
-                        TextField(
-                            value = nameInput,
-                            onValueChange = { nameInput = it },
+                        GlassTextField(
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            state = nameInputState,
                             label = TimetableStrings.timetableNameHint.text,
                             colors = TextFieldDefaults.textFieldColors(
                                 backgroundColor = Color(QingyuTheme.textFieldContainer(isSystemInDarkTheme())),
                             ),
                             useLabelAsPlaceholder = true,
-                            singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         if (source != null) {
@@ -740,8 +743,8 @@ private fun CreateProfileDialog(
                         Text(text = TimetableStrings.cancelAction.text)
                     }
                     Button(
-                        enabled = nameInput.isNotBlank(),
-                        onClick = { onConfirm(nameInput.trim(), method) },
+                        enabled = nameInputState.text.toString().isNotBlank(),
+                        onClick = { onConfirm(nameInputState.text.toString().trim(), method) },
                         modifier = Modifier.weight(1f).heightIn(min = 50.dp),
                         colors = ButtonDefaults.buttonColorsPrimary(),
                     ) {
@@ -765,10 +768,10 @@ private fun RenameProfileDialog(
 ) {
     // 常驻组合：退场动画期间入参已被宿主置空，用最后一份非空快照继续渲染。
     val current = rememberLastNonNull(profileOrNull)
-    var nameInput by remember { mutableStateOf("") }
+    val nameInputState = remember { TextFieldState("") }
     // 拍板 #1：全仓统一「不加自动聚焦」；打开时回填名称（Dart 每次弹窗都是新控制器）。
     LaunchedEffect(show) {
-        if (show && current != null) nameInput = current.name
+        if (show && current != null) nameInputState.setTextAndPlaceCursorAtEnd(current.name)
     }
 
     GlassDialog(
@@ -783,10 +786,9 @@ private fun RenameProfileDialog(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            TextField(
-                value = nameInput,
-                singleLine = true,
-                onValueChange = { nameInput = it },
+            GlassTextField(
+                lineLimits = TextFieldLineLimits.SingleLine,
+                state = nameInputState,
                 label = TimetableStrings.timetableNameHint.text,
                 // 发布版这两个弹窗传的是 `hint:`（`hyperos_text_field.dart:47-48`：
                 // 只有 hint 时 `useLabelAsPlaceholder = true`）⇒ 文案在框里当占位、输入后消失。
@@ -813,9 +815,9 @@ private fun RenameProfileDialog(
                     Text(text = TimetableStrings.cancelAction.text)
                 }
                 Button(
-                    enabled = nameInput.isNotBlank() && nameInput.trim() != profile.name,
+                    enabled = nameInputState.text.toString().isNotBlank() && nameInputState.text.toString().trim() != profile.name,
                     onClick = {
-                        val trimmed = nameInput.trim()
+                        val trimmed = nameInputState.text.toString().trim()
                         if (trimmed.isNotEmpty() && trimmed != profile.name) {
                             onConfirm(trimmed)
                         }

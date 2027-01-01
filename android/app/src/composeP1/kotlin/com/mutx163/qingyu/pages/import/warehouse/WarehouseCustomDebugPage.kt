@@ -1,5 +1,9 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import androidx.compose.foundation.layout.Arrangement
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.layout.Box
@@ -70,26 +74,26 @@ fun WarehouseCustomDebugPage(
     var editingRecord by remember { mutableStateOf<WarehouseCustomDebugRecord?>(null) }
     var isAddingNew by remember { mutableStateOf(false) }
 
-    var formName by remember { mutableStateOf("") }
-    var formScript by remember { mutableStateOf("") }
-    var formUrl by remember { mutableStateOf("") }
+    val formNameState = remember { TextFieldState("") }
+    val formScriptState = remember { TextFieldState("") }
+    val formUrlState = remember { TextFieldState("") }
     var formError by remember { mutableStateOf<String?>(null) }
 
     fun openEditor(record: WarehouseCustomDebugRecord?) {
         editingRecord = record
         isAddingNew = record == null
-        formName = record?.name.orEmpty()
-        formScript = record?.script.orEmpty()
-        formUrl = record?.customUrl.orEmpty()
+        formNameState.setTextAndPlaceCursorAtEnd(record?.name.orEmpty())
+        formScriptState.setTextAndPlaceCursorAtEnd(record?.script.orEmpty())
+        formUrlState.setTextAndPlaceCursorAtEnd(record?.customUrl.orEmpty())
         formError = null
     }
 
     fun submitForm() {
         val recordToValidate = WarehouseCustomDebugRecord(
             id = editingRecord?.id ?: java.util.UUID.randomUUID().toString(),
-            name = formName,
-            script = formScript,
-            customUrl = formUrl.ifBlank { null }
+            name = formNameState.text.toString(),
+            script = formScriptState.text.toString(),
+            customUrl = formUrlState.text.toString().ifBlank { null }
         )
         val err = recordToValidate.validate()
         if (err != null) {
@@ -142,31 +146,27 @@ fun WarehouseCustomDebugPage(
                             )
                             Spacer(modifier = Modifier.height(10.dp))
                             TextField(
-                                value = formName,
-                                onValueChange = { formName = it },
+                                lineLimits = TextFieldLineLimits.SingleLine,
+                                state = formNameState,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = WarehouseStrings.debugRecordNameHint.text,
                                 useLabelAsPlaceholder = true,
-                                singleLine = true,
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             TextField(
-                                value = formUrl,
-                                onValueChange = { formUrl = it },
+                                lineLimits = TextFieldLineLimits.SingleLine,
+                                state = formUrlState,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = "登录入口地址（可选，https://...）",
                                 useLabelAsPlaceholder = true,
-                                singleLine = true,
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             TextField(
-                                value = formScript,
-                                onValueChange = { formScript = it },
+                                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 4, maxHeightInLines = 10),
+                                state = formScriptState,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = WarehouseStrings.debugScriptHint.text,
                                 useLabelAsPlaceholder = true,
-                                minLines = 4,
-                                maxLines = 10,
                             )
 
                             if (formError != null) {

@@ -1,5 +1,12 @@
 package com.mutx163.qingyu.pages.time_scheme
 
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -263,14 +270,24 @@ private fun NameCard(
             insideMargin = QingyuCardDefaults.ContentInsideMargin,
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
+                val nameInputState = rememberTextFieldState(model.name)
+                val nameInputStateValue by rememberUpdatedState(model.name)
+                val nameInputStateChange by rememberUpdatedState<(String) -> Unit>(onNameChange)
+                LaunchedEffect(model.name) {
+                    if (model.name != nameInputState.text.toString()) nameInputState.setTextAndPlaceCursorAtEnd(model.name)
+                }
+                LaunchedEffect(nameInputState) {
+                    snapshotFlow { nameInputState.text.toString() }.collect {
+                        if (it != nameInputStateValue) nameInputStateChange(it)
+                    }
+                }
                 TextField(
-                    value = model.name,
-                    onValueChange = onNameChange,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    state = nameInputState,
                     // Dart 传的是 `hint: l10n.timeSchemeNameHint`（占位符，不是浮动标签）：
                     // 「模板名称」这四个字已经由上面的分组标题承担，卡里再飘一遍就是同屏念两遍。
                     label = TimeSchemeManagementStrings.timeSchemeNameHint.text,
                     useLabelAsPlaceholder = true,
-                    singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
 

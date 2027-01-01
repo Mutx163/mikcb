@@ -1,5 +1,10 @@
 package com.mutx163.qingyu.pages.course
 
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.clickable
@@ -31,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,7 +55,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
@@ -446,16 +449,16 @@ private fun FollowupLocationSheet(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
-    var text by remember { mutableStateOf(TextFieldValue(initial)) }
+    val textState = remember { TextFieldState(initial) }
     LaunchedEffect(show) {
         if (show) {
-            text = TextFieldValue(initial)
+            textState.setTextAndPlaceCursorAtEnd(initial)
         }
     }
     val dark = isSystemInDarkTheme()
     val secondaryText = Color(QingyuTheme.secondaryText(dark))
     val primaryText = Color(QingyuTheme.primaryText(dark))
-    val normalized = text.text.trim().lowercase()
+    val normalized = textState.text.toString().trim().lowercase()
     val visible = if (normalized.isEmpty()) {
         suggestions
     } else {
@@ -474,15 +477,14 @@ private fun FollowupLocationSheet(
                 .fillMaxWidth()
                 .padding(bottom = bottomInset),
         ) {
-            TextField(
-                value = text,
-                onValueChange = { text = it },
+            GlassTextField(
+                lineLimits = TextFieldLineLimits.SingleLine,
+                state = textState,
                 label = CourseFollowupStrings.locationLabel.text,
-                singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 trailingIcon = {
-                    if (text.text.isNotEmpty()) {
-                        IconButton(onClick = { text = TextFieldValue("") }) {
+                    if (textState.text.isNotEmpty()) {
+                        IconButton(onClick = { textState.setTextAndPlaceCursorAtEnd("") }) {
                             Icon(
                                 imageVector = MiuixIcons.Symbol.Clear.toImageVector(),
                                 contentDescription = CourseFollowupStrings.clearAction.text,
@@ -535,7 +537,7 @@ private fun FollowupLocationSheet(
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Button(
-                    onClick = { onConfirm(text.text) },
+                    onClick = { onConfirm(textState.text.toString()) },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColorsPrimary(),
                 ) {

@@ -1,5 +1,12 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -323,20 +330,29 @@ fun AiImageCourseImportPage(
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
                         Spacer(modifier = Modifier.height(10.dp))
+                        val rawJsonInputInputState = rememberTextFieldState(rawJsonInput)
+                        val rawJsonInputInputStateValue by rememberUpdatedState(rawJsonInput)
+                        val rawJsonInputInputStateChange by rememberUpdatedState<(String) -> Unit>({
+                            rawJsonInput = it
+                            if (parseResult != null || parseError != null) {
+                                parseResult = null
+                                parseError = null
+                            }
+                        })
+                        LaunchedEffect(rawJsonInput) {
+                            if (rawJsonInput != rawJsonInputInputState.text.toString()) rawJsonInputInputState.setTextAndPlaceCursorAtEnd(rawJsonInput)
+                        }
+                        LaunchedEffect(rawJsonInputInputState) {
+                            snapshotFlow { rawJsonInputInputState.text.toString() }.collect {
+                                if (it != rawJsonInputInputStateValue) rawJsonInputInputStateChange(it)
+                            }
+                        }
                         TextField(
-                            value = rawJsonInput,
-                            onValueChange = {
-                                rawJsonInput = it
-                                if (parseResult != null || parseError != null) {
-                                    parseResult = null
-                                    parseError = null
-                                }
-                            },
+                            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 6, maxHeightInLines = 16),
+                            state = rawJsonInputInputState,
                             modifier = Modifier.fillMaxWidth(),
                             label = WarehouseStrings.aiPasteJsonHintShort.text,
                             useLabelAsPlaceholder = true,
-                            minLines = 6,
-                            maxLines = 16,
                         )
                     }
                 }

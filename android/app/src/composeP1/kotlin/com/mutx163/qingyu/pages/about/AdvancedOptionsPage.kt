@@ -1,5 +1,13 @@
 package com.mutx163.qingyu.pages.about
 
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.drop
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
@@ -36,7 +44,6 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -84,17 +91,20 @@ fun AdvancedOptionsPage(
 
     // 镜像地址编辑弹窗（Dart 用 `showAppTextInputDialog`，这里用官方 OverlayDialog + TextField）。
     var editingMirror by remember { mutableStateOf(false) }
-    var mirrorDraft by remember { mutableStateOf("") }
+    val mirrorDraftState = remember { TextFieldState("") }
     var mirrorError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(mirrorDraftState) {
+        snapshotFlow { mirrorDraftState.text.toString() }.drop(1).collect { mirrorError = null }
+    }
 
     fun openMirrorEditor() {
-        mirrorDraft = settings.mirrorUrlPrefix
+        mirrorDraftState.setTextAndPlaceCursorAtEnd(settings.mirrorUrlPrefix)
         mirrorError = null
         editingMirror = true
     }
 
     fun submitMirror() {
-        val raw = mirrorDraft.trim()
+        val raw = mirrorDraftState.text.toString().trim()
         // Dart 侧只在「用到」时才归一化，非法值会被静默当成自定义前缀；
         // 这里在入口就拦住（ARB 已有 `aboutMirrorPrefixInvalid` 这条文案），
         // 空串仍然允许——它表示「清掉自定义地址，回默认镜像」。
@@ -251,15 +261,11 @@ fun AdvancedOptionsPage(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            TextField(
-                value = mirrorDraft,
-                onValueChange = {
-                    mirrorDraft = it
-                    mirrorError = null
-                },
+            GlassTextField(
+                lineLimits = TextFieldLineLimits.SingleLine,
+                state = mirrorDraftState,
                 label = AboutUpdatePageStrings.mirrorPrefixLabel,
                 useLabelAsPlaceholder = true,
-                singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(

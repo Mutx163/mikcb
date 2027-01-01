@@ -1,5 +1,9 @@
 package com.mutx163.qingyu.pages.time_scheme
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -96,13 +100,13 @@ fun LocationTimeGroupEditorPage(
         appSnackbar.show(message)
     }
 
-    var name by remember { mutableStateOf(existing?.name ?: "") }
+    val nameState = remember { TextFieldState(existing?.name ?: "") }
     var timeSchemeId by remember {
         mutableStateOf(existing?.timeSchemeId?.takeIf { it.isNotEmpty() } ?: schemes.firstOrNull()?.id ?: "")
     }
     var enabled by remember { mutableStateOf(existing?.enabled ?: true) }
     var keywords by remember { mutableStateOf(existing?.keywords ?: emptyList<LocationKeyword>()) }
-    var newPattern by remember { mutableStateOf("") }
+    val newPatternState = remember { TextFieldState("") }
     var newMode by remember { mutableStateOf(LocationKeywordMatchMode.PREFIX) }
 
     fun currentKeywords(): List<LocationKeyword> =
@@ -111,7 +115,7 @@ fun LocationTimeGroupEditorPage(
     fun trySave() {
         val err = LocationTimeGroupEditorValidation.saveError(
             model = model,
-            name = name,
+            name = nameState.text.toString(),
             timeSchemeId = timeSchemeId,
             keywords = currentKeywords(),
             editingGroupId = editingGroupId,
@@ -119,7 +123,7 @@ fun LocationTimeGroupEditorPage(
         if (err != null) {
             toast(err)
         } else {
-            onSave(name.trim(), timeSchemeId, enabled, currentKeywords())
+            onSave(nameState.text.toString().trim(), timeSchemeId, enabled, currentKeywords())
         }
     }
 
@@ -179,10 +183,9 @@ fun LocationTimeGroupEditorPage(
                             insideMargin = QingyuCardDefaults.ContentInsideMargin,
                         ) {
                             TextField(
-                                value = name,
-                                onValueChange = { name = it },
+                                lineLimits = TextFieldLineLimits.SingleLine,
+                                state = nameState,
                                 label = LocationTimeMatchStrings.groupNameHint.text,
-                                singleLine = true,
                             )
                         }
 
@@ -268,10 +271,9 @@ fun LocationTimeGroupEditorPage(
                                 }
                                 Spacer(Modifier.height(2.dp))
                                 TextField(
-                                    value = newPattern,
-                                    onValueChange = { newPattern = it },
+                                    lineLimits = TextFieldLineLimits.SingleLine,
+                                    state = newPatternState,
                                     label = LocationTimeMatchStrings.keywordHint.text,
-                                    singleLine = true,
                                 )
                                 // 匹配模式三选一
                                 TabRow(
@@ -285,7 +287,7 @@ fun LocationTimeGroupEditorPage(
                                     insideMargin = PaddingValues(vertical = 16.dp),
                                     onClick = {
                                         // 加成功才清空输入框；被拒时保留原文，用户能就地改。
-                                        if (addKeyword(newPattern, newMode)) newPattern = ""
+                                        if (addKeyword(newPatternState.text.toString(), newMode)) newPatternState.setTextAndPlaceCursorAtEnd("")
                                     },
                                 )
                             }

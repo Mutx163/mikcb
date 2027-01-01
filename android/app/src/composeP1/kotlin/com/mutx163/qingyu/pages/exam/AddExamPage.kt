@@ -1,5 +1,12 @@
 package com.mutx163.qingyu.pages.exam
 
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
@@ -59,7 +66,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Months
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Export
 import top.yukonga.miuix.kmp.icon.symbol.Timer
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -234,12 +241,22 @@ fun AddExamPage(
                     insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
+                        val nameInputState = rememberTextFieldState(viewState.name)
+                        val nameInputStateValue by rememberUpdatedState(viewState.name)
+                        val nameInputStateChange by rememberUpdatedState<(String) -> Unit>(onNameChange)
+                        LaunchedEffect(viewState.name) {
+                            if (viewState.name != nameInputState.text.toString()) nameInputState.setTextAndPlaceCursorAtEnd(viewState.name)
+                        }
+                        LaunchedEffect(nameInputState) {
+                            snapshotFlow { nameInputState.text.toString() }.collect {
+                                if (it != nameInputStateValue) nameInputStateChange(it)
+                            }
+                        }
                         TextField(
-                            value = viewState.name,
-                            onValueChange = onNameChange,
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            state = nameInputState,
                             label = ExamStrings.examNameLabel.text,
                             useLabelAsPlaceholder = true,
-                            singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         val nameError = viewState.nameError
@@ -286,12 +303,22 @@ fun AddExamPage(
                     insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val locationInputState = rememberTextFieldState(viewState.location)
+                        val locationInputStateValue by rememberUpdatedState(viewState.location)
+                        val locationInputStateChange by rememberUpdatedState<(String) -> Unit>(onLocationChange)
+                        LaunchedEffect(viewState.location) {
+                            if (viewState.location != locationInputState.text.toString()) locationInputState.setTextAndPlaceCursorAtEnd(viewState.location)
+                        }
+                        LaunchedEffect(locationInputState) {
+                            snapshotFlow { locationInputState.text.toString() }.collect {
+                                if (it != locationInputStateValue) locationInputStateChange(it)
+                            }
+                        }
                         TextField(
-                            value = viewState.location,
-                            onValueChange = onLocationChange,
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            state = locationInputState,
                             label = ExamStrings.examLocationLabel.text,
                             useLabelAsPlaceholder = true,
-                            singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Text(
@@ -299,12 +326,22 @@ fun AddExamPage(
                             style = MiuixTheme.textStyles.footnote1,
                             color = Color(QingyuTheme.secondaryText(dark)),
                         )
+                        val seatNumberInputState = rememberTextFieldState(viewState.seatNumber)
+                        val seatNumberInputStateValue by rememberUpdatedState(viewState.seatNumber)
+                        val seatNumberInputStateChange by rememberUpdatedState<(String) -> Unit>(onSeatChange)
+                        LaunchedEffect(viewState.seatNumber) {
+                            if (viewState.seatNumber != seatNumberInputState.text.toString()) seatNumberInputState.setTextAndPlaceCursorAtEnd(viewState.seatNumber)
+                        }
+                        LaunchedEffect(seatNumberInputState) {
+                            snapshotFlow { seatNumberInputState.text.toString() }.collect {
+                                if (it != seatNumberInputStateValue) seatNumberInputStateChange(it)
+                            }
+                        }
                         TextField(
-                            value = viewState.seatNumber,
-                            onValueChange = onSeatChange,
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            state = seatNumberInputState,
                             label = ExamStrings.examSeatLabel.text,
                             useLabelAsPlaceholder = true,
-                            singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -320,7 +357,8 @@ fun AddExamPage(
                     insideMargin = PaddingValues(0.dp),
                 ) {
                     val presetOptions = AddExamLogic.reminderPresetOptions()
-                    WindowDropdownPreference(
+                    GlassDropdownPreference(
+                        backdrop = LocalQingyuPageBackdrop.current,
                         // 偏好行的按压 ripple 是矩形；裁到与卡片一致的圆角，按压态才完整
                         // 贴合这个圆角框，不露直角/露边（miuix BasicComponent 的 clickable 在
                         // insideMargin 之外，尺寸铺满整卡，仅需按卡片圆角裁剪）。
@@ -402,13 +440,22 @@ fun AddExamPage(
                     modifier = Modifier.fillMaxWidth(),
                     insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                 ) {
+                    val noteInputState = rememberTextFieldState(viewState.note)
+                    val noteInputStateValue by rememberUpdatedState(viewState.note)
+                    val noteInputStateChange by rememberUpdatedState<(String) -> Unit>(onNoteChange)
+                    LaunchedEffect(viewState.note) {
+                        if (viewState.note != noteInputState.text.toString()) noteInputState.setTextAndPlaceCursorAtEnd(viewState.note)
+                    }
+                    LaunchedEffect(noteInputState) {
+                        snapshotFlow { noteInputState.text.toString() }.collect {
+                            if (it != noteInputStateValue) noteInputStateChange(it)
+                        }
+                    }
                     TextField(
-                        value = viewState.note,
-                        onValueChange = onNoteChange,
+                        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 5),
+                        state = noteInputState,
                         label = ExamStrings.examNoteLabel.text,
                         useLabelAsPlaceholder = true,
-                        minLines = 3,
-                        maxLines = 5,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

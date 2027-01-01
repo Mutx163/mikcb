@@ -40,14 +40,14 @@ class CourseFieldSuggestionWiringGuardTest {
         )
         assertTrue(
             "默认教师和地点必须支持直接输入",
-            source.contains("onValueChange = ::updateSharedTeacher") &&
-                source.contains("onValueChange = ::updateSharedLocation"),
+            source.contains("rememberUpdatedState<(String) -> Unit>(::updateSharedTeacher)") &&
+                source.contains("rememberUpdatedState<(String) -> Unit>(::updateSharedLocation)"),
         )
         for ((field, isTeacher) in listOf("Teacher" to true, "Location" to false)) {
             assertTrue(
                 "默认 $field 输入框的尾部按钮必须打开对应的历史候选",
                 Regex(
-                    """TextField\(\s*value = shared$field,[^{}]*trailingIcon = \{\s*IconButton\(\s*onClick = \{\s*""" +
+                    """TextField\(\s*lineLimits = TextFieldLineLimits.SingleLine,\s*state = shared${field}InputState,[^{}]*trailingIcon = \{\s*IconButton\(\s*onClick = \{\s*""" +
                         """fieldPickerTarget = CourseFieldPickerTarget\.Shared\(teacher = $isTeacher\)""",
                 ).containsMatchIn(source),
             )

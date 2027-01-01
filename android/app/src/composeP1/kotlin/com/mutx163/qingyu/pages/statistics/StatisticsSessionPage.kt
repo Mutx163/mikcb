@@ -1,5 +1,7 @@
 package com.mutx163.qingyu.pages.statistics
 
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
+
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -46,7 +48,7 @@ import com.mutx163.qingyu.pages.statistics.charts.ChartPalette
 import com.mutx163.qingyu.pages.statistics.charts.SessionTone
 import com.mutx163.qingyu.pages.timetable.day.DayViewStrings
 import com.mutx163.qingyu.theme.QingyuTheme
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
@@ -59,7 +61,7 @@ import top.yukonga.miuix.kmp.icon.symbol.TopDownloads
  *
  * 对应 Flutter `lib/screens/statistics_session_screen.dart`（147 行）：
  * - 顶栏：返回 + "单节课明细"；
- * - 课程选择行（`WindowDropdownPreference`，对应 `HyperosSelectTile<String>`，任意一门直达）；
+ * - 课程选择行（`GlassDropdownPreference`，对应 `HyperosSelectTile<String>`，任意一门直达）；
  * - 没设开学日期时一行提示（`statisticsSessionNoCalendarHint`）；
  * - 四格汇总（课次 / 已过 / 课时 / 有备注，首格强调）；
  * - 「记录覆盖」块：三行进度（有备注 / 有作业 / 设过提醒）；
@@ -115,7 +117,7 @@ fun StatisticsSessionPage(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     // ── 课程选择行（2026-11-05 审核修复：真下拉选择，替换「点一下换下一门」轮换）──
-                    // 官方 [WindowDropdownPreference]：点行弹窗内列表，任意一门直达，
+                    // 官方 [GlassDropdownPreference]：点行弹窗内列表，任意一门直达，
                     // 选中项高亮 + 行尾箭头；课多时不再要连点 N 次。
                     // 「共 N 门」副标题复用 timetable/day 域的既有 ARB 键
                     // `courseCountSummary`（"{count} 门课"，逐字一致）——统计域没有
@@ -126,7 +128,8 @@ fun StatisticsSessionPage(
                     if (viewState.courseNames.isNotEmpty()) {
                         QingyuCard(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
                             val names = viewState.courseNames
-                            WindowDropdownPreference(
+                            GlassDropdownPreference(
+                                backdrop = LocalQingyuPageBackdrop.current,
                                 // 偏好行按压 ripple 是矩形；裁到卡片圆角（16dp），按压态才
                                 // 完整贴合圆角框（同 AddExamPage 提醒行 2026-11-04 的修法）。
                                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)),

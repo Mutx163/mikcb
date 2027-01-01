@@ -1,5 +1,9 @@
 package com.mutx163.qingyu.pages.time_scheme
 
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import com.mutx163.qingyu.app.CourseTimeImpact
 import com.mutx163.qingyu.app.CourseTimeSource
 import androidx.compose.foundation.background
@@ -76,7 +80,6 @@ import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -196,16 +199,15 @@ fun TimeSchemeNameSheet(
         onDismissRequest = onDismiss,
     ) {
         if (current != null) {
-            var text by remember(current) { mutableStateOf(current.initialName) }
-            TextField(
-                value = text,
-                onValueChange = { text = it },
+            val textState = remember(current) { TextFieldState(current.initialName) }
+            GlassTextField(
+                lineLimits = TextFieldLineLimits.SingleLine,
+                state = textState,
                 label = current.nameLabel,
                 // 发布版这里传的是 `label:`（`hyperos_text_field.dart:47-48`：有 label 时
                 // `useLabelAsPlaceholder = false`）⇒ 「模板名称」是**浮动标签**：框里空着时当占位，
                 // 一输入就缩到框内上沿、始终告诉用户这格填的是什么。原来按占位模式渲染，
                 // 输入第一个字标签就消失，改名时只能靠上方标题和已填内容猜这格是什么。
-                singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
@@ -214,7 +216,7 @@ fun TimeSchemeNameSheet(
                 cancelLabel = TimeSchemeManagementStrings.cancelAction.text,
                 onCancel = onDismiss,
                 confirmLabel = current.confirmLabel,
-                onConfirm = { onConfirm(text) },
+                onConfirm = { onConfirm(textState.text.toString()) },
             )
         }
     }

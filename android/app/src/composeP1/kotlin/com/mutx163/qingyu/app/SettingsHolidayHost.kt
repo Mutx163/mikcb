@@ -1,5 +1,12 @@
 package com.mutx163.qingyu.app
 
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,7 +54,6 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -475,12 +481,22 @@ private fun HolidayEditorForm(
             item(key = "fields") {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     // 名称（Dart `:151-154` HyperosTextField）
-                    TextField(
-                        value = name,
-                        onValueChange = onNameChange,
+                    val nameInputState = rememberTextFieldState(name)
+                    val nameInputStateValue by rememberUpdatedState(name)
+                    val nameInputStateChange by rememberUpdatedState<(String) -> Unit>(onNameChange)
+                    LaunchedEffect(name) {
+                        if (name != nameInputState.text.toString()) nameInputState.setTextAndPlaceCursorAtEnd(name)
+                    }
+                    LaunchedEffect(nameInputState) {
+                        snapshotFlow { nameInputState.text.toString() }.collect {
+                            if (it != nameInputStateValue) nameInputStateChange(it)
+                        }
+                    }
+                    GlassTextField(
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        state = nameInputState,
                         label = s.customHolidayNameLabel.text,
                         useLabelAsPlaceholder = true,
-                        singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(modifier = Modifier.height(12.dp))

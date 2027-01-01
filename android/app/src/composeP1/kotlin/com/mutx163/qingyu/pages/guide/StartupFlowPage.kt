@@ -1,5 +1,10 @@
 package com.mutx163.qingyu.pages.guide
 
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.drop
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -358,7 +363,10 @@ private fun DateSetupContent(
 ) {
     val dark = isSystemInDarkTheme()
     val primaryColor = Color(QingyuTheme.primary(dark = dark))
-    var dateInput by remember { mutableStateOf(initialDate) }
+    val dateInputState = remember { TextFieldState(initialDate) }
+    LaunchedEffect(dateInputState) {
+        snapshotFlow { dateInputState.text.toString() }.drop(1).collect { if (SemesterDateCalculator.isValidDateFormat(it)) onDateChanged(it) }
+    }
     var weeksValue by remember { mutableIntStateOf(initialWeeks) }
 
     // 本页主体滚动容器：4 个步骤里 3 个（DATE_SETUP / GUIDE_TOUR / COMPLETED）都渲染这一份，
@@ -392,14 +400,8 @@ private fun DateSetupContent(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     TextField(
-                        value = dateInput,
-                        singleLine = true,
-                        onValueChange = {
-                            dateInput = it
-                            if (SemesterDateCalculator.isValidDateFormat(it)) {
-                                onDateChanged(it)
-                            }
-                        },
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        state = dateInputState,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

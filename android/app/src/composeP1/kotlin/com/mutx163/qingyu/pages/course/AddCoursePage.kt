@@ -1,5 +1,11 @@
 package com.mutx163.qingyu.pages.course
 
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.activity.compose.BackHandler
@@ -97,7 +103,7 @@ import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -497,11 +503,21 @@ fun AddCoursePage(
                                 markDirty()
                             },
                         )
+                        val sharedTeacherInputState = rememberTextFieldState(sharedTeacher)
+                        val sharedTeacherInputStateValue by rememberUpdatedState(sharedTeacher)
+                        val sharedTeacherInputStateChange by rememberUpdatedState<(String) -> Unit>(::updateSharedTeacher)
+                        LaunchedEffect(sharedTeacher) {
+                            if (sharedTeacher != sharedTeacherInputState.text.toString()) sharedTeacherInputState.setTextAndPlaceCursorAtEnd(sharedTeacher)
+                        }
+                        LaunchedEffect(sharedTeacherInputState) {
+                            snapshotFlow { sharedTeacherInputState.text.toString() }.collect {
+                                if (it != sharedTeacherInputStateValue) sharedTeacherInputStateChange(it)
+                            }
+                        }
                         TextField(
-                            value = sharedTeacher,
-                            onValueChange = ::updateSharedTeacher,
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            state = sharedTeacherInputState,
                             label = AddCourseStrings.courseDefaultTeacher.text,
-                            singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             trailingIcon = {
                                 IconButton(
@@ -514,11 +530,21 @@ fun AddCoursePage(
                                 }
                             },
                         )
+                        val sharedLocationInputState = rememberTextFieldState(sharedLocation)
+                        val sharedLocationInputStateValue by rememberUpdatedState(sharedLocation)
+                        val sharedLocationInputStateChange by rememberUpdatedState<(String) -> Unit>(::updateSharedLocation)
+                        LaunchedEffect(sharedLocation) {
+                            if (sharedLocation != sharedLocationInputState.text.toString()) sharedLocationInputState.setTextAndPlaceCursorAtEnd(sharedLocation)
+                        }
+                        LaunchedEffect(sharedLocationInputState) {
+                            snapshotFlow { sharedLocationInputState.text.toString() }.collect {
+                                if (it != sharedLocationInputStateValue) sharedLocationInputStateChange(it)
+                            }
+                        }
                         TextField(
-                            value = sharedLocation,
-                            onValueChange = ::updateSharedLocation,
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            state = sharedLocationInputState,
                             label = AddCourseStrings.courseDefaultLocation.text,
-                            singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             trailingIcon = {
                                 IconButton(
@@ -550,7 +576,8 @@ fun AddCoursePage(
                             CourseNature.ELECTIVE to AddCourseStrings.courseNatureElective.text,
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            WindowDropdownPreference(
+                            GlassDropdownPreference(
+                                backdrop = LocalQingyuPageBackdrop.current,
                                 modifier = Modifier.weight(1f),
                                 items = natureOptions.map { it.second },
                                 selectedIndex = natureOptions.indexOfFirst { it.first == courseNature },
@@ -581,16 +608,25 @@ fun AddCoursePage(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
+                            val sharedDescriptionInputState = rememberTextFieldState(sharedDescription)
+                            val sharedDescriptionInputStateValue by rememberUpdatedState(sharedDescription)
+                            val sharedDescriptionInputStateChange by rememberUpdatedState<(String) -> Unit>({
+                                sharedDescription = it
+                                markDirty()
+                            })
+                            LaunchedEffect(sharedDescription) {
+                                if (sharedDescription != sharedDescriptionInputState.text.toString()) sharedDescriptionInputState.setTextAndPlaceCursorAtEnd(sharedDescription)
+                            }
+                            LaunchedEffect(sharedDescriptionInputState) {
+                                snapshotFlow { sharedDescriptionInputState.text.toString() }.collect {
+                                    if (it != sharedDescriptionInputStateValue) sharedDescriptionInputStateChange(it)
+                                }
+                            }
                             TextField(
-                                value = sharedDescription,
-                                onValueChange = {
-                                    sharedDescription = it
-                                    markDirty()
-                                },
+                                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 4),
+                                state = sharedDescriptionInputState,
                                 label = AddCourseStrings.courseDescriptionOptional.text,
                                 useLabelAsPlaceholder = true,
-                                minLines = 2,
-                                maxLines = 4,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -978,7 +1014,8 @@ private fun AddCourseEntryFields(
                 currentEndSection = entry.endSection,
             )
             val weekdayNames = AddCourseStrings.weekdayNames()
-            WindowDropdownPreference(
+            GlassDropdownPreference(
+                backdrop = LocalQingyuPageBackdrop.current,
                 items = weekdayNames,
                 selectedIndex = (entry.dayOfWeek - 1).coerceIn(weekdayNames.indices),
                 title = AddCourseStrings.weekdayLabel.text,
@@ -1131,11 +1168,21 @@ private fun CourseNameField(
         )
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val valueInputState = rememberTextFieldState(value)
+        val valueInputStateValue by rememberUpdatedState(value)
+        val valueInputStateChange by rememberUpdatedState<(String) -> Unit>(onValueChange)
+        LaunchedEffect(value) {
+            if (value != valueInputState.text.toString()) valueInputState.setTextAndPlaceCursorAtEnd(value)
+        }
+        LaunchedEffect(valueInputState) {
+            snapshotFlow { valueInputState.text.toString() }.collect {
+                if (it != valueInputStateValue) valueInputStateChange(it)
+            }
+        }
         TextField(
-            value = value,
-            onValueChange = onValueChange,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            state = valueInputState,
             label = label,
-            singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             trailingIcon = action.takeIf { showAction },
         )
