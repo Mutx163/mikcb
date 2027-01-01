@@ -1,6 +1,6 @@
 # 全应用 AI 操作覆盖台账
 
-状态：源代码交叉核对已登记；完整交付尚未通过。97 项是操作族检查点，不是字段叶项总数。既有 G73 定向验证通过；新增反例本轮61项中17项失败，三组修复实施中。助手配置、日程快捷模板和帮助页动作仍待修后验收；真实模型和设备均未验。
+状态：源代码交叉核对已登记；完整交付尚未通过。97 项是操作族检查点，不是字段叶项总数。首批修后正常定向109项中3项Runtime失败；日程与帮助等九文件独立审查通过，助手清密钥后配置保存另有P2待修。C10目标自定义放假约束和七项检查失败已分配收口；完整新架构、真实模型及设备均未验收。
 
 实施依据：[全应用计划](../superpowers/plans/2027-01-01-full-app-ai-assistant.md)。页面来源：[页面索引](page-index.md)。十八类范围分四包实现，新增能力必须有真实业务接线；各包独立核验状态及证据边界如下。
 
@@ -40,6 +40,10 @@ G73 的 HEAD 前后均为5218674fa，STATUS前后同为6条，没有 WITHHELD。
 新增反例的正常定向运行：`.agents/diag/auto-20270101-181116-0088bf65b.log`，三个整类61项、17失败、0错误、0跳过，生产及测试编译均通过。Runtime29项中14失败，AppTools9项中2失败，TimetableTools23项中1失败；前两组新草稿、跨档同参/显式ID、缓存撤权与手动切档、LAN等待/预览，助手输出格式/转写配置，以及日程快捷模板均有真实失败记录。其中 Runtime 的外部描述用例超时、旧普通取消用例报 ai_import_running，须排查到目标断言及测试清理，不把这两项冒充已定位行为失败。原三份XML已拷至同前缀 `-testDevDebugUnitTest` 归档；HEAD前后0088bf65b、七条STATUS前后一致，对应HEAD加三个测试补丁及四份原他人UI改动。修后 GREEN 尚未运行。
 
 目录单次计算的独立小补丁已提交76eb0dd1f，仅Controller一个文件13增8删。标准AI域L0 `.agents/diag/l0-ai-20270101-181544-0088bf65b.log` 实际77项通过，包含Controller纯测试；不含Android平台与Runtime，不代替前三包的修后验证。
+
+首批修后正常定向（尚未GREEN）：`.agents/diag/auto-20270101-182225-ba8b4e91d.log`，109项、3失败、0错误/跳过，12份原XML已归档至同前缀 `-testDevDebugUnitTest`。Runtime31/3fail，分别为mixedAppToolsSeparateCurrentTargetsFromGlobalRetries（回执含WorkManager未初始化）、phoneChatActionsKeepExternalWaitAndRejectLateExternalToken（期望CANCELLED实际RUNNING）、phoneStopPreservesExternalPreviewButRollsBackPhoneOwnedFields；需区分异步时序、JVM环境和真实事实边界，不弱化断言。其余106过，包括AppTools11、Timetable23、Controller15、Runner4、Async4、LAN2及SettingsOperations9/SessionRegression6。HEAD前后ba8b4e91d，40条STATUS前后一致、无WITHHELD；对应共享补丁树，不是干净HEAD。原描述超时与旧ai_import_running两项本次已过。
+
+本次全新独审：日程/帮助/展示/启动九文件IC03–06的Spec/Quality通过，未发现重要缺陷；助手IC01/02独审不通过，新增R1为清除独立转写密钥后model/timeout-only无法保存，11项旧绿色未覆盖该状态。核心RI/I2/I3独审进行中；三项Runtime失败由核心包继续处理。多LAN授权主体隔离、事实/聊天分离、组合根、结构化上下文及预览回执生命周期未完成，目录单计算小补丁不代表整体架构交付。
 
 ## 证据口径
 
@@ -139,7 +143,7 @@ G73 的 HEAD 前后均为5218674fa，STATUS前后同为6条，没有 WITHHELD。
 | C07 | 连续/指定周、全选/单/双周、模板填充、简称生成 | AddCourseFormModel、AddCourseTemplateModel | `timetable_course_form.action=weeks(startWeek,endWeek,parity=all/odd/even)/template(templateId)/short_name(name)` → `AddCourseFormLogic/AddCourseTemplateLogic`；自定义weeks或weekExpression经 `timetable_change` 保存。G73 formGenerationUsesTheActualCourseFormRules 自动通过；草稿不是已保存 |
 | C08 | 单次或系列修改、调课、停复课、删除和教室变更 | CourseActionDispatcher、CourseFollowupSheets | `timetable_change.action=update_course/move_course/suspend_course/resume_course/delete_course/delete_course_group`；sourceDate/weeks分单次与行/组，location改教室 → `CourseActionDispatcher/TimetableCourseService`。已接未验；单次范围已有EC域证据，不泛化实机 |
 | C09 | 整课备注、单次备注及关联任务 | CourseNoteSheet、CourseActionDispatcher | `timetable_change.action=set_course_notes/update_course/add_task/update_task`；description整课、sourceDate/note/hasHomework单次、courseId/sourceWeek关联任务；`clearFields`清空。`AiChanges → saveCourseNotes/任务服务`。已接未验，非只打开备注页 |
-| C10 | 整日调课预览、冲突与确认 | DayMoveSheet | `timetable_change.action=day_move(from,to)/cancel_day_move(from)` → `DayMoveSchedule.preview/AiChanges` 原确认和冲突信息；`query_agenda`回读dayMoves。已接未验，不能以普通单课写入证明整日移动所有边界 |
+| C10 | 整日调课预览、冲突与确认 | DayMoveSheet | `timetable_change.action=day_move(from,to)/cancel_day_move(from)` → `DayMoveSchedule.preview/AiChanges`；发现P1：AI固定传dayOff=false绕目标自设放假隐藏约束，已交新修复者785782c7。验收含单条/批量/预览后假期变化的真实保存、普通法定假日允许、原日假期与取消不误拦及撤销；当前未有新反例与修后证据，旧G73不覆盖 |
 | C11 | 任务全字段增改删、完成/未完、课程和日期筛选、逾期 | TaskHost、TaskListController | `timetable_change.action=add_task/update_task/delete_task`；name/note/courseId/sourceWeek/date/startTime/minutes/completed及clearFields。`timetable_query.action=query_tasks` 的courseFilter=row/group/unlinked、courseId/from/to/overdue/completed/name（F-C）。G73真实新增/去重/迁档任务归属通过；其余已接未验 |
 | C12 | 日程全字段增改删、启停、颜色、跨天、重复、单次/系列 | ScheduleHost、ScheduleItemService | `timetable_change.action=add_schedule/update_schedule/delete_schedule` → `ScheduleItemService`；name/location/note/date/to/startTime/endTime/color/enabled/taskId/reminderMinutesBefore/recurrence，sourceDate区分单次/系列，clearFields清空。已接未验；手动10种快捷模板缺目录/原窗口计算入口，见IC-03 |
 | C13 | 考试名称/课程/日期时间/地点/座位/备注、增改删 | AddExamFormReducer、ExamListPage | `timetable_change.action=add_exam/update_exam/delete_exam` → `TimetableExamService/AddExamLogic`；name/courseId/date/startTime/endTime/location/seatNumber/note/reminderPreset/customReminderMinutes/clearFields。G73旧HTTP/MCP考试title/date合同通过；全字段与真实提醒已接未验 |
