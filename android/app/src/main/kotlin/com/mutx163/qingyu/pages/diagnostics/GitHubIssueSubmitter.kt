@@ -44,7 +44,6 @@ internal object GitHubIssueSubmitter {
     fun buildIssueBody(bundle: ProblemReportBundle, description: GitHubIssueDescription, gistUrl: String): String {
         val s = DiagnosticsStrings
         val safeGist = gistUrl.takeIf { it.startsWith("https://gist.github.com/") && it.none(Char::isWhitespace) }.orEmpty()
-        val seconds = ((bundle.toMillis - bundle.fromMillis).coerceAtLeast(0L) / 1000L).toInt()
         val bodyMarkdown = buildString {
             append("### ").append(s.problemReportFormActual.text).append('\n').append(description.actual).append("\n\n")
             append("### ").append(s.problemReportFormSteps.text).append('\n').append(description.steps).append("\n\n")
@@ -52,11 +51,7 @@ internal object GitHubIssueSubmitter {
             append("### ").append(s.problemReportIssueAutoSummaryTitle.text).append('\n')
             append(bundle.environment.version.take(48)).append(" · ")
                 .append(bundle.environment.model.take(72)).append(" · Android SDK ").append(bundle.environment.sdk).append("\n\n")
-            append(s.problemReportSummaryLine.filled(
-                "seconds" to seconds.toString(),
-                "shots" to bundle.attachments.size.toString(),
-                "errors" to bundle.errorCount.toString(),
-            )).append("\n\n")
+            append(bundle.summaryText()).append("\n\n")
             bundle.lastPage?.let { append(s.problemReportIssueLastPage.filled("page", it)).append("\n\n") }
             append(safeGist).append('\n')
             if (bundle.attachments.isNotEmpty()) {

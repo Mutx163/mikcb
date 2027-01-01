@@ -66,12 +66,7 @@ internal fun ProblemReportSheet(
     var tokenInput by remember(bundle) { mutableStateOf("") }
     var tokenError by remember(bundle) { mutableStateOf<ArbText?>(null) }
 
-    val seconds = ((bundle.toMillis - bundle.fromMillis).coerceAtLeast(0L) / 1000L).toInt()
-    val summary = s.problemReportSummaryLine.filled(
-        "seconds" to seconds.toString(),
-        "shots" to bundle.attachments.size.toString(),
-        "errors" to bundle.errorCount.toString(),
-    )
+    val summary = bundle.summaryText()
     var binding by remember(bundle) { mutableStateOf(false) }
     val submitting = submitState == ReportSubmitUiState.Submitting
     val done = submitState == ReportSubmitUiState.Done

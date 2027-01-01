@@ -24,7 +24,6 @@ internal fun githubIssueDraftUrl(
     steps: String,
     expected: String,
 ): String {
-    val seconds = ((bundle.toMillis - bundle.fromMillis).coerceAtLeast(0L) / 1000L).toInt()
     val shots = bundle.attachments.size
     val pageHint = bundle.lastPage?.let { DiagnosticsStrings.problemReportIssueLastPage.filled("page", it) }
     val summaryLine = DiagnosticsStrings.problemReportIssueSummary.filled(
@@ -34,7 +33,7 @@ internal fun githubIssueDraftUrl(
     val logsLine = buildString {
         append(summaryLine)
         if (shots > 0) append(DiagnosticsStrings.problemReportIssueShots.filled("shots" to shots.toString()))
-        append(" (").append(DiagnosticsStrings.problemReportIssueDuration.filled("seconds" to seconds.toString())).append(")")
+        append(" (").append(bundle.timeDescription()).append(")")
         if (pageHint != null) append('\n').append(pageHint)
     }
     val fields = mapOf(

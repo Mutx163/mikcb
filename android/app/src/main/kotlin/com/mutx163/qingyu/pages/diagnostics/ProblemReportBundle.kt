@@ -10,6 +10,9 @@ import com.mutx163.qingyu.infra.ReportActionTrail
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -36,6 +39,29 @@ internal class ProblemReportBundle private constructor(
     val attachments: List<ReportAttachment> = emptyList(),
     val scenes: ReportScenes? = null,
 ) {
+    fun timeDescription(): String {
+        if (stopReason != "exit_history") return DiagnosticsStrings.problemReportIssueDuration.filled(
+            "seconds" to ((toMillis - fromMillis).coerceAtLeast(0L) / 1000L).toString(),
+        )
+        val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+        return DiagnosticsStrings.problemReportLogTimeRange.filled(
+            "from" to formatter.format(Date(fromMillis)),
+            "to" to formatter.format(Date(toMillis)),
+        )
+    }
+
+    fun summaryText(): String {
+        if (stopReason != "exit_history") return DiagnosticsStrings.problemReportSummaryLine.filled(
+            "seconds" to ((toMillis - fromMillis).coerceAtLeast(0L) / 1000L).toString(),
+            "shots" to attachments.size.toString(),
+            "errors" to errorCount.toString(),
+        )
+        return timeDescription() + "\n" + DiagnosticsStrings.problemReportIssueSummary.filled(
+            "count" to entryCount.toString(),
+            "errors" to errorCount.toString(),
+        )
+    }
+
     fun forExport(includeTimetable: Boolean): ProblemReportBundle {
         val extra = scenes?.timetable.orEmpty()
         if (!includeTimetable || extra.isEmpty()) return this

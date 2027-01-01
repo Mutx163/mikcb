@@ -48,6 +48,7 @@ object DiagnosticsStrings {
     val problemReportExitSource = ArbText("problemReportExitSource", "系统异常退出记录已读取并脱敏。")
     val problemReportIssueShots = ArbText("problemReportIssueShots", "，截图 {shots} 张")
     val problemReportIssueDuration = ArbText("problemReportIssueDuration", "录制 {seconds} 秒")
+    val problemReportLogTimeRange = ArbText("problemReportLogTimeRange", "日志时间范围：{from} 至 {to}")
     val problemReportGitHubBind = ArbText("problemReportGitHubBind", "绑定 GitHub 账号")
     val problemReportGitHubUnbound = ArbText("problemReportGitHubUnbound", "网页填写（不上传报告）")
     val problemReportTokenDialogTitle = ArbText("problemReportTokenDialogTitle", "绑定 GitHub 账号")
@@ -209,6 +210,7 @@ object DiagnosticsStrings {
             problemReportShotLimit,
             problemReportIssueShots,
             problemReportIssueDuration,
+            problemReportLogTimeRange,
             problemReportGitHubBind,
             problemReportGitHubUnbound,
             problemReportTokenDialogTitle,
