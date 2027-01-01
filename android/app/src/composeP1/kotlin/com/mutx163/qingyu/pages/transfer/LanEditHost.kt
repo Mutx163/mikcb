@@ -115,6 +115,9 @@ fun LanEditHost(
             if (LanEditServiceRuntime.hasStoppedUnexpectedly()) {
                 LanEditServiceRuntime.stop()
             }
+            if (tick % 5 == 0) {
+                withContext(Dispatchers.IO) { LanEditServiceRuntime.refreshAddresses(appContext) }
+            }
             tick++
         }
     }
@@ -182,15 +185,10 @@ fun LanEditHost(
                 LanEditToggle.NONE -> Unit
             }
         },
-        onCopyAddress = {
-            // 没有可用地址时**什么都不做**：把「未检测到局域网 IP…」复制进剪贴板，
-            // 用户粘到浏览器里打不开，还会以为复制成功了（Dart `_copyAddress` 同义）。
-            val address = LanEditPageLogic.addressToCopy(model)
-            if (address != null) {
-                val clipboard = appContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                clipboard?.setPrimaryClip(ClipData.newPlainText(model.addressLabel, address))
-                appSnackbar.show(model.copiedMessage)
-            }
+        onCopyAddress = { address ->
+            val clipboard = appContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            clipboard?.setPrimaryClip(ClipData.newPlainText(model.addressLabel, address))
+            appSnackbar.show(model.copiedMessage)
         },
         onKeepAliveChange = { enabled ->
             keepAlive = enabled
@@ -222,6 +220,7 @@ object LanEditServiceRuntime {
     private var server: LanEditHttpServer? = null
     private var session: LanEditSession? = null
     private var lanAddress: String? = null
+    private var networkAddresses: Map<String, List<String>> = emptyMap()
 
     /**
      * 启动时那次 `applicationContext`：停服时要靠它去 `stopService`。
@@ -249,6 +248,7 @@ object LanEditServiceRuntime {
         LanEditRuntimeSnapshot(
             running = true,
             ipAddress = lanAddress,
+            networkAddresses = networkAddresses,
             port = active.port.takeIf { it > 0 },
             pin = current.pin,
             connectedClients = current.connectedClientCount,
@@ -298,7 +298,7 @@ object LanEditServiceRuntime {
                 startedServer = newServer
                 server = newServer
                 session = newSession
-                lanAddress = pickLanIPv4(context)
+                readNetworkAddresses(context)
 
                 val foregroundStarted = startForegroundService(context)
                 if (!foregroundStarted) {
@@ -315,6 +315,7 @@ object LanEditServiceRuntime {
                 server = null
                 session = null
                 lanAddress = null
+                networkAddresses = emptyMap()
                 runCatching { appContext?.let { stopForegroundService(it) } }
                 appContext = null
                 error.message?.takeIf { it.isNotBlank() } ?: (error::class.simpleName ?: "start_failed")
@@ -336,6 +337,7 @@ object LanEditServiceRuntime {
         server = null
         session = null
         lanAddress = null
+        networkAddresses = emptyMap()
         appContext = null
         runCatching { active?.stop("manual") }
         if (context != null) {
@@ -362,13 +364,10 @@ object LanEditServiceRuntime {
     }
 
     /**
-     * 本机最可能的局域网 IPv4。
-     *
-     * 启动时读取各网络的网卡身份，不能用 activeNetwork（开启 VPN 后它指向隧道）。
-     * [LanAddressScoring] 排除 VPN、优先 Wi-Fi；同类网卡内沿用地址打分。
+     * 保留全部网卡的 IPv4 供逐个尝试；默认地址仍优先 Wi-Fi。
      */
     @Suppress("DEPRECATION")
-    private fun pickLanIPv4(context: Context): String? {
+    private fun readNetworkAddresses(context: Context) {
         val candidates = linkedMapOf<String, MutableList<String>>()
         val wifiInterfaces = mutableSetOf<String>()
         val vpnInterfaces = mutableSetOf<String>()
@@ -387,7 +386,7 @@ object LanEditServiceRuntime {
             }
             for (networkInterface in NetworkInterface.getNetworkInterfaces()) {
                 if (!networkInterface.isUp || networkInterface.isLoopback) continue
-                if (networkInterface.isPointToPoint) continue
+                if (networkInterface.isPointToPoint) vpnInterfaces.add(networkInterface.name)
                 for (address: InetAddress in networkInterface.inetAddresses) {
                     if (address !is Inet4Address) continue
                     if (address.isLoopbackAddress || address.isLinkLocalAddress) continue
@@ -397,7 +396,25 @@ object LanEditServiceRuntime {
                 }
             }
         }
-        return LanAddressScoring.pickPreferredLanIPv4(candidates, wifiInterfaces, vpnInterfaces)
+        lanAddress = LanAddressScoring.pickPreferredLanIPv4(candidates, wifiInterfaces, vpnInterfaces)
+            ?: candidates.values.flatten().firstOrNull()
+        networkAddresses = candidates.entries.sortedBy { (_, addresses) ->
+            if (lanAddress in addresses) 0 else 1
+        }.associate { (name, addresses) ->
+            val label = when (name) {
+                in vpnInterfaces -> "VPN · $name"
+                in wifiInterfaces -> "Wi-Fi · $name"
+                else -> name
+            }
+            label to addresses.toList()
+        }
+    }
+
+    fun refreshAddresses(context: Context) {
+        synchronized(lock) {
+            if (server?.isRunning != true) return
+            readNetworkAddresses(context)
+        }
     }
 
     /**

@@ -140,4 +140,22 @@ class LanEditPageLogicTest {
         assertTrue(LanEditPageLogic.shouldStopOnLeave(keepAliveWhenLeaving = false))
         assertFalse(LanEditPageLogic.shouldStopOnLeave(keepAliveWhenLeaving = true))
     }
+
+    @Test
+    fun `快照传递全部网卡地址给页面`() {
+        val addresses = linkedMapOf(
+            "Wi-Fi · wlan0" to listOf("192.168.5.119"),
+            "VPN · tun0" to listOf("10.8.0.2"),
+        )
+        val model = LanEditPageLogic.modelFrom(
+            LanEditRuntimeSnapshot(
+                running = true,
+                ipAddress = "192.168.5.119",
+                port = 8080,
+                networkAddresses = addresses,
+            ),
+        )
+        assertEquals(addresses, model.networkAddresses)
+        assertEquals(2, model.addressOptions.size)
+    }
 }

@@ -175,4 +175,34 @@ class LanEditModelTest {
         assertEquals("已连接", model.clientsLabel)
         assertEquals("最近活动", model.lastActivityLabel)
     }
+
+    @Test
+    fun `WiFi 与 VPN 地址同时可复制且共用会话端口和 PIN`() {
+        val model = LanEditModel(
+            running = true,
+            ipAddress = "192.168.5.119",
+            port = 8080,
+            pin = "123456",
+            networkAddresses = linkedMapOf(
+                "Wi-Fi · wlan0" to listOf("192.168.5.119"),
+                "VPN · tun0" to listOf("10.8.0.2", "198.18.0.1"),
+            ),
+        )
+        assertEquals(listOf("Wi-Fi · wlan0", "VPN · tun0", "VPN · tun0"), model.addressOptions.map { it.networkLabel })
+        assertEquals(
+            listOf(
+                "http://192.168.5.119:8080/?pin=123456",
+                "http://10.8.0.2:8080/?pin=123456",
+                "http://198.18.0.1:8080/?pin=123456",
+            ),
+            model.addressOptions.map { it.url },
+        )
+        assertEquals("http://192.168.5.119:8080/?pin=123456", model.addressText)
+    }
+
+    @Test
+    fun `端口未就绪不生成候选地址`() {
+        val model = LanEditModel(networkAddresses = mapOf("VPN · tun0" to listOf("10.8.0.2")))
+        assertTrue(model.addressOptions.isEmpty())
+    }
 }

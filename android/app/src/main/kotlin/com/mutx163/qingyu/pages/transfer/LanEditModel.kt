@@ -2,6 +2,8 @@ package com.mutx163.qingyu.pages.transfer
 
 import java.net.URLEncoder
 
+data class LanEditAddressOption(val networkLabel: String, val url: String)
+
 /**
  * 局域网编辑页（`lib/screens/lan_edit_screen.dart`，489 行）模型层。
  *
@@ -40,6 +42,7 @@ class LanEditModel(
     val keepAliveWhenLeaving: Boolean = false,
     /** 启动失败的原因（已在别处格式化）；null = 没出错。 */
     val startFailedReason: String? = null,
+    val networkAddresses: Map<String, List<String>> = emptyMap(),
 ) {
 
     val title: String get() = TransferExtStrings.lanEditTitle.text
@@ -76,17 +79,23 @@ class LanEditModel(
             if (ip.isEmpty() || p <= 0) {
                 return TransferExtStrings.lanEditAddressUnavailable.text
             }
-            // 发布版 encodeLanEditUrl：final base = 'http://$host:$port/'; 查询串接在尾斜杠后。
-            val base = "http://$ip:$p/"
-            val pinValue = pin?.trim().orEmpty()
-            if (pinValue.isEmpty()) {
-                return base
-            }
-            // 发布版用 Uri.encodeComponent（空格编成 %20）；main 源集不能引 android.net.Uri
-            // （L0 纯 JVM 跑不了），所以用 URLEncoder 后把 form 编码的 '+' 换回 '%20'。
-            // 生产 PIN 恒为 6 位数字，这里的差异只在异常输入下可见；换成 %20 是为了形状同源。
-            return "$base?pin=${URLEncoder.encode(pinValue, "UTF-8").replace("+", "%20")}"
+            return addressFor(ip)
         }
+
+    val addressOptions: List<LanEditAddressOption>
+        get() {
+            if ((port ?: 0) <= 0) return emptyList()
+            return networkAddresses.flatMap { (label, addresses) ->
+                addresses.map { LanEditAddressOption(label, addressFor(it)) }
+            }
+        }
+
+    private fun addressFor(ip: String): String {
+        val base = "http://$ip:$port/"
+        val pinValue = pin?.trim().orEmpty()
+        if (pinValue.isEmpty()) return base
+        return "$base?pin=${URLEncoder.encode(pinValue, "UTF-8").replace("+", "%20")}"
+    }
 
     /** 地址是否可用（渲染层据此决定「复制地址」能不能点）。 */
     val hasAddress: Boolean

@@ -26,6 +26,7 @@ data class LanEditRuntimeSnapshot(
     val keepAliveWhenLeaving: Boolean = false,
     /** 启动失败原因；null = 没出错。 */
     val startFailedReason: String? = null,
+    val networkAddresses: Map<String, List<String>> = emptyMap(),
 )
 
 /** 主按钮该做什么。`NONE` = 现在点了也不该动（正在起停 / 状态未知）。 */
@@ -83,6 +84,7 @@ object LanEditPageLogic {
             lastActivityText = snapshot.lastActivityAtMillis?.let { formatLastActivity(it, zone) },
             keepAliveWhenLeaving = snapshot.keepAliveWhenLeaving,
             startFailedReason = snapshot.startFailedReason,
+            networkAddresses = snapshot.networkAddresses,
         )
 
     /**
