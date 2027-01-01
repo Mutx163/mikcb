@@ -1583,13 +1583,12 @@ fun WarehouseWebLoginHost(
                             finishedScriptStatus = doneMessagesFor(plan, result.importedCount)
                                 .joinToString(separator = " ")
                             scope.launch {
+                                val scriptPageUrl = sanitizeWarehouseScriptPageUrl(controller.liveUrl() ?: target.loginUrl)
                                 withContext(Dispatchers.IO) {
                                     macroStore.recordSuccessfulImport(
                                         schoolId = school.id,
                                         adapterId = adapter.id,
-                                        scriptPageUrl = sanitizeWarehouseScriptPageUrl(
-                                            controller.liveUrl() ?: target.loginUrl,
-                                        ),
+                                        scriptPageUrl = scriptPageUrl,
                                     )
                                 }
                                 showFinishedSheet = true

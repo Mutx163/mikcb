@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
+import com.mutx163.qingyu.testutil.readKotlinSourceNoStrings
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -595,6 +596,35 @@ class WarehouseWebLoginHostWiringGuardTest {
         assertFalse(
             "拉脚本失败不许退回光秃秃的 courseImportScriptFailed（用户看不出走的是哪个源）",
             failed.contains("WarehouseStrings.courseImportScriptFailed.text"),
+        )
+    }
+
+    @Test
+    fun `快捷导入成功记账前必须在主线程读取网页地址`() {
+        val source = readKotlinSourceNoStrings(
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginHost.kt",
+        )
+        val finalize = blockAfter(source, "fun finalizeCoursesImport(")
+        val playback = blockAfter(finalize, "if (playbackWaitingForCourses)")
+        val saving = blockAfter(playback, "scope.launch")
+        val background = blockAfter(saving, "withContext(Dispatchers.IO)")
+        assertTrue(
+            "必须保留快捷导入成功后的后台记账",
+            background.contains("macroStore.recordSuccessfulImport("),
+        )
+        assertFalse(
+            "后台记账不能访问 WebView，否则导入成功后仍会闪退",
+            background.contains("controller.liveUrl()"),
+        )
+        assertTrue(
+            "必须在切入后台前读取并脱敏网页地址",
+            saving.substringBefore("withContext(Dispatchers.IO)").contains(
+                "val scriptPageUrl = sanitizeWarehouseScriptPageUrl(controller.liveUrl() ?: target.loginUrl)",
+            ),
+        )
+        assertTrue(
+            "后台记账必须保存主线程取得的网页地址",
+            background.contains("scriptPageUrl = scriptPageUrl"),
         )
     }
 
