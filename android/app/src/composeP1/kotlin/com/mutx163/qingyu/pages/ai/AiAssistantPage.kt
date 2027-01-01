@@ -1,6 +1,5 @@
 package com.mutx163.qingyu.pages.ai
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -18,7 +17,6 @@ import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.components.*
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import com.mutx163.qingyu.platform.*
-import com.mutx163.qingyu.pages.course.CourseFollowupStrings
 import com.mutx163.qingyu.pages.timetable.HomeTopBarBallSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,8 +42,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Send
 import top.yukonga.miuix.kmp.icon.symbol.Stop
 import top.yukonga.miuix.kmp.symbol.toImageVector
-import java.time.LocalDate
-import java.util.UUID
 import coil3.compose.AsyncImage
 
 @Composable
@@ -62,7 +58,6 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
     var input by session::input
     LaunchedEffect(initialRequest) { if (initialRequest.isNotBlank() && input.isBlank()) input = initialRequest }
     var images by session::attachments
-    val sourceImages = session.sourceImages
     var pdfPage by session::pdfPage
     var messages by session::messages
     var temporary by session::temporary
@@ -83,27 +78,18 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
         delay(480)
         if (!showMenu) menuMounted.value = false
     }
-    var showSource by remember { mutableStateOf(false) }
+    var operationReceipt by remember(chat.id) { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
     val bottomClearance = LocalGlassDockScrollRelief.current
-    var applying by remember { mutableStateOf(false) }
-    val busy = session.busy || applying
-    var client by remember { mutableStateOf<OkHttpAiClient?>(null) }
-    var requestId by remember { mutableStateOf("") }
-    var proposal by remember { mutableStateOf<AiProposal?>(null) }
-    var proposalDetails by remember(proposal?.id) { mutableStateOf(false) }
-    var editingProposal by remember { mutableStateOf<AiCommand?>(null) }
-    var lastCommand by remember { mutableStateOf<AiCommand?>(null) }
+    val busy = session.busy
     var preferences by remember(profileId, temporary) { mutableStateOf(if (temporary) "" else store.preferences(profileId)) }
     var showPreferences by remember { mutableStateOf(false) }
-    var usage by remember { mutableStateOf<Long?>(null) }
     var lastOperation by session::lastOperation
-    var retryDate by remember { mutableStateOf<LocalDate?>(null) }
     LaunchedEffect(session.error) { session.error?.let { snackbar.show(AiStrings.error(it)); session.error = null } }
     DisposableEffect(repository) {
         val observation = repository.observe { snapshot ->
             val next = snapshot.activeProfileId.orEmpty()
-            if (next != profileId) { client?.cancel(); requestId = ""; proposal = null; editingProposal = null; profileId = next }
+            if (next != profileId) profileId = next
         }
         onDispose { observation.close() }
     }
@@ -111,15 +97,10 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
         if (selected.size > 5) snackbar.show(AiStrings.error.text)
         if (selected.size <= 5) images = selected
     }
-    fun historyDraft(): AiConversation? {
-        if (temporary) return null
-        return chat.copy(title = messages.firstOrNull { it.role == "user" && it.visible }?.text?.take(40) ?: chat.title,
-            messages = messages.map { it.copy(imageUrls = emptyList()) }, draft = input, lastOperation = lastOperation)
-    }
     LaunchedEffect(input, messages, chat.id, temporary) { session.saveDraft() }
     DisposableEffect(session) { onDispose { session.flushDraft() } }
     fun send() {
-        if (busy || session.busy || input.isBlank() && images.isEmpty()) return
+        if (busy || input.isBlank() && images.isEmpty()) return
         val endpoint = store.selected(images.isNotEmpty())
         if (endpoint == null) { snackbar.show(AiStrings.configureFirst.text); onSettings(); return }
         val submitted = input
@@ -130,37 +111,7 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
             attachments.map { AndroidAiAttachments(applicationContext).read(it, selectedPage) }
         }
     }
-    fun apply(allowConflict: Boolean) {
-        val current = proposal ?: return
-        if (busy) return
-        applying = true
-        scope.launch {
-            try {
-                require(store.permission("write")) { "ai_permission_denied" }
-                withContext(Dispatchers.IO) { changes.apply(current.id, allowConflict) }
-                lastOperation = current.id
-                proposal = null
-                messages = messages + AiMessage("assistant", AiStrings.success.text)
-                val historyDraft = historyDraft()
-                if (historyDraft != null) withContext(Dispatchers.IO) { store.saveConversation(historyDraft) }
-            } catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
-            finally { applying = false }
-        }
-    }
-    editingProposal?.let { draft ->
-        AiImportReviewPage(command = draft, onBack = { editingProposal = null }, onConfirm = { edited ->
-            scope.launch {
-                try {
-                    require(store.permission("write")) { "ai_permission_denied" }
-                    proposal = withContext(Dispatchers.IO) { changes.prepare(edited, chat.date) }
-                    lastCommand = edited
-                    editingProposal = null
-                } catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) }
-            }
-        })
-        return
-    }
-    LaunchedEffect(messages.size, proposal?.id, busy) {
+    LaunchedEffect(messages.size, chat.operations.size, busy) {
         withFrameNanos { }
         val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
         if (lastVisible >= listState.layoutInfo.totalItemsCount - 3) {
@@ -171,7 +122,6 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
         actions = {
             TextButton(text = AiStrings.newChat.text, enabled = !busy, onClick = {
                 session.newChat(profileId)
-                proposal = null
                 lastOperation = null
             })
             TextButton(text = AiStrings.history.text, onClick = { history = true })
@@ -221,7 +171,7 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                             Spacer(Modifier.weight(1f))
                             Button(onClick = {
                                 when (busy) {
-                                    true -> { session.stop(); requestId = ""; client?.cancel(); applying = false; client = null }
+                                    true -> session.stop()
                                     false -> send()
                                 }
                             }, enabled = busy || input.isNotBlank() || images.isNotEmpty(), colors = ButtonDefaults.buttonColorsPrimary(),
@@ -242,11 +192,11 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
             state = listState, verticalArrangement = Arrangement.spacedBy(20.dp), contentPadding = PaddingValues(top = 8.dp, bottom = 20.dp)) {
             item {
                 Text(listOfNotNull(AiCalendar.profile(repository.snapshot).name.takeIf(String::isNotBlank),
-                    store.selected()?.model, AiStrings.temporary.text.takeIf { temporary }, usage?.let { "Token: $it" }).joinToString(" · "),
+                    store.selected()?.model, AiStrings.temporary.text.takeIf { temporary }).joinToString(" · "),
                     Modifier.padding(horizontal = 24.dp), style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (messages.none { it.visible } && proposal == null) item {
+            if (messages.none { it.visible } && chat.operations.isEmpty()) item {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 48.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -267,10 +217,13 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                             }
                         }
                         if (message.role == "assistant") {
-                            val blocks = remember(message.text) {
-                                com.mutx163.qingyu.pages.about.buildReleaseNotesMarkdownBlocks(message.text, stripVersionHeading = false)
+                            val receipt = message.kind == AiMessageKind.OPERATION_RECEIPT
+                            val blocks = remember(message.text, receipt) {
+                                com.mutx163.qingyu.pages.about.buildReleaseNotesMarkdownBlocks(
+                                    if (receipt) AiStrings.success.text else message.text, stripVersionHeading = false)
                             }
                             QingyuCard(Modifier.align(Alignment.TopStart).widthIn(max = maxWidth * 0.94f),
+                                onClick = if (receipt) ({ operationReceipt = message.text }) else null,
                                 insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
                                 com.mutx163.qingyu.pages.about.ReleaseNotesMarkdownView(blocks, releaseNotesStyle = false)
                             }
@@ -278,76 +231,23 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                     }
                 }
             }
+            chat.operations.forEach { fact ->
+                item(key = "operation:${fact.operationId}") {
+                    QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin),
+                        onClick = { operationReceipt = fact.result.text }, insideMargin = PaddingValues(16.dp)) {
+                        Text(fact.summary, style = MiuixTheme.textStyles.body2)
+                    }
+                }
+            }
             if (busy) item {
                 Text(AiStrings.busy.text, Modifier.padding(horizontal = 24.dp), style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
             }
-            proposal?.let { current ->
-                item(key = "proposal:${current.id}") {
-                    Row(Modifier.fillMaxWidth().padding(end = QingyuPageCardMargin), verticalAlignment = Alignment.CenterVertically) {
-                        QingyuSectionTitle(AiStrings.changesTitle.text, modifier = Modifier.weight(1f))
-                        TextButton(text = AiStrings.cancel.text, enabled = !busy, onClick = { proposal = null },
-                            minHeight = 44.dp, insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
-                    }
-                    Text(AiStrings.reviewNotice.text, Modifier.padding(horizontal = 28.dp),
-                        style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                }
-                buildAiDiff(current.before, current.after, current.settingsPatch).forEachIndexed { index, row ->
-                    item(key = "proposal:${current.id}:$index") {
-                        QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin), insideMargin = PaddingValues(16.dp)) {
-                            Text(row.name, style = MiuixTheme.textStyles.title4.shiftWeight(QingyuWeightDelta.MEDIUM))
-                            row.before?.let { text ->
-                                Text(AiStrings.before.text, Modifier.padding(top = 10.dp), style = MiuixTheme.textStyles.footnote1,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                                val course = row.beforeCourse
-                                Text(if (course == null || proposalDetails) text else listOf(
-                                    CourseFollowupStrings.weekdayLabels()[course.dayOfWeek - 1],
-                                    "${course.startTime}–${course.endTime}", "${course.startSection}–${course.endSection}",
-                                ).joinToString(" · "), style = MiuixTheme.textStyles.body2,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                            }
-                            row.after?.let { text ->
-                                Text(AiStrings.after.text, Modifier.padding(top = 8.dp), style = MiuixTheme.textStyles.footnote1,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                                val course = row.afterCourse
-                                Text(if (course == null || proposalDetails) text else listOf(
-                                    CourseFollowupStrings.weekdayLabels()[course.dayOfWeek - 1],
-                                    "${course.startTime}–${course.endTime}", "${course.startSection}–${course.endSection}",
-                                ).joinToString(" · "), style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.primary)
-                            }
-                        }
-                    }
-                }
-                item(key = "proposal-notices:${current.id}") {
-                    Column(Modifier.padding(horizontal = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (proposalDetails && (current.dateRules != current.baseline.scheduleDateRules || current.locationGroups != current.baseline.locationTimeGroups)) {
-                            Text(AiStrings.readSettings.text, style = MiuixTheme.textStyles.title4)
-                            current.baseline.profiles.forEach { Text(it.name) }
-                            current.dateRules.forEach { Text("${it.name} · ${it.startDate} – ${it.endDate}") }
-                            current.locationGroups.forEach { Text("${it.name} · ${it.keywordSummary}") }
-                        }
-                        if (sourceImages.isNotEmpty()) TextButton(text = AiStrings.viewSource.text, onClick = { showSource = !showSource })
-                        if (showSource) sourceImages.filter { context.contentResolver.getType(it) != "application/pdf" }.forEach { uri ->
-                            AsyncImage(model = uri, contentDescription = AiStrings.viewSource.text, modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp))
-                        }
-                        current.conflicts.forEach { pair -> Text("${pair.first.title} / ${pair.second.title} · ${pair.first.start}", color = MiuixTheme.colorScheme.error) }
-                        if (current.conflicts.isNotEmpty()) TextButton(text = AiStrings.allowConflict.text, onClick = { apply(true) })
-                    }
-                }
-                item(key = "proposal-details:${current.id}") {
-                    QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
-                        ArrowPreference(title = AiStrings.courseDetails.text, onClick = { proposalDetails = !proposalDetails })
-                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(text = AiStrings.editProposal.text, onClick = { editingProposal = lastCommand },
-                                enabled = !busy, modifier = Modifier.weight(1f))
-                            Button(onClick = { apply(false) }, enabled = !busy && current.conflicts.isEmpty(),
-                                colors = ButtonDefaults.buttonColorsPrimary(), modifier = Modifier.weight(1f)) { Text(AiStrings.confirm.text) }
-                        }
-                    }
-                }
-            }
         }
+    }
+    QingyuSheet(show = operationReceipt != null, title = AiStrings.after.text,
+        onDismissRequest = { operationReceipt = null }) {
+        Text(operationReceipt.orEmpty(), style = MiuixTheme.textStyles.body2)
     }
     QingyuSheet(show = history, title = AiStrings.history.text, contentScrolls = true, maxHeightFraction = 0.65f,
         onDismissRequest = { history = false }) {
@@ -359,7 +259,7 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                 entries.forEach { entry -> item(key = entry.id) {
                     QingyuCard(Modifier.fillMaxWidth()) {
                         ArrowPreference(title = entry.title, summary = entry.date.toString(), enabled = !busy, onClick = {
-                            session.switchChat(entry); lastOperation = entry.lastOperation; history = false; proposal = null
+                            session.switchChat(entry); lastOperation = entry.lastOperation; history = false
                         })
                     }
                 } }
@@ -387,7 +287,7 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                     }))
                     add(DropdownItem(text = AiStrings.temporary.text, selected = temporary, enabled = !busy, onClick = {
                         session.newChat(temporary = !temporary)
-                        proposal = null; showMenu = false; menuMounted.value = false
+                        showMenu = false; menuMounted.value = false
                     }))
                     lastOperation?.let { operation -> add(DropdownItem(text = AiStrings.undo.text, onClick = {
                         showMenu = false; menuMounted.value = false

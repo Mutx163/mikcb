@@ -11,6 +11,7 @@ import com.mutx163.qingyu.pages.ai.*
 import com.mutx163.qingyu.pages.live.LiveDisplayCodec
 import com.mutx163.qingyu.pages.import.AiImportSessions
 import com.mutx163.qingyu.pages.import.ImportConfirmation
+import com.mutx163.qingyu.pages.import.ImportRandomColorStore
 import com.mutx163.qingyu.pages.import.warehouse.WarehouseMacroRecord
 import com.mutx163.qingyu.pages.import.warehouse.WarehouseMacroStore
 import com.mutx163.qingyu.pages.import.warehouse.WarehouseBoundCourseCheckStore
@@ -166,6 +167,7 @@ class AiRuntimeIntegrationTest {
             var importConfirmations = 0
             var transitionExecutions = 0
             val activations = mutableListOf<String?>()
+            val recorded = mutableListOf<AiOperationFact>()
             val approve = object : AiHostActions {
                 override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
                     if (request.pageId?.startsWith("ai_import_") == true) {
@@ -217,7 +219,8 @@ class AiRuntimeIntegrationTest {
                     "choices" to listOf(mapOf("index" to 0, "message" to message, "finish_reason" to if (step == null) "stop" else "tool_calls"))))
             }
             AiKoogRunner().run(AiEndpoint("s", "s", "https://example.com/v1", "m"), http,
-                listOf(AiMessage("user", "Change profile then query and add a task")), execution.copy(profileId = owner.id, onProfileActivated = { activations += it }), executor, approve)
+                listOf(AiMessage("user", "Change profile then query and add a task")), execution.copy(profileId = owner.id,
+                    onProfileActivated = { activations += it }, recordResult = { recorded += it }), executor, approve)
             repository.reload()
             if (action in setOf("manual", "manual_after_switch")) {
                 assertTrue(results.toString(), results.any { it.startsWith("failed ai_stale") })
@@ -233,10 +236,79 @@ class AiRuntimeIntegrationTest {
             assertEquals(action, if (created) 4 else if (action == "delete") 2 else 3, repository.snapshot.profiles.size)
             assertEquals(action, 1, transitionExecutions)
             assertEquals(action, listOf(expected), activations)
+            assertEquals(action, if (action == "delete") owner.id else expected, recorded.single().profileId)
+            assertEquals(execution.requestId, recorded.single().requestId)
+            if (explicitIdentity) assertEquals(execution.requestId + ":transition", recorded.single().operationId)
             assertEquals(action, if (action.startsWith("import_")) 1 else 0, importConfirmations)
             assertEquals(action, listOf("Followup"), repository.snapshot.profiles.single { it.id == expected }.tasks.map { it.title })
             assertTrue(repository.snapshot.profiles.filter { it.id != expected }.all { it.tasks.isEmpty() })
         }
+        }
+    }
+
+    @Test fun inactiveProfileRenameKeepsItsTargetInPersistedOperationFacts() = runBlocking {
+        val active = AiCalendar.profile(repository.snapshot).copy(id = "active", name = "Active")
+        repository.replaceAllProfiles(listOf(active, active.copy(id = "renamed", name = "Before")), active.id)
+        val viewModel = AiSessionViewModel(application, runtimeRefresh = runtimeRefresh)
+        val lifetime = ViewModelStore(); lifetime.put("rename-facts", viewModel)
+        viewModel.bind(repository)
+        val owner = viewModel.currentConversation()
+        val store = AiLocalStore(application)
+        val version = store.historyVersion(owner.profileId)
+        val activations = mutableListOf<String?>()
+        try {
+            val context = execution.copy(operationId = "rename-inactive", onProfileActivated = { activations += it },
+                recordResult = { viewModel.recordOperation(owner, true, version, it) })
+            val result = viewModel.executor.execute("timetable_profile",
+                """{"action":"rename","id":"renamed","name":"After"}""", context) as AiOperationResult.Completed
+            repository.reload()
+            assertEquals("After", repository.snapshot.profiles.single { it.id == "renamed" }.name)
+            assertEquals("Active", repository.snapshot.profiles.single { it.id == active.id }.name)
+            assertEquals(active.id, repository.snapshot.activeProfileId)
+            assertEquals(listOf(active.id), activations)
+            val saved = store.conversations(owner.profileId).single { it.id == owner.id }
+            val fact = saved.operations.single()
+            assertEquals(viewModel.chat.operations.single(), fact)
+            assertEquals(result, fact.result)
+            assertEquals(context.requestId, fact.requestId)
+            assertEquals(context.operationId, fact.operationId)
+            assertEquals("The persisted fact must belong to the renamed profile, not the active profile", "renamed", fact.profileId)
+        } finally { lifetime.clear() }
+    }
+
+    @Test fun importColorSaveFailureKeepsPartialPersistenceAndReportsFailure() = runBlocking {
+        val colors = ImportRandomColorStore(PrefsKeyValueStore(application))
+        val store = AiLocalStore(application)
+        for (failedField in listOf("groupId", "enabled")) {
+            assertTrue(colors.setEnabled(true))
+            val before = colors.snapshot()
+            val viewModel = AiSessionViewModel(application, runtimeRefresh = runtimeRefresh)
+            val lifetime = ViewModelStore(); lifetime.put("color-facts", viewModel)
+            viewModel.bind(repository)
+            val owner = viewModel.currentConversation()
+            val version = store.historyVersion(owner.profileId)
+            val commits = AiOperationCommitState()
+            val failedKey = if (failedField == "enabled") ImportRandomColorStore.KEY_ENABLED else ImportRandomColorStore.KEY_GROUP
+            application.rejectPreferenceCommit = { name, keys ->
+                name == PrefsKeyValueStore.PREFS_NAME && FrozenValueCodec.physicalKey(failedKey) in keys
+            }
+            try {
+                val result = withContext(commits) { viewModel.executor.execute("timetable_import_colors", MiniJson.encode(mapOf(
+                    "action" to "set", "enabled" to false, "groupId" to ImportRandomColorStore.GROUP_OPTIONS.first { it != before.groupId })),
+                    execution.copy(operationId = "colors-$failedField", recordResult = { viewModel.recordOperation(owner, true, version, it) }))
+                } as AiOperationResult.Completed
+                val receipt = MiniJson.parse(result.text) as Map<*, *>
+                assertEquals("save_failed", receipt["status"])
+                assertEquals(failedField, receipt["failedField"])
+                assertEquals(if (failedField == "groupId") listOf("enabled") else emptyList<String>(), receipt["savedFields"])
+                assertEquals(failedField == "enabled", ImportRandomColorStore(PrefsKeyValueStore(application)).isEnabled())
+                assertEquals(before.groupId, colors.groupId())
+                assertEquals(if (failedField == "groupId") result else null, commits.committed)
+                val fact = store.conversations(owner.profileId).single { it.id == owner.id }.operations.single()
+                assertEquals(result, fact.result)
+                assertEquals("save_failed", fact.outcomes["status"])
+                assertEquals("A real import-color save failure must not be summarized as success", AiStrings.error.text, fact.summary)
+            } finally { application.rejectPreferenceCommit = { _, _ -> false }; lifetime.clear() }
         }
     }
 
@@ -319,7 +391,7 @@ class AiRuntimeIntegrationTest {
         val recorded = mutableListOf<String>()
         val results = runToolSequence(listOf(clear, apply, create, profileSetting, globalSetting,
             "timetable_profile" to mapOf("action" to "switch", "id" to "target"), clear, apply, create, profileSetting, globalSetting),
-            bindings, approve, execution.copy(recordResult = { name, _ -> recorded += name }))
+            bindings, approve, execution.copy(recordResult = { recorded += it.toolName }))
         assertFalse(results.toString(), results.any { it.startsWith("failed") })
         for (index in listOf(3, 4, 9, 10)) {
             assertEquals(results[index], true, (MiniJson.parse(results[index]) as Map<*, *>)["runtimeRefreshed"])
@@ -339,7 +411,7 @@ class AiRuntimeIntegrationTest {
     @Test fun refreshFailureRetainsSavedFactsAndCachesTheOriginalOperation() = runBlocking {
         for (action in listOf("settings", "color", "begin", "save", "cancel")) {
             val commits = AiOperationCommitState()
-            val recorded = mutableListOf<AiOperationResult.Completed>()
+            val recorded = mutableListOf<AiOperationFact>()
             var failRefresh = false
             var refreshAttempts = 0
             val bindings = AiOperationBindings(application, repository, host, session, scope, runtimeRefresh = { _, _ ->
@@ -373,12 +445,18 @@ class AiRuntimeIntegrationTest {
             failRefresh = true
             val operation = step.first to (step.second + mapOf("_operationId" to "refresh-$action"))
             val results = withContext(commits) { runToolSequence(listOf(operation, operation), executor, host,
-                execution.copy(recordResult = { _, result -> recorded += result })) }
+                execution.copy(recordResult = { recorded += it })) }
             assertEquals(action, 1, executions)
             assertEquals(action, 1, refreshAttempts)
-            assertEquals(action, listOf(recorded.single().text, recorded.single().text), results)
-            assertEquals(recorded.single(), commits.committed)
-            val facts = MiniJson.parse(recorded.single().text) as Map<*, *>
+            assertEquals(action, listOf(recorded.single().result.text, recorded.single().result.text), results)
+            assertEquals(recorded.single().result, commits.committed)
+            assertEquals(execution.requestId + ":refresh-$action", recorded.single().operationId)
+            assertEquals(execution.profileId, recorded.single().profileId)
+            assertEquals("partially_completed", recorded.single().outcomes["status"])
+            val history = AiConversation(profileId = requireNotNull(execution.profileId), title = action, date = execution.date, operations = recorded)
+            AiLocalStore(application).saveConversation(history)
+            assertEquals(recorded, AiLocalStore(application).conversations(history.profileId).single { it.id == history.id }.operations)
+            val facts = MiniJson.parse(recorded.single().result.text) as Map<*, *>
             assertEquals("partially_completed", facts["status"])
             assertEquals(false, facts["runtimeRefreshed"])
             assertEquals("refresh unavailable", facts["runtimeRefreshError"])
@@ -757,6 +835,85 @@ class AiRuntimeIntegrationTest {
         }
     }
 
+    @Test fun nextModelRequestKeepsDialogueWithoutReplayingRawOperationReceipt() = runBlocking {
+        val endpoint = AiEndpoint("s", "s", "https://example.com/v1", "m")
+        val store = AiLocalStore(application)
+        application.getSharedPreferences("qingyu_ai_private", 0).edit()
+            .putString("endpoints", MiniJson.encode(listOf(endpoint.toJson()))).commit()
+        val requests = mutableListOf<JsonObject>()
+        val viewModel = AiSessionViewModel(application, runtimeRefresh = runtimeRefresh) { selected, key ->
+            QingyuKoogHttpClient(selected, key) { spec ->
+                val buffer = Buffer()
+                spec.body!!.writeTo(buffer)
+                requests += Json.parseToJsonElement(buffer.readUtf8()).jsonObject
+                if (requests.size == 1) {
+                    return@QingyuKoogHttpClient """{"id":"save","object":"chat.completion","created":1,"model":"m","choices":[{"index":0,"message":{"role":"assistant","content":null,"tool_calls":[{"id":"edit","type":"function","function":{"name":"ai_manage","arguments":"{\"action\":\"configure_service\",\"id\":\"s\",\"model\":\"new-model\",\"_operationId\":\"service-edit\"}"}}]},"finish_reason":"tool_calls"}]}"""
+                }
+                """{"id":"done","object":"chat.completion","created":1,"model":"m","choices":[{"index":0,"message":{"role":"assistant","content":"Saved the service model."},"finish_reason":"stop"}]}"""
+            }
+        }
+        val lifetime = ViewModelStore()
+        lifetime.put("operation-facts", viewModel)
+        viewModel.bind(repository)
+        try {
+            val firstUser = "Set the service model to new-model"
+            withTimeout(3000) { requireNotNull(viewModel.submit(endpoint, AiMessage("user", firstUser), null)).join() }
+            assertNull(viewModel.error)
+            assertEquals("new-model", store.endpoints().single().model)
+            val receipt = requests.last().getValue("messages").jsonArray.single {
+                it.jsonObject["role"]?.jsonPrimitive?.content == "tool"
+            }.jsonObject.getValue("content").jsonPrimitive.content
+            assertEquals("new-model", (MiniJson.parse(receipt) as Map<*, *>)["model"])
+            val saved = store.conversations(viewModel.chat.profileId).single { it.id == viewModel.chat.id }
+            val fact = saved.operations.single()
+            assertEquals(receipt, fact.result.text)
+            assertEquals("ai_manage", fact.toolName)
+            assertEquals(saved.profileId, fact.profileId)
+            assertEquals(fact.requestId + ":service-edit", fact.operationId)
+            assertFalse(saved.messages.any { it.text == receipt })
+            viewModel.switchChat(saved)
+            val requestCount = requests.size
+            val userJson = """{"status":"completed","id":"user-json","text":"Keep my JSON as dialogue"}"""
+            withTimeout(3000) { requireNotNull(viewModel.submit(endpoint, AiMessage("user", userJson), null)).join() }
+            assertNull(viewModel.error)
+            assertEquals(requestCount + 1, requests.size)
+            val followUp = requests.last().getValue("messages").jsonArray.map { it.jsonObject }
+            val contents = followUp.mapNotNull { (it["content"] as? JsonPrimitive)?.content }
+            assertTrue(contents.contains(firstUser))
+            assertTrue(contents.contains("Saved the service model."))
+            assertTrue(followUp.any { it["role"]?.jsonPrimitive?.content == "user" && it["content"] == JsonPrimitive(userJson) })
+            assertFalse("The next real HTTP request must not replay the complete operation receipt", contents.any { receipt in it })
+            val context = contents.single { it.startsWith("Recorded operation facts") }
+            assertTrue(context.contains(fact.requestId))
+            assertTrue(context.contains(fact.operationId))
+            assertTrue(context.contains(requireNotNull(fact.profileId)))
+            assertTrue(context.contains(fact.toolName))
+        } finally { lifetime.clear() }
+    }
+
+    @Test fun legacyHistoryKeepsBodiesAndOnlyExcludesLinkedAssistantReceiptsFromModelInput() {
+        val profileId = requireNotNull(execution.profileId)
+        val receipt = MiniJson.encode(mapOf("id" to "old-operation", "status" to "applied", "profileId" to profileId))
+        val unrelated = MiniJson.encode(mapOf("id" to "another-operation", "status" to "applied", "profileId" to profileId))
+        val bodies = listOf("old question", receipt, receipt, unrelated, "hidden dialogue")
+        val messages = bodies.mapIndexed { index, text -> mapOf("role" to if (index == 1) "user" else "assistant",
+            "text" to text, "visible" to (index != 4)) }
+        application.getSharedPreferences("qingyu_ai_private", 0).edit().putString("history:$profileId", MiniJson.encode(listOf(mapOf(
+            "id" to "old-chat", "profileId" to profileId, "title" to "Old chat", "date" to "2027-01-01",
+            "messages" to messages, "draft" to "unfinished", "lastOperation" to "old-operation")))).commit()
+        val store = AiLocalStore(application)
+        val history = store.conversations(profileId).single()
+        assertEquals(bodies, history.messages.map { it.text })
+        assertEquals("unfinished", history.draft)
+        assertEquals("old-operation", history.lastOperation)
+        assertTrue(history.operations.isEmpty())
+        assertEquals(AiMessageKind.DIALOGUE, history.messages[1].kind)
+        assertEquals(AiMessageKind.OPERATION_RECEIPT, history.messages[2].kind)
+        assertEquals(listOf(bodies[0], receipt, unrelated, bodies[4]), history.modelMessages().map { it.text })
+        store.saveConversation(history)
+        assertEquals(history, store.conversations(profileId).single())
+    }
+
     @Test fun realViewModelKeepsCommittedFactWhenStoppedBeforeDelivery() = runBlocking {
         val store = AiLocalStore(application)
         application.getSharedPreferences("qingyu_ai_private", 0).edit().putString("endpoints",
@@ -785,8 +942,14 @@ class AiRuntimeIntegrationTest {
             release.countDown()
             withTimeout(3000) { job.join() }
             assertEquals("new-model", store.endpoints().single().model)
-            assertEquals("new-model", (MiniJson.parse(viewModel.messages.last().text) as Map<*, *>)["model"])
-            assertEquals(viewModel.messages, store.conversations(viewModel.chat.profileId).first { it.id == chatId }.messages)
+            val fact = viewModel.chat.operations.single()
+            assertEquals("new-model", (MiniJson.parse(fact.result.text) as Map<*, *>)["model"])
+            assertEquals(viewModel.chat.profileId, fact.profileId)
+            assertEquals("ai_manage", fact.toolName)
+            val saved = store.conversations(viewModel.chat.profileId).first { it.id == chatId }
+            assertEquals(viewModel.messages, saved.messages)
+            assertEquals(listOf(fact), saved.operations)
+            assertEquals(listOf("save settings"), saved.messages.map { it.text })
         } finally { release.countDown(); application.onPreferenceCommit = {}; owner.clear() }
     }
 
@@ -819,20 +982,28 @@ class AiRuntimeIntegrationTest {
                 }
                 viewModel.input = "new draft"
                 withContext(NonCancellable + Dispatchers.Main.immediate) {
-                    viewModel.recordOperation(original, !temporary, version, "timetable_change", AiOperationResult.Completed(receipt))
+                    viewModel.recordOperation(original, !temporary, version, AiOperationFact("committed-$finish", "executed-$finish",
+                        original.profileId, "timetable_change", AiOperationResult.Completed(receipt), proposal.id))
                 }
                 val sameOwner = finish in setOf("stop", "temporary_stop")
                 assertEquals("new draft", viewModel.input)
-                if (sameOwner) assertEquals(proposal.id, viewModel.lastOperation)
+                if (sameOwner) {
+                    assertEquals(proposal.id, viewModel.lastOperation)
+                    assertEquals(receipt, viewModel.chat.operations.single().result.text)
+                }
                 if (!sameOwner) { assertNull(viewModel.lastOperation); assertTrue(viewModel.messages.isEmpty()) }
                 val saved = store.conversations(original.profileId).firstOrNull { it.id == original.id }
                 if (temporary || finish == "clear_history") assertNull(saved)
                 if (!temporary && finish != "clear_history") {
                     assertEquals(original.profileId, saved!!.profileId)
-                    assertEquals(receipt, saved.messages.last().text)
+                    assertEquals(original.messages, saved.messages)
+                    assertEquals(receipt, saved.operations.single().result.text)
+                    assertEquals(original.profileId, saved.operations.single().profileId)
+                    assertEquals("executed-$finish", saved.operations.single().operationId)
                     assertEquals(proposal.id, saved.lastOperation)
                 }
                 repository.setActiveProfile(original.profileId)
+                assertNotNull(repository.rawStoredJson("ai_operation:${proposal.id}"))
                 val operationId = saved?.lastOperation ?: viewModel.lastOperation ?: proposal.id
                 assertEquals(proposal.id, operationId)
                 changes.undo(operationId)
@@ -877,6 +1048,7 @@ class AiRuntimeIntegrationTest {
             val targetId = if (newProfile) "new-import" else "target"
             var originalAllowed = true
             var sharedAllowed = false
+            val recorded = mutableListOf<AiOperationFact>()
             val macros = WarehouseMacroStore(PrefsKeyValueStore(application))
             val importer = object : AiHostActions {
                 override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
@@ -914,10 +1086,13 @@ class AiRuntimeIntegrationTest {
             val arguments = mapOf("source" to "paste", "text" to
                 """{"schema":"mikcb_ai_import_v1","courses":[{"name":"Physics","dayOfWeek":1,"startSection":1,"endSection":2,"customWeeks":[1]}]}""") +
                 if (newProfile) mapOf("newProfileName" to "New") else mapOf("targetId" to targetId)
-            val context = execution.copy(requestId = targetId, operationId = targetId, authorize = {
+            val context = execution.copy(requestId = targetId, operationId = targetId, recordResult = { recorded += it }, authorize = {
                 if (originalAllowed) null else AiOperationResult.Failed("ai_forbidden", "revoked")
             }, authorizeSharedWrite = { if (sharedAllowed) null else AiOperationResult.Failed("ai_forbidden", "shared denied") })
             val result = bindings.execute("timetable_import", MiniJson.encode(arguments), context) as AiOperationResult.Completed
+            assertEquals(targetId, recorded.single().profileId)
+            assertEquals(targetId, recorded.single().operationId)
+            assertEquals(result, recorded.single().result)
             val facts = MiniJson.parse(result.text) as Map<*, *>
             assertEquals(targetId, facts["profileId"])
             assertEquals(1, (facts["importedCount"] as Number).toInt())
@@ -1013,13 +1188,16 @@ class AiRuntimeIntegrationTest {
         val directory = kotlin.io.path.createTempDirectory("ai-runtime").toFile()
         private val preferences = java.util.concurrent.ConcurrentHashMap<String, SharedPreferences>()
         var onPreferenceCommit: (String) -> Unit = {}
+        var rejectPreferenceCommit: (String, Set<String>) -> Boolean = { _, _ -> false }
         var diagnostics = false
         override fun getApplicationContext(): Context = this
         override fun getPackageName() = if (diagnostics) "com.mutx163.qingyu.debug" else "com.mutx163.qingyu"
         override fun getFilesDir() = directory
-        override fun getSharedPreferences(name: String, mode: Int) = preferences.getOrPut(name) { memoryPreferences { onPreferenceCommit(name) } }
+        override fun getSharedPreferences(name: String, mode: Int) = preferences.getOrPut(name) {
+            memoryPreferences({ onPreferenceCommit(name) }, { rejectPreferenceCommit(name, it) })
+        }
         companion object {
-            private fun memoryPreferences(onCommit: () -> Unit): SharedPreferences {
+            private fun memoryPreferences(onCommit: () -> Unit, rejectCommit: (Set<String>) -> Boolean): SharedPreferences {
                 val values = java.util.concurrent.ConcurrentHashMap<String, Any>()
                 return Proxy.newProxyInstance(SharedPreferences::class.java.classLoader, arrayOf(SharedPreferences::class.java)) { proxy, method, args ->
                     when (method.name) {
@@ -1031,11 +1209,12 @@ class AiRuntimeIntegrationTest {
                         "edit" -> {
                             val changes = mutableMapOf<String, Any?>()
                             var clear = false
-                            Proxy.newProxyInstance(SharedPreferences.Editor::class.java.classLoader, arrayOf(SharedPreferences.Editor::class.java)) { editor, operation, parameters ->
+                            Proxy.newProxyInstance(SharedPreferences.Editor::class.java.classLoader, arrayOf(SharedPreferences.Editor::class.java)) editorCall@{ editor, operation, parameters ->
                                 when (operation.name) {
                                     "clear" -> { clear = true; editor }
                                     "remove" -> { changes[parameters!![0] as String] = null; editor }
                                     "commit", "apply" -> {
+                                        if (rejectCommit(changes.keys)) return@editorCall false
                                         if (clear) values.clear()
                                         changes.forEach { (key, value) -> if (value == null) values.remove(key) else values[key] = value }
                                         onCommit()

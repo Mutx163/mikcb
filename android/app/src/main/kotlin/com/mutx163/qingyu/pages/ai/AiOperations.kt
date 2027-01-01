@@ -9,7 +9,7 @@ data class AiExecutionContext(
     val operationId: String = requestId,
     val arguments: Map<*, *>? = null,
     val authorize: (() -> AiOperationResult.Failed?)? = null,
-    val recordResult: (suspend (String, AiOperationResult.Completed) -> Unit)? = null,
+    val recordResult: (suspend (AiOperationFact) -> Unit)? = null,
     val activateImportTarget: ((String) -> Unit)? = null,
     val authorizeSharedWrite: (() -> AiOperationResult.Failed?)? = null,
     val authorizeOperation: ((AiOperationImpact) -> AiOperationResult.Failed?)? = null,

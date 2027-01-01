@@ -5,6 +5,9 @@ import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.pages.ai.AiEndpoint
 import com.mutx163.qingyu.pages.ai.AiConversation
 import com.mutx163.qingyu.pages.ai.AiMessage
+import com.mutx163.qingyu.pages.ai.AiMessageKind
+import com.mutx163.qingyu.pages.ai.AiOperationFact
+import com.mutx163.qingyu.pages.ai.AiOperationResult
 import com.mutx163.qingyu.pages.ai.AiTranscriptionEndpoint
 import java.time.LocalDate
 import java.io.IOException
@@ -33,8 +36,26 @@ class AiLocalStore(context: Context, private val cipher: SecretCipher = Keystore
         ?.map { entry ->
             val map = entry as Map<*, *>
             AiConversation(map["id"] as String, profileId, map["title"] as String, LocalDate.parse(map["date"] as String),
-                (map["messages"] as List<*>).map { raw -> val message = raw as Map<*, *>; AiMessage(message["role"] as String, message["text"] as String, visible = message["visible"] as? Boolean ?: true) },
-                map["draft"] as? String ?: "", map["lastOperation"] as? String)
+                (map["messages"] as List<*>).map { raw ->
+                    val message = raw as Map<*, *>
+                    val receipt = if (message["role"] == "assistant" && map["lastOperation"] != null)
+                        MiniJson.tryParse(message["text"] as String) as? Map<*, *> else null
+                    val linkedReceipt = receipt != null && receipt.keys == setOf("id", "status", "profileId") &&
+                        receipt["id"] == map["lastOperation"] && receipt["profileId"] == profileId &&
+                        receipt["status"] in setOf("applied", "undone")
+                    AiMessage(message["role"] as String, message["text"] as String, visible = message["visible"] as? Boolean ?: true,
+                        kind = when {
+                            message["kind"] != null -> AiMessageKind.valueOf(message["kind"] as String)
+                            linkedReceipt -> AiMessageKind.OPERATION_RECEIPT
+                            else -> AiMessageKind.DIALOGUE
+                        })
+                }, map["draft"] as? String ?: "", map["lastOperation"] as? String,
+                operations = (map["operations"] as? List<*>).orEmpty().map { raw ->
+                    val fact = raw as Map<*, *>
+                    AiOperationFact(fact["requestId"] as String, fact["operationId"] as String, fact["profileId"] as? String,
+                        fact["toolName"] as String, AiOperationResult.Completed(fact["receipt"] as String), fact["undoOperationId"] as? String,
+                        (fact["outcomes"] as Map<*, *>).entries.associate { it.key as String to it.value as String })
+                })
         }.orEmpty()
     fun historyVersion(profileId: String): Long = prefs.getLong("historyVersion:$profileId", 0)
     fun saveConversation(conversation: AiConversation, expectedVersion: Long = historyVersion(conversation.profileId)) = synchronized(prefs) {

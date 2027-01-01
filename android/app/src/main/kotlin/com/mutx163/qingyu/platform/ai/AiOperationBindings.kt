@@ -74,6 +74,12 @@ class AiOperationBindings(context: Context, private val repository: TimetableRep
             arguments["newProfileName"] != null -> context.operationId
             else -> arguments["targetId"] as? String ?: context.profileId
         }
+        val resultProfile = java.util.concurrent.atomic.AtomicReference(when {
+            name == "timetable_import" -> plannedTarget
+            name == "timetable_profile" && arguments["action"] in setOf("create", "duplicate") -> context.operationId
+            name == "timetable_profile" -> arguments["id"] as? String ?: context.profileId
+            else -> context.profileId
+        })
         val authorize = {
             operationJob?.ensureActive()
             authorizeCurrent(definition, arguments, context, expectedProfile.get())
@@ -82,10 +88,16 @@ class AiOperationBindings(context: Context, private val repository: TimetableRep
             activateImportTarget = if (name == "timetable_import") { profileId ->
                 require(profileId == plannedTarget && profileId == repository.snapshot.activeProfileId &&
                     repository.snapshot.profiles.any { it.id == profileId }) { "ai_stale" }
+                resultProfile.set(profileId)
                 context.activateImportTarget?.invoke(profileId)
                 expectedProfile.set(profileId)
                 context.onProfileActivated?.invoke(profileId)
             } else null,
+            onProfileActivated = { profileId ->
+                if (name == "timetable_profile" && arguments["action"] in setOf("create", "duplicate", "switch"))
+                    resultProfile.set(profileId)
+                context.onProfileActivated?.invoke(profileId)
+            },
             authorizeSharedWrite = {
                 authorize() ?: when {
                     !allowed(AiToolAccess(AiDataPermission.entries.toSet(), true)) -> AiOperationResult.Failed("ai_permission_denied", "ai_permission_denied")
@@ -103,7 +115,13 @@ class AiOperationBindings(context: Context, private val repository: TimetableRep
         } catch (cancelled: CancellationException) { commits.committed ?: throw cancelled }
         val result = if (outcome is AiOperationResult.Completed) outcome else commits.committed ?: outcome
         if (definition.accessFor(arguments).mutating && result is AiOperationResult.Completed) {
-            withContext(NonCancellable + Dispatchers.Main.immediate) { context.recordResult?.invoke(name, result) }
+            val receipt = MiniJson.tryParse(result.text) as? Map<*, *>
+            val fact = AiOperationFact(context.requestId, context.operationId, resultProfile.get(), name, result,
+                undoOperationId = if (name == "timetable_change") receipt?.get("id") as? String else null,
+                outcomes = receipt.orEmpty().filterKeys { it in setOf("status", "courseStatus", "macroStatus", "bindingStatus",
+                    "interactionStatus", "settingsSaved", "runtimeRefreshed", "previewAction", "importedCount") }
+                    .entries.associate { it.key as String to it.value.toString() })
+            withContext(NonCancellable + Dispatchers.Main.immediate) { context.recordResult?.invoke(fact) }
         }
         return result
     }

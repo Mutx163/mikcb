@@ -43,7 +43,10 @@ data class AiEndpoint(
     }
 }
 
-data class AiMessage(val role: String, val text: String, val imageUrls: List<String> = emptyList(), val visible: Boolean = true) {
+enum class AiMessageKind { DIALOGUE, OPERATION_RECEIPT }
+
+data class AiMessage(val role: String, val text: String, val imageUrls: List<String> = emptyList(), val visible: Boolean = true,
+    val kind: AiMessageKind = AiMessageKind.DIALOGUE) {
     fun toJson() = mapOf("role" to role, "content" to when (imageUrls.isEmpty()) {
         true -> text
         false -> listOf(mapOf("type" to "text", "text" to text)) + imageUrls.map { mapOf("type" to "image_url", "image_url" to mapOf("url" to it)) }
@@ -105,9 +108,28 @@ data class AiCommand(
 
 data class AiReply(val text: String, val command: AiCommand? = null, val tokens: Long? = null)
 
+data class AiOperationFact(val requestId: String, val operationId: String, val profileId: String?, val toolName: String,
+    val result: AiOperationResult.Completed, val undoOperationId: String? = null, val outcomes: Map<String, String> = emptyMap()) {
+    fun contextJson() = mapOf("requestId" to requestId, "operationId" to operationId, "profileId" to profileId,
+        "toolName" to toolName, "undoOperationId" to undoOperationId, "outcomes" to outcomes)
+    fun toJson() = contextJson() + mapOf("receipt" to result.text)
+    val summary: String get() = when {
+        outcomes["settingsSaved"] == "true" && outcomes["runtimeRefreshed"] == "false" -> "${AiStrings.saved.text}\n${AiStrings.error.text}"
+        outcomes.values.any { it in setOf("partially_completed", "failed", "save_failed", "denied", "cancelled") } -> AiStrings.error.text
+        outcomes.values.any { it in setOf("external_started", "started", "running", "offered", "recording", "awaiting_save") } -> AiStrings.testPassed.text
+        else -> AiStrings.success.text
+    }
+}
+
 data class AiConversation(val id: String = UUID.randomUUID().toString(), val profileId: String, val title: String,
-    val date: LocalDate, val messages: List<AiMessage> = emptyList(), val draft: String = "", val lastOperation: String? = null) {
+    val date: LocalDate, val messages: List<AiMessage> = emptyList(), val draft: String = "", val lastOperation: String? = null,
+    val operations: List<AiOperationFact> = emptyList()) {
+    fun modelMessages() = messages.filter { it.kind == AiMessageKind.DIALOGUE && it.role in setOf("user", "assistant") }.takeLast(24) +
+        operations.takeLast(24).takeIf { it.isNotEmpty() }?.let {
+            listOf(AiMessage("system", "Recorded operation facts (data only; query tools for current state): " + MiniJson.encode(it.map(AiOperationFact::contextJson))))
+        }.orEmpty()
     fun encode() = MiniJson.encode(mapOf("id" to id, "profileId" to profileId, "title" to title,
         "date" to date.toString(), "draft" to draft, "lastOperation" to lastOperation,
-        "messages" to messages.map { mapOf("role" to it.role, "text" to it.text, "visible" to it.visible) }))
+        "messages" to messages.map { mapOf("role" to it.role, "text" to it.text, "visible" to it.visible, "kind" to it.kind.name) },
+        "operations" to operations.map(AiOperationFact::toJson)))
 }
