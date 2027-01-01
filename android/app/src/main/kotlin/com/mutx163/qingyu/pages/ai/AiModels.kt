@@ -43,7 +43,7 @@ data class AiEndpoint(
     }
 }
 
-data class AiMessage(val role: String, val text: String, val imageUrls: List<String> = emptyList()) {
+data class AiMessage(val role: String, val text: String, val imageUrls: List<String> = emptyList(), val visible: Boolean = true) {
     fun toJson() = mapOf("role" to role, "content" to when (imageUrls.isEmpty()) {
         true -> text
         false -> listOf(mapOf("type" to "text", "text" to text)) + imageUrls.map { mapOf("type" to "image_url", "image_url" to mapOf("url" to it)) }
@@ -73,12 +73,20 @@ data class AiCommand(
     val setting: String? = null,
     val value: String? = null,
     val reply: String = "",
+    val taskId: String? = null,
+    val minimumMinutes: Int? = null,
+    val recurrence: String? = null,
+    val sections: List<com.mutx163.qingyu.core.SectionTime>? = null,
+    val schemeId: String? = null,
+    val dateRule: com.mutx163.qingyu.core.ScheduleDateRule? = null,
+    val locationGroup: com.mutx163.qingyu.core.LocationTimeGroup? = null,
 )
 
 data class AiReply(val text: String, val command: AiCommand? = null, val tokens: Long? = null)
 
 data class AiConversation(val id: String = UUID.randomUUID().toString(), val profileId: String, val title: String,
-    val date: LocalDate, val messages: List<AiMessage> = emptyList()) {
+    val date: LocalDate, val messages: List<AiMessage> = emptyList(), val draft: String = "", val lastOperation: String? = null) {
     fun encode() = MiniJson.encode(mapOf("id" to id, "profileId" to profileId, "title" to title,
-        "date" to date.toString(), "messages" to messages.map { mapOf("role" to it.role, "text" to it.text) }))
+        "date" to date.toString(), "draft" to draft, "lastOperation" to lastOperation,
+        "messages" to messages.map { mapOf("role" to it.role, "text" to it.text, "visible" to it.visible) }))
 }

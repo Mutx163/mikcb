@@ -273,6 +273,8 @@ object AddTaskFormReducer {
             dueDateFormatted = TaskFormLogic.formatDate(dueDate),
             isCompleted = task.isCompleted,
             shouldAutofocusTitle = false,
+            dueTimeText = task.dueTime.orEmpty(),
+            estimatedMinutesText = task.estimatedMinutes?.toString().orEmpty(),
         )
     }
 
@@ -295,5 +297,8 @@ object AddTaskFormReducer {
         dueDate = state.dueDate,
         isCompleted = state.isCompleted,
         now = now,
+    ).copy(
+        dueTime = state.dueTimeText.takeIf { state.hasDueDate && it.isNotBlank() }?.also { java.time.LocalTime.parse(it) },
+        estimatedMinutes = state.estimatedMinutesText.takeIf(String::isNotBlank)?.toInt()?.also { require(it > 0) { "ai_invalid_parameters" } },
     )
 }

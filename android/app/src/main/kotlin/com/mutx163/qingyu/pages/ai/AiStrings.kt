@@ -3,6 +3,28 @@ package com.mutx163.qingyu.pages.ai
 import com.mutx163.qingyu.app.ArbText
 
 object AiStrings {
+    val before = ArbText("aiBefore", "\u4fee\u6539\u524d")
+    val after = ArbText("aiAfter", "\u4fee\u6539\u540e")
+    val editProposal = ArbText("aiEditProposal", "\u7f16\u8f91\u65b9\u6848")
+    val estimatedMinutes = ArbText("aiEstimatedMinutes", "\u9884\u8ba1\u7528\u65f6\uff08\u5206\u949f\uff09")
+    val deadlineTime = ArbText("aiDeadlineTime", "\u622a\u6b62\u65f6\u523b")
+    val preferences = ArbText("aiPreferences", "\u5b66\u4e60\u504f\u597d")
+    val preferenceHint = ArbText("aiPreferenceHint", "\u4ec5\u4fdd\u5b58\u4f60\u586b\u5199\u7684\u504f\u597d\u3002\u4e34\u65f6\u5bf9\u8bdd\u4e0d\u8bfb\u53d6\u504f\u597d\u3002")
+    val readTimetable = ArbText("aiReadTimetable", "\u8bfb\u53d6\u8bfe\u8868\u4e0e\u4efb\u52a1")
+    val readSettings = ArbText("aiReadSettings", "\u8bfb\u53d6\u8bbe\u7f6e")
+    val writeChanges = ArbText("aiWriteChanges", "\u63d0\u51fa\u4fee\u6539")
+    val getModels = ArbText("aiGetModels", "\u83b7\u53d6\u6a21\u578b\u5217\u8868")
+    val showKey = ArbText("aiShowKey", "\u663e\u793a Key")
+    val clearKey = ArbText("aiClearKey", "\u6e05\u9664 Key")
+    val keyError = ArbText("aiKeyError", "Key \u65e0\u6548\u6216\u65e0\u6743\u8bbf\u95ee\uff0c\u8bf7\u68c0\u67e5\u670d\u52a1\u914d\u7f6e\u3002")
+    val modelError = ArbText("aiModelError", "\u63a5\u53e3\u6216\u6a21\u578b\u4e0d\u5b58\u5728\uff0c\u8bf7\u68c0\u67e5\u5730\u5740\u4e0e\u6a21\u578b\u540d\u79f0\u3002")
+    val limitError = ArbText("aiLimitError", "\u670d\u52a1\u9650\u6d41\u6216\u989d\u5ea6\u4e0d\u8db3\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5\u6216\u68c0\u67e5\u989d\u5ea6\u3002")
+    val incomplete = ArbText("aiIncomplete", "\u8fd4\u56de\u5185\u5bb9\u4e0d\u5b8c\u6574\uff0c\u672a\u5bfc\u5165\uff0c\u8bf7\u68c0\u67e5\u8f93\u51fa\u957f\u5ea6\u3002")
+    val permissionDenied = ArbText("aiPermissionDenied", "\u8be5\u80fd\u529b\u5df2\u5173\u95ed\uff0c\u8bf7\u5230 AI \u8bbe\u7f6e\u8c03\u6574\u6743\u9650\u3002")
+    val cancelled = ArbText("aiCancelled", "\u8bf7\u6c42\u5df2\u505c\u6b62")
+    val stepLimit = ArbText("aiStepLimit", "\u672c\u8f6e\u8fbe\u5230\u5904\u7406\u4e0a\u9650\uff0c\u8bf7\u7f29\u5c0f\u9700\u6c42\u540e\u7ee7\u7eed\u3002")
+    val viewSource = ArbText("aiViewSource", "\u67e5\u770b\u539f\u56fe")
+    val pdfPage = ArbText("aiPdfPage", "PDF \u9875\u7801")
     val assistantTitle = ArbText("aiAssistantTitle", "AI \u8bfe\u8868\u52a9\u624b")
     val services = ArbText("aiServices", "AI \u670d\u52a1")
     val serviceName = ArbText("aiServiceName", "\u670d\u52a1\u540d\u79f0")
@@ -54,6 +76,12 @@ object AiStrings {
     val tokenParameter = ArbText("aiTokenParameter", "\u957f\u5ea6\u53c2\u6570\u540d\u79f0")
     val outputFormat = ArbText("aiOutputFormat", "\u8f93\u51fa\u683c\u5f0f")
     fun error(code: String?): String = when {
+        code == "ai_permission_denied" -> permissionDenied.text
+        code == "ai_cancelled" -> cancelled.text
+        code == "ai_incomplete_response" -> incomplete.text
+        code in setOf("ai_http_401", "ai_http_403") -> keyError.text
+        code == "ai_http_404" -> modelError.text
+        code == "ai_http_429" -> limitError.text
         code == "ai_stale" -> stale.text
         code == "ai_conflict" -> conflict.text
         code == "ai_calendar_missing" -> calendarMissing.text

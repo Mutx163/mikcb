@@ -56,6 +56,27 @@
   "previews": 9
  },
  {
+  "domain": "ai",
+  "title": "AiAssistantPage",
+  "entry": "AiAssistantPage",
+  "file": "ai/AiAssistantPage.kt",
+  "previews": 0
+ },
+ {
+  "domain": "ai",
+  "title": "AI 识别纠错",
+  "entry": "AiImportReviewPage",
+  "file": "ai/AiImportReviewPage.kt",
+  "previews": 0
+ },
+ {
+  "domain": "ai",
+  "title": "AiSettingsPage",
+  "entry": "AiSettingsPage",
+  "file": "ai/AiSettingsPage.kt",
+  "previews": 0
+ },
+ {
   "domain": "conflict",
   "title": "冲突详情",
   "entry": "CourseConflictPage",
@@ -172,14 +193,14 @@
   "title": "导入课程",
   "entry": "ImportEntryPage",
   "file": "import/ImportEntryPage.kt",
-  "previews": 6
+  "previews": 7
  },
  {
   "domain": "import",
   "title": "核对课表",
   "entry": "ImportReviewPage",
   "file": "import/ImportReviewPage.kt",
-  "previews": 0
+  "previews": 4
  },
  {
   "domain": "import",
@@ -431,7 +452,7 @@
   "title": "周视图",
   "entry": "TimetableWeekPage",
   "file": "timetable/TimetableWeekPage.kt",
-  "previews": 3
+  "previews": 4
  },
  {
   "domain": "timetable",

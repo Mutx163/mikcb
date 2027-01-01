@@ -30,4 +30,9 @@ class AiCalendarTest {
     @Test fun unconfirmedCalendarIsNotEmptySchedule() {
         assertThrows(IllegalArgumentException::class.java) { AiCalendar.blocks(TimetableSnapshot(), monday, monday) }
     }
+    @Test fun dateBeforeTermIsNotFirstWeek() {
+        val sunday = course().copy(dayOfWeek = 7)
+        val snapshot = TimetableSnapshot(courses = listOf(sunday), settings = TimetableSettings.defaults().copy(semesterStartDate = monday.atStartOfDay()))
+        assertTrue(AiCalendar.blocks(snapshot, monday.minusDays(1), monday.minusDays(1)).isEmpty())
+    }
 }

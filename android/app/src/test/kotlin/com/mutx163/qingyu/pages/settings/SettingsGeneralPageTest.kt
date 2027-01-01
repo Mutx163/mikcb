@@ -29,11 +29,12 @@ class SettingsGeneralPageTest {
     }
 
     @Test
-    fun `首组三行按 Dart 顺序排列`() {
+    fun `AI 入口位于首组且保留原三行顺序`() {
         // settings_general.dart:56-101：语言 → 转场速度 → 震动反馈 → 下拉快捷导入。
         // 2026-11-05：下拉导入行隐藏（见对应用例）；语言行 2026-11-07 已恢复。
         assertEquals(
             listOf(
+                "general.ai",
                 "general.language",
                 "general.transitionSpeed",
                 "general.haptics",
@@ -400,13 +401,15 @@ class SettingsGeneralPageTest {
     // ---------------------------------------------------------- 写盘语义
 
     @Test
-    fun `通用页的行都带写设置动作`() {
+    fun `AI 行导航到助手其他行保持原动作`() {
         // 每行的 onChanged 都进 _updateDraft → _enqueuePersist
         val page = spec(SettingsPageState(autoRefresh = AutoRefreshState(enabled = true)))
-        page.rows().forEach { row ->
+        page.rows().filterNot { it.id == "general.ai" }.forEach { row ->
             assertNull("行 ${row.id} 不应有导航目标", row.actionTarget)
         }
         assertEquals(SettingsAction.WRITE_SETTING, page.row("general.haptics").action)
         assertEquals(SettingsAction.WRITE_SETTING, page.row("general.transitionSpeed").action)
+        assertEquals(SettingsAction.NAVIGATE, page.row("general.ai").action)
+        assertEquals("/ai/assistant", page.row("general.ai").actionTarget)
     }
 }

@@ -30,4 +30,14 @@ class AiProtocolTest {
     @Test fun refusesTruncatedResponseEvenWhenTextIsValid() {
         assertThrows(IllegalArgumentException::class.java) { AiProtocol.reply("""{"choices":[{"finish_reason":"length","message":{"content":"{}"}}]}""") }
     }
+    @Test fun rejectsUnknownFieldsAndNestedBatches() {
+        assertThrows(IllegalArgumentException::class.java) { AiProtocol.command("""{"action":"reply","shell":"run"}""") }
+        assertThrows(IllegalArgumentException::class.java) { AiProtocol.command("""{"action":"propose_changes","changes":[{"action":"propose_changes","changes":[{"action":"delete_course","id":"a"}]}]}""") }
+    }
+    @Test fun missingImageFieldsRemainUnknown() {
+        val command = AiProtocol.command("""{"action":"add_course","name":"Math"}""")
+        assertNull(command.dayOfWeek)
+        assertNull(command.startSection)
+        assertNull(command.weeks)
+    }
 }

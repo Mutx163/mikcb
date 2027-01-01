@@ -1,171 +1,178 @@
 # 页面索引
 
-**共 92 个页面，`Ctrl+F` 搜中文，按住 `Ctrl` 点名字直接打开源码。**
+**共 95 个页面，`Ctrl+F` 搜中文，按住 `Ctrl` 点名字直接打开源码。**
 
 按功能分区成块排列：课表 → 课程 → 日程与任务 → 时间与考试 → 统计 → 导入 → 迁移与导出 → 同步与备份 → 实时显示 → 设置 → 帮助与展示 → 诊断 → 关于 → 设置二级页 → 实时显示子屏。
 
 > 这个文件由 `python tool/page_index.py` 生成，别手改；新增/删除页面后重跑一次并随代码提交。
 
+### AI 助手
+
+[AiAssistantPage][p1] · [AI 识别纠错][p2] · [AiSettingsPage][p3]
+
 ### 课表
 
-[日视图][p1] · [月视图][p2] · [多课表管理][p3] · [周视图][p4]
+[日视图][p4] · [月视图][p5] · [多课表管理][p6] · [周视图][p7]
 
 ### 课程
 
-[冲突详情][p5] · [添加 / 编辑课程][p6] · [课程总览与编辑][p7]
+[冲突详情][p8] · [添加 / 编辑课程][p9] · [课程总览与编辑][p10]
 
 ### 日程与任务
 
-[新增/编辑日程][p8] · [日期作息规则][p9] · [日程列表][p10] · [添加 / 编辑任务表单][p11] · [任务清单][p12]
+[新增/编辑日程][p11] · [日期作息规则][p12] · [日程列表][p13] · [添加 / 编辑任务表单][p14] · [任务清单][p15]
 
 ### 时间与考试
 
-[添加 / 编辑考试][p13] · [考试安排][p14] · [地点时间组编辑][p15] · [地点作息匹配][p16] · [时间模板编辑节次][p17] · [时间模板管理][p18]
+[添加 / 编辑考试][p16] · [考试安排][p17] · [地点时间组编辑][p18] · [地点作息匹配][p19] · [时间模板编辑节次][p20] · [时间模板管理][p21]
 
 ### 统计
 
-[深度分析][p19] · [统计分析][p20] · [单节课明细][p21] · [统计设置][p22]
+[深度分析][p22] · [统计分析][p23] · [单节课明细][p24] · [统计设置][p25]
 
 ### 导入
 
-[AI 课表图片识别导入][p23] · [.ics 日历导入][p24] · [导入课程][p25] · [核对课表][p26] · [表格导入][p27] · [适配器详情][p28] · [教务系统导入][p29]
+[AI 课表图片识别导入][p26] · [.ics 日历导入][p27] · [导入课程][p28] · [核对课表][p29] · [表格导入][p30] · [适配器详情][p31] · [教务系统导入][p32]
 
-[自定义脚本调试记录管理][p30] · [课表导入执行日志][p31] · [教务导入中转][p32] · [学校适配器列表][p33] · [网页登录导入][p34]
+[自定义脚本调试记录管理][p33] · [课表导入执行日志][p34] · [教务导入中转][p35] · [学校适配器列表][p36] · [网页登录导入][p37]
 
 ### 迁移与导出
 
-[导出日历][p35] · [数据备份与迁移][p36] · [局域网编辑][p37] · [取件码][p38] · [二维码扫码接收][p39] · [二维码发送][p40]
+[导出日历][p38] · [数据备份与迁移][p39] · [局域网编辑][p40] · [取件码][p41] · [二维码扫码接收][p42] · [二维码发送][p43]
 
 ### 同步与备份
 
-[云备份列表][p41] · [云同步][p42] · [情侣课表设置][p43]
+[云备份列表][p44] · [云同步][p45] · [情侣课表设置][p46]
 
 ### 实时显示
 
-[超级岛][p44] · [后台保活子屏][p45] · [提醒时间子屏][p46]
+[超级岛][p47] · [后台保活子屏][p48] · [提醒时间子屏][p49]
 
 ### 设置
 
-[外观编辑][p47] · [玻璃坞底栏按钮编辑器][p48] · [坞站图标选择][p49] · [八宫格菜单按钮编辑器][p50] · [设置（通用）][p51] · [选择城市][p52]
+[外观编辑][p50] · [玻璃坞底栏按钮编辑器][p51] · [坞站图标选择][p52] · [八宫格菜单按钮编辑器][p53] · [设置（通用）][p54] · [选择城市][p55]
 
 ### 帮助与展示
 
-[澎湃 UI 组件库][p53] · [全部功能目录全览][p54] · [启动引导流程页面][p55] · [用户指南 / 新手引导][p56] · [Miuix 展示册][p57]
+[澎湃 UI 组件库][p56] · [全部功能目录全览][p57] · [启动引导流程页面][p58] · [用户指南 / 新手引导][p59] · [Miuix 展示册][p60]
 
 ### 诊断
 
-[诊断日志查看器][p58] · [临时测试课程][p59] · [内存统计][p60] · [性能报告][p61]
+[诊断日志查看器][p61] · [临时测试课程][p62] · [内存统计][p63] · [性能报告][p64]
 
 ### 关于
 
-[关于软件][p62] · [版本更新][p63] · [高级选项][p64] · [更新日志][p65] · [代码贡献者][p66] · [开源许可详情][p67] · [开源许可][p68] · [支持作者][p69]
+[关于软件][p65] · [版本更新][p66] · [高级选项][p67] · [更新日志][p68] · [代码贡献者][p69] · [开源许可详情][p70] · [开源许可][p71] · [支持作者][p72]
 
-[问题反馈][p70]
+[问题反馈][p73]
 
 ### 设置二级页
 
-[设置 · 外观][p71] · [外观 · 首页背景（壁纸面板）][p72] · [Bing 壁纸画廊][p73] · [课程卡片设置][p74] · [设置 · 诊断][p75]
+[设置 · 外观][p74] · [外观 · 首页背景（壁纸面板）][p75] · [Bing 壁纸画廊][p76] · [课程卡片设置][p77] · [设置 · 诊断][p78]
 
-[设置 · 节假日（高级）][p76] · [设置 · 节假日][p77] · [首页与导航][p78] · [首页小组件][p79] · [设置 · 实时活动][p80] · [实时活动自检][p81]
+[设置 · 节假日（高级）][p79] · [设置 · 节假日][p80] · [首页与导航][p81] · [首页小组件][p82] · [设置 · 实时活动][p83] · [实时活动自检][p84]
 
-[外观 · 材质（课程卡页签）][p82] · [外观 · 材质（通用页签）][p83] · [设置 · 重置][p84] · [设置 · 主题管理][p85]
+[外观 · 材质（课程卡页签）][p85] · [外观 · 材质（通用页签）][p86] · [设置 · 重置][p87] · [设置 · 主题管理][p88]
 
-[设置首页（课表设置）][p86] · [课表页面设置][p87] · [设置 · 学期][p88] · [壁纸取景][p89] · [设置 · 天气][p90]
+[设置首页（课表设置）][p89] · [课表页面设置][p90] · [设置 · 学期][p91] · [壁纸取景][p92] · [设置 · 天气][p93]
 
 ### 实时显示子屏
 
-[上课前显示子屏][p91] · [下课前显示子屏][p92]
+[上课前显示子屏][p94] · [下课前显示子屏][p95]
 
 
-[p1]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/day/DayViewPage.kt
-[p2]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/month/MonthViewPage.kt
-[p3]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableProfilesPage.kt
-[p4]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekPage.kt
-[p5]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/conflict/CourseConflictPage.kt
-[p6]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/course/AddCoursePage.kt
-[p7]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/course/CourseOverviewPage.kt
-[p8]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/schedule/AddScheduleItemPage.kt
-[p9]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/schedule/ScheduleDateRulePage.kt
-[p10]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/schedule/ScheduleListPage.kt
-[p11]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/task/AddTaskPage.kt
-[p12]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/task/TaskListPage.kt
-[p13]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/exam/AddExamPage.kt
-[p14]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/exam/ExamListPage.kt
-[p15]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/time_scheme/LocationTimeGroupEditorPage.kt
-[p16]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/time_scheme/LocationTimeMatchPage.kt
-[p17]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/time_scheme/TimeSchemeEditorPage.kt
-[p18]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/time_scheme/TimeSchemeManagementPage.kt
-[p19]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/statistics/CourseStatisticsPage.kt
-[p20]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/statistics/StatisticsAnalysisPage.kt
-[p21]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/statistics/StatisticsSessionPage.kt
-[p22]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/statistics/StatisticsSettingsPage.kt
-[p23]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/AiImageCourseImportPage.kt
-[p24]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/IcsImportPage.kt
-[p25]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/ImportEntryPage.kt
-[p26]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/ImportReviewPage.kt
-[p27]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/SpreadsheetImportPage.kt
-[p28]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseAdapterDetailPage.kt
-[p29]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseCourseImportPage.kt
-[p30]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseCustomDebugPage.kt
-[p31]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseImportLogPage.kt
-[p32]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginHost.kt
-[p33]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseSchoolAdaptersPage.kt
-[p34]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginPage.kt
-[p35]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/export/IcsExportPage.kt
-[p36]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/transfer/DataTransferPage.kt
-[p37]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/transfer/LanEditPage.kt
-[p38]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/transfer/PickupCodesPage.kt
-[p39]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/transfer/QrTransferScanPage.kt
-[p40]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/transfer/QrTransferSendPage.kt
-[p41]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/sync/CloudBackupListPage.kt
-[p42]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/sync/CloudSyncPage.kt
-[p43]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/sync/CoupleTimetableSettingsPage.kt
-[p44]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/live/DisplaySettingsPage.kt
-[p45]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/live/LiveKeepAliveSettingsPage.kt
-[p46]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/live/ReminderTimingPage.kt
-[p47]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/AppearanceEditorScreen.kt
-[p48]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/DockMenuEditors.kt
-[p49]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/GlassDockIconPickerScreen.kt
-[p50]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/DockMenuEditors.kt
-[p51]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsPageRenderers.kt
-[p52]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/weather/WeatherCityPickerPage.kt
-[p53]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/guide/HyperosShowcasePage.kt
-[p54]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/guide/MoreFeaturesPage.kt
-[p55]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/guide/StartupFlowPage.kt
-[p56]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/guide/UserGuidePage.kt
-[p57]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/showcase/MiuixShowcasePage.kt
-[p58]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/diagnostics/LiveDiagnosticsLogPage.kt
-[p59]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/diagnostics/LiveTestingFixturePage.kt
-[p60]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/diagnostics/MemoryStatsPage.kt
-[p61]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/diagnostics/PerfReportPage.kt
-[p62]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/AboutStaticPage.kt
-[p63]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/AboutUpdatePage.kt
-[p64]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/AdvancedOptionsPage.kt
-[p65]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/ChangelogPage.kt
-[p66]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/ContributorsPage.kt
-[p67]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/OpenSourceLicensesPage.kt
-[p68]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/OpenSourceLicensesPage.kt
-[p69]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/SupportCreatorPage.kt
-[p70]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/feedback/FeedbackPage.kt
-[p71]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsAppearancePage.kt
-[p72]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsBackdropFlowPage.kt
-[p73]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsBingWallpaperGalleryPage.kt
-[p74]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsCourseCardPage.kt
-[p75]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsDiagnosticsPage.kt
-[p76]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsHolidayAdvancedPage.kt
-[p77]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsHolidayPage.kt
-[p78]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsHomeNavigationPage.kt
-[p79]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsHomeWidgetPage.kt
-[p80]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsLivePage.kt
-[p81]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsLiveSelfCheckPage.kt
-[p82]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsMaterialPanels.kt
-[p83]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsMaterialPanels.kt
-[p84]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsResetPage.kt
-[p85]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsAppearancePage.kt
-[p86]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsTimetablePage.kt
-[p87]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsTimetablePageSettingsPage.kt
-[p88]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsTimetablePage.kt
-[p89]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsWallpaperPositionPage.kt
-[p90]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsWeatherPage.kt
-[p91]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/live/DisplaySettingsPage.kt
-[p92]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/live/DisplaySettingsPage.kt
+[p1]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/ai/AiAssistantPage.kt
+[p2]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/ai/AiImportReviewPage.kt
+[p3]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/ai/AiSettingsPage.kt
+[p4]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/day/DayViewPage.kt
+[p5]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/month/MonthViewPage.kt
+[p6]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableProfilesPage.kt
+[p7]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekPage.kt
+[p8]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/conflict/CourseConflictPage.kt
+[p9]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/course/AddCoursePage.kt
+[p10]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/course/CourseOverviewPage.kt
+[p11]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/schedule/AddScheduleItemPage.kt
+[p12]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/schedule/ScheduleDateRulePage.kt
+[p13]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/schedule/ScheduleListPage.kt
+[p14]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/task/AddTaskPage.kt
+[p15]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/task/TaskListPage.kt
+[p16]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/exam/AddExamPage.kt
+[p17]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/exam/ExamListPage.kt
+[p18]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/time_scheme/LocationTimeGroupEditorPage.kt
+[p19]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/time_scheme/LocationTimeMatchPage.kt
+[p20]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/time_scheme/TimeSchemeEditorPage.kt
+[p21]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/time_scheme/TimeSchemeManagementPage.kt
+[p22]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/statistics/CourseStatisticsPage.kt
+[p23]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/statistics/StatisticsAnalysisPage.kt
+[p24]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/statistics/StatisticsSessionPage.kt
+[p25]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/statistics/StatisticsSettingsPage.kt
+[p26]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/AiImageCourseImportPage.kt
+[p27]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/IcsImportPage.kt
+[p28]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/ImportEntryPage.kt
+[p29]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/ImportReviewPage.kt
+[p30]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/SpreadsheetImportPage.kt
+[p31]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseAdapterDetailPage.kt
+[p32]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseCourseImportPage.kt
+[p33]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseCustomDebugPage.kt
+[p34]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseImportLogPage.kt
+[p35]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginHost.kt
+[p36]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseSchoolAdaptersPage.kt
+[p37]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/import/warehouse/WarehouseWebLoginPage.kt
+[p38]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/export/IcsExportPage.kt
+[p39]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/transfer/DataTransferPage.kt
+[p40]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/transfer/LanEditPage.kt
+[p41]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/transfer/PickupCodesPage.kt
+[p42]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/transfer/QrTransferScanPage.kt
+[p43]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/transfer/QrTransferSendPage.kt
+[p44]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/sync/CloudBackupListPage.kt
+[p45]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/sync/CloudSyncPage.kt
+[p46]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/sync/CoupleTimetableSettingsPage.kt
+[p47]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/live/DisplaySettingsPage.kt
+[p48]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/live/LiveKeepAliveSettingsPage.kt
+[p49]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/live/ReminderTimingPage.kt
+[p50]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/AppearanceEditorScreen.kt
+[p51]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/DockMenuEditors.kt
+[p52]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/GlassDockIconPickerScreen.kt
+[p53]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/DockMenuEditors.kt
+[p54]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/settings/SettingsPageRenderers.kt
+[p55]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/weather/WeatherCityPickerPage.kt
+[p56]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/guide/HyperosShowcasePage.kt
+[p57]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/guide/MoreFeaturesPage.kt
+[p58]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/guide/StartupFlowPage.kt
+[p59]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/guide/UserGuidePage.kt
+[p60]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/showcase/MiuixShowcasePage.kt
+[p61]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/diagnostics/LiveDiagnosticsLogPage.kt
+[p62]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/diagnostics/LiveTestingFixturePage.kt
+[p63]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/diagnostics/MemoryStatsPage.kt
+[p64]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/diagnostics/PerfReportPage.kt
+[p65]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/AboutStaticPage.kt
+[p66]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/AboutUpdatePage.kt
+[p67]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/AdvancedOptionsPage.kt
+[p68]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/ChangelogPage.kt
+[p69]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/ContributorsPage.kt
+[p70]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/OpenSourceLicensesPage.kt
+[p71]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/OpenSourceLicensesPage.kt
+[p72]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/SupportCreatorPage.kt
+[p73]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/feedback/FeedbackPage.kt
+[p74]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsAppearancePage.kt
+[p75]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsBackdropFlowPage.kt
+[p76]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsBingWallpaperGalleryPage.kt
+[p77]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsCourseCardPage.kt
+[p78]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsDiagnosticsPage.kt
+[p79]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsHolidayAdvancedPage.kt
+[p80]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsHolidayPage.kt
+[p81]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsHomeNavigationPage.kt
+[p82]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsHomeWidgetPage.kt
+[p83]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsLivePage.kt
+[p84]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsLiveSelfCheckPage.kt
+[p85]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsMaterialPanels.kt
+[p86]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsMaterialPanels.kt
+[p87]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsResetPage.kt
+[p88]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsAppearancePage.kt
+[p89]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsTimetablePage.kt
+[p90]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsTimetablePageSettingsPage.kt
+[p91]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsTimetablePage.kt
+[p92]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsWallpaperPositionPage.kt
+[p93]: ../../app/src/main/kotlin/com/mutx163/qingyu/pages/settings/SettingsWeatherPage.kt
+[p94]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/live/DisplaySettingsPage.kt
+[p95]: ../../app/src/composeP1/kotlin/com/mutx163/qingyu/pages/live/DisplaySettingsPage.kt

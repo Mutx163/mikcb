@@ -137,6 +137,22 @@ fun LanEditHost(
 
     LanEditPage(
         model = model,
+        agentContent = {
+            val controller = com.mutx163.qingyu.pages.ai.AiAgentRuntime.controller
+            controller?.grants()?.forEach { grant ->
+                com.mutx163.qingyu.components.QingyuCard {
+                    top.yukonga.miuix.kmp.basic.Text("${grant.name} · ${grant.mode}")
+                    if (!grant.approved) top.yukonga.miuix.kmp.basic.TextButton(
+                        text = com.mutx163.qingyu.pages.ai.AiStrings.confirm.text,
+                        onClick = { controller.approve(grant.id); tick++ },
+                    )
+                    top.yukonga.miuix.kmp.basic.TextButton(
+                        text = com.mutx163.qingyu.pages.ai.AiStrings.delete.text,
+                        onClick = { controller.revoke(grant.id); tick++ },
+                    )
+                }
+            }
+        },
         onBack = onBack,
         onToggleRunning = {
             when (LanEditPageLogic.toggleIntent(running = snapshot.running, busy = busy)) {
@@ -266,6 +282,12 @@ object LanEditServiceRuntime {
                 )
                 val newServer = LanEditHttpServer(
                     router = router,
+                    extensionRoute = com.mutx163.qingyu.pages.ai.AiAgentController(
+                        repository, newSession,
+                        com.mutx163.qingyu.pages.ai.AiChanges(repository,
+                            com.mutx163.qingyu.platform.KeystoreSecretCipher("qingyu_ai_operations")::encrypt,
+                            com.mutx163.qingyu.platform.KeystoreSecretCipher("qingyu_ai_operations")::decrypt),
+                    ).also { com.mutx163.qingyu.pages.ai.AiAgentRuntime.controller = it }::route,
                     // 控制台页面与静态资源：不传这一项，电脑浏览器打开地址就是一片空白
                     // （`/` 落到路由层是 404，而 `/api/v1/*` 全通，现象上很难反推）。
                     staticAssets = LanEditStaticAssets { assetPath -> readConsoleAsset(context, assetPath) },
@@ -306,6 +328,7 @@ object LanEditServiceRuntime {
     }
 
     private fun stopLocked() {
+        com.mutx163.qingyu.pages.ai.AiAgentRuntime.controller = null
         val active = server
         val context = appContext
         server = null

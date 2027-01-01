@@ -1676,6 +1676,8 @@ fun TimetableWithCourseActions(
  * 没列到的路由会静默 no-op。下一刀接更多设置页时，**先来这里补表**，别在页面里硬编码。
  */
 fun shellPageIdForRoute(route: String?): String? = when (route) {
+    "/ai/assistant" -> "ai.assistant"
+    "/ai/settings" -> "ai.settings"
     // —— 设置族（4 页当前出站 + 兄弟页）——
     "/settings/general" -> "b.general"
     "/settings/appearance" -> "b.appearance"

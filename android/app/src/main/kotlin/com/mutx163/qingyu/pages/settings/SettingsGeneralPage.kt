@@ -63,6 +63,13 @@ object SettingsGeneralPage {
         nodes += SettingsGroup(
             id = "general.main",
             children = listOf(
+                settingsRow(
+                    id = "general.ai",
+                    component = MiuixRowComponent.ARROW,
+                    title = com.mutx163.qingyu.app.ArbText("aiAssistantTitle", "AI \u8bfe\u8868\u52a9\u624b"),
+                    action = SettingsAction.NAVIGATE,
+                    actionTarget = "/ai/assistant",
+                ),
                 // 语言行：写 `appLocaleTag`，壳在 `PagesShellActivity` 里灌进
                 // `AppLocaleRuntime`，所有 `ArbText.text` 立刻换语言（见文件头 KDoc）。
                 settingsRow(

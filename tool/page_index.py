@@ -24,6 +24,9 @@ def width_of(s):
 # 这些页面在代码里没有固定中文标题（标题由 spec / 日期 / 登录状态在运行期决定），
 # 按功能给一个人工确认过的中文名，避免表里混着英文入口名。
 ALIAS = {
+    "AiAssistantPage": "AI 课表助手",
+    "AiSettingsPage": "AI 服务设置",
+    "AiImportReviewPage": "AI 识别纠错",
     "DayViewPage": "日视图",
     "MonthViewPage": "月视图",
     "TimetableWeekPage": "周视图",
@@ -139,6 +142,7 @@ def manual_rows():
 
 
 GROUPS = [
+    ("AI 助手", "ai", ["ai"]),
     ("课表", "c", ["timetable"]),
     ("课程", "d1", ["course", "conflict"]),
     ("日程与任务", "d2", ["schedule", "task"]),

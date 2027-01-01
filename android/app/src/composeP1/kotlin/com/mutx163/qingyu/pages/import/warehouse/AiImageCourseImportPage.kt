@@ -86,6 +86,7 @@ fun AiImageCourseImportPage(
     onShowPromptSheet: () -> Unit = {},
     onPasteFromClipboard: () -> String = { "" },
     onConfirmImport: (AiCourseImportParseResult) -> Unit = {},
+    onOpenAssistant: (() -> Unit)? = null,
 ) {
     var rawJsonInput by input
     val previewLimit = AI_PREVIEW_COURSE_LIMIT.takeIf { previewingActiveProfile } ?: Int.MAX_VALUE
@@ -165,6 +166,10 @@ fun AiImageCourseImportPage(
             scrollBehavior = scrollBehavior,
             contentPadding = PaddingValues(bottom = 12.dp),
         ) {
+            onOpenAssistant?.let { open -> item(key = "ai_assistant") {
+                Button(onClick = open, modifier = Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin),
+                    colors = ButtonDefaults.buttonColorsPrimary()) { Text(com.mutx163.qingyu.pages.ai.AiStrings.assistantTitle.text) }
+            } }
             // 工作流指引卡片
             item(key = "workflow_guide") {
                 QingyuCard(

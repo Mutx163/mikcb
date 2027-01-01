@@ -18,4 +18,5 @@
 -->
 <full-backup-content>
     <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+    <exclude domain="sharedpref" path="qingyu_ai_private.xml" />
 </full-backup-content>

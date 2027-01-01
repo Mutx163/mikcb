@@ -83,6 +83,8 @@ data class AddTaskViewState(
     val dueDateFormatted: String = "",
     val isCompleted: Boolean = false,
     val shouldAutofocusTitle: Boolean = false,
+    val dueTimeText: String = "",
+    val estimatedMinutesText: String = "",
 ) {
     val canSave: Boolean get() = title.trim().isNotEmpty()
 }
@@ -418,6 +420,8 @@ object TaskFormLogic {
             isUserEdited = existingTask?.isUserEdited == true || existingTask != null,
             createdAt = existingTask?.createdAt ?: now,
             updatedAt = now,
+            dueTime = existingTask?.dueTime?.takeIf { hasDueDate },
+            estimatedMinutes = existingTask?.estimatedMinutes,
         )
     }
 }

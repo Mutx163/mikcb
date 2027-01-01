@@ -16,6 +16,10 @@ data class AiTimeBlock(val id: String, val sourceId: String, val kind: String, v
 }
 
 object AiCalendar {
+    private fun atClock(date: LocalDate, text: String): LocalDateTime = when (text) {
+        "24:00" -> date.plusDays(1).atStartOfDay()
+        else -> date.atTime(LocalTime.parse(text))
+    }
     fun profile(snapshot: TimetableSnapshot): TimetableProfile = snapshot.profiles.firstOrNull { it.id == snapshot.activeProfileId }
         ?: TimetableProfile(snapshot.activeProfileId ?: "default", "", snapshot.courses, scheduleItems = snapshot.scheduleItems,
             settings = snapshot.settings, currentWeek = snapshot.currentWeek.toLong(), createdAt = LocalDateTime.MIN, lastUsedAt = LocalDateTime.MIN)
@@ -29,7 +33,7 @@ object AiCalendar {
         val result = mutableListOf<AiTimeBlock>()
         for (offset in 0..java.time.temporal.ChronoUnit.DAYS.between(from, to)) {
             val day = from.plusDays(offset)
-            val week = java.time.temporal.ChronoUnit.WEEKS.between(monday, day).toInt() + 1
+            val week = Math.floorDiv(java.time.temporal.ChronoUnit.DAYS.between(monday, day), 7L).toInt() + 1
             for (course in courses) {
                 if (week !in 1..profile.settings.semesterWeekCount || course.dayOfWeek != day.dayOfWeek.value || !course.isActiveInWeek(week)) continue
                 val resolved = times.resolve(profile, course, day)
@@ -37,17 +41,17 @@ object AiCalendar {
                 val clock = resolved.clock ?: throw IllegalArgumentException("ai_time_unknown")
                 val original = course.dayMove?.let { move -> profile.courses.firstOrNull { "day-move:${move.from}:${it.id}" == course.id }?.id } ?: course.id
                 result += AiTimeBlock("${course.id}@$day", original, "course", course.name,
-                    day.atTime(LocalTime.parse(clock.startTime)), day.atTime(LocalTime.parse(clock.endTime)), course.location)
+                    atClock(day, clock.startTime), atClock(day, clock.endTime), course.location)
             }
             for (exam in profile.exams.filter { it.dateTime.toLocalDate() == day }) {
-                result += AiTimeBlock(exam.id, exam.id, "exam", exam.name, day.atTime(LocalTime.parse(exam.startTime)),
-                    day.atTime(LocalTime.parse(exam.endTime)), exam.location.orEmpty())
+                result += AiTimeBlock(exam.id, exam.id, "exam", exam.name, atClock(day, exam.startTime),
+                    atClock(day, exam.endTime), exam.location.orEmpty())
             }
             for (item in profile.scheduleItems.filter { it.occursOn(day.atStartOfDay()) }) {
                 val startDay = when (item.isRecurring) { true -> day; false -> item.startDate.toLocalDate() }
                 val endDay = when (item.isRecurring) { true -> day; false -> item.endDate.toLocalDate() }
-                val start = startDay.atTime(LocalTime.parse(item.startTime))
-                val end = endDay.atTime(LocalTime.parse(item.endTime))
+                val start = atClock(startDay, item.startTime)
+                val end = atClock(endDay, item.endTime)
                 val id = when (item.isRecurring || item.isSeriesOverride) { true -> "${item.seriesRootId}@${item.occurrenceDate?.toLocalDate() ?: day}"; false -> item.id }
                 result += AiTimeBlock(id, item.seriesRootId, "schedule", item.title, start, end, item.location.orEmpty())
             }
@@ -84,13 +88,17 @@ object AiCalendar {
         require(to >= from && java.time.temporal.ChronoUnit.DAYS.between(from, to) <= 30) { "ai_date_range" }
         val profile = profile(snapshot)
         val result = when (command.action) {
-            "query_tasks" -> profile.tasks.map { mapOf("id" to it.id, "courseId" to it.courseId, "title" to it.title, "dueDate" to it.dueDate?.toLocalDate()?.toString(), "completed" to it.isCompleted, "note" to it.note) }
-            "query_settings" -> profile.settings.toJson() + mapOf("timeSchemes" to snapshot.timeSchemes.map { it.toJson() }, "dateRules" to snapshot.scheduleDateRules.map { it.toJson() })
+            "query_tasks" -> profile.tasks.filter { (command.from == null && command.to == null || it.dueDate?.toLocalDate()?.let { date -> date in from..to } == true) &&
+                (command.name == null || it.title.contains(command.name, ignoreCase = true)) }.map { mapOf("id" to it.id, "courseId" to it.courseId, "title" to it.title,
+                    "dueDate" to it.dueDate?.toLocalDate()?.toString(), "dueTime" to it.dueTime, "estimatedMinutes" to it.estimatedMinutes, "completed" to it.isCompleted, "note" to it.note) }
+            "query_settings" -> profile.settings.toJson() + mapOf("timeSchemes" to snapshot.timeSchemes.map { it.toJson() }, "dateRules" to snapshot.scheduleDateRules.map { it.toJson() },
+                "locationTimeGroups" to snapshot.locationTimeGroups.map { it.toJsonMap() })
             "query_statistics" -> mapOf("courses" to profile.courses.size, "tasks" to profile.tasks.count { !it.isCompleted },
                 "minutes" to blocks(snapshot, from, to).filter { it.kind == "course" }.sumOf { Duration.between(it.start, it.end).toMinutes() })
             "find_free_slots" -> freeSlots(blocks(snapshot, from, to), from, to, command.minutes ?: 60).map(AiTimeBlock::toJson)
             "check_conflicts" -> conflicts(blocks(snapshot, from, to)).map { mapOf("left" to it.first.toJson(), "right" to it.second.toJson()) }
-            "query_exams" -> blocks(snapshot, from, to).filter { it.kind == "exam" }.map(AiTimeBlock::toJson)
+            "query_exams" -> profile.exams.filter { it.dateTime.toLocalDate() in from..to }.map { mapOf("id" to it.id, "courseId" to it.courseId,
+                "title" to it.name, "date" to it.dateTime.toLocalDate().toString(), "startTime" to it.startTime, "endTime" to it.endTime, "location" to it.location) }
             "query_schedule" -> blocks(snapshot, from, to).filter { command.name == null || it.title.contains(command.name, ignoreCase = true) }.map(AiTimeBlock::toJson)
             else -> throw IllegalArgumentException("ai_unknown_action")
         }

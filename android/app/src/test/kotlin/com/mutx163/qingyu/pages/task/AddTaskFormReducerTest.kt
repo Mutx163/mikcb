@@ -22,6 +22,16 @@ import java.time.LocalDateTime
  * 以及 Dart `lib/screens/add_task_screen.dart:115-124`（`_dueDate` / `_hasDueDate` 的初始化）。
  */
 class AddTaskFormReducerTest {
+    @Test
+    fun taskEditorKeepsPreciseDeadlineAndEstimatedMinutes() {
+        val now = LocalDateTime.of(2027, 1, 4, 8, 0)
+        val task = CourseTask("t", "Homework", dueDate = now.toLocalDate().atStartOfDay(), createdAt = now, updatedAt = now,
+            dueTime = "20:00", estimatedMinutes = 90)
+        val state = AddTaskFormReducer.initialFromTask(task, emptyList())
+        val saved = AddTaskFormReducer.buildTask(state.copy(title = "Updated"), task, now)
+        assertEquals("20:00", saved.dueTime)
+        assertEquals(90, saved.estimatedMinutes)
+    }
 
     private val today = LocalDateTime.of(2026, 10, 28, 15, 30)
     private val occurrenceDate = LocalDateTime.of(2026, 10, 30, 8, 0)

@@ -45,6 +45,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun AiImageCourseImportHost(
     repository: TimetableRepository,
     onBack: () -> Unit,
+    onOpenAssistant: (() -> Unit)? = null,
     confirmation: ImportConfirmation = remember(repository) {
         ImportConfirmation(repository, repository.snapshot.activeProfileId ?: TimetableRepository.DEFAULT_PROFILE_ID)
     },
@@ -116,6 +117,7 @@ fun AiImageCourseImportHost(
     BackHandler(enabled = !showPromptSheet, onBack = ::cancel)
     AiImageCourseImportPage(
         onBack = ::cancel,
+        onOpenAssistant = onOpenAssistant.takeIf { confirmation.target?.id == repository.snapshot.activeProfileId },
         input = input,
         previewingActiveProfile = confirmation.target?.id == confirmation.baseline.activeProfileId,
         onCopyPrompt = {

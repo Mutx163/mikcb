@@ -76,6 +76,7 @@ fun AddTaskPage(
     onBack: () -> Unit,
     onTitleChange: (String) -> Unit,
     onNoteChange: (String) -> Unit,
+    extraFields: @Composable () -> Unit = {},
     onHasDueDateChange: (Boolean) -> Unit,
     onCompletedChange: (Boolean) -> Unit,
     onSave: () -> Unit,
@@ -330,6 +331,7 @@ fun AddTaskPage(
                     }
                 }
 
+                item { extraFields() }
                 // ── 2. 来源课程 / 截止日期 / 已完成（Dart `HyperosListGroup` :230-270）──
                 item {
                     QingyuCard(modifier = Modifier.fillMaxWidth()) {

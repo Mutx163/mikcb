@@ -48,6 +48,7 @@ data class ScheduleItemData(
     val enabled: Boolean = true,
     val seriesId: String? = null,
     val occurrenceDate: String? = null,
+    val taskId: String? = null,
 ) {
     val isRecurring: Boolean
         get() = recurrence != ScheduleRecurrence.NONE

@@ -74,6 +74,7 @@ class LanEditHttpServer(
      * 测试注入小预算来构造「预算占满」的确定性场景。
      */
     private val bodyBudget: LanEditBodyBudget = LanEditBodyBudget(LanEditHttpLimits.MAX_INFLIGHT_BODY_BYTES),
+    private val extensionRoute: ((LanEditHttpRequest) -> LanEditHttpResponse?)? = null,
 ) {
 
     private val running = AtomicBoolean(false)
@@ -249,10 +250,11 @@ class LanEditHttpServer(
             // 页面与子资源走静态分发，其余走 API 路由（Dart `_handleRequest` 的同一分支）。
             // 判据抽在 `isStaticAssetRequest` 里并有单测：这条写错会表现成「API 全 404」
             // 或「接口路径被当成页面」，两种都很难从现象反推。
-            val response = if (staticAssets != null && isStaticAssetRequest(request.method, request.path)) {
-                staticAssets.serve(request.path)
-            } else {
-                router.route(request)
+            val extended = extensionRoute?.invoke(request)
+            val response = when {
+                extended != null -> extended
+                staticAssets != null && isStaticAssetRequest(request.method, request.path) -> staticAssets.serve(request.path)
+                else -> router.route(request)
             }
             writeQuietly(socket, response)
         } catch (error: LanEditHttpException) {

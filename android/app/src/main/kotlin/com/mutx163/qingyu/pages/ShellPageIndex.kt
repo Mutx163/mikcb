@@ -508,6 +508,10 @@ fun ShellPageContent(
         // （原来喂空构造 state ⇒ 永远「第 1 周 / 共 20 周 / 未设置」，与子页真相矛盾）。
         // 2026-11-01 F25：其余五行（课表名 / 时间模板 / 节假日 / 天气 / 情侣）也接上真值，
         // 详见 `SettingsTimetableHubLogic`。
+        "ai.assistant" -> com.mutx163.qingyu.pages.ai.AiAssistantPage(
+            repository = wiring.timetable, onBack = onBack, onSettings = { onOpenPage("ai.settings") },
+        )
+        "ai.settings" -> com.mutx163.qingyu.pages.ai.AiSettingsPage(onBack = onBack)
         "b.settingsHome" -> {
             val categoryWidth = settingsPaneWidth()
             var detailRoute by rememberSaveable { mutableStateOf(SettingsTimetablePage.ROUTE_GENERAL) }
@@ -1679,6 +1683,16 @@ fun ShellPageContent(
                 },
                 onTitleChange = { taskForm = AddTaskFormReducer.withTitle(taskForm, it) },
                 onNoteChange = { taskForm = AddTaskFormReducer.withNote(taskForm, it) },
+                extraFields = {
+                    QingyuCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp)) {
+                            com.mutx163.qingyu.pages.ai.AiTextField(taskForm.dueTimeText,
+                                { taskForm = taskForm.copy(dueTimeText = it) }, label = com.mutx163.qingyu.pages.ai.AiStrings.deadlineTime.text, singleLine = true)
+                            com.mutx163.qingyu.pages.ai.AiTextField(taskForm.estimatedMinutesText,
+                                { taskForm = taskForm.copy(estimatedMinutesText = it) }, label = com.mutx163.qingyu.pages.ai.AiStrings.estimatedMinutes.text, singleLine = true)
+                        }
+                    }
+                },
                 // task-18：两个子弹层的**候选数据 + 处理函数**（弹层由页面自己弹）。
                 courseOptions = AddTaskFormReducer.coursePickerOptions(
                     wiring.timetable.snapshot.courses,
@@ -2510,6 +2524,7 @@ fun ShellPageContent(
         "g2.aiImageImport" -> AiImageCourseImportHost(
             repository = wiring.timetable,
             onBack = onBack,
+            onOpenAssistant = { onOpenPage("ai.assistant") },
             confirmation = rememberConfirmation(),
             onImported = onImported,
         )

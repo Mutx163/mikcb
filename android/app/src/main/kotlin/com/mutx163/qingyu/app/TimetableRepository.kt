@@ -251,14 +251,22 @@ class TimetableRepository(
     fun embeddedSettingsById(): Map<String, Map<String, Any?>> = store.embeddedSettingsById()
 
     fun commitAgentProfile(baseline: TimetableSnapshot, profile: TimetableProfile, operationId: String,
-        encryptedReceipt: String, settingsPatch: Map<String, String> = emptyMap()): Boolean {
+        encryptedReceipt: String, settingsPatch: Map<String, String> = emptyMap(),
+        dateRules: List<ScheduleDateRule>? = null, locationGroups: List<LocationTimeGroup>? = null): Boolean {
         synchronized(this) {
             if (store.rawJson("ai_operation:$operationId") != null) return true
             if (baseline != snapshot || profile.id != activeProfile.id || profile.isPartnerImported) return false
-            val profiles = upsertProfile(profile)
-            store.saveAgentProfile(profiles, profile, operationId, encryptedReceipt, settingsPatch)
+            val profiles = upsertProfile(profile).map { target ->
+                if (dateRules == null && locationGroups == null) return@map target
+                target.copy(courses = TimeSchemeLogic.syncCoursesWithEffectiveTimeSchemes(target.courses,
+                    loadedTimeSchemes, target.settings, locationGroups ?: loadedLocationTimeGroups, dateRules ?: loadedScheduleDateRules))
+            }
+            store.saveAgentProfile(profiles, profile, operationId, encryptedReceipt, settingsPatch, dateRules, locationGroups)
             loadedProfiles = profiles
             loadedSettings = profile.settings
+            loadedCurrentWeek = profile.currentWeek.toInt()
+            dateRules?.let { loadedScheduleDateRules = it }
+            locationGroups?.let { loadedLocationTimeGroups = it }
             courseImportGeneration++
             currentLiveCourseId = null
             pendingNotify = true

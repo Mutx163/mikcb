@@ -42,5 +42,6 @@
         <!-- flutter_secure_storage 默认 prefs 名 = FlutterSecureStorage
              （FlutterSecureStorageConfig.DEFAULT_PREF_NAME），全部三组凭据都在这一个文件里。 -->
         <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+        <exclude domain="sharedpref" path="qingyu_ai_private.xml" />
     </device-transfer>
 </data-extraction-rules>

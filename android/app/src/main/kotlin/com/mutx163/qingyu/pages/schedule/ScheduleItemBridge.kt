@@ -38,6 +38,7 @@ object ScheduleItemBridge {
         enabled = item.enabled,
         seriesId = item.seriesId,
         occurrenceDate = item.occurrenceDate?.let { ScheduleItem.formatCalendarDate(it) },
+        taskId = item.taskId,
     )
 
     /**
@@ -72,6 +73,7 @@ object ScheduleItemBridge {
             enabled = draft.enabled,
             seriesId = draft.seriesId,
             occurrenceDate = draft.occurrenceDate?.let { parseDateIsoOrNull(it) },
+            taskId = draft.taskId,
         )
     }
 

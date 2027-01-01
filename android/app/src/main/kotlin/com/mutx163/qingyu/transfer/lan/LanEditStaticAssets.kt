@@ -61,6 +61,8 @@ class LanEditStaticAssets(
     fun mapAssetPath(path: String): String? = when (path) {
         "/", "/index.html" -> "lan_edit/index.html"
         "/assets/app.js" -> "lan_edit/app.js"
+        "/assets/agent.js" -> "lan_edit/agent.js"
+        "/agent" -> "lan_edit/index.html"
         "/assets/i18n.js" -> "lan_edit/i18n.js"
         "/assets/style.css", "/assets/lan-timetable.css" -> "lan_edit/lan-timetable.css"
         // 图标以 data: URI 内联在这个文件里，页面不依赖任何第三方 CDN：

@@ -33,11 +33,22 @@ class AiLocalStore(context: Context) {
         ?.map { entry ->
             val map = entry as Map<*, *>
             AiConversation(map["id"] as String, profileId, map["title"] as String, LocalDate.parse(map["date"] as String),
-                (map["messages"] as List<*>).map { raw -> val message = raw as Map<*, *>; AiMessage(message["role"] as String, message["text"] as String) })
+                (map["messages"] as List<*>).map { raw -> val message = raw as Map<*, *>; AiMessage(message["role"] as String, message["text"] as String, visible = message["visible"] as? Boolean ?: true) },
+                map["draft"] as? String ?: "", map["lastOperation"] as? String)
         }.orEmpty()
     fun saveConversation(conversation: AiConversation) {
         val entries = (conversations(conversation.profileId).filterNot { it.id == conversation.id } + conversation).takeLast(50)
         if (!prefs.edit().putString("history:${conversation.profileId}", "[${entries.joinToString(",") { it.encode() }}]").commit()) throw IOException("ai_save_failed")
     }
     fun clearHistory(profileId: String) { if (!prefs.edit().remove("history:$profileId").commit()) throw IOException("ai_save_failed") }
+    fun permission(name: String): Boolean = prefs.getBoolean("permission:$name", true)
+    fun savePermission(name: String, allowed: Boolean) {
+        if (!prefs.edit().putBoolean("permission:$name", allowed).commit()) throw IOException("ai_save_failed")
+    }
+    fun preferences(profileId: String): String = prefs.getString("preference:$profileId", "").orEmpty()
+    fun savePreferences(profileId: String, text: String) {
+        require(text.length <= 2000) { "ai_invalid_parameters" }
+        if (!prefs.edit().putString("preference:$profileId", text).commit()) throw IOException("ai_save_failed")
+    }
+    fun clearKey(id: String) { if (!prefs.edit().remove("key:$id").commit()) throw IOException("ai_save_failed") }
 }

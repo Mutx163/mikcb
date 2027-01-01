@@ -79,6 +79,7 @@ fun LanEditPage(
     onToggleRunning: () -> Unit,
     onCopyAddress: () -> Unit,
     onKeepAliveChange: (Boolean) -> Unit,
+    agentContent: @Composable () -> Unit = {},
 ) {
     val dark = isSystemInDarkTheme()
 
@@ -155,6 +156,7 @@ fun LanEditPage(
                             )
                         }
 
+                        if (model.running) agentContent()
                         // ── 启动失败 ──
                         val failed = model.startFailedText
                         if (failed != null) {

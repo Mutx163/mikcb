@@ -136,6 +136,7 @@
                   <span data-i18n="tabBackup">导入与备份</span>
                 </a>
               </li>
+              <li><a class="nav-link" href="#" data-tab="agent"><span data-i18n="agentTitle">Agent</span></a></li>
             </ul>
           </nav>
 
@@ -403,6 +404,29 @@
               </div>
             </div>
           </section>
+          <section id="agent-panel" class="tab-panel hidden stack">
+            <div class="card"><div class="card-header"><h3 data-i18n="agentTitle">Agent</h3></div>
+              <div class="card-body stack">
+                <p data-i18n="agentIntro"></p>
+                <label for="agent-name" data-i18n="agentName"></label>
+                <input id="agent-name" class="input" value="Agent" maxlength="80">
+                <label for="agent-mode" data-i18n="agentMode"></label>
+                <select id="agent-mode" class="select"><option value="read" data-i18n="agentRead"></option><option value="confirm" data-i18n="agentConfirm"></option><option value="direct" data-i18n="agentDirect"></option></select>
+                <button id="agent-create" class="btn btn-primary" type="button" data-i18n="agentCreate"></button>
+                <p id="agent-status" role="status"></p>
+                <label for="agent-client" data-i18n="agentClient"></label>
+                <select id="agent-client" class="select"><option value="generic" data-i18n="agentGeneric"></option><option value="json" data-i18n="agentJson"></option><option value="codex">Codex CLI</option></select>
+                <pre id="agent-config" class="import-result-log"></pre>
+                <p data-i18n="agentClientNotice"></p>
+                <label for="agent-token" data-i18n="agentToken"></label>
+                <input id="agent-token" class="input" type="password" readonly autocomplete="off">
+                <button id="agent-copy-token" class="btn btn-outline" type="button" data-i18n="agentCopyToken"></button>
+                <button id="agent-refresh" class="btn btn-outline" type="button" data-i18n="refreshSync"></button>
+                <div id="agent-connections" class="stack"></div>
+              </div>
+            </div>
+            <div class="card"><div class="card-header"><h3 data-i18n="agentOperations"></h3></div><div id="agent-operations" class="card-body stack"></div></div>
+          </section>
         </div>
       </div>
     </div>
@@ -498,5 +522,6 @@
 
   <script src="/assets/i18n.js"></script>
   <script src="/assets/app.js"></script>
+  <script src="/assets/agent.js"></script>
 </body>
 </html>
