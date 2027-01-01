@@ -3,22 +3,21 @@ package com.mutx163.qingyu.pages.time_scheme
 import com.mutx163.qingyu.app.CourseTimeImpact
 import com.mutx163.qingyu.app.CourseTimeSource
 import androidx.compose.foundation.background
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
+import top.yukonga.miuix.kmp.glass.GlassSecondaryPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
+import top.yukonga.miuix.kmp.blur.Backdrop
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalLayoutDirection
+import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.icon.symbol.Copy
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.icon.symbol.Info
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Share
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -136,30 +135,34 @@ data class TimeSchemeMenuState(
 @Composable
 fun TimeSchemeMenuPopup(
     state: TimeSchemeMenuState?,
-    anchor: Rect?,
+    anchor: GlassPopupAnchor,
+    backdrop: Backdrop?,
+    anchorContent: @Composable () -> Unit,
+    stacked: Boolean,
+    onMenuWidthChanged: (Dp) -> Unit,
+    onShareAnchorChanged: (Rect) -> Unit,
     onDismiss: () -> Unit,
     onAction: (TimeSchemeAction) -> Unit,
 ) {
     val current = rememberLastNonNull(state)
-    val lastAnchor = rememberLastNonNull(anchor)
+    val density = LocalDensity.current
     Box(Modifier.fillMaxSize()) {
-        GlassPopup(
+        GlassTransformPopup(
             show = state != null,
-            anchorBounds = lastAnchor ?: Rect.Zero,
-            backdrop = LocalQingyuPageBackdrop.current,
+            anchor = anchor,
+            anchorContent = anchorContent,
+            backdrop = backdrop,
+            stacked = stacked,
+            onMeasured = { onMenuWidthChanged(with(density) { it.width.toDp() }) },
             onDismissRequest = onDismiss,
         ) {
             current?.items.orEmpty().forEach { item ->
                 GlassPopupItem(
                     text = item.label,
-                    icon = when (item.action) {
-                        TimeSchemeAction.APPLY_TO_CURRENT -> MiuixIcons.Symbol.Ok
-                        TimeSchemeAction.EDIT_SECTIONS, TimeSchemeAction.RENAME -> MiuixIcons.Symbol.Edit
-                        TimeSchemeAction.VIEW_USAGE -> MiuixIcons.Symbol.Info
-                        TimeSchemeAction.DUPLICATE -> MiuixIcons.Symbol.Copy
-                        TimeSchemeAction.SHARE -> MiuixIcons.Symbol.Share
-                        TimeSchemeAction.DELETE -> MiuixIcons.Symbol.Delete
-                    }.toImageVector(),
+                    showArrow = item.action == TimeSchemeAction.SHARE,
+                    modifier = Modifier.onGloballyPositioned {
+                        if (item.action == TimeSchemeAction.SHARE) onShareAnchorChanged(it.boundsInWindow())
+                    },
                     contentColor = when (item.action) {
                         TimeSchemeAction.DELETE -> MiuixTheme.colorScheme.error
                         else -> MiuixTheme.colorScheme.onSurfaceContainer
@@ -470,32 +473,45 @@ fun TimeSchemeUsageSheet(
 @Composable
 fun TimeSchemeShareSheetDialog(
     sheet: TimeSchemeShareSheet?,
+    materialAnchor: GlassPopupAnchor,
+    minWidth: Dp,
+    backdrop: Backdrop?,
     onDismiss: () -> Unit,
     onShareSystem: () -> Unit,
     onShareQr: () -> Unit,
+    onDismissFinished: () -> Unit,
     qrEnabled: Boolean = true,
     anchor: Rect = Rect.Zero,
 ) {
     val current = rememberLastNonNull(sheet)
+    val arrowTurn = CascadingPopupDefaults.arrowRotation(LocalLayoutDirection.current)
     Box(Modifier.fillMaxSize()) {
-        GlassPopup(
+        GlassSecondaryPopup(
             show = sheet != null,
             anchorBounds = anchor,
-            backdrop = LocalQingyuPageBackdrop.current,
+            materialAnchor = materialAnchor,
+            sizing = top.yukonga.miuix.kmp.glass.GlassPopupSizing(minWidth = minWidth),
+            backdrop = backdrop,
             onDismissRequest = onDismiss,
+            onDismissFinished = onDismissFinished,
         ) {
-            val share = current ?: return@GlassPopup
+            val share = current ?: return@GlassSecondaryPopup
+            GlassPopupItem(
+                text = share.title,
+                showArrow = true,
+                arrowRotation = { arrowTurn },
+                enabled = sheet != null,
+                onClick = onDismiss,
+            )
             if (qrEnabled) {
                 GlassPopupItem(
                     text = share.viaQrLabel,
-                    icon = MiuixIcons.Symbol.Share.toImageVector(),
                     enabled = sheet != null,
                     onClick = onShareQr,
                 )
             }
             GlassPopupItem(
                 text = share.viaSystemLabel,
-                icon = MiuixIcons.Symbol.Share.toImageVector(),
                 enabled = sheet != null,
                 onClick = onShareSystem,
             )

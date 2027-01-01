@@ -2,6 +2,14 @@ package com.mutx163.qingyu.app
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -288,13 +296,27 @@ fun TimeSchemeManagementHost(
     // 发布版 `_schemeMenuSession` 同口径（见 `time_scheme_management_screen.dart` 注释）。
     var menuSession by remember { mutableStateOf<MenuSession?>(null) }
     var shareMenuAnchor by remember { mutableStateOf(Rect.Zero) }
+    val initialMenuAnchor = rememberGlassPopupAnchor()
+    var menuAnchor by remember { mutableStateOf(initialMenuAnchor) }
+    var menuBackdrop by remember { mutableStateOf<Backdrop?>(null) }
+    var menuContent by remember { mutableStateOf<@Composable () -> Unit>({}) }
+    val shareBackdrop = rememberLayerBackdrop()
+    var recordShareBackdrop by remember { mutableStateOf(false) }
+    var primaryMenuWidth by remember { mutableStateOf(GlassPopupDefaults.MinWidth) }
 
-    fun openMenu(schemeId: String, anchor: Rect?) {
+    fun openMenu(
+        schemeId: String,
+        anchor: GlassPopupAnchor,
+        backdrop: Backdrop?,
+        icon: @Composable () -> Unit,
+    ) {
         // 2026-11-10：分享项不再被过滤掉（打包器与分享适配器都已就绪，见文件头差异表）。
         val items = currentModel.menu(schemeId)
         if (items.isEmpty()) return
         val name = currentModel.row(schemeId)?.title.orEmpty()
-        shareMenuAnchor = anchor ?: Rect.Zero
+        menuAnchor = anchor
+        menuBackdrop = backdrop
+        menuContent = icon
         menuSession = MenuSession(
             anchor = anchor,
             state = TimeSchemeMenuState(schemeId = schemeId, schemeName = name, items = items),
@@ -349,48 +371,65 @@ fun TimeSchemeManagementHost(
             // （Dart `_shareTimeScheme:851-893`；2026-11-10 接上，之前菜单里把这项剪掉了）。
             TimeSchemeAction.SHARE -> {
                 currentModel.shareSheet(schemeId)?.let { sheet ->
+                    recordShareBackdrop = true
                     dialog = TimeSchemeDialog.Share(sheet)
                 }
             }
         }
     }
 
-    TimeSchemeManagementPageHost(
-        model = currentModel,
-        // A2（2026-11-10）：门拆了——首帧就有轻模型，页面不再有「进页转圈」这一段。
-        // `isLoading` 参数保留给预览档与将来的真慢加载点，真实路径恒 false。
-        isLoading = false,
-        onBack = onBack,
-        onCreate = { onOpenEditor("") },
-        onOpenMenu = { schemeId, anchor -> openMenu(schemeId, anchor) },
-        onApply = { schemeId -> dispatch(schemeId, TimeSchemeAction.APPLY_TO_CURRENT) },
-        onEditSections = { schemeId -> onOpenEditor(schemeId) },
-        onOpenLocationEntry = onOpenLocationEntry,
-        onOpenDateRules = onOpenDateRules,
-    )
-
-    // ---- 五个弹层全部常驻组合（2026-11-02 弹层债 #1）：原来的 `when (dialog)` 条件挂载，
-    // 父级一翻 false 整棵弹层就离开组合，官方 260ms 退场动画一次都播不出来。
-    // 可见性只交给各弹层内部的 `show`；退场期间的标题/正文由各弹层用 remember 保留的
-    // 最后一份非空状态渲染，不会闪成空板（同 settings 弹窗常驻组合配方）。----
-    val menuScope = coroutineScope
-    TimeSchemeMenuPopup(
-        state = menuSession?.state,
-        anchor = menuSession?.anchor,
-        onDismiss = { menuSession = null },
-        onAction = { action ->
-            val schemeId = menuSession?.state?.schemeId
-            // 先收起面板，隔 240ms 再动作：发布版 `_kCollapseBudget = 240ms`——
-            // 点条目就立即推页/弹框会把退场动画切在中间（发布版真机踩过这个坑）。
-            menuSession = null
-            if (schemeId != null) {
-                menuScope.launch {
-                    delay(240)
-                    dispatch(schemeId, action)
-                }
-            }
+    Box(
+        modifier = when (recordShareBackdrop) {
+            true -> Modifier.fillMaxSize().layerBackdrop(shareBackdrop)
+            false -> Modifier.fillMaxSize()
         },
-    )
+    ) {
+        TimeSchemeManagementPageHost(
+            model = currentModel,
+            // A2（2026-11-10）：门拆了——首帧就有轻模型，页面不再有「进页转圈」这一段。
+            // `isLoading` 参数保留给预览档与将来的真慢加载点，真实路径恒 false。
+            isLoading = false,
+            onBack = onBack,
+            onCreate = { onOpenEditor("") },
+            onOpenMenu = { schemeId, anchor, backdrop, icon -> openMenu(schemeId, anchor, backdrop, icon) },
+            onApply = { schemeId -> dispatch(schemeId, TimeSchemeAction.APPLY_TO_CURRENT) },
+            onEditSections = { schemeId -> onOpenEditor(schemeId) },
+            onOpenLocationEntry = onOpenLocationEntry,
+            onOpenDateRules = onOpenDateRules,
+        )
+
+        // ---- 五个弹层全部常驻组合（2026-11-02 弹层债 #1）：原来的 `when (dialog)` 条件挂载，
+        // 父级一翻 false 整棵弹层就离开组合，官方 260ms 退场动画一次都播不出来。
+        // 可见性只交给各弹层内部的 `show`；退场期间的标题/正文由各弹层用 remember 保留的
+        // 最后一份非空状态渲染，不会闪成空板（同 settings 弹窗常驻组合配方）。----
+        val menuScope = coroutineScope
+        TimeSchemeMenuPopup(
+            state = menuSession?.state,
+            anchor = menuAnchor,
+            backdrop = menuBackdrop,
+            anchorContent = menuContent,
+            stacked = recordShareBackdrop,
+            onMenuWidthChanged = { primaryMenuWidth = it },
+            onShareAnchorChanged = { if (!recordShareBackdrop) shareMenuAnchor = it },
+            onDismiss = { menuSession = null },
+            onAction = { action ->
+                val schemeId = menuSession?.state?.schemeId
+                if (action == TimeSchemeAction.SHARE) {
+                    if (schemeId != null) dispatch(schemeId, action)
+                    return@TimeSchemeMenuPopup
+                }
+                // 先收起面板，隔 240ms 再动作：发布版 `_kCollapseBudget = 240ms`——
+                // 点条目就立即推页/弹框会把退场动画切在中间（发布版真机踩过这个坑）。
+                menuSession = null
+                if (schemeId != null) {
+                    menuScope.launch {
+                        delay(240)
+                        dispatch(schemeId, action)
+                    }
+                }
+            },
+        )
+    }
 
     TimeSchemeReviewDialog(
         repository = repository,
@@ -473,6 +512,10 @@ fun TimeSchemeManagementHost(
     TimeSchemeShareSheetDialog(
         sheet = shareDialog?.sheet,
         anchor = shareMenuAnchor,
+        materialAnchor = menuAnchor,
+        minWidth = primaryMenuWidth,
+        backdrop = shareBackdrop,
+        onDismissFinished = { recordShareBackdrop = false },
         // 壳没给 `onRequestQrSend`（路由表那一行属 Lead）时，二维码入口不出现；
         // 系统分享那条走本文件 + 现成适配器，壳零改动就能用。
         qrEnabled = onRequestQrSend != null,
@@ -480,11 +523,13 @@ fun TimeSchemeManagementHost(
         onShareSystem = {
             val schemeId = shareDialog?.sheet?.schemeId ?: return@TimeSchemeShareSheetDialog
             dialog = TimeSchemeDialog.None
+            menuSession = null
             shareAsFile(schemeId)
         },
         onShareQr = {
             val schemeId = shareDialog?.sheet?.schemeId ?: return@TimeSchemeShareSheetDialog
             dialog = TimeSchemeDialog.None
+            menuSession = null
             shareAsQr(schemeId)
         },
     )
@@ -519,7 +564,7 @@ private fun TimeSchemeManagementPageHost(
     isLoading: Boolean,
     onBack: () -> Unit,
     onCreate: () -> Unit,
-    onOpenMenu: (String, Rect?) -> Unit,
+    onOpenMenu: (String, GlassPopupAnchor, Backdrop?, @Composable () -> Unit) -> Unit,
     onApply: (String) -> Unit,
     onEditSections: (String) -> Unit,
     onOpenLocationEntry: () -> Unit,
@@ -547,7 +592,7 @@ private fun TimeSchemeManagementPageHost(
  */
 private data class MenuSession(
     val state: TimeSchemeMenuState,
-    val anchor: Rect?,
+    val anchor: GlassPopupAnchor,
 )
 
 private sealed interface TimeSchemeDialog {

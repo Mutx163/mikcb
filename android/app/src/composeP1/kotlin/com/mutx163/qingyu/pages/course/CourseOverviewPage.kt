@@ -8,7 +8,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
-import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.blur.Backdrop
+import com.mutx163.qingyu.components.LocalQingyuBackButtonGlass
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,10 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -127,7 +131,15 @@ fun CourseOverviewPage(
     // 「排序」弹层的显示开关与锚点：**纯 UI 状态**（Dart `_sortPopupOpen` /
     // `_sortAnchorRect` 的对应物）。锚点在排序图标 `onGloballyPositioned` 时实测。
     var sortPopupOpen by remember { mutableStateOf(false) }
-    var sortAnchorBounds by remember { mutableStateOf(Rect.Zero) }
+    val sortAnchor = rememberGlassPopupAnchor()
+    var sortBackdrop by remember { mutableStateOf<Backdrop?>(null) }
+    val sortIcon: @Composable () -> Unit = {
+        Icon(
+            imageVector = MiuixIcons.Symbol.Sort.toImageVector(),
+            contentDescription = null,
+            tint = Color(QingyuTheme.actionIcon(dark)),
+        )
+    }
 
     // 共享骨架（2026-11-05 B 组迁移）：官方顶栏 + 标准返回键 + 顶栏毛玻璃 + actions 槽。
     // 返回键的显隐（根页不画）与玻璃圆底的出没门控都由骨架注入；大标题仍可折叠
@@ -141,16 +153,20 @@ fun CourseOverviewPage(
             // Dart 侧两个后缀都是 FHeaderAction 图标按钮：排序 + 添加。
             // 右上动作键与左上返回键同一套外观：共享玻璃圆底 + 细边 + 小外浮影。
             actions = {
+                val menuBackdrop = LocalQingyuPageBackdrop.current
                 QingyuGlassIconButton(
-                    onClick = { sortPopupOpen = true },
+                    onClick = {
+                        sortBackdrop = menuBackdrop
+                        sortPopupOpen = true
+                    },
                     contentDescription = CourseOverviewStrings.sortAction.text,
                     icon = MiuixIcons.Symbol.Sort.toImageVector(),
-                    tint = Color(QingyuTheme.actionIcon(dark)),
-                    // 记下排序图标的屏幕矩形，弹层据此右对齐、贴其下方。
-                    // 圆底外径 44dp（比原 IconButton 大 4dp），弹层跟着走 2dp，属预期。
-                    modifier = Modifier.onGloballyPositioned { coords ->
-                        sortAnchorBounds = coords.boundsInWindow()
-                    },
+                    modifier = Modifier.glassPopupAnchor(
+                        sortAnchor,
+                        cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                        floating = LocalQingyuBackButtonGlass.current,
+                    ),
+                    content = { Box(Modifier.glassPopupAnchorContent(sortAnchor)) { sortIcon() } },
                 )
                 QingyuGlassIconButton(
                     onClick = onAddCourse,
@@ -219,7 +235,9 @@ fun CourseOverviewPage(
         CourseOverviewSortPopup(
             show = sortPopupOpen,
             options = viewState.sortOptions,
-            anchor = sortAnchorBounds,
+            anchor = sortAnchor,
+            backdrop = sortBackdrop,
+            anchorContent = sortIcon,
             onSelect = { option ->
                 onSortModeSelected(option.mode)
                 sortPopupOpen = false
@@ -405,14 +423,17 @@ private fun CourseGroupRow(
 private fun BoxScope.CourseOverviewSortPopup(
     show: Boolean,
     options: List<CourseSortOption>,
-    anchor: Rect,
+    anchor: GlassPopupAnchor,
+    backdrop: Backdrop?,
+    anchorContent: @Composable () -> Unit,
     onSelect: (CourseSortOption) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    GlassPopup(
+    GlassTransformPopup(
         show = show,
-        anchorBounds = anchor,
-        backdrop = LocalQingyuPageBackdrop.current,
+        anchor = anchor,
+        anchorContent = anchorContent,
+        backdrop = backdrop,
         onDismissRequest = onDismiss,
     ) {
         options.forEach { option ->

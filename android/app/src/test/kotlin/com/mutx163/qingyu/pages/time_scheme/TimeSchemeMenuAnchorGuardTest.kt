@@ -13,7 +13,7 @@ import org.junit.Test
  * ## 它钉住的四件事
  *
  * 1. 卡片上的 ⋮ 必须**实测自己的窗口矩形并上报**（发布版 `HyperosAnchorMenuPopup` 就锚在它下面）；
- * 2. 菜单必须走 `GlassPopup + GlassPopupItem` 这条官方配方；
+ * 2. 菜单必须走 `GlassTransformPopup + GlassPopupItem` 这条官方配方；
  * 3. 旧的底部动作表 `TimeSchemeMenuSheet` 不许回来（那是用户点名难看的形态）；
  * 4. 面板里不许再出现「取消」条目/文字钮（发布版菜单没有取消项，点空白/返回键收起）。
  */
@@ -27,26 +27,26 @@ class TimeSchemeMenuAnchorGuardTest {
         assertTrue(
             "SchemeCard 的 ⋮ 没有 `onGloballyPositioned { … boundsInWindow() }`——" +
                 "菜单就拿不到锚点，只能退回底部弹层",
-            page.contains("onGloballyPositioned") && page.contains("boundsInWindow()"),
+            page.contains("Modifier.glassPopupAnchor(menuAnchor") && page.contains("glassPopupAnchorContent(menuAnchor)"),
         )
         assertTrue(
             "页面必须把 anchor 交给宿主（`onOpenMenu: (schemeId, anchor: Rect?)`）",
-            page.contains("onOpenMenu: (schemeId: String, anchor: Rect?) -> Unit"),
+            page.contains("anchor: GlassPopupAnchor") && page.contains("backdrop: Backdrop?"),
         )
         assertTrue(
             "⋮ 的点击必须带出锚点（`onClick = { onOpenMenu(menuAnchor) }`）",
-            page.contains("onOpenMenu(menuAnchor)"),
+            page.contains("onOpenMenu(menuAnchor, menuBackdrop, menuIcon)"),
         )
     }
 
     @Test
     fun `菜单必须走官方锚点菜单配方`() {
         val menu = SourceSlice.functionBody(dialogs, "fun TimeSchemeMenuPopup(")
-        assertTrue("找不到 GlassPopup(", menu.contains("GlassPopup("))
+        assertTrue("找不到 GlassTransformPopup(", menu.contains("GlassTransformPopup("))
         assertTrue("找不到 GlassPopupItem(", menu.contains("GlassPopupItem("))
         assertTrue(
             "菜单必须使用最后一次按钮位置",
-            menu.contains("anchorBounds = lastAnchor ?: Rect.Zero"),
+            menu.contains("anchor = anchor") && menu.contains("anchorContent = anchorContent"),
         )
         assertTrue(
             "删除项必须用 error 色（发布版 destructive 红字）",

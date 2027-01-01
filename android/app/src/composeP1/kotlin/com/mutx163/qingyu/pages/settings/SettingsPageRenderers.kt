@@ -5,6 +5,7 @@ import com.mutx163.qingyu.infra.ReportActionTrail as Trail
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
+import com.mutx163.qingyu.components.QingyuGlassIconButton
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
@@ -49,9 +50,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.blur.Backdrop
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -213,7 +217,7 @@ internal val LocalSettingsSliderEditFinished = compositionLocalOf<(rowId: String
 internal val LocalSelectedSettingsRoute = compositionLocalOf<String?> { null }
 
 /** 行尾按钮把位置与页面采样源交给弹层宿主，菜单不进入页面自己的采样层。 */
-internal val LocalSettingsMenuAnchor = compositionLocalOf<(Rect, Backdrop?) -> Unit> { { _, _ -> } }
+internal val LocalSettingsMenuAnchor = compositionLocalOf<(GlassPopupAnchor, Backdrop?, @Composable () -> Unit) -> Unit> { { _, _, _ -> } }
 
 /** 把 [LocalSettingsSliderEditFinished] 下发到列表里的 [SliderRow]（见该 local 的 KDoc）。 */
 @Composable
@@ -662,12 +666,23 @@ private fun SettingsRowView(
                         if (kind != null) {
                             val onMenuAnchor = LocalSettingsMenuAnchor.current
                             val menuBackdrop = LocalQingyuPageBackdrop.current
-                            var menuBounds by remember { mutableStateOf(Rect.Zero) }
-                            TextButton(
-                                modifier = Modifier.onGloballyPositioned { menuBounds = it.boundsInWindow() },
-                                text = label,
+                            val menuAnchor = rememberGlassPopupAnchor()
+                            val menuIcon: @Composable () -> Unit = {
+                                Icon(
+                                    imageVector = MiuixIcons.Symbol.More.toImageVector(),
+                                    contentDescription = null,
+                                )
+                            }
+                            QingyuGlassIconButton(
+                                modifier = Modifier.glassPopupAnchor(
+                                    menuAnchor,
+                                    cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                                ),
+                                contentDescription = label,
+                                icon = MiuixIcons.Symbol.More.toImageVector(),
+                                content = { Box(Modifier.glassPopupAnchorContent(menuAnchor)) { menuIcon() } },
                                 onClick = {
-                                    onMenuAnchor(menuBounds, menuBackdrop)
+                                    onMenuAnchor(menuAnchor, menuBackdrop, menuIcon)
                                     onAction(kind, trailingTargetOf(row), row.id)
                                 },
                             )

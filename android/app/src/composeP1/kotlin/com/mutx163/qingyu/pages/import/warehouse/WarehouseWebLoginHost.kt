@@ -21,18 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
-import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
-import top.yukonga.miuix.kmp.icon.symbol.Copy
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.icon.symbol.Info
-import top.yukonga.miuix.kmp.icon.symbol.Ok
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -305,7 +296,9 @@ fun WarehouseWebLoginHost(
     // 「更多」菜单（发布版 `HyperosAnchorMenuPopup` 的 Compose 等价形态）：顶栏那颗
     // 图标只回调 `onMoreOptions`，菜单本体与动作都落在宿主（页面不碰凭据）。
     var showMoreMenu by remember { mutableStateOf(false) }
-    var moreMenuAnchor by remember { mutableStateOf(Rect.Zero) }
+    val initialMenuAnchor = rememberGlassPopupAnchor()
+    var moreMenuAnchor by remember { mutableStateOf(initialMenuAnchor) }
+    var moreMenuIcon by remember { mutableStateOf<@Composable () -> Unit>({}) }
     // 受信 host（适配器登记地址 + 自定义覆盖地址）：凭据**没绑 host**（老数据）时只认这几个站。
     val trustedLoginHosts = remember(adapter.importUrl, customUrl) {
         warehouseTrustedLoginHosts(adapter.importUrl, customUrl)
@@ -2361,7 +2354,10 @@ fun WarehouseWebLoginHost(
                 handleBridgeMessage(raw)
             },
             onMoreOptions = { showMoreMenu = true },
-            onMoreAnchorChanged = { moreMenuAnchor = it },
+            onMoreAnchorChanged = { anchor, icon ->
+                moreMenuAnchor = anchor
+                moreMenuIcon = icon
+            },
             // ---- 记住账号 / 密码的四条回调（以前全是页面默认空实现 ⇒ 两张卡永远不出现）----
             onAutofillLogin = { fillRememberedLogin() },
             onDismissAutofill = { dismissAutofillPrompt() },
@@ -2527,15 +2523,15 @@ fun WarehouseWebLoginHost(
         //   顶栏不再画那颗按钮，见 `WarehouseWebLoginPage` 的动作区）；
         // - 记住账号三项正好补上「清除」这个全仓都没有调用方的能力（2026-11-10 审核）。
         // WebView 不参与实时采样；官方玻璃菜单使用不透明底色，保留边缘与阴影。
-        GlassPopup(
+        GlassTransformPopup(
             backdrop = null,
             show = showMoreMenu,
-            anchorBounds = moreMenuAnchor,
+            anchor = moreMenuAnchor,
+            anchorContent = moreMenuIcon,
             onDismissRequest = { showMoreMenu = false },
         ) {
             GlassPopupItem(
                 text = WarehouseStrings.schoolCheckAction.text,
-                icon = MiuixIcons.Symbol.Refresh.toImageVector(),
                 enabled = showMoreMenu && repository != null && !isExecuting && !scriptActive && !importWriting &&
                     !courseParsing && courseCheckParsing == null && coursesSession == null &&
                     coursesFinalizePlan == null && courseUpdate == null && !isMacroReplaying() &&
@@ -2548,7 +2544,6 @@ fun WarehouseWebLoginHost(
             if (repository?.canUndoSchoolCourseUpdate() == true) {
                 GlassPopupItem(
                     text = WarehouseStrings.schoolCheckUndo.text,
-                    icon = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
                     enabled = showMoreMenu && !isExecuting && !scriptActive && !importWriting && !courseParsing &&
                         courseCheckParsing == null && coursesSession == null && coursesFinalizePlan == null,
                     onClick = {
@@ -2572,7 +2567,6 @@ fun WarehouseWebLoginHost(
             }
             GlassPopupItem(
                 text = WarehouseStrings.rememberCurrentInputTooltip.text,
-                icon = MiuixIcons.Symbol.Edit.toImageVector(),
                 enabled = showMoreMenu,
                 onClick = {
                     showMoreMenu = false
@@ -2581,7 +2575,6 @@ fun WarehouseWebLoginHost(
             )
             GlassPopupItem(
                 text = WarehouseStrings.fillRememberedTooltip.text,
-                icon = MiuixIcons.Symbol.Ok.toImageVector(),
                 // 与发布版一致：没记过账号时该项不可点（不是点了没反应）。
                 enabled = showMoreMenu && storedLogin != null,
                 onClick = {
@@ -2591,7 +2584,6 @@ fun WarehouseWebLoginHost(
             )
             GlassPopupItem(
                 text = WarehouseStrings.clearRememberedTooltip.text,
-                icon = MiuixIcons.Symbol.Delete.toImageVector(),
                 contentColor = MiuixTheme.colorScheme.error,
                 enabled = showMoreMenu && storedLogin != null,
                 onClick = {
@@ -2601,7 +2593,6 @@ fun WarehouseWebLoginHost(
             )
             GlassPopupItem(
                 text = WarehouseStrings.copyCurrentAddressTooltip.text,
-                icon = MiuixIcons.Symbol.Copy.toImageVector(),
                 enabled = showMoreMenu,
                 onClick = {
                     showMoreMenu = false
@@ -2612,7 +2603,6 @@ fun WarehouseWebLoginHost(
             // 超时弹窗第三颗按钮用的同一个 `showImportLog`。
             GlassPopupItem(
                 text = WarehouseStrings.warehouseImportExecutionLogMenuLabel.text,
-                icon = MiuixIcons.Symbol.Info.toImageVector(),
                 enabled = showMoreMenu,
                 onClick = {
                     showMoreMenu = false
@@ -2621,7 +2611,6 @@ fun WarehouseWebLoginHost(
             )
             GlassPopupItem(
                 text = WarehouseStrings.webDebugReportCopyAction.text,
-                icon = MiuixIcons.Symbol.Copy.toImageVector(),
                 enabled = showMoreMenu,
                 onClick = {
                     showMoreMenu = false

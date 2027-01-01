@@ -16,9 +16,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.basic.IconButtonDefaults
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import com.mutx163.qingyu.components.QingyuLoadingCenter
@@ -97,7 +99,7 @@ fun WarehouseWebLoginPage(
     onReload: () -> Unit = {},
     onToggleDesktopMode: () -> Unit = {},
     onMoreOptions: () -> Unit = {},
-    onMoreAnchorChanged: (Rect) -> Unit = {},
+    onMoreAnchorChanged: (GlassPopupAnchor, @Composable () -> Unit) -> Unit = { _, _ -> },
     onAutofillLogin: () -> Unit = {},
     onDismissAutofill: () -> Unit = {},
     onSaveRememberedLogin: () -> Unit = {},
@@ -114,6 +116,10 @@ fun WarehouseWebLoginPage(
     /** 面板顶栏返回（宿主置 [showImportLog] 为假）。 */
     onCloseImportLog: () -> Unit = {},
 ) {
+    val moreAnchor = rememberGlassPopupAnchor()
+    val moreIcon: @Composable () -> Unit = {
+        Icon(imageVector = MiuixIcons.Symbol.More.toImageVector(), contentDescription = WarehouseStrings.moreActionsTooltip.text)
+    }
     // 与 Dart 侧 warehouse_adapter_web_login_screen.dart:841-844 对齐
     // （title: SizedBox.shrink()、collapsibleLargeTitle: false）：这一页滚动发生在 WebView
     // 内部，大标题永远不会被收起，只会常驻占掉一行高度；用官方「单行小标题」变体钉死。
@@ -195,10 +201,13 @@ fun WarehouseWebLoginPage(
             // 2026-11-14 用户实报：顶栏单独一颗玻璃球长得跟同页其它动作键不一样，
             // 且与「更多」并列两套入口，用户要猜哪个是完整的。入口只留菜单一处。
             IconButton(
-                onClick = onMoreOptions,
-                modifier = Modifier.onGloballyPositioned { onMoreAnchorChanged(it.boundsInWindow()) },
+                onClick = {
+                    onMoreAnchorChanged(moreAnchor, moreIcon)
+                    onMoreOptions()
+                },
+                modifier = Modifier.glassPopupAnchor(moreAnchor, cornerRadius = IconButtonDefaults.MinHeight / 2),
             ) {
-                Icon(imageVector = MiuixIcons.Symbol.More.toImageVector(), contentDescription = WarehouseStrings.moreActionsTooltip.text)
+                Box(Modifier.glassPopupAnchorContent(moreAnchor)) { moreIcon() }
             }
         },
         bottomBar = {

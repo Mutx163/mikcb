@@ -27,9 +27,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.blur.Backdrop
+import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
+import top.yukonga.miuix.kmp.basic.IconButtonDefaults
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -103,7 +107,7 @@ fun TimeSchemeManagementPage(
     model: TimeSchemeManagementModel,
     onBack: () -> Unit,
     onCreate: () -> Unit,
-    onOpenMenu: (schemeId: String, anchor: Rect?) -> Unit,
+    onOpenMenu: (schemeId: String, anchor: GlassPopupAnchor, backdrop: Backdrop?, icon: @Composable () -> Unit) -> Unit,
     onApply: (schemeId: String) -> Unit,
     onEditSections: (schemeId: String) -> Unit,
     onOpenLocationEntry: () -> Unit,
@@ -170,7 +174,7 @@ fun TimeSchemeManagementPage(
                     items(items = otherSchemes, key = { row -> row.scheme.id }) { row ->
                         SchemeCard(
                             row = row,
-                            onOpenMenu = { anchor -> onOpenMenu(row.scheme.id, anchor) },
+                            onOpenMenu = { anchor, backdrop, icon -> onOpenMenu(row.scheme.id, anchor, backdrop, icon) },
                             onApply = { onApply(row.scheme.id) },
                             onEditSections = { onEditSections(row.scheme.id) },
                         )
@@ -194,7 +198,7 @@ fun TimeSchemeManagementPage(
 private fun CurrentSchedule(
     model: TimeSchemeManagementModel,
     active: TimeSchemeRow?,
-    onOpenMenu: (String, Rect?) -> Unit,
+    onOpenMenu: (String, GlassPopupAnchor, Backdrop?, @Composable () -> Unit) -> Unit,
     onEditSections: (String) -> Unit,
 ) {
     val strings = TimeSchemeManagementStrings
@@ -220,7 +224,7 @@ private fun CurrentSchedule(
                     color = MiuixTheme.colorScheme.primary,
                 )
             }
-            if (active != null) SchemeMenuButton { onOpenMenu(active.scheme.id, it) }
+            if (active != null) SchemeMenuButton { anchor, backdrop, icon -> onOpenMenu(active.scheme.id, anchor, backdrop, icon) }
         }
         if (active != null) {
             Text(
@@ -319,13 +323,11 @@ private fun EntryCard(
 }
 
 @Composable
-private fun SchemeMenuButton(onOpenMenu: (Rect?) -> Unit) {
+private fun SchemeMenuButton(onOpenMenu: (GlassPopupAnchor, Backdrop?, @Composable () -> Unit) -> Unit) {
     val dark = isSystemInDarkTheme()
-    var menuAnchor by remember { mutableStateOf<Rect?>(null) }
-    IconButton(
-        modifier = Modifier.onGloballyPositioned { menuAnchor = it.boundsInWindow() },
-        onClick = { onOpenMenu(menuAnchor) },
-    ) {
+    val menuAnchor = rememberGlassPopupAnchor()
+    val menuBackdrop = LocalQingyuPageBackdrop.current
+    val menuIcon: @Composable () -> Unit = {
         Icon(
             imageVector = MiuixIcons.Symbol.More.toImageVector(),
             contentDescription = TimeSchemeManagementStrings.moreActionsTooltip.text,
@@ -333,13 +335,19 @@ private fun SchemeMenuButton(onOpenMenu: (Rect?) -> Unit) {
             modifier = Modifier.size(20.dp),
         )
     }
+    IconButton(
+        modifier = Modifier.glassPopupAnchor(menuAnchor, cornerRadius = IconButtonDefaults.MinHeight / 2),
+        onClick = { onOpenMenu(menuAnchor, menuBackdrop, menuIcon) },
+    ) {
+        Box(Modifier.glassPopupAnchorContent(menuAnchor)) { menuIcon() }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SchemeCard(
     row: TimeSchemeRow,
-    onOpenMenu: (Rect?) -> Unit,
+    onOpenMenu: (GlassPopupAnchor, Backdrop?, @Composable () -> Unit) -> Unit,
     onApply: () -> Unit,
     onEditSections: () -> Unit,
 ) {
@@ -536,7 +544,7 @@ private fun PreviewTimeSchemeManagementPage(
             model = model,
             onBack = {},
             onCreate = {},
-            onOpenMenu = { _, _ -> },
+            onOpenMenu = { _, _, _, _ -> },
             onApply = {},
             onEditSections = {},
             onOpenLocationEntry = {},

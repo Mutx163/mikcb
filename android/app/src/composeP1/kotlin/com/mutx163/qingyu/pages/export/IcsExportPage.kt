@@ -2,14 +2,14 @@ package com.mutx163.qingyu.pages.export
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,14 +53,10 @@ import com.mutx163.qingyu.theme.QingyuTheme
 import com.mutx163.qingyu.transfer.IcsExportEventKind
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.NumberPickerDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Folder
-import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
@@ -115,7 +111,9 @@ fun IcsExportPage(
     // 「正在挑哪一端日期」是纯交互中间态，不进视图模型（同 `AddScheduleItemPage` 的
     // `pickingDate`）：模型只收最后选定的那个日期。
     var pickingDateField by remember { mutableStateOf<IcsExportDateField?>(null) }
-    var exportMenuAnchor by remember { mutableStateOf(Rect.Zero) }
+    val exportMenuAnchor = rememberGlassPopupAnchor()
+    var exportBackdrop by remember { mutableStateOf<Backdrop?>(null) }
+    val exportContent: @Composable () -> Unit = { Text(ExportStrings.icsExportButton.text) }
 
     // 共享骨架：官方 TopAppBar + 标准返回键 + 顶栏毛玻璃；大标题可折叠
     // （Dart ics_export_screen.dart 的 HyperosSubpage 标题是纯 Text）。
@@ -290,17 +288,28 @@ fun IcsExportPage(
                         modifier = Modifier.fillMaxWidth(),
                         insideMargin = QingyuCardDefaults.ContentInsideMargin,
                     ) {
+                        val menuBackdrop = LocalQingyuPageBackdrop.current
                         Button(
-                            onClick = onExport,
+                            onClick = {
+                                exportBackdrop = menuBackdrop
+                                onExport()
+                            },
                             enabled = !viewState.isExporting,
-                            modifier = Modifier.fillMaxWidth().onGloballyPositioned { exportMenuAnchor = it.boundsInWindow() },
+                            modifier = Modifier.fillMaxWidth().glassPopupAnchor(
+                                exportMenuAnchor,
+                                cornerRadius = ButtonDefaults.CornerRadius,
+                            ),
                         ) {
-                            if (viewState.isExporting) {
-                                // 同上：按钮内走共享件，文字与转圈同色（发布版按钮 loading = 16/2）。
-                                QingyuLoadingInButton()
-                                Spacer(modifier = Modifier.width(8.dp))
+                            Row(
+                                modifier = Modifier.glassPopupAnchorContent(exportMenuAnchor),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (viewState.isExporting) {
+                                    QingyuLoadingInButton()
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                }
+                                exportContent()
                             }
-                            Text(ExportStrings.icsExportButton.text)
                         }
                     }
                 }
@@ -308,21 +317,20 @@ fun IcsExportPage(
     }
 
     Box(Modifier.fillMaxSize()) {
-        GlassPopup(
+        GlassTransformPopup(
             show = viewState.exportActionMenuVisible,
-            anchorBounds = exportMenuAnchor,
-            backdrop = LocalQingyuPageBackdrop.current,
+            anchor = exportMenuAnchor,
+            anchorContent = exportContent,
+            backdrop = exportBackdrop,
             onDismissRequest = onDismissExportMenu,
         ) {
             GlassPopupItem(
                 text = ExportStrings.icsExportActionShare.text,
-                icon = MiuixIcons.Symbol.Share.toImageVector(),
                 enabled = viewState.exportActionMenuVisible,
                 onClick = onShareExported,
             )
             GlassPopupItem(
                 text = ExportStrings.icsExportActionSave.text,
-                icon = MiuixIcons.Symbol.Folder.toImageVector(),
                 enabled = viewState.exportActionMenuVisible,
                 onClick = onSaveExported,
             )

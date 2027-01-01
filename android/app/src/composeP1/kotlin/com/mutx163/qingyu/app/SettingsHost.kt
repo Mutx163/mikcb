@@ -4,7 +4,6 @@ import android.util.Log
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,9 +23,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.geometry.Rect
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import com.mutx163.qingyu.pages.settings.LocalSettingsMenuAnchor
 import androidx.compose.runtime.DisposableEffect
@@ -43,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -90,16 +89,10 @@ import androidx.compose.ui.platform.LocalContext
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.ColorPicker
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Copy
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -244,7 +237,9 @@ fun SettingsHost(
      * `showThemeDeleteConfirmDialog` / `showSavedThemeActionSheet`（`settings_appearance.dart:612-620`）。
      */
     var themeDialog by remember { mutableStateOf<ThemeDialogState?>(null) }
-    var themeMenuAnchor by remember { mutableStateOf(Rect.Zero) }
+    val initialThemeAnchor = rememberGlassPopupAnchor()
+    var themeMenuAnchor by remember { mutableStateOf(initialThemeAnchor) }
+    var themeMenuContent by remember { mutableStateOf<@Composable () -> Unit>({}) }
     var themeMenuBackdrop by remember { mutableStateOf<Backdrop?>(null) }
 
     /** 「能力还没接」的诚实说明框（重新配色等）；null = 不显示。 */
@@ -806,9 +801,10 @@ fun SettingsHost(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalSettingsMenuAnchor provides { bounds, backdrop ->
-            themeMenuAnchor = bounds
+        CompositionLocalProvider(LocalSettingsMenuAnchor provides { anchor, backdrop, content ->
+            themeMenuAnchor = anchor
             themeMenuBackdrop = backdrop
+            themeMenuContent = content
         }) {
             SettingsPageScreen(
                 spec = spec,
@@ -869,7 +865,8 @@ fun SettingsHost(
         // ---- 主题管理页的四类弹层（2026-10-29 补口：此前这四个动作**全无落点**）----
         SettingsThemeDialogHost(
             state = themeDialog,
-            anchorBounds = themeMenuAnchor,
+            anchor = themeMenuAnchor,
+            anchorContent = themeMenuContent,
             backdrop = themeMenuBackdrop,
             onDismiss = { themeDialog = null },
             onSaveCurrent = { name ->
@@ -1857,7 +1854,8 @@ internal data class SettingsNotice(
 @Composable
 internal fun SettingsThemeDialogHost(
     state: ThemeDialogState?,
-    anchorBounds: Rect = Rect.Zero,
+    anchor: GlassPopupAnchor,
+    anchorContent: @Composable () -> Unit,
     backdrop: Backdrop? = null,
     onDismiss: () -> Unit,
     onSaveCurrent: (name: String) -> Unit,
@@ -1874,6 +1872,38 @@ internal fun SettingsThemeDialogHost(
     var shown by remember { mutableStateOf(state) }
     if (state != null) shown = state
     val current = shown
+    Box(Modifier.fillMaxSize()) {
+        GlassTransformPopup(
+            show = state?.mode == ThemeDialogMode.ACTIONS,
+            anchor = anchor,
+            anchorContent = anchorContent,
+            backdrop = backdrop,
+            onDismissRequest = onDismiss,
+        ) {
+            val id = shown?.themeId ?: return@GlassTransformPopup
+            GlassPopupItem(
+                text = SettingsStrings.themeApply.text,
+                enabled = state?.mode == ThemeDialogMode.ACTIONS,
+                onClick = { onAction(ThemeRowAction.APPLY, id) },
+            )
+            GlassPopupItem(
+                text = SettingsStrings.themeRename.text,
+                enabled = state?.mode == ThemeDialogMode.ACTIONS,
+                onClick = { onAction(ThemeRowAction.RENAME, id) },
+            )
+            GlassPopupItem(
+                text = SettingsStrings.themeDuplicate.text,
+                enabled = state?.mode == ThemeDialogMode.ACTIONS,
+                onClick = { onAction(ThemeRowAction.DUPLICATE, id) },
+            )
+            GlassPopupItem(
+                text = SettingsStrings.themeDelete.text,
+                contentColor = MiuixTheme.colorScheme.error,
+                enabled = state?.mode == ThemeDialogMode.ACTIONS,
+                onClick = { onAction(ThemeRowAction.DELETE, id) },
+            )
+        }
+    }
     when (current?.mode) {
         ThemeDialogMode.SAVE_CURRENT, ThemeDialogMode.RENAME -> {
             val initial = if (current.mode == ThemeDialogMode.RENAME) current.themeName else ""
@@ -2056,41 +2086,7 @@ internal fun SettingsThemeDialogHost(
             }
         }
 
-        ThemeDialogMode.ACTIONS -> Box(Modifier.fillMaxSize()) {
-            GlassPopup(
-                show = state != null,
-                anchorBounds = anchorBounds,
-                backdrop = backdrop,
-                onDismissRequest = onDismiss,
-            ) {
-                val id = current.themeId ?: return@GlassPopup
-                GlassPopupItem(
-                    text = SettingsStrings.themeApply.text,
-                    icon = MiuixIcons.Symbol.Ok.toImageVector(),
-                    enabled = state != null,
-                    onClick = { onAction(ThemeRowAction.APPLY, id) },
-                )
-                GlassPopupItem(
-                    text = SettingsStrings.themeRename.text,
-                    icon = MiuixIcons.Symbol.Edit.toImageVector(),
-                    enabled = state != null,
-                    onClick = { onAction(ThemeRowAction.RENAME, id) },
-                )
-                GlassPopupItem(
-                    text = SettingsStrings.themeDuplicate.text,
-                    icon = MiuixIcons.Symbol.Copy.toImageVector(),
-                    enabled = state != null,
-                    onClick = { onAction(ThemeRowAction.DUPLICATE, id) },
-                )
-                GlassPopupItem(
-                    text = SettingsStrings.themeDelete.text,
-                    icon = MiuixIcons.Symbol.Delete.toImageVector(),
-                    contentColor = MiuixTheme.colorScheme.error,
-                    enabled = state != null,
-                    onClick = { onAction(ThemeRowAction.DELETE, id) },
-                )
-            }
-        }
+        ThemeDialogMode.ACTIONS -> Unit
 
         // 首次组合（还没开过任何主题弹层）：什么都不画。
         null -> Unit
