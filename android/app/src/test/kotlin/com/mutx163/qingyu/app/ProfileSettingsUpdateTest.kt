@@ -4,6 +4,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ProfileSettingsUpdateTest {
+    @Test fun delayedRecolorCannotTargetAnotherProfileWithTheSameCourseId() {
+        val repository = TimetableRepository(TimetableStore(InMemoryKeyValueStore()))
+        val now = java.time.LocalDateTime.of(2027, 1, 1, 0, 0)
+        val course = com.mutx163.qingyu.core.Course("c", "Course", teacher = "Teacher", location = "Room",
+            dayOfWeek = 1, startSection = 1, endSection = 1, startTime = "08:00", endTime = "08:45")
+        repository.replaceAllProfiles(listOf("a", "b").map {
+            com.mutx163.qingyu.core.TimetableProfile(it, it, courses = listOf(course), currentWeek = 1, createdAt = now, lastUsedAt = now)
+        }, "a")
+        val baseline = repository.snapshot
+        repository.setActiveProfile("b")
+        assertThrows(IllegalStateException::class.java) {
+            repository.applyCourseRecolors(listOf(course.copy(color = "#123456")), baseline)
+        }
+        assertEquals(course.color, repository.snapshot.courses.single().color)
+    }
+
     @Test fun transformReadsLatestValuesAndNotificationRunsOutsideRepositoryLock() {
         val raw = InMemoryKeyValueStore()
         val repository = TimetableRepository(TimetableStore(raw))

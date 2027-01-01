@@ -419,14 +419,18 @@ class TimetableRepository(
      * @param recolored 目标课程列表（可来自 [Course.copy] 过的整份列表；不在当前档案里的 id 忽略）。
      * @return 真正改了颜色的课程条数。
      */
-    fun applyCourseRecolors(recolored: List<Course>): Int {
-        val changed = applyCourseRecolorsLocked(recolored)
+    fun applyCourseRecolors(recolored: List<Course>, expectedSnapshot: TimetableSnapshot? = null): Int {
+        val changed = applyCourseRecolorsLocked(recolored, expectedSnapshot)
         drainPendingNotify()
         return changed
     }
 
     @Synchronized
-    private fun applyCourseRecolorsLocked(recolored: List<Course>): Int {
+    private fun applyCourseRecolorsLocked(recolored: List<Course>, expectedSnapshot: TimetableSnapshot?): Int {
+        if (expectedSnapshot != null) {
+            check(snapshot == expectedSnapshot) { "recolor_profile_or_courses_changed" }
+            check(!activeProfile.isPartnerImported) { "profile_read_only" }
+        }
         val byId = recolored.associateBy { it.id }
         var changed = 0
         val nextCourses = activeProfile.courses.map { current ->
