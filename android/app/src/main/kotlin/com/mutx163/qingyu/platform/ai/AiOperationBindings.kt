@@ -70,6 +70,7 @@ class AiOperationBindings(context: Context, private val repository: TimetableRep
             activateImportTarget = if (name == "timetable_import") { profileId ->
                 require(profileId == plannedTarget && profileId == repository.snapshot.activeProfileId &&
                     repository.snapshot.profiles.any { it.id == profileId }) { "ai_stale" }
+                context.activateImportTarget?.invoke(profileId)
                 expectedProfile.set(profileId)
             } else null,
             authorizeSharedWrite = {
