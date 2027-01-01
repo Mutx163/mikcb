@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -296,7 +298,7 @@ object LanEditServiceRuntime {
                 startedServer = newServer
                 server = newServer
                 session = newSession
-                lanAddress = pickLanIPv4()
+                lanAddress = pickLanIPv4(context)
 
                 val foregroundStarted = startForegroundService(context)
                 if (!foregroundStarted) {
@@ -362,23 +364,40 @@ object LanEditServiceRuntime {
     /**
      * 本机最可能的局域网 IPv4。
      *
-     * 枚举网卡是 IO（`NetworkInterface.list` 的等价物），挑哪一条是纯逻辑，
-     * 用已在仓库里的 [LanAddressScoring]（192.168 > 10 > 172.16-31 > 其它，
-     * 并过滤环回与 169.254 链路本地），不在这里另写一套排序。
+     * 启动时读取各网络的网卡身份，不能用 activeNetwork（开启 VPN 后它指向隧道）。
+     * [LanAddressScoring] 排除 VPN、优先 Wi-Fi；同类网卡内沿用地址打分。
      */
-    private fun pickLanIPv4(): String? {
-        val candidates = mutableListOf<String>()
+    @Suppress("DEPRECATION")
+    private fun pickLanIPv4(context: Context): String? {
+        val candidates = linkedMapOf<String, MutableList<String>>()
+        val wifiInterfaces = mutableSetOf<String>()
+        val vpnInterfaces = mutableSetOf<String>()
         runCatching {
+            val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            for (network in connectivity.allNetworks) {
+                val capabilities = connectivity.getNetworkCapabilities(network) ?: continue
+                val interfaceName = connectivity.getLinkProperties(network)?.interfaceName ?: continue
+                if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+                    vpnInterfaces.add(interfaceName)
+                    continue
+                }
+                if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+                    wifiInterfaces.add(interfaceName)
+                }
+            }
             for (networkInterface in NetworkInterface.getNetworkInterfaces()) {
                 if (!networkInterface.isUp || networkInterface.isLoopback) continue
+                if (networkInterface.isPointToPoint) continue
                 for (address: InetAddress in networkInterface.inetAddresses) {
                     if (address !is Inet4Address) continue
                     if (address.isLoopbackAddress || address.isLinkLocalAddress) continue
-                    address.hostAddress?.let { candidates.add(it) }
+                    address.hostAddress?.let {
+                        candidates.getOrPut(networkInterface.name) { mutableListOf() }.add(it)
+                    }
                 }
             }
         }
-        return LanAddressScoring.pickPreferredLanIPv4(candidates)
+        return LanAddressScoring.pickPreferredLanIPv4(candidates, wifiInterfaces, vpnInterfaces)
     }
 
     /**

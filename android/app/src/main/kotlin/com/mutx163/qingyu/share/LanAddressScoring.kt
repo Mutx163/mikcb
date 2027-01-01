@@ -38,6 +38,17 @@ object LanAddressScoring {
             .filter(::isPresentable)
             .sortedWith(compareByDescending(::scoreLanIPv4))
             .firstOrNull()
+
+    /** 排除 VPN 网卡后优先 Wi-Fi；热点等未登记为 Wi-Fi 的网卡仍可参与选择。 */
+    fun pickPreferredLanIPv4(
+        candidatesByInterface: Map<String, List<String>>,
+        wifiInterfaces: Set<String>,
+        vpnInterfaces: Set<String>,
+    ): String? {
+        val eligible = candidatesByInterface.filterKeys { it !in vpnInterfaces }
+        return pickPreferredLanIPv4(eligible.filterKeys { it in wifiInterfaces }.values.flatten())
+            ?: pickPreferredLanIPv4(eligible.values.flatten())
+    }
 }
 
 /**

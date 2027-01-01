@@ -61,4 +61,47 @@ class LanAddressScoringTest {
         assertNull(LanAddressScoring.pickPreferredLanIPv4(emptyList()))
         assertNull(LanAddressScoring.pickPreferredLanIPv4(listOf("127.0.0.1", "169.254.1.1")))
     }
+
+    @Test fun `VPN 地址分数更高仍选择 WiFi 地址`() {
+        val candidates = linkedMapOf(
+            "tun0" to listOf("192.168.50.2"),
+            "wlan0" to listOf("10.0.0.8"),
+        )
+        assertEquals(
+            "10.0.0.8",
+            LanAddressScoring.pickPreferredLanIPv4(candidates, setOf("wlan0"), setOf("tun0")),
+        )
+    }
+
+    @Test fun `WiFi 优先于地址分数更高的其他网卡`() {
+        assertEquals(
+            "10.0.0.8",
+            LanAddressScoring.pickPreferredLanIPv4(
+                linkedMapOf("rmnet0" to listOf("192.168.50.2"), "wlan0" to listOf("10.0.0.8")),
+                setOf("wlan0"),
+                emptySet(),
+            ),
+        )
+    }
+
+    @Test fun `VPN 同时标记 WiFi 也不能选中且仅有 VPN 时不展示地址`() {
+        assertNull(
+            LanAddressScoring.pickPreferredLanIPv4(
+                mapOf("tun0" to listOf("192.168.50.2")),
+                setOf("tun0"),
+                setOf("tun0"),
+            ),
+        )
+    }
+
+    @Test fun `手机热点网卡未标记 WiFi 时仍排除 VPN 并保留地址`() {
+        assertEquals(
+            "192.168.43.1",
+            LanAddressScoring.pickPreferredLanIPv4(
+                linkedMapOf("tun0" to listOf("192.168.50.2"), "ap0" to listOf("192.168.43.1")),
+                emptySet(),
+                setOf("tun0"),
+            ),
+        )
+    }
 }
