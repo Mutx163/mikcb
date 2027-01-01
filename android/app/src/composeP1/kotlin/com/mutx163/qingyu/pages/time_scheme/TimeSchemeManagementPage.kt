@@ -239,7 +239,7 @@ private fun CurrentSchedule(
             colors = ButtonDefaults.buttonColorsPrimary(),
             onClick = { onEditSections(model.current?.id.orEmpty()) },
         ) {
-            Text("${strings.editSectionsAction.text} · ${strings.quickGenerateAction.text}", textAlign = TextAlign.Center)
+            Text(strings.editSectionsAction.text, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(8.dp))
         sections.forEachIndexed { index, section ->

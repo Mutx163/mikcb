@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -19,6 +20,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,13 +53,21 @@ import com.mutx163.qingyu.pages.statistics.StatisticsStrings
 import com.mutx163.qingyu.app.CourseTimeSource
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeDraftEditor
 import com.mutx163.qingyu.pages.time_scheme.TimeSchemeEditorModel
+import com.mutx163.qingyu.pages.time_scheme.TimeSchemeManagementStrings
 import com.mutx163.qingyu.app.TimeSchemePreview
 import com.mutx163.qingyu.pages.timetable.day.DayViewStrings
 import com.mutx163.qingyu.transfer.dedupeImportedCourses
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.time.LocalDate
 
@@ -254,10 +266,13 @@ fun ImportReviewPage(
                             Modifier.padding(horizontal = 16.dp), color = MiuixTheme.colorScheme.error,
                         )
                     }
-                    SwitchPreference(
-                        title = ImportStrings.importReviewSections.text,
-                        checked = draft.sectionsExpanded,
-                        onCheckedChange = { onDraftChange(draft.toggleSections()) },
+                    ReviewExpansionRow(
+                        title = when (draft.sectionsExpanded) {
+                            true -> TimeSchemeManagementStrings.schemeCollapse.text
+                            false -> ImportStrings.importReviewSections.text
+                        },
+                        expanded = draft.sectionsExpanded,
+                        onToggle = { onDraftChange(draft.toggleSections()) },
                     )
                     if (draft.sectionsExpanded) {
                         draft.sections.forEachIndexed { index, section ->
@@ -295,21 +310,41 @@ fun ImportReviewPage(
             if (courses.isEmpty()) return@QingyuPageList
             item {
                 QingyuCard(card) {
-                    SwitchPreference(
+                    ReviewExpansionRow(
                         title = StatisticsStrings.statisticsCourseList.text,
                         summary = courseCount,
-                        checked = coursesExpanded,
-                        onCheckedChange = { coursesExpanded = it },
+                        expandLabel = WarehouseStrings.viewDetailsAction.text,
+                        expanded = coursesExpanded,
+                        onToggle = { coursesExpanded = !coursesExpanded },
                     )
                 }
             }
             if (!coursesExpanded) return@QingyuPageList
             items(courses) { course ->
-                QingyuCard(card, insideMargin = margin) {
-                    TextButton(AddCourseStrings.editCourseTitle.text, onClick = {
+                QingyuCard(
+                    modifier = card,
+                    insideMargin = margin,
+                    onClick = {
                         editingCourse = draft.calendar.originalCourses.single { it.id == course.id }
-                    })
-                    Text(course.name, style = MiuixTheme.textStyles.title4.shiftWeight(QingyuWeightDelta.MEDIUM))
+                    },
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            course.name,
+                            modifier = Modifier.weight(1f),
+                            style = MiuixTheme.textStyles.title4.shiftWeight(QingyuWeightDelta.MEDIUM),
+                        )
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Edit.toImageVector(),
+                            contentDescription = AddCourseStrings.editCourseTitle.text,
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                     val weeks = WarehouseStrings.schoolCheckWeeks.filled("weeks",
                         CourseActionSheetStrings.formatWeekList(course.activeWeeks))
                     Text(
@@ -337,6 +372,49 @@ fun ImportReviewPage(
             pickDate = false
         },
         onDismiss = { pickDate = false },
+    )
+}
+
+@Composable
+private fun ReviewExpansionRow(
+    title: String,
+    expanded: Boolean,
+    summary: String? = null,
+    expandLabel: String = title,
+    onToggle: () -> Unit,
+) {
+    val actionLabel = when (expanded) {
+        true -> TimeSchemeManagementStrings.schemeCollapse.text
+        false -> expandLabel
+    }
+    BasicComponent(
+        modifier = Modifier.semantics {
+            val toggle = {
+                onToggle()
+                true
+            }
+            when (expanded) {
+                true -> collapse(actionLabel, toggle)
+                false -> expand(actionLabel, toggle)
+            }
+        },
+        title = title,
+        summary = summary,
+        role = Role.Button,
+        onClick = onToggle,
+        onClickLabel = actionLabel,
+        endActions = {
+            val arrow = when (expanded) {
+                true -> MiuixIcons.Symbol.ExpandLess
+                false -> MiuixIcons.Symbol.ExpandMore
+            }
+            Icon(
+                imageVector = arrow.toImageVector(),
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.size(20.dp),
+            )
+        },
     )
 }
 

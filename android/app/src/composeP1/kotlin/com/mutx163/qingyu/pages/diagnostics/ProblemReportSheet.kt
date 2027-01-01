@@ -11,8 +11,11 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.platform.GitHubTokenStore
@@ -257,11 +261,17 @@ internal fun ProblemReportSheet(
                     modifier = Modifier.padding(bottom = 6.dp),
                 )
             }
-            Button(onClick = onShare, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                Text(text = s.problemReportShareZip.text, style = MiuixTheme.textStyles.button)
-            }
-            Button(onClick = onSave, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                Text(text = s.problemReportSaveZip.text, style = MiuixTheme.textStyles.button)
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                val button = Modifier.weight(1f).fillMaxHeight()
+                Button(onClick = onShare, enabled = !busy, modifier = button) {
+                    Text(s.problemReportShareZip.text, style = MiuixTheme.textStyles.button, textAlign = TextAlign.Center)
+                }
+                Button(onClick = onSave, enabled = !busy, modifier = button) {
+                    Text(s.problemReportSaveZip.text, style = MiuixTheme.textStyles.button, textAlign = TextAlign.Center)
+                }
             }
             Button(
                 onClick = { editing = true },
