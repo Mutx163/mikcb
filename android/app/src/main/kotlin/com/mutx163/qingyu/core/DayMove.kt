@@ -1,11 +1,15 @@
 package com.mutx163.qingyu.core
 
 import com.mutx163.qingyu.calendar.ScheduleDateRuleLogic
+import com.mutx163.qingyu.calendar.HolidayEntry
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
 data class DayMove(val from: LocalDate, val to: LocalDate) {
     fun contains(date: LocalDate) = date == from || date == to
+
+    fun isTargetDayOff(customHolidays: List<HolidayEntry>) =
+        customHolidays.any { it.date.toLocalDate() == to && it.shouldHideCourses }
 
     fun toJson() = mapOf("from" to from.toString(), "to" to to.toString())
 
@@ -46,6 +50,9 @@ class DayMoveSchedule(
         return WeekCalculator.getWeekIndex(date.atStartOfDay(), start)?.toInt()?.takeIf { it <= settings.semesterWeekCount }
     }
 
+    fun preview(move: DayMove, customHolidays: List<HolidayEntry>, existing: Boolean = false): DayMovePreview =
+        preview(move, move.isTargetDayOff(customHolidays), existing)
+
     fun preview(move: DayMove, dayOff: Boolean, existing: Boolean = false): DayMovePreview {
         val fromWeek = week(move.from)
         val toWeek = week(move.to)
@@ -74,7 +81,7 @@ class DayMoveSchedule(
             )
         }
         val issue = when {
-            dayOff -> DayMoveIssue.DAY_OFF
+            !existing && dayOff -> DayMoveIssue.DAY_OFF
             courses.any { it.dayOfWeek == move.to.dayOfWeek.value && it.isActiveInWeek(toWeek) } -> DayMoveIssue.OCCUPIED
             missingSections -> DayMoveIssue.SECTIONS
             else -> null

@@ -1,6 +1,10 @@
 package com.mutx163.qingyu.pages.ai
 
 import com.mutx163.qingyu.app.*
+import com.mutx163.qingyu.calendar.HolidayData
+import com.mutx163.qingyu.calendar.HolidayEntry
+import com.mutx163.qingyu.calendar.HolidayPreferences
+import com.mutx163.qingyu.calendar.HolidayType
 import com.mutx163.qingyu.core.*
 import java.time.LocalDate
 import org.junit.Assert.*
@@ -117,5 +121,77 @@ class AiChangesTest {
         assertTrue(restarted.operation(proposal.id).contains("applied"))
         restarted.undo(proposal.id)
         assertTrue(repository.snapshot.courses.isEmpty())
+    }
+    @Test fun customDayOffRejectsSingleAndBatchMoveWithoutChangingRepository() {
+        for (type in listOf(HolidayType.Vacation, HolidayType.AdjustedRestday)) {
+            for (batch in listOf(false, true)) {
+                val backing = InMemoryKeyValueStore()
+                val repository = repository(backing)
+                val target = today.plusDays(5)
+                HolidayPreferences(backing).saveCustomHolidays(listOf(HolidayEntry(target.atStartOfDay(), "School break", type, "custom-break")))
+                val before = backing.rawSnapshot()
+                val snapshot = repository.snapshot
+                val changes = AiChanges(repository, { it }, { it })
+                val move = AiCommand("day_move", from = today, to = target)
+                val command = if (batch) AiCommand("propose_changes", changes = listOf(addition().copy(dayOfWeek = 2), move)) else move
+                assertEquals("ai_conflict", assertThrows(IllegalArgumentException::class.java) { changes.prepare(command, today) }.message)
+                assertEquals(snapshot, repository.snapshot)
+                assertEquals(before, backing.rawSnapshot())
+            }
+        }
+    }
+    @Test fun customDayOffAddedAfterPreviewRejectsApplyWithoutWriting() {
+        for (batch in listOf(false, true)) {
+            val backing = InMemoryKeyValueStore()
+            val repository = repository(backing)
+            val target = today.plusDays(5)
+            val holiday = HolidayEntry(today.atStartOfDay(), "School break", HolidayType.Vacation, "custom-break")
+            val preferences = HolidayPreferences(backing)
+            preferences.saveCustomHolidays(listOf(holiday))
+            val changes = AiChanges(repository, { it }, { it })
+            val move = AiCommand("day_move", from = today, to = target)
+            val command = if (batch) AiCommand("propose_changes", changes = listOf(addition().copy(dayOfWeek = 2), move)) else move
+            val proposal = changes.prepare(command, today)
+            preferences.saveCustomHolidays(listOf(holiday.copy(date = target.atStartOfDay())))
+            val before = backing.rawSnapshot()
+            val snapshot = repository.snapshot
+            assertEquals("ai_conflict", assertThrows(IllegalArgumentException::class.java) { changes.apply(proposal.id, allowConflict = true) }.message)
+            assertEquals(snapshot, repository.snapshot)
+            assertEquals(before, backing.rawSnapshot())
+        }
+    }
+    @Test fun statutoryHolidayAndSourceDayOffAllowMoveSaveUndoAndCancel() {
+        val backing = InMemoryKeyValueStore()
+        val repository = repository(backing)
+        val target = today.plusDays(5)
+        val preferences = HolidayPreferences(backing)
+        preferences.saveYear(target.year, HolidayData(target.year, 1, listOf(
+            HolidayEntry(target.atStartOfDay(), "Public holiday", HolidayType.Vacation, "national-holiday"))))
+        preferences.saveCustomHolidays(listOf(
+            HolidayEntry(today.atStartOfDay(), "Source break", HolidayType.Vacation, "custom-source")))
+        val before = AiCalendar.profile(TimetableRepository(TimetableStore(backing)).snapshot)
+        val changes = AiChanges(repository, { it }, { it })
+        val proposal = changes.prepare(AiCommand("day_move", from = today, to = target), today)
+        changes.apply(proposal.id)
+        val saved = AiCalendar.profile(TimetableRepository(TimetableStore(backing)).snapshot)
+        assertEquals(before.copy(dayMoves = listOf(DayMove(today, target))), saved)
+        changes.undo(proposal.id)
+        assertEquals(before, AiCalendar.profile(TimetableRepository(TimetableStore(backing)).snapshot))
+        preferences.saveCustomHolidays(listOf(
+            HolidayEntry(target.atStartOfDay(), "School workday", HolidayType.AdjustedWorkday, "custom-workday")))
+        val repeated = changes.prepare(AiCommand("day_move", from = today, to = target), today)
+        changes.apply(repeated.id)
+        preferences.saveCustomHolidays(listOf(HolidayEntry(target.atStartOfDay(), "School break", HolidayType.Vacation, "custom-target")))
+        val holidays = backing.getString(HolidayPreferences.CUSTOM_HOLIDAYS_KEY)
+        assertNull(repository.snapshot.daySchedule.preview(DayMove(today, target), requireNotNull(preferences.loadCustomHolidays()), existing = true).issue)
+        val cancellation = changes.prepare(AiCommand("cancel_day_move", from = today), today)
+        changes.apply(cancellation.id)
+        assertEquals(before, AiCalendar.profile(TimetableRepository(TimetableStore(backing)).snapshot))
+        assertEquals(holidays, backing.getString(HolidayPreferences.CUSTOM_HOLIDAYS_KEY))
+    }
+    private fun repository(backing: InMemoryKeyValueStore) = TimetableRepository(TimetableStore(backing)).apply {
+        updateSettings(snapshot.settings.copy(semesterStartDate = today.atStartOfDay()))
+        addCourse(Course("source", "Original", teacher = "", location = "A", dayOfWeek = 1,
+            startSection = 1, endSection = 2, startTime = "08:00", endTime = "09:40", customWeeks = listOf(1, 3)))
     }
 }

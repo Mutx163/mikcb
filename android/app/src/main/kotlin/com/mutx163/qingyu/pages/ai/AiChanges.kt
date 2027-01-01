@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.pages.ai
 
 import com.mutx163.qingyu.app.*
+import com.mutx163.qingyu.calendar.CustomHolidayListOps
+import com.mutx163.qingyu.calendar.HolidayPreferences
 import com.mutx163.qingyu.core.*
 import com.mutx163.qingyu.course.*
 import java.time.LocalDate
@@ -97,6 +99,7 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
         val proposal = proposal(id)
         repository.rawStoredJson("ai_operation:$id")?.let { return publicReceipt(decrypt(it) ?: error("ai_receipt_unavailable")) }
         require(allowConflict || proposal.conflicts.isEmpty()) { "ai_conflict" }
+        require((proposal.after.dayMoves - proposal.before.dayMoves.toSet()).none { it.isTargetDayOff(customHolidays()) }) { "ai_conflict" }
         val receipt = MiniJson.encode(mapOf("id" to id, "status" to "applied", "profileId" to proposal.after.id,
             "before" to proposal.before.toJson(), "after" to proposal.after.toJson(),
             "beforeProfiles" to proposal.baseline.profiles.ifEmpty { listOf(proposal.before) }.map(TimetableProfile::toJson), "afterProfiles" to proposal.afterProfiles.map(TimetableProfile::toJson),
@@ -572,7 +575,12 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
                 "liveShowBeforeClassMinutes" -> { require(change.value?.toInt() in 1..60) { "ai_invalid_parameters" }; patch[change.setting] = requireNotNull(change.value) }
                 else -> throw IllegalArgumentException("ai_unknown_setting")
             }
-            "day_move" -> { val move = DayMove(requireNotNull(change.from), requireNotNull(change.to)); require(DayMoveSchedule(port.courses, port.settings, port.moves, port.snapshot.timeSchemes, port.snapshot.scheduleDateRules, port.snapshot.locationTimeGroups).preview(move, false).issue == null) { "ai_conflict" }; port.moves = port.moves + move }
+            "day_move" -> {
+                val move = DayMove(requireNotNull(change.from), requireNotNull(change.to))
+                require(DayMoveSchedule(port.courses, port.settings, port.moves, port.snapshot.timeSchemes, port.snapshot.scheduleDateRules, port.snapshot.locationTimeGroups)
+                    .preview(move, customHolidays()).issue == null) { "ai_conflict" }
+                port.moves = port.moves + move
+            }
             "cancel_day_move" -> {
                 require(port.moves.any { it.from == change.from }) { "ai_target_missing" }
                 port.moves = port.moves.filterNot { it.from == change.from }
@@ -616,6 +624,9 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
             else -> throw IllegalArgumentException("ai_unknown_action")
         }
     }
+
+    private fun customHolidays() = CustomHolidayListOps
+        .parsePersistedList(repository.rawStoredJson(HolidayPreferences.CUSTOM_HOLIDAYS_KEY)).orEmpty()
 
     private class DateRuleDraftPort(
         private val baseline: TimetableSnapshot,

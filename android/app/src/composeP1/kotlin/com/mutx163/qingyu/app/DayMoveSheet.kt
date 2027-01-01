@@ -85,9 +85,9 @@ internal fun DayMoveSheet(
     var saving by remember { mutableStateOf(false) }
     val move = to?.let { DayMove(from, it) }
     val cancel = move != null && move in snapshot.dayMoves
-    val dayOff = holidays.any { it.date.toLocalDate() == to && it.shouldHideCourses }
+    val dayOff = move?.isTargetDayOff(holidays) == true
     val preview = remember(snapshot, move, dayOff) {
-        move?.let { snapshot.daySchedule.preview(it, dayOff, existing = cancel) }
+        move?.let { snapshot.daySchedule.preview(it, holidays, existing = cancel) }
     }
     val issue = when (preview?.issue) {
         DayMoveIssue.OUTSIDE_TERM -> strings.dayMoveOutside
