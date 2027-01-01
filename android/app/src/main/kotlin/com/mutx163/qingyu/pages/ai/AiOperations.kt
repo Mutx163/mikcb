@@ -1,0 +1,53 @@
+package com.mutx163.qingyu.pages.ai
+
+import java.time.LocalDate
+
+data class AiExecutionContext(val requestId: String, val profileId: String?, val date: LocalDate)
+
+enum class AiCapabilityScope { APP, PROFILE, INTERACTION }
+
+data class AiToolDefinition(
+    val name: String,
+    val description: String,
+    val inputSchema: String,
+    val scope: AiCapabilityScope,
+    val mutating: Boolean = false,
+)
+
+interface AiToolProvider {
+    fun definitions(context: AiExecutionContext): List<AiToolDefinition>
+    suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult
+}
+
+sealed interface AiOperationResult {
+    data class Completed(val text: String) : AiOperationResult
+    data class NeedsUserAction(val request: AiUserActionRequest) : AiOperationResult
+    data class Cancelled(val reason: String) : AiOperationResult
+    data class Failed(val code: String, val message: String) : AiOperationResult
+}
+
+data class AiUserActionRequest(
+    val id: String,
+    val kind: AiUserActionKind,
+    val pageId: String?,
+    val title: String,
+    val payloadJson: String,
+    val profileId: String?,
+)
+
+enum class AiUserActionKind { OPEN_PAGE, PICK_FILE, PICK_IMAGE, LOGIN, SHARE, REQUEST_PERMISSION, CONFIRM, EDIT_SERVICE }
+
+interface AiHostActions {
+    suspend fun perform(request: AiUserActionRequest): AiOperationResult
+}
+
+interface AiOperationExecutor {
+    fun definitions(context: AiExecutionContext): List<AiToolDefinition>
+    suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult
+}
+
+data class AiOperationReceipt(val requestId: String, val toolName: String, val result: AiOperationResult)
+
+interface AiExternalOperationGateway {
+    suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationReceipt
+}
