@@ -6596,5 +6596,15 @@
   "aiCancelled": "请求已停止",
   "aiStepLimit": "本轮达到处理上限，请缩小需求后继续。",
   "aiViewSource": "查看原图",
-  "aiPdfPage": "PDF 页码"
+  "aiPdfPage": "PDF 页码",
+  "aiCurrentService": "当前服务",
+  "aiConnectionConfig": "连接配置",
+  "aiPermissions": "操作权限",
+  "aiConnectionTests": "连接测试",
+  "aiManageService": "管理服务",
+  "aiChangesTitle": "待确认修改",
+  "aiCourseDetails": "课程详情",
+  "schoolCheckChanges": "可确认变更",
+  "schoolCheckDetails": "完整课程详情",
+  "schoolCheckPending": "待核对"
 }

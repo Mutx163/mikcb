@@ -12,6 +12,9 @@ typealias WarehouseArbText = com.mutx163.qingyu.app.ArbText
 fun String.filled(name: String, value: String): String = replace("{$name}", value)
 
 object WarehouseStrings {
+    val schoolCheckChanges = WarehouseArbText("schoolCheckChanges", "\u53ef\u786e\u8ba4\u53d8\u66f4")
+    val schoolCheckDetails = WarehouseArbText("schoolCheckDetails", "\u5b8c\u6574\u8bfe\u7a0b\u8be6\u60c5")
+    val schoolCheckPending = WarehouseArbText("schoolCheckPending", "\u5f85\u6838\u5bf9")
     val adapterInfoTitle = WarehouseArbText("adapterInfoTitle", "适配器信息")
     val adapterIntroSubtitle = WarehouseArbText("adapterIntroSubtitle", "可查看适配器信息、登录入口与脚本状态")
     val adapterOverrideImportUrlHint = WarehouseArbText("adapterOverrideImportUrlHint", "当前使用你手动覆盖的登录地址")

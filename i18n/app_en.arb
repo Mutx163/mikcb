@@ -6398,5 +6398,15 @@
   "aiCancelled": "Request stopped",
   "aiStepLimit": "This turn reached its processing limit. Narrow the request and continue.",
   "aiViewSource": "View source image",
-  "aiPdfPage": "PDF page"
+  "aiPdfPage": "PDF page",
+  "aiCurrentService": "Current service",
+  "aiConnectionConfig": "Connection settings",
+  "aiPermissions": "Permissions",
+  "aiConnectionTests": "Connection tests",
+  "aiManageService": "Manage service",
+  "aiChangesTitle": "Pending changes",
+  "aiCourseDetails": "Course details",
+  "schoolCheckChanges": "Changes to confirm",
+  "schoolCheckDetails": "Full course details",
+  "schoolCheckPending": "Needs review"
 }

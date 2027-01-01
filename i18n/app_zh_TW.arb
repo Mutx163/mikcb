@@ -6398,5 +6398,15 @@
   "aiCancelled": "請求已停止",
   "aiStepLimit": "本輪達到處理上限，請縮小需求後繼續。",
   "aiViewSource": "查看原圖",
-  "aiPdfPage": "PDF 頁碼"
+  "aiPdfPage": "PDF 頁碼",
+  "aiCurrentService": "目前服務",
+  "aiConnectionConfig": "連線設定",
+  "aiPermissions": "操作權限",
+  "aiConnectionTests": "連線測試",
+  "aiManageService": "管理服務",
+  "aiChangesTitle": "待確認修改",
+  "aiCourseDetails": "課程詳情",
+  "schoolCheckChanges": "可確認變更",
+  "schoolCheckDetails": "完整課程詳情",
+  "schoolCheckPending": "待核對"
 }

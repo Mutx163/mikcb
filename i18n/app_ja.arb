@@ -6251,5 +6251,15 @@
   "aiCancelled": "リクエストを停止しました",
   "aiStepLimit": "処理上限に達しました。依頼の範囲を絞って続けてください。",
   "aiViewSource": "元の画像を表示",
-  "aiPdfPage": "PDFページ"
+  "aiPdfPage": "PDFページ",
+  "aiCurrentService": "現在のサービス",
+  "aiConnectionConfig": "接続設定",
+  "aiPermissions": "操作権限",
+  "aiConnectionTests": "接続テスト",
+  "aiManageService": "サービス管理",
+  "aiChangesTitle": "確認待ちの変更",
+  "aiCourseDetails": "授業の詳細",
+  "schoolCheckChanges": "確認できる変更",
+  "schoolCheckDetails": "授業の全情報",
+  "schoolCheckPending": "要確認"
 }

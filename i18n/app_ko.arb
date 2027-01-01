@@ -6398,5 +6398,15 @@
   "aiCancelled": "요청 중지됨",
   "aiStepLimit": "이번 요청의 처리 한도에 도달했습니다. 범위를 줄여 계속하세요.",
   "aiViewSource": "원본 이미지 보기",
-  "aiPdfPage": "PDF 페이지"
+  "aiPdfPage": "PDF 페이지",
+  "aiCurrentService": "현재 서비스",
+  "aiConnectionConfig": "연결 설정",
+  "aiPermissions": "작업 권한",
+  "aiConnectionTests": "연결 테스트",
+  "aiManageService": "서비스 관리",
+  "aiChangesTitle": "확인할 변경",
+  "aiCourseDetails": "수업 상세",
+  "schoolCheckChanges": "확인할 변경",
+  "schoolCheckDetails": "전체 수업 상세",
+  "schoolCheckPending": "검토 필요"
 }
