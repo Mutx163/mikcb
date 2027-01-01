@@ -286,6 +286,44 @@ class SettingsHomeMenuEditorPageTest {
     // ------------------------------------------------------------ 纯函数行为
 
     @Test
+    fun `未配置或只剩课表设置时编辑器与外层显示相同的八项`() {
+        val expected = listOf(
+            "update", "overview", "statistics", "addCourse",
+            "exams", "importCourses", "settings", "support",
+        )
+        val storedLists = listOf(
+            emptyList(), listOf("settings"), listOf("no-such"),
+            listOf("settings", "memoryStats", "no-such"),
+        )
+        storedLists.forEach { raw ->
+            val seed = SettingsHomeMenuEditorPage.editorSeed(raw)
+            assertEquals(expected, seed)
+            assertEquals(SettingsHomeNavigationPage.resolveGridEntryIds(raw), seed)
+            assertEquals(
+                expected.map { "homeMenuEditor.enabled.$it" },
+                spec(SettingsHomeMenuEditorState(enabledIds = seed))
+                    .group("homeMenuEditor.enabled").childRowIds(),
+            )
+        }
+    }
+
+    @Test
+    fun `旧存档恢复八项后移除一项按可见排列保存并可重新打开`() {
+        val seed = SettingsHomeMenuEditorPage.editorSeed(listOf("settings"))
+        val result = SettingsActionDispatcher.dispatch(
+            SettingsActionKind.WRITE_SETTING, "overview",
+            SettingsActionDispatcher.ROW_MENU_REMOVE,
+            TimetableSettingsModel(homeGridMenuActions = seed),
+        ) as SettingsDispatch.Write
+        val expected = listOf(
+            "update", "statistics", "addCourse", "exams",
+            "importCourses", "settings", "support",
+        )
+        assertEquals(expected, result.model.homeGridMenuActions)
+        assertEquals(expected, SettingsHomeMenuEditorPage.editorSeed(result.model.homeGridMenuActions))
+    }
+
+    @Test
     fun `种子清洗丢弃未知与不可见 id 并去重保序`() {
         // :33-38
         assertEquals(
