@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/generate-changelog.mjs && next dev",
+    "build": "node scripts/generate-changelog.mjs && next build",
     "start": "next start",
     "lint": "eslint"
   },
