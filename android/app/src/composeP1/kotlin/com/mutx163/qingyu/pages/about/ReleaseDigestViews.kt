@@ -63,6 +63,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  */
 private val LabelChipMinWidth = 34.dp
 
+internal val ReleaseNotesModuleColumnWidth = 76.dp
+internal val ReleaseNotesModuleColumnGap = 6.dp
+
 /**
  * 发布说明摘要的**共享渲染件**（2026-11-03 版面收口）。
  *
@@ -229,10 +232,10 @@ internal fun ReleaseNotesModuleRow(
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            Box(modifier = Modifier.width(76.dp), contentAlignment = Alignment.TopStart) {
+            Box(modifier = Modifier.width(ReleaseNotesModuleColumnWidth), contentAlignment = Alignment.TopStart) {
                 if (showModule) ReleaseNotesModuleLabel(entry.module, compact = true)
             }
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(ReleaseNotesModuleColumnGap))
             Text(
                 text = text,
                 modifier = Modifier.weight(1f),

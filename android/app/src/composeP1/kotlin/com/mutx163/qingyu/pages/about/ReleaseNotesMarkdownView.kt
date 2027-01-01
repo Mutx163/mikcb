@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -19,11 +20,13 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.shiftWeight
+import com.mutx163.qingyu.theme.QingyuIconColors
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.Colors
@@ -56,10 +59,28 @@ fun ReleaseNotesMarkdownView(blocks: List<MdBlock>, moduleColumn: Boolean = fals
 
                 MdBlockKind.HEADING1, MdBlockKind.HEADING2, MdBlockKind.HEADING3, MdBlockKind.HEADING4 -> {
                     if (moduleColumn) {
-                        QingyuSectionTitle(
-                            text = block.spans.joinToString("") { it.text },
-                            insideMargin = PaddingValues(vertical = 4.dp),
-                        )
+                        val label = block.spans.joinToString("") { it.text }
+                        val kind = kindFromHeading(label)?.first
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (kind != null) {
+                                val accent = when (kind) {
+                                    ReleaseChangeKind.ADDED -> Color(QingyuIconColors.BLUE)
+                                    ReleaseChangeKind.IMPROVED -> Color(QingyuIconColors.GREEN)
+                                    ReleaseChangeKind.FIXED -> Color(QingyuIconColors.ORANGE)
+                                    ReleaseChangeKind.REMOVED -> Color(QingyuIconColors.RED)
+                                    ReleaseChangeKind.OTHER -> Color.Gray
+                                }
+                                Text(
+                                    text = "•",
+                                    modifier = Modifier.width(16.dp),
+                                    style = MiuixTheme.textStyles.body1,
+                                    color = accent,
+                                    textAlign = TextAlign.Center,
+                                )
+                                Spacer(Modifier.width(4.dp))
+                            }
+                            QingyuSectionTitle(text = label, insideMargin = PaddingValues(vertical = 4.dp))
+                        }
                         previousModule = null
                         continue
                     }
@@ -73,6 +94,17 @@ fun ReleaseNotesMarkdownView(blocks: List<MdBlock>, moduleColumn: Boolean = fals
                 MdBlockKind.BULLET -> {
                     val entry = splitReleaseNotesModuleEntry(block.spans.joinToString("") { it.text })
                     if (entry != null) {
+                        if (moduleColumn && previousModule != null) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(
+                                    start = if (entry.module == previousModule) {
+                                        ReleaseNotesModuleColumnWidth + ReleaseNotesModuleColumnGap
+                                    } else 0.dp,
+                                ),
+                                thickness = 0.5.dp,
+                                color = Color.Gray.copy(alpha = 0.25f),
+                            )
+                        }
                         ReleaseNotesModuleRow(
                             entry,
                             showModule = entry.module != previousModule,

@@ -577,7 +577,7 @@ private fun entryFromBullet(
  * 返回分类与标题里作者用的词（计数行与重点行沿用这个词）。认不出时返回 null，
  * 后面的条目就按「无分类」处理，不会错误继承上一个分组的类型。
  */
-private fun kindFromHeading(rawHeading: String): Pair<ReleaseChangeKind, String>? {
+internal fun kindFromHeading(rawHeading: String): Pair<ReleaseChangeKind, String>? {
     var text = rawHeading
         .replaceFirst(headingPattern, "")
         .replace(markdownMarkerPattern, "")

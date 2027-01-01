@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.live
 
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
 
@@ -54,8 +55,8 @@ class RowDividerGuardTest {
         "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/schedule/ScheduleDateRulePage.kt" to 2,
         // 表单内「提示文本 ↔ 颜色小节」分节。
         "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/schedule/AddScheduleItemPage.kt" to 1,
-        // markdown `---` 语法渲染（RULE 块），语义内容不是布局分隔。
-        "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/ReleaseNotesMarkdownView.kt" to 1,
+        // markdown `---` 语法渲染；2027-01-01 用户明确要求更新说明功能组全宽分隔、同组条目右侧缩进分隔。
+        "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/ReleaseNotesMarkdownView.kt" to 2,
         // 双档案对比**表格**行线：无行线表格不可读，表格语义豁免。
         "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/statistics/charts/ProfileCompareCard.kt" to 1,
         // 分享图品牌区上下边线（showTopDivider/showBottomDivider 设计参数，非页面列表）。
@@ -93,6 +94,19 @@ class RowDividerGuardTest {
 
     private val scanRoot = "android/app/src/composeP1"
     private val token = "HorizontalDivider("
+
+    @Test
+    fun `release notes allow two approved divider sites and reject a third`() {
+        val limit = allowance.getValue("android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/about/ReleaseNotesMarkdownView.kt")
+        val approved = "fun content() { HorizontalDivider(); HorizontalDivider() }"
+        val extra = approved.replaceFirst("HorizontalDivider()", "HorizontalDivider(); HorizontalDivider()")
+        val approvedCount = callsAt(stripCommentsAndStrings(approved), token).size
+        val extraCount = callsAt(stripCommentsAndStrings(extra), token).size
+        assertEquals(2, approvedCount)
+        assertEquals(3, extraCount)
+        assertTrue(approvedCount <= limit)
+        assertTrue(extraCount > limit)
+    }
 
     @Test
     fun `行间横线不得超出白名单上限`() {
