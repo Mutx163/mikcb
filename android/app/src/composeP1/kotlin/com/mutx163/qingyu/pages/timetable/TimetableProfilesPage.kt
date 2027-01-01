@@ -338,8 +338,14 @@ fun TimetableProfilesPage(
                 }
                 val draft = navigation.controller.prepareProfile(name)
                 when (method) {
-                    ProfileMethod.Import -> navigation.onImport(draft)
-                    ProfileMethod.Manual -> navigation.onManual(draft)
+                    ProfileMethod.Import -> {
+                        showCreateDialog = false
+                        navigation.onImport(draft)
+                    }
+                    ProfileMethod.Manual -> {
+                        showCreateDialog = false
+                        navigation.onManual(draft)
+                    }
                     ProfileMethod.Later -> openProfile(navigation.controller.createProfile(draft))
                 }
                 return@CreateProfileDialog
