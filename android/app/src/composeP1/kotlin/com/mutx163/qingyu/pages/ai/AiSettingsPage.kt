@@ -47,7 +47,6 @@ fun AiSettingsPage(onBack: () -> Unit) {
     var advanced by remember { mutableStateOf(false) }
     var permissionsExpanded by remember { mutableStateOf(false) }
     var testsExpanded by remember { mutableStateOf(false) }
-    var managementExpanded by remember { mutableStateOf(false) }
     var pickingService by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var client by remember { mutableStateOf<OkHttpAiClient?>(null) }
@@ -206,21 +205,18 @@ fun AiSettingsPage(onBack: () -> Unit) {
                     if (busy) TextButton(text = AiStrings.stop.text, onClick = { client?.cancel() }, modifier = Modifier.fillMaxWidth())
                 }
             }
-            item {
+            selected?.let { entry -> item {
                 QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
-                    ArrowPreference(title = AiStrings.manageService.text, onClick = { managementExpanded = !managementExpanded })
-                    if (managementExpanded) {
-                        TextButton(text = AiStrings.newService.text, enabled = !busy, onClick = { selected = null }, modifier = Modifier.fillMaxWidth())
-                        selected?.let { entry -> TextButton(text = AiStrings.clearKey.text, onClick = {
-                            scope.launch { try { withContext(Dispatchers.IO) { store.clearKey(entry.id) }; key = "" } catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) } }
-                        }, enabled = !busy, modifier = Modifier.fillMaxWidth()) }
-                        selected?.let { entry -> TextButton(text = AiStrings.delete.text, onClick = {
-                            scope.launch { try { withContext(Dispatchers.IO) { store.delete(entry.id) }; entries = store.endpoints(); selected = null }
+                    ArrowPreference(title = AiStrings.clearKey.text, enabled = !busy, onClick = {
+                        scope.launch { try { withContext(Dispatchers.IO) { store.clearKey(entry.id) }; key = "" }
                             catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) } }
-                        }, enabled = !busy, modifier = Modifier.fillMaxWidth()) }
-                    }
+                    })
+                    ArrowPreference(title = AiStrings.delete.text, enabled = !busy, onClick = {
+                        scope.launch { try { withContext(Dispatchers.IO) { store.delete(entry.id) }; entries = store.endpoints(); selected = null }
+                            catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) } }
+                    })
                 }
-            }
+            } }
         }
     }
     QingyuSheet(show = pickingService, title = AiStrings.currentService.text, onDismissRequest = { pickingService = false }) {

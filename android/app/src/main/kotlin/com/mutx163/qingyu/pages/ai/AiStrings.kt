@@ -7,7 +7,6 @@ object AiStrings {
     val connectionConfig = ArbText("aiConnectionConfig", "\u8fde\u63a5\u914d\u7f6e")
     val permissions = ArbText("aiPermissions", "\u64cd\u4f5c\u6743\u9650")
     val connectionTests = ArbText("aiConnectionTests", "\u8fde\u63a5\u6d4b\u8bd5")
-    val manageService = ArbText("aiManageService", "\u7ba1\u7406\u670d\u52a1")
     val changesTitle = ArbText("aiChangesTitle", "\u5f85\u786e\u8ba4\u4fee\u6539")
     val courseDetails = ArbText("aiCourseDetails", "\u8bfe\u7a0b\u8be6\u60c5")
     val before = ArbText("aiBefore", "\u4fee\u6539\u524d")
