@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.a11y
 
+import com.mutx163.qingyu.testutil.stripKotlinComments
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,7 +18,7 @@ import org.junit.Test
  *
  * ## 判据（先剥注释）
  *
- * 一个 `IconButton(...) { ... }` 的 lambda 体内同时满足以下三条才算「有标签」：
+ * 一个 `IconButton(...) { ... }` 的内容或其调用的可见局部图标 lambda 满足任一条即有标签：
  * 1. 存在非 `null` 的 `contentDescription =`；或
  * 2. lambda 里有可见 `Text(...)`；或
  * 3. 通过 `semantics { contentDescription = ... }` 补标签。
@@ -91,6 +92,55 @@ class AccessibilitySemanticsGuardTest {
             "只出现在注释里的 IconButton 被当真（剥注释失效）",
             detectsIconButtonWithoutLabel(COMMENTED_SAMPLE),
         )
+    }
+
+    @Test
+    fun `局部图标内容的标签可识别且删除或注释后判红`() {
+        val source = """
+            fun Page() {
+                val menuIcon: @Composable () -> Unit = {
+                    Icon(imageVector = icon, contentDescription = label)
+                }
+                IconButton(onClick = {}) {
+                    Box { menuIcon() }
+                }
+            }
+        """
+        assertFalse("局部图标的说明没有被识别", detectsIconButtonWithoutLabel(source))
+        assertTrue("删除说明后须判红", detectsIconButtonWithoutLabel(source.replace("contentDescription = label", "contentDescription = null")))
+        assertTrue("注释掉说明后须判红", detectsIconButtonWithoutLabel(source.replace("Icon(imageVector = icon, contentDescription = label)", "// Icon(imageVector = icon, contentDescription = label)")))
+        assertTrue("没有调用图标内容时须判红", detectsIconButtonWithoutLabel(source.replace("Box { menuIcon() }", "Box { Icon(imageVector = icon, contentDescription = null) }")))
+        assertTrue("字符串里的图标调用不能算接线", detectsIconButtonWithoutLabel(source.replace("Box { menuIcon() }", "Box { val text = \"menuIcon()\" }")))
+        assertTrue("点击回调不能提供按钮内容的说明", detectsIconButtonWithoutLabel(source.replace("onClick = {}", "onClick = { menuIcon() }").replace("Box { menuIcon() }", "Box {}")))
+    }
+
+    @Test
+    fun `同名图标的标签不能跨函数或分支作用域借用`() {
+        val source = """
+            fun OtherPage() {
+                val menuIcon: @Composable () -> Unit = {
+                    Icon(imageVector = icon, contentDescription = label)
+                }
+            }
+            fun Page() {
+                val menuIcon: @Composable () -> Unit = {
+                    Icon(imageVector = icon, contentDescription = null)
+                }
+                IconButton(onClick = {}) { menuIcon() }
+            }
+        """
+        assertTrue("别的函数中的同名图标不能免检", detectsIconButtonWithoutLabel(source))
+        val branch = """
+            fun Page() {
+                if (visible) {
+                    val menuIcon: @Composable () -> Unit = {
+                        Icon(imageVector = icon, contentDescription = label)
+                    }
+                }
+                IconButton(onClick = {}) { menuIcon() }
+            }
+        """
+        assertTrue("已退出分支中的同名图标不能免检", detectsIconButtonWithoutLabel(branch))
     }
 
     // ---------------------------------------------------------------- 共享卡片
@@ -228,15 +278,38 @@ class AccessibilitySemanticsGuardTest {
 
     /** `IconButton(` 调用块（含 lambda），用括号/花括号配对，避免截断。 */
     private fun iconButtonBlocks(text: String): List<String> {
+        val code = stripKotlinComments(text, neutralizeStrings = true)
+        val scopes = mutableListOf<IntRange>()
+        val openScopes = ArrayDeque<Int>()
+        code.forEachIndexed { index, char ->
+            when (char) {
+                '{' -> openScopes.addLast(index)
+                '}' -> scopes += openScopes.removeLast()..index
+            }
+        }
+        val localIcons = Regex("""\bval\s+([A-Za-z_]\w*)\s*:\s*@Composable\s*\(\s*\)\s*->\s*Unit\s*=\s*\{""")
+            .findAll(code).toList()
         val blocks = mutableListOf<String>()
         val regex = Regex("""(?<![A-Za-z0-9_.])IconButton\s*\(""")
-        regex.findAll(text).forEach { match ->
+        regex.findAll(code).forEach { match ->
             val openParen = match.range.last
-            val closeParen = matchingIndex(text, openParen, '(', ')') ?: return@forEach
-            val openBrace = text.indexOf('{', closeParen)
+            val closeParen = matchingIndex(code, openParen, '(', ')') ?: return@forEach
+            val openBrace = code.indexOf('{', closeParen)
             if (openBrace < 0) return@forEach
-            val closeBrace = matchingIndex(text, openBrace, '{', '}') ?: return@forEach
-            blocks += text.substring(match.range.first, closeBrace + 1)
+            val closeBrace = matchingIndex(code, openBrace, '{', '}') ?: return@forEach
+            val content = code.substring(openBrace, closeBrace + 1)
+            val visibleIcons = localIcons.filter { icon ->
+                val scope = scopes.filter { icon.range.first in it }.maxByOrNull { it.first }
+                icon.range.first < match.range.first && (scope == null || match.range.first in scope)
+            }.associateBy { it.groupValues[1] }
+            blocks += buildString {
+                append(text.substring(match.range.first, closeBrace + 1))
+                for ((name, icon) in visibleIcons) {
+                    if (!Regex("""(?<![\w.])${Regex.escape(name)}\s*\(\s*\)""").containsMatchIn(content)) continue
+                    val end = matchingIndex(code, icon.range.last, '{', '}') ?: error("局部图标 $name 的内容未闭合")
+                    append(text.substring(icon.range.last, end + 1))
+                }
+            }
         }
         return blocks
     }
@@ -256,10 +329,11 @@ class AccessibilitySemanticsGuardTest {
     }
 
     private fun hasAccessibleLabel(block: String): Boolean {
-        val all = Regex("""contentDescription\s*=""").findAll(block).count()
-        val nulls = Regex("""contentDescription\s*=\s*null\b""").findAll(block).count()
+        val code = stripKotlinComments(block, neutralizeStrings = true)
+        val all = Regex("""contentDescription\s*=""").findAll(code).count()
+        val nulls = Regex("""contentDescription\s*=\s*null\b""").findAll(code).count()
         if (all > nulls) return true
-        return Regex("""\bText\s*\(""").containsMatchIn(block)
+        return Regex("""\bText\s*\(""").containsMatchIn(code)
     }
 
     private fun clickableCardAnnouncesButton(source: String): Boolean {
@@ -319,11 +393,7 @@ class AccessibilitySemanticsGuardTest {
         return file.readText(Charsets.UTF_8)
     }
 
-    /** 剥 `//` 行注释与 `/* */` 块注释；判据只看代码。 */
-    private fun stripComments(text: String): String =
-        text.replace(Regex("""/\*[\s\S]*?\*/"""), "")
-            .lineSequence()
-            .joinToString("\n") { line -> line.substringBefore("//") }
+    private fun stripComments(text: String): String = stripKotlinComments(text)
 
     private companion object {
         val ACCESSIBILITY_KEYS = listOf(

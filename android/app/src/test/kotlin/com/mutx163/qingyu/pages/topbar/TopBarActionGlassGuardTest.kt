@@ -43,7 +43,7 @@ class TopBarActionGlassGuardTest {
             ExpectedAction(null, "AddCourseStrings.moreActionsTooltip.text"),
         ),
         "pages/course/CourseOverviewPage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Symbol.Sort.toImageVector()", "CourseOverviewStrings.sortAction.text"),
+            ExpectedAction(null, "CourseOverviewStrings.sortAction.text"),
             ExpectedAction("MiuixIcons.Symbol.Add.toImageVector()", "CourseOverviewStrings.addNewCourseTooltip.text"),
         ),
         "pages/diagnostics/LiveDiagnosticsLogPage.kt" to listOf(
@@ -208,6 +208,29 @@ class TopBarActionGlassGuardTest {
         assertTrue("课程更多键须保留原更多图标", "imageVector = MiuixIcons.Symbol.More.toImageVector()" in icon)
         val actions = SourceSlice.functionBody(code, "actions =")
         assertTrue("图标内容槽须使用已验证的更多图标", "courseMenuIcon()" in actions)
+    }
+
+    @Test
+    fun `课程排序内容槽保留排序图标且能拦截错误接线`() {
+        val source = File(composeRoot(), "pages/course/CourseOverviewPage.kt").readText()
+        assertCourseSortIcon(codeOf(source))
+        assertThrows(AssertionError::class.java) {
+            assertCourseSortIcon(codeOf(source.replace("MiuixIcons.Symbol.Sort.toImageVector()", "MiuixIcons.Symbol.Delete.toImageVector()")))
+        }
+        assertThrows(AssertionError::class.java) {
+            assertCourseSortIcon(codeOf(source.replace("sortIcon()", "differentIcon()")))
+        }
+        assertThrows(AssertionError::class.java) {
+            assertCourseSortIcon(codeOf(source.replace("imageVector = MiuixIcons.Symbol.Sort.toImageVector(),", "// imageVector = MiuixIcons.Symbol.Sort.toImageVector(),")))
+        }
+    }
+
+    private fun assertCourseSortIcon(code: String) {
+        val icon = SourceSlice.functionBody(code, "val sortIcon:")
+        assertTrue("课程排序内容须保留排序图标", "imageVector = MiuixIcons.Symbol.Sort.toImageVector()" in icon)
+        val actions = SourceSlice.functionBody(code, "actions =")
+        val content = SourceSlice.functionBody(actions, "content =")
+        assertTrue("排序内容槽须调用已验证的图标", "sortIcon()" in content)
     }
 
     /** 顶栏里本守卫要看的两个槽。 */
