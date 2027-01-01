@@ -229,10 +229,10 @@ internal fun ReleaseNotesModuleRow(
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            Box(modifier = Modifier.width(88.dp)) {
+            Box(modifier = Modifier.width(76.dp), contentAlignment = Alignment.TopEnd) {
                 if (showModule) ReleaseNotesModuleLabel(entry.module, compact = true)
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(6.dp))
             Text(
                 text = text,
                 modifier = Modifier.weight(1f),
@@ -292,7 +292,7 @@ private fun ReleaseNotesModuleLabel(module: ReleaseNotesModule, compact: Boolean
             tint = colors.onSurfaceSecondary,
             modifier = Modifier.size(16.dp),
         )
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(if (compact) 4.dp else 6.dp))
         Text(
             text = module.label,
             style = if (compact) MiuixTheme.textStyles.footnote2 else MiuixTheme.textStyles.footnote1,
