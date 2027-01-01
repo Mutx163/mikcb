@@ -8,7 +8,12 @@ import com.mutx163.qingyu.app.*
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.pages.ai.*
 import com.mutx163.qingyu.pages.live.LiveDisplayCodec
+import com.mutx163.qingyu.pages.import.AiImportSessions
+import com.mutx163.qingyu.pages.import.ImportConfirmation
+import com.mutx163.qingyu.pages.import.warehouse.WarehouseMacroRecord
+import com.mutx163.qingyu.pages.import.warehouse.WarehouseMacroStore
 import com.mutx163.qingyu.platform.AiLocalStore
+import com.mutx163.qingyu.platform.PrefsKeyValueStore
 import java.lang.reflect.Proxy
 import java.time.LocalDate
 import kotlinx.coroutines.*
@@ -397,6 +402,78 @@ class AiRuntimeIntegrationTest {
             assertNull(state.client)
             assertFalse(state.transcribing)
         } finally { finishOld.complete(Unit); oldJob.cancelAndJoin(); state.cancel() }
+    }
+
+    @Test fun bindingsKeepImportedTargetAndMergedFactsAfterCancellation() = runBlocking {
+        val store = AiLocalStore(application)
+        for (newProfile in listOf(false, true)) {
+            val initial = AiCalendar.profile(repository.snapshot).copy(id = "owner", name = "owner", courses = emptyList())
+            repository.replaceAllProfiles(listOf(initial, initial.copy(id = "target"), initial.copy(id = "third")), initial.id)
+            val targetId = if (newProfile) "new-import" else "target"
+            var originalAllowed = true
+            var sharedAllowed = false
+            val macros = WarehouseMacroStore(PrefsKeyValueStore(application))
+            val importer = object : AiHostActions {
+                override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
+                    assertNull(request.authorize!!.invoke())
+                    val payload = MiniJson.parse(request.payloadJson) as Map<*, *>
+                    val imported = requireNotNull(AiImportSessions.find(payload["sessionId"] as String))
+                    val review = requireNotNull(imported.file).draft.withStartDate(LocalDate.of(2027, 1, 4))
+                    val applied = imported.confirmation.confirm(requireNotNull(review.confirmation()))
+                    assertTrue(applied is ImportConfirmation.Result.Applied)
+                    assertEquals(targetId, repository.snapshot.activeProfileId)
+                    assertNull("committed import target must stay authorized", request.authorize.invoke())
+                    assertEquals("ai_forbidden", request.authorizeSharedWrite!!.invoke()?.code)
+                    sharedAllowed = true
+                    assertNull(request.authorizeSharedWrite.invoke())
+                    store.savePermission("write", false)
+                    assertEquals("ai_permission_denied", request.authorizeSharedWrite.invoke()?.code)
+                    store.savePermission("write", true)
+                    originalAllowed = false
+                    assertEquals("ai_forbidden", request.authorize.invoke()?.code)
+                    originalAllowed = true
+                    repository.setActiveProfile("third")
+                    assertEquals("ai_stale", request.authorize.invoke()?.code)
+                    repository.setActiveProfile(targetId)
+                    assertNull(request.authorize.invoke())
+                    val now = java.time.LocalDateTime.of(2027, 1, 1, 10, 0)
+                    macros.saveMacro(WarehouseMacroRecord("school", targetId, "School", "Adapter", "https://example.com",
+                        "school", "a.js", emptyList(), createdAt = now, updatedAt = now))
+                    request.recordCommitted!!.invoke(AiOperationResult.Completed(MiniJson.encode(
+                        mapOf("status" to "macro_saved", "macroSaved" to macros.hasMacro("school", targetId), "adapterId" to targetId))))
+                    throw CancellationException("stop after macro save")
+                }
+            }
+            val bindings = AiOperationBindings(application, repository, importer, session, scope)
+            val arguments = mapOf("source" to "paste", "text" to
+                """{"schema":"mikcb_ai_import_v1","courses":[{"name":"Physics","dayOfWeek":1,"startSection":1,"endSection":2,"customWeeks":[1]}]}""") +
+                if (newProfile) mapOf("newProfileName" to "New") else mapOf("targetId" to targetId)
+            val context = execution.copy(requestId = targetId, operationId = targetId, authorize = {
+                if (originalAllowed) null else AiOperationResult.Failed("ai_forbidden", "revoked")
+            }, authorizeSharedWrite = { if (sharedAllowed) null else AiOperationResult.Failed("ai_forbidden", "shared denied") })
+            val result = bindings.execute("timetable_import", MiniJson.encode(arguments), context) as AiOperationResult.Completed
+            val facts = MiniJson.parse(result.text) as Map<*, *>
+            assertEquals(targetId, facts["profileId"])
+            assertEquals(1, (facts["importedCount"] as Number).toInt())
+            assertEquals(true, facts["macroSaved"])
+            repository.reload()
+            assertEquals("Physics", repository.snapshot.profiles.first { it.id == targetId }.courses.single().name)
+            assertTrue(macros.hasMacro("school", targetId))
+        }
+    }
+
+    @Test fun realBindingsSchoolDirectoryKeepsReadonlyActionsWithoutWritePermission() {
+        val store = AiLocalStore(application)
+        store.savePermission("read", false)
+        store.savePermission("write", false)
+        val bindings = AiOperationBindings(application, repository, host, session, scope)
+        val definition = bindings.definitions(execution).first { it.name == "timetable_warehouse_catalog" }
+        val schema = MiniJson.parse(definition.inputSchema) as Map<*, *>
+        val action = (schema["properties"] as Map<*, *>)["action"] as Map<*, *>
+        assertTrue((action["enum"] as List<*>).containsAll(listOf("schools", "adapters", "detail")))
+        assertEquals(setOf("schools", "adapters", "detail"), definition.actionAccess.filterValues { !it.mutating }.keys)
+        assertTrue(definition.actionAccess.getValue("copy_login_url").mutating)
+        assertTrue(definition.actionAccess.getValue("copy_script_url").mutating)
     }
 
     // Only the Android storage boundary is in memory; all factories, providers, Koog and ViewModel above are production code.

@@ -15,14 +15,14 @@ class AiOperationBindings(context: Context, private val repository: TimetableRep
     private val interactionHost = object : AiHostActions {
         override suspend fun perform(request: AiUserActionRequest): AiOperationResult {
             val commits = currentCoroutineContext()[AiOperationCommitState]
-            val authorization = currentCoroutineContext()[AiOperationAuthorization]?.check
-            val protected = request.copy(authorize = { authorization?.invoke() ?: request.authorize?.invoke() }, recordCommitted = { result ->
-                request.recordCommitted?.invoke(result)
+            val authorization = currentCoroutineContext()[AiOperationAuthorization]
+            val protected = request.copy(authorize = { authorization?.check?.invoke() ?: request.authorize?.invoke() }, recordCommitted = { result ->
                 commits?.record(result)
-            })
+                request.recordCommitted?.invoke(result)
+            }, authorizeSharedWrite = { authorization?.checkShared?.invoke() ?: request.authorizeSharedWrite?.invoke() })
             protected.authorize?.invoke()?.let { return it }
             val result = gateway.awaitUserAction(protected) { host.perform(protected) }
-            if (result is AiOperationResult.Completed && commits?.committed == result) return result
+            commits?.committed?.let { return it }
             protected.authorize?.invoke()?.let { return it }
             return result
         }
@@ -52,20 +52,42 @@ class AiOperationBindings(context: Context, private val repository: TimetableRep
             ?: return AiOperationResult.Failed("ai_permission_denied", "ai_permission_denied")
         val arguments = context.arguments ?: MiniJson.parse(argumentsJson) as Map<*, *>
         val operationJob = currentCoroutineContext()[Job]
-        val execution = context.copy(arguments = arguments, authorize = {
+        val expectedProfile = java.util.concurrent.atomic.AtomicReference(context.profileId)
+        val plannedTarget = when {
+            arguments["newProfileName"] != null -> context.operationId
+            else -> arguments["targetId"] as? String ?: context.profileId
+        }
+        val authorize = {
             operationJob?.ensureActive()
             context.authorize?.invoke() ?: when {
                 !allowed(definition.accessFor(arguments)) -> AiOperationResult.Failed("ai_permission_denied", "ai_permission_denied")
-                definition.scope == AiCapabilityScope.PROFILE && context.profileId != repository.snapshot.activeProfileId -> AiOperationResult.Failed("ai_stale", "ai_stale")
+                definition.scope == AiCapabilityScope.PROFILE && expectedProfile.get() != repository.snapshot.activeProfileId -> AiOperationResult.Failed("ai_stale", "ai_stale")
                 !scope.isActive -> AiOperationResult.Failed("ai_session_ended", "ai_session_ended")
                 else -> null
             }
-        })
+        }
+        val execution = context.copy(arguments = arguments, authorize = authorize,
+            activateImportTarget = if (name == "timetable_import") { profileId ->
+                require(profileId == plannedTarget && profileId == repository.snapshot.activeProfileId &&
+                    repository.snapshot.profiles.any { it.id == profileId }) { "ai_stale" }
+                expectedProfile.set(profileId)
+            } else null,
+            authorizeSharedWrite = {
+                authorize() ?: when {
+                    !allowed(AiToolAccess(AiDataPermission.entries.toSet(), true)) -> AiOperationResult.Failed("ai_permission_denied", "ai_permission_denied")
+                    context.authorizeSharedWrite != null -> context.authorizeSharedWrite.invoke()
+                    context.authorize != null -> AiOperationResult.Failed("ai_forbidden", "ai_forbidden")
+                    else -> null
+                }
+            })
         execution.checkpoint()?.let { return it }
         val commits = currentCoroutineContext()[AiOperationCommitState] ?: AiOperationCommitState()
-        val result = try {
-            withContext(Dispatchers.IO + commits + AiOperationAuthorization(requireNotNull(execution.authorize))) { catalog.execute(name, argumentsJson, execution) }
+        val outcome = try {
+            withContext(Dispatchers.IO + commits + AiOperationAuthorization(requireNotNull(execution.authorize), execution.authorizeSharedWrite)) {
+                catalog.execute(name, argumentsJson, execution)
+            }
         } catch (cancelled: CancellationException) { commits.committed ?: throw cancelled }
+        val result = if (outcome is AiOperationResult.Completed) outcome else commits.committed ?: outcome
         if (definition.accessFor(arguments).mutating && result is AiOperationResult.Completed) {
             withContext(NonCancellable + Dispatchers.Main.immediate) { context.recordResult?.invoke(name, result) }
         }

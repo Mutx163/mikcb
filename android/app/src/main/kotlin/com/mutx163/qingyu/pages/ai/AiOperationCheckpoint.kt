@@ -4,7 +4,9 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.coroutineContext
 
-class AiOperationAuthorization(val check: () -> AiOperationResult.Failed?) : AbstractCoroutineContextElement(Key) {
+class AiOperationAuthorization(val check: () -> AiOperationResult.Failed?,
+    val checkShared: (() -> AiOperationResult.Failed?)? = null,
+) : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<AiOperationAuthorization>
 }
 
