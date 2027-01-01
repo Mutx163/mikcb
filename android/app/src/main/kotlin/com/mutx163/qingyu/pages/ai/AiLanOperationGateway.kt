@@ -42,6 +42,6 @@ class AiLanOperationGateway(
 
     private fun detached(receipt: AiOperationReceipt): AiOperationReceipt {
         val waiting = receipt.result as? AiOperationResult.NeedsUserAction ?: return receipt
-        return receipt.copy(result = AiOperationResult.NeedsUserAction(waiting.request.copy(authorize = null, recordCommitted = null)))
+        return receipt.copy(result = AiOperationResult.NeedsUserAction(waiting.request.copy(authorize = null, recordCommitted = null, authorizeSharedWrite = null)))
     }
 }

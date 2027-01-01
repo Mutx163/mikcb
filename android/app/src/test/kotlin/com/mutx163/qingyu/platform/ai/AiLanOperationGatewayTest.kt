@@ -51,7 +51,7 @@ class AiLanOperationGatewayTest {
             override fun definitions(context: AiExecutionContext) = emptyList<AiToolDefinition>()
             override suspend fun execute(name: String, argumentsJson: String, context: AiExecutionContext): AiOperationResult {
                 if (name == "wait") return AiOperationResult.NeedsUserAction(AiUserActionRequest("confirmation", AiUserActionKind.CONFIRM,
-                    null, "Confirm", "{}", context.profileId, authorize = { null }, recordCommitted = {}))
+                    null, "Confirm", "{}", context.profileId, authorize = { null }, recordCommitted = {}, authorizeSharedWrite = { null }))
                 writes++
                 return AiOperationResult.Completed("saved")
             }
@@ -65,6 +65,7 @@ class AiLanOperationGatewayTest {
             val waiting = bridge.status(execution.requestId)?.result as AiOperationResult.NeedsUserAction
             assertNull(waiting.request.authorize)
             assertNull(waiting.request.recordCommitted)
+            assertNull(waiting.request.authorizeSharedWrite)
             current = null
             scope.cancel()
             assertEquals(AiOperationStatus.CANCELLED, bridge.status(execution.requestId)?.status)

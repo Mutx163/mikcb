@@ -210,6 +210,8 @@ class AiAgentControllerTest {
         val profiles = TimetableProfilesController(repository)
         profiles.createProfile("Private")
         val other = requireNotNull(repository.snapshot.activeProfileId)
+        repository.addCourse(com.mutx163.qingyu.core.Course(id = "private-course", name = "B confidential course", teacher = "B confidential teacher", location = "B confidential room",
+            dayOfWeek = 2, startSection = 1, endSection = 1, startTime = "08:00", endTime = "08:45"))
         profiles.switchProfile(original)
         val colorStore = InMemoryKeyValueStore()
         val host = object : AiHostActions {
@@ -236,7 +238,7 @@ class AiAgentControllerTest {
             fun connect(ids: List<String>, domains: List<String>, switch: Boolean = false, mode: String = "direct"): String {
                 val response = decode(external.route(request("/api/agent/v1/manage/connections", "admin", MiniJson.encode(mapOf(
                     "expanded" to true, "mode" to mode, "profileIds" to ids, "appDomains" to domains, "allowProfileSwitch" to switch,
-                    "allowedOperations" to listOf("timetable_profile", "timetable_time_scheme", "timetable_change", "timetable_import_colors", "timetable_import")))))!!)
+                    "allowedOperations" to listOf("timetable_profile", "timetable_time_scheme", "timetable_change", "timetable_operation", "timetable_import_colors", "timetable_import")))))!!)
                 external.approve(response["id"] as String)
                 return response["token"] as String
             }
@@ -269,7 +271,45 @@ class AiAgentControllerTest {
             assertEquals(!palette.enabled, ImportRandomColorStore(colorStore).snapshot().enabled)
             val noSwitch = connect(listOf(original, other), listOf("timetable", "all_data"))
             assertEquals(403, invoke(noSwitch, "timetable_profile", mapOf("action" to "switch", "id" to other)).status)
+            assertEquals(403, invoke(noSwitch, "timetable_import", mapOf("source" to "image", "targetId" to other)).status)
             assertEquals(original, repository.snapshot.activeProfileId)
+
+            fun publicResult(response: com.mutx163.qingyu.transfer.lan.LanEditHttpResponse): Map<*, *> {
+                assertEquals(200, response.status)
+                val body = response.body.toString(Charsets.UTF_8)
+                assertFalse(body, body.contains("B confidential"))
+                assertFalse(body, body.contains("beforeProfiles"))
+                assertFalse(body, body.contains("afterProfiles"))
+                return decode(response)
+            }
+            fun rpc(token: String, name: String, args: Map<String, Any?>): Map<*, *> {
+                val envelope = publicResult(external.route(request("/mcp", token, MiniJson.encode(mapOf("jsonrpc" to "2.0", "id" to 9,
+                    "method" to "tools/call", "params" to mapOf("name" to name, "arguments" to args)))))!!)["result"] as Map<*, *>
+                assertEquals(false, envelope["isError"])
+                return MiniJson.parse(((envelope["content"] as List<*>).single() as Map<*, *>)["text"] as String) as Map<*, *>
+            }
+            val changed = publicResult(invoke(single, "timetable_change", mapOf("action" to "update_course", "id" to "seed", "location" to "A new room")))
+            assertEquals("completed", changed["status"])
+            val changeId = (MiniJson.parse((changed["result"] as Map<*, *>)["text"] as String) as Map<*, *>)["id"] as String
+            publicResult(external.route(request("/api/agent/v1/operations/" + changed["id"], single, method = "GET"))!!)
+            rpc(single, "timetable_operation", mapOf("action" to "status", "id" to changeId, "_profileId" to original))
+            rpc(single, "timetable_operation", mapOf("action" to "undo", "id" to changeId, "_profileId" to original))
+            repository.reload()
+            assertEquals("", repository.snapshot.courses.single { it.id == "seed" }.location)
+
+            val legacy = decode(external.route(request("/api/agent/v1/manage/connections", "admin", "{\"mode\":\"direct\"}"))!!)
+            external.approve(legacy["id"] as String)
+            val legacyToken = legacy["token"] as String
+            val proposal = publicResult(external.route(request("/api/agent/v1/proposals", legacyToken, MiniJson.encode(mapOf("changes" to listOf(
+                mapOf("action" to "update_course", "id" to "seed", "location" to "Legacy room"))))))!!)
+            val proposalId = proposal["id"] as String
+            rpc(legacyToken, "apply_changes", mapOf("id" to proposalId))
+            publicResult(external.route(request("/api/agent/v1/operations/$proposalId", legacyToken, method = "GET"))!!)
+            rpc(legacyToken, "get_operation_result", mapOf("id" to proposalId))
+            rpc(legacyToken, "propose_undo", mapOf("id" to proposalId))
+            repository.reload()
+            assertEquals("", repository.snapshot.courses.single { it.id == "seed" }.location)
+            assertEquals("B confidential room", repository.snapshot.profiles.first { it.id == other }.courses.single().location)
         }
     }
 

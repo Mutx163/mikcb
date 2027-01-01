@@ -359,8 +359,8 @@ class AiAgentController(private val repository: TimetableRepository, private val
                 "_requestId" to mapOf("type" to "string", "description" to "Stable retry identity; reuse only for identical arguments"))))
     }
 
-    private fun authorizeArguments(grant: AiAgentGrant, name: String, arguments: Map<*, *>, profileId: String?) {
-        val allProfiles = repository.snapshot.profiles.all { it.id in grant.profileIds }
+    private fun authorizeArguments(grant: AiAgentGrant, name: String, arguments: Map<*, *>, profileId: String?, importedTarget: String? = null) {
+        val allProfiles = repository.snapshot.profiles.all { it.id in grant.profileIds || it.id == importedTarget }
         if (name in setOf("transfer_export", "transfer_restore") &&
             (arguments["scope"] == "time_template" || arguments["includeSharedRules"] == true))
             require(allProfiles && "all_data" in grant.appDomains) { "ai_forbidden" }
@@ -375,7 +375,10 @@ class AiAgentController(private val repository: TimetableRepository, private val
                 val undo = result["undo"] as? Map<*, *> ?: return@any false
                 undo["tool"] == name && undo["arguments"] == arguments.filterKeys { it !in setOf("_profileId", "_requestId") }
             }
-            require((allProfiles || originalUndo) && "all_data" in grant.appDomains && grant.allowProfileSwitch) { "ai_forbidden" }
+            require((allProfiles || originalUndo) && "all_data" in grant.appDomains) { "ai_forbidden" }
+            val canChangeActiveProfile = name in setOf("sync_now", "sync_restore_backup", "sync_undo_restore", "transfer_undo") ||
+                name == "transfer_restore" && (arguments["scope"] == "all_data" || arguments["mode"] == "new")
+            if (canChangeActiveProfile) require(grant.allowProfileSwitch) { "ai_forbidden" }
         }
         if (name in setOf("transfer_export", "transfer_restore", "transfer_undo", "couple_export", "couple_upload"))
             require(profileId in grant.profileIds) { "ai_forbidden" }
@@ -383,12 +386,17 @@ class AiAgentController(private val repository: TimetableRepository, private val
             require(arguments["compareProfileId"] in grant.profileIds) { "ai_forbidden" }
         if (name == "timetable_import") {
             require(arguments["targetId"] == null || arguments["targetId"] in grant.profileIds) { "ai_forbidden" }
+            if (arguments["targetId"] != null && arguments["targetId"] != profileId)
+                require(grant.allowProfileSwitch) { "ai_forbidden" }
             if (arguments["newProfileName"] != null) require(allProfiles && "all_data" in grant.appDomains && grant.allowProfileSwitch) { "ai_forbidden" }
         }
         if (name == "timetable_query" && arguments["action"] == "query_settings")
             require(allProfiles && "all_data" in grant.appDomains) { "ai_forbidden" }
-        if (name.startsWith("couple_") && name !in setOf("couple_export", "couple_upload"))
-            require(allProfiles && "all_data" in grant.appDomains && grant.allowProfileSwitch) { "ai_forbidden" }
+        if (name.startsWith("couple_") && name !in setOf("couple_export", "couple_upload")) {
+            require(allProfiles && "all_data" in grant.appDomains) { "ai_forbidden" }
+            if (name == "couple_unlink" && repository.snapshot.profiles.any { it.id == repository.snapshot.activeProfileId && it.isPartnerImported })
+                require(grant.allowProfileSwitch) { "ai_forbidden" }
+        }
         if (name == "sync_status") require(allProfiles && "all_data" in grant.appDomains) { "ai_forbidden" }
         if (name == "diagnostics_problem_report") require(allProfiles && "all_data" in grant.appDomains) { "ai_forbidden" }
         if (name == "timetable_time_scheme" && arguments["action"] !in setOf("apply", "apply_location_rules"))
@@ -425,15 +433,28 @@ class AiAgentController(private val repository: TimetableRepository, private val
                 require(operation.baseline == baseline()) { "ai_stale" }
                 val arguments = MiniJson.parse(operation.arguments) as Map<*, *>
                 require(grant.mode != "read" || sharedDefinitions(grant, operation.context.profileId).first { it.name == operation.name }.accessFor(arguments).mutating.not()) { "ai_forbidden" }
+                val importedTarget = java.util.concurrent.atomic.AtomicReference<String?>(null)
                 val submitted = requireNotNull(gateway).submit(operation.name, operation.arguments, operation.context.copy(
                     operationId = id, arguments = arguments, authorize = {
                         try {
                             require(grants[grant.id] == grant && grant.expiresAt > clock() && !closed && !session.isExpired) { "ai_forbidden" }
                             val current = requireNotNull(sharedDefinitions(grant, operation.context.profileId).firstOrNull { it.name == operation.name }) { "ai_forbidden" }
                             require(grant.mode != "read" || !current.accessFor(arguments).mutating) { "ai_forbidden" }
-                            authorizeArguments(grant, operation.name, arguments, operation.context.profileId)
+                            authorizeArguments(grant, operation.name, arguments, operation.context.profileId, importedTarget.get())
                             null
                         } catch (_: IllegalArgumentException) { AiOperationResult.Failed("ai_forbidden", "ai_forbidden") }
+                    }, activateImportTarget = if (operation.name == "timetable_import") { target ->
+                        val plannedTarget = if (arguments["newProfileName"] != null) id else arguments["targetId"] ?: operation.context.profileId
+                        require(target == plannedTarget && target == repository.snapshot.activeProfileId &&
+                            repository.snapshot.profiles.any { it.id == target }) { "ai_stale" }
+                        importedTarget.set(target)
+                    } else null, authorizeSharedWrite = {
+                        when {
+                            grants[grant.id] != grant || grant.expiresAt <= clock() || closed || session.isExpired -> AiOperationResult.Failed("ai_forbidden", "ai_forbidden")
+                            grant.mode == "read" || "all_data" !in grant.appDomains || "timetable" !in grant.appDomains ||
+                                repository.snapshot.profiles.any { it.id !in grant.profileIds && it.id != importedTarget.get() } -> AiOperationResult.Failed("ai_forbidden", "ai_forbidden")
+                            else -> null
+                        }
                     }))
                 if (submitted.status !in setOf(AiOperationStatus.RUNNING, AiOperationStatus.WAITING))
                     pending.replace(id, running, running.copy(state = submitted.status.name.lowercase(), result = submitted.result))
