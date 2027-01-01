@@ -75,7 +75,7 @@ def similarity(key: str, candidate: str) -> float:
 
 
 def parse(text: str) -> tuple[list[str], list[str], bool]:
-    """返回 (条目标题列表, 声明的重点列表, 是否有「本次重点」声明)。"""
+    """返回 (条目正文列表, 声明的重点列表, 是否有「本次重点」声明)。"""
     entries: list[str] = []
     declared: list[str] = []
     in_fence = False
@@ -108,7 +108,7 @@ def parse(text: str) -> tuple[list[str], list[str], bool]:
         if (line.startswith("- ") or line.startswith("* ")) and line[:1] in {"-", "*"}:
             body = CATEGORY.sub("", line[2:].strip())
             headline = re.split(r"[：:。（(]", body, 1)[0].strip() or body
-            entries.append(headline)
+            entries.append(body)
             if in_declared_section:
                 declared.append(headline)
 

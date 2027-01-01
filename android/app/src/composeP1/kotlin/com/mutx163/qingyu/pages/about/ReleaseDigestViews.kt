@@ -35,6 +35,9 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Alarm
+import top.yukonga.miuix.kmp.icon.symbol.Image
+import top.yukonga.miuix.kmp.icon.symbol.Theme
 import top.yukonga.miuix.kmp.icon.symbol.File
 import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
@@ -259,25 +262,28 @@ private fun ReleaseNotesModuleLabel(module: ReleaseNotesModule, compact: Boolean
     val colors = MiuixTheme.colorScheme
     val symbol = when (module) {
         ReleaseNotesModule.GENERAL, ReleaseNotesModule.SETTINGS,
-        ReleaseNotesModule.BACK_GESTURE -> MiuixIcons.Symbol.Settings
+        ReleaseNotesModule.BACK_GESTURE, ReleaseNotesModule.BACKGROUND -> MiuixIcons.Symbol.Settings
         ReleaseNotesModule.COURSE_CARD, ReleaseNotesModule.COURSE_EDITOR,
         ReleaseNotesModule.COURSE_DETAIL, ReleaseNotesModule.DAY,
-        ReleaseNotesModule.SCHEDULE -> MiuixIcons.Symbol.Notes
+        ReleaseNotesModule.SCHEDULE, ReleaseNotesModule.EVENT -> MiuixIcons.Symbol.Notes
         ReleaseNotesModule.IMPORT -> MiuixIcons.Symbol.Import
         ReleaseNotesModule.REPORT, ReleaseNotesModule.PERFORMANCE -> MiuixIcons.Symbol.Report
         ReleaseNotesModule.STATISTICS -> MiuixIcons.Symbol.Promotions
         ReleaseNotesModule.MONTH, ReleaseNotesModule.HOLIDAY -> MiuixIcons.Symbol.Months
         ReleaseNotesModule.HOME, ReleaseNotesModule.WELCOME,
         ReleaseNotesModule.STARTUP -> MiuixIcons.Symbol.HomeScreen
-        ReleaseNotesModule.SEMESTER -> MiuixIcons.Symbol.Weeks
-        ReleaseNotesModule.ISLAND -> MiuixIcons.Symbol.Messages
+        ReleaseNotesModule.SEMESTER, ReleaseNotesModule.TIMETABLE -> MiuixIcons.Symbol.Weeks
+        ReleaseNotesModule.ISLAND, ReleaseNotesModule.NOTIFICATIONS -> MiuixIcons.Symbol.Messages
         ReleaseNotesModule.BACKUP, ReleaseNotesModule.CLOUD_BACKUP -> MiuixIcons.Symbol.UploadCloud
         ReleaseNotesModule.UPDATE -> MiuixIcons.Symbol.Update
         ReleaseNotesModule.SCHOOL_TIME, ReleaseNotesModule.TIME -> MiuixIcons.Symbol.Stopwatch
-        ReleaseNotesModule.SCHOOL_WEB -> MiuixIcons.Symbol.Link
+        ReleaseNotesModule.SCHOOL_WEB, ReleaseNotesModule.LAN -> MiuixIcons.Symbol.Link
         ReleaseNotesModule.CALENDAR_EXPORT -> MiuixIcons.Symbol.File
-        ReleaseNotesModule.SCAN -> MiuixIcons.Symbol.GridView
-        ReleaseNotesModule.PERMISSION -> MiuixIcons.Symbol.Info
+        ReleaseNotesModule.SCAN, ReleaseNotesModule.WIDGETS, ReleaseNotesModule.UI -> MiuixIcons.Symbol.GridView
+        ReleaseNotesModule.PERMISSION, ReleaseNotesModule.PRIVACY -> MiuixIcons.Symbol.Info
+        ReleaseNotesModule.WALLPAPER, ReleaseNotesModule.WEATHER -> MiuixIcons.Symbol.Image
+        ReleaseNotesModule.LANGUAGE, ReleaseNotesModule.APPEARANCE -> MiuixIcons.Symbol.Theme
+        ReleaseNotesModule.EXAM -> MiuixIcons.Symbol.Alarm
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(

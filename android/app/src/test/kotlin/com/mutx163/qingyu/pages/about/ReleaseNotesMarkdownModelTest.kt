@@ -10,6 +10,31 @@ import java.io.File
 class ReleaseNotesMarkdownModelTest {
 
     @Test
+    fun `ten published histories retain every entry and resolve module icons and highlights`() {
+        val root = generateSequence(File(".").absoluteFile, File::getParentFile)
+            .first { it.resolve("docs/releases/v3.2.0.md").isFile }
+        val versions = mapOf(
+            "v3.2.0" to 45, "v3.1.2" to 7, "v3.1.1" to 24, "v3.0.0.1" to 25,
+            "v3.0.0" to 75, "v2.1.4.1" to 21, "v2.1.3.4" to 2, "v2.1.3.3" to 60,
+            "v2.1.3.2" to 54, "v2.1.3.1" to 26,
+        )
+        for ((version, expectedCount) in versions) {
+            val release = root.resolve("docs/releases/$version.md").readText()
+            assertEquals(version, release, root.resolve("android/app/src/main/assets/docs/releases/$version.md").readText())
+            val blocks = buildReleaseNotesMarkdownBlocks(release, stripDeclaredHighlights = true)
+            val entries = blocks.filter { it.kind == MdBlockKind.BULLET }
+            assertEquals(version, expectedCount, entries.size)
+            assertTrue(version, entries.all { block ->
+                val entry = splitReleaseNotesModuleEntry(block.spans.joinToString("") { it.text })
+                entry != null && entry.title.isNotBlank() && entry.description.isNotBlank()
+            })
+            val digest = buildReleaseNotesDigest(release)
+            assertEquals(version, expectedCount, digest.total)
+            assertTrue(version, digest.unresolvedHighlights.isEmpty())
+        }
+    }
+
+    @Test
     fun `version update starts at changes while keeping ordinary prose and final caveats`() {
         val release = generateSequence(File(".").absoluteFile, File::getParentFile)
             .map { it.resolve("docs/releases/v3.2.0.md") }
