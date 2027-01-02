@@ -2,15 +2,15 @@
   "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
   "name": "pirten-kettu-guard",
   "displayName": "Pirten 会话接续守护",
-  "version": "0.1.0",
-  "description": "仅为 pirten/ 渠道的明确会话上限错误新建 Kettu 接续会话。读取旧对话摘录并交给原模型，不更改 Relayouter 配置。",
+  "version": "0.2.0",
+  "description": "仅为 pirten/ 渠道附加避免凭据外泄的工作规则，并在明确会话上限错误后新建接续会话。读取旧对话摘录并交给原模型，不更改 Relayouter 配置。",
   "extensions": {
     "sh.kettu": {
       "format": 1,
       "script": "./sh.kettu/main.js",
       "api": 1,
-      "permissions": ["sessions.summary", "sessions.content", "sessions.start", "sessions.control", "projects.paths"],
-      "events": ["session.turnEnded", "session.needsUser"],
+      "permissions": ["sessions.summary", "sessions.content", "sessions.start", "sessions.control", "projects.paths", "prompt.attach"],
+      "events": ["session.turnEnded", "session.needsUser", "session.beforeSend"],
       "views": [
         {
           "id": "status",

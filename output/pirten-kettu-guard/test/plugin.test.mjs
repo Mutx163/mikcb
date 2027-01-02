@@ -92,7 +92,8 @@ for (const model of ['auto/gpt-6.3-astra', 'keyruo/gpt-6.3-astra', 'pirten-2/gpt
   })
 }
 for (const error of ['429 Too Many Requests', '401 invalid API key', 'pirten: 请先确认隐私条款',
-  'pirten: 会话质量不合格', 'connection timeout', 'context_length_exceeded', '']) {
+  'pirten: 会话质量不合格', 'pirten: 请求已拦截，未转发。请检查对话和工具输出中疑似Authorization 认证头或凭据字段的内容，移除或脱敏后重试，或新开会话。',
+  'connection timeout', 'context_length_exceeded', '']) {
   test('ignores non-handoff error ' + error, async () => {
     const { plugin, fail } = setup({ error: { error } })
     await fail()
@@ -194,6 +195,35 @@ test('view and Search action work without starting sessions', async () => {
   assert.deepEqual(plugin.toolCalls, [])
 })
 
-test('manifest subscribes to the failure events that wake Kettu plugins', () => {
-  assert.deepEqual(manifest.extensions['sh.kettu'].events, ['session.turnEnded', 'session.needsUser'])
+test('manifest subscribes to failures and message attachments', () => {
+  assert.deepEqual(manifest.extensions['sh.kettu'].events, ['session.turnEnded', 'session.needsUser', 'session.beforeSend'])
+})
+
+test('Pirten messages receive the same guidance as automatic handoffs without rewriting user text', async () => {
+  const { plugin, fail } = setup()
+  const text = '继续任务，只检查是否配置，不打印配置文件'
+  const input = { sessionId: session.id, session: { ...session, state: 'ready', attention: 'none' }, text }
+  const result = await plugin.hook('session.beforeSend', input)
+  assert.equal(result.attach.length, 1)
+  assert.ok(result.attach[0].text.length > 0)
+  assert.equal(result.rewrite, undefined)
+  assert.equal(result.hold, undefined)
+  assert.equal(input.text, text)
+  assert.deepEqual(plugin.toolCalls, [])
+  assert.deepEqual(plugin.sessionActions, [])
+  await fail()
+  assert.ok(starts(plugin)[0].input.prompt.includes(result.attach[0].text))
+})
+
+test('other channels and unknown models receive no message attachments', async () => {
+  const { plugin } = setup()
+  for (const model of ['auto/gpt-6.3-astra', 'keyruo/gpt-6.3-astra', 'pirten-2/gpt-6.3-astra', 'Pirten/gpt', 'pirten/', null]) {
+    const result = await plugin.hook('session.beforeSend', {
+      sessionId: session.id, session: { ...session, model }, text: 'pirten/ 内容提及本身不能触发规则',
+    })
+    assert.equal(result, undefined)
+  }
+  assert.equal(await plugin.hook('session.beforeSend', { sessionId: session.id, text: '继续' }), undefined)
+  assert.deepEqual(plugin.toolCalls, [])
+  assert.equal(plugin.storage.size, 0)
 })
