@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -499,12 +500,16 @@ fun TransferPreviewDialog(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val popupListState = rememberLazyListState()
+            val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
             LazyColumn(
+                state = popupListState,
+                userScrollEnabled = canScrollPopup,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = maxBodyHeight)
                     .scrollEndHaptic()
-                    .overScrollVertical(),
+                    .overScrollVertical(isEnabled = { canScrollPopup }),
             ) {
                 item(key = "message") {
                     Text(

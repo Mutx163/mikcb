@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -119,8 +120,12 @@ internal fun DayMoveSheet(
         contentScrolls = true,
     ) {
         Column {
+            val popupListState = rememberLazyListState()
+            val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
             LazyColumn(
-                modifier = Modifier.weight(1f, fill = false).overScrollVertical(),
+                state = popupListState,
+                userScrollEnabled = canScrollPopup,
+                modifier = Modifier.weight(1f, fill = false).overScrollVertical(isEnabled = { canScrollPopup }),
                 contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

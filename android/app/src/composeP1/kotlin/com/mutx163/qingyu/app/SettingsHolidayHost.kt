@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -471,12 +472,16 @@ private fun HolidayEditorForm(
     val s = SettingsStringsExt3
     val dark = isSystemInDarkTheme()
     Column(modifier = Modifier.fillMaxWidth()) {
+        val formListState = rememberLazyListState()
+        val canScrollForm = formListState.canScrollBackward || formListState.canScrollForward
         LazyColumn(
+            state = formListState,
+            userScrollEnabled = canScrollForm,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = rememberCappedSheetHeight(380.dp))
                 .scrollEndHaptic()
-                .overScrollVertical(),
+                .overScrollVertical(isEnabled = { canScrollForm }),
         ) {
             item(key = "fields") {
                 Column(modifier = Modifier.fillMaxWidth()) {

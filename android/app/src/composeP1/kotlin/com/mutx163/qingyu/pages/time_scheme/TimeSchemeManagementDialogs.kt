@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -305,12 +306,16 @@ fun TimeSchemeDeleteBlockedSheet(
     ) {
         if (current != null) {
             Column(modifier = Modifier.fillMaxWidth()) {
+                val popupListState = rememberLazyListState()
+                val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
                 LazyColumn(
+                    state = popupListState,
+                    userScrollEnabled = canScrollPopup,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = maxBodyHeight)
                         .scrollEndHaptic()
-                        .overScrollVertical(),
+                        .overScrollVertical(isEnabled = { canScrollPopup }),
                 ) {
                     if (current.blockerIntro.isNotBlank()) {
                         item(key = "intro") {
@@ -405,12 +410,16 @@ fun TimeSchemeUsageSheet(
                     overrideValue = current.overrideCountValue,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
+                val popupListState = rememberLazyListState()
+                val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
                 LazyColumn(
+                    state = popupListState,
+                    userScrollEnabled = canScrollPopup,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f, fill = false)
                         .scrollEndHaptic()
-                        .overScrollVertical(),
+                        .overScrollVertical(isEnabled = { canScrollPopup }),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     val emptyGroups = listOfNotNull(
@@ -818,8 +827,12 @@ internal fun TimeSchemeImpactSheet(
         val target = current.name(scope)
         val heading = "$source → $target".takeUnless { templateOnly || source == target } ?: target
         Column(Modifier.fillMaxWidth()) {
+            val popupListState = rememberLazyListState()
+            val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
             LazyColumn(
-                modifier = Modifier.weight(1f, fill = false).scrollEndHaptic().overScrollVertical(),
+                state = popupListState,
+                userScrollEnabled = canScrollPopup,
+                modifier = Modifier.weight(1f, fill = false).scrollEndHaptic().overScrollVertical(isEnabled = { canScrollPopup }),
                 contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

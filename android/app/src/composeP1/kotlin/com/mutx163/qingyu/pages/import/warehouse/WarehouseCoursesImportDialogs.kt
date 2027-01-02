@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -76,8 +77,12 @@ internal fun WarehouseSchoolCourseUpdateSheet(
         contentScrolls = true,
     ) {
         Column {
+            val popupListState = rememberLazyListState()
+            val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
             LazyColumn(
-                modifier = Modifier.weight(1f, fill = false).scrollEndHaptic().overScrollVertical(),
+                state = popupListState,
+                userScrollEnabled = canScrollPopup,
+                modifier = Modifier.weight(1f, fill = false).scrollEndHaptic().overScrollVertical(isEnabled = { canScrollPopup }),
                 contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

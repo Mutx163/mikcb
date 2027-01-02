@@ -418,7 +418,13 @@ private fun AiServiceSettings(
     QingyuSheet(show = availableModels.isNotEmpty(), title = AiStrings.model.text,
         contentScrolls = true, maxHeightFraction = 0.65f, onDismissRequest = { availableModels = emptyList() }) {
         Column(Modifier.fillMaxWidth()) {
-            LazyColumn(Modifier.weight(1f, fill = false).overScrollVertical()) {
+            val modelListState = rememberLazyListState()
+            val canScrollModels = modelListState.canScrollBackward || modelListState.canScrollForward
+            LazyColumn(
+                state = modelListState,
+                userScrollEnabled = canScrollModels,
+                modifier = Modifier.weight(1f, fill = false).overScrollVertical(isEnabled = { canScrollModels }),
+            ) {
                 shownModels.forEach { entry -> item(key = entry) {
                     ArrowPreference(title = entry, onClick = { model = entry; availableModels = emptyList() })
                 } }

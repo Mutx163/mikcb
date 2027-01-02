@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.clickable
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -127,12 +128,16 @@ fun CourseFieldPickerSheet(
             )
             if (visible.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
+                val popupListState = rememberLazyListState()
+                val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
                 LazyColumn(
+                    state = popupListState,
+                    userScrollEnabled = canScrollPopup,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = listMaxHeight)
                         .scrollEndHaptic()
-                        .overScrollVertical(),
+                        .overScrollVertical(isEnabled = { canScrollPopup }),
                 ) {
                     items(visible) { suggestion ->
                         Row(

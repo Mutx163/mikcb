@@ -368,9 +368,14 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
     QingyuSheet(show = history, title = AiStrings.history.text, contentScrolls = true, maxHeightFraction = 0.65f,
         onDismissRequest = { history = false }) {
         val entries = store.conversations(profileId).asReversed()
+        val historyListState = rememberLazyListState()
+        val canScrollHistory = historyListState.canScrollBackward || historyListState.canScrollForward
         Column(Modifier.fillMaxWidth()) {
             if (entries.isEmpty()) Text(AiStrings.noHistory.text, Modifier.padding(vertical = 20.dp), style = MiuixTheme.textStyles.body2)
-            if (entries.isNotEmpty()) LazyColumn(modifier = Modifier.weight(1f, fill = false).overScrollVertical(),
+            if (entries.isNotEmpty()) LazyColumn(
+                state = historyListState,
+                userScrollEnabled = canScrollHistory,
+                modifier = Modifier.weight(1f, fill = false).overScrollVertical(isEnabled = { canScrollHistory }),
                 verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
                 entries.forEach { entry -> item(key = entry.id) {
                     QingyuCard(Modifier.fillMaxWidth()) {

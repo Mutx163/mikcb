@@ -126,7 +126,7 @@ class TimetableProfilesDialogGuardTest {
         assertTrue("面板不能再嵌套整页滚动", "contentScrolls = true" in block)
         val availableBody = SourceSlice.functionBody(block, "BoxWithConstraints(Modifier.fillMaxWidth())")
         assertTrue("正文须按键盘上方实际可用空间限高", ".heightIn(max = maxHeight * 0.8f)" in availableBody)
-        val form = SourceSlice.functionBody(block, ".verticalScroll(formScroll)")
+        val form = SourceSlice.functionBody(block, ".verticalScroll(formScroll,")
         assertTrue("名称和添加方式须可滚动", "TextField(" in form && "RadioButtonPreference(" in form)
         val nameField = SourceSlice.between(form, "TextField(", "if (source != null)")
         assertTrue("输入框须使用专用底色，避免融入弹窗", "QingyuTheme.textFieldContainer(isSystemInDarkTheme())" in nameField)

@@ -19,6 +19,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -192,12 +193,18 @@ fun QingyuSheet(
         }
         if (!contentScrolls) {
             // 内容不滚动时由本组件套滚动。
-            columnModifier = columnModifier.verticalScroll(scrollState ?: rememberScrollState())
+            val state = scrollState ?: rememberScrollState()
+            columnModifier = columnModifier.verticalScroll(
+                state = state,
+                enabled = state.canScrollBackward || state.canScrollForward,
+            )
         }
-        Column(modifier = columnModifier) {
-            scope.content()
-            if (!contentScrolls) {
-                Spacer(modifier = Modifier.height(bottomInset))
+        CompositionLocalProvider(LocalQingyuScrollOnlyOnOverflow provides true) {
+            Column(modifier = columnModifier) {
+                scope.content()
+                if (!contentScrolls) {
+                    Spacer(modifier = Modifier.height(bottomInset))
+                }
             }
         }
     }

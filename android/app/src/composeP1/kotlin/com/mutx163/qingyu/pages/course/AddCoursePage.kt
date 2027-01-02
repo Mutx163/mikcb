@@ -1277,13 +1277,17 @@ internal fun AddCourseWeekPickerDialog(
                 .fillMaxWidth()
                 .heightIn(max = maxCardHeight),
         ) {
+            val popupListState = rememberLazyListState()
+            val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
             LazyColumn(
+                state = popupListState,
+                userScrollEnabled = canScrollPopup,
                 modifier = Modifier
                     .fillMaxWidth()
                     // fill = false：内容短时列表只占自身高度，不把对话框撑成空白大板。
                     .weight(1f, fill = false)
                     .scrollEndHaptic()
-                    .overScrollVertical(),
+                    .overScrollVertical(isEnabled = { canScrollPopup }),
             ) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1714,12 +1718,16 @@ private fun AddCourseTemplatePickerSheet(
                 .fillMaxWidth()
                 .padding(bottom = bottomInset),
         ) {
+            val popupListState = rememberLazyListState()
+            val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
             LazyColumn(
+                state = popupListState,
+                userScrollEnabled = canScrollPopup,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = listMaxHeight)
                     .scrollEndHaptic()
-                    .overScrollVertical(),
+                    .overScrollVertical(isEnabled = { canScrollPopup }),
             ) {
                 items(groups, key = { it.name }) { group ->
                     Row(

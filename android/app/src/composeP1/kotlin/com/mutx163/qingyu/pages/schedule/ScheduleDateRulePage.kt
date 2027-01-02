@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -357,12 +358,16 @@ GlassDialog(
 ) {
     if (currentDraft != null) {
         Column(modifier = Modifier.fillMaxWidth()) {
+            val popupListState = rememberLazyListState()
+            val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
             LazyColumn(
+                state = popupListState,
+                userScrollEnabled = canScrollPopup,
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .fillMaxWidth()
                     .scrollEndHaptic()
-                    .overScrollVertical(),
+                    .overScrollVertical(isEnabled = { canScrollPopup }),
             ) {
                 item(key = "form") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

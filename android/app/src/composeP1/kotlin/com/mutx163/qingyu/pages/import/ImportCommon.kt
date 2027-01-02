@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -476,12 +477,16 @@ fun ImportSpreadsheetWarningsDialog(
         onDismissRequest = onDismiss,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
+            val popupListState = rememberLazyListState()
+            val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
             LazyColumn(
+                state = popupListState,
+                userScrollEnabled = canScrollPopup,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = maxBodyHeight)
                     .scrollEndHaptic()
-                    .overScrollVertical(),
+                    .overScrollVertical(isEnabled = { canScrollPopup }),
             ) {
                 item(key = "message") {
                     Text(
@@ -605,12 +610,16 @@ fun ImportPreviewDialog(
             // 正文限高可滚：学期映射两行 + 替换说明在小屏/大字号下可能撑出弹窗
             //（审核报告 P1 旧 :520 三个对话框里最后没改到的这条），动作按钮留在滚动区外。
             val maxBodyHeight = rememberSheetMaxHeight(0.5f)
+            val popupListState = rememberLazyListState()
+            val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
             LazyColumn(
+                state = popupListState,
+                userScrollEnabled = canScrollPopup,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = maxBodyHeight)
                     .scrollEndHaptic()
-                    .overScrollVertical(),
+                    .overScrollVertical(isEnabled = { canScrollPopup }),
             ) {
                 item(key = "body") {
                     Column(modifier = Modifier.fillMaxWidth()) {
@@ -852,12 +861,16 @@ fun ImportColorGroupSheet(
         contentScrolls = true,
         onDismissRequest = onDismiss,
     ) {
+        val popupListState = rememberLazyListState()
+        val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
         LazyColumn(
+            state = popupListState,
+            userScrollEnabled = canScrollPopup,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = maxListHeight)
                 .scrollEndHaptic()
-                .overScrollVertical(),
+                .overScrollVertical(isEnabled = { canScrollPopup }),
             contentPadding = PaddingValues(bottom = bottomInset),
         ) {
             itemsIndexed(ImportRandomColorStore.GROUP_OPTIONS) { index, groupId ->

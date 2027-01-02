@@ -621,6 +621,7 @@ private fun CreateProfileDialog(
         contentScrolls = true,
     ) {
         val formScroll = rememberScrollState()
+        val canScrollForm = formScroll.canScrollBackward || formScroll.canScrollForward
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // 官方弹层已避让键盘；正文按剩余空间收缩，给顶部留出余量。
             Column(Modifier.fillMaxWidth().heightIn(max = maxHeight * 0.8f)) {
@@ -629,8 +630,8 @@ private fun CreateProfileDialog(
                         .weight(1f, fill = false)
                         .fillMaxWidth()
                         .scrollEndHaptic()
-                        .overScrollVertical()
-                        .verticalScroll(formScroll),
+                        .overScrollVertical(isEnabled = { canScrollForm })
+                        .verticalScroll(formScroll, enabled = canScrollForm),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Column {

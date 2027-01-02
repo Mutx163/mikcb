@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -117,13 +118,17 @@ fun CoupleWebdavConnectSheet(
         Column(modifier = Modifier.fillMaxWidth()) {
             // 字段区惰性列表（样式守卫 R2：主滚动必须 LazyColumn，不用 Column+verticalScroll）：
             // 矮屏/键盘弹起时先收缩（weight fill=false）、内部滚动，动作行固定在弹层底部。
+            val popupListState = rememberLazyListState()
+            val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
             LazyColumn(
+                state = popupListState,
+                userScrollEnabled = canScrollPopup,
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .fillMaxWidth()
                     .heightIn(max = rememberCappedSheetHeight(360.dp))
                     .scrollEndHaptic()
-                    .overScrollVertical()
+                    .overScrollVertical(isEnabled = { canScrollPopup })
                     .padding(horizontal = 4.dp),
             ) {
                 item(key = "fields") {

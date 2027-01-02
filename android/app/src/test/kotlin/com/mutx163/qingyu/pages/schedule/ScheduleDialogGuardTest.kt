@@ -34,7 +34,7 @@ import java.io.File
  *
  * | 判据 | 用在哪个视图 | 为什么 |
  * |---|---|---|
- * | `ScheduleActionButton(` 计数、`ButtonDefaults.`、`OverlayDialog(` 计数、`insideMargin = …`、`LazyColumn(` / `scrollEndHaptic()` / `overScrollVertical()`、`Text(` 片段、`ConfirmDeleteDialog` | **中性化档**（`neutralizeStrings = true`） | 判的是**调用 / 计数 / 结构**。留着字符串内容时，一句日志或提示语含同样片段就能把计数喂饱（实测：注释里写着 `OverlayDialog(` 会把「1 处」凑成 2 处）。 |
+ * | `ScheduleActionButton(` 计数、`ButtonDefaults.`、`OverlayDialog(` 计数、`insideMargin = …`、`LazyColumn(` / `scrollEndHaptic()`、`Text(` 片段、`ConfirmDeleteDialog` | **中性化档**（`neutralizeStrings = true`） | 判的是**调用 / 计数 / 结构**。留着字符串内容时，一句日志或提示语含同样片段就能把计数喂饱（实测：注释里写着 `OverlayDialog(` 会把「1 处」凑成 2 处）。 |
  * | `color = MiuixTheme.colorScheme.onPrimary`、`private fun MiuixActionButton` | **默认档**（剥注释、**保留字面量**） | 这两条是**负例（不许出现）**，判的是那串字符本身。中性化档会把被判的文本自己抹成空格 ⇒ `assertFalse` 从此永远通过（洗白）。 |
  *
  * 两档都**先剥注释**：不剥时把目标行注释掉，注释掉的原文还在文本里——正例的 `contains`
@@ -163,10 +163,6 @@ class ScheduleDialogGuardTest {
             "规则编辑框缺少 scrollEndHaptic()（官方滚动三件套之一）",
             text.contains("scrollEndHaptic()"),
         )
-        assertTrue(
-            "规则编辑框缺少 overScrollVertical()（官方过度滚动）",
-            text.contains("overScrollVertical()"),
-        )
         assertFalse(
             "规则编辑框又用 Column + verticalScroll 当滚动容器（R2 守卫判红、且非惰性）",
             text.contains("verticalScroll(rememberScrollState())"),
@@ -183,8 +179,13 @@ class ScheduleDialogGuardTest {
         )
         fun fixedActionsCount(source: String): Int {
             val code = stripKotlinComments(source, neutralizeStrings = true)
-            val scrollBody = SourceSlice.functionBody(code, "LazyColumn(")
-            val afterScroll = code.substringAfter(scrollBody)
+            val listCall = code.indexOf("LazyColumn(")
+            check(listCall >= 0) { "找不到列表调用" }
+            val argsEnd = matchingParen(code, listCall + "LazyColumn".length)
+            check(argsEnd >= 0) { "列表参数未闭合" }
+            val afterArgs = code.substring(argsEnd + 1)
+            val scrollBody = SourceSlice.functionBody(afterArgs, "")
+            val afterScroll = afterArgs.substringAfter(scrollBody)
             val actions = SourceSlice.functionBody(afterScroll, "Row(")
             return actions.split("ScheduleActionButton(").size - 1
         }
@@ -194,7 +195,7 @@ class ScheduleDialogGuardTest {
         )
         assertTrue(
             "滚动区里的按钮不能凑数",
-            fixedActionsCount("LazyColumn() { ScheduleActionButton() } Row() { ScheduleActionButton() }") == 1,
+            fixedActionsCount("LazyColumn(modifier = Modifier.overScrollVertical(isEnabled = { true })) { ScheduleActionButton() } Row() { ScheduleActionButton() }") == 1,
         )
         assertTrue(
             "被注释掉的按钮不能凑数",

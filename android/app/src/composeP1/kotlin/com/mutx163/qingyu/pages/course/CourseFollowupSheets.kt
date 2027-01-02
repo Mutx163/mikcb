@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -395,12 +396,16 @@ private fun FollowupPickerSheet(
         contentScrolls = true,
         onDismissRequest = onDismiss,
     ) {
+        val popupListState = rememberLazyListState()
+        val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
         LazyColumn(
+            state = popupListState,
+            userScrollEnabled = canScrollPopup,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = rememberCappedSheetHeight(380.dp))
                 .scrollEndHaptic()
-                .overScrollVertical(),
+                .overScrollVertical(isEnabled = { canScrollPopup }),
             contentPadding = PaddingValues(bottom = bottomInset),
         ) {
             items(options) { option ->
@@ -497,12 +502,16 @@ private fun FollowupLocationSheet(
             )
             if (visible.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
+                val popupListState = rememberLazyListState()
+                val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
                 LazyColumn(
+                    state = popupListState,
+                    userScrollEnabled = canScrollPopup,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = rememberSheetMaxHeight(0.4f))
                         .scrollEndHaptic()
-                        .overScrollVertical(),
+                        .overScrollVertical(isEnabled = { canScrollPopup }),
                 ) {
                     items(visible) { suggestion ->
                         Row(
@@ -793,12 +802,16 @@ fun CourseRescheduleSheet(
                 .padding(bottom = bottomInset),
         ) {
             // 正文可滚（官方手感：末端轻震 + 过度滚动），底部按钮固定在列表外
+            val popupListState = rememberLazyListState()
+            val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
             LazyColumn(
+                state = popupListState,
+                userScrollEnabled = canScrollPopup,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = maxListHeight)
                     .scrollEndHaptic()
-                    .overScrollVertical(),
+                    .overScrollVertical(isEnabled = { canScrollPopup }),
             ) {
                 item {
                     // ── 标题 + 副题（Dart `:571-582`）──

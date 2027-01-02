@@ -148,7 +148,9 @@ fun ExamDatePickerSheet(
             // 弹层内的短列表不承载页面级滚动，所以不用 `QingyuPageList`（它带页面级滚动条、
             // 还要求 Scaffold 的 innerPadding）；但手感要对齐官方：末端轻震 + 过度滚动两件照官方配方接上
             // （同族先例 `TaskPickerSheets.kt:99-108`）。守卫 R2 认的正是这两个修饰符。
+            val canScrollPopup = listState.canScrollBackward || listState.canScrollForward
             LazyColumn(
+                userScrollEnabled = canScrollPopup,
                 state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -158,7 +160,7 @@ fun ExamDatePickerSheet(
                     // 固定件留出高度。矮屏表现仍需真机复核。
                     .heightIn(max = rememberSheetMaxHeight(0.55f))
                     .scrollEndHaptic()
-                    .overScrollVertical(),
+                    .overScrollVertical(isEnabled = { canScrollPopup }),
             ) {
                 itemsIndexed(weeks) { index, item ->
                     val isSelected = item == week
@@ -557,7 +559,11 @@ fun ExamCoursePickerSheet(
         contentScrolls = true,
     ) {
         // 同上：弹层内短列表不用 `QingyuPageList`，但滚动三件套（末端轻震 + 过度滚动）照官方配方。
+        val popupListState = rememberLazyListState()
+        val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
         LazyColumn(
+            state = popupListState,
+            userScrollEnabled = canScrollPopup,
             modifier = Modifier
                 .fillMaxWidth()
                 // 与 Dart 选项区同口径的限高；列表之下还有固定的取消按钮
@@ -565,7 +571,7 @@ fun ExamCoursePickerSheet(
                 // 矮屏/大字号时按钮不再被挤出面板（同 `ExamDatePickerSheet` 的 0.55）。
                 .heightIn(max = rememberSheetMaxHeight(0.55f))
                 .scrollEndHaptic()
-                .overScrollVertical(),
+                .overScrollVertical(isEnabled = { canScrollPopup }),
         ) {
             itemsIndexed(options) { index, option ->
                 Row(

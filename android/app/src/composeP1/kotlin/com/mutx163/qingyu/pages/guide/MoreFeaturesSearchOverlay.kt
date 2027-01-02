@@ -225,9 +225,12 @@ internal fun MoreFeaturesSearchOverlay(
                     }
                 } else {
                     // 搜索结果列表
+                    val canScrollResults = resultListState.canScrollBackward || resultListState.canScrollForward
                     LazyColumn(
                         state = resultListState,
-                        modifier = Modifier.fillMaxSize().scrollEndHaptic().overScrollVertical(),
+                        userScrollEnabled = canScrollResults,
+                        modifier = Modifier.fillMaxSize().scrollEndHaptic()
+                            .overScrollVertical(isEnabled = { canScrollResults }),
                         contentPadding = PaddingValues(vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -105,12 +106,16 @@ fun TaskCoursePickerSheet(
         // 弹层内部的短列表不承载页面级滚动，所以不用 `QingyuPageList`
         //（它带页面级滚动条，且要求 Scaffold 的 innerPadding）；
         // 但手感要对齐官方：末端轻震 + 过度滚动这两件照官方配方接上。
+        val popupListState = rememberLazyListState()
+        val canScrollPopup = popupListState.canScrollBackward || popupListState.canScrollForward
         LazyColumn(
+            state = popupListState,
+            userScrollEnabled = canScrollPopup,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = maxListHeight)
                 .scrollEndHaptic()
-                .overScrollVertical(),
+                .overScrollVertical(isEnabled = { canScrollPopup }),
             // 底部让位 = 系统手势区 + 16，必须落在**滚动内容**的 contentPadding 里
             //（原来那个 `item { Spacer(8.dp) }` 的贴底呼吸已被它取代）。
             contentPadding = PaddingValues(bottom = bottomInset),

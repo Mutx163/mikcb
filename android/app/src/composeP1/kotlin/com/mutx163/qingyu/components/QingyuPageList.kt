@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -30,6 +31,9 @@ import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+
+/** 弹窗内的共享列表只在内容超出窗口时接管滚动，嵌入的页面也沿用此口径。 */
+internal val LocalQingyuScrollOnlyOnOverflow = staticCompositionLocalOf { false }
 
 /**
  * 页面骨架：**官方 `LazyColumn` 配方**的本地封装。
@@ -84,7 +88,7 @@ fun QingyuPageList(
     extraTopPadding: Dp = 0.dp,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     showScrollBar: Boolean = true,
-    scrollOnlyOnOverflow: Boolean = false,
+    scrollOnlyOnOverflow: Boolean = LocalQingyuScrollOnlyOnOverflow.current,
     content: LazyListScope.() -> Unit,
 ) {
     if (com.mutx163.qingyu.platform.ReportMonitor.active) {
