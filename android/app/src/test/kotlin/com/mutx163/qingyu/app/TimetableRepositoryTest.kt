@@ -426,9 +426,17 @@ class TimetableRepositoryTest {
     @Test
     fun setCurrentWeekSurvivesReload() {
         val raw = InMemoryKeyValueStore()
-        val first = TimetableRepository(TimetableStore(raw))
+        val store = TimetableStore(raw)
+        val first = TimetableRepository(store)
         first.updateSettings(TimetableSettings(semesterWeekCount = 20))
         first.addCourse(course("c1"))
+        first.updateSettingsPatch(mapOf(
+            "weatherShowOnWeekCard" to false,
+            "courseCardDetailColorLight" to "#225588",
+        ))
+        val settingsBefore = store.loadSettingsJson()
+        val embeddedSettingsBefore = store.embeddedSettingsById()
+        val mirroredSettingsBefore = raw.getString(TimetableStore.KEY_SETTINGS)
         first.setCurrentWeek(9)
 
         // 「杀进程重开」：同一份盘、新的仓储实例。
@@ -436,6 +444,9 @@ class TimetableRepositoryTest {
 
         assertEquals(9, reopened.snapshot.currentWeek)
         assertEquals(9L, reopened.snapshot.profiles.single().currentWeek)
+        assertEquals(settingsBefore, store.loadSettingsJson())
+        assertEquals(embeddedSettingsBefore, store.embeddedSettingsById())
+        assertEquals(mirroredSettingsBefore, raw.getString(TimetableStore.KEY_SETTINGS))
     }
 
     @Test

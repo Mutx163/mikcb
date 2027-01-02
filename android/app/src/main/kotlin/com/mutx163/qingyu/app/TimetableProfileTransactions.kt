@@ -143,13 +143,17 @@ internal fun TimetableState.restoreSnapshot(
 
 internal fun TimetableState.changeWeek(week: Int, lastUsedAt: LocalDateTime) {
     val clamped = clampCurrentWeekToSettings(week.toLong(), loadedSettings).toInt()
-    persistProfileWeek(clamped, lastUsedAt)
+    persistProfileWeek(clamped, lastUsedAt, persistSettings = false)
     currentLiveCourseId = null
     pendingNotify = true
 }
 
 /** 切周和课程服务写回会刷新使用时间，撤销保留原值。 */
-internal fun TimetableState.persistProfileWeek(week: Int, lastUsedAt: LocalDateTime) {
+internal fun TimetableState.persistProfileWeek(
+    week: Int,
+    lastUsedAt: LocalDateTime,
+    persistSettings: Boolean = true,
+) {
     val profile = activeProfile.copy(
         settings = loadedSettings,
         currentWeek = week.toLong(),
@@ -158,7 +162,7 @@ internal fun TimetableState.persistProfileWeek(week: Int, lastUsedAt: LocalDateT
     val nextProfiles = upsertProfile(profile)
     store.saveProfiles(nextProfiles)
     store.saveActiveProfileId(profile.id)
-    store.saveSettings(loadedSettings)
+    if (persistSettings) store.saveSettings(loadedSettings)
     store.saveCurrentWeek(week)
     loadedProfiles = nextProfiles
     loadedActiveProfileId = profile.id
