@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -74,7 +76,6 @@ import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.pages.about.AboutAppIconBadge
 import com.mutx163.qingyu.pages.timetable.TimetableStrings
-import com.mutx163.qingyu.pages.timetable.day.calculateCardInk
 import com.mutx163.qingyu.pages.timetable.day.parseHexColorOrFallback
 import com.mutx163.qingyu.theme.QingyuTheme
 import kotlinx.coroutines.launch
@@ -234,20 +235,36 @@ fun UserGuidePage(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (!requirePrivacyConsent) QingyuBackIconButton(onBack = back)
-                            if (onFirstRunChoice != null) {
-                                Spacer(Modifier.weight(1f))
-                                Button(
-                                    onClick = { selectFirstRunChoice(FirstRunChoice.Later) },
-                                    colors = ButtonDefaults.buttonColors(color = Color.Transparent),
-                                ) {
-                                    Text(TimetableStrings.timetableLater.text, color = colors.onSurface)
-                                }
-                            }
                         }
                     },
                     bottomBar = actions@{
                         if (onFirstRunChoice != null) {
-                            FirstRunActions(::selectFirstRunChoice)
+                            Box(
+                                Modifier.fillMaxWidth().navigationBarsPadding(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Column(
+                                    Modifier.widthIn(max = 480.dp).fillMaxWidth()
+                                        .padding(horizontal = 24.dp, vertical = 12.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    FirstRunActions(::selectFirstRunChoice)
+                                    Button(
+                                        onClick = { selectFirstRunChoice(FirstRunChoice.Later) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        minHeight = 48.dp,
+                                        colors = ButtonDefaults.buttonColors(color = Color.Transparent),
+                                    ) {
+                                        Text(
+                                            text = TimetableStrings.timetableLater.text,
+                                            style = MiuixTheme.textStyles.body2,
+                                            color = colors.onSurfaceVariantSummary,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                    }
+                                }
+                            }
                             return@actions
                         }
                         WelcomeActions { choice ->
@@ -419,47 +436,48 @@ private fun WelcomePage() {
 
 @Composable
 private fun FirstRunActions(onChoice: (FirstRunChoice) -> Unit) {
-    Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier.widthIn(max = 480.dp).padding(horizontal = 28.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Button(
+            onClick = { onChoice(FirstRunChoice.Import) },
+            modifier = Modifier.fillMaxWidth(),
+            minHeight = 56.dp,
+            colors = ButtonDefaults.buttonColorsPrimary(),
+        ) {
+            Text(
+                text = GuideStrings.importTimetableTitle.text,
+                style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.MEDIUM),
+                color = MiuixTheme.colorScheme.onPrimary,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Button(
-                onClick = { onChoice(FirstRunChoice.Import) },
-                modifier = Modifier.fillMaxWidth(),
-                minHeight = 56.dp,
-                colors = ButtonDefaults.buttonColorsPrimary(),
-            ) {
-                Text(
-                    text = GuideStrings.importTimetableTitle.text,
-                    style = MiuixTheme.textStyles.body1.shiftWeight(QingyuWeightDelta.SEMIBOLD),
-                    color = calculateCardInk(MiuixTheme.colorScheme.primary),
-                    textAlign = TextAlign.Center,
-                )
-            }
-            Button(
                 onClick = { onChoice(FirstRunChoice.Manual) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
                 minHeight = 56.dp,
-                colors = ButtonDefaults.buttonColors(color = MiuixTheme.colorScheme.surfaceContainer),
+                insideMargin = PaddingValues(horizontal = 12.dp, vertical = 16.dp),
             ) {
                 Text(
-                    TimetableStrings.timetableManual.text,
-                    color = MiuixTheme.colorScheme.onSurfaceContainer,
+                    text = TimetableStrings.timetableManual.text,
+                    style = MiuixTheme.textStyles.body2,
                     textAlign = TextAlign.Center,
                 )
             }
             Button(
                 onClick = { onChoice(FirstRunChoice.Restore) },
-                minHeight = 48.dp,
-                insideMargin = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
-                colors = ButtonDefaults.buttonColors(color = Color.Transparent),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                minHeight = 56.dp,
+                insideMargin = PaddingValues(horizontal = 12.dp, vertical = 16.dp),
             ) {
                 Text(
-                    GuideStrings.restoreBackupTitle.text,
+                    text = GuideStrings.restoreBackupTitle.text,
                     style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                 )
             }
