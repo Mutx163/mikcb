@@ -42,6 +42,9 @@ enum class BackAnimationMode(val preferenceIndex: Int) {
 
     /** 参考 InstallerX / XMillet 的 Scale 缩放退场。 */
     Scale(2),
+
+    /** 从已绑定的来源卡片展开，返回时收回来源。 */
+    Expansion(3),
     ;
 
     companion object {
@@ -138,20 +141,20 @@ internal fun qingyuNavTransition(
 ): PageNavTransition {
     val push = NavTransitions.MiuixDefault
     val transition = when (mode) {
-        BackAnimationMode.Miuix -> push
+        BackAnimationMode.Miuix, BackAnimationMode.Expansion -> push
         BackAnimationMode.None -> instantNavTransition(push)
         BackAnimationMode.Scale -> scaleNavTransition(push, exitDirection)
     }
     val clamped = speed.coerceIn(MIN_PAGE_TRANSITION_SPEED, MAX_PAGE_TRANSITION_SPEED)
     val entering = push.motion.scaledToUserSpeed(clamped)
     val returning = when (mode) {
-        BackAnimationMode.Miuix -> entering
+        BackAnimationMode.Miuix, BackAnimationMode.Expansion -> entering
         BackAnimationMode.None -> transition.motion
         BackAnimationMode.Scale -> transition.motion.scaledToUserSpeed(clamped)
     }
     // 只有中途按键返回依赖 commit 弹簧。手势松手时缩放和无动画沿用各自的定时曲线。
     val gesture = when (mode) {
-        BackAnimationMode.Miuix -> returning
+        BackAnimationMode.Miuix, BackAnimationMode.Expansion -> returning
         BackAnimationMode.Scale, BackAnimationMode.None -> NavMotion(
             commit = returning.programmatic,
             cancel = returning.cancel,

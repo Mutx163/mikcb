@@ -121,6 +121,7 @@ class AiSettingsTools(private val context: Context, private val repository: Time
             BackAnimationMode.Miuix -> NavigationBackState.MODE_MIUIX
             BackAnimationMode.None -> NavigationBackState.MODE_NONE
             BackAnimationMode.Scale -> NavigationBackState.MODE_SCALE
+            BackAnimationMode.Expansion -> NavigationBackState.MODE_EXPANSION
         }, exitDirection = when (navigation.backExitDirection) {
             BackExitDirection.FollowGesture -> NavigationBackState.DIR_FOLLOW
             BackExitDirection.AlwaysRight -> NavigationBackState.DIR_RIGHT
@@ -171,6 +172,7 @@ class AiSettingsTools(private val context: Context, private val repository: Time
                     SettingsGeneralPage.ROW_BACK_ANIMATION -> navigation.backAnimationMode = when (value) {
                         NavigationBackState.MODE_MIUIX -> BackAnimationMode.Miuix
                         NavigationBackState.MODE_NONE -> BackAnimationMode.None
+                        NavigationBackState.MODE_EXPANSION -> BackAnimationMode.Expansion
                         else -> BackAnimationMode.Scale
                     }
                     SettingsGeneralPage.ROW_BACK_EXIT_DIRECTION -> navigation.backExitDirection = when (value) {

@@ -30,7 +30,7 @@ internal fun rememberSettingsNavigationSource(
     if (navigation == null || target == null || click == null || !row.enabled ||
         row.action !in setOf(SettingsAction.NAVIGATE, SettingsAction.MATERIAL_PANEL) ||
         HomeDockNavModel.zoomsFromHome(target) ||
-        navigation.wiring.backAnimationMode != BackAnimationMode.Miuix
+        navigation.wiring.backAnimationMode != BackAnimationMode.Expansion
     ) return SettingsNavigationSource(Modifier, click)
 
     val scope = LocalNavTransitionScope.current

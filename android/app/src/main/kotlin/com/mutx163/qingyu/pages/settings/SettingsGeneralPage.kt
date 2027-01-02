@@ -194,6 +194,7 @@ object SettingsGeneralPage {
                 option(NavigationBackState.MODE_MIUIX, SettingsStrings.navBackAnimDefault),
                 option(NavigationBackState.MODE_NONE, SettingsStrings.navBackAnimNone),
                 option(NavigationBackState.MODE_SCALE, SettingsStrings.navBackAnimScale),
+                option(NavigationBackState.MODE_EXPANSION, SettingsStrings.navBackAnimExpansion),
             ),
             selectedOptionId = navBack.animationMode,
             action = SettingsAction.WRITE_SETTING,

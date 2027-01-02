@@ -205,6 +205,7 @@ internal fun GeneralSettingsShellHost(
                 BackAnimationMode.Miuix -> NavigationBackState.MODE_MIUIX
                 BackAnimationMode.None -> NavigationBackState.MODE_NONE
                 BackAnimationMode.Scale -> NavigationBackState.MODE_SCALE
+                BackAnimationMode.Expansion -> NavigationBackState.MODE_EXPANSION
             },
             exitDirection = when (wiring.backExitDirection) {
                 BackExitDirection.FollowGesture -> NavigationBackState.DIR_FOLLOW
@@ -228,6 +229,7 @@ internal fun GeneralSettingsShellHost(
                 SettingsGeneralPage.ROW_BACK_ANIMATION -> when (target) {
                     NavigationBackState.MODE_NONE -> wiring.updateBackAnimationMode(BackAnimationMode.None)
                     NavigationBackState.MODE_SCALE -> wiring.updateBackAnimationMode(BackAnimationMode.Scale)
+                    NavigationBackState.MODE_EXPANSION -> wiring.updateBackAnimationMode(BackAnimationMode.Expansion)
                     else -> wiring.updateBackAnimationMode(BackAnimationMode.Miuix)
                 }
                 SettingsGeneralPage.ROW_BACK_EXIT_DIRECTION -> when (target) {

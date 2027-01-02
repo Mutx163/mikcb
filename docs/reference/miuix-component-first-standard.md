@@ -26,7 +26,7 @@
    手搓一套替代品。典型禁止项：
    - 页面/视图转场用 `AnimatedContent` / 自写 `slideIn*` `fadeIn*` / `PageRouteBuilder`
      之类自研转场 —— **必须**用 `miuix-nav` 的 `NavDisplay`
-     （普通入口使用 `NavTransitions.MiuixDefault`，绑定真实来源锚点的入口使用官方 `NavTransitions.Expansion`；
+     （默认使用 `NavTransitions.MiuixDefault`；用户在返回动画中选择“卡片展开”后，绑定真实来源锚点的入口才使用官方 `NavTransitions.Expansion`；
      默认效果为 `NavDisplayEffects.Default`，已审批的返回动画档位仍按登记范围执行）。
    - 手搓弹层、下拉、气泡、设置行 —— 用 `Overlay*` / `*Preference` 等官方组件。
    - 手写模糊/圆角/折射 —— 用 `miuix-blur` / `miuix-squircle`。

@@ -1954,6 +1954,7 @@
   "navBackAnimDefault": "Miuix 默认",
   "navBackAnimNone": "无动画",
   "navBackAnimScale": "缩放 (Scale)",
+  "navBackAnimExpansion": "卡片展开",
   "navBackExitDirectionTitle": "退出方向",
   "navBackExitDirectionSubtitle": "缩放退出的滑动方向",
   "navBackDirFollow": "跟随手势",

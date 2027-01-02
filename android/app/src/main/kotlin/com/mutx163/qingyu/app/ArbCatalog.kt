@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3436 条）──
+    // ── en（3437 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key) ?: lookupen12(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2234,6 +2234,7 @@ object ArbCatalog {
         "morningFirstSectionTimeLabel" -> "First Morning Class Time"
         "morningSectionCountLabel" -> "Morning Sections"
         "navBackAnimDefault" -> "Miuix default"
+        "navBackAnimExpansion" -> "Card expansion"
         "navBackAnimNone" -> "None"
         "navBackAnimScale" -> "Scale"
         "navBackAnimationSubtitle" -> "Subpage pop transition"
@@ -2446,10 +2447,10 @@ object ArbCatalog {
         "qrTransferScanReceive" -> "Scan to Receive"
         "qrTransferScanTitle" -> "Scan to Receive"
         "qrTransferSectionSubtitle" -> "Bring two phones close and scan to transfer timetables and settings without any network"
-        "qrTransferSectionTitle" -> "QR Face-to-Face Transfer"
         else -> null
     }
     private fun lookupen9(key: String): String? = when (key) {
+        "qrTransferSectionTitle" -> "QR Face-to-Face Transfer"
         "qrTransferSelectCoursesDone" -> "Done"
         "qrTransferSendAll" -> "Send All Data"
         "qrTransferSendCurrent" -> "Send Current Timetable"
@@ -2749,10 +2750,10 @@ object ArbCatalog {
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek must be between 1 and 7."
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection cannot be less than startSection"
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name cannot be empty."
-        "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature must be required or elective."
         else -> null
     }
     private fun lookupen10(key: String): String? = when (key) {
+        "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature must be required or elective."
         "serviceMsgAiCourseNotObject" -> "courses[{index}] is not a valid object."
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection must be at least 1."
         "serviceMsgAiCoursesMustBeArray" -> "courses must be an array."
@@ -3052,10 +3053,10 @@ object ArbCatalog {
         "statisticsSessionCourseLabel" -> "Course"
         "statisticsSessionCoverageHomework" -> "With homework"
         "statisticsSessionCoverageNote" -> "With notes"
-        "statisticsSessionCoverageReminder" -> "With reminder"
         else -> null
     }
     private fun lookupen11(key: String): String? = when (key) {
+        "statisticsSessionCoverageReminder" -> "With reminder"
         "statisticsSessionCoverageTitle" -> "Coverage"
         "statisticsSessionEmpty" -> "This course has no sessions"
         "statisticsSessionListTitle" -> "Session list"
@@ -3355,10 +3356,10 @@ object ArbCatalog {
         "warehouseAdaptersLoadFailedTitle" -> "Could not load adapter list"
         "warehouseCustomDebugTitle" -> "Custom debug"
         "warehouseFeedbackMissingSchoolTitle" -> "Missing school? Go to feedback"
-        "warehouseImportExecutionLogEmpty" -> "No import execution records yet. Open the academic-system page, run the import script, then check again. This records only the most recent import run on this device; system-level errors still require device logs."
         else -> null
     }
     private fun lookupen12(key: String): String? = when (key) {
+        "warehouseImportExecutionLogEmpty" -> "No import execution records yet. Open the academic-system page, run the import script, then check again. This records only the most recent import run on this device; system-level errors still require device logs."
         "warehouseImportExecutionLogMenuLabel" -> "Import execution log"
         "warehouseImportExecutionLogShareAction" -> "Share"
         "warehouseImportExecutionLogShareSubject" -> "Qingyu Timetable - Import execution log"
@@ -3498,7 +3499,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3436 条）──
+    // ── ja（3437 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key) ?: lookupja12(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -5709,6 +5710,7 @@ object ArbCatalog {
         "morningFirstSectionTimeLabel" -> "午前1時限目の開始時間"
         "morningSectionCountLabel" -> "午前の時限数"
         "navBackAnimDefault" -> "Miuix 標準"
+        "navBackAnimExpansion" -> "カード展開"
         "navBackAnimNone" -> "なし"
         "navBackAnimScale" -> "縮小 (Scale)"
         "navBackAnimationSubtitle" -> "子画面の戻り遷移"
@@ -5921,10 +5923,10 @@ object ArbCatalog {
         "qrTransferScanReceive" -> "読み取って受信"
         "qrTransferScanTitle" -> "読み取って受信"
         "qrTransferSectionSubtitle" -> "2台のスマホを近づけ、QRコードを読み取るだけで時間割と設定を転送。ネットワーク不要"
-        "qrTransferSectionTitle" -> "QRコードで直接転送"
         else -> null
     }
     private fun lookupja9(key: String): String? = when (key) {
+        "qrTransferSectionTitle" -> "QRコードで直接転送"
         "qrTransferSelectCoursesDone" -> "完了"
         "qrTransferSendAll" -> "すべてのデータを送信"
         "qrTransferSendCurrent" -> "現在の時間割を送信"
@@ -6224,10 +6226,10 @@ object ArbCatalog {
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek は 1～7 で指定してください。"
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection は startSection 未満にできません"
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name を空にできません。"
-        "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature は required または elective を指定してください。"
         else -> null
     }
     private fun lookupja10(key: String): String? = when (key) {
+        "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature は required または elective を指定してください。"
         "serviceMsgAiCourseNotObject" -> "courses[{index}] は有効なオブジェクトではありません。"
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection は 1 以上にしてください。"
         "serviceMsgAiCoursesMustBeArray" -> "courses は配列で指定してください。"
@@ -6527,10 +6529,10 @@ object ArbCatalog {
         "statisticsSessionCourseLabel" -> "授業"
         "statisticsSessionCoverageHomework" -> "宿題あり"
         "statisticsSessionCoverageNote" -> "メモあり"
-        "statisticsSessionCoverageReminder" -> "リマインド設定"
         else -> null
     }
     private fun lookupja11(key: String): String? = when (key) {
+        "statisticsSessionCoverageReminder" -> "リマインド設定"
         "statisticsSessionCoverageTitle" -> "記録の網羅率"
         "statisticsSessionEmpty" -> "この授業にコマがありません"
         "statisticsSessionListTitle" -> "コマ一覧"
@@ -6830,10 +6832,10 @@ object ArbCatalog {
         "warehouseAdaptersLoadFailedTitle" -> "アダプタ一覧を読み込めません"
         "warehouseCustomDebugTitle" -> "カスタムデバッグ"
         "warehouseFeedbackMissingSchoolTitle" -> "学校がない？フィードバックへ"
-        "warehouseImportExecutionLogEmpty" -> "インポート実行記録はまだありません。教務ページを開き、インポートスクリプトを実行してから再度確認してください。ここには、この端末で最後に行ったインポート処理のみが記録されます。システム側のエラーは、引き続き端末のログで確認してください。"
         else -> null
     }
     private fun lookupja12(key: String): String? = when (key) {
+        "warehouseImportExecutionLogEmpty" -> "インポート実行記録はまだありません。教務ページを開き、インポートスクリプトを実行してから再度確認してください。ここには、この端末で最後に行ったインポート処理のみが記録されます。システム側のエラーは、引き続き端末のログで確認してください。"
         "warehouseImportExecutionLogMenuLabel" -> "時間割インポート実行ログ"
         "warehouseImportExecutionLogShareAction" -> "共有"
         "warehouseImportExecutionLogShareSubject" -> "軽屿時間割 - 時間割インポート実行ログ"
@@ -6973,7 +6975,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3436 条）──
+    // ── ko（3437 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key) ?: lookupko12(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -9184,6 +9186,7 @@ object ArbCatalog {
         "morningFirstSectionTimeLabel" -> "오전 1교시 시작 시간"
         "morningSectionCountLabel" -> "오전 교시 수"
         "navBackAnimDefault" -> "Miuix 기본"
+        "navBackAnimExpansion" -> "카드 펼치기"
         "navBackAnimNone" -> "없음"
         "navBackAnimScale" -> "축소 (Scale)"
         "navBackAnimationSubtitle" -> "하위 화면 전환 효과"
@@ -9396,10 +9399,10 @@ object ArbCatalog {
         "qrTransferScanReceive" -> "스캔하여 받기"
         "qrTransferScanTitle" -> "스캔하여 받기"
         "qrTransferSectionSubtitle" -> "두 기기를 가까이 대고 QR코드를 스캔하면 시간표와 설정을 네트워크 없이 전송합니다"
-        "qrTransferSectionTitle" -> "QR코드 직접 전송"
         else -> null
     }
     private fun lookupko9(key: String): String? = when (key) {
+        "qrTransferSectionTitle" -> "QR코드 직접 전송"
         "qrTransferSelectCoursesDone" -> "완료"
         "qrTransferSendAll" -> "모든 데이터 전송"
         "qrTransferSendCurrent" -> "현재 시간표 전송"
@@ -9699,10 +9702,10 @@ object ArbCatalog {
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek는 1부터 7까지여야 합니다."
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection은 startSection보다 작을 수 없습니다"
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name은 비어 있을 수 없습니다."
-        "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature는 required 또는 elective여야 합니다."
         else -> null
     }
     private fun lookupko10(key: String): String? = when (key) {
+        "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature는 required 또는 elective여야 합니다."
         "serviceMsgAiCourseNotObject" -> "courses[{index}]가 올바른 객체가 아닙니다."
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection은 1 이상이어야 합니다."
         "serviceMsgAiCoursesMustBeArray" -> "courses는 배열이어야 합니다."
@@ -10002,10 +10005,10 @@ object ArbCatalog {
         "statisticsSessionCourseLabel" -> "과목"
         "statisticsSessionCoverageHomework" -> "과제 있음"
         "statisticsSessionCoverageNote" -> "메모 있음"
-        "statisticsSessionCoverageReminder" -> "알림 설정"
         else -> null
     }
     private fun lookupko11(key: String): String? = when (key) {
+        "statisticsSessionCoverageReminder" -> "알림 설정"
         "statisticsSessionCoverageTitle" -> "기록 커버리지"
         "statisticsSessionEmpty" -> "이 과목에는 수업이 없습니다"
         "statisticsSessionListTitle" -> "회차 목록"
@@ -10305,10 +10308,10 @@ object ArbCatalog {
         "warehouseAdaptersLoadFailedTitle" -> "어댑터 목록을 불러올 수 없습니다"
         "warehouseCustomDebugTitle" -> "사용자 정의 디버그"
         "warehouseFeedbackMissingSchoolTitle" -> "학교가 없으신가요? 피드백으로"
-        "warehouseImportExecutionLogEmpty" -> "가져오기 실행 기록이 아직 없습니다. 교무 웹페이지를 열고 가져오기 스크립트를 실행한 뒤 다시 확인하세요. 여기에는 이 기기에서 마지막으로 실행한 가져오기 과정만 기록됩니다. 시스템 수준 오류는 계속 기기 로그에서 확인해야 합니다."
         else -> null
     }
     private fun lookupko12(key: String): String? = when (key) {
+        "warehouseImportExecutionLogEmpty" -> "가져오기 실행 기록이 아직 없습니다. 교무 웹페이지를 열고 가져오기 스크립트를 실행한 뒤 다시 확인하세요. 여기에는 이 기기에서 마지막으로 실행한 가져오기 과정만 기록됩니다. 시스템 수준 오류는 계속 기기 로그에서 확인해야 합니다."
         "warehouseImportExecutionLogMenuLabel" -> "시간표 가져오기 실행 로그"
         "warehouseImportExecutionLogShareAction" -> "공유"
         "warehouseImportExecutionLogShareSubject" -> "칭위 시간표 - 시간표 가져오기 실행 로그"
@@ -10448,7 +10451,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3436 条）──
+    // ── zh（3437 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key) ?: lookupzh12(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -12659,6 +12662,7 @@ object ArbCatalog {
         "morningFirstSectionTimeLabel" -> "早上第一节时间"
         "morningSectionCountLabel" -> "上午几节"
         "navBackAnimDefault" -> "Miuix 默认"
+        "navBackAnimExpansion" -> "卡片展开"
         "navBackAnimNone" -> "无动画"
         "navBackAnimScale" -> "缩放 (Scale)"
         "navBackAnimationSubtitle" -> "子页切换动效"
@@ -12871,10 +12875,10 @@ object ArbCatalog {
         "qrTransferScanReceive" -> "扫码接收课表数据"
         "qrTransferScanTitle" -> "扫码接收"
         "qrTransferSectionSubtitle" -> "两台手机靠近，扫码即可直接传输课表与全部设置，无需网络"
-        "qrTransferSectionTitle" -> "二维码面对面传输"
         else -> null
     }
     private fun lookupzh9(key: String): String? = when (key) {
+        "qrTransferSectionTitle" -> "二维码面对面传输"
         "qrTransferSelectCoursesDone" -> "完成"
         "qrTransferSendAll" -> "二维码发送全部数据"
         "qrTransferSendCurrent" -> "二维码发送当前课表"
@@ -13174,10 +13178,10 @@ object ArbCatalog {
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek 必须是 1～7"
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection 不能小于 startSection"
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name 不能为空"
-        "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature 只能是 required 或 elective"
         else -> null
     }
     private fun lookupzh10(key: String): String? = when (key) {
+        "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature 只能是 required 或 elective"
         "serviceMsgAiCourseNotObject" -> "courses[{index}] 不是合法对象"
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection 必须大于等于 1"
         "serviceMsgAiCoursesMustBeArray" -> "courses 必须是数组"
@@ -13477,10 +13481,10 @@ object ArbCatalog {
         "statisticsSessionCourseLabel" -> "课程"
         "statisticsSessionCoverageHomework" -> "有作业"
         "statisticsSessionCoverageNote" -> "有备注"
-        "statisticsSessionCoverageReminder" -> "设过提醒"
         else -> null
     }
     private fun lookupzh11(key: String): String? = when (key) {
+        "statisticsSessionCoverageReminder" -> "设过提醒"
         "statisticsSessionCoverageTitle" -> "记录覆盖"
         "statisticsSessionEmpty" -> "这门课没有排课"
         "statisticsSessionListTitle" -> "课次列表"
@@ -13780,10 +13784,10 @@ object ArbCatalog {
         "warehouseAdaptersLoadFailedTitle" -> "暂时无法读取适配器列表"
         "warehouseCustomDebugTitle" -> "自定义调试"
         "warehouseFeedbackMissingSchoolTitle" -> "缺少学校？去反馈"
-        "warehouseImportExecutionLogEmpty" -> "暂无导入执行记录。请先打开教务网页并执行导入脚本，再回来查看。这里只记录本机最近一次导入过程；系统级错误仍需设备日志。"
         else -> null
     }
     private fun lookupzh12(key: String): String? = when (key) {
+        "warehouseImportExecutionLogEmpty" -> "暂无导入执行记录。请先打开教务网页并执行导入脚本，再回来查看。这里只记录本机最近一次导入过程；系统级错误仍需设备日志。"
         "warehouseImportExecutionLogMenuLabel" -> "课表导入执行日志"
         "warehouseImportExecutionLogShareAction" -> "分享"
         "warehouseImportExecutionLogShareSubject" -> "轻屿课表 - 课表导入执行日志"
@@ -13923,7 +13927,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3436 条）──
+    // ── zh_HK（3437 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key) ?: lookupzhHK12(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -16134,6 +16138,7 @@ object ArbCatalog {
         "morningFirstSectionTimeLabel" -> "早上第一節時間"
         "morningSectionCountLabel" -> "上午幾節"
         "navBackAnimDefault" -> "Miuix 預設"
+        "navBackAnimExpansion" -> "卡片展開"
         "navBackAnimNone" -> "無動畫"
         "navBackAnimScale" -> "縮放 (Scale)"
         "navBackAnimationSubtitle" -> "子頁切換動效"
@@ -16346,10 +16351,10 @@ object ArbCatalog {
         "qrTransferScanReceive" -> "掃碼接收課表資料"
         "qrTransferScanTitle" -> "掃碼接收"
         "qrTransferSectionSubtitle" -> "兩部手機靠近，掃碼即可直接傳輸課表與全部設定，無需網絡"
-        "qrTransferSectionTitle" -> "QR 碼面對面傳輸"
         else -> null
     }
     private fun lookupzhHK9(key: String): String? = when (key) {
+        "qrTransferSectionTitle" -> "QR 碼面對面傳輸"
         "qrTransferSelectCoursesDone" -> "完成"
         "qrTransferSendAll" -> "QR 碼發送全部資料"
         "qrTransferSendCurrent" -> "QR 碼發送目前課表"
@@ -16649,10 +16654,10 @@ object ArbCatalog {
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek must be between 1 and 7."
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection cannot be less than startSection."
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name cannot be empty."
-        "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature must be required or elective."
         else -> null
     }
     private fun lookupzhHK10(key: String): String? = when (key) {
+        "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature must be required or elective."
         "serviceMsgAiCourseNotObject" -> "courses[{index}] is not a valid object."
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection must be at least 1."
         "serviceMsgAiCoursesMustBeArray" -> "courses must be an array."
@@ -16952,10 +16957,10 @@ object ArbCatalog {
         "statisticsSessionCourseLabel" -> "課程"
         "statisticsSessionCoverageHomework" -> "有作業"
         "statisticsSessionCoverageNote" -> "有備註"
-        "statisticsSessionCoverageReminder" -> "設過提醒"
         else -> null
     }
     private fun lookupzhHK11(key: String): String? = when (key) {
+        "statisticsSessionCoverageReminder" -> "設過提醒"
         "statisticsSessionCoverageTitle" -> "記錄覆蓋"
         "statisticsSessionEmpty" -> "這門課沒有排課"
         "statisticsSessionListTitle" -> "課次列表"
@@ -17255,10 +17260,10 @@ object ArbCatalog {
         "warehouseAdaptersLoadFailedTitle" -> "暫時無法讀取適配器列表"
         "warehouseCustomDebugTitle" -> "自訂偵錯"
         "warehouseFeedbackMissingSchoolTitle" -> "缺少學校？去反饋"
-        "warehouseImportExecutionLogEmpty" -> "暫無匯入執行記錄。請先開啟教務網頁並執行匯入腳本，再回來查看。這裡只記錄本機最近一次匯入過程；系統層級錯誤仍需裝置日誌。"
         else -> null
     }
     private fun lookupzhHK12(key: String): String? = when (key) {
+        "warehouseImportExecutionLogEmpty" -> "暫無匯入執行記錄。請先開啟教務網頁並執行匯入腳本，再回來查看。這裡只記錄本機最近一次匯入過程；系統層級錯誤仍需裝置日誌。"
         "warehouseImportExecutionLogMenuLabel" -> "課表匯入執行日誌"
         "warehouseImportExecutionLogShareAction" -> "分享"
         "warehouseImportExecutionLogShareSubject" -> "輕嶼課表 - 課表匯入執行日誌"
@@ -17398,7 +17403,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3436 条）──
+    // ── zh_TW（3437 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key) ?: lookupzhTW12(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -19609,6 +19614,7 @@ object ArbCatalog {
         "morningFirstSectionTimeLabel" -> "早上第一節時間"
         "morningSectionCountLabel" -> "上午幾節"
         "navBackAnimDefault" -> "Miuix 預設"
+        "navBackAnimExpansion" -> "卡片展開"
         "navBackAnimNone" -> "無動畫"
         "navBackAnimScale" -> "縮放 (Scale)"
         "navBackAnimationSubtitle" -> "子頁切換動效"
@@ -19821,10 +19827,10 @@ object ArbCatalog {
         "qrTransferScanReceive" -> "掃碼接收課表資料"
         "qrTransferScanTitle" -> "掃碼接收"
         "qrTransferSectionSubtitle" -> "兩台手機靠近，掃碼即可直接傳輸課表與全部設定，無需網路"
-        "qrTransferSectionTitle" -> "QR 碼面對面傳輸"
         else -> null
     }
     private fun lookupzhTW9(key: String): String? = when (key) {
+        "qrTransferSectionTitle" -> "QR 碼面對面傳輸"
         "qrTransferSelectCoursesDone" -> "完成"
         "qrTransferSendAll" -> "QR 碼發送全部資料"
         "qrTransferSendCurrent" -> "QR 碼發送目前課表"
@@ -20124,10 +20130,10 @@ object ArbCatalog {
         "serviceMsgAiCourseDayOfWeekInvalid" -> "courses[{index}].dayOfWeek must be between 1 and 7."
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection cannot be less than startSection."
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name cannot be empty."
-        "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature must be required or elective."
         else -> null
     }
     private fun lookupzhTW10(key: String): String? = when (key) {
+        "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature must be required or elective."
         "serviceMsgAiCourseNotObject" -> "courses[{index}] is not a valid object."
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection must be at least 1."
         "serviceMsgAiCoursesMustBeArray" -> "courses must be an array."
@@ -20427,10 +20433,10 @@ object ArbCatalog {
         "statisticsSessionCourseLabel" -> "課程"
         "statisticsSessionCoverageHomework" -> "有作業"
         "statisticsSessionCoverageNote" -> "有備註"
-        "statisticsSessionCoverageReminder" -> "設過提醒"
         else -> null
     }
     private fun lookupzhTW11(key: String): String? = when (key) {
+        "statisticsSessionCoverageReminder" -> "設過提醒"
         "statisticsSessionCoverageTitle" -> "記錄覆蓋"
         "statisticsSessionEmpty" -> "這門課沒有排課"
         "statisticsSessionListTitle" -> "課次列表"
@@ -20730,10 +20736,10 @@ object ArbCatalog {
         "warehouseAdaptersLoadFailedTitle" -> "暫時無法讀取適配器列表"
         "warehouseCustomDebugTitle" -> "自訂偵錯"
         "warehouseFeedbackMissingSchoolTitle" -> "缺少學校？去反饋"
-        "warehouseImportExecutionLogEmpty" -> "暫無匯入執行記錄。請先開啟教務網頁並執行匯入腳本，再回來查看。這裡只記錄本機最近一次匯入過程；系統層級錯誤仍需裝置日誌。"
         else -> null
     }
     private fun lookupzhTW12(key: String): String? = when (key) {
+        "warehouseImportExecutionLogEmpty" -> "暫無匯入執行記錄。請先開啟教務網頁並執行匯入腳本，再回來查看。這裡只記錄本機最近一次匯入過程；系統層級錯誤仍需裝置日誌。"
         "warehouseImportExecutionLogMenuLabel" -> "課表匯入執行日誌"
         "warehouseImportExecutionLogShareAction" -> "分享"
         "warehouseImportExecutionLogShareSubject" -> "輕嶼課表 - 課表匯入執行日誌"

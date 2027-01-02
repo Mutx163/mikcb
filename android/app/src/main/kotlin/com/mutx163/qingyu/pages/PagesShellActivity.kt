@@ -789,9 +789,9 @@ private fun PagesShell(
                             qingyuNavTransition(mode, direction, speed)
                         }
                         // 官方预设必须直接交给 NavDisplay 绑定来源，不能套进 PageNavTransition。
-                        // 没有已绑定来源的入口由 Expansion 自动沿用 MiuixDefault。
+                        // 卡片展开须由用户选择；没有已绑定来源的入口沿用 MiuixDefault。
                         val sourceTransition = remember(mode, pageTransition) {
-                            if (mode == BackAnimationMode.Miuix) NavTransitions.expansion(motion = pageTransition.motion) else null
+                            if (mode == BackAnimationMode.Expansion) NavTransitions.expansion(motion = pageTransition.motion) else null
                         }
                         // 外层先收到横滑。内层还有页面可退时，只关闭宿主这层的横滑。
                         val nestedStacks = remember { mutableStateMapOf<NavKey, NavBackStack>() }

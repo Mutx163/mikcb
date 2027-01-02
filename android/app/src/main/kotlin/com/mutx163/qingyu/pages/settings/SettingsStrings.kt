@@ -33,6 +33,7 @@ object SettingsStrings {
     val navBackAnimDefault = ArbText("navBackAnimDefault", "Miuix 默认")
     val navBackAnimNone = ArbText("navBackAnimNone", "无动画")
     val navBackAnimScale = ArbText("navBackAnimScale", "缩放 (Scale)")
+    val navBackAnimExpansion = ArbText("navBackAnimExpansion", "卡片展开")
     val navBackExitDirectionTitle = ArbText("navBackExitDirectionTitle", "退出方向")
     val navBackExitDirectionSubtitle = ArbText("navBackExitDirectionSubtitle", "缩放退出的滑动方向")
     val navBackDirFollow = ArbText("navBackDirFollow", "跟随手势")

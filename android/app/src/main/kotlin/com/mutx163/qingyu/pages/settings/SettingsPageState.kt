@@ -89,6 +89,7 @@ data class NavigationBackState(
         const val MODE_MIUIX = "miuix"
         const val MODE_NONE = "none"
         const val MODE_SCALE = "scale"
+        const val MODE_EXPANSION = "expansion"
         const val DIR_FOLLOW = "follow"
         const val DIR_RIGHT = "right"
         const val DIR_LEFT = "left"

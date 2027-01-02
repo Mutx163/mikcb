@@ -5667,6 +5667,7 @@
   "navBackAnimDefault": "Miuix 預設",
   "navBackAnimNone": "無動畫",
   "navBackAnimScale": "縮放 (Scale)",
+  "navBackAnimExpansion": "卡片展開",
   "navBackExitDirectionTitle": "退出方向",
   "navBackExitDirectionSubtitle": "縮放退出的滑動方向",
   "navBackDirFollow": "跟隨手勢",

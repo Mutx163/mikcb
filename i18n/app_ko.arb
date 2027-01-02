@@ -5688,6 +5688,7 @@
   "navBackAnimDefault": "Miuix 기본",
   "navBackAnimNone": "없음",
   "navBackAnimScale": "축소 (Scale)",
+  "navBackAnimExpansion": "카드 펼치기",
   "navBackExitDirectionTitle": "종료 방향",
   "navBackExitDirectionSubtitle": "축소 시 슬라이드 방향",
   "navBackDirFollow": "제스처 따르기",

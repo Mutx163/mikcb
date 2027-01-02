@@ -5630,6 +5630,7 @@
   "navBackAnimDefault": "Miuix 標準",
   "navBackAnimNone": "なし",
   "navBackAnimScale": "縮小 (Scale)",
+  "navBackAnimExpansion": "カード展開",
   "navBackExitDirectionTitle": "終了方向",
   "navBackExitDirectionSubtitle": "縮小時のスライド方向",
   "navBackDirFollow": "ジェスチャーに追従",

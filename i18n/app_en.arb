@@ -1927,6 +1927,7 @@
   "navBackAnimDefault": "Miuix default",
   "navBackAnimNone": "None",
   "navBackAnimScale": "Scale",
+  "navBackAnimExpansion": "Card expansion",
   "navBackExitDirectionTitle": "Exit direction",
   "navBackExitDirectionSubtitle": "Slide direction when scaling",
   "navBackDirFollow": "Follow gesture",
