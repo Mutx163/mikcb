@@ -124,6 +124,40 @@ class DockPagerMotionTest {
         assertEquals(0, DockPagerMotion.slideStep("tasks", "appearanceEditor", items))
     }
 
+    @Test
+    fun `AI助手夹在周月按钮之间时方向跟随实际按钮`() {
+        val dock = listOf("week", "aiAssistant", "monthView")
+        val items = DockPagerMotion.pageItemIds(dock, ensureItemId = "week")
+
+        assertFalse(DockPagerMotion.reverseLayoutForSwitch("week", "aiAssistant", dock, items))
+        assertFalse(DockPagerMotion.reverseLayoutForSwitch("aiAssistant", "week", dock, items))
+        assertTrue(DockPagerMotion.reverseLayoutForSwitch("monthView", "aiAssistant", dock, items))
+        assertTrue(DockPagerMotion.reverseLayoutForSwitch("aiAssistant", "monthView", dock, items))
+    }
+
+    @Test
+    fun `自定义排列后日视图与独立页双向切换保持实际方向`() {
+        val dock = listOf("monthView", "aiAssistant", "day", "settings")
+        val items = DockPagerMotion.pageItemIds(dock, ensureItemId = "day")
+
+        assertFalse(DockPagerMotion.reverseLayoutForSwitch("monthView", "aiAssistant", dock, items))
+        assertFalse(DockPagerMotion.reverseLayoutForSwitch("aiAssistant", "monthView", dock, items))
+        assertTrue(DockPagerMotion.reverseLayoutForSwitch("day", "aiAssistant", dock, items))
+        assertTrue(DockPagerMotion.reverseLayoutForSwitch("aiAssistant", "day", dock, items))
+        assertFalse(DockPagerMotion.reverseLayoutForSwitch("day", "settings", dock, items))
+        assertFalse(DockPagerMotion.reverseLayoutForSwitch("settings", "day", dock, items))
+    }
+
+    @Test
+    fun `同宿主切换及底栏缺少对应按钮时不反转分页布局`() {
+        val dock = listOf("day", "aiAssistant", "monthView")
+        val items = DockPagerMotion.pageItemIds(dock, ensureItemId = "week")
+
+        assertFalse(DockPagerMotion.reverseLayoutForSwitch("day", "monthView", dock, items))
+        assertFalse(DockPagerMotion.reverseLayoutForSwitch("week", "aiAssistant", dock, items))
+        assertFalse(DockPagerMotion.reverseLayoutForSwitch("aiAssistant", "week", dock, items))
+    }
+
     // --------------------------------------------------------------- 降级
 
     @Test

@@ -128,6 +128,7 @@ internal fun ShellHomeHost(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),
                     userScrollEnabled = false,
+                    reverseLayout = navigation.home.reverseLayout,
                     beyondViewportPageCount = dockPreloadPages,
                     // 按条目 id 做稳定 key：默认用下标做 key，底栏排列或当前页变化时相邻页会因下标错位被卸载重挂，
                     // 返回主屏时整棵课表视图（含月份标题、展开态、周翻页协程）就会重建闪一下。

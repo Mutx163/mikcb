@@ -106,6 +106,8 @@ internal class ShellHomePager(
 ) {
     var currentRootId by mutableStateOf(initialRootId)
         private set
+    var reverseLayout by mutableStateOf(false)
+        private set
 
     private var pagerAnimJob: Job? = null
     private var pagerAnimSeq = 0L
@@ -122,18 +124,23 @@ internal class ShellHomePager(
         return pagerAnimSeq
     }
 
-    private suspend fun scrollTo(target: Int) {
+    private suspend fun scrollTo(target: Int, reverseLayout: Boolean = false) {
+        if (this.reverseLayout != reverseLayout) {
+            // 快速连点时先结束旧位移，避免反向布局把尚未落定的偏移翻到另一侧。
+            pagerState.scrollToPage(pagerState.currentPage)
+            this.reverseLayout = reverseLayout
+        }
         if (pagerReducedMotion.value) return pagerState.scrollToPage(target)
         pagerState.springAnimateToPage(target)
     }
 
-    fun animateDockPagerTo(itemId: String) {
+    fun animateDockPagerTo(itemId: String, reverseLayout: Boolean = false) {
         currentRootId = itemId
         val target = DockPagerMotion.indexOfPage(pageIds.value, itemId) ?: return reconcileRootWithPager()
         val seq = cancelPagerAnim()
         pagerAnimJob = pagerAnimScope.launch {
             try {
-                scrollTo(target)
+                scrollTo(target, reverseLayout)
             } finally {
                 if (pagerAnimSeq == seq) reconcileRootWithPager()
             }
@@ -306,17 +313,23 @@ internal class ShellNavigation(
 
         val dockPageIds = home.pageIds.value
         val currentRootId = home.currentRootId
+        val reverseLayout = DockPagerMotion.reverseLayoutForSwitch(
+            fromItemId = dockSelectedIdOf(currentRootId, wiring.homeViewMode),
+            toItemId = itemId,
+            dockIds = wiring.homeDockIds,
+            items = dockPageIds,
+        )
         val mode = homeViewModeOf(itemId)
         if (mode == null) {
             if (DockPagerMotion.slideStep(currentRootId, itemId, dockPageIds) == 0) return
-            return home.animateDockPagerTo(itemId)
+            return home.animateDockPagerTo(itemId, reverseLayout)
         }
 
         // 跨页切回课表只让 Pager 横滑，避免叠加日视图展开动画。
         if (DockPagerMotion.slideStep(currentRootId, ROOT_WEEK, dockPageIds) != 0) {
             if (DockPagerMotion.indexOfPage(dockPageIds, ROOT_WEEK) == null) return
             wiring.switchHomeViewMode(mode, animate = false)
-            return home.animateDockPagerTo(ROOT_WEEK)
+            return home.animateDockPagerTo(ROOT_WEEK, reverseLayout)
         }
         if (wiring.homeViewMode == mode) return
         when (mode) {

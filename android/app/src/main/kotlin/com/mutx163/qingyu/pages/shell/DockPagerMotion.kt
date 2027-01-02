@@ -14,8 +14,8 @@ package com.mutx163.qingyu.pages.shell
  *    `finishedLeaving`（index < 当前栈长）在第一帧就地卸载 —— 库的官方语义就是「替换即瞬切」，
  *    没有任何进度信号可给转场用。官方 demo 对 tab 切换给的标准形态就是 Pager
  *    （`AppContent.kt` 的 `MainPagerState.animateToPage`），miuix-nav 只管推页。
- * 2. Pager 的滑动几何天然「方向跟索引」：目标页在右侧就从右滑入，在左侧反之 ——
- *    需求的方向规则由组件保证，这里只把「条目 id → 页下标 → 方向」的映射做成纯函数钉住。
+ * 2. Pager 按页下标切换；课表共用页的位置与当前按钮位置可能不同，
+ *    [reverseLayoutForSwitch] 按真实按钮顺序决定是否反向布局。
  * 3. 周课表与日课表是**同一个宿主的两种展开态**（页内窗口动画，另一套机制），
  *    在 Pager 里必须是同一页，否则底栏「日」「周」两格会渲染出两个课表实例。
  *    [normalizePageKey] 把这对 id 归一到同一页。
@@ -74,18 +74,32 @@ object DockPagerMotion {
     /**
      * 方向判据：目标条目相对当前条目隔了几页、在哪一侧。
      *
-     * `+n` = 目标在右 n 页（新页从右滑入、旧页向左退）；`-n` = 目标在左（反向）；
+     * `+n` = 目标页下标增加 n；`-n` = 目标页下标减小；
      * `0` = 同一页（含 `week` 与 `day` 互点 —— 那是宿主内的展开态切换，不走 Pager 滑动），
      * 也覆盖目标条目不在页列表里的情况（调用方走别的分支，不滑动、不猜）。
      *
      * 壳在 `selectRoot` 里消费它做「重复点同页 / 同宿主无动作」守卫；数值本身同时是
-     * 单测的方向契约（`DockPagerMotionTest`）：Pager 沿索引方向滑动，正值必然表现为
-     * 新页从右进入。
+     * 单测的页间距离契约（`DockPagerMotionTest`）。实际入场方向还取决于
+     * [reverseLayoutForSwitch]，让共用课表页的按钮仍按真实位置切换。
      */
     fun slideStep(fromItemId: String, toItemId: String, items: List<String>): Int {
         val from = indexOfPage(items, fromItemId) ?: return 0
         val to = indexOfPage(items, toItemId) ?: return 0
         return to - from
+    }
+
+    /** 课表合并页与真实按钮的左右关系相反时，使用 Pager 的反向布局。 */
+    fun reverseLayoutForSwitch(
+        fromItemId: String,
+        toItemId: String,
+        dockIds: List<String>,
+        items: List<String>,
+    ): Boolean {
+        val fromDock = dockIds.indexOf(fromItemId)
+        val toDock = dockIds.indexOf(toItemId)
+        val pageStep = slideStep(fromItemId, toItemId, items)
+        if (fromDock < 0 || toDock < 0 || pageStep == 0) return false
+        return (toDock > fromDock) != (pageStep > 0)
     }
 
     /**
