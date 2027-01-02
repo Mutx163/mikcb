@@ -597,6 +597,7 @@ private fun MonthViewBody(
     // 诊断探针：这一层重组意味着拖拽把整页带进了组合（设计上不该发生）。
     // 非诊断包里 `bump` 第一行就返回，保留这个 SideEffect 只为让口径唯一。
     SideEffect { MonthScrollProbe.bump(MonthScrollProbe.C_BODY) }
+    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
 
     val bottomInset = MonthPanelModel.panelBottomInsetDp(
         dockReliefDp = LocalGlassDockScrollRelief.current.value.toDouble(),
@@ -610,7 +611,7 @@ private fun MonthViewBody(
         val availableWidthDp = (maxWidth - (sideWidth ?: 0.dp)).value.toDouble()
         val availableHeightDp = maxHeight.value.toDouble()
         val weekNumberColumnVisible = showWeekNumbers && grid.hasSemester
-        val headerHeight = MonthGridMetrics.HEADER_HEIGHT
+        val headerHeight = MonthGridMetrics.HEADER_HEIGHT * fontScale
         val cardChrome = MonthMetrics.CALENDAR_HANDLE_HEIGHT
         val keptRow = remember(grid, selectedDate, today) {
             MonthPanelModel.rowToKeep(grid.days.map { it.date }, grid.year, grid.month, selectedDate, today)
@@ -632,9 +633,9 @@ private fun MonthViewBody(
                 availableWidthDp = availableWidthDp,
                 panelBelow = sideWidth == null,
                 headerHeightDp = headerHeight,
-                weekLabelWidthDp = MonthGridMetrics.WEEK_LABEL_WIDTH,
-                minRowHeightDp = MonthGridMetrics.MIN_ROW_HEIGHT,
-                maxRowHeightDp = MonthGridMetrics.MAX_ROW_HEIGHT,
+                weekLabelWidthDp = MonthGridMetrics.WEEK_LABEL_WIDTH * fontScale,
+                minRowHeightDp = MonthGridMetrics.MIN_ROW_HEIGHT * fontScale,
+                maxRowHeightDp = MonthGridMetrics.MAX_ROW_HEIGHT * fontScale,
                 keptRow = rowToKeep,
                 weekNumberColumnVisible = weekNumberVisible,
                 handleHeightDp = cardChrome,
@@ -652,9 +653,9 @@ private fun MonthViewBody(
             availableWidthDp = availableWidthDp,
             panelBelow = sideWidth == null,
             headerHeightDp = headerHeight,
-            weekLabelWidthDp = MonthGridMetrics.WEEK_LABEL_WIDTH,
-            minRowHeightDp = MonthGridMetrics.MIN_ROW_HEIGHT,
-            maxRowHeightDp = MonthGridMetrics.MAX_ROW_HEIGHT,
+            weekLabelWidthDp = MonthGridMetrics.WEEK_LABEL_WIDTH * fontScale,
+            minRowHeightDp = MonthGridMetrics.MIN_ROW_HEIGHT * fontScale,
+            maxRowHeightDp = MonthGridMetrics.MAX_ROW_HEIGHT * fontScale,
             keptRow = keptRow,
             weekNumberColumnVisible = weekNumberVisible,
             handleHeightDp = cardChrome,
@@ -672,7 +673,7 @@ private fun MonthViewBody(
         // 同一页会在新旧两张表里各建一次网格。
         val cardLayout by remember(
             availableHeightDp, availableWidthDp, sideWidth, keptRow, weekNumberColumnVisible,
-            gridForPage, headerHeight, cardChrome, pagerState, grid,
+            gridForPage, headerHeight, cardChrome, pagerState, grid, fontScale,
         ) {
             derivedStateOf {
                 layoutCardAt(
@@ -745,6 +746,7 @@ private fun MonthViewBody(
                                 pageKeptRow,
                                 pageRows,
                                 weekNumberColumnVisible,
+                                fontScale,
                             ) {
                                 derivedStateOf {
                                     layoutAt(
@@ -1082,10 +1084,10 @@ private fun MonthViewPagePreviewDark() {
 }
 
 @Suppress("unused")
-@Preview(name = "7 大字号 1.3", showBackground = true, widthDp = 400, heightDp = 900)
+@Preview(name = "7 六行窄屏·大字号 1.3", showBackground = true, widthDp = 360, heightDp = 740)
 @Composable
 private fun MonthViewPagePreviewLargeText() {
-    // 用议程态验折行：钟点列 + 标题/副行是这一页最窄的两段。
+    // 2026 年 11 月有六行，窄屏同时检查日期状态行与下方议程。
     PreviewMonthViewPage(
         selectedDate = LocalDateTime.of(2026, 11, 12, 0, 0),
         textScale = 1.3f,

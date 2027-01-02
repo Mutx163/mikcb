@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -58,6 +59,7 @@ fun MonthGrid(
     val weekNumberColumnVisible = showWeekNumbers && grid.hasSemester
     val todayDay = dayOnly(today)
     val selectedDay = selectedDate?.let { dayOnly(it) }
+    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
 
     // 诊断探针：只数「这一页网格画了几次」。非诊断包不挂这一层，正式包的绘制链不变。
     val probedModifier = if (MonthScrollProbe.enabled) {
@@ -74,11 +76,11 @@ fun MonthGrid(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(MonthGridMetrics.HEADER_HEIGHT.dp),
+                .height(MonthGridMetrics.HEADER_HEIGHT.dp * fontScale),
         ) {
             if (weekNumberColumnVisible) {
                 Box(
-                    modifier = Modifier.width(MonthGridMetrics.WEEK_LABEL_WIDTH.dp).fillMaxHeight(),
+                    modifier = Modifier.width(MonthGridMetrics.WEEK_LABEL_WIDTH.dp * fontScale).fillMaxHeight(),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -165,6 +167,7 @@ private fun MonthWeekRow(
     selectedDate: LocalDateTime?,
     onDayTap: (LocalDateTime) -> Unit,
 ) {
+    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -173,7 +176,7 @@ private fun MonthWeekRow(
         if (weekNumberColumnVisible) {
             Box(
                 modifier = Modifier
-                    .width(MonthGridMetrics.WEEK_LABEL_WIDTH.dp)
+                    .width(MonthGridMetrics.WEEK_LABEL_WIDTH.dp * fontScale)
                     .fillMaxHeight(),
                 contentAlignment = Alignment.Center,
             ) {
@@ -185,7 +188,7 @@ private fun MonthWeekRow(
                         color = railInk,
                         maxLines = 1,
                         modifier = Modifier
-                            .padding(bottom = MonthMetrics.CELL_MARK_SLOT_HEIGHT.dp)
+                            .padding(bottom = MonthMetrics.CELL_MARK_SLOT_HEIGHT.dp * fontScale)
                             .semantics { contentDescription = MonthText.weekRail(weekIndex.toInt()) },
                     )
                 }

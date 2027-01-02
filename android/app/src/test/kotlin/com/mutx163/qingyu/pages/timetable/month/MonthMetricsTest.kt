@@ -42,9 +42,26 @@ class MonthMetricsTest {
             keptRow = 0,
             handleHeightDp = MonthMetrics.CALENDAR_HANDLE_HEIGHT,
         )
-        assertEquals(44.0, layout.rowHeight, 0.0)
-        assertEquals(332.0, layout.gridHeight + MonthMetrics.CALENDAR_HANDLE_HEIGHT, 0.0)
-        assertEquals(200.0, layout.panelHeight - MonthMetrics.ITEM_GAP, 0.0)
+        assertEquals(48.0, layout.rowHeight, 0.0)
+        assertEquals(356.0, layout.gridHeight + MonthMetrics.CALENDAR_HANDLE_HEIGHT, 0.0)
+        assertEquals(176.0, layout.panelHeight - MonthMetrics.ITEM_GAP, 0.0)
+
+        // 六行窄屏在 1.3 倍字号下压缩行高，仍须为议程保留 96dp。
+        val largeText = MonthPanelModel.layout(
+            progress = 1.0,
+            availableHeightDp = 480.0,
+            availableWidthDp = 360.0,
+            headerHeightDp = MonthGridMetrics.HEADER_HEIGHT * 1.3,
+            weekLabelWidthDp = MonthGridMetrics.WEEK_LABEL_WIDTH * 1.3,
+            minRowHeightDp = MonthGridMetrics.MIN_ROW_HEIGHT * 1.3,
+            maxRowHeightDp = MonthGridMetrics.MAX_ROW_HEIGHT * 1.3,
+            keptRow = 5,
+            handleHeightDp = MonthMetrics.CALENDAR_HANDLE_HEIGHT,
+        )
+        assertEquals(6.0, largeText.visibleRows, 0.0)
+        assertEquals(384.0, largeText.gridHeight + MonthMetrics.CALENDAR_HANDLE_HEIGHT, 1e-6)
+        assertEquals(96.0, largeText.panelHeight, 1e-6)
+        assertEquals(305.2 / 6.0, largeText.rowHeight, 1e-6)
     }
 
     @Test

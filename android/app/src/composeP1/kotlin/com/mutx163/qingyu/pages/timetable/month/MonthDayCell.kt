@@ -1,23 +1,27 @@
 package com.mutx163.qingyu.pages.timetable.month
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -32,7 +36,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.max
 import kotlin.math.min
 
-/** 选中日期用实心圆，今天用主题色。普通安排合并为一点，考试单独标出。 */
+/** 选中日期用实心圆，今天描边；休班和安排共用数字下方的状态行。 */
 @Composable
 fun MonthDayCell(
     entry: MonthDayEntry,
@@ -45,6 +49,7 @@ fun MonthDayCell(
     val ink = scheme.onSurfaceContainer
     val primary = scheme.primary
     val cardSurface = scheme.surfaceContainer
+    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val badge = when {
         entry.isAdjustedWorkday -> MonthText.adjustedWorkdayBadge.text to primary
         entry.isHoliday -> MonthText.holidayBadge.text to scheme.error
@@ -76,14 +81,22 @@ fun MonthDayCell(
         ) {
             Box(
                 modifier = Modifier
-                    .size(30.dp)
-                    .then(if (isSelected) Modifier.background(primary, CircleShape) else Modifier),
+                    .weight(1f, fill = false)
+                    .sizeIn(maxWidth = 30.dp * fontScale, maxHeight = 30.dp * fontScale)
+                    .aspectRatio(1f)
+                    .then(
+                        when {
+                            isSelected -> Modifier.background(primary, CircleShape)
+                            isToday -> Modifier.border(1.dp, primary, CircleShape)
+                            else -> Modifier
+                        },
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = entry.date.dayOfMonth.toString(),
                     style = MiuixTheme.textStyles.body1.shiftWeight(
-                        if (isToday || isSelected) QingyuWeightDelta.BOLD else QingyuWeightDelta.MEDIUM,
+                        if (isToday || isSelected) QingyuWeightDelta.SEMIBOLD else 0,
                     ),
                     color = resolvedDayInk,
                     maxLines = 1,
@@ -95,11 +108,27 @@ fun MonthDayCell(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(MonthMetrics.CELL_MARK_SLOT_HEIGHT.dp),
+                    .height(MonthMetrics.CELL_MARK_SLOT_HEIGHT.dp * fontScale),
                 contentAlignment = Alignment.Center,
             ) {
-                if (!entry.isOutsideMonth && entry.hasContent) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                if (!entry.isOutsideMonth) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (badge != null) {
+                            Text(
+                                text = badge.first,
+                                modifier = Modifier.weight(1f, fill = false),
+                                style = MiuixTheme.textStyles.footnote2,
+                                autoSize = TextAutoSize.StepBased(
+                                    minFontSize = MiuixTheme.textStyles.footnote2.fontSize * 0.7f,
+                                    maxFontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                                ),
+                                color = badge.second,
+                                maxLines = 1,
+                            )
+                        }
                         if (entry.courseCount > 0 || entry.scheduleCount > 0) {
                             Box(Modifier.size(MonthMetrics.CELL_MARK_HEIGHT.dp)
                                 .background(primary.copy(alpha = 0.60f), CircleShape))
@@ -110,23 +139,6 @@ fun MonthDayCell(
                         }
                     }
                 }
-            }
-        }
-
-        if (badge != null && !entry.isOutsideMonth) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 1.dp, end = 3.dp),
-            ) {
-                Text(
-                    text = badge.first,
-                    style = MiuixTheme.textStyles.footnote2.shiftWeight(
-                        QingyuWeightDelta.BOLD,
-                    ),
-                    color = badge.second,
-                    maxLines = 1,
-                )
             }
         }
     }

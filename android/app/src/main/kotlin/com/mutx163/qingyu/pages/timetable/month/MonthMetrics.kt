@@ -159,16 +159,13 @@ object MonthMetrics {
      */
     const val CELL_MARK_HEIGHT = 4.0
 
-    /** 日期数字与标记行之间的间距。 */
-    const val DAY_NUMBER_MARK_GAP = 4.0
-
     /**
      * **标记槽位**的高度：无论这一格有没有内容，都占同样的高。
      *
      * 2026-10-25 修「高低不齐」：条件渲染标记会让同一行 7 个日号的顶边在
      * 271/275 之间跳（离散 4px）。槽位恒在，无色带时留空但高度不变。
      */
-    const val CELL_MARK_SLOT_HEIGHT = DAY_NUMBER_MARK_GAP + CELL_MARK_HEIGHT
+    const val CELL_MARK_SLOT_HEIGHT = 14.0
 
     /** 日期格内边距（横向）：标记行不贴到格子左右内沿。 */
     const val CELL_INNER_PADDING = 2.0
@@ -227,6 +224,6 @@ object MonthMetrics {
 object MonthGridMetrics {
     const val HEADER_HEIGHT = 36.0
     const val WEEK_LABEL_WIDTH = 29.0
-    const val MIN_ROW_HEIGHT = 44.0
+    const val MIN_ROW_HEIGHT = 48.0
     const val MAX_ROW_HEIGHT = MIN_ROW_HEIGHT
 }
