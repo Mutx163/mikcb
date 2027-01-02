@@ -84,7 +84,8 @@ class DockSwitchNoDayReplayGuardTest {
         )
         assertTrue("TimetableWeekPage 缺 daySwitchHorizontal 分支参数。", weekPage.contains("daySwitchHorizontal: Boolean = false"))
         assertTrue("TimetableWeekPage 丢了 transitionProgress.animateTo（会变成纯 snap）。", weekPage.contains("transitionProgress.animateTo("))
-        assertTrue("TimetableWeekPage 的 top-down 几何（dayPanelHeightPx）不见了", weekPage.contains("dayPanelHeightPx("))
+        assertTrue("日视图缺少展开高度计算", weekPage.contains(".expandPanelGeometry(") &&
+            read(WEEK_EFFECTS_PATH).contains("dayPanelHeightPx("))
         assertTrue("TimetableWeekPage 的 top-down 几何（Alignment.TopCenter）不见了", weekPage.contains("Alignment.TopCenter"))
     }
 
@@ -151,6 +152,8 @@ class DockSwitchNoDayReplayGuardTest {
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/app/TimetableHost.kt"
         const val WEEK_PAGE_PATH =
             "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekPage.kt"
+        const val WEEK_EFFECTS_PATH =
+            "android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/timetable/TimetableWeekEffects.kt"
 
         val RE_REPLAY = Regex("""requestHomeViewMotion\s*\(\s*TimetableHomeViewMode\.WEEK\s*\)""")
     }

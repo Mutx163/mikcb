@@ -522,7 +522,7 @@ foreach ($sharedFile in $sharedModelFiles) {
 # `pages/transfer/` 也不整目录收，避免以后某个页面文件引入 Compose 后把本模块带红。
 # 收录条件与上面的根包白名单一致：① 文件零 `android.*` / `androidx.compose` / miuix 导入；
 # ② 被本模块真实引用。
-$warehouseAiSourceFiles = @(
+$aiOperationSources = @(
     "pages/ai/AiOperations.kt",
     "pages/ai/AiModels.kt",
     "pages/ai/AiOperationCheckpoint.kt",
@@ -530,9 +530,9 @@ $warehouseAiSourceFiles = @(
 )
 $moduleSourceFiles = @{
     "diagnostics" = @("pages/guide/AnalyticsOptOutPreferences.kt")
-    # AiWarehouseControls 引用 AiOperationResult，父域与教务子域都需要这些纯 Kotlin 依赖。
-    "import" = $warehouseAiSourceFiles
-    "import/warehouse" = $warehouseAiSourceFiles
+    "import" = $aiOperationSources
+    "import/warehouse" = $aiOperationSources
+    "transfer" = $aiOperationSources
     "ai" = @(
         "pages/course/CourseOverviewStrings.kt",
         "pages/course/AddCourseStrings.kt",
@@ -549,13 +549,24 @@ $moduleSourceFiles = @{
         "pages/time_scheme/TimeSchemeServiceMessages.kt",
         "pages/time_scheme/TimeSchemeManagementStrings.kt"
     )
-    "sync" = @(
+    "sync" = $aiOperationSources + @(
         "pages/transfer/DataTransferApplyLogic.kt",
         "pages/transfer/DataTransferDiffLogic.kt",
         "pages/transfer/DataTransferImportLogic.kt",
         "pages/transfer/DataTransferModel.kt",
         "pages/transfer/TransferStrings.kt",
         "platform/CouplePartnerPortImpl.kt"
+    )
+    # ShellPageCatalog 复用课表设置的开发者工具可见性判定。
+    "shell" = @(
+        "pages/settings/SettingsTimetablePage.kt",
+        "pages/settings/SettingsPageModel.kt",
+        "pages/settings/SettingsP3B2States.kt",
+        "pages/settings/SettingsHomeWidgetPage.kt",
+        "pages/settings/SemesterSettingsLogic.kt",
+        "pages/settings/SettingsStrings.kt",
+        "pages/settings/SettingsStringsExt2.kt",
+        "pages/settings/SettingsStringsExt3.kt"
     )
     # 2026-11-14（R17/B7 前置，Chief 批准）：`pages/timetable/day` 的 `DayViewDataAssembler.kt`
     # 引用父包 `pages/timetable/` 的四个纯 Kotlin 文件。整目录收不行——同目录里
