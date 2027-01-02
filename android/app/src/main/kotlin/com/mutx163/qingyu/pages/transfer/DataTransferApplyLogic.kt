@@ -610,16 +610,15 @@ object DataTransferApplyLogic {
 
     // ── 落盘前校验（Dart `TransferDiffService.validate(..., current: current)`） ──
 
-    /**
-     * 本机引用基线：校验「包里的课/作业/考试/规则/分组指向的课与作息表」是否都存在。
-     *
-     * Dart 的可用集是「包内 + 本机」（`transfer_diff_service.dart:226-240`），因为落盘时
-     * 宿主会先把包里的模板补进本机表；只按本机现有表判会误报跨设备导入。
-     */
+    /** 课程限于单课表写入后可用的课程，作息表由所有档案共用。 */
     data class TransferReferenceBaseline(
         val courseIds: Set<String> = emptySet(),
         val timeSchemeIds: Set<String> = emptySet(),
     )
+
+    internal fun examReferenceErrors(exams: List<Exam>, courseIds: Set<String>): List<String> =
+        exams.filter { it.courseId.isNotEmpty() && it.courseId !in courseIds }
+            .map { "exam_course_missing:${it.id}" }
 
     /**
      * 与 Dart `validate` 同序的**阻塞性**错误（有 current 时全部是 error，不是 warning）。
@@ -649,25 +648,28 @@ object DataTransferApplyLogic {
             // Dart 只在 scope == allData 时报；单课表空包另有 transfer_package_empty。
             errors += "transfer_all_data_empty"
         }
-        val availableCourseIds = HashSet<String>(plan.courses.size + baseline.courseIds.size)
-        plan.courses.mapTo(availableCourseIds) { it.id }
-        for (profile in plan.profiles) profile.courses.mapTo(availableCourseIds) { it.id }
-        availableCourseIds += baseline.courseIds
+        val taskErrors = ArrayList<String>()
+        fun checkLinks(courseIds: Set<String>, exams: List<Exam>, tasks: List<CourseTask>) {
+            errors += examReferenceErrors(exams, courseIds)
+            for (task in tasks) {
+                if (task.courseId != null && task.courseId !in courseIds) {
+                    taskErrors += "task_course_missing:${task.id}"
+                }
+            }
+        }
+        if (plan.profiles.isEmpty()) {
+            val courseIds = plan.courses.mapTo(HashSet(baseline.courseIds), Course::id)
+            checkLinks(courseIds, plan.exams, plan.tasks)
+        }
+        for (profile in plan.profiles) {
+            checkLinks(profile.courses.mapTo(HashSet(), Course::id), profile.exams, profile.tasks)
+        }
+        errors += taskErrors
+
         val availableSchemeIds = HashSet<String>(plan.timeSchemes.size + baseline.timeSchemeIds.size)
         plan.timeSchemes.mapTo(availableSchemeIds) { it.id }
         availableSchemeIds += baseline.timeSchemeIds
 
-        for (exam in plan.exams + plan.profiles.flatMap { it.exams }) {
-            if (exam.courseId.isNotEmpty() && exam.courseId !in availableCourseIds) {
-                errors += "exam_course_missing:${exam.id}"
-            }
-        }
-        for (task in plan.tasks + plan.profiles.flatMap { it.tasks }) {
-            val courseId = task.courseId
-            if (courseId != null && courseId !in availableCourseIds) {
-                errors += "task_course_missing:${task.id}"
-            }
-        }
         for (rule in plan.scheduleDateRules) {
             if (rule.timeSchemeId.isEmpty() || rule.timeSchemeId !in availableSchemeIds) {
                 errors += "time_rule_scheme_missing:${rule.id}"

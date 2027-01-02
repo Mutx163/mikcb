@@ -222,6 +222,50 @@ class DataTransferApplyLogicTest {
     }
 
     @Test
+    fun `全量备份的作业和考试只能关联各自档案的课程`() {
+        val first = profile("p1", "春季").copy(courses = listOf(course("shared", "数学"), course("first", "英语")))
+        val second = profile("p2", "秋季").copy(
+            courses = listOf(course("shared", "物理")),
+            tasks = listOf(task("ok", "shared"), task("wrong", "first")),
+            exams = listOf(exam("wrong", "local")),
+        )
+        val plan = fullBackupPlan(listOf(first, second))
+        val baseline = DataTransferApplyLogic.TransferReferenceBaseline(courseIds = setOf("local"))
+        assertEquals(
+            listOf("exam_course_missing:wrong", "task_course_missing:wrong"),
+            DataTransferApplyLogic.referenceErrors(plan, baseline),
+        )
+    }
+
+    @Test
+    fun `合并只允许引用目标档案保留的课程且拒收前不写盘`() {
+        val disk = InMemoryKeyValueStore()
+        val repository = TimetableRepository(TimetableStore(disk))
+        val active = profile("p1", "春季").copy(courses = listOf(course("local", "数学")))
+        val other = profile("p2", "秋季").copy(courses = listOf(course("other", "物理")))
+        repository.replaceAllProfiles(listOf(active, other), active.id)
+        val before = disk.rawSnapshot()
+        val info = TransferImportPackageInfo(TransferScope.CURRENT_TIMETABLE, TransferChannel.FILE, "package", false, "春季", 1, 0, 0)
+        val plan = singleProfilePlan(emptyList()).copy(
+            tasks = listOf(task("t", "local")),
+            timeSchemes = listOf(scheme("incoming", "新作息", sectionsB)),
+        )
+        val pending = PendingImport(info, plan, ImportEntry.FILE_PICK)
+        val cross = pending.copy(plan = plan.copy(exams = listOf(exam("e", "other"))))
+        assertEquals(ApplyOutcome.Failed("exam_course_missing:e"), applyImport(repository, cross, TransferApplyMode.MERGE))
+        assertEquals(ApplyOutcome.Failed("task_course_missing:t"), applyImport(repository, pending, TransferApplyMode.OVERWRITE))
+        assertEquals(ApplyOutcome.Failed("exam_course_missing:e"), applyImportAsNew(repository, cross))
+        assertEquals(before, disk.rawSnapshot())
+
+        assertTrue(applyImport(repository, pending, TransferApplyMode.MERGE) is ApplyOutcome.Applied)
+        repository.reload()
+        assertEquals("local", repository.tasks.single().courseId)
+        val partial = pending.copy(info = info.copy(scope = TransferScope.WEEK_TIMETABLE))
+        assertTrue(applyImport(repository, partial, TransferApplyMode.OVERWRITE) is ApplyOutcome.Applied)
+        assertEquals("local", repository.snapshot.courses.single().id)
+    }
+
+    @Test
     fun `规则与地点分组指向不存在的作息表时逐个报错`() {
         assertEquals(
             listOf("time_rule_scheme_missing:r1", "location_scheme_missing:g1"),

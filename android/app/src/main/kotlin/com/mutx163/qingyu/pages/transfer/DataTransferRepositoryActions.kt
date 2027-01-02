@@ -47,40 +47,28 @@ internal fun applyImport(
     val plan = pending.plan
     val scope = pending.info.scope
     val before = repository.snapshot
-    // 2026-11-03：落盘前补齐 Dart `validate` 的引用门（课/作息表指向必须存在）。
-    // 旧实现只做结构校验就写；包内一条考试指向不存在的课会被静默写进档案，
-    // Dart 则整份拒收（`exam_course_missing:<id>`）——这里返回同一族错误码。
+    // 补模板会写盘，先用同一份写入计划校验课程归属并确定撤销范围。模板重映射不改课程 id。
+    val current = DataTransferApplyLogic.TransferCurrentContent(
+        courses = before.courses,
+        tasks = repository.tasks,
+        exams = repository.exams,
+        scheduleItems = before.scheduleItems,
+        locationTimeGroups = before.locationTimeGroups,
+    )
+    val preview = DataTransferApplyLogic.planWrites(plan, mode, current, scope)
     val referenceErrors = DataTransferApplyLogic.referenceErrors(
         plan = plan,
         baseline = DataTransferApplyLogic.TransferReferenceBaseline(
-            courseIds = buildSet {
-                before.courses.mapTo(this) { it.id }
-                before.profiles.forEach { profile -> profile.courses.mapTo(this) { it.id } }
-            },
+            courseIds = preview.courses.mapTo(HashSet()) { it.id },
             timeSchemeIds = before.timeSchemes.mapTo(HashSet()) { it.id },
         ),
     )
-    if (referenceErrors.isNotEmpty()) {
-        return ApplyOutcome.Failed(code = referenceErrors.first())
-    }
+    if (referenceErrors.isNotEmpty()) return ApplyOutcome.Failed(code = referenceErrors.first())
     // 「改多少、还原多少」必须对称（2026-11-06 三轮返工）：本函数末尾会
     // `updateLocationTimeGroups(..., resync = true)`（或 all_data 整设备覆盖），
     // 那会把**所有档案**的课程钟点按新分组重排；回滚若只还原活动档，其它档就停在新钟点上。
     // 所以凡是会触发 resync 的路径，快照必须按整份档案表抓。
-    // 这里用「不含 schemeIdMap」的 planWrites 只为判 `locationTimeGroups` 是否为空/是否 all_data
-    // ——引用改写不影响这两个判据，故不必等 reconcile 完再算。
-    val willResyncAllProfiles = DataTransferApplyLogic.planWrites(
-        plan = plan,
-        mode = mode,
-        current = DataTransferApplyLogic.TransferCurrentContent(
-            courses = before.courses,
-            tasks = repository.tasks,
-            exams = repository.exams,
-            scheduleItems = before.scheduleItems,
-            locationTimeGroups = before.locationTimeGroups,
-        ),
-        scope = scope,
-    ).let { it.locationTimeGroups.isNotEmpty() || scope == TransferScope.ALL_DATA }
+    val willResyncAllProfiles = preview.locationTimeGroups.isNotEmpty() || scope == TransferScope.ALL_DATA
     val undoSnapshot = when (
         DataTransferApplyLogic.undoKindFor(plan, rewritesAllProfiles = willResyncAllProfiles)
     ) {
@@ -125,21 +113,10 @@ internal fun applyImport(
         val schemeIdMap = reconcileTimeSchemes(repository, plan.timeSchemes)
         // ② 「要写哪几块」全部由模型层一次算好（2026-10-29 二轮修复：旧版在这里
         //    手写写入范围，漏了作业 / 考试 / 日程条目 / 时间模板 / 日程规则）。
-        val writes = DataTransferApplyLogic.planWrites(
-            plan = plan,
-            mode = mode,
-            current = DataTransferApplyLogic.TransferCurrentContent(
-                courses = before.courses,
-                tasks = repository.tasks,
-                exams = repository.exams,
-                scheduleItems = before.scheduleItems,
-                locationTimeGroups = before.locationTimeGroups,
-            ),
-            // scope 决定「覆盖」的边界：局部 scope 只更新包内实体（Dart 同判据），
-            // time_template 连内容块都不碰——写作用域与 [writes] 一一对应。
-            scope = scope,
-            schemeIdMap = schemeIdMap,
-        )
+        val writes = when (schemeIdMap.isEmpty()) {
+            true -> preview
+            false -> DataTransferApplyLogic.planWrites(plan, mode, current, scope, schemeIdMap)
+        }
         if (writes.isFullBackup) {
             // 全量包的每份档案都要带自己的完整 settings（模型只带 core 键，
             // 不铺这份原文，恢复后外观/语言等偏好全部回默认）。
@@ -255,6 +232,8 @@ internal fun applyImportAsNew(
     pending: PendingImport,
 ): ApplyOutcome {
     val plan = pending.plan
+    val examErrors = DataTransferApplyLogic.examReferenceErrors(plan.exams, plan.courses.mapTo(HashSet()) { it.id })
+    if (examErrors.isNotEmpty()) return ApplyOutcome.Failed(examErrors.first())
     val before = repository.snapshot
     // 落盘前把「本机全局偏好」（外观 / 语言 / 更新通道…）抓下来：切档后活动档变成新档，
     // 而本仓传输包只携带 core 设置子集（`DataTransferPackageLogic.kt:63-67`），
