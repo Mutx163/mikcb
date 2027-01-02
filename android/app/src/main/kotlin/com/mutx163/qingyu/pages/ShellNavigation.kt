@@ -268,7 +268,13 @@ internal class ShellNavigation(
 
     fun openFrom(route: ShellRoute.Page, target: String) {
         if (backStack.last() != route) return
+        if (route.id == "i.userGuide" && route.timetable == null) {
+            return pushPage(target, ShellTimetableTarget(
+                TimetableEntry.GuideReview, wiring.timetable.snapshot.activeProfileId,
+            ))
+        }
         val flow = route.timetable ?: return openPage(target)
+        if (flow.entry == TimetableEntry.GuideReview) return pushPage(target, flow)
         if (route.id == "i.userGuide") {
             backStack.removeLastOrNull()
             return pushPage(target, flow)
@@ -343,7 +349,9 @@ internal class ShellNavigation(
         // 核对、选校和来源子页只退一层。取消新建时保留下层管理页的名称与方式。
         if (page !in setOf("g1.importEntry", "d1.addCourse", "g3.restoreFile", "f.backupList")) return
         val cancel = target.entry.onCancel
-        if (cancel == GuideTarget.Welcome) pushPage("i.userGuide", target)
+        if (cancel == GuideTarget.Welcome && target.entry != TimetableEntry.GuideReview) {
+            pushPage("i.userGuide", target)
+        }
         if (cancel == GuideTarget.Home) showTimetable()
     }
 
@@ -353,6 +361,17 @@ internal class ShellNavigation(
         val result = TimetableSuccess.BackupRestored.takeIf {
             route.id == "g3.restoreFile" || route.id == "f.backupList"
         } ?: TimetableSuccess.CoursesSaved
+        if (entry == TimetableEntry.GuideReview) {
+            // 复看保留了下层指南和设置：结束本次存课后只移除复看流程，不切换主屏。
+            while ((backStack.last() as? ShellRoute.Page)?.timetable === route.timetable) {
+                backStack.removeLastOrNull()
+            }
+            backStack.removeLastOrNull()
+            if (entry.afterSuccess(result) == GuideTarget.Appearance) {
+                pushPage("b.appearanceEditor", route.timetable)
+            }
+            return
+        }
         showTimetable()
         if (entry.afterSuccess(result) == GuideTarget.Appearance) {
             pushPage("b.appearanceEditor", route.timetable)

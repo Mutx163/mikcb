@@ -14,6 +14,7 @@ enum class FirstRunChoice(val afterConsent: GuideTarget) {
 /** 入口随本次操作传递。返回重选不重新执行冷启动判断。 */
 enum class TimetableEntry(val onCancel: GuideTarget) {
     FirstRun(GuideTarget.Welcome),
+    GuideReview(GuideTarget.Welcome),
     EmptyTimetable(GuideTarget.Home),
     ExistingImport(GuideTarget.Home),
     NewProfile(GuideTarget.NewProfile),
@@ -23,7 +24,7 @@ enum class TimetableEntry(val onCancel: GuideTarget) {
     fun afterSuccess(result: TimetableSuccess): GuideTarget = when (result) {
         TimetableSuccess.BackupRestored -> GuideTarget.Home
         TimetableSuccess.CoursesSaved ->
-            if (this == FirstRun) GuideTarget.Appearance else GuideTarget.Home
+            if (this == FirstRun || this == GuideReview) GuideTarget.Appearance else GuideTarget.Home
     }
 }
 

@@ -131,7 +131,11 @@ fun UserGuidePage(
     } else {
         initialPage
     }
-    val pageCount = onFirstRunChoice?.let { 2 } ?: TOTAL_GUIDE_PAGES
+    val pageCount = when {
+        onFirstRunChoice == null -> TOTAL_GUIDE_PAGES
+        requirePrivacyConsent -> 2
+        else -> 1
+    }
     val pagerState = rememberPagerState(
         initialPage = startPage.coerceIn(0, pageCount - 1),
         pageCount = { pageCount },

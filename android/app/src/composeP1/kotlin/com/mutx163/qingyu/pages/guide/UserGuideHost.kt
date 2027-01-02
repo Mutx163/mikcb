@@ -25,7 +25,7 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
  *
  * @param requirePrivacyConsent 首启模式 = true：未勾选隐私不能翻页、不给关闭键
  * @param initialPrivacyChecked 进入时的勾选态（老用户已同意过 → true，只补看指南）
- * @param onFirstRunChoice 首启时提交所选操作与当前勾选态。设置复看不传，仍展示完整指南。
+ * @param onFirstRunChoice 首启时提交所选操作与当前勾选态；设置复看直接执行选择，不经过隐私门。
  */
 @Composable
 fun UserGuideHost(
@@ -74,7 +74,15 @@ fun UserGuideHost(
             guideSettings = GuideSettingsMapping.snapshotFrom(next)
         },
         onImportCourses = { onOpenPage("g1.importEntry") },
-        onFirstRunChoice = onFirstRunChoice,
+        onFirstRunChoice = onFirstRunChoice ?: { choice, _ ->
+            when (choice) {
+                FirstRunChoice.Import -> onOpenPage("g1.importEntry")
+                FirstRunChoice.Manual -> onOpenPage("d1.addCourse")
+                FirstRunChoice.Later -> onFinishGuide()
+                FirstRunChoice.Restore -> Unit
+            }
+            choice.afterConsent
+        },
         onRestoreBackup = { chooseRestore = true },
         onOpenCourseOverview = { onOpenPage("d1.overview") },
         onPrivacyConsentChanged = onPrivacyConsentChanged,

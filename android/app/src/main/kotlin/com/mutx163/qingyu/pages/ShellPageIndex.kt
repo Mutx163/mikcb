@@ -221,16 +221,18 @@ fun ShellPageContent(
             )
             return
         }
-        if (pageId == "b.appearanceEditor") {
-            FirstRunAppearanceHost(
-                wiring.settingsModel, wiring.timetable,
-                wiring.bingGalleryHttp, wiring.bingGalleryBinaryHttp,
-            ) {
-                wiring.settingsRevision++
-                onBack()
-            }
-            return
+    }
+    if (pageId == "b.appearanceEditor" &&
+        (timetableTarget?.entry == TimetableEntry.FirstRun || timetableTarget?.entry == TimetableEntry.GuideReview)
+    ) {
+        FirstRunAppearanceHost(
+            wiring.settingsModel, wiring.timetable,
+            wiring.bingGalleryHttp, wiring.bingGalleryBinaryHttp,
+        ) {
+            wiring.settingsRevision++
+            onBack()
         }
+        return
     }
     val listId = editorLists[pageId]
     if (listId != null && listAction == null && timetableTarget == null) {

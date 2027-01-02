@@ -44,7 +44,6 @@ class FirstRunPrivacyWiringGuardTest {
         for (choice in listOf(FirstRunChoice.Import, FirstRunChoice.Manual, FirstRunChoice.Restore)) {
             assertTrue("首屏缺少 $choice", "onChoice(FirstRunChoice.$choice)" in actions)
         }
-        assertTrue("pageCount = { pageCount }" in page && "onFirstRunChoice?.let { 2 } ?: TOTAL_GUIDE_PAGES" in page)
         val select = page.substringAfter("fun selectFirstRunChoice(", "").substringBefore('}')
         assertTrue("firstRunChoice = choice" in select && "proceed(choice, false)" in select)
         assertTrue("onFirstRunChoice?.invoke(choice, checked)" in page)

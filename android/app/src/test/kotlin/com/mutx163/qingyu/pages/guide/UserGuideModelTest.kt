@@ -8,9 +8,12 @@ import org.junit.Test
 class UserGuideModelTest {
 
     @Test
-    fun `首次直接存课才选外观_恢复备份和其他入口成功后回课表`() {
-        assertEquals(GuideTarget.Appearance, TimetableEntry.FirstRun.afterSuccess(TimetableSuccess.CoursesSaved))
-        assertEquals(GuideTarget.Home, TimetableEntry.FirstRun.afterSuccess(TimetableSuccess.BackupRestored))
+    fun `首启和复看存课后选外观_恢复备份和其他入口直接结束`() {
+        for (entry in listOf(TimetableEntry.FirstRun, TimetableEntry.GuideReview)) {
+            assertEquals(GuideTarget.Appearance, entry.afterSuccess(TimetableSuccess.CoursesSaved))
+            assertEquals(GuideTarget.Home, entry.afterSuccess(TimetableSuccess.BackupRestored))
+            assertEquals(GuideTarget.Welcome, entry.onCancel)
+        }
         for (entry in listOf(
             TimetableEntry.EmptyTimetable,
             TimetableEntry.ExistingImport,
