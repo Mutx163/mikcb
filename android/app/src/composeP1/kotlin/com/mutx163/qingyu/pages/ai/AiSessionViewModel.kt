@@ -180,8 +180,7 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
         val selectedAttachments = attachments
         val selectedAttachmentRevision = attachmentRevision
         val selectedPage = pdfPage
-        input = ""
-        val consumedRevision = draftRevision
+        var consumedRevision = draftRevision
         submittedSources = AiActionSources(selectedAttachments, selectedPage)
         busy = true
         preparing = true
@@ -191,6 +190,7 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
                 val urls = withContext(Dispatchers.IO) { readAttachments() }
                 ensureActive()
                 if (generation != identity || chat.id != owner.id || repository?.snapshot?.activeProfileId != owner.profileId) return@launch
+                if (draftRevision == consumedRevision) { input = ""; consumedRevision = draftRevision }
                 preparing = false
                 val history = owner.messages + user.copy(imageUrls = urls)
                 val conversation = owner.copy(messages = history.map { it.copy(imageUrls = emptyList()) }, draft = "", date = date)

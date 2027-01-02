@@ -130,7 +130,7 @@ class AiOperationBindings(context: Context, private val repository: TimetableRep
             val targets = commands.map { command ->
                 val id = command["id"] ?: command["taskId"] ?: command["courseId"] ?: command["targetId"] ?: command["schemeId"]
                 val setting = when (name) {
-                    "settings_update" -> SettingsOperationCatalog.rows(baseline.settings, Build.VERSION.SDK_INT >= 34)
+                    "settings_update" -> SettingsOperationCatalog.rows(settings.read(), Build.VERSION.SDK_INT >= 34)
                         .firstOrNull { it.id == command["operationId"] }
                     else -> null
                 }

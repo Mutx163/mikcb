@@ -534,6 +534,11 @@ $moduleSourceFiles = @{
     "import" = $warehouseAiSourceFiles
     "import/warehouse" = $warehouseAiSourceFiles
     "ai" = @(
+        "pages/course/CourseOverviewStrings.kt",
+        "pages/course/AddCourseStrings.kt",
+        "pages/course/CourseActionSheetStrings.kt",
+        "pages/course/CourseFollowupStrings.kt",
+        "pages/import/ImportStrings.kt",
         "pages/exam/AddExamModel.kt",
         "pages/exam/ExamStrings.kt",
         "pages/time_scheme/LocationBuildingClusterModel.kt",

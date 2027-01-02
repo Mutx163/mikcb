@@ -68,4 +68,13 @@ class AiProtocolTest {
         val image = (sent["content"] as List<*>).last() as Map<*, *>
         assertEquals("data:image/png;base64,c2FtcGxl", (image["image_url"] as Map<*, *>)["url"])
     }
+
+    @Test fun systemConfirmationRemainsStartedInSummaryAndStepDetails() {
+        for (status in listOf("waiting_system_confirmation", "notification_settings_opened")) {
+            val fact = AiOperationFact("request", "operation", "school", "app_update",
+                AiOperationResult.Completed("{}"), outcomes = mapOf("status" to status, "interactionStatus" to status))
+            assertEquals(AiStrings.operationStarted.text, fact.summary)
+            assertEquals(listOf(AiStrings.stepInteraction.text to AiStrings.stepStarted.text), fact.steps)
+        }
+    }
 }

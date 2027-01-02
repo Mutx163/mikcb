@@ -743,6 +743,7 @@ class AiRuntimeIntegrationTest {
                     }
                 }
                 assertFalse(viewModel.busy)
+                if (invalidate == "stop") assertEquals("old private request", viewModel.input)
                 viewModel.input = "new request"
                 viewModel.sourcePreviews = listOf("new draft preview")
                 val next = requireNotNull(viewModel.submit(endpoint, AiMessage("user", viewModel.input), null) { releaseNew.await(); emptyList() })
@@ -750,7 +751,7 @@ class AiRuntimeIntegrationTest {
                 withTimeout(2000) { old.join() }
                 assertEquals(0, requests.get())
                 assertTrue(viewModel.busy)
-                assertEquals("", viewModel.input)
+                assertEquals("new request", viewModel.input)
                 assertEquals(listOf("new draft preview"), viewModel.sourcePreviews)
                 releaseNew.complete(Unit)
                 withTimeout(5000) { next.join() }
@@ -766,6 +767,9 @@ class AiRuntimeIntegrationTest {
     @Test fun sameGenerationNetworkFailurePreservesEditedDraft() = draftDuringSubmission("network", "next draft")
     @Test fun sameGenerationFailurePreservesIntentionallyClearedDraft() = draftDuringSubmission("read", "")
     @Test fun failedSubmissionRestoresUneditedDraft() = draftDuringSubmission("read", null)
+    @Test fun stoppedAttachmentReadRestoresUneditedDraft() = draftDuringSubmission("stop", null)
+    @Test fun stoppedAttachmentReadPreservesEditedDraft() = draftDuringSubmission("stop", "next draft")
+    @Test fun stoppedAttachmentReadPreservesIntentionallyClearedDraft() = draftDuringSubmission("stop", "")
 
     private fun draftDuringSubmission(outcome: String, edited: String?) = runBlocking {
         val reading = CompletableDeferred<Unit>()
@@ -788,11 +792,13 @@ class AiRuntimeIntegrationTest {
             })
             withTimeout(2000) { reading.await() }
             if (edited != null) viewModel.input = edited
+            if (outcome == "stop") viewModel.stop()
             release.complete(Unit)
             withTimeout(5000) { job.join() }
             assertEquals(edited ?: "submitted draft", viewModel.input)
             if (outcome == "success") assertEquals("submitted draft", viewModel.messages.first().text)
-            if (outcome != "success") assertNotNull(viewModel.error)
+            if (outcome in setOf("read", "network")) assertNotNull(viewModel.error)
+            if (outcome == "stop") { assertNull(viewModel.error); assertTrue(viewModel.messages.isEmpty()) }
         } finally { release.complete(Unit); lifetime.clear() }
     }
 

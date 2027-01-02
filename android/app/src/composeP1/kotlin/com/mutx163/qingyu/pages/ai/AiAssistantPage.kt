@@ -388,7 +388,8 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
             Spacer(Modifier.height(bottomInset))
         }
     }
-    val clearingTarget = rememberLastNonNull(clearHistoryTarget)
+    var clearingTarget by remember { mutableStateOf(clearHistoryTarget) }
+    if (clearHistoryTarget != null) clearingTarget = clearHistoryTarget
     GlassDialog(backdrop = LocalQingyuPageBackdrop.current, show = clearHistoryTarget != null,
         title = AiStrings.clearHistory.text, summary = AiStrings.clearHistoryBody.filled("name", clearingTarget?.second.orEmpty()),
         onDismissRequest = { if (!clearingHistory) clearHistoryTarget = null }) {

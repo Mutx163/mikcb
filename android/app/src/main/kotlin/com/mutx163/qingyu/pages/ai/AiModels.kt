@@ -143,7 +143,8 @@ data class AiOperationFact(val requestId: String, val operationId: String, val p
             value in setOf("saved", "applied", "undone", "completed", "success") -> AiStrings.stepCompleted.text
             value in setOf("failed", "save_failed", "denied", "stale") -> AiStrings.stepFailed.text
             value in setOf("cancelled", "skipped", "not_applied") -> AiStrings.stepSkipped.text
-            value in setOf("external_started", "started", "running", "offered", "recording", "awaiting_save") -> AiStrings.stepStarted.text
+            value in setOf("external_started", "started", "running", "offered", "recording", "awaiting_save",
+                "waiting_system_confirmation", "notification_settings_opened") -> AiStrings.stepStarted.text
             else -> return@mapNotNull null
         }
         label to status
@@ -152,7 +153,8 @@ data class AiOperationFact(val requestId: String, val operationId: String, val p
         outcomes["settingsSaved"] == "true" && outcomes["runtimeRefreshed"] == "false" -> AiStrings.savedRefreshFailed.text
         outcomes["status"] == "partially_completed" -> AiStrings.partiallyCompleted.text
         outcomes.values.any { it in setOf("failed", "save_failed", "denied", "cancelled", "stale", "skipped") } -> AiStrings.error.text
-        outcomes.values.any { it in setOf("external_started", "started", "running", "offered", "recording", "awaiting_save") } -> AiStrings.operationStarted.text
+        outcomes.values.any { it in setOf("external_started", "started", "running", "offered", "recording", "awaiting_save",
+            "waiting_system_confirmation", "notification_settings_opened") } -> AiStrings.operationStarted.text
         else -> AiStrings.success.text
     }
 }
