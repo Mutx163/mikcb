@@ -161,7 +161,7 @@ object CloudRestoreUndoPlanner {
 
     /**
      * 档案级三向合并：档案本身按通用判据走，唯有一处特化——「恢复修改过的档案、
-     * 用户又动过」时不整档案放弃撤销，而是对档案**内部**（课程/任务/日程/考试 +
+     * 用户又动过」时不整档案放弃撤销，而是对档案**内部**（课程/任务/日程/考试/整天调课 +
      * 名称/设置/当前周）再做一层同样的合并。用户的课表编辑几乎都发生在这里，
      * 不下探这一层，「撤销不抹掉恢复后的编辑」就只对档案级操作成立。
      */
@@ -222,7 +222,7 @@ object CloudRestoreUndoPlanner {
         return if (changed == 0) null else ListMerge(out, changed)
     }
 
-    /** 单档案内部合并：四个列表 + 名称/设置/当前周；其余键（id/时间戳等）保留 current。 */
+    /** 单档案内部合并；其余键（id/时间戳等）保留 current。 */
     private fun mergeProfileFields(
         before: Map<String, Any?>,
         after: Map<String, Any?>,
@@ -236,6 +236,21 @@ object CloudRestoreUndoPlanner {
                 out[key] = merged.items
                 changed = true
             }
+        }
+        // 调课以原日期定位。后续新增或改过的调课优先占用起止两天，避免回读时被旧调课挤掉。
+        val restoredMoves = after.list("dayMoves")
+        val currentMoves = current.list("dayMoves")
+        val occupied = (currentMoves - restoredMoves.toSet()).flatMapTo(HashSet()) {
+            listOfNotNull(idOf(it, "from"), idOf(it, "to"))
+        }
+        val previousMoves = before.list("dayMoves").filterNot {
+            idOf(it, "from") in occupied || idOf(it, "to") in occupied
+        }
+        val moves = mergeList(previousMoves, restoredMoves, currentMoves, idKey = "from")
+        if (moves != null) {
+            if (moves.items.isEmpty()) out.remove("dayMoves")
+            if (moves.items.isNotEmpty()) out["dayMoves"] = moves.items
+            changed = true
         }
         for (key in PROFILE_SCALAR_KEYS) {
             if (shouldRevertScalar(before[key], after[key], current[key])) {

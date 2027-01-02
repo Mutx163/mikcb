@@ -38,11 +38,23 @@ class TimetableSnapshotBridgeTest {
         val move = mapOf("from" to "2026-09-21", "to" to "2026-10-03")
         val source = fixture(listOf(first + ("dayMoves" to listOf(move)), second))
         val target = fixture(listOf(first))
-        val result = TimetableSnapshotBridge.applySnapshot(target.repository, buildBytes(source.repository))
+        val original = target.repository.snapshot.profiles.single()
+        val point = CloudRestoreUndoPoint(buildBytes(target.repository), buildBytes(source.repository))
+        val result = TimetableSnapshotBridge.applySnapshot(target.repository, requireNotNull(point.afterBytes))
         assertTrue(result is SnapshotApplyResult.Applied)
         val restored = TimetableRepository(TimetableStore(target.raw)).snapshot
         assertEquals(move, restored.dayMoves.single().toJson())
         assertTrue(restored.profiles.single { it.id == "p2" }.dayMoves.isEmpty())
+
+        target.repository.replaceAllProfiles(restored.profiles.map {
+            if (it.id == "p1") it.copy(name = "恢复后改名") else it
+        }, "p1")
+        val undo = requireNotNull(CloudRestoreUndoPlanner.buildUndoBytes(
+            point, buildBytes(target.repository), "2026-11-04T10:05:00.000Z",
+        ))
+        assertTrue(TimetableSnapshotBridge.applySnapshot(target.repository, undo) is SnapshotApplyResult.Applied)
+        val reopened = TimetableRepository(TimetableStore(target.raw)).snapshot
+        assertEquals(listOf(original.copy(name = "恢复后改名")), reopened.profiles)
     }
 
     // ---------- 断言 ①：备份内嵌优先落盘 ----------

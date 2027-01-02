@@ -165,6 +165,35 @@ class CloudRestoreUndoPlanTest {
     }
 
     @Test
+    fun `撤销逐条恢复调课并保留后来编辑和新增的课`() {
+        fun move(from: Int, to: Int) = mapOf("from" to "2026-03-$from", "to" to "2026-03-$to")
+        val old = listOf(move(10, 11), move(12, 13), move(14, 15))
+        val restored = listOf(move(10, 16), move(12, 17), move(18, 19))
+        val edited = listOf(move(10, 16), move(12, 20), move(18, 19), move(21, 22))
+        val current = profile("p1", courses = listOf(course("new"))) + ("dayMoves" to edited)
+        val undo = requireNotNull(plan(
+            payload(listOf(profile("p1") + ("dayMoves" to old))),
+            payload(listOf(profile("p1") + ("dayMoves" to restored))),
+            payload(listOf(current)),
+        ))
+        val result = (undo["profiles"] as List<*>).single() as Map<*, *>
+        assertEquals(listOf(move(10, 11), move(12, 20), move(21, 22), move(14, 15)), result["dayMoves"])
+        assertEquals(listOf("new"), courseIds(undo, "p1"))
+    }
+
+    @Test
+    fun `撤销旧备份时避开后来调课占用的日期`() {
+        val original = mapOf("from" to "2026-03-16", "to" to "2026-03-21")
+        val later = mapOf("from" to "2026-03-21", "to" to "2026-03-25")
+        val before = payload(listOf(profile("p1") + ("dayMoves" to listOf(original))))
+        val legacy = payload(listOf(profile("p1")))
+        val current = payload(listOf(profile("p1") + ("dayMoves" to listOf(later))))
+        assertNull(plan(before, legacy, current))
+        val undo = requireNotNull(plan(legacy, before, payload(listOf(profile("p1", name = "新名称") + ("dayMoves" to listOf(original))))))
+        assertEquals(profile("p1", name = "新名称"), (undo["profiles"] as List<*>).single())
+    }
+
+    @Test
     fun `恢复覆盖的课程_用户没动过_撤销还原恢复前的课`() {
         val before = payload(profiles = listOf(profile("p1", courses = listOf(course("a")))))
         val after = payload(profiles = listOf(profile("p1", courses = listOf(course("b")))))
