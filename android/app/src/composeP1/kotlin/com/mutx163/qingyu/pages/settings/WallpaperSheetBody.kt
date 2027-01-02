@@ -595,7 +595,9 @@ internal fun WallpaperPageList(
 
         // 一条历史都没有（首次进来 / 刚清空）时「最近使用」整段不存在，图库入口就没处挂了。
         // 此时落回末尾单独一行，入口不能凭空消失。
-        if (recent == null && bingEntryRow != null) {
+        if (bingEntryRow != null &&
+            (recent == null || visibleNodes.none { it is SettingsInline && it.id == RECENT_STRIP_ID })
+        ) {
             item(key = "$BING_GROUP_ID.fallback") {
                 BingWallpaperBlock(
                     entryLabel = bingEntryRow.title,
