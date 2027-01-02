@@ -59,6 +59,13 @@ class TimetableStore(
     /** 留档时间戳来源，可注入——否则「留档名对不对」在测试里只能写「大致像」。 */
     private val nowMicros: () -> Long = { System.currentTimeMillis() * 1000L },
 ) {
+    private data class EmbeddedSettingsCache(
+        val profilesJson: String,
+        val activeProfileId: String?,
+        val settings: Map<String, Any?>?,
+    )
+
+    @Volatile private var embeddedSettingsCache: EmbeddedSettingsCache? = null
 
     internal fun saveAgentProfile(profiles: List<TimetableProfile>, target: TimetableProfile,
         operationId: String, encryptedReceipt: String, settingsPatch: Map<String, String>,
@@ -170,6 +177,8 @@ class TimetableStore(
         } else {
             null
         }
+        val activeId = loadActiveProfileId()
+        embeddedSettingsCache = EmbeddedSettingsCache(raw, activeId, embeddedSettingsFrom(decoded, activeId))
         return ProfilesLoadResult(
             profiles = parsed.profiles,
             didDrop = parsed.didDrop,
@@ -599,10 +608,26 @@ class TimetableStore(
      */
     private fun readActiveEmbeddedSettingsJson(): Map<String, Any?>? {
         val raw = store.getString(KEY_PROFILES)
-        if (raw.isNullOrEmpty()) return null
-        val decoded = MiniJson.tryParse(raw)
-        if (decoded !is List<*> || decoded.isEmpty()) return null
+        if (raw.isNullOrEmpty()) {
+            embeddedSettingsCache = null
+            return null
+        }
         val activeId = loadActiveProfileId()
+        embeddedSettingsCache?.let { cached ->
+            if (cached.profilesJson == raw && cached.activeProfileId == activeId) return cached.settings
+        }
+        val decoded = MiniJson.tryParse(raw)
+        if (decoded !is List<*>) {
+            embeddedSettingsCache = null
+            return null
+        }
+        return embeddedSettingsFrom(decoded, activeId).also { settings ->
+            embeddedSettingsCache = EmbeddedSettingsCache(raw, activeId, settings)
+        }
+    }
+
+    private fun embeddedSettingsFrom(decoded: List<*>, activeId: String?): Map<String, Any?>? {
+        if (decoded.isEmpty()) return null
         val target = if (activeId == null) {
             null
         } else {

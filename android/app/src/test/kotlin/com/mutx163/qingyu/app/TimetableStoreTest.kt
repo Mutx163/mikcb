@@ -491,6 +491,7 @@ class TimetableStoreTest {
 
         // 迁移前：顶层是 25，档案内嵌是 18 —— 读必须给 18；
         // 只存在于顶层的键（appLocaleTag）在档案存在时不参与读取。
+        store.loadProfiles()
         assertEquals(18L, store.loadSettingsJson()["semesterWeekCount"])
         assertNull(store.loadSettingsJson()["appLocaleTag"])
         assertEquals(18, store.loadSettings().semesterWeekCount)
@@ -508,6 +509,60 @@ class TimetableStoreTest {
         val embeddedSettings = embeddedWritten["settings"] as Map<*, *>
         assertEquals(20L, embeddedSettings["semesterWeekCount"])
         assertNull(embeddedSettings["appLocaleTag"])
+    }
+
+    @Test
+    fun settingsReadsFollowProfileSwitchExternalWritesAndGlobalChanges() {
+        val (raw, store) = newStore()
+        store.saveProfiles(listOf(
+            profile("p1").copy(settings = TimetableSettings(semesterWeekCount = 18)),
+            profile("p2").copy(settings = TimetableSettings(semesterWeekCount = 24)),
+        ))
+        store.saveActiveProfileId("p1")
+        store.loadProfiles()
+        assertEquals(18, store.loadSettings().semesterWeekCount)
+
+        val other = TimetableStore(raw)
+        other.saveActiveProfileId("p2")
+        assertEquals(24, store.loadSettings().semesterWeekCount)
+        other.saveSettingsPatch(mapOf("semesterWeekCount" to 22, "weatherShowOnWeekCard" to false))
+        assertEquals(22, store.loadSettings().semesterWeekCount)
+        assertEquals(false, store.loadSettingsJson()["weatherShowOnWeekCard"])
+
+        raw.putString(AppGlobalSettingsStore.KEY, """{"appLocaleTag":"en"}""")
+        assertEquals("en", store.loadSettingsJson()["appLocaleTag"])
+        raw.putString(AppGlobalSettingsStore.KEY, """{"appLocaleTag":"ja"}""")
+        assertEquals("ja", store.loadSettingsJson()["appLocaleTag"])
+        assertEquals(false, store.loadSettingsJson()["weatherShowOnWeekCard"])
+        other.saveActiveProfileId("p1")
+        assertEquals(18, store.loadSettings().semesterWeekCount)
+        assertEquals("ja", store.loadSettingsJson()["appLocaleTag"])
+    }
+
+    @Test
+    fun settingsReadsDiscardOldProfileValuesWhenProfilesBecomeUnavailable() {
+        val (raw, store) = newStore(mapOf("timetable_settings" to """{"semesterWeekCount":25}"""))
+        store.saveProfiles(listOf(profile("p1").copy(settings = TimetableSettings(semesterWeekCount = 18))))
+        store.saveActiveProfileId("p1")
+        store.loadProfiles()
+        assertEquals(18, store.loadSettings().semesterWeekCount)
+
+        raw.remove(TimetableStore.KEY_PROFILES)
+        assertEquals(25, store.loadSettings().semesterWeekCount)
+        raw.putString(TimetableStore.KEY_PROFILES, "{broken")
+        assertEquals(25, store.loadSettings().semesterWeekCount)
+        store.loadProfiles()
+        assertEquals("{broken", raw.getString("timetable_profiles_corrupt_backup_$fixedMicros"))
+        assertFalse(raw.contains(TimetableStore.KEY_PROFILES))
+
+        raw.putString(TimetableStore.KEY_PROFILES, "[]")
+        assertEquals(25, store.loadSettings().semesterWeekCount)
+        raw.putString(TimetableStore.KEY_PROFILES, """[{"id":"p1"}]""")
+        assertEquals(20, store.loadSettings().semesterWeekCount)
+        raw.putString(TimetableStore.KEY_PROFILES, """[{"id":"p1","settings":{"semesterWeekCount":16}}]""")
+        assertEquals(16, store.loadSettings().semesterWeekCount)
+        raw.putString(TimetableStore.KEY_PROFILES, """[{"id":"p1","settings":null}]""")
+        assertEquals(20, store.loadSettings().semesterWeekCount)
     }
 
     /** 老盘态 3：迁移后重启 —— 不再迁移（幂等），用户新建档案不被覆盖。 */
