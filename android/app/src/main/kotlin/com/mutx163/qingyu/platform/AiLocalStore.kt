@@ -8,6 +8,8 @@ import com.mutx163.qingyu.pages.ai.AiMessage
 import com.mutx163.qingyu.pages.ai.AiMessageKind
 import com.mutx163.qingyu.pages.ai.AiOperationFact
 import com.mutx163.qingyu.pages.ai.AiOperationResult
+import com.mutx163.qingyu.pages.ai.AiAttachmentInfo
+import com.mutx163.qingyu.pages.ai.AiOperationTarget
 import com.mutx163.qingyu.pages.ai.AiTranscriptionEndpoint
 import java.time.LocalDate
 import java.io.IOException
@@ -48,6 +50,10 @@ class AiLocalStore(context: Context, private val cipher: SecretCipher = Keystore
                             message["kind"] != null -> AiMessageKind.valueOf(message["kind"] as String)
                             linkedReceipt -> AiMessageKind.OPERATION_RECEIPT
                             else -> AiMessageKind.DIALOGUE
+                        }, attachments = (message["attachments"] as? List<*>).orEmpty().map { item ->
+                            val attachment = item as Map<*, *>
+                            AiAttachmentInfo(attachment["name"] as String, attachment["mimeType"] as String,
+                                (attachment["page"] as? Number)?.toInt())
                         })
                 }, map["draft"] as? String ?: "", map["lastOperation"] as? String,
                 operations = (map["operations"] as? List<*>).orEmpty().map { raw ->
@@ -55,7 +61,11 @@ class AiLocalStore(context: Context, private val cipher: SecretCipher = Keystore
                     AiOperationFact(fact["requestId"] as String, fact["operationId"] as String, fact["profileId"] as? String,
                         fact["toolName"] as String, AiOperationResult.Completed(fact["receipt"] as String), fact["undoOperationId"] as? String,
                         (fact["outcomes"] as Map<*, *>).entries.associate { it.key as String to it.value as String },
-                        requestText = fact["requestText"] as? String ?: "", messageCount = (fact["messageCount"] as? Number)?.toInt())
+                        requestText = fact["requestText"] as? String ?: "", messageCount = (fact["messageCount"] as? Number)?.toInt(),
+                        targets = (fact["targets"] as? List<*>).orEmpty().map { item ->
+                            val target = item as Map<*, *>
+                            AiOperationTarget(target["action"] as String, target["name"] as String)
+                        })
                 })
         }.orEmpty()
     fun historyVersion(profileId: String): Long = prefs.getLong("historyVersion:$profileId", 0)

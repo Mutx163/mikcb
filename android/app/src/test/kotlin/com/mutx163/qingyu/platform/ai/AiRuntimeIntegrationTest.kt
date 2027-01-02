@@ -281,6 +281,7 @@ class AiRuntimeIntegrationTest {
             assertEquals(context.requestId, fact.requestId)
             assertEquals(context.operationId, fact.operationId)
             assertEquals("The persisted fact must belong to the renamed profile, not the active profile", "renamed", fact.profileId)
+            assertEquals(listOf(AiOperationTarget("rename", "After")), fact.targets)
         } finally { lifetime.clear() }
     }
 

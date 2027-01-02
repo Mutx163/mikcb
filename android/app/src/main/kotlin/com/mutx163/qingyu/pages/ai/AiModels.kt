@@ -45,8 +45,16 @@ data class AiEndpoint(
 
 enum class AiMessageKind { DIALOGUE, OPERATION_RECEIPT }
 
+data class AiAttachmentInfo(val name: String, val mimeType: String, val page: Int? = null) {
+    fun toJson() = mapOf("name" to name, "mimeType" to mimeType, "page" to page)
+    val description: String get() = when (page) {
+        null -> "$name · ${AiStrings.attachmentImage.text}"
+        else -> "$name · ${AiStrings.attachmentPdfPage.filled("page", page)}"
+    }
+}
+
 data class AiMessage(val role: String, val text: String, val imageUrls: List<String> = emptyList(), val visible: Boolean = true,
-    val kind: AiMessageKind = AiMessageKind.DIALOGUE) {
+    val kind: AiMessageKind = AiMessageKind.DIALOGUE, val attachments: List<AiAttachmentInfo> = emptyList()) {
     fun toJson() = mapOf("role" to role, "content" to when (imageUrls.isEmpty()) {
         true -> text
         false -> listOf(mapOf("type" to "text", "text" to text)) + imageUrls.map { mapOf("type" to "image_url", "image_url" to mapOf("url" to it)) }
@@ -108,12 +116,38 @@ data class AiCommand(
 
 data class AiReply(val text: String, val command: AiCommand? = null, val tokens: Long? = null)
 
+data class AiOperationTarget(val action: String, val name: String) {
+    fun toJson() = mapOf("action" to action, "name" to name)
+    val description: String get() = listOf(AiStrings.operationAction(action), name).filter(String::isNotBlank).joinToString(" · ")
+}
+
 data class AiOperationFact(val requestId: String, val operationId: String, val profileId: String?, val toolName: String,
     val result: AiOperationResult.Completed, val undoOperationId: String? = null, val outcomes: Map<String, String> = emptyMap(),
-    val requestText: String = "", val messageCount: Int? = null) {
+    val requestText: String = "", val messageCount: Int? = null, val targets: List<AiOperationTarget> = emptyList()) {
     fun contextJson() = mapOf("requestId" to requestId, "operationId" to operationId, "profileId" to profileId,
         "toolName" to toolName, "undoOperationId" to undoOperationId, "outcomes" to outcomes)
-    fun toJson() = contextJson() + mapOf("receipt" to result.text, "requestText" to requestText, "messageCount" to messageCount)
+    fun toJson() = contextJson() + mapOf("receipt" to result.text, "requestText" to requestText, "messageCount" to messageCount,
+        "targets" to targets.map(AiOperationTarget::toJson))
+    val title: String get() {
+        if (targets.isEmpty()) return requestText.ifBlank { AiStrings.operationTitle(toolName) }
+        return listOf(AiStrings.operationTitle(toolName), targets.joinToString(" · ") { it.description }).joinToString(" · ")
+    }
+    val steps: List<Pair<String, String>> get() = outcomes.mapNotNull { (key, value) ->
+        val label = AiStrings.operationStep(key) ?: return@mapNotNull null
+        val status = when {
+            key in setOf("settingsSaved", "runtimeRefreshed") -> when (value) {
+                "true" -> AiStrings.stepCompleted.text
+                "false" -> AiStrings.stepFailed.text
+                else -> return@mapNotNull null
+            }
+            value in setOf("saved", "applied", "undone", "completed", "success") -> AiStrings.stepCompleted.text
+            value in setOf("failed", "save_failed", "denied", "stale") -> AiStrings.stepFailed.text
+            value in setOf("cancelled", "skipped", "not_applied") -> AiStrings.stepSkipped.text
+            value in setOf("external_started", "started", "running", "offered", "recording", "awaiting_save") -> AiStrings.stepStarted.text
+            else -> return@mapNotNull null
+        }
+        label to status
+    }
     val summary: String get() = when {
         outcomes["settingsSaved"] == "true" && outcomes["runtimeRefreshed"] == "false" -> AiStrings.savedRefreshFailed.text
         outcomes["status"] == "partially_completed" -> AiStrings.partiallyCompleted.text
@@ -132,6 +166,7 @@ data class AiConversation(val id: String = UUID.randomUUID().toString(), val pro
         }.orEmpty()
     fun encode() = MiniJson.encode(mapOf("id" to id, "profileId" to profileId, "title" to title,
         "date" to date.toString(), "draft" to draft, "lastOperation" to lastOperation,
-        "messages" to messages.map { mapOf("role" to it.role, "text" to it.text, "visible" to it.visible, "kind" to it.kind.name) },
+        "messages" to messages.map { mapOf("role" to it.role, "text" to it.text, "visible" to it.visible, "kind" to it.kind.name,
+            "attachments" to it.attachments.map(AiAttachmentInfo::toJson)) },
         "operations" to operations.map(AiOperationFact::toJson)))
 }

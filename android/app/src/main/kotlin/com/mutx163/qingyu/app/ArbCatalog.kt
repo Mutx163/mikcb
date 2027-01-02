@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3408 条）──
+    // ── en（3436 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key) ?: lookupen12(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -176,7 +176,9 @@ object ArbCatalog {
         "aiAfter" -> "After"
         "aiAllowConflict" -> "Apply with conflicts"
         "aiAssistantTitle" -> "AI timetable assistant"
+        "aiAttachmentImage" -> "Image"
         "aiAttachmentLimit" -> "Choose up to 5 files"
+        "aiAttachmentPdfPage" -> "PDF page {page}"
         "aiAttachmentsCount" -> "{count} files selected"
         "aiBefore" -> "Before"
         "aiBusy" -> "Working"
@@ -186,6 +188,7 @@ object ArbCatalog {
         "aiChangesTitle" -> "Pending changes"
         "aiChooseImage" -> "Add attachment"
         "aiClearHistory" -> "Clear chat history"
+        "aiClearHistoryBody" -> "All conversations and the current draft for “{name}” will be deleted permanently."
         "aiClearKey" -> "Clear key"
         "aiClearLogsBody" -> "This clears app and native logs. Saved screen recordings will be kept."
         "aiConfigureFirst" -> "Configure an AI service first"
@@ -231,8 +234,19 @@ object ArbCatalog {
         "aiNewService" -> "Add service"
         "aiNoFree" -> "No sufficient continuous free time. Adjust duration or date range."
         "aiNoHistory" -> "No chat history"
+        "aiOperationAdd" -> "Add"
+        "aiOperationClear" -> "Clear"
+        "aiOperationDelete" -> "Delete"
+        "aiOperationDisable" -> "Disable"
+        "aiOperationEnable" -> "Enable"
+        "aiOperationExecute" -> "Run"
+        "aiOperationExport" -> "Export or share"
+        "aiOperationImport" -> "Import"
+        "aiOperationReset" -> "Reset"
         "aiOperationResult" -> "Operation result"
+        "aiOperationSelect" -> "Switch"
         "aiOperationStarted" -> "Started. Check the result on the relevant page."
+        "aiOperationUpdate" -> "Update"
         "aiOutputFormat" -> "Output format"
         "aiParseErrorTitle" -> "Parse error"
         "aiParseFailedChip" -> "Parse failed"
@@ -259,6 +273,7 @@ object ArbCatalog {
         "aiPromptSheetTitle" -> "OCR prompt"
         "aiPromptShortAction" -> "Prompt"
         "aiQueryToday" -> "Today's schedule"
+        "aiReadAttachment" -> "Recognize selected attachments"
         "aiReadSettings" -> "Read settings"
         "aiReadTimetable" -> "Read timetable and tasks"
         "aiRemoveImage" -> "Remove attachment"
@@ -277,7 +292,20 @@ object ArbCatalog {
         "aiShare" -> "Share"
         "aiShowKey" -> "Show key"
         "aiStale" -> "The timetable changed. Generate a new proposal."
+        "aiStepBinding" -> "Automatic check binding"
+        "aiStepClock" -> "Preset class times"
+        "aiStepCompleted" -> "Completed"
+        "aiStepCourses" -> "Courses"
+        "aiStepFailed" -> "Not completed"
+        "aiStepInteraction" -> "Follow-up flow"
         "aiStepLimit" -> "This turn reached its processing limit. Narrow the request and continue."
+        "aiStepMacro" -> "Quick import configuration"
+        "aiStepRuntime" -> "Refresh interface"
+        "aiStepScheduleRules" -> "School timetable configuration"
+        "aiStepSettingsSaved" -> "Save settings"
+        "aiStepSkipped" -> "Not performed"
+        "aiStepStarted" -> "Started"
+        "aiStepTimeSchemes" -> "School time templates"
         "aiStop" -> "Stop"
         "aiSuccess" -> "Completed"
         "aiTemperature" -> "Temperature"
@@ -298,6 +326,9 @@ object ArbCatalog {
         "aiUseChatCredential" -> "Reference service key"
         "aiViewSource" -> "View source image"
         "aiVisionModel" -> "Use for images"
+        else -> null
+    }
+    private fun lookupen2(key: String): String? = when (key) {
         "aiVoice" -> "Voice input"
         "aiWarningCountSuffix" -> ", {count} warnings"
         "aiWarningExtraSuffix" -> ", plus {count} recognition warnings"
@@ -326,9 +357,6 @@ object ArbCatalog {
         "appUpdateDownloadChannelGitcode" -> "GitCode direct"
         "appUpdateDownloadChannelGitcodeDescription" -> "Download straight from GitCode releases, fast in China"
         "appUpdateDownloadChannelGithub" -> "GitHub download"
-        else -> null
-    }
-    private fun lookupen2(key: String): String? = when (key) {
         "appUpdateDownloadChannelGithubDescription" -> "GitHub plus mirrors"
         "appUpdateDownloadChannelPgyer" -> "Pgyer download"
         "appUpdateDownloadChannelPgyerDescription" -> "Fast download in China, recommended"
@@ -601,6 +629,9 @@ object ArbCatalog {
         "coupleTimetableUnlink" -> "Unlink"
         "coupleTimetableUnlinkConfirmMessage" -> "This removes the locally stored partner timetable and closes the overlay view"
         "coupleTimetableUnlinkConfirmTitle" -> "Unlink partner timetable?"
+        else -> null
+    }
+    private fun lookupen3(key: String): String? = when (key) {
         "coupleTimetableUnlinkSuccess" -> "Partner timetable unlinked"
         "coupleTimetableWeekOffsetPreview" -> "Viewing your week {myWeek} shows partner week {partnerWeek}"
         "coupleTimetableWeekOffsetSigned" -> "{offset} wk"
@@ -629,9 +660,6 @@ object ArbCatalog {
         "coupleWebdavTestFailed" -> "Connection failed. Check account, app password, and network."
         "coupleWebdavTestSuccess" -> "Nutstore connection successful"
         "coupleWebdavTitle" -> "Nutstore pull"
-        else -> null
-    }
-    private fun lookupen3(key: String): String? = when (key) {
         "coupleWebdavUploadForPartner" -> "Upload my timetable to Nutstore"
         "coupleWebdavUploadSuccess" -> "Timetable uploaded for your partner to pull"
         "courseActionConflictCollapseHint" -> "Tap to collapse the conflict list"
@@ -904,6 +932,9 @@ object ArbCatalog {
         "diagnosticsEntryTitle" -> "Diagnostics"
         "diagnosticsExportedAt" -> "Exported At"
         "diagnosticsLevelAll" -> "All"
+        else -> null
+    }
+    private fun lookupen4(key: String): String? = when (key) {
         "diagnosticsLevelDebug" -> "Debug"
         "diagnosticsLevelError" -> "Error"
         "diagnosticsLevelInferred" -> "Inferred level"
@@ -932,9 +963,6 @@ object ArbCatalog {
         "dontRememberAction" -> "Don't remember"
         "downloadSpreadsheetTemplateAction" -> "Download mikcb template"
         "duplicateAction" -> "Duplicate"
-        else -> null
-    }
-    private fun lookupen4(key: String): String? = when (key) {
         "duringClassReminderSubtitle" -> "Only affects the period after class starts and before it ends"
         "duringClassReminderTitle" -> "Class & end alerts"
         "duringClassStatusNotificationBeforeEnd" -> "Normal until the priority reminder"
@@ -1207,6 +1235,9 @@ object ArbCatalog {
         "holidayLogPrimaryApiFailed" -> "Primary API failed, trying fallback API…"
         "holidayLogPrimaryApiParsing" -> "Primary API returned {count} raw entries, parsing…"
         "holidayLogPrimaryApiStatus" -> "Primary API responded {statusCode}, skipping"
+        else -> null
+    }
+    private fun lookupen5(key: String): String? = when (key) {
         "holidayLogRemoteFailedBuiltin" -> "{year}: remote fetch failed, using built-in fallback"
         "holidayLogRemoteSuccess" -> "{year}: remote fetch succeeded ({count} entries), cached"
         "holidayLogRequesting" -> "Requesting {uri} …"
@@ -1235,9 +1266,6 @@ object ArbCatalog {
         "homeGridEditorRemoveTooltip" -> "Remove"
         "homeGridEditorResetAction" -> "Reset order"
         "homeMenuAddCourseTitle" -> "Add"
-        else -> null
-    }
-    private fun lookupen5(key: String): String? = when (key) {
         "homeMenuCategoryAbout" -> "About & support"
         "homeMenuCategoryData" -> "Data & sync"
         "homeMenuCategoryFeatures" -> "Features"
@@ -1510,6 +1538,9 @@ object ArbCatalog {
         "importReviewFirst" -> "First class"
         "importReviewFixed" -> "This class has a fixed time."
         "importReviewPickDate" -> "Choose and confirm the term start date."
+        else -> null
+    }
+    private fun lookupen6(key: String): String? = when (key) {
         "importReviewSections" -> "Show all periods"
         "importReviewTitle" -> "Review timetable"
         "importReviewWeeks" -> "Some classes fall outside the term. Adjust the term length or week mapping."
@@ -1538,9 +1569,6 @@ object ArbCatalog {
         "keepAtLeastOneProfile" -> "Keep at least one timetable"
         "lanEditAddressLabel" -> "Address"
         "lanEditAddressUnavailable" -> "No LAN IP detected. Connect to Wi-Fi or enable hotspot."
-        else -> null
-    }
-    private fun lookupen6(key: String): String? = when (key) {
         "lanEditConnectedClientsLabel" -> "Connected"
         "lanEditConnectedClientsNone" -> "None"
         "lanEditConnectedClientsValue" -> "{count, plural, =1{1 device} other{{count} devices}}"
@@ -1813,6 +1841,9 @@ object ArbCatalog {
         "liveTimeCorrectionDelay" -> "Delay by {seconds}s"
         "liveTimeCorrectionNone" -> "No correction"
         "liveTimeThresholdTitle" -> "Timing Thresholds"
+        else -> null
+    }
+    private fun lookupen7(key: String): String? = when (key) {
         "loadingText" -> "Loading..."
         "localDebugModeScriptStatus" -> "Local debug mode: {scriptName}"
         "localDebugScriptInjected" -> "Local debug script injected"
@@ -1841,9 +1872,6 @@ object ArbCatalog {
         "locationTimeMatchCreateGroup" -> "New place group"
         "locationTimeMatchDeleteMessage" -> "Delete \"{name}\"? Automatically matched courses will return to the timetable default; manually selected schemes will stay unchanged."
         "locationTimeMatchDeleteTitle" -> "Delete place group?"
-        else -> null
-    }
-    private fun lookupen7(key: String): String? = when (key) {
         "locationTimeMatchDeleted" -> "Place group deleted"
         "locationTimeMatchEditGroup" -> "Edit place group"
         "locationTimeMatchEmpty" -> "No place groups yet"
@@ -2116,6 +2144,9 @@ object ArbCatalog {
         "logTimetableLoadCoursesFailed" -> "Failed to load course data"
         "logTimetableLoadCurrentWeekFailed" -> "Failed to load current week"
         "logTimetableLoadSettingsFailed" -> "Failed to load timetable settings"
+        else -> null
+    }
+    private fun lookupen8(key: String): String? = when (key) {
         "logWallpaperHistoryGlobalMigrationFailed" -> "Wallpaper history global migration failed (retried on next load)"
         "logWallpaperHistoryImportMergeFailed" -> "Failed to merge wallpaper history from the imported snapshot"
         "loginEntryLabel" -> "Login entry"
@@ -2144,9 +2175,6 @@ object ArbCatalog {
         "manualInputLabel" -> "Enter Manually"
         "materialStateFrost" -> "Gaussian Blur"
         "materialStateOff" -> "Off"
-        else -> null
-    }
-    private fun lookupen8(key: String): String? = when (key) {
         "materialStateSolid" -> "Solid"
         "memoryStatsEntryTitle" -> "Memory Stats"
         "migrationNoSaveToFilesSubtitle" -> "You can first share the backup to any WeChat chat, then open the file in WeChat and save it. It usually ends up in Download or the WeiXin folder. Then return here and import that .mikcb file"
@@ -2419,6 +2447,9 @@ object ArbCatalog {
         "qrTransferScanTitle" -> "Scan to Receive"
         "qrTransferSectionSubtitle" -> "Bring two phones close and scan to transfer timetables and settings without any network"
         "qrTransferSectionTitle" -> "QR Face-to-Face Transfer"
+        else -> null
+    }
+    private fun lookupen9(key: String): String? = when (key) {
         "qrTransferSelectCoursesDone" -> "Done"
         "qrTransferSendAll" -> "Send All Data"
         "qrTransferSendCurrent" -> "Send Current Timetable"
@@ -2447,9 +2478,6 @@ object ArbCatalog {
         "quickImportPlayingTitle" -> "Auto-importing…"
         "quickImportRetryAction" -> "Retry"
         "quickImportRowSubtitle" -> "Replay a recorded import script"
-        else -> null
-    }
-    private fun lookupen9(key: String): String? = when (key) {
         "quickImportTitle" -> "Quick import - {name}"
         "quickImportTooltip" -> "Quick import"
         "quickImportUnknownError" -> "An unknown error occurred"
@@ -2722,6 +2750,9 @@ object ArbCatalog {
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection cannot be less than startSection"
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name cannot be empty."
         "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature must be required or elective."
+        else -> null
+    }
+    private fun lookupen10(key: String): String? = when (key) {
         "serviceMsgAiCourseNotObject" -> "courses[{index}] is not a valid object."
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection must be at least 1."
         "serviceMsgAiCoursesMustBeArray" -> "courses must be an array."
@@ -2750,9 +2781,6 @@ object ArbCatalog {
         "serviceMsgEndWeekBeforeStartWeek" -> "End week cannot be earlier than start week."
         "serviceMsgFieldCannotBeEmpty" -> "{field} cannot be empty."
         "serviceMsgFieldCannotBeLessThan" -> "{endField} cannot be less than {startField}."
-        else -> null
-    }
-    private fun lookupen10(key: String): String? = when (key) {
         "serviceMsgFieldClassWeeks" -> "Class weeks"
         "serviceMsgFieldCourseName" -> "Course name"
         "serviceMsgFieldCustomWeeks" -> "Weeks"
@@ -3025,6 +3053,9 @@ object ArbCatalog {
         "statisticsSessionCoverageHomework" -> "With homework"
         "statisticsSessionCoverageNote" -> "With notes"
         "statisticsSessionCoverageReminder" -> "With reminder"
+        else -> null
+    }
+    private fun lookupen11(key: String): String? = when (key) {
         "statisticsSessionCoverageTitle" -> "Coverage"
         "statisticsSessionEmpty" -> "This course has no sessions"
         "statisticsSessionListTitle" -> "Session list"
@@ -3053,9 +3084,6 @@ object ArbCatalog {
         "statisticsStoryFavoriteRoomTitle" -> "Favorite Room"
         "statisticsStoryLightestDayContent" -> "Through week {week}, your lightest day is **{day}**, with only **{avg}** sections"
         "statisticsStoryLightestDayTitle" -> "Lightest Day"
-        else -> null
-    }
-    private fun lookupen11(key: String): String? = when (key) {
         "statisticsStoryTimeRangeContent" -> "Your earliest class is **{earliest}**, latest is **{latest}**"
         "statisticsStoryTimeRangeTitle" -> "Time Range"
         "statisticsStreak" -> "Longest streak"
@@ -3328,6 +3356,9 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "Custom debug"
         "warehouseFeedbackMissingSchoolTitle" -> "Missing school? Go to feedback"
         "warehouseImportExecutionLogEmpty" -> "No import execution records yet. Open the academic-system page, run the import script, then check again. This records only the most recent import run on this device; system-level errors still require device logs."
+        else -> null
+    }
+    private fun lookupen12(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "Import execution log"
         "warehouseImportExecutionLogShareAction" -> "Share"
         "warehouseImportExecutionLogShareSubject" -> "Qingyu Timetable - Import execution log"
@@ -3356,9 +3387,6 @@ object ArbCatalog {
         "weatherCitySearchEmpty" -> "No matching city found"
         "weatherCitySearchFailed" -> "Search failed, please try again later"
         "weatherCitySearchHint" -> "Enter a city name"
-        else -> null
-    }
-    private fun lookupen12(key: String): String? = when (key) {
         "weatherClear" -> "Clear"
         "weatherCourseTileSubtitle" -> "Weather during this class period"
         "weatherCoverageNote" -> "Covers only the next 16 days"
@@ -3470,7 +3498,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3408 条）──
+    // ── ja（3436 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key) ?: lookupja12(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -3623,7 +3651,9 @@ object ArbCatalog {
         "aiAfter" -> "変更後"
         "aiAllowConflict" -> "競合を保持して適用"
         "aiAssistantTitle" -> "AI時間割アシスタント"
+        "aiAttachmentImage" -> "画像"
         "aiAttachmentLimit" -> "ファイルは5個まで選択できます"
+        "aiAttachmentPdfPage" -> "PDF {page}ページ"
         "aiAttachmentsCount" -> "{count}個のファイルを選択済み"
         "aiBefore" -> "変更前"
         "aiBusy" -> "処理中"
@@ -3633,6 +3663,7 @@ object ArbCatalog {
         "aiChangesTitle" -> "確認待ちの変更"
         "aiChooseImage" -> "ファイルを添付"
         "aiClearHistory" -> "会話履歴を削除"
+        "aiClearHistoryBody" -> "「{name}」のすべての会話と現在の下書きを削除します。元に戻せません。"
         "aiClearKey" -> "キーを消去"
         "aiClearLogsBody" -> "アプリとネイティブのログを消去します。保存済みの画面録画は残ります。"
         "aiConfigureFirst" -> "先にAIサービスを設定してください"
@@ -3678,8 +3709,19 @@ object ArbCatalog {
         "aiNewService" -> "サービスを追加"
         "aiNoFree" -> "連続した空き時間が足りません。長さや日付を調整してください。"
         "aiNoHistory" -> "会話履歴はありません"
+        "aiOperationAdd" -> "追加"
+        "aiOperationClear" -> "消去"
+        "aiOperationDelete" -> "削除"
+        "aiOperationDisable" -> "無効化"
+        "aiOperationEnable" -> "有効化"
+        "aiOperationExecute" -> "実行"
+        "aiOperationExport" -> "書き出し・共有"
+        "aiOperationImport" -> "取り込み"
+        "aiOperationReset" -> "初期設定に戻す"
         "aiOperationResult" -> "操作結果"
+        "aiOperationSelect" -> "切り替え"
         "aiOperationStarted" -> "開始しました。該当画面で結果を確認してください。"
+        "aiOperationUpdate" -> "変更"
         "aiOutputFormat" -> "出力形式"
         "aiParseErrorTitle" -> "解析エラー"
         "aiParseFailedChip" -> "解析失敗"
@@ -3706,6 +3748,7 @@ object ArbCatalog {
         "aiPromptSheetTitle" -> "画像認識プロンプト"
         "aiPromptShortAction" -> "プロンプト"
         "aiQueryToday" -> "今日の予定"
+        "aiReadAttachment" -> "添付ファイルを読み取る"
         "aiReadSettings" -> "設定を読む"
         "aiReadTimetable" -> "時間割とタスクを読む"
         "aiRemoveImage" -> "添付ファイルを外す"
@@ -3724,7 +3767,20 @@ object ArbCatalog {
         "aiShare" -> "共有"
         "aiShowKey" -> "キーを表示"
         "aiStale" -> "時間割が変わりました。変更案を作り直してください。"
+        "aiStepBinding" -> "自動確認の関連付け"
+        "aiStepClock" -> "既定の授業時間"
+        "aiStepCompleted" -> "完了"
+        "aiStepCourses" -> "科目"
+        "aiStepFailed" -> "未完了"
+        "aiStepInteraction" -> "後続の手順"
         "aiStepLimit" -> "処理上限に達しました。依頼の範囲を絞って続けてください。"
+        "aiStepMacro" -> "クイック取り込み設定"
+        "aiStepRuntime" -> "画面を更新"
+        "aiStepScheduleRules" -> "学校の時間割設定"
+        "aiStepSettingsSaved" -> "設定を保存"
+        "aiStepSkipped" -> "未実行"
+        "aiStepStarted" -> "開始済み"
+        "aiStepTimeSchemes" -> "学校の時間テンプレート"
         "aiStop" -> "停止"
         "aiSuccess" -> "完了"
         "aiTemperature" -> "温度"
@@ -3745,6 +3801,9 @@ object ArbCatalog {
         "aiUseChatCredential" -> "サービスキーを参照"
         "aiViewSource" -> "元の画像を表示"
         "aiVisionModel" -> "画像にも使用"
+        else -> null
+    }
+    private fun lookupja2(key: String): String? = when (key) {
         "aiVoice" -> "音声入力"
         "aiWarningCountSuffix" -> "、{count}件の注意事項"
         "aiWarningExtraSuffix" -> "、さらに{count}件の認識注意事項"
@@ -3773,9 +3832,6 @@ object ArbCatalog {
         "appUpdateDownloadChannelGitcode" -> "GitCode ダウンロード"
         "appUpdateDownloadChannelGitcodeDescription" -> "GitCodeリリースから直接ダウンロード（中国国内で高速）"
         "appUpdateDownloadChannelGithub" -> "GitHub download"
-        else -> null
-    }
-    private fun lookupja2(key: String): String? = when (key) {
         "appUpdateDownloadChannelGithubDescription" -> "GitHub 本体と中国国内のミラー"
         "appUpdateDownloadChannelPgyer" -> "Pgyer ダウンロード"
         "appUpdateDownloadChannelPgyerDescription" -> "中国国内で高速（推奨）"
@@ -4048,6 +4104,9 @@ object ArbCatalog {
         "coupleTimetableUnlink" -> "連携を解除"
         "coupleTimetableUnlinkConfirmMessage" -> "解除すると、端末に保存された相手の時間割が削除され、重ね合わせ表示も閉じます"
         "coupleTimetableUnlinkConfirmTitle" -> "ペア時間割の連携を解除しますか？"
+        else -> null
+    }
+    private fun lookupja3(key: String): String? = when (key) {
         "coupleTimetableUnlinkSuccess" -> "連携を解除しました"
         "coupleTimetableWeekOffsetPreview" -> "あなたの第{myWeek}周を表示するとき、相手の第{partnerWeek}周の授業を表示します"
         "coupleTimetableWeekOffsetSigned" -> "{offset}週"
@@ -4076,9 +4135,6 @@ object ArbCatalog {
         "coupleWebdavTestFailed" -> "接続に失敗しました。アカウント、アプリ専用パスワード、ネットワークを確認してください"
         "coupleWebdavTestSuccess" -> "ナットストアへの接続に成功しました"
         "coupleWebdavTitle" -> "Nutstoreで取得"
-        else -> null
-    }
-    private fun lookupja3(key: String): String? = when (key) {
         "coupleWebdavUploadForPartner" -> "自分の時間割をナットストアにアップロード"
         "coupleWebdavUploadSuccess" -> "時間割をアップロードしました。相手は取得できます"
         "courseActionConflictCollapseHint" -> "タップして競合リストを閉じる"
@@ -4351,6 +4407,9 @@ object ArbCatalog {
         "diagnosticsEntryTitle" -> "診断"
         "diagnosticsExportedAt" -> "エクスポート時間"
         "diagnosticsLevelAll" -> "全て"
+        else -> null
+    }
+    private fun lookupja4(key: String): String? = when (key) {
         "diagnosticsLevelDebug" -> "デバッグ"
         "diagnosticsLevelError" -> "エラー"
         "diagnosticsLevelInferred" -> "推定レベル"
@@ -4379,9 +4438,6 @@ object ArbCatalog {
         "dontRememberAction" -> "記憶しない"
         "downloadSpreadsheetTemplateAction" -> "軽嶼課表テンプレートをダウンロード"
         "duplicateAction" -> "複製"
-        else -> null
-    }
-    private fun lookupja4(key: String): String? = when (key) {
         "duringClassReminderSubtitle" -> "授業開始後から終了前までの表示にのみ影響"
         "duringClassReminderTitle" -> "授業中・終了通知"
         "duringClassStatusNotificationBeforeEnd" -> "重点の前は通常通知"
@@ -4654,6 +4710,9 @@ object ArbCatalog {
         "holidayLogPrimaryApiFailed" -> "主要 API に失敗。代替 API を試行中…"
         "holidayLogPrimaryApiParsing" -> "主要 API が未解析データ {count} 件を返しました。解析中…"
         "holidayLogPrimaryApiStatus" -> "主要 API の応答は {statusCode}、スキップします"
+        else -> null
+    }
+    private fun lookupja5(key: String): String? = when (key) {
         "holidayLogRemoteFailedBuiltin" -> "{year}年：リモートからの取得に失敗。代わりに内蔵データを使用"
         "holidayLogRemoteSuccess" -> "{year}年：リモートからの取得に成功（{count} 件）、キャッシュに保存済み"
         "holidayLogRequesting" -> "Requesting {uri} …"
@@ -4682,9 +4741,6 @@ object ArbCatalog {
         "homeGridEditorRemoveTooltip" -> "削除"
         "homeGridEditorResetAction" -> "デフォルトの並びに戻す"
         "homeMenuAddCourseTitle" -> "追加"
-        else -> null
-    }
-    private fun lookupja5(key: String): String? = when (key) {
         "homeMenuCategoryAbout" -> "情報とサポート"
         "homeMenuCategoryData" -> "データと同期"
         "homeMenuCategoryFeatures" -> "機能"
@@ -4957,6 +5013,9 @@ object ArbCatalog {
         "importReviewFirst" -> "初回授業"
         "importReviewFixed" -> "この授業の時刻は固定です"
         "importReviewPickDate" -> "学期開始日を選んで確定してください"
+        else -> null
+    }
+    private fun lookupja6(key: String): String? = when (key) {
         "importReviewSections" -> "全時限を表示"
         "importReviewTitle" -> "時間割を確認"
         "importReviewWeeks" -> "学期外の授業があります。週数か開始週を調整してください"
@@ -4985,9 +5044,6 @@ object ArbCatalog {
         "keepAtLeastOneProfile" -> "少なくとも1つの時間割を保持してください"
         "lanEditAddressLabel" -> "アクセスURL"
         "lanEditAddressUnavailable" -> "LAN IPが見つかりません。Wi-Fiまたはテザリングを確認してください"
-        else -> null
-    }
-    private fun lookupja6(key: String): String? = when (key) {
         "lanEditConnectedClientsLabel" -> "接続中"
         "lanEditConnectedClientsNone" -> "なし"
         "lanEditConnectedClientsValue" -> "{count} 台"
@@ -5260,6 +5316,9 @@ object ArbCatalog {
         "liveTimeCorrectionDelay" -> "全体を{seconds}秒遅らせる"
         "liveTimeCorrectionNone" -> "補正なし"
         "liveTimeThresholdTitle" -> "時間しきい値"
+        else -> null
+    }
+    private fun lookupja7(key: String): String? = when (key) {
         "loadingText" -> "読み込み中"
         "localDebugModeScriptStatus" -> "ローカルデバッグモード：{scriptName}"
         "localDebugScriptInjected" -> "ローカルデバッグスクリプト注入済み"
@@ -5288,9 +5347,6 @@ object ArbCatalog {
         "locationTimeMatchCreateGroup" -> "場所グループを作成"
         "locationTimeMatchDeleteMessage" -> "\"{name}\" を削除しますか？自動選択された授業は時間割の既定のテンプレートに戻ります。手動指定のテンプレートは変わりません。"
         "locationTimeMatchDeleteTitle" -> "場所グループを削除しますか？"
-        else -> null
-    }
-    private fun lookupja7(key: String): String? = when (key) {
         "locationTimeMatchDeleted" -> "場所グループを削除しました"
         "locationTimeMatchEditGroup" -> "場所グループを編集"
         "locationTimeMatchEmpty" -> "場所グループはまだありません"
@@ -5563,6 +5619,9 @@ object ArbCatalog {
         "logTimetableLoadCoursesFailed" -> "授業データの読み込みに失敗しました"
         "logTimetableLoadCurrentWeekFailed" -> "現在の週の読み込みに失敗しました"
         "logTimetableLoadSettingsFailed" -> "時間割設定の読み込みに失敗しました"
+        else -> null
+    }
+    private fun lookupja8(key: String): String? = when (key) {
         "logWallpaperHistoryGlobalMigrationFailed" -> "壁紙「最近使用」のグローバル移行に失敗しました（次回読み込み時に再試行）"
         "logWallpaperHistoryImportMergeFailed" -> "読み込んだ壁紙「最近使用」履歴の統合に失敗しました"
         "loginEntryLabel" -> "ログインエントリ"
@@ -5591,9 +5650,6 @@ object ArbCatalog {
         "manualInputLabel" -> "手動入力"
         "materialStateFrost" -> "ガウスぼかし"
         "materialStateOff" -> "オフ"
-        else -> null
-    }
-    private fun lookupja8(key: String): String? = when (key) {
         "materialStateSolid" -> "ソリッド"
         "memoryStatsEntryTitle" -> "メモリ統計"
         "migrationNoSaveToFilesSubtitle" -> "WeChatの任意のチャットに共有し、WeChatでバックアップファイルを開いて保存、保存後、通常Download/WeiXinフォルダに表示されます、新版でこの.mikcbファイルを選択してインポート"
@@ -5866,6 +5922,9 @@ object ArbCatalog {
         "qrTransferScanTitle" -> "読み取って受信"
         "qrTransferSectionSubtitle" -> "2台のスマホを近づけ、QRコードを読み取るだけで時間割と設定を転送。ネットワーク不要"
         "qrTransferSectionTitle" -> "QRコードで直接転送"
+        else -> null
+    }
+    private fun lookupja9(key: String): String? = when (key) {
         "qrTransferSelectCoursesDone" -> "完了"
         "qrTransferSendAll" -> "すべてのデータを送信"
         "qrTransferSendCurrent" -> "現在の時間割を送信"
@@ -5894,9 +5953,6 @@ object ArbCatalog {
         "quickImportPlayingTitle" -> "自動インポート中…"
         "quickImportRetryAction" -> "再試行"
         "quickImportRowSubtitle" -> "録画済みスクリプトを再生"
-        else -> null
-    }
-    private fun lookupja9(key: String): String? = when (key) {
         "quickImportTitle" -> "クイックインポート - {name}"
         "quickImportTooltip" -> "クイックインポート"
         "quickImportUnknownError" -> "不明なエラーが発生しました"
@@ -6169,6 +6225,9 @@ object ArbCatalog {
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection は startSection 未満にできません"
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name を空にできません。"
         "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature は required または elective を指定してください。"
+        else -> null
+    }
+    private fun lookupja10(key: String): String? = when (key) {
         "serviceMsgAiCourseNotObject" -> "courses[{index}] は有効なオブジェクトではありません。"
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection は 1 以上にしてください。"
         "serviceMsgAiCoursesMustBeArray" -> "courses は配列で指定してください。"
@@ -6197,9 +6256,6 @@ object ArbCatalog {
         "serviceMsgEndWeekBeforeStartWeek" -> "終了週は開始週より前にできません。"
         "serviceMsgFieldCannotBeEmpty" -> "{field} を空にできません。"
         "serviceMsgFieldCannotBeLessThan" -> "{endField} は {startField} 未満にできません。"
-        else -> null
-    }
-    private fun lookupja10(key: String): String? = when (key) {
         "serviceMsgFieldClassWeeks" -> "授業週"
         "serviceMsgFieldCourseName" -> "授業名"
         "serviceMsgFieldCustomWeeks" -> "Weeks"
@@ -6472,6 +6528,9 @@ object ArbCatalog {
         "statisticsSessionCoverageHomework" -> "宿題あり"
         "statisticsSessionCoverageNote" -> "メモあり"
         "statisticsSessionCoverageReminder" -> "リマインド設定"
+        else -> null
+    }
+    private fun lookupja11(key: String): String? = when (key) {
         "statisticsSessionCoverageTitle" -> "記録の網羅率"
         "statisticsSessionEmpty" -> "この授業にコマがありません"
         "statisticsSessionListTitle" -> "コマ一覧"
@@ -6500,9 +6559,6 @@ object ArbCatalog {
         "statisticsStoryFavoriteRoomTitle" -> "よく行く教室"
         "statisticsStoryLightestDayContent" -> "第{week}週まで、最も楽な日は **{day}** で、わずか **{avg}** コマ"
         "statisticsStoryLightestDayTitle" -> "最も楽な日"
-        else -> null
-    }
-    private fun lookupja11(key: String): String? = when (key) {
         "statisticsStoryTimeRangeContent" -> "最も早い授業は **{earliest}**、最も遅い授業は **{latest}**"
         "statisticsStoryTimeRangeTitle" -> "時間帯"
         "statisticsStreak" -> "最長連続授業日数"
@@ -6775,6 +6831,9 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "カスタムデバッグ"
         "warehouseFeedbackMissingSchoolTitle" -> "学校がない？フィードバックへ"
         "warehouseImportExecutionLogEmpty" -> "インポート実行記録はまだありません。教務ページを開き、インポートスクリプトを実行してから再度確認してください。ここには、この端末で最後に行ったインポート処理のみが記録されます。システム側のエラーは、引き続き端末のログで確認してください。"
+        else -> null
+    }
+    private fun lookupja12(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "時間割インポート実行ログ"
         "warehouseImportExecutionLogShareAction" -> "共有"
         "warehouseImportExecutionLogShareSubject" -> "軽屿時間割 - 時間割インポート実行ログ"
@@ -6803,9 +6862,6 @@ object ArbCatalog {
         "weatherCitySearchEmpty" -> "一致する都市が見つかりません"
         "weatherCitySearchFailed" -> "検索に失敗しました。しばらくしてからお試しください"
         "weatherCitySearchHint" -> "都市名を入力"
-        else -> null
-    }
-    private fun lookupja12(key: String): String? = when (key) {
         "weatherClear" -> "晴れ"
         "weatherCourseTileSubtitle" -> "この授業の時間帯の天気"
         "weatherCoverageNote" -> "予報は今後 16 日のみ"
@@ -6917,7 +6973,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3408 条）──
+    // ── ko（3436 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key) ?: lookupko12(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -7070,7 +7126,9 @@ object ArbCatalog {
         "aiAfter" -> "변경 후"
         "aiAllowConflict" -> "충돌을 유지하고 적용"
         "aiAssistantTitle" -> "AI 시간표 도우미"
+        "aiAttachmentImage" -> "이미지"
         "aiAttachmentLimit" -> "파일은 최대 5개까지 선택할 수 있습니다"
+        "aiAttachmentPdfPage" -> "PDF {page}페이지"
         "aiAttachmentsCount" -> "파일 {count}개 선택됨"
         "aiBefore" -> "변경 전"
         "aiBusy" -> "처리 중"
@@ -7080,6 +7138,7 @@ object ArbCatalog {
         "aiChangesTitle" -> "확인할 변경"
         "aiChooseImage" -> "파일 첨부"
         "aiClearHistory" -> "대화 기록 삭제"
+        "aiClearHistoryBody" -> "“{name}”의 모든 대화와 현재 초안이 영구 삭제됩니다. 복구할 수 없습니다."
         "aiClearKey" -> "키 삭제"
         "aiClearLogsBody" -> "앱 로그와 네이티브 로그를 지웁니다. 저장된 화면 녹화는 유지됩니다."
         "aiConfigureFirst" -> "먼저 AI 서비스를 설정하세요"
@@ -7125,8 +7184,19 @@ object ArbCatalog {
         "aiNewService" -> "서비스 추가"
         "aiNoFree" -> "연속된 빈 시간이 부족합니다. 기간이나 날짜를 조정하세요."
         "aiNoHistory" -> "대화 기록 없음"
+        "aiOperationAdd" -> "추가"
+        "aiOperationClear" -> "비우기"
+        "aiOperationDelete" -> "삭제"
+        "aiOperationDisable" -> "끄기"
+        "aiOperationEnable" -> "켜기"
+        "aiOperationExecute" -> "실행"
+        "aiOperationExport" -> "내보내기 또는 공유"
+        "aiOperationImport" -> "가져오기"
+        "aiOperationReset" -> "기본값 복원"
         "aiOperationResult" -> "작업 결과"
+        "aiOperationSelect" -> "전환"
         "aiOperationStarted" -> "시작되었습니다. 해당 화면에서 결과를 확인하세요."
+        "aiOperationUpdate" -> "수정"
         "aiOutputFormat" -> "출력 형식"
         "aiParseErrorTitle" -> "파싱 오류"
         "aiParseFailedChip" -> "파싱 실패"
@@ -7153,6 +7223,7 @@ object ArbCatalog {
         "aiPromptSheetTitle" -> "이미지 인식 프롬프트"
         "aiPromptShortAction" -> "프롬프트"
         "aiQueryToday" -> "오늘 일정"
+        "aiReadAttachment" -> "첨부 파일 인식"
         "aiReadSettings" -> "설정 읽기"
         "aiReadTimetable" -> "시간표 및 작업 읽기"
         "aiRemoveImage" -> "첨부 파일 제거"
@@ -7171,7 +7242,20 @@ object ArbCatalog {
         "aiShare" -> "공유"
         "aiShowKey" -> "키 표시"
         "aiStale" -> "시간표가 변경되었습니다. 새 변경안을 만드세요."
+        "aiStepBinding" -> "자동 확인 연결"
+        "aiStepClock" -> "기본 수업 시간"
+        "aiStepCompleted" -> "완료"
+        "aiStepCourses" -> "강의"
+        "aiStepFailed" -> "미완료"
+        "aiStepInteraction" -> "후속 절차"
         "aiStepLimit" -> "이번 요청의 처리 한도에 도달했습니다. 범위를 줄여 계속하세요."
+        "aiStepMacro" -> "빠른 가져오기 설정"
+        "aiStepRuntime" -> "화면 새로 고침"
+        "aiStepScheduleRules" -> "학교 시간표 설정"
+        "aiStepSettingsSaved" -> "설정 저장"
+        "aiStepSkipped" -> "실행 안 됨"
+        "aiStepStarted" -> "시작됨"
+        "aiStepTimeSchemes" -> "학교 시간 템플릿"
         "aiStop" -> "중지"
         "aiSuccess" -> "완료"
         "aiTemperature" -> "온도"
@@ -7192,6 +7276,9 @@ object ArbCatalog {
         "aiUseChatCredential" -> "서비스 키 참조"
         "aiViewSource" -> "원본 이미지 보기"
         "aiVisionModel" -> "이미지에도 사용"
+        else -> null
+    }
+    private fun lookupko2(key: String): String? = when (key) {
         "aiVoice" -> "음성 입력"
         "aiWarningCountSuffix" -> ", {count}건 주의사항"
         "aiWarningExtraSuffix" -> ", 추가로 {count}건 인식 주의사항"
@@ -7220,9 +7307,6 @@ object ArbCatalog {
         "appUpdateDownloadChannelGitcode" -> "GitCode 다운로드"
         "appUpdateDownloadChannelGitcodeDescription" -> "GitCode 릴리스에서 직접 다운로드, 중국에서 빠름"
         "appUpdateDownloadChannelGithub" -> "GitHub download"
-        else -> null
-    }
-    private fun lookupko2(key: String): String? = when (key) {
         "appUpdateDownloadChannelGithubDescription" -> "GitHub 원본 + 중국 내 미러"
         "appUpdateDownloadChannelPgyer" -> "Pgyer 다운로드"
         "appUpdateDownloadChannelPgyerDescription" -> "중국 내 고속 다운로드, 권장"
@@ -7495,6 +7579,9 @@ object ArbCatalog {
         "coupleTimetableUnlink" -> "연결 해제"
         "coupleTimetableUnlinkConfirmMessage" -> "해제하면 기기에 저장된 상대방 시간표가 삭제되고 겹쳐 보기도 닫힙니다"
         "coupleTimetableUnlinkConfirmTitle" -> "커플 시간표 연결을 해제할까요?"
+        else -> null
+    }
+    private fun lookupko3(key: String): String? = when (key) {
         "coupleTimetableUnlinkSuccess" -> "연결이 해제되었습니다"
         "coupleTimetableWeekOffsetPreview" -> "내 {myWeek}주차를 볼 때 상대방의 {partnerWeek}주차 수업을 표시합니다"
         "coupleTimetableWeekOffsetSigned" -> "{offset}주"
@@ -7523,9 +7610,6 @@ object ArbCatalog {
         "coupleWebdavTestFailed" -> "연결에 실패했습니다. 계정, 앱 전용 비밀번호, 네트워크를 확인하세요"
         "coupleWebdavTestSuccess" -> "너트스토어 연결 성공"
         "coupleWebdavTitle" -> "견과클라우드 가져오기"
-        else -> null
-    }
-    private fun lookupko3(key: String): String? = when (key) {
         "coupleWebdavUploadForPartner" -> "내 시간표를 너트스토어에 업로드"
         "coupleWebdavUploadSuccess" -> "시간표를 업로드했습니다. 상대방이 가져올 수 있습니다"
         "courseActionConflictCollapseHint" -> "탭하여 충돌 목록 접기"
@@ -7798,6 +7882,9 @@ object ArbCatalog {
         "diagnosticsEntryTitle" -> "진단"
         "diagnosticsExportedAt" -> "내보내기 시간"
         "diagnosticsLevelAll" -> "전체"
+        else -> null
+    }
+    private fun lookupko4(key: String): String? = when (key) {
         "diagnosticsLevelDebug" -> "디버그"
         "diagnosticsLevelError" -> "오류"
         "diagnosticsLevelInferred" -> "추정 레벨"
@@ -7826,9 +7913,6 @@ object ArbCatalog {
         "dontRememberAction" -> "기억 안 함"
         "downloadSpreadsheetTemplateAction" -> "경량섬 시간표 템플릿 다운로드"
         "duplicateAction" -> "복사"
-        else -> null
-    }
-    private fun lookupko4(key: String): String? = when (key) {
         "duringClassReminderSubtitle" -> "수업 시작 후부터 종료 전까지의 표시에만 영향"
         "duringClassReminderTitle" -> "수업 중과 종료 알림"
         "duringClassStatusNotificationBeforeEnd" -> "중요 알림 전까지 일반 알림"
@@ -8101,6 +8185,9 @@ object ArbCatalog {
         "holidayLogPrimaryApiFailed" -> "기본 API 요청 실패, 대체 API 시도 중…"
         "holidayLogPrimaryApiParsing" -> "기본 API가 원본 데이터 {count}개 항목을 반환했습니다. 분석 중…"
         "holidayLogPrimaryApiStatus" -> "기본 API 응답 코드 {statusCode}, 건너뜁니다"
+        else -> null
+    }
+    private fun lookupko5(key: String): String? = when (key) {
         "holidayLogRemoteFailedBuiltin" -> "{year}년: 원격 데이터를 가져오지 못해 내장 데이터를 사용합니다"
         "holidayLogRemoteSuccess" -> "{year}년: 원격 데이터 {count}개 항목을 가져와 캐시에 저장했습니다"
         "holidayLogRequesting" -> "Requesting {uri} …"
@@ -8129,9 +8216,6 @@ object ArbCatalog {
         "homeGridEditorRemoveTooltip" -> "제거"
         "homeGridEditorResetAction" -> "기본 배열로 되돌리기"
         "homeMenuAddCourseTitle" -> "추가"
-        else -> null
-    }
-    private fun lookupko5(key: String): String? = when (key) {
         "homeMenuCategoryAbout" -> "정보 및 지원"
         "homeMenuCategoryData" -> "데이터 및 동기화"
         "homeMenuCategoryFeatures" -> "기능"
@@ -8404,6 +8488,9 @@ object ArbCatalog {
         "importReviewFirst" -> "첫 수업"
         "importReviewFixed" -> "이 수업은 시간이 고정되어 있습니다"
         "importReviewPickDate" -> "개강일을 선택하고 확인하세요"
+        else -> null
+    }
+    private fun lookupko6(key: String): String? = when (key) {
         "importReviewSections" -> "전체 교시 보기"
         "importReviewTitle" -> "시간표 확인"
         "importReviewWeeks" -> "학기 범위를 벗어난 수업이 있습니다. 학기 주 수나 시작 주를 조정하세요"
@@ -8432,9 +8519,6 @@ object ArbCatalog {
         "keepAtLeastOneProfile" -> "최소 1개의 시간표를 유지하세요"
         "lanEditAddressLabel" -> "접속 주소"
         "lanEditAddressUnavailable" -> "LAN IP를 찾을 수 없습니다"
-        else -> null
-    }
-    private fun lookupko6(key: String): String? = when (key) {
         "lanEditConnectedClientsLabel" -> "연결됨"
         "lanEditConnectedClientsNone" -> "없음"
         "lanEditConnectedClientsValue" -> "{count}대"
@@ -8707,6 +8791,9 @@ object ArbCatalog {
         "liveTimeCorrectionDelay" -> "전체를 {seconds}초 늦추기"
         "liveTimeCorrectionNone" -> "보정 없음"
         "liveTimeThresholdTitle" -> "시간 임계값"
+        else -> null
+    }
+    private fun lookupko7(key: String): String? = when (key) {
         "loadingText" -> "불러오는 중"
         "localDebugModeScriptStatus" -> "로컬 디버그 모드: {scriptName}"
         "localDebugScriptInjected" -> "로컬 디버그 스크립트 주입됨"
@@ -8735,9 +8822,6 @@ object ArbCatalog {
         "locationTimeMatchCreateGroup" -> "장소 그룹 추가"
         "locationTimeMatchDeleteMessage" -> "\"{name}\"을(를) 삭제할까요? 자동 매칭된 강의는 시간표 기본 템플릿으로 돌아가고, 직접 지정한 템플릿은 그대로 유지됩니다."
         "locationTimeMatchDeleteTitle" -> "장소 그룹을 삭제할까요?"
-        else -> null
-    }
-    private fun lookupko7(key: String): String? = when (key) {
         "locationTimeMatchDeleted" -> "장소 그룹을 삭제했습니다"
         "locationTimeMatchEditGroup" -> "장소 그룹 편집"
         "locationTimeMatchEmpty" -> "아직 장소 그룹이 없습니다"
@@ -9010,6 +9094,9 @@ object ArbCatalog {
         "logTimetableLoadCoursesFailed" -> "강의 데이터 불러오기 실패"
         "logTimetableLoadCurrentWeekFailed" -> "현재 주차 불러오기 실패"
         "logTimetableLoadSettingsFailed" -> "시간표 설정 불러오기 실패"
+        else -> null
+    }
+    private fun lookupko8(key: String): String? = when (key) {
         "logWallpaperHistoryGlobalMigrationFailed" -> "배경화면 '최근 사용' 전역 이동에 실패했습니다(다음 불러오기 시 재시도)"
         "logWallpaperHistoryImportMergeFailed" -> "가져온 배경화면 '최근 사용' 기록 병합에 실패했습니다"
         "loginEntryLabel" -> "로그인 항목"
@@ -9038,9 +9125,6 @@ object ArbCatalog {
         "manualInputLabel" -> "수동 입력"
         "materialStateFrost" -> "가우시안 블러"
         "materialStateOff" -> "꺼짐"
-        else -> null
-    }
-    private fun lookupko8(key: String): String? = when (key) {
         "materialStateSolid" -> "솔리드"
         "memoryStatsEntryTitle" -> "메모리 상태"
         "migrationNoSaveToFilesSubtitle" -> "WeChat의 아무 채팅에 공유한 뒤 WeChat에서 백업 파일을 열어 저장하세요. 저장 후 보통 Download/WeiXin 폴더에 나타납니다. 새 버전에서 이 .mikcb 파일을 선택하여 가져오세요"
@@ -9313,6 +9397,9 @@ object ArbCatalog {
         "qrTransferScanTitle" -> "스캔하여 받기"
         "qrTransferSectionSubtitle" -> "두 기기를 가까이 대고 QR코드를 스캔하면 시간표와 설정을 네트워크 없이 전송합니다"
         "qrTransferSectionTitle" -> "QR코드 직접 전송"
+        else -> null
+    }
+    private fun lookupko9(key: String): String? = when (key) {
         "qrTransferSelectCoursesDone" -> "완료"
         "qrTransferSendAll" -> "모든 데이터 전송"
         "qrTransferSendCurrent" -> "현재 시간표 전송"
@@ -9341,9 +9428,6 @@ object ArbCatalog {
         "quickImportPlayingTitle" -> "자동 가져오는 중…"
         "quickImportRetryAction" -> "재시도"
         "quickImportRowSubtitle" -> "녹화된 스크립트 재생"
-        else -> null
-    }
-    private fun lookupko9(key: String): String? = when (key) {
         "quickImportTitle" -> "빠른 가져오기 - {name}"
         "quickImportTooltip" -> "빠른 가져오기"
         "quickImportUnknownError" -> "알 수 없는 오류가 발생했습니다"
@@ -9616,6 +9700,9 @@ object ArbCatalog {
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection은 startSection보다 작을 수 없습니다"
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name은 비어 있을 수 없습니다."
         "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature는 required 또는 elective여야 합니다."
+        else -> null
+    }
+    private fun lookupko10(key: String): String? = when (key) {
         "serviceMsgAiCourseNotObject" -> "courses[{index}]가 올바른 객체가 아닙니다."
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection은 1 이상이어야 합니다."
         "serviceMsgAiCoursesMustBeArray" -> "courses는 배열이어야 합니다."
@@ -9644,9 +9731,6 @@ object ArbCatalog {
         "serviceMsgEndWeekBeforeStartWeek" -> "종료 주차는 시작 주차보다 이를 수 없습니다."
         "serviceMsgFieldCannotBeEmpty" -> "{field} 값은 비어 있을 수 없습니다."
         "serviceMsgFieldCannotBeLessThan" -> "{endField} 값은 {startField} 값보다 작을 수 없습니다."
-        else -> null
-    }
-    private fun lookupko10(key: String): String? = when (key) {
         "serviceMsgFieldClassWeeks" -> "수업 주차"
         "serviceMsgFieldCourseName" -> "강의명"
         "serviceMsgFieldCustomWeeks" -> "Weeks"
@@ -9919,6 +10003,9 @@ object ArbCatalog {
         "statisticsSessionCoverageHomework" -> "과제 있음"
         "statisticsSessionCoverageNote" -> "메모 있음"
         "statisticsSessionCoverageReminder" -> "알림 설정"
+        else -> null
+    }
+    private fun lookupko11(key: String): String? = when (key) {
         "statisticsSessionCoverageTitle" -> "기록 커버리지"
         "statisticsSessionEmpty" -> "이 과목에는 수업이 없습니다"
         "statisticsSessionListTitle" -> "회차 목록"
@@ -9947,9 +10034,6 @@ object ArbCatalog {
         "statisticsStoryFavoriteRoomTitle" -> "자주 가는 강의실"
         "statisticsStoryLightestDayContent" -> "{week}주차까지 가장 여유로운 날은 **{day}**, 단 **{avg}** 교시"
         "statisticsStoryLightestDayTitle" -> "가장 여유로운 날"
-        else -> null
-    }
-    private fun lookupko11(key: String): String? = when (key) {
         "statisticsStoryTimeRangeContent" -> "가장 이른 수업 **{earliest}**, 가장 늦은 수업 **{latest}**"
         "statisticsStoryTimeRangeTitle" -> "시간 범위"
         "statisticsStreak" -> "최장 연속 수업"
@@ -10222,6 +10306,9 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "사용자 정의 디버그"
         "warehouseFeedbackMissingSchoolTitle" -> "학교가 없으신가요? 피드백으로"
         "warehouseImportExecutionLogEmpty" -> "가져오기 실행 기록이 아직 없습니다. 교무 웹페이지를 열고 가져오기 스크립트를 실행한 뒤 다시 확인하세요. 여기에는 이 기기에서 마지막으로 실행한 가져오기 과정만 기록됩니다. 시스템 수준 오류는 계속 기기 로그에서 확인해야 합니다."
+        else -> null
+    }
+    private fun lookupko12(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "시간표 가져오기 실행 로그"
         "warehouseImportExecutionLogShareAction" -> "공유"
         "warehouseImportExecutionLogShareSubject" -> "칭위 시간표 - 시간표 가져오기 실행 로그"
@@ -10250,9 +10337,6 @@ object ArbCatalog {
         "weatherCitySearchEmpty" -> "일치하는 도시를 찾을 수 없습니다"
         "weatherCitySearchFailed" -> "검색에 실패했습니다. 잠시 후 다시 시도해 주세요"
         "weatherCitySearchHint" -> "도시 이름 입력"
-        else -> null
-    }
-    private fun lookupko12(key: String): String? = when (key) {
         "weatherClear" -> "맑음"
         "weatherCourseTileSubtitle" -> "이 수업 시간대의 날씨"
         "weatherCoverageNote" -> "예보는 향후 16일만"
@@ -10364,7 +10448,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3408 条）──
+    // ── zh（3436 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key) ?: lookupzh12(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -10517,7 +10601,9 @@ object ArbCatalog {
         "aiAfter" -> "修改后"
         "aiAllowConflict" -> "保留冲突并修改"
         "aiAssistantTitle" -> "AI 课表助手"
+        "aiAttachmentImage" -> "图片"
         "aiAttachmentLimit" -> "最多选择 5 个文件"
+        "aiAttachmentPdfPage" -> "PDF 第 {page} 页"
         "aiAttachmentsCount" -> "已选 {count} 个文件"
         "aiBefore" -> "修改前"
         "aiBusy" -> "处理中"
@@ -10527,6 +10613,7 @@ object ArbCatalog {
         "aiChangesTitle" -> "待确认修改"
         "aiChooseImage" -> "添加附件"
         "aiClearHistory" -> "清除对话记录"
+        "aiClearHistoryBody" -> "将删除「{name}」的全部对话及当前草稿，无法恢复。"
         "aiClearKey" -> "清除 Key"
         "aiClearLogsBody" -> "将清空应用日志和原生日志。已保存的录屏会保留。"
         "aiConfigureFirst" -> "请先配置 AI 服务"
@@ -10572,8 +10659,19 @@ object ArbCatalog {
         "aiNewService" -> "新增服务"
         "aiNoFree" -> "没有足够的连续空档，请调整时长或日期范围。"
         "aiNoHistory" -> "暂无历史对话"
+        "aiOperationAdd" -> "新增"
+        "aiOperationClear" -> "清空"
+        "aiOperationDelete" -> "删除"
+        "aiOperationDisable" -> "关闭"
+        "aiOperationEnable" -> "开启"
+        "aiOperationExecute" -> "执行"
+        "aiOperationExport" -> "导出或分享"
+        "aiOperationImport" -> "导入"
+        "aiOperationReset" -> "恢复默认"
         "aiOperationResult" -> "操作结果"
+        "aiOperationSelect" -> "切换"
         "aiOperationStarted" -> "已发起，请在对应页面确认结果。"
+        "aiOperationUpdate" -> "修改"
         "aiOutputFormat" -> "输出格式"
         "aiParseErrorTitle" -> "解析错误"
         "aiParseFailedChip" -> "解析失败"
@@ -10600,6 +10698,7 @@ object ArbCatalog {
         "aiPromptSheetTitle" -> "识图提示词"
         "aiPromptShortAction" -> "提示词"
         "aiQueryToday" -> "查询今天"
+        "aiReadAttachment" -> "识别所选附件"
         "aiReadSettings" -> "读取设置"
         "aiReadTimetable" -> "读取课表与任务"
         "aiRemoveImage" -> "移除附件"
@@ -10618,7 +10717,20 @@ object ArbCatalog {
         "aiShare" -> "分享"
         "aiShowKey" -> "显示 Key"
         "aiStale" -> "课表已变化，请重新生成修改方案。"
+        "aiStepBinding" -> "自动检查绑定"
+        "aiStepClock" -> "预设作息"
+        "aiStepCompleted" -> "已完成"
+        "aiStepCourses" -> "课程"
+        "aiStepFailed" -> "未完成"
+        "aiStepInteraction" -> "后续流程"
         "aiStepLimit" -> "本轮达到处理上限，请缩小需求后继续。"
+        "aiStepMacro" -> "快速导入配置"
+        "aiStepRuntime" -> "刷新界面"
+        "aiStepScheduleRules" -> "教务课表配置"
+        "aiStepSettingsSaved" -> "保存配置"
+        "aiStepSkipped" -> "未执行"
+        "aiStepStarted" -> "已发起"
+        "aiStepTimeSchemes" -> "教务时间模板"
         "aiStop" -> "停止"
         "aiSuccess" -> "操作完成"
         "aiTemperature" -> "温度"
@@ -10639,6 +10751,9 @@ object ArbCatalog {
         "aiUseChatCredential" -> "引用服务密钥"
         "aiViewSource" -> "查看原图"
         "aiVisionModel" -> "用于识图"
+        else -> null
+    }
+    private fun lookupzh2(key: String): String? = when (key) {
         "aiVoice" -> "语音输入"
         "aiWarningCountSuffix" -> "，{count} 条提醒"
         "aiWarningExtraSuffix" -> "，另有 {count} 条识别提醒"
@@ -10667,9 +10782,6 @@ object ArbCatalog {
         "appUpdateDownloadChannelGitcode" -> "GitCode 直连"
         "appUpdateDownloadChannelGitcodeDescription" -> "GitCode 发行版直连下载，国内速度快"
         "appUpdateDownloadChannelGithub" -> "GitHub 下载"
-        else -> null
-    }
-    private fun lookupzh2(key: String): String? = when (key) {
         "appUpdateDownloadChannelGithubDescription" -> "GitHub 原生 + 国内镜像"
         "appUpdateDownloadChannelPgyer" -> "蒲公英下载"
         "appUpdateDownloadChannelPgyerDescription" -> "国内高速下载，推荐使用"
@@ -10942,6 +11054,9 @@ object ArbCatalog {
         "coupleTimetableUnlink" -> "解除绑定"
         "coupleTimetableUnlinkConfirmMessage" -> "解除后将删除本地保存的对方课表，叠加视图也会关闭"
         "coupleTimetableUnlinkConfirmTitle" -> "解除情侣课表绑定？"
+        else -> null
+    }
+    private fun lookupzh3(key: String): String? = when (key) {
         "coupleTimetableUnlinkSuccess" -> "已解除绑定"
         "coupleTimetableWeekOffsetPreview" -> "查看你的第 {myWeek} 周时，显示对方第 {partnerWeek} 周的课"
         "coupleTimetableWeekOffsetSigned" -> "{offset} 周"
@@ -10970,9 +11085,6 @@ object ArbCatalog {
         "coupleWebdavTestFailed" -> "连接失败，请检查账号、应用专用密码与网络"
         "coupleWebdavTestSuccess" -> "坚果云连接成功"
         "coupleWebdavTitle" -> "坚果云拉取"
-        else -> null
-    }
-    private fun lookupzh3(key: String): String? = when (key) {
         "coupleWebdavUploadForPartner" -> "上传我的课表到坚果云"
         "coupleWebdavUploadSuccess" -> "已上传课表，对方可拉取"
         "courseActionConflictCollapseHint" -> "点击收起冲突课程列表"
@@ -11245,6 +11357,9 @@ object ArbCatalog {
         "diagnosticsEntryTitle" -> "诊断"
         "diagnosticsExportedAt" -> "导出时间"
         "diagnosticsLevelAll" -> "全部"
+        else -> null
+    }
+    private fun lookupzh4(key: String): String? = when (key) {
         "diagnosticsLevelDebug" -> "调试"
         "diagnosticsLevelError" -> "错误"
         "diagnosticsLevelInferred" -> "推断等级"
@@ -11273,9 +11388,6 @@ object ArbCatalog {
         "dontRememberAction" -> "不记住"
         "downloadSpreadsheetTemplateAction" -> "下载轻屿课表模板"
         "duplicateAction" -> "复制"
-        else -> null
-    }
-    private fun lookupzh4(key: String): String? = when (key) {
         "duringClassReminderSubtitle" -> "上课后到下课前的展示"
         "duringClassReminderTitle" -> "课中与下课提醒"
         "duringClassStatusNotificationBeforeEnd" -> "重点提醒前用普通通知"
@@ -11548,6 +11660,9 @@ object ArbCatalog {
         "holidayLogPrimaryApiFailed" -> "主 API 失败，尝试备用 API……"
         "holidayLogPrimaryApiParsing" -> "主 API 返回 {count} 条原始数据，正在解析……"
         "holidayLogPrimaryApiStatus" -> "主 API 响应 {statusCode}，跳过"
+        else -> null
+    }
+    private fun lookupzh5(key: String): String? = when (key) {
         "holidayLogRemoteFailedBuiltin" -> "{year} 年：远程拉取失败，使用内置资产兜底"
         "holidayLogRemoteSuccess" -> "{year} 年：远程拉取成功 {count} 条，已缓存"
         "holidayLogRequesting" -> "正在请求 {uri} ……"
@@ -11576,9 +11691,6 @@ object ArbCatalog {
         "homeGridEditorRemoveTooltip" -> "移除"
         "homeGridEditorResetAction" -> "恢复默认排列"
         "homeMenuAddCourseTitle" -> "添加"
-        else -> null
-    }
-    private fun lookupzh5(key: String): String? = when (key) {
         "homeMenuCategoryAbout" -> "关于与支持"
         "homeMenuCategoryData" -> "数据与同步"
         "homeMenuCategoryFeatures" -> "功能入口"
@@ -11851,6 +11963,9 @@ object ArbCatalog {
         "importReviewFirst" -> "第一次上课"
         "importReviewFixed" -> "这门课使用固定时间"
         "importReviewPickDate" -> "请选择并确认开学日期"
+        else -> null
+    }
+    private fun lookupzh6(key: String): String? = when (key) {
         "importReviewSections" -> "展开全部节次"
         "importReviewTitle" -> "核对课表"
         "importReviewWeeks" -> "课程超出学期，请调整周数或周次"
@@ -11879,9 +11994,6 @@ object ArbCatalog {
         "keepAtLeastOneProfile" -> "至少保留一个课表"
         "lanEditAddressLabel" -> "访问地址"
         "lanEditAddressUnavailable" -> "未检测到局域网 IP，请确认已连接 WiFi 或已开启热点"
-        else -> null
-    }
-    private fun lookupzh6(key: String): String? = when (key) {
         "lanEditConnectedClientsLabel" -> "已连接"
         "lanEditConnectedClientsNone" -> "暂无"
         "lanEditConnectedClientsValue" -> "{count} 台"
@@ -12154,6 +12266,9 @@ object ArbCatalog {
         "liveTimeCorrectionDelay" -> "整体延后 {seconds} 秒"
         "liveTimeCorrectionNone" -> "不矫正"
         "liveTimeThresholdTitle" -> "时间阈值"
+        else -> null
+    }
+    private fun lookupzh7(key: String): String? = when (key) {
         "loadingText" -> "读取中"
         "localDebugModeScriptStatus" -> "本地调试模式：{scriptName}"
         "localDebugScriptInjected" -> "本地调试脚本已注入"
@@ -12182,9 +12297,6 @@ object ArbCatalog {
         "locationTimeMatchCreateGroup" -> "新建地点组"
         "locationTimeMatchDeleteMessage" -> "确定删除匹配规则 {name}？自动匹配的课程将恢复默认作息，手动指定的课程不受影响。"
         "locationTimeMatchDeleteTitle" -> "删除地点组？"
-        else -> null
-    }
-    private fun lookupzh7(key: String): String? = when (key) {
         "locationTimeMatchDeleted" -> "已删除地点组"
         "locationTimeMatchEditGroup" -> "编辑地点组"
         "locationTimeMatchEmpty" -> "还没有地点组"
@@ -12457,6 +12569,9 @@ object ArbCatalog {
         "logTimetableLoadCoursesFailed" -> "加载课程数据失败"
         "logTimetableLoadCurrentWeekFailed" -> "加载当前周次失败"
         "logTimetableLoadSettingsFailed" -> "加载课表设置失败"
+        else -> null
+    }
+    private fun lookupzh8(key: String): String? = when (key) {
         "logWallpaperHistoryGlobalMigrationFailed" -> "壁纸最近使用迁移失败 下次载入重试"
         "logWallpaperHistoryImportMergeFailed" -> "导入壁纸历史合并失败"
         "loginEntryLabel" -> "登录入口"
@@ -12485,9 +12600,6 @@ object ArbCatalog {
         "manualInputLabel" -> "手动填写"
         "materialStateFrost" -> "高斯模糊"
         "materialStateOff" -> "已关闭"
-        else -> null
-    }
-    private fun lookupzh8(key: String): String? = when (key) {
         "materialStateSolid" -> "实体"
         "memoryStatsEntryTitle" -> "内存状态"
         "migrationNoSaveToFilesSubtitle" -> "可以先分享到微信任意一个聊天，然后在微信里点开这个备份文件并保存，保存后通常会出现在 Download / WeiXin 文件夹里，再回到新版选择这个 .mikcb 文件导入"
@@ -12760,6 +12872,9 @@ object ArbCatalog {
         "qrTransferScanTitle" -> "扫码接收"
         "qrTransferSectionSubtitle" -> "两台手机靠近，扫码即可直接传输课表与全部设置，无需网络"
         "qrTransferSectionTitle" -> "二维码面对面传输"
+        else -> null
+    }
+    private fun lookupzh9(key: String): String? = when (key) {
         "qrTransferSelectCoursesDone" -> "完成"
         "qrTransferSendAll" -> "二维码发送全部数据"
         "qrTransferSendCurrent" -> "二维码发送当前课表"
@@ -12788,9 +12903,6 @@ object ArbCatalog {
         "quickImportPlayingTitle" -> "自动导入中……"
         "quickImportRetryAction" -> "重试"
         "quickImportRowSubtitle" -> "回放已录制的导入脚本"
-        else -> null
-    }
-    private fun lookupzh9(key: String): String? = when (key) {
         "quickImportTitle" -> "快捷导入 - {name}"
         "quickImportTooltip" -> "快捷导入"
         "quickImportUnknownError" -> "发生未知错误"
@@ -13063,6 +13175,9 @@ object ArbCatalog {
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection 不能小于 startSection"
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name 不能为空"
         "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature 只能是 required 或 elective"
+        else -> null
+    }
+    private fun lookupzh10(key: String): String? = when (key) {
         "serviceMsgAiCourseNotObject" -> "courses[{index}] 不是合法对象"
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection 必须大于等于 1"
         "serviceMsgAiCoursesMustBeArray" -> "courses 必须是数组"
@@ -13091,9 +13206,6 @@ object ArbCatalog {
         "serviceMsgEndWeekBeforeStartWeek" -> "结束周不能小于开始周"
         "serviceMsgFieldCannotBeEmpty" -> "{field} 不能为空"
         "serviceMsgFieldCannotBeLessThan" -> "{endField} 不能小于 {startField}"
-        else -> null
-    }
-    private fun lookupzh10(key: String): String? = when (key) {
         "serviceMsgFieldClassWeeks" -> "上课周"
         "serviceMsgFieldCourseName" -> "课程名称"
         "serviceMsgFieldCustomWeeks" -> "周数"
@@ -13366,6 +13478,9 @@ object ArbCatalog {
         "statisticsSessionCoverageHomework" -> "有作业"
         "statisticsSessionCoverageNote" -> "有备注"
         "statisticsSessionCoverageReminder" -> "设过提醒"
+        else -> null
+    }
+    private fun lookupzh11(key: String): String? = when (key) {
         "statisticsSessionCoverageTitle" -> "记录覆盖"
         "statisticsSessionEmpty" -> "这门课没有排课"
         "statisticsSessionListTitle" -> "课次列表"
@@ -13394,9 +13509,6 @@ object ArbCatalog {
         "statisticsStoryFavoriteRoomTitle" -> "最常去的教室"
         "statisticsStoryLightestDayContent" -> "截至第 {week} 周，你最轻松的一天是 **{day}**，只有 **{avg}** 节课"
         "statisticsStoryLightestDayTitle" -> "最轻松的一天"
-        else -> null
-    }
-    private fun lookupzh11(key: String): String? = when (key) {
         "statisticsStoryTimeRangeContent" -> "你最早的课是 **{earliest}**，最晚的课是 **{latest}**"
         "statisticsStoryTimeRangeTitle" -> "时间跨度"
         "statisticsStreak" -> "最长连续上课"
@@ -13669,6 +13781,9 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "自定义调试"
         "warehouseFeedbackMissingSchoolTitle" -> "缺少学校？去反馈"
         "warehouseImportExecutionLogEmpty" -> "暂无导入执行记录。请先打开教务网页并执行导入脚本，再回来查看。这里只记录本机最近一次导入过程；系统级错误仍需设备日志。"
+        else -> null
+    }
+    private fun lookupzh12(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "课表导入执行日志"
         "warehouseImportExecutionLogShareAction" -> "分享"
         "warehouseImportExecutionLogShareSubject" -> "轻屿课表 - 课表导入执行日志"
@@ -13697,9 +13812,6 @@ object ArbCatalog {
         "weatherCitySearchEmpty" -> "没有找到匹配的城市"
         "weatherCitySearchFailed" -> "搜索失败，请稍后重试"
         "weatherCitySearchHint" -> "输入城市名称"
-        else -> null
-    }
-    private fun lookupzh12(key: String): String? = when (key) {
         "weatherClear" -> "晴"
         "weatherCourseTileSubtitle" -> "该课程时段内的天气"
         "weatherCoverageNote" -> "预报只覆盖未来 16 天，更远不显示"
@@ -13811,7 +13923,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3408 条）──
+    // ── zh_HK（3436 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key) ?: lookupzhHK12(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -13964,7 +14076,9 @@ object ArbCatalog {
         "aiAfter" -> "修改後"
         "aiAllowConflict" -> "保留衝突並修改"
         "aiAssistantTitle" -> "AI 課表助手"
+        "aiAttachmentImage" -> "圖片"
         "aiAttachmentLimit" -> "最多選擇 5 個檔案"
+        "aiAttachmentPdfPage" -> "PDF 第 {page} 頁"
         "aiAttachmentsCount" -> "已選 {count} 個檔案"
         "aiBefore" -> "修改前"
         "aiBusy" -> "處理中"
@@ -13974,6 +14088,7 @@ object ArbCatalog {
         "aiChangesTitle" -> "待確認修改"
         "aiChooseImage" -> "加入附件"
         "aiClearHistory" -> "清除對話記錄"
+        "aiClearHistoryBody" -> "將刪除「{name}」的全部對話及目前草稿，無法復原。"
         "aiClearKey" -> "清除 Key"
         "aiClearLogsBody" -> "將清空應用程式日誌和原生日誌。已儲存的螢幕錄影會保留。"
         "aiConfigureFirst" -> "請先設定 AI 服務"
@@ -14019,8 +14134,19 @@ object ArbCatalog {
         "aiNewService" -> "新增服務"
         "aiNoFree" -> "沒有足夠的連續空檔，請調整時長或日期範圍。"
         "aiNoHistory" -> "暫無歷史對話"
+        "aiOperationAdd" -> "新增"
+        "aiOperationClear" -> "清空"
+        "aiOperationDelete" -> "刪除"
+        "aiOperationDisable" -> "關閉"
+        "aiOperationEnable" -> "開啟"
+        "aiOperationExecute" -> "執行"
+        "aiOperationExport" -> "匯出或分享"
+        "aiOperationImport" -> "匯入"
+        "aiOperationReset" -> "恢復預設"
         "aiOperationResult" -> "操作結果"
+        "aiOperationSelect" -> "切換"
         "aiOperationStarted" -> "已發起，請在對應頁面確認結果。"
+        "aiOperationUpdate" -> "修改"
         "aiOutputFormat" -> "輸出格式"
         "aiParseErrorTitle" -> "解析錯誤"
         "aiParseFailedChip" -> "解析失敗"
@@ -14047,6 +14173,7 @@ object ArbCatalog {
         "aiPromptSheetTitle" -> "識圖提示詞"
         "aiPromptShortAction" -> "提示詞"
         "aiQueryToday" -> "查詢今天"
+        "aiReadAttachment" -> "辨識所選附件"
         "aiReadSettings" -> "讀取設定"
         "aiReadTimetable" -> "讀取課表與任務"
         "aiRemoveImage" -> "移除附件"
@@ -14065,7 +14192,20 @@ object ArbCatalog {
         "aiShare" -> "分享"
         "aiShowKey" -> "顯示 Key"
         "aiStale" -> "課表已變更，請重新產生修改方案。"
+        "aiStepBinding" -> "自動檢查綁定"
+        "aiStepClock" -> "預設作息"
+        "aiStepCompleted" -> "已完成"
+        "aiStepCourses" -> "課程"
+        "aiStepFailed" -> "未完成"
+        "aiStepInteraction" -> "後續流程"
         "aiStepLimit" -> "本輪達到處理上限，請縮小需求後繼續。"
+        "aiStepMacro" -> "快速匯入設定"
+        "aiStepRuntime" -> "重新整理介面"
+        "aiStepScheduleRules" -> "教務課表設定"
+        "aiStepSettingsSaved" -> "儲存設定"
+        "aiStepSkipped" -> "未執行"
+        "aiStepStarted" -> "已發起"
+        "aiStepTimeSchemes" -> "教務時間範本"
         "aiStop" -> "停止"
         "aiSuccess" -> "操作完成"
         "aiTemperature" -> "溫度"
@@ -14086,6 +14226,9 @@ object ArbCatalog {
         "aiUseChatCredential" -> "引用服務金鑰"
         "aiViewSource" -> "查看原圖"
         "aiVisionModel" -> "用於識圖"
+        else -> null
+    }
+    private fun lookupzhHK2(key: String): String? = when (key) {
         "aiVoice" -> "語音輸入"
         "aiWarningCountSuffix" -> "，{count} 條提醒"
         "aiWarningExtraSuffix" -> "，另有 {count} 條識別提醒"
@@ -14114,9 +14257,6 @@ object ArbCatalog {
         "appUpdateDownloadChannelGitcode" -> "GitCode 直連"
         "appUpdateDownloadChannelGitcodeDescription" -> "GitCode 發行版直連下載，國內速度快"
         "appUpdateDownloadChannelGithub" -> "GitHub 下載"
-        else -> null
-    }
-    private fun lookupzhHK2(key: String): String? = when (key) {
         "appUpdateDownloadChannelGithubDescription" -> "GitHub 原生 + 國內鏡像"
         "appUpdateDownloadChannelPgyer" -> "蒲公英下載"
         "appUpdateDownloadChannelPgyerDescription" -> "國內高速下載，推薦使用"
@@ -14389,6 +14529,9 @@ object ArbCatalog {
         "coupleTimetableUnlink" -> "解除綁定"
         "coupleTimetableUnlinkConfirmMessage" -> "解除後將刪除本機儲存的對方課表，疊加檢視也會關閉"
         "coupleTimetableUnlinkConfirmTitle" -> "解除情侶課表綁定？"
+        else -> null
+    }
+    private fun lookupzhHK3(key: String): String? = when (key) {
         "coupleTimetableUnlinkSuccess" -> "已解除綁定"
         "coupleTimetableWeekOffsetPreview" -> "查看你的第 {myWeek} 週時，顯示對方第 {partnerWeek} 週的課"
         "coupleTimetableWeekOffsetSigned" -> "{offset} 週"
@@ -14417,9 +14560,6 @@ object ArbCatalog {
         "coupleWebdavTestFailed" -> "連接失敗，請檢查帳號、應用程式專用密碼與網路"
         "coupleWebdavTestSuccess" -> "堅果雲連接成功"
         "coupleWebdavTitle" -> "堅果雲拉取"
-        else -> null
-    }
-    private fun lookupzhHK3(key: String): String? = when (key) {
         "coupleWebdavUploadForPartner" -> "上傳我的課表到堅果雲"
         "coupleWebdavUploadSuccess" -> "已上傳課表，對方可拉取"
         "courseActionConflictCollapseHint" -> "點擊收起衝突課程列表"
@@ -14692,6 +14832,9 @@ object ArbCatalog {
         "diagnosticsEntryTitle" -> "診斷"
         "diagnosticsExportedAt" -> "匯出時間"
         "diagnosticsLevelAll" -> "全部"
+        else -> null
+    }
+    private fun lookupzhHK4(key: String): String? = when (key) {
         "diagnosticsLevelDebug" -> "除錯"
         "diagnosticsLevelError" -> "錯誤"
         "diagnosticsLevelInferred" -> "推斷等級"
@@ -14720,9 +14863,6 @@ object ArbCatalog {
         "dontRememberAction" -> "不記住"
         "downloadSpreadsheetTemplateAction" -> "下載輕嶼課表模板"
         "duplicateAction" -> "複製"
-        else -> null
-    }
-    private fun lookupzhHK4(key: String): String? = when (key) {
         "duringClassReminderSubtitle" -> "只影響上課後到下課前的展示"
         "duringClassReminderTitle" -> "課中與下課提醒"
         "duringClassStatusNotificationBeforeEnd" -> "重點提醒前用普通通知"
@@ -14995,6 +15135,9 @@ object ArbCatalog {
         "holidayLogPrimaryApiFailed" -> "主 API 失敗，嘗試備用 API…"
         "holidayLogPrimaryApiParsing" -> "主 API 返回 {count} 條原始數據，正在解析…"
         "holidayLogPrimaryApiStatus" -> "主 API 響應 {statusCode}，跳過"
+        else -> null
+    }
+    private fun lookupzhHK5(key: String): String? = when (key) {
         "holidayLogRemoteFailedBuiltin" -> "{year}年：圓程拉取失敗，使用內置資產兜底"
         "holidayLogRemoteSuccess" -> "{year} 年：遠程拉取成功 {count} 條，已緩存"
         "holidayLogRequesting" -> "正在請求 {uri} …"
@@ -15023,9 +15166,6 @@ object ArbCatalog {
         "homeGridEditorRemoveTooltip" -> "移除"
         "homeGridEditorResetAction" -> "恢復預設排列"
         "homeMenuAddCourseTitle" -> "新增"
-        else -> null
-    }
-    private fun lookupzhHK5(key: String): String? = when (key) {
         "homeMenuCategoryAbout" -> "關於與支援"
         "homeMenuCategoryData" -> "資料與同步"
         "homeMenuCategoryFeatures" -> "功能入口"
@@ -15298,6 +15438,9 @@ object ArbCatalog {
         "importReviewFirst" -> "第一次上課"
         "importReviewFixed" -> "這門課使用固定時間"
         "importReviewPickDate" -> "請選擇並確認開學日期"
+        else -> null
+    }
+    private fun lookupzhHK6(key: String): String? = when (key) {
         "importReviewSections" -> "展開全部節次"
         "importReviewTitle" -> "核對課表"
         "importReviewWeeks" -> "課程超出學期，請調整週數或週次"
@@ -15326,9 +15469,6 @@ object ArbCatalog {
         "keepAtLeastOneProfile" -> "至少保留一個課表"
         "lanEditAddressLabel" -> "存取網址"
         "lanEditAddressUnavailable" -> "未偵測到局域網 IP，請確認已連接 Wi-Fi 或已開啟熱點"
-        else -> null
-    }
-    private fun lookupzhHK6(key: String): String? = when (key) {
         "lanEditConnectedClientsLabel" -> "已連接"
         "lanEditConnectedClientsNone" -> "暫無"
         "lanEditConnectedClientsValue" -> "{count} 台"
@@ -15601,6 +15741,9 @@ object ArbCatalog {
         "liveTimeCorrectionDelay" -> "整體延後 {seconds} 秒"
         "liveTimeCorrectionNone" -> "不校正"
         "liveTimeThresholdTitle" -> "時間閾值"
+        else -> null
+    }
+    private fun lookupzhHK7(key: String): String? = when (key) {
         "loadingText" -> "讀取中"
         "localDebugModeScriptStatus" -> "本地偵錯模式：{scriptName}"
         "localDebugScriptInjected" -> "本地偵錯腳本已注入"
@@ -15629,9 +15772,6 @@ object ArbCatalog {
         "locationTimeMatchCreateGroup" -> "新建地點組"
         "locationTimeMatchDeleteMessage" -> "確定刪除匹配規則 {name}？自動匹配的課程將恢復默認作息，手動指定的課程不受影響。"
         "locationTimeMatchDeleteTitle" -> "刪除地點組？"
-        else -> null
-    }
-    private fun lookupzhHK7(key: String): String? = when (key) {
         "locationTimeMatchDeleted" -> "已刪除地點組"
         "locationTimeMatchEditGroup" -> "編輯地點組"
         "locationTimeMatchEmpty" -> "還沒有地點組"
@@ -15904,6 +16044,9 @@ object ArbCatalog {
         "logTimetableLoadCoursesFailed" -> "加載課程數據失敗"
         "logTimetableLoadCurrentWeekFailed" -> "加載當前週次失敗"
         "logTimetableLoadSettingsFailed" -> "加載課表設置失敗"
+        else -> null
+    }
+    private fun lookupzhHK8(key: String): String? = when (key) {
         "logWallpaperHistoryGlobalMigrationFailed" -> "壁紙最近使用遷移失敗 下次載入重試"
         "logWallpaperHistoryImportMergeFailed" -> "匯入壁紙歷史合併失敗"
         "loginEntryLabel" -> "登入入口"
@@ -15932,9 +16075,6 @@ object ArbCatalog {
         "manualInputLabel" -> "手動填寫"
         "materialStateFrost" -> "高斯模糊"
         "materialStateOff" -> "已關閉"
-        else -> null
-    }
-    private fun lookupzhHK8(key: String): String? = when (key) {
         "materialStateSolid" -> "實體"
         "memoryStatsEntryTitle" -> "記憶體狀態"
         "migrationNoSaveToFilesSubtitle" -> "可以先分享到微信任意一個聊天，然後在微信裡點開這個備份檔案並保存，保存後通常會出現在 Download / WeiXin 檔案夾裡，再回到新版選擇這個 .mikcb 檔案匯入"
@@ -16207,6 +16347,9 @@ object ArbCatalog {
         "qrTransferScanTitle" -> "掃碼接收"
         "qrTransferSectionSubtitle" -> "兩部手機靠近，掃碼即可直接傳輸課表與全部設定，無需網絡"
         "qrTransferSectionTitle" -> "QR 碼面對面傳輸"
+        else -> null
+    }
+    private fun lookupzhHK9(key: String): String? = when (key) {
         "qrTransferSelectCoursesDone" -> "完成"
         "qrTransferSendAll" -> "QR 碼發送全部資料"
         "qrTransferSendCurrent" -> "QR 碼發送目前課表"
@@ -16235,9 +16378,6 @@ object ArbCatalog {
         "quickImportPlayingTitle" -> "自動匯入中…"
         "quickImportRetryAction" -> "重試"
         "quickImportRowSubtitle" -> "回放已錄製的匯入腳本"
-        else -> null
-    }
-    private fun lookupzhHK9(key: String): String? = when (key) {
         "quickImportTitle" -> "快捷匯入 - {name}"
         "quickImportTooltip" -> "快捷匯入"
         "quickImportUnknownError" -> "發生未知錯誤"
@@ -16510,6 +16650,9 @@ object ArbCatalog {
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection cannot be less than startSection."
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name cannot be empty."
         "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature must be required or elective."
+        else -> null
+    }
+    private fun lookupzhHK10(key: String): String? = when (key) {
         "serviceMsgAiCourseNotObject" -> "courses[{index}] is not a valid object."
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection must be at least 1."
         "serviceMsgAiCoursesMustBeArray" -> "courses must be an array."
@@ -16538,9 +16681,6 @@ object ArbCatalog {
         "serviceMsgEndWeekBeforeStartWeek" -> "End week cannot be earlier than start week."
         "serviceMsgFieldCannotBeEmpty" -> "{field} cannot be empty."
         "serviceMsgFieldCannotBeLessThan" -> "{endField} cannot be less than {startField}."
-        else -> null
-    }
-    private fun lookupzhHK10(key: String): String? = when (key) {
         "serviceMsgFieldClassWeeks" -> "Class weeks"
         "serviceMsgFieldCourseName" -> "Course name"
         "serviceMsgFieldCustomWeeks" -> "Weeks"
@@ -16813,6 +16953,9 @@ object ArbCatalog {
         "statisticsSessionCoverageHomework" -> "有作業"
         "statisticsSessionCoverageNote" -> "有備註"
         "statisticsSessionCoverageReminder" -> "設過提醒"
+        else -> null
+    }
+    private fun lookupzhHK11(key: String): String? = when (key) {
         "statisticsSessionCoverageTitle" -> "記錄覆蓋"
         "statisticsSessionEmpty" -> "這門課沒有排課"
         "statisticsSessionListTitle" -> "課次列表"
@@ -16841,9 +16984,6 @@ object ArbCatalog {
         "statisticsStoryFavoriteRoomTitle" -> "最常去的教室"
         "statisticsStoryLightestDayContent" -> "截至第{week}週，你最輕鬆的一天是 **{day}**，只有 **{avg}** 節課"
         "statisticsStoryLightestDayTitle" -> "最輕鬆的一天"
-        else -> null
-    }
-    private fun lookupzhHK11(key: String): String? = when (key) {
         "statisticsStoryTimeRangeContent" -> "你最早的課是 **{earliest}**，最晚的課是 **{latest}**"
         "statisticsStoryTimeRangeTitle" -> "時間跨度"
         "statisticsStreak" -> "最長連續上課"
@@ -17116,6 +17256,9 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "自訂偵錯"
         "warehouseFeedbackMissingSchoolTitle" -> "缺少學校？去反饋"
         "warehouseImportExecutionLogEmpty" -> "暫無匯入執行記錄。請先開啟教務網頁並執行匯入腳本，再回來查看。這裡只記錄本機最近一次匯入過程；系統層級錯誤仍需裝置日誌。"
+        else -> null
+    }
+    private fun lookupzhHK12(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "課表匯入執行日誌"
         "warehouseImportExecutionLogShareAction" -> "分享"
         "warehouseImportExecutionLogShareSubject" -> "輕嶼課表 - 課表匯入執行日誌"
@@ -17144,9 +17287,6 @@ object ArbCatalog {
         "weatherCitySearchEmpty" -> "沒有找到符合的城市"
         "weatherCitySearchFailed" -> "搜尋失敗，請稍後再試"
         "weatherCitySearchHint" -> "輸入城市名稱"
-        else -> null
-    }
-    private fun lookupzhHK12(key: String): String? = when (key) {
         "weatherClear" -> "晴"
         "weatherCourseTileSubtitle" -> "該課程時段內的天氣"
         "weatherCoverageNote" -> "預報只覆蓋未來 16 天，更遠不顯示"
@@ -17258,7 +17398,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3408 条）──
+    // ── zh_TW（3436 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key) ?: lookupzhTW12(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -17411,7 +17551,9 @@ object ArbCatalog {
         "aiAfter" -> "修改後"
         "aiAllowConflict" -> "保留衝突並修改"
         "aiAssistantTitle" -> "AI 課表助手"
+        "aiAttachmentImage" -> "圖片"
         "aiAttachmentLimit" -> "最多選擇 5 個檔案"
+        "aiAttachmentPdfPage" -> "PDF 第 {page} 頁"
         "aiAttachmentsCount" -> "已選 {count} 個檔案"
         "aiBefore" -> "修改前"
         "aiBusy" -> "處理中"
@@ -17421,6 +17563,7 @@ object ArbCatalog {
         "aiChangesTitle" -> "待確認修改"
         "aiChooseImage" -> "加入附件"
         "aiClearHistory" -> "清除對話記錄"
+        "aiClearHistoryBody" -> "將刪除「{name}」的全部對話及目前草稿，無法復原。"
         "aiClearKey" -> "清除 Key"
         "aiClearLogsBody" -> "將清空應用程式日誌和原生日誌。已儲存的螢幕錄影會保留。"
         "aiConfigureFirst" -> "請先設定 AI 服務"
@@ -17466,8 +17609,19 @@ object ArbCatalog {
         "aiNewService" -> "新增服務"
         "aiNoFree" -> "沒有足夠的連續空檔，請調整時長或日期範圍。"
         "aiNoHistory" -> "暫無歷史對話"
+        "aiOperationAdd" -> "新增"
+        "aiOperationClear" -> "清空"
+        "aiOperationDelete" -> "刪除"
+        "aiOperationDisable" -> "關閉"
+        "aiOperationEnable" -> "開啟"
+        "aiOperationExecute" -> "執行"
+        "aiOperationExport" -> "匯出或分享"
+        "aiOperationImport" -> "匯入"
+        "aiOperationReset" -> "恢復預設"
         "aiOperationResult" -> "操作結果"
+        "aiOperationSelect" -> "切換"
         "aiOperationStarted" -> "已發起，請在對應頁面確認結果。"
+        "aiOperationUpdate" -> "修改"
         "aiOutputFormat" -> "輸出格式"
         "aiParseErrorTitle" -> "解析錯誤"
         "aiParseFailedChip" -> "解析失敗"
@@ -17494,6 +17648,7 @@ object ArbCatalog {
         "aiPromptSheetTitle" -> "識圖提示詞"
         "aiPromptShortAction" -> "提示詞"
         "aiQueryToday" -> "查詢今天"
+        "aiReadAttachment" -> "辨識所選附件"
         "aiReadSettings" -> "讀取設定"
         "aiReadTimetable" -> "讀取課表與任務"
         "aiRemoveImage" -> "移除附件"
@@ -17512,7 +17667,20 @@ object ArbCatalog {
         "aiShare" -> "分享"
         "aiShowKey" -> "顯示 Key"
         "aiStale" -> "課表已變更，請重新產生修改方案。"
+        "aiStepBinding" -> "自動檢查綁定"
+        "aiStepClock" -> "預設作息"
+        "aiStepCompleted" -> "已完成"
+        "aiStepCourses" -> "課程"
+        "aiStepFailed" -> "未完成"
+        "aiStepInteraction" -> "後續流程"
         "aiStepLimit" -> "本輪達到處理上限，請縮小需求後繼續。"
+        "aiStepMacro" -> "快速匯入設定"
+        "aiStepRuntime" -> "重新整理介面"
+        "aiStepScheduleRules" -> "教務課表設定"
+        "aiStepSettingsSaved" -> "儲存設定"
+        "aiStepSkipped" -> "未執行"
+        "aiStepStarted" -> "已發起"
+        "aiStepTimeSchemes" -> "教務時間範本"
         "aiStop" -> "停止"
         "aiSuccess" -> "操作完成"
         "aiTemperature" -> "溫度"
@@ -17533,6 +17701,9 @@ object ArbCatalog {
         "aiUseChatCredential" -> "引用服務金鑰"
         "aiViewSource" -> "查看原圖"
         "aiVisionModel" -> "用於識圖"
+        else -> null
+    }
+    private fun lookupzhTW2(key: String): String? = when (key) {
         "aiVoice" -> "語音輸入"
         "aiWarningCountSuffix" -> "，{count} 條提醒"
         "aiWarningExtraSuffix" -> "，另有 {count} 條識別提醒"
@@ -17561,9 +17732,6 @@ object ArbCatalog {
         "appUpdateDownloadChannelGitcode" -> "GitCode 直連"
         "appUpdateDownloadChannelGitcodeDescription" -> "GitCode 發行版直連下載，國內速度快"
         "appUpdateDownloadChannelGithub" -> "GitHub 下載"
-        else -> null
-    }
-    private fun lookupzhTW2(key: String): String? = when (key) {
         "appUpdateDownloadChannelGithubDescription" -> "GitHub 原生 + 國內鏡像"
         "appUpdateDownloadChannelPgyer" -> "蒲公英下載"
         "appUpdateDownloadChannelPgyerDescription" -> "國內高速下載，推薦使用"
@@ -17836,6 +18004,9 @@ object ArbCatalog {
         "coupleTimetableUnlink" -> "解除綁定"
         "coupleTimetableUnlinkConfirmMessage" -> "解除後將刪除本機儲存的對方課表，疊加檢視也會關閉"
         "coupleTimetableUnlinkConfirmTitle" -> "解除情侶課表綁定？"
+        else -> null
+    }
+    private fun lookupzhTW3(key: String): String? = when (key) {
         "coupleTimetableUnlinkSuccess" -> "已解除綁定"
         "coupleTimetableWeekOffsetPreview" -> "查看你的第 {myWeek} 週時，顯示對方第 {partnerWeek} 週的課"
         "coupleTimetableWeekOffsetSigned" -> "{offset} 週"
@@ -17864,9 +18035,6 @@ object ArbCatalog {
         "coupleWebdavTestFailed" -> "連接失敗，請檢查帳號、應用程式專用密碼與網路"
         "coupleWebdavTestSuccess" -> "堅果雲連接成功"
         "coupleWebdavTitle" -> "堅果雲拉取"
-        else -> null
-    }
-    private fun lookupzhTW3(key: String): String? = when (key) {
         "coupleWebdavUploadForPartner" -> "上傳我的課表到堅果雲"
         "coupleWebdavUploadSuccess" -> "已上傳課表，對方可拉取"
         "courseActionConflictCollapseHint" -> "點擊收起衝突課程列表"
@@ -18139,6 +18307,9 @@ object ArbCatalog {
         "diagnosticsEntryTitle" -> "診斷"
         "diagnosticsExportedAt" -> "匯出時間"
         "diagnosticsLevelAll" -> "全部"
+        else -> null
+    }
+    private fun lookupzhTW4(key: String): String? = when (key) {
         "diagnosticsLevelDebug" -> "除錯"
         "diagnosticsLevelError" -> "錯誤"
         "diagnosticsLevelInferred" -> "推斷等級"
@@ -18167,9 +18338,6 @@ object ArbCatalog {
         "dontRememberAction" -> "不記住"
         "downloadSpreadsheetTemplateAction" -> "下載輕嶼課表模板"
         "duplicateAction" -> "複製"
-        else -> null
-    }
-    private fun lookupzhTW4(key: String): String? = when (key) {
         "duringClassReminderSubtitle" -> "只影響上課後到下課前的展示"
         "duringClassReminderTitle" -> "課中與下課提醒"
         "duringClassStatusNotificationBeforeEnd" -> "重點提醒前用普通通知"
@@ -18442,6 +18610,9 @@ object ArbCatalog {
         "holidayLogPrimaryApiFailed" -> "主 API 失敗，嘗試備援 API…"
         "holidayLogPrimaryApiParsing" -> "主 API 回傳 {count} 筆原始資料，正在解析…"
         "holidayLogPrimaryApiStatus" -> "主 API 回應 {statusCode}，略過"
+        else -> null
+    }
+    private fun lookupzhTW5(key: String): String? = when (key) {
         "holidayLogRemoteFailedBuiltin" -> "{year}年：無法擷取遠端資料，改用內建資產作為備援"
         "holidayLogRemoteSuccess" -> "{year} 年：遠程拉取成功 {count} 條，已緩存"
         "holidayLogRequesting" -> "正在請求 {uri} …"
@@ -18470,9 +18641,6 @@ object ArbCatalog {
         "homeGridEditorRemoveTooltip" -> "移除"
         "homeGridEditorResetAction" -> "恢復預設排列"
         "homeMenuAddCourseTitle" -> "新增"
-        else -> null
-    }
-    private fun lookupzhTW5(key: String): String? = when (key) {
         "homeMenuCategoryAbout" -> "關於與支援"
         "homeMenuCategoryData" -> "資料與同步"
         "homeMenuCategoryFeatures" -> "功能入口"
@@ -18745,6 +18913,9 @@ object ArbCatalog {
         "importReviewFirst" -> "第一次上課"
         "importReviewFixed" -> "這門課使用固定時間"
         "importReviewPickDate" -> "請選擇並確認開學日期"
+        else -> null
+    }
+    private fun lookupzhTW6(key: String): String? = when (key) {
         "importReviewSections" -> "展開全部節次"
         "importReviewTitle" -> "核對課表"
         "importReviewWeeks" -> "課程超出學期，請調整週數或週次"
@@ -18773,9 +18944,6 @@ object ArbCatalog {
         "keepAtLeastOneProfile" -> "至少保留一個課表"
         "lanEditAddressLabel" -> "存取網址"
         "lanEditAddressUnavailable" -> "未偵測到區域網路 IP，請確認已連接 Wi-Fi 或已開啟熱點"
-        else -> null
-    }
-    private fun lookupzhTW6(key: String): String? = when (key) {
         "lanEditConnectedClientsLabel" -> "已連接"
         "lanEditConnectedClientsNone" -> "暫無"
         "lanEditConnectedClientsValue" -> "{count} 台"
@@ -19048,6 +19216,9 @@ object ArbCatalog {
         "liveTimeCorrectionDelay" -> "整體延後 {seconds} 秒"
         "liveTimeCorrectionNone" -> "不校正"
         "liveTimeThresholdTitle" -> "時間閾值"
+        else -> null
+    }
+    private fun lookupzhTW7(key: String): String? = when (key) {
         "loadingText" -> "讀取中"
         "localDebugModeScriptStatus" -> "本地偵錯模式：{scriptName}"
         "localDebugScriptInjected" -> "本地偵錯腳本已注入"
@@ -19076,9 +19247,6 @@ object ArbCatalog {
         "locationTimeMatchCreateGroup" -> "新增地點群組"
         "locationTimeMatchDeleteMessage" -> "確定刪除匹配規則 {name}？自動匹配的課程將恢復默認作息，手動指定的課程不受影響。"
         "locationTimeMatchDeleteTitle" -> "刪除地點群組？"
-        else -> null
-    }
-    private fun lookupzhTW7(key: String): String? = when (key) {
         "locationTimeMatchDeleted" -> "已刪除地點群組"
         "locationTimeMatchEditGroup" -> "編輯地點群組"
         "locationTimeMatchEmpty" -> "還沒有地點組"
@@ -19351,6 +19519,9 @@ object ArbCatalog {
         "logTimetableLoadCoursesFailed" -> "載入課程資料失敗"
         "logTimetableLoadCurrentWeekFailed" -> "載入目前週次失敗"
         "logTimetableLoadSettingsFailed" -> "載入課表設定失敗"
+        else -> null
+    }
+    private fun lookupzhTW8(key: String): String? = when (key) {
         "logWallpaperHistoryGlobalMigrationFailed" -> "壁紙最近使用遷移失敗 下次載入重試"
         "logWallpaperHistoryImportMergeFailed" -> "匯入壁紙歷史合併失敗"
         "loginEntryLabel" -> "登入入口"
@@ -19379,9 +19550,6 @@ object ArbCatalog {
         "manualInputLabel" -> "手動填寫"
         "materialStateFrost" -> "高斯模糊"
         "materialStateOff" -> "已關閉"
-        else -> null
-    }
-    private fun lookupzhTW8(key: String): String? = when (key) {
         "materialStateSolid" -> "實體"
         "memoryStatsEntryTitle" -> "記憶體狀態"
         "migrationNoSaveToFilesSubtitle" -> "可以先分享到微信任意一個聊天，然後在微信裡點開這個備份檔案並保存，保存後通常會出現在 Download / WeiXin 檔案夾裡，再回到新版選擇這個 .mikcb 檔案匯入"
@@ -19654,6 +19822,9 @@ object ArbCatalog {
         "qrTransferScanTitle" -> "掃碼接收"
         "qrTransferSectionSubtitle" -> "兩台手機靠近，掃碼即可直接傳輸課表與全部設定，無需網路"
         "qrTransferSectionTitle" -> "QR 碼面對面傳輸"
+        else -> null
+    }
+    private fun lookupzhTW9(key: String): String? = when (key) {
         "qrTransferSelectCoursesDone" -> "完成"
         "qrTransferSendAll" -> "QR 碼發送全部資料"
         "qrTransferSendCurrent" -> "QR 碼發送目前課表"
@@ -19682,9 +19853,6 @@ object ArbCatalog {
         "quickImportPlayingTitle" -> "自動匯入中…"
         "quickImportRetryAction" -> "重試"
         "quickImportRowSubtitle" -> "回放已錄製的匯入腳本"
-        else -> null
-    }
-    private fun lookupzhTW9(key: String): String? = when (key) {
         "quickImportTitle" -> "快捷匯入 - {name}"
         "quickImportTooltip" -> "快捷匯入"
         "quickImportUnknownError" -> "發生未知錯誤"
@@ -19957,6 +20125,9 @@ object ArbCatalog {
         "serviceMsgAiCourseEndSectionInvalid" -> "courses[{index}].endSection cannot be less than startSection."
         "serviceMsgAiCourseNameEmpty" -> "courses[{index}].name cannot be empty."
         "serviceMsgAiCourseNatureInvalid" -> "courses[{index}].courseNature must be required or elective."
+        else -> null
+    }
+    private fun lookupzhTW10(key: String): String? = when (key) {
         "serviceMsgAiCourseNotObject" -> "courses[{index}] is not a valid object."
         "serviceMsgAiCourseStartSectionInvalid" -> "courses[{index}].startSection must be at least 1."
         "serviceMsgAiCoursesMustBeArray" -> "courses must be an array."
@@ -19985,9 +20156,6 @@ object ArbCatalog {
         "serviceMsgEndWeekBeforeStartWeek" -> "End week cannot be earlier than start week."
         "serviceMsgFieldCannotBeEmpty" -> "{field} cannot be empty."
         "serviceMsgFieldCannotBeLessThan" -> "{endField} cannot be less than {startField}."
-        else -> null
-    }
-    private fun lookupzhTW10(key: String): String? = when (key) {
         "serviceMsgFieldClassWeeks" -> "Class weeks"
         "serviceMsgFieldCourseName" -> "Course name"
         "serviceMsgFieldCustomWeeks" -> "Weeks"
@@ -20260,6 +20428,9 @@ object ArbCatalog {
         "statisticsSessionCoverageHomework" -> "有作業"
         "statisticsSessionCoverageNote" -> "有備註"
         "statisticsSessionCoverageReminder" -> "設過提醒"
+        else -> null
+    }
+    private fun lookupzhTW11(key: String): String? = when (key) {
         "statisticsSessionCoverageTitle" -> "記錄覆蓋"
         "statisticsSessionEmpty" -> "這門課沒有排課"
         "statisticsSessionListTitle" -> "課次列表"
@@ -20288,9 +20459,6 @@ object ArbCatalog {
         "statisticsStoryFavoriteRoomTitle" -> "最常去的教室"
         "statisticsStoryLightestDayContent" -> "截至第{week}週，你最輕鬆的一天是 **{day}**，只有 **{avg}** 節課"
         "statisticsStoryLightestDayTitle" -> "最輕鬆的一天"
-        else -> null
-    }
-    private fun lookupzhTW11(key: String): String? = when (key) {
         "statisticsStoryTimeRangeContent" -> "你最早的課是 **{earliest}**，最晚的課是 **{latest}**"
         "statisticsStoryTimeRangeTitle" -> "時間跨度"
         "statisticsStreak" -> "最長連續上課"
@@ -20563,6 +20731,9 @@ object ArbCatalog {
         "warehouseCustomDebugTitle" -> "自訂偵錯"
         "warehouseFeedbackMissingSchoolTitle" -> "缺少學校？去反饋"
         "warehouseImportExecutionLogEmpty" -> "暫無匯入執行記錄。請先開啟教務網頁並執行匯入腳本，再回來查看。這裡只記錄本機最近一次匯入過程；系統層級錯誤仍需裝置日誌。"
+        else -> null
+    }
+    private fun lookupzhTW12(key: String): String? = when (key) {
         "warehouseImportExecutionLogMenuLabel" -> "課表匯入執行日誌"
         "warehouseImportExecutionLogShareAction" -> "分享"
         "warehouseImportExecutionLogShareSubject" -> "輕嶼課表 - 課表匯入執行日誌"
@@ -20591,9 +20762,6 @@ object ArbCatalog {
         "weatherCitySearchEmpty" -> "找不到符合的城市"
         "weatherCitySearchFailed" -> "搜尋失敗，請稍後再試"
         "weatherCitySearchHint" -> "輸入城市名稱"
-        else -> null
-    }
-    private fun lookupzhTW12(key: String): String? = when (key) {
         "weatherClear" -> "晴"
         "weatherCourseTileSubtitle" -> "該課程時段內的天氣"
         "weatherCoverageNote" -> "預報只覆蓋未來 16 天，更遠不顯示"

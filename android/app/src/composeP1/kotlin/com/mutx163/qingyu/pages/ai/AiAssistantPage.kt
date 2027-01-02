@@ -32,6 +32,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
@@ -79,6 +80,8 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
     var messages by session::messages
     var temporary by session::temporary
     var history by remember { mutableStateOf(false) }
+    var clearHistoryTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var clearingHistory by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     val menuAnchor = rememberGlassPopupAnchor()
     val menuMounted = remember { mutableStateOf(false) }
@@ -111,9 +114,16 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
         onDispose { observation.close() }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { selected ->
-        if (selected.size > 5) snackbar.show(AiStrings.attachmentLimit.text)
-        if (selected.size <= 5) images = selected
+        if (selected.isEmpty()) return@rememberLauncherForActivityResult
+        val combined = (images + selected).distinct()
+        if (combined.size > 5) { snackbar.show(AiStrings.attachmentLimit.text); return@rememberLauncherForActivityResult }
+        images = combined
     }
+    val fileGateway = remember(context) { AndroidImportDocumentReader(context) }
+    val attachmentInfo = remember(images) { images.map { uri ->
+        Triple(uri, fileGateway.displayName(uri) ?: uri.lastPathSegment.orEmpty(),
+            context.contentResolver.getType(uri).orEmpty())
+    } }
     LaunchedEffect(input, messages, chat.id, temporary) { session.saveDraft() }
     DisposableEffect(session) { onDispose { session.flushDraft() } }
     fun send() {
@@ -124,7 +134,10 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
         val attachments = images
         val selectedPage = pdfPage.toIntOrNull() ?: 0
         val applicationContext = context.applicationContext
-        session.submit(endpoint, AiMessage("user", submitted.ifBlank { AiStrings.chooseImage.text }), initialCourseId) {
+        val descriptions = attachmentInfo.map { (_, name, mimeType) ->
+            AiAttachmentInfo(name, mimeType, selectedPage.takeIf { mimeType == "application/pdf" })
+        }
+        session.submit(endpoint, AiMessage("user", submitted.ifBlank { AiStrings.readAttachment.text }, attachments = descriptions), initialCourseId) {
             attachments.map { AndroidAiAttachments(applicationContext).read(it, selectedPage) }
         }
     }
@@ -137,11 +150,6 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
     }
     val emptyChat = messages.none { it.visible } && chat.operations.isEmpty() && !busy
     val endpoint = remember(serviceRevision, images.isNotEmpty(), chat.operations.size) { store.selected(images.isNotEmpty()) }
-    val fileGateway = remember(context) { AndroidImportDocumentReader(context) }
-    val attachments = remember(images) { images.map { uri ->
-        Triple(uri, fileGateway.displayName(uri) ?: uri.lastPathSegment.orEmpty(),
-            context.contentResolver.getType(uri) == "application/pdf")
-    } }
     val operationsByPosition = chat.operations.groupBy { it.messageCount ?: messages.size }
     QingyuPageScaffold(title = AiStrings.assistantTitle.text, onBack = onBack, smallTopBar = true,
         actions = {
@@ -175,13 +183,13 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                attachments.forEach { (uri, name, pdf) ->
+                                attachmentInfo.forEach { (uri, name, mimeType) ->
                                     QingyuCard(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surface)) {
                                         Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            if (!pdf) AsyncImage(model = uri, contentDescription = name, modifier = Modifier.size(48.dp))
+                                            if (mimeType != "application/pdf") AsyncImage(model = uri, contentDescription = name, modifier = Modifier.size(48.dp))
                                             Column(Modifier.widthIn(max = 144.dp).padding(horizontal = 8.dp)) {
                                                 Text(name, style = MiuixTheme.textStyles.footnote1, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                if (pdf) Text("PDF · $pdfPage", style = MiuixTheme.textStyles.footnote2,
+                                                if (mimeType == "application/pdf") Text(AiStrings.attachmentPdfPage.filled("page", pdfPage), style = MiuixTheme.textStyles.footnote2,
                                                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                                             }
                                             IconButton(enabled = !busy, onClick = { images = images.filterNot { it == uri } }, modifier = Modifier.size(44.dp)) {
@@ -191,7 +199,7 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                                     }
                                 }
                             }
-                            if (attachments.any { it.third }) {
+                            if (attachmentInfo.any { it.third == "application/pdf" }) {
                                 AiTextField(pdfPage, { pdfPage = it }, label = AiStrings.pdfPage.text, singleLine = true,
                                     enabled = !busy, modifier = Modifier.padding(horizontal = 16.dp))
                                 Text(AiStrings.pdfPageHint.text, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -208,7 +216,12 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                                 Icon(MiuixIcons.Symbol.AddImage.toImageVector(), contentDescription = AiStrings.chooseImage.text,
                                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.size(24.dp))
                             }
-                            AiVoiceButton(enabled = !busy, onText = { input = listOf(input, it).filter(String::isNotBlank).joinToString("\n") }, onSettings = onSettings)
+                            val voiceConversationId = chat.id
+                            key(voiceConversationId) {
+                                AiVoiceButton(enabled = !busy, onText = { text ->
+                                    if (session.chat.id == voiceConversationId) input = listOf(input, text).filter(String::isNotBlank).joinToString("\n")
+                                }, onSettings = onSettings)
+                            }
                             Spacer(Modifier.weight(1f))
                             Button(onClick = {
                                 when (busy) {
@@ -266,7 +279,7 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                     item(key = "operation:${fact.operationId}") {
                         QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin),
                             onClick = { operationReceipt = fact }, insideMargin = PaddingValues(16.dp)) {
-                            Text(fact.requestText.ifBlank { AiStrings.operationResult.text }, style = MiuixTheme.textStyles.body1,
+                            Text(fact.title, style = MiuixTheme.textStyles.body1,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(fact.summary, Modifier.padding(top = 6.dp), style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
@@ -280,7 +293,13 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                         if (message.role == "user") {
                             QingyuCard(Modifier.align(Alignment.TopEnd).widthIn(max = maxWidth * 0.86f),
                                 colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
-                                Text(message.text, Modifier.padding(horizontal = 16.dp, vertical = 12.dp), style = MiuixTheme.textStyles.body1)
+                                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(message.text, style = MiuixTheme.textStyles.body1)
+                                    message.attachments.forEach { attachment ->
+                                        Text(attachment.description, style = MiuixTheme.textStyles.footnote1,
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                                    }
+                                }
                             }
                         }
                         if (message.role == "assistant") {
@@ -307,8 +326,11 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
         onDismissRequest = { operationReceipt = null }) {
         operationReceipt?.let { fact ->
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (fact.requestText.isNotBlank()) Text(fact.requestText, style = MiuixTheme.textStyles.body1)
+                Text(AiStrings.operationTitle(fact.toolName), style = MiuixTheme.textStyles.body1)
+                fact.targets.forEach { target -> Text(target.description, style = MiuixTheme.textStyles.body2) }
+                if (fact.targets.isEmpty() && fact.requestText.isNotBlank()) Text(fact.requestText, style = MiuixTheme.textStyles.body2)
                 Text(fact.summary, style = MiuixTheme.textStyles.body2)
+                fact.steps.forEach { (label, status) -> Text("$label · $status", style = MiuixTheme.textStyles.body2) }
                 fact.outcomes["importedCount"]?.let { count ->
                     Text(AiStrings.importedCourses.filled("count", count), style = MiuixTheme.textStyles.body2)
                 }
@@ -330,12 +352,34 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                     }
                 } }
             }
-            TextButton(text = AiStrings.clearHistory.text, enabled = entries.isNotEmpty(), onClick = {
-                session.clearConversation()
-                scope.launch { try { withContext(Dispatchers.IO) { store.clearHistory(profileId) }; history = false }
-                catch (error: Exception) { snackbar.show(AiStrings.error(error.message)) } }
+            TextButton(text = AiStrings.clearHistory.text, enabled = entries.isNotEmpty() && !busy,
+                colors = ButtonDefaults.textButtonColors(textColor = MiuixTheme.colorScheme.error), onClick = {
+                clearHistoryTarget = profileId to AiCalendar.profile(repository.snapshot).name
+                history = false
             }, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(bottomInset))
+        }
+    }
+    val clearingTarget = rememberLastNonNull(clearHistoryTarget)
+    GlassDialog(backdrop = LocalQingyuPageBackdrop.current, show = clearHistoryTarget != null,
+        title = AiStrings.clearHistory.text, summary = AiStrings.clearHistoryBody.filled("name", clearingTarget?.second.orEmpty()),
+        onDismissRequest = { if (!clearingHistory) clearHistoryTarget = null }) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = { clearHistoryTarget = null }, enabled = !clearingHistory, modifier = Modifier.weight(1f)) { Text(AiStrings.cancel.text) }
+            Button(enabled = !busy && !clearingHistory, modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(color = MiuixTheme.colorScheme.error, contentColor = MiuixTheme.colorScheme.onError),
+                onClick = {
+                    val target = checkNotNull(clearHistoryTarget)
+                    clearingHistory = true
+                    scope.launch {
+                        try {
+                            withContext(Dispatchers.IO) { store.clearHistory(target.first) }
+                            if (session.chat.profileId == target.first) session.clearConversation()
+                            clearHistoryTarget = null
+                        } catch (error: java.io.IOException) { snackbar.show(AiStrings.error(error.message)) }
+                        finally { clearingHistory = false }
+                    }
+                }) { Text(AiStrings.delete.text) }
         }
     }
     PopupLayout(visible = menuMounted, enableWindowDim = false, enableBackHandler = false,

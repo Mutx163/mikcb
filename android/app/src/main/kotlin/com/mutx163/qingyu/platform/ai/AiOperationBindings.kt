@@ -1,10 +1,12 @@
 package com.mutx163.qingyu.platform.ai
 
 import android.content.Context
+import android.os.Build
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.pages.ai.*
 import com.mutx163.qingyu.platform.AiLocalStore
 import com.mutx163.qingyu.core.MiniJson
+import com.mutx163.qingyu.pages.settings.SettingsOperationCatalog
 import kotlinx.coroutines.*
 
 class AiOperationBindings(context: Context, private val repository: TimetableRepository, host: AiHostActions, session: AiSessionManagement,
@@ -66,6 +68,7 @@ class AiOperationBindings(context: Context, private val repository: TimetableRep
     }
 
     override suspend fun execute(name: String, arguments: Map<String, Any?>, context: AiExecutionContext): AiOperationResult {
+        val baseline = repository.snapshot
         val definition = catalog.definitions(context).firstOrNull { it.name == name }
             ?: return AiOperationResult.Failed("ai_permission_denied", "ai_permission_denied")
         val operationJob = currentCoroutineContext()[Job]
@@ -119,6 +122,35 @@ class AiOperationBindings(context: Context, private val repository: TimetableRep
         } catch (cancelled: CancellationException) { commits.committed ?: throw cancelled }
         val result = if (outcome is AiOperationResult.Completed) outcome else commits.committed ?: outcome
         if (definition.accessFor(arguments).mutating && result is AiOperationResult.Completed) {
+            val profile = baseline.profiles.firstOrNull { it.id == context.profileId } ?: AiCalendar.profile(baseline)
+            val commands = when (name) {
+                "timetable_change" -> (arguments["changes"] as? List<*>)?.map { it as Map<*, *> } ?: listOf(arguments)
+                else -> listOf(arguments)
+            }
+            val targets = commands.map { command ->
+                val id = command["id"] ?: command["taskId"] ?: command["courseId"] ?: command["targetId"] ?: command["schemeId"]
+                val setting = when (name) {
+                    "settings_update" -> SettingsOperationCatalog.rows(baseline.settings, Build.VERSION.SDK_INT >= 34)
+                        .firstOrNull { it.id == command["operationId"] }
+                    else -> null
+                }
+                val targetName = setting?.title ?: command["name"] as? String ?: command["title"] as? String
+                    ?: profile.courses.firstOrNull { it.id == id }?.name
+                    ?: profile.tasks.firstOrNull { it.id == id }?.title
+                    ?: profile.exams.firstOrNull { it.id == id }?.name
+                    ?: profile.scheduleItems.firstOrNull { it.id == id }?.title
+                    ?: baseline.profiles.firstOrNull { it.id == id }?.name
+                    ?: baseline.timeSchemes.firstOrNull { it.id == id }?.name
+                    ?: command["fileName"] as? String ?: command["date"] as? String ?: ""
+                val action = when {
+                    name == "settings_update" && command["value"] == true -> "enable"
+                    name == "settings_update" && command["value"] == false -> "disable"
+                    name.endsWith("_enabled") && command["enabled"] == true -> "enable"
+                    name.endsWith("_enabled") && command["enabled"] == false -> "disable"
+                    else -> command["action"] as? String ?: name
+                }
+                AiOperationTarget(action, targetName)
+            }
             val receipt = MiniJson.tryParse(result.text) as? Map<*, *>
             val outcomes = buildMap {
                 for (key in listOf("status", "courseStatus", "macroStatus", "bindingStatus", "interactionStatus",
@@ -141,7 +173,7 @@ class AiOperationBindings(context: Context, private val repository: TimetableRep
             }
             val fact = AiOperationFact(context.requestId, context.operationId, resultProfile.get(), name, result,
                 undoOperationId = if (name == "timetable_change") receipt?.get("id") as? String else null,
-                outcomes = outcomes)
+                outcomes = outcomes, targets = targets)
             withContext(NonCancellable + Dispatchers.Main.immediate) { context.recordResult?.invoke(fact) }
         }
         return result

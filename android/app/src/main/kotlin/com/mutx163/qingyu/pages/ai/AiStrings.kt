@@ -3,6 +3,34 @@ package com.mutx163.qingyu.pages.ai
 import com.mutx163.qingyu.app.ArbText
 
 object AiStrings {
+    val operationExecute = ArbText("aiOperationExecute", "\u6267\u884c")
+    val clearHistoryBody = ArbText("aiClearHistoryBody", "\u5c06\u5220\u9664\u300c{name}\u300d\u7684\u5168\u90e8\u5bf9\u8bdd\u53ca\u5f53\u524d\u8349\u7a3f\uff0c\u65e0\u6cd5\u6062\u590d\u3002")
+    val attachmentImage = ArbText("aiAttachmentImage", "\u56fe\u7247")
+    val attachmentPdfPage = ArbText("aiAttachmentPdfPage", "PDF \u7b2c {page} \u9875")
+    val readAttachment = ArbText("aiReadAttachment", "\u8bc6\u522b\u6240\u9009\u9644\u4ef6")
+    val operationAdd = ArbText("aiOperationAdd", "\u65b0\u589e")
+    val operationUpdate = ArbText("aiOperationUpdate", "\u4fee\u6539")
+    val operationDelete = ArbText("aiOperationDelete", "\u5220\u9664")
+    val operationClear = ArbText("aiOperationClear", "\u6e05\u7a7a")
+    val operationSelect = ArbText("aiOperationSelect", "\u5207\u6362")
+    val operationImport = ArbText("aiOperationImport", "\u5bfc\u5165")
+    val operationExport = ArbText("aiOperationExport", "\u5bfc\u51fa\u6216\u5206\u4eab")
+    val operationEnable = ArbText("aiOperationEnable", "\u5f00\u542f")
+    val operationDisable = ArbText("aiOperationDisable", "\u5173\u95ed")
+    val operationReset = ArbText("aiOperationReset", "\u6062\u590d\u9ed8\u8ba4")
+    val stepCompleted = ArbText("aiStepCompleted", "\u5df2\u5b8c\u6210")
+    val stepFailed = ArbText("aiStepFailed", "\u672a\u5b8c\u6210")
+    val stepSkipped = ArbText("aiStepSkipped", "\u672a\u6267\u884c")
+    val stepStarted = ArbText("aiStepStarted", "\u5df2\u53d1\u8d77")
+    val stepCourses = ArbText("aiStepCourses", "\u8bfe\u7a0b")
+    val stepMacro = ArbText("aiStepMacro", "\u5feb\u901f\u5bfc\u5165\u914d\u7f6e")
+    val stepBinding = ArbText("aiStepBinding", "\u81ea\u52a8\u68c0\u67e5\u7ed1\u5b9a")
+    val stepInteraction = ArbText("aiStepInteraction", "\u540e\u7eed\u6d41\u7a0b")
+    val stepSettingsSaved = ArbText("aiStepSettingsSaved", "\u4fdd\u5b58\u914d\u7f6e")
+    val stepRuntime = ArbText("aiStepRuntime", "\u5237\u65b0\u754c\u9762")
+    val stepClock = ArbText("aiStepClock", "\u9884\u8bbe\u4f5c\u606f")
+    val stepTimeSchemes = ArbText("aiStepTimeSchemes", "\u6559\u52a1\u65f6\u95f4\u6a21\u677f")
+    val stepScheduleRules = ArbText("aiStepScheduleRules", "\u6559\u52a1\u8bfe\u8868\u914d\u7f6e")
     val attachmentLimit = ArbText("aiAttachmentLimit", "\u6700\u591a\u9009\u62e9 5 \u4e2a\u6587\u4ef6")
     val attachmentsCount = ArbText("aiAttachmentsCount", "\u5df2\u9009 {count} \u4e2a\u6587\u4ef6")
     val pdfPageHint = ArbText("aiPdfPageHint", "\u6bcf\u4efd PDF \u6309\u6b64\u9875\u7801\u53d1\u9001\u4e00\u9875\u3002")
@@ -110,6 +138,54 @@ object AiStrings {
     val tokenParameter = ArbText("aiTokenParameter", "\u957f\u5ea6\u53c2\u6570\u540d\u79f0")
     val outputFormat = ArbText("aiOutputFormat", "\u8f93\u51fa\u683c\u5f0f")
     val toolsUnsupported = ArbText("aiToolsUnsupported", "\u6b64\u670d\u52a1\u672a\u5b8c\u6210\u5de5\u5177\u8c03\u7528\u6d4b\u8bd5\uff0c\u8bf7\u786e\u8ba4\u6a21\u578b\u652f\u6301\u5de5\u5177\u8c03\u7528\u3002")
+    fun operationTitle(toolName: String): String = when {
+        toolName.startsWith("settings_") -> ArbText("settingsTitle", "\u8bfe\u8868\u8bbe\u7f6e")
+        toolName.startsWith("appearance_") -> ArbText("appearanceTitle", "\u5916\u89c2\u4e0e\u914d\u8272")
+        toolName.startsWith("timetable_import") -> ArbText("courseImportTitle", "\u5bfc\u5165\u8bfe\u7a0b")
+        toolName == "timetable_time_scheme" -> ArbText("timeSchemeTitle", "\u65f6\u95f4\u6a21\u677f")
+        toolName.startsWith("timetable_") -> ArbText("timetableManagement", "\u8bfe\u8868\u7ba1\u7406")
+        toolName.startsWith("transfer_") || toolName.startsWith("pickup_") -> ArbText("dataTransferTitle", "\u6570\u636e\u5907\u4efd\u4e0e\u8fc1\u79fb")
+        toolName.startsWith("couple_") -> ArbText("coupleTimetableTitle", "\u60c5\u4fa3\u8bfe\u8868")
+        toolName.startsWith("sync_") -> ArbText("cloudSyncTitle", "\u4e91\u540c\u6b65")
+        toolName.startsWith("calendar_") -> ArbText("icsExportTitle", "\u5bfc\u51fa\u65e5\u5386")
+        toolName.startsWith("statistics_") -> ArbText("statisticsTitle", "\u8bfe\u7a0b\u7edf\u8ba1")
+        toolName.startsWith("widget_") -> ArbText("homeWidgetEntryTitle", "\u684c\u9762\u5c0f\u7ec4\u4ef6")
+        toolName.startsWith("live_") -> ArbText("liveSettingsTitle", "\u8d85\u7ea7\u5c9b\u4e0e\u901a\u77e5")
+        toolName.startsWith("weather_") -> ArbText("weatherSettingsTitle", "\u5929\u6c14")
+        toolName.startsWith("holiday_") -> ArbText("holidaySettingsTitle", "\u8282\u5047\u65e5\u6807\u8bb0")
+        toolName == "ai_manage" -> services
+        else -> operationResult
+    }.text
+
+    fun operationAction(action: String): String = when {
+        action == "undo" || action.endsWith("_undo") -> undo
+        action == "enable" -> operationEnable
+        action == "disable" || action in setOf("unlink", "unbind", "disconnect") -> operationDisable
+        action.startsWith("delete") || action.startsWith("remove") -> operationDelete
+        action.startsWith("clear") -> operationClear
+        action == "reset" -> operationReset
+        action.startsWith("add") || action in setOf("create", "duplicate", "new_conversation") -> operationAdd
+        action.startsWith("select") || action == "switch" -> operationSelect
+        action.contains("export") || action.contains("share") -> operationExport
+        action.contains("import") || action.contains("restore") -> operationImport
+        action.startsWith("update") || action.startsWith("set") || action.startsWith("upsert") ||
+            action in setOf("rename", "save", "apply", "before", "after", "order", "apply_time_scheme") -> operationUpdate
+        else -> operationExecute
+    }.text
+
+    fun operationStep(key: String): String? = when (key) {
+        "courseStatus" -> stepCourses
+        "macroStatus" -> stepMacro
+        "bindingStatus" -> stepBinding
+        "interactionStatus" -> stepInteraction
+        "settingsSaved" -> stepSettingsSaved
+        "runtimeRefreshed" -> stepRuntime
+        "preset_time" -> stepClock
+        "school_time_schemes" -> stepTimeSchemes
+        "combo_schedule" -> stepScheduleRules
+        else -> null
+    }?.text
+
     fun error(code: String?): String = when {
         code == "ai_tools_unsupported" -> toolsUnsupported.text
         code == "ai_permission_denied" -> permissionDenied.text
