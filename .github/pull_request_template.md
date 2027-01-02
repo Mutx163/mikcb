@@ -18,8 +18,8 @@
 
 <!-- 你跑过哪些验证？ -->
 
-- [ ] `flutter analyze`
-- [ ] `flutter test`
+- [ ] Kotlin 验证（按改动范围，命令见 [贡献指南](../CONTRIBUTING.md#开发环境)）
+- [ ] 页面样式检查（涉及外观时，注明检查域）
 - [ ] 手动验证（请简述路径）
 
 ## Screenshots (if UI)
