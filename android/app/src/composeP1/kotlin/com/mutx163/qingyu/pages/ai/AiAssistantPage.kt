@@ -5,11 +5,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -100,6 +103,10 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
     }
     var operationReceipt by remember(chat.id) { mutableStateOf<AiOperationFact?>(null) }
     val listState = rememberLazyListState()
+    val listDragged = listState.interactionSource.collectIsDraggedAsState()
+    var followLatest by remember(chat.id) { mutableStateOf(true) }
+    var composerHeight by remember { mutableIntStateOf(0) }
+    var voiceActive by remember(chat.id) { mutableStateOf(false) }
     val bottomClearance = LocalGlassDockScrollRelief.current
     val busy = session.busy
     var preferences by remember(profileId, temporary) { mutableStateOf(if (temporary) "" else store.preferences(profileId)) }
@@ -127,7 +134,7 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
     LaunchedEffect(input, messages, chat.id, temporary) { session.saveDraft() }
     DisposableEffect(session) { onDispose { session.flushDraft() } }
     fun send() {
-        if (busy || input.isBlank() && images.isEmpty()) return
+        if (busy || voiceActive || input.isBlank() && images.isEmpty()) return
         val endpoint = store.selected(images.isNotEmpty())
         if (endpoint == null) { snackbar.show(AiStrings.configureFirst.text); onSettings(); return }
         val submitted = input
@@ -137,15 +144,26 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
         val descriptions = attachmentInfo.map { (_, name, mimeType) ->
             AiAttachmentInfo(name, mimeType, selectedPage.takeIf { mimeType == "application/pdf" })
         }
+        followLatest = true
         session.submit(endpoint, AiMessage("user", submitted.ifBlank { AiStrings.readAttachment.text }, attachments = descriptions), initialCourseId) {
             attachments.map { AndroidAiAttachments(applicationContext).read(it, selectedPage) }
         }
     }
-    LaunchedEffect(messages.size, chat.operations.size, busy) {
+    LaunchedEffect(chat.id, listState) {
+        var userScrolling = false
+        snapshotFlow { Triple(listDragged.value, listState.isScrollInProgress, listState.canScrollForward) }
+            .collect { (dragged, scrolling, canScrollForward) ->
+                if (dragged) userScrolling = true
+                if (userScrolling) followLatest = !canScrollForward
+                if (!dragged && !scrolling) userScrolling = false
+            }
+    }
+    LaunchedEffect(chat.id, messages.size, chat.operations.size, busy, composerHeight) {
         withFrameNanos { }
-        val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-        if (lastVisible >= listState.layoutInfo.totalItemsCount - 3) {
-            listState.scrollToItem((listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
+        if (!followLatest || listState.isScrollInProgress) return@LaunchedEffect
+        listState.scrollToItem((listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
+        listState.layoutInfo.visibleItemsInfo.lastOrNull()?.let { item ->
+            listState.scrollBy((item.size + listState.layoutInfo.afterContentPadding).toFloat())
         }
     }
     val emptyChat = messages.none { it.visible } && chat.operations.isEmpty() && !busy
@@ -167,68 +185,74 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
             }
         },
         bottomBar = {
-            Box(Modifier.fillMaxWidth().padding(bottom = bottomClearance)
-                .then(when (bottomClearance == 0.dp) { true -> Modifier.navigationBarsPadding(); false -> Modifier }).imePadding()) {
+            BoxWithConstraints(Modifier.fillMaxWidth().onSizeChanged { composerHeight = it.height }
+                .windowInsetsPadding(WindowInsets(bottom = bottomClearance).union(WindowInsets.ime)
+                    .union(WindowInsets.navigationBars).union(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)))) {
                 Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().align(Alignment.TopCenter)
+                    .heightIn(max = minOf(360.dp, maxHeight * 0.65f))
                     .padding(horizontal = QingyuPageCardMargin, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (emptyChat) {
-                        Text(AiStrings.requestNotice.text, Modifier.padding(horizontal = 12.dp),
-                            style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                    }
                     QingyuCard(Modifier.fillMaxWidth(), cornerRadius = QingyuCardDefaults.SettingsGroupCorner,
                         colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
-                        if (images.isNotEmpty()) {
-                            Text(AiStrings.attachmentsCount.filled("count", images.size),
-                                Modifier.padding(start = 16.dp, top = 12.dp), style = MiuixTheme.textStyles.footnote1,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                attachmentInfo.forEach { (uri, name, mimeType) ->
-                                    QingyuCard(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surface)) {
-                                        Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            if (mimeType != "application/pdf") AsyncImage(model = uri, contentDescription = name, modifier = Modifier.size(48.dp))
-                                            Column(Modifier.widthIn(max = 144.dp).padding(horizontal = 8.dp)) {
-                                                Text(name, style = MiuixTheme.textStyles.footnote1, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                if (mimeType == "application/pdf") Text(AiStrings.attachmentPdfPage.filled("page", pdfPage), style = MiuixTheme.textStyles.footnote2,
-                                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                                            }
-                                            IconButton(enabled = !busy, onClick = { images = images.filterNot { it == uri } }, modifier = Modifier.size(44.dp)) {
-                                                Icon(MiuixIcons.Symbol.Close.toImageVector(), contentDescription = "${AiStrings.removeImage.text} · $name", modifier = Modifier.size(20.dp))
+                        LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+                            item(key = "editor") {
+                                Column {
+                                    if (images.isNotEmpty()) {
+                                        Text(AiStrings.attachmentsCount.filled("count", images.size),
+                                            Modifier.padding(start = 16.dp, top = 12.dp), style = MiuixTheme.textStyles.footnote1,
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            attachmentInfo.forEach { (uri, name, mimeType) ->
+                                                QingyuCard(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surface)) {
+                                                    Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                        if (mimeType != "application/pdf") AsyncImage(model = uri, contentDescription = name, modifier = Modifier.size(48.dp))
+                                                        Column(Modifier.widthIn(max = 144.dp).padding(horizontal = 8.dp)) {
+                                                            Text(name, style = MiuixTheme.textStyles.footnote1, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                            if (mimeType == "application/pdf") Text(AiStrings.attachmentPdfPage.filled("page", pdfPage), style = MiuixTheme.textStyles.footnote2,
+                                                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                                                        }
+                                                        IconButton(enabled = !busy, onClick = { images = images.filterNot { it == uri } }, modifier = Modifier.size(44.dp)) {
+                                                            Icon(MiuixIcons.Symbol.Close.toImageVector(), contentDescription = "${AiStrings.removeImage.text} · $name", modifier = Modifier.size(20.dp))
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
+                                        if (attachmentInfo.any { it.third == "application/pdf" }) {
+                                            AiTextField(pdfPage, { pdfPage = it }, label = AiStrings.pdfPage.text, singleLine = true,
+                                                enabled = !busy, modifier = Modifier.padding(horizontal = 16.dp))
+                                            Text(AiStrings.pdfPageHint.text, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                                style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                                        }
                                     }
+                                    AiTextField(input, { input = it }, label = AiStrings.message.text, useLabelAsPlaceholder = true,
+                                        colors = TextFieldDefaults.textFieldColors(borderColor = MiuixTheme.colorScheme.secondaryContainer),
+                                        maxLines = 4, modifier = Modifier.fillMaxWidth().heightIn(max = 144.dp))
                                 }
                             }
-                            if (attachmentInfo.any { it.third == "application/pdf" }) {
-                                AiTextField(pdfPage, { pdfPage = it }, label = AiStrings.pdfPage.text, singleLine = true,
-                                    enabled = !busy, modifier = Modifier.padding(horizontal = 16.dp))
-                                Text(AiStrings.pdfPageHint.text, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                                    style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                            }
                         }
-                        AiTextField(input, { input = it }, label = AiStrings.message.text, useLabelAsPlaceholder = true,
-                            colors = TextFieldDefaults.textFieldColors(borderColor = MiuixTheme.colorScheme.secondaryContainer),
-                            modifier = Modifier.fillMaxWidth().heightIn(max = 144.dp))
                         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(enabled = !busy, modifier = Modifier.size(44.dp),
+                            IconButton(enabled = !busy && !voiceActive, modifier = Modifier.size(44.dp),
                                 onClick = { picker.launch(arrayOf("image/*", "application/pdf")) }) {
                                 Icon(MiuixIcons.Symbol.AddImage.toImageVector(), contentDescription = AiStrings.chooseImage.text,
                                     tint = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.size(24.dp))
                             }
-                            val voiceConversationId = chat.id
-                            key(voiceConversationId) {
-                                AiVoiceButton(enabled = !busy, onText = { text ->
-                                    if (session.chat.id == voiceConversationId) input = listOf(input, text).filter(String::isNotBlank).joinToString("\n")
-                                }, onSettings = onSettings)
+                            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                val voiceConversationId = chat.id
+                                key(voiceConversationId) {
+                                    AiVoiceButton(enabled = !busy, onText = { text ->
+                                        if (session.chat.id == voiceConversationId) input = listOf(input, text).filter(String::isNotBlank).joinToString("\n")
+                                    }, onSettings = onSettings, onActiveChange = { voiceActive = it })
+                                }
                             }
-                            Spacer(Modifier.weight(1f))
                             Button(onClick = {
                                 when (busy) {
                                     true -> session.stop()
                                     false -> send()
                                 }
-                            }, enabled = busy || input.isNotBlank() || images.isNotEmpty(), colors = ButtonDefaults.buttonColorsPrimary(),
+                            }, enabled = busy || !voiceActive && (input.isNotBlank() || images.isNotEmpty()), colors = ButtonDefaults.buttonColorsPrimary(),
                                 modifier = Modifier.size(44.dp), minWidth = 44.dp, minHeight = 44.dp,
                                 cornerRadius = 22.dp, insideMargin = PaddingValues(0.dp)) {
                                 Icon(when (busy) { true -> MiuixIcons.Symbol.Stop; false -> MiuixIcons.Symbol.Send }.toImageVector(),
@@ -273,6 +297,10 @@ fun AiAssistantPage(repository: TimetableRepository, onBack: () -> Unit, onSetti
                         }
                     }
                 }
+            }
+            if (emptyChat) item {
+                Text(AiStrings.requestNotice.text, Modifier.padding(horizontal = 24.dp),
+                    style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
             }
             (0..messages.size).forEach { index ->
                 operationsByPosition[index].orEmpty().forEach { fact ->

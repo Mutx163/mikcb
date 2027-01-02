@@ -37,7 +37,8 @@ internal class AiVoiceTranscriptionState {
 }
 
 @Composable
-fun AiVoiceButton(enabled: Boolean, onText: (String) -> Unit, onSettings: () -> Unit) {
+fun AiVoiceButton(enabled: Boolean, onText: (String) -> Unit, onSettings: () -> Unit,
+    onActiveChange: (Boolean) -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val store = remember { AiLocalStore(context.applicationContext) }
@@ -45,6 +46,7 @@ fun AiVoiceButton(enabled: Boolean, onText: (String) -> Unit, onSettings: () -> 
     val ownership = remember { AiVoiceSessionState() }
     val currentEnabled by rememberUpdatedState(enabled)
     val currentOnText by rememberUpdatedState(onText)
+    val currentOnActiveChange by rememberUpdatedState(onActiveChange)
     val permission = remember { PermissionFlow(PermissionSystemActions.isGranted(context, Manifest.permission.RECORD_AUDIO)) }
     val scope = rememberCoroutineScope()
     val snackbar = LocalAppSnackbar.current
@@ -52,6 +54,7 @@ fun AiVoiceButton(enabled: Boolean, onText: (String) -> Unit, onSettings: () -> 
     var requesting by remember { mutableStateOf(false) }
     val transcription = remember { AiVoiceTranscriptionState() }
     val transcribing = transcription.transcribing
+    SideEffect { onActiveChange(requesting || recording || transcribing) }
     var job by remember { mutableStateOf<Job?>(null) }
     fun cancel() { ownership.cancel(); recorder.close(); recording = false; transcription.cancel(); job?.cancel() }
     fun start() {
@@ -75,7 +78,7 @@ fun AiVoiceButton(enabled: Boolean, onText: (String) -> Unit, onSettings: () -> 
             if (event == Lifecycle.Event.ON_RESUME) permission.onHostResumed(PermissionSystemActions.isGranted(context, Manifest.permission.RECORD_AUDIO))
         }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer); cancel() }
+        onDispose { lifecycle.removeObserver(observer); cancel(); currentOnActiveChange(false) }
     }
     TextButton(text = when { recording -> AiStrings.finishRecording.text; transcribing -> AiStrings.stop.text; else -> AiStrings.voice.text },
         enabled = enabled && !requesting || recording || transcribing, onClick = {

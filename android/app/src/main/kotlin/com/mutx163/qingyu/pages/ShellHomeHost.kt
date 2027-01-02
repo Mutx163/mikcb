@@ -2,6 +2,8 @@ package com.mutx163.qingyu.pages
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -17,7 +19,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.app.CourseRecolorSheetHost
 import com.mutx163.qingyu.app.TimetableSettingsModel
 import com.mutx163.qingyu.app.rememberHomeBackdropChrome
@@ -89,8 +93,11 @@ internal fun ShellHomeHost(
     if (!dockContentMounted && dockRevealing) {
         SideEffect { dockContentMounted = true }
     }
+    val hideDockForChatInput = currentRootId == "aiAssistant" && WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val dockRelief = rememberHomeFloatingInsets(settingsModel).scrollRelief
     CompositionLocalProvider(
-        LocalGlassDockScrollRelief provides rememberHomeFloatingInsets(settingsModel).scrollRelief,
+        // 键盘进出时保留坞高度下限；聊天页以 Insets union 去重，避免输入区先降再升。
+        LocalGlassDockScrollRelief provides if (shellRail.railVisible) 0.dp else dockRelief,
     ) {
         if (!dockContentMounted && !dockRevealing) {
             Box(modifier = Modifier.fillMaxSize())
@@ -161,7 +168,7 @@ internal fun ShellHomeHost(
                 wallpaperLuminance = rememberHomeBackdropChrome(settingsModel).bands?.dock,
                 settingsModel = settingsModel,
                 selectedId = dockSelectedIdOf(currentRootId, wiring.homeViewMode),
-                replacedByRail = shellRail.railVisible,
+                replacedByRail = shellRail.railVisible || hideDockForChatInput,
                 isNavigable = { id -> shellTimetableMenuSupported(id) },
                 onSelect = navigation::selectRoot,
                 onRoundButton = { navigation.handleRoundButton(settingsModel.glassDockButtonEntryId) },
