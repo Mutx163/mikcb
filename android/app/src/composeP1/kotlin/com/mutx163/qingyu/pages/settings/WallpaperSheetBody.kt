@@ -504,6 +504,7 @@ internal fun WallpaperPageList(
         innerPadding = PaddingValues(0.dp),
         modifier = modifier,
         contentPadding = contentPadding,
+        scrollOnlyOnOverflow = true,
     ) {
         items(items = visibleNodes, key = { it.id }) { node ->
             when {
