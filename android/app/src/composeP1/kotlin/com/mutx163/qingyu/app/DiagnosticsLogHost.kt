@@ -33,6 +33,8 @@ import com.mutx163.qingyu.infra.recordingEnabledFromPrefs
 import com.mutx163.qingyu.pages.diagnostics.AppLogSource
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsLogFeedLogic
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsLogFeedState
+import com.mutx163.qingyu.pages.diagnostics.DiagnosticsLogExportRequest
+import com.mutx163.qingyu.pages.diagnostics.DiagnosticsLogExportScope
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsLogPaging
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsLogTimeSort
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsLogViewMode
@@ -40,14 +42,12 @@ import com.mutx163.qingyu.pages.diagnostics.DiagnosticsLogViewport
 import com.mutx163.qingyu.pages.diagnostics.DiagnosticsStrings
 import com.mutx163.qingyu.pages.diagnostics.LiveDiagnosticsLogPage
 import com.mutx163.qingyu.pages.diagnostics.LogViewerEntryLogic
-import com.mutx163.qingyu.pages.diagnostics.buildDiagnosticsFullLogText
 import com.mutx163.qingyu.pages.diagnostics.buildDiagnosticsLogViewState
 import com.mutx163.qingyu.pages.diagnostics.buildDiagnosticsLogContent
 import com.mutx163.qingyu.pages.diagnostics.chronologicalDiagnosticsEntries
 import com.mutx163.qingyu.pages.diagnostics.diagnosticsEntryIdAtItemIndex
 import com.mutx163.qingyu.pages.diagnostics.diagnosticsItemIndexOfEntry
 import com.mutx163.qingyu.pages.diagnostics.isStuckToLatest
-import com.mutx163.qingyu.pages.diagnostics.resetWindowForFilter
 import com.mutx163.qingyu.pages.diagnostics.timeSortFromPreference
 import com.mutx163.qingyu.pages.diagnostics.timeSortPreferenceValue
 import kotlinx.coroutines.Dispatchers
@@ -84,7 +84,7 @@ import java.io.IOException
  * | 4 | 显示设备信息 | `deviceInfoExpanded`（Dart `_deviceInfoExpanded`） |
  * | 5 | 切视图模式 | `viewMode`（Dart `_showDisplayOptionsSheet` 637-647 行） |
  * | 6 | 切时间排序 | `setTimeSort` + 落盘 `flutter.diagnostics_log_time_sort`（Dart 131-151 行） |
- * | 7 | 复制 | `copyLogs` → `ClipboardManager` + toast `appLogsCopied`（Dart 970-981 行） |
+ * | 7 | 复制 | `copyLogs` → `ClipboardManager` + 提示 `diagnosticsCopiedCount`（Dart 970-981 行） |
  * | 8 | 导出/分享 | `exportLogs` → 写缓存文件 + 系统分享面板（见 [shareLogText]） |
  * | 9 | 清空 | 页面内确认弹层 → `clearLogs` → 应用日志 + 原生诊断日志一起清 |
  *
@@ -104,6 +104,7 @@ import java.io.IOException
 fun DiagnosticsLogHost(
     onBack: () -> Unit,
     source: AppLogSource = AppLogSource.MERGED,
+    onOpenSettings: () -> Unit = onBack,
 ) {
     val context = LocalContext.current
     val appSnackbar = LocalAppSnackbar.current
@@ -117,13 +118,12 @@ fun DiagnosticsLogHost(
     var viewMode by remember { mutableStateOf(DiagnosticsLogViewMode.STRUCTURED) }
     var timeSort by remember { mutableStateOf(DiagnosticsLogTimeSort.ASCENDING) }
     var selectedLevel by remember { mutableStateOf(DiagnosticsLogLevel.ALL) }
-    // 类别筛选（`category=network`）：与等级筛选正交，可叠加（网络 + 错误）。
-    // 复制 / 导出**不跟它走**：导出要的是现场全量，被筛掉的往往才是最需要的。
     var networkOnly by remember { mutableStateOf(false) }
     var viewport by remember { mutableStateOf(DiagnosticsLogViewport()) }
     var expandedEntryIds by remember { mutableStateOf(emptySet<String>()) }
     var deviceInfoExpanded by remember { mutableStateOf(false) }
     var isExporting by remember { mutableStateOf(false) }
+    var exportRequest by remember { mutableStateOf<DiagnosticsLogExportRequest?>(null) }
     var isClearing by remember { mutableStateOf(false) }
     var recordingEnabled by remember { mutableStateOf<Boolean?>(null) }
     var loadedOnce by remember { mutableStateOf(false) }
@@ -140,7 +140,8 @@ fun DiagnosticsLogHost(
             .putString("$PREFS_KEY_PREFIX$DIAGNOSTICS_LOG_TIME_SORT_KEY", timeSortPreferenceValue(sort))
             .apply()
         timeSort = sort
-        viewport = viewport.copy(pinnedStartIndex = null, windowEndPin = null)
+        pendingAnchor = null
+        viewport = DiagnosticsLogViewport()
     }
 
     androidx.compose.runtime.DisposableEffect(source) {
@@ -148,6 +149,10 @@ fun DiagnosticsLogHost(
             val authorization = kotlin.coroutines.coroutineContext[com.mutx163.qingyu.pages.ai.AiOperationAuthorization]
             authorization?.check?.invoke()?.let { return@perform it }
             val action = arguments["action"]
+            if (action == "latest") {
+                pendingAnchor = null
+                viewport = DiagnosticsLogViewport()
+            }
             if (action == "set") {
                 (arguments["level"] as? String)?.let { selectedLevel = DiagnosticsLogLevel.valueOf(it.uppercase()) }
                 (arguments["networkOnly"] as? Boolean)?.let { networkOnly = it }
@@ -165,11 +170,20 @@ fun DiagnosticsLogHost(
                 reloadKey++
             }
             if (action == "copy") {
-                val text = buildDiagnosticsFullLogText(feed.parsed, selectedLevel)
+                val request = DiagnosticsLogExportRequest(feed.parsed, selectedLevel, networkOnly, timeSort)
+                val range = if (arguments["scope"] == "all") DiagnosticsLogExportScope.ALL else DiagnosticsLogExportScope.FILTERED
+                val count = if (range == DiagnosticsLogExportScope.ALL) request.totalCount else request.filteredCount
+                if (count == 0) return@perform com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("logs_empty", DiagnosticsStrings.diagnosticsNoMatchingTitle.text)
+                val text = withContext(Dispatchers.Default) { request.text(range) }
+                authorization?.check?.invoke()?.let { return@perform it }
                 (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("diagnostics", text))
             }
             if (action == "export") {
-                val text = buildDiagnosticsFullLogText(feed.parsed, selectedLevel)
+                val request = DiagnosticsLogExportRequest(feed.parsed, selectedLevel, networkOnly, timeSort)
+                val range = if (arguments["scope"] == "all") DiagnosticsLogExportScope.ALL else DiagnosticsLogExportScope.FILTERED
+                val count = if (range == DiagnosticsLogExportScope.ALL) request.totalCount else request.filteredCount
+                if (count == 0) return@perform com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("logs_empty", DiagnosticsStrings.diagnosticsNoMatchingTitle.text)
+                val text = withContext(Dispatchers.Default) { request.text(range) }
                 val launched = withContext(Dispatchers.IO) { shareLogText(context, text, LogViewerEntryLogic.exportFileName(source, System.currentTimeMillis()), config.shareText, config.shareSubject, authorize = { authorization?.check?.invoke() == null }) }
                 if (!launched) return@perform com.mutx163.qingyu.pages.ai.AiOperationResult.Failed("share_failed", "share_failed")
             }
@@ -288,6 +302,7 @@ fun DiagnosticsLogHost(
         )
     }
 
+    val contentPending = content.parsed !== feed.parsed || content.selectedLevel != selectedLevel || content.networkOnly != networkOnly
     val viewState = buildDiagnosticsLogViewState(
         title = config.title,
         parsed = content.parsed,
@@ -298,9 +313,9 @@ fun DiagnosticsLogHost(
         networkOnly = networkOnly,
         expandedEntryIds = expandedEntryIds,
         isDeviceInfoExpanded = deviceInfoExpanded,
-        isRecordingEnabled = recordingEnabled,
-        isInitializing = feed.isInitializing || content.parsed !== feed.parsed,
-        isParsing = feed.isParsing,
+        isRecordingEnabled = recordingEnabled.takeIf { source == AppLogSource.MERGED },
+        isInitializing = feed.isInitializing || contentPending,
+        isParsing = feed.isParsing || contentPending,
         loadError = feed.loadError,
         isExporting = isExporting,
         isClearing = isClearing,
@@ -392,14 +407,16 @@ fun DiagnosticsLogHost(
         }
         selectedLevel = level
         // Dart 605-615：换筛选时解开起点与末端冻结，回到贴最新一页。
-        viewport = resetWindowForFilter(resolvedViewport)
+        pendingAnchor = null
+        viewport = DiagnosticsLogViewport()
     }
 
     fun toggleNetwork() {
         networkOnly = !networkOnly
         // 与换等级同一口径：筛选范围变了就回到贴最新一页。窗口是按「筛后条数」算的，
         // 不重置的话 200 条窗口可能整个落在筛后的短列表之外，表现为列表突然空一下。
-        viewport = resetWindowForFilter(resolvedViewport)
+        pendingAnchor = null
+        viewport = DiagnosticsLogViewport()
     }
 
     fun loadEarlier() {
@@ -415,16 +432,15 @@ fun DiagnosticsLogHost(
     }
 
     fun copyLogs() {
-        val parsed = feed.parsed
-        val level = selectedLevel
+        val request = DiagnosticsLogExportRequest(feed.parsed, selectedLevel, networkOnly, timeSort)
         scope.launch {
-            val text = withContext(Dispatchers.Default) { buildDiagnosticsFullLogText(parsed, level) }
+            val text = withContext(Dispatchers.Default) { request.text(DiagnosticsLogExportScope.FILTERED) }
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             val copied = clipboard != null && runCatching {
                 clipboard.setPrimaryClip(ClipData.newPlainText(CLIP_LABEL, text))
             }.isSuccess
             if (copied) {
-                appSnackbar.show(DiagnosticsStrings.appLogsCopied.text)
+                appSnackbar.show(DiagnosticsStrings.diagnosticsCopiedCount.filled("count", request.filteredCount.toString()))
                 return@launch
             }
             appSnackbar.show(DiagnosticsStrings.appLogsCopyFailed.text)
@@ -432,16 +448,14 @@ fun DiagnosticsLogHost(
         }
     }
 
-    fun exportLogs() {
+    fun exportLogs(request: DiagnosticsLogExportRequest, range: DiagnosticsLogExportScope) {
         if (isExporting) {
             return
         }
-        val parsed = feed.parsed
-        val level = selectedLevel
         isExporting = true
         scope.launch {
             try {
-                val text = withContext(Dispatchers.Default) { buildDiagnosticsFullLogText(parsed, level) }
+                val text = withContext(Dispatchers.Default) { request.text(range) }
                 if (text.isBlank()) {
                     config.emptyExportMessage?.let { appSnackbar.show(it) }
                     return@launch
@@ -516,7 +530,32 @@ fun DiagnosticsLogHost(
         onViewModeChange = { mode -> viewMode = mode },
         onTimeSortChange = ::setTimeSort,
         onCopy = ::copyLogs,
-        onExport = ::exportLogs,
+        onExport = {
+            val request = DiagnosticsLogExportRequest(feed.parsed, selectedLevel, networkOnly, timeSort)
+            if (viewState.hasActiveFilters) exportRequest = request
+            if (!viewState.hasActiveFilters) exportLogs(request, DiagnosticsLogExportScope.ALL)
+        },
+        exportRequest = exportRequest,
+        onDismissExport = { exportRequest = null },
+        onConfirmExport = { range ->
+            val request = exportRequest
+            exportRequest = null
+            if (request != null) exportLogs(request, range)
+        },
+        onResetFilters = {
+            selectedLevel = DiagnosticsLogLevel.ALL
+            networkOnly = false
+            pendingAnchor = null
+            viewport = DiagnosticsLogViewport()
+        },
+        onReturnToLatest = {
+            pendingAnchor = null
+            viewport = DiagnosticsLogViewport()
+        },
+        onOpenSettings = onOpenSettings,
+        clearDescription = if (source == AppLogSource.MERGED) {
+            DiagnosticsStrings.diagnosticsClearMergedBody.text
+        } else DiagnosticsStrings.diagnosticsClearBody.text,
         onClear = ::clearLogs,
         onRefresh = { reloadKey++ },
     )

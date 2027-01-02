@@ -1,11 +1,28 @@
 package com.mutx163.qingyu.pages.diagnostics
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.mutx163.qingyu.components.QingyuSectionTitle
+import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.RadioButtonPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import top.yukonga.miuix.kmp.symbol.toImageVector
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +40,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,7 +56,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuCardDefaults
@@ -85,32 +100,12 @@ import top.yukonga.miuix.kmp.icon.symbol.Tune
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 
-/**
- * 诊断日志查看器 · Compose 渲染层（Phase 3）。
- *
- * 对应 Flutter `lib/screens/live_diagnostics_log_viewer_screen.dart`：
- * - 顶栏：返回 + 标题（来自 viewState，如「应用日志」「超级岛日志」）+ 查看与排序 /
- *   复制 / 导出 / 清空四个动作（可用性由 viewState 的 canXxx 决定）；
- * - 头部：等级筛选芯片条（`全部 12` 这样带计数），解析中追加小进度圈；
- * - 列表：设备与导出信息卡（可展开）、「加载更早日志 剩余 N 条」入口行、
- *   日志条目（折叠一行 / 展开看时间、消息与详情键值）；
- * - 三态：加载中 / 暂无日志 / 当前筛选下没有日志；加载失败改用错误态并提供刷新；
- * - 「查看与排序」底部弹层：结构化/原文 + 正序/倒序。
- *
- * **不做业务计算**：条目顺序、分页窗口、计数、文案都来自 [DiagnosticsLogViewState]；
- * 这里只把状态画出来，并把点击换成回调。
- */
+/** 应用日志的筛选、阅读与导出界面。 */
 @Composable
 fun LiveDiagnosticsLogPage(
     viewState: DiagnosticsLogViewState,
     onBack: () -> Unit,
     onSelectLevel: (DiagnosticsLogLevel) -> Unit,
-    /**
-     * 类别筛选（`category=network`）的开关回调。
-     *
-     * 开关状态由宿主持有、已算进 [viewState] 的 `categoryChip`；这里只把点击换成回调。
-     * 不传也能画（显示全量网络条目数），只是点了不生效——所以正式接线必须传。
-     */
     onToggleNetwork: () -> Unit = {},
     onLoadEarlier: () -> Unit,
     onToggleEntry: (String) -> Unit,
@@ -121,28 +116,36 @@ fun LiveDiagnosticsLogPage(
     onExport: () -> Unit,
     onClear: () -> Unit,
     onRefresh: (() -> Unit)? = null,
-    /**
-     * 列表状态由宿主持有：宿主用它做三件 Dart 侧有、渲染层做不了的事——
-     * 贴最新端判定（`_syncStickToLatest` 382-400 行）、自动滚到最新端
-     * （`_scheduleAutoScroll` 402-444 行）、「加载更早」后的视口锚定
-     * （`_loadEarlierEntriesWithAnchor` 872-911 行）。
-     */
     listState: LazyListState = rememberLazyListState(),
+    onResetFilters: () -> Unit = {},
+    onReturnToLatest: () -> Unit = {},
+    onOpenSettings: () -> Unit = onBack,
+    clearDescription: String = DiagnosticsStrings.diagnosticsClearMergedBody.text,
+    exportRequest: DiagnosticsLogExportRequest? = null,
+    onDismissExport: () -> Unit = {},
+    onConfirmExport: (DiagnosticsLogExportScope) -> Unit = {},
 ) {
     val dark = isSystemInDarkTheme()
-    // 弹层显隐是纯 UI 状态（Dart 用 showHyperosSheet），不属于模型层。
+    var showFilters by remember { mutableStateOf(false) }
     var showOptions by remember { mutableStateOf(false) }
-    // 清空确认：Dart 的 `_clearLogs`（1001-1037 行）是点了就清、没有二次确认。
-    // 本批按任务书要求加了确认步，避免误触把用户排查现场清掉（处置见 _DIAG-log-gaps.md）。
     var showClearConfirm by remember { mutableStateOf(false) }
-    val showLogControls = !viewState.isLoading && !viewState.isEmpty &&
-        (viewState.loadError == null || viewState.canCopy)
+    var showMore by remember { mutableStateOf(false) }
+    val menuMounted = remember { mutableStateOf(false) }
+    var menuBounds by remember { mutableStateOf(Rect.Zero) }
+    var exportScope by remember(exportRequest) {
+        mutableStateOf(if (exportRequest?.filteredCount == 0) DiagnosticsLogExportScope.ALL else DiagnosticsLogExportScope.FILTERED)
+    }
+    val showLogControls = !viewState.isLoading && (viewState.loadError == null || viewState.totalCount > 0)
 
-    // 顶栏变体：Dart 侧 live_diagnostics_log_viewer_screen.dart 也是 HyperosSubpage，但显式写了
-    // collapsibleLargeTitle: false（:481，日志页顶部有一段不动的死区）⇒ 对应官方 SmallTopAppBar，
-    // 单行小标题、本来就没有大标题可收。
-    // 所以必须走 `QingyuPageScaffold(smallTopBar = true)`：默认变体（可折叠大标题）
-    // 会凭空长出一个 32sp 大标题，也会让 `PageScaffoldGuardTest` 变红。
+    LaunchedEffect(showMore) {
+        if (showMore) {
+            menuMounted.value = true
+            return@LaunchedEffect
+        }
+        delay(480)
+        menuMounted.value = false
+    }
+
     QingyuPageScaffold(
         title = viewState.title,
         onBack = onBack,
@@ -150,311 +153,279 @@ fun LiveDiagnosticsLogPage(
         bottomContent = {
             if (showLogControls) {
                 Column {
-                    DiagnosticsLevelFilterBar(
-                        chips = viewState.levelChips,
-                        networkChip = viewState.categoryChip,
-                        onToggleNetwork = onToggleNetwork,
-                        isParsing = viewState.isParsing,
-                        onSelectLevel = onSelectLevel,
-                        dark = dark,
+                    ArrowPreference(
+                        title = viewState.filterSummary,
+                        modifier = Modifier.semantics {
+                            contentDescription = DiagnosticsStrings.diagnosticsFilterTitle.text
+                        },
+                        onClick = { showFilters = true },
+                        endActions = {
+                            if (!viewState.isParsing && !viewState.isClearing) {
+                                Text(
+                                    text = DiagnosticsStrings.diagnosticsMatchCount.filled("count", viewState.matchingCount.toString()),
+                                    style = MiuixTheme.textStyles.footnote1,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                )
+                            }
+                            if (viewState.isParsing || viewState.isClearing) {
+                                QingyuLoadingInline(slot = QingyuLoadingSlot.Badge)
+                            }
+                        },
                     )
-                    if (viewState.loadError != null) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    if (viewState.loadError != null && viewState.totalCount > 0) {
+                        BasicComponent(
+                            onClick = onRefresh,
+                            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            endActions = {
+                                Text(DiagnosticsStrings.diagnosticsRetry.text, style = MiuixTheme.textStyles.footnote1)
+                            },
                         ) {
                             Text(
-                                text = DiagnosticsStrings.diagnosticsLoadFailedTitle.text,
+                                DiagnosticsStrings.diagnosticsRefreshFailed.text,
                                 style = MiuixTheme.textStyles.footnote1,
                                 color = MiuixTheme.colorScheme.error,
-                                modifier = Modifier.weight(1f),
                             )
-                            if (onRefresh != null) {
-                                Button(onClick = onRefresh) {
-                                    Text(text = DiagnosticsStrings.liveTestingRefreshAction.text)
-                                }
-                            }
                         }
                     }
-                    if (viewState.showPausedHint) {
-                        Text(
-                            text = DiagnosticsStrings.appLogsRecordingPausedHint.text,
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = Color(QingyuTheme.secondaryText(dark)),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                        )
+                    if (viewState.showPausedHint && !viewState.isEmpty) {
+                        BasicComponent(
+                            onClick = onOpenSettings,
+                            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            endActions = {
+                                Text(DiagnosticsStrings.diagnosticsOpenSettings.text, style = MiuixTheme.textStyles.footnote1)
+                            },
+                        ) {
+                            Text(
+                                DiagnosticsStrings.diagnosticsRecordingOff.text,
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
                     }
                 }
             }
         },
-        // 右上动作键与左上返回键同一套外观：共享玻璃圆底 + 细边 + 小外浮影
-        //（门控：内容压到顶栏带下面才出圆底，静止是裸图标——与返回键同一个信号）。
-        actions = {
-            if (viewState.loadError == null || viewState.canCopy) {
-                QingyuGlassIconButton(
-                    onClick = { showOptions = true },
-                    contentDescription = DiagnosticsStrings.diagnosticsDisplayOptionsTitle.text,
-                    icon = MiuixIcons.Symbol.Tune.toImageVector(),
-                    tint = Color(QingyuTheme.actionIcon(dark)),
-                )
-                QingyuGlassIconButton(
-                    onClick = onCopy,
-                    contentDescription = DiagnosticsStrings.appLogsCopyAction.text,
-                    icon = MiuixIcons.Symbol.Copy.toImageVector(),
-                    tint = Color(QingyuTheme.actionIcon(dark)),
-                    enabled = viewState.canCopy,
-                )
-                QingyuGlassIconButton(
-                    onClick = onExport,
-                    contentDescription = DiagnosticsStrings.appLogsExportAction.text,
-                    icon = MiuixIcons.Symbol.Share.toImageVector(),
-                    tint = Color(QingyuTheme.actionIcon(dark)),
-                    enabled = viewState.canExport,
-                ) {
-                    // 导出中换成进度圈（Dart `_buildHeaderActions` 516-525 行：
-                    // `_exporting ? HyperosCircularProgress(18) : Icon(ios_share)`）。
-                    if (viewState.isExporting) {
-                        // 档 B2（D1 统一）：图标位替换 18dp / 2dp，**不传 tint**——发布版这里是裸
-                        // `HyperosCircularProgress(18, 2)`，走 miuix 默认主色；套件 KDoc 口径同此。
-                        QingyuLoadingInline(slot = QingyuLoadingSlot.IconSlot)
-                    } else {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.Share.toImageVector(),
-                            contentDescription = null,
-                            tint = Color(QingyuTheme.actionIcon(dark)),
-                        )
-                    }
-                }
-                QingyuGlassIconButton(
-                    onClick = { showClearConfirm = true },
-                    contentDescription = DiagnosticsStrings.appLogsClearAction.text,
-                    icon = MiuixIcons.Symbol.Delete.toImageVector(),
-                    tint = Color(QingyuTheme.actionIcon(dark)),
-                    enabled = viewState.canClear,
-                ) {
-                    // 清空中同样换进度圈（Dart 526-532 行）。
-                    if (viewState.isClearing) {
-                        // 档 B2（D1 统一）：同上。
-                        QingyuLoadingInline(slot = QingyuLoadingSlot.IconSlot)
-                    } else {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
-                            contentDescription = null,
-                            tint = Color(QingyuTheme.actionIcon(dark)),
-                        )
+        bottomBar = {
+            if (viewState.showReturnToLatest) {
+                Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = QingyuPageCardMargin, vertical = 8.dp)) {
+                    Button(onClick = onReturnToLatest, modifier = Modifier.fillMaxWidth()) {
+                        Text(DiagnosticsStrings.diagnosticsReturnLatest.text)
                     }
                 }
             }
+        },
+        actions = {
+            QingyuGlassIconButton(
+                onClick = onExport,
+                contentDescription = DiagnosticsStrings.appLogsExportAction.text,
+                icon = MiuixIcons.Symbol.Share.toImageVector(),
+                enabled = viewState.canExport,
+            ) {
+                if (viewState.isExporting) {
+                    QingyuLoadingInline(slot = QingyuLoadingSlot.IconSlot)
+                }
+                if (!viewState.isExporting) {
+                    Icon(MiuixIcons.Symbol.Share.toImageVector(), contentDescription = null)
+                }
+            }
+            QingyuGlassIconButton(
+                onClick = { showMore = true },
+                contentDescription = DiagnosticsStrings.diagnosticsMore.text,
+                icon = MiuixIcons.Symbol.More.toImageVector(),
+                enabled = !viewState.isLoading && !viewState.isClearing,
+                modifier = Modifier.onGloballyPositioned {
+                    if (!showMore) menuBounds = it.boundsInWindow()
+                },
+            )
         },
     ) {
+        val pageBackdrop = LocalQingyuPageBackdrop.current
+        val showsList = !viewState.isLoading && !viewState.isEmpty && !viewState.showNoMatching && viewState.totalCount > 0
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(if (showLogControls && !viewState.showNoMatching) Modifier else Modifier.padding(innerPadding)),
+            modifier = Modifier.fillMaxSize().then(if (showsList) Modifier else Modifier.padding(innerPadding)),
         ) {
             when {
-                viewState.loadError != null && !viewState.canCopy -> DiagnosticsLoadErrorBody(
+                viewState.loadError != null && viewState.totalCount == 0 -> DiagnosticsLoadErrorBody(
                     error = viewState.loadError,
                     onRefresh = onRefresh,
                     dark = dark,
                 )
-
                 viewState.isLoading -> QingyuLoadingCenter()
-
                 viewState.isEmpty -> QingyuEmptyState(
                     icon = MiuixIcons.Symbol.File.toImageVector(),
-                    title = DiagnosticsStrings.diagnosticsEmptyTitle.text,
+                    title = if (viewState.showPausedHint) DiagnosticsStrings.diagnosticsRecordingOff.text else DiagnosticsStrings.diagnosticsEmptyTitle.text,
+                    description = if (viewState.showPausedHint) DiagnosticsStrings.diagnosticsRecordingOffHint.text else DiagnosticsStrings.diagnosticsEmptyHint.text,
+                    action = if (viewState.showPausedHint) {
+                        { Button(onClick = onOpenSettings) { Text(DiagnosticsStrings.diagnosticsOpenSettings.text) } }
+                    } else null,
                 )
+                viewState.showNoMatching -> QingyuEmptyState(
+                    icon = MiuixIcons.Symbol.Filter.toImageVector(),
+                    title = DiagnosticsStrings.diagnosticsNoMatchingTitle.text,
+                    action = { Button(onClick = onResetFilters) { Text(DiagnosticsStrings.diagnosticsResetFilter.text) } },
+                )
+                else -> DiagnosticsLogList(
+                    viewState = viewState,
+                    innerPadding = innerPadding,
+                    onLoadEarlier = onLoadEarlier,
+                    onToggleEntry = onToggleEntry,
+                    onToggleDeviceInfo = onToggleDeviceInfo,
+                    dark = dark,
+                    scrollBehavior = scrollBehavior,
+                    listState = listState,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
 
-                else -> {
-                    if (viewState.showNoMatching) {
-                        QingyuEmptyState(
-                            icon = MiuixIcons.Symbol.Filter.toImageVector(),
-                            title = DiagnosticsStrings.diagnosticsNoMatchingTitle.text,
-                        )
-                    } else {
-                        DiagnosticsLogList(
-                            viewState = viewState,
-                            innerPadding = innerPadding,
-                            onLoadEarlier = onLoadEarlier,
-                            onToggleEntry = onToggleEntry,
-                            onToggleDeviceInfo = onToggleDeviceInfo,
-                            dark = dark,
-                            scrollBehavior = scrollBehavior,
-                            listState = listState,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+        QingyuSheet(
+            show = showFilters,
+            title = DiagnosticsStrings.diagnosticsFilterTitle.text,
+            onDismissRequest = { showFilters = false },
+            contentPadsHorizontally = true,
+        ) {
+            GlassDropdownPreference(
+                title = DiagnosticsStrings.diagnosticsLevelLabel.text,
+                backdrop = LocalQingyuPageBackdrop.current,
+                items = viewState.levelChips.map { it.label },
+                selectedIndex = viewState.selectedLevel.ordinal,
+                onSelectedIndexChange = { onSelectLevel(viewState.levelChips[it].level) },
+            )
+            SwitchPreference(
+                title = DiagnosticsStrings.diagnosticsNetworkOnly.text,
+                checked = viewState.categoryChip.selected,
+                onCheckedChange = { onToggleNetwork() },
+            )
+            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = onResetFilters, enabled = viewState.hasActiveFilters, modifier = Modifier.weight(1f)) {
+                    Text(DiagnosticsStrings.diagnosticsResetFilter.text)
+                }
+                Button(onClick = { showFilters = false }, colors = ButtonDefaults.buttonColorsPrimary(), modifier = Modifier.weight(1f)) {
+                    Text(DiagnosticsStrings.diagnosticsDone.text)
                 }
             }
         }
-    }
 
-    QingyuSheet(
-        show = showOptions,
-        title = DiagnosticsStrings.diagnosticsDisplayOptionsTitle.text,
-        onDismissRequest = { showOptions = false },
-        // 内容自带 16dp（TabRow 的分段控件需要离面板边 16）：套件侧边距归零，避免叠成 32。
-        contentPadsHorizontally = true,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        QingyuSheet(
+            show = showOptions,
+            title = DiagnosticsStrings.diagnosticsDisplayOptionsTitle.text,
+            onDismissRequest = { showOptions = false },
+            contentPadsHorizontally = true,
         ) {
-            // 查看方式：结构化 / 原文（Dart 两个 tab）
+            QingyuSectionTitle(DiagnosticsStrings.diagnosticsViewMode.text)
             TabRow(
-                tabs = listOf(
-                    DiagnosticsStrings.diagnosticsStructuredTab.text,
-                    DiagnosticsStrings.diagnosticsRawTab.text,
-                ),
-                selectedTabIndex = if (viewState.viewMode == DiagnosticsLogViewMode.STRUCTURED) 0 else 1,
-                onTabSelected = { index ->
-                    val mode = if (index == 0) {
-                        DiagnosticsLogViewMode.STRUCTURED
-                    } else {
-                        DiagnosticsLogViewMode.RAW
-                    }
-                    if (mode != viewState.viewMode) onViewModeChange(mode)
-                },
+                tabs = listOf(DiagnosticsStrings.diagnosticsStructuredTab.text, DiagnosticsStrings.diagnosticsRawTab.text),
+                modifier = Modifier.padding(horizontal = 16.dp),
+                selectedTabIndex = viewState.viewMode.ordinal,
+                onTabSelected = { onViewModeChange(DiagnosticsLogViewMode.entries[it]) },
             )
-            // 时间排序：正序 / 倒序（Dart 第二个分段控件）
+            QingyuSectionTitle(DiagnosticsStrings.diagnosticsTimeOrder.text)
             TabRow(
-                tabs = listOf(
-                    DiagnosticsStrings.diagnosticsTimeSortAscending.text,
-                    DiagnosticsStrings.diagnosticsTimeSortDescending.text,
-                ),
-                selectedTabIndex = if (viewState.timeSort == DiagnosticsLogTimeSort.ASCENDING) 0 else 1,
-                onTabSelected = { index ->
-                    val sort = if (index == 0) {
-                        DiagnosticsLogTimeSort.ASCENDING
-                    } else {
-                        DiagnosticsLogTimeSort.DESCENDING
-                    }
-                    if (sort != viewState.timeSort) onTimeSortChange(sort)
-                },
+                tabs = listOf(DiagnosticsStrings.diagnosticsTimeSortAscending.text, DiagnosticsStrings.diagnosticsTimeSortDescending.text),
+                modifier = Modifier.padding(horizontal = 16.dp),
+                selectedTabIndex = viewState.timeSort.ordinal,
+                onTabSelected = { onTimeSortChange(DiagnosticsLogTimeSort.entries[it]) },
             )
         }
-    }
 
-    GlassDialog(
-        backdrop = LocalQingyuPageBackdrop.current,
-        show = showClearConfirm,
-        title = DiagnosticsStrings.appLogsClearAction.text,
-        onDismissRequest = { showClearConfirm = false },
-        // 内容自己写了左右 8dp；miuix 对话框默认 insideMargin 是 (24,24) ⇒ 合起来单边 32dp。
-        // 横向给 8dp：8（框架）+ 8（内容）= **16dp**，正好是本仓 Dart 对话框的口径
-        //（`docs/reference/changelog-2026-07-30-sheet-fixes.md`：`EdgeInsets.fromLTRB(16,16,16,16)`）。
-        // 纵向内容无自带边距，直接给 16dp（与其他弹层一致，不再用 miuix 默认 24）。
-        insideMargin = DpSize(8.dp, 16.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        QingyuSheet(
+            show = exportRequest != null,
+            title = DiagnosticsStrings.appLogsExportAction.text,
+            onDismissRequest = onDismissExport,
+            contentPadsHorizontally = true,
         ) {
-            Button(
-                onClick = { showClearConfirm = false },
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(text = DiagnosticsStrings.cancelAction.text)
-            }
-            Button(
-                onClick = {
-                    showClearConfirm = false
-                    onClear()
-                },
-                modifier = Modifier.weight(1f),
-                // 「确定」是出口：miuix `Button` 不传 colors 是 secondaryVariant 灰底，
-                // 与 Dart 主按钮（强调色）不一致。
-                colors = ButtonDefaults.buttonColorsPrimary(),
-            ) {
-                Text(text = DiagnosticsStrings.confirmAction.text)
-            }
-        }
-    }
-}
-
-/** 等级筛选芯片条（Dart `_buildLevelFilterBar`）+ 类别筛选芯片（`network`）。 */
-@Composable
-private fun DiagnosticsLevelFilterBar(
-    chips: List<DiagnosticsLevelChip>,
-    networkChip: DiagnosticsCategoryChip,
-    onToggleNetwork: () -> Unit,
-    isParsing: Boolean,
-    onSelectLevel: (DiagnosticsLogLevel) -> Unit,
-    dark: Boolean,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            modifier = Modifier
-                .horizontalScroll(rememberScrollState())
-                .padding(end = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            chips.forEach { chip ->
-                DiagnosticsFilterChip(
-                    label = chip.label,
-                    selected = chip.selected,
-                    onClick = { onSelectLevel(chip.level) },
-                    dark = dark,
+            exportRequest?.let { request ->
+                RadioButtonPreference(
+                    title = DiagnosticsStrings.diagnosticsExportFiltered.text,
+                    summary = DiagnosticsStrings.diagnosticsMatchCount.filled("count", request.filteredCount.toString()),
+                    selected = exportScope == DiagnosticsLogExportScope.FILTERED,
+                    enabled = request.filteredCount > 0,
+                    onClick = { exportScope = DiagnosticsLogExportScope.FILTERED },
                 )
+                RadioButtonPreference(
+                    title = DiagnosticsStrings.diagnosticsAllLogs.text,
+                    summary = DiagnosticsStrings.diagnosticsMatchCount.filled("count", request.totalCount.toString()),
+                    selected = exportScope == DiagnosticsLogExportScope.ALL,
+                    onClick = { exportScope = DiagnosticsLogExportScope.ALL },
+                )
+                Button(
+                    onClick = { onConfirmExport(exportScope) },
+                    colors = ButtonDefaults.buttonColorsPrimary(),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                ) { Text(DiagnosticsStrings.diagnosticsExportConfirm.text) }
             }
-            // 类别芯片排在等级芯片之后：等级是「哪一类严重度」，类别是「哪一来源」，
-            // 两者正交、可同时生效（网络 + 错误）。
-            DiagnosticsFilterChip(
-                label = networkChip.label,
-                selected = networkChip.selected,
-                onClick = onToggleNetwork,
-                dark = dark,
-            )
         }
-        if (isParsing) {
-            // 档 B3（D1 统一）：行尾极小角标 14dp / 2dp。
-            QingyuLoadingInline(slot = QingyuLoadingSlot.Badge)
+
+        GlassDialog(
+            backdrop = LocalQingyuPageBackdrop.current,
+            show = showClearConfirm,
+            title = DiagnosticsStrings.diagnosticsClearTitle.text,
+            onDismissRequest = { showClearConfirm = false },
+        ) {
+            Text(clearDescription, style = MiuixTheme.textStyles.body2)
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = { showClearConfirm = false }, modifier = Modifier.weight(1f)) {
+                    Text(DiagnosticsStrings.cancelAction.text)
+                }
+                Button(
+                    onClick = {
+                        showClearConfirm = false
+                        onClear()
+                    },
+                    modifier = Modifier.weight(1f),
+                    enabled = viewState.canClear,
+                ) { Text(DiagnosticsStrings.diagnosticsClearConfirm.text, color = MiuixTheme.colorScheme.error) }
+            }
         }
-    }
-}
 
-@Composable
-private fun DiagnosticsFilterChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    dark: Boolean,
-) {
-    val background = if (selected) {
-        Color(QingyuTheme.primary(dark = dark)).copy(alpha = if (dark) 0.22f else 0.12f)
-    } else {
-        Color(QingyuTheme.card(dark))
-    }
-    val textColor = if (selected) {
-        Color(QingyuTheme.primary(dark = dark))
-    } else {
-        Color(QingyuTheme.secondaryText(dark))
-    }
-
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(background)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MiuixTheme.textStyles.footnote1.shiftWeight(
-                if (selected) QingyuWeightDelta.SEMIBOLD else 0,
-            ),
-            color = textColor,
-        )
+        PopupLayout(
+            visible = menuMounted,
+            enableWindowDim = false,
+            enableBackHandler = false,
+            enterTransition = EnterTransition.None,
+            exitTransition = ExitTransition.None,
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                GlassPopup(
+                    show = showMore,
+                    anchorBounds = menuBounds,
+                    backdrop = pageBackdrop,
+                    onDismissRequest = { showMore = false },
+                ) {
+                    GlassPopupItem(
+                        text = if (viewState.hasActiveFilters) DiagnosticsStrings.diagnosticsCopyFiltered.text else DiagnosticsStrings.diagnosticsCopyAll.text,
+                        icon = MiuixIcons.Symbol.Copy.toImageVector(),
+                        enabled = viewState.canCopy,
+                        onClick = {
+                            showMore = false
+                            menuMounted.value = false
+                            onCopy()
+                        },
+                    )
+                    GlassPopupItem(
+                        text = DiagnosticsStrings.diagnosticsDisplayOptionsTitle.text,
+                        icon = MiuixIcons.Symbol.Tune.toImageVector(),
+                        onClick = {
+                            showMore = false
+                            menuMounted.value = false
+                            showOptions = true
+                        },
+                    )
+                    GlassPopupItem(
+                        text = DiagnosticsStrings.diagnosticsClearAll.text,
+                        modifier = Modifier.padding(top = 8.dp),
+                        icon = MiuixIcons.Symbol.Delete.toImageVector(),
+                        contentColor = MiuixTheme.colorScheme.error,
+                        enabled = viewState.canClear,
+                        onClick = {
+                            showMore = false
+                            menuMounted.value = false
+                            showClearConfirm = true
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -938,7 +909,7 @@ private fun DiagnosticsLoadErrorBody(
                 onClick = onRefresh,
                 modifier = Modifier.padding(top = 16.dp),
             ) {
-                Text(text = DiagnosticsStrings.liveTestingRefreshAction.text)
+                Text(text = DiagnosticsStrings.diagnosticsRetry.text)
             }
         }
     }

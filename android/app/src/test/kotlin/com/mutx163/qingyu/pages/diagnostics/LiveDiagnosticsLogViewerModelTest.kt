@@ -602,8 +602,8 @@ class LiveDiagnosticsLogViewerModelTest {
 
         assertTrue(state.showNoMatching)
         assertFalse(state.isEmpty)
-        // 无匹配不是空态：导出/复制仍按全量（Dart 复制按钮只看 `_parsed.entries.isEmpty`）。
-        assertTrue(state.canCopy)
+        assertFalse(state.canCopy)
+        assertTrue(state.canExport)
     }
 
     @Test
@@ -621,7 +621,7 @@ class LiveDiagnosticsLogViewerModelTest {
     }
 
     @Test
-    fun `记录关闭时在有条目的前提下显示暂停提示`() {
+    fun `记录关闭时在历史列表和空态都提供设置提示`() {
         val parsed = snapshot(listOf(entry(1_000, DiagnosticsLogLevel.INFO, "一")))
 
         val paused = buildDiagnosticsLogViewState(
@@ -646,6 +646,14 @@ class LiveDiagnosticsLogViewerModelTest {
         assertTrue(paused.showPausedHint)
         assertFalse(recording.showPausedHint)
         assertFalse(unknown.showPausedHint)
+        val emptyPaused = buildDiagnosticsLogViewState(
+            title = "应用日志",
+            parsed = DiagnosticsLogSnapshot.EMPTY,
+            viewport = DiagnosticsLogViewport(),
+            isRecordingEnabled = false,
+        )
+        assertTrue(emptyPaused.showPausedHint)
+        assertTrue(emptyPaused.isEmpty)
     }
 
     @Test
@@ -657,7 +665,7 @@ class LiveDiagnosticsLogViewerModelTest {
         )
         assertFalse(empty.canCopy)
         assertFalse(empty.canExport)
-        assertTrue(empty.canClear) // 清空不要求已有条目，只看回调与是否正在清
+        assertFalse(empty.canClear)
 
         val noExportCallback = buildDiagnosticsLogViewState(
             title = "应用日志",
@@ -685,6 +693,7 @@ class LiveDiagnosticsLogViewerModelTest {
         )
         assertFalse(busy.canExport)
         assertFalse(busy.canClear)
+        assertFalse(busy.canCopy)
     }
 
     @Test
@@ -757,6 +766,32 @@ class LiveDiagnosticsLogViewerModelTest {
             "应用日志\n----\n" + a.rawBlock.trim() + "\n\n" + b.rawBlock.trim(),
             text,
         )
+    }
+
+    @Test
+    fun `导出快照同时遵循等级类别排序且包含分页外日志`() {
+        val logs = (1..240).map {
+            entry(it.toLong(), DiagnosticsLogLevel.ERROR, "network-$it", category = "network")
+        } + listOf(
+            entry(241L, DiagnosticsLogLevel.INFO, "network-info", category = "network"),
+            entry(242L, DiagnosticsLogLevel.ERROR, "local-error"),
+        )
+        val request = DiagnosticsLogExportRequest(
+            parsed = snapshot(logs),
+            level = DiagnosticsLogLevel.ERROR,
+            networkOnly = true,
+            timeSort = DiagnosticsLogTimeSort.DESCENDING,
+        )
+
+        val filtered = com.mutx163.qingyu.infra.parseDiagnosticsLog(request.text(DiagnosticsLogExportScope.FILTERED))
+        val all = com.mutx163.qingyu.infra.parseDiagnosticsLog(request.text(DiagnosticsLogExportScope.ALL))
+
+        assertEquals(240, request.filteredCount)
+        assertEquals(242, request.totalCount)
+        assertEquals((240 downTo 1).map { "network-$it" }, filtered.entries.map { it.message })
+        assertEquals(242, all.entries.size)
+        assertEquals(listOf("local-error", "network-info"), all.entries.take(2).map { it.message })
+        assertEquals("network-1", all.entries.last().message)
     }
 
     // ==========================================

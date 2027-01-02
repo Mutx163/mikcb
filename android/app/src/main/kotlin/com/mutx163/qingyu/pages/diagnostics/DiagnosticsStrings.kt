@@ -9,7 +9,7 @@ import com.mutx163.qingyu.infra.DiagnosticsLogLevel
  * 机械比对，键缺失或值被改写都会红。要改界面文字，先改 ARB（六份同步）+
  * 重新生成 `gen-l10n`，再同步这里。
  *
- * 命名与 ARB 键逐字一致（`appLogsCopyAction` 等），便于 `grep` 双向核对。
+ * 命名与 ARB 键逐字一致（`appLogsExportAction` 等），便于 `grep` 双向核对。
  */
 typealias ArbText = com.mutx163.qingyu.app.ArbText
 
@@ -93,16 +93,12 @@ object DiagnosticsStrings {
     val problemReportIssueLastPage = ArbText("problemReportIssueLastPage", "问题附近的页面：{page}")
 
     // ── 日志查看器：顶栏动作与提示 ──
-    val appLogsCopyAction = ArbText("appLogsCopyAction", "复制日志")
-    val appLogsCopied = ArbText("appLogsCopied", "已复制当前日志")
     val appLogsCopyFailed = ArbText("appLogsCopyFailed", "复制日志失败，请重试")
     val appLogsExportFailed = ArbText("appLogsExportFailed", "导出日志失败，请重试")
     val appLogsExportAction = ArbText("appLogsExportAction", "导出日志")
     val appLogsClearAction = ArbText("appLogsClearAction", "清空日志")
     val appLogsCleared = ArbText("appLogsCleared", "已清空应用日志")
     val appLogsClearFailed = ArbText("appLogsClearFailed", "清空应用日志失败")
-    val appLogsRecordingPausedHint =
-        ArbText("appLogsRecordingPausedHint", "记录已关闭，下方为历史日志，关闭后不再新增")
 
     /** 顶栏返回按钮的无障碍标签（Dart 走 `HyperosSubpage` 的默认返回语义）。 */
     val closeAction = ArbText("closeAction", "关闭")
@@ -127,10 +123,38 @@ object DiagnosticsStrings {
     val diagnosticsDisplayOptionsTitle = ArbText("diagnosticsDisplayOptionsTitle", "查看与排序")
     val diagnosticsStructuredTab = ArbText("diagnosticsStructuredTab", "结构化")
     val diagnosticsRawTab = ArbText("diagnosticsRawTab", "原文")
-    val diagnosticsTimeSortAscending = ArbText("diagnosticsTimeSortAscending", "正序")
-    val diagnosticsTimeSortDescending = ArbText("diagnosticsTimeSortDescending", "倒序")
+    val diagnosticsTimeSortAscending = ArbText("diagnosticsTimeSortAscending", "从旧到新")
+    val diagnosticsTimeSortDescending = ArbText("diagnosticsTimeSortDescending", "从新到旧")
 
     // ── 日志查看器：状态与分页 ──
+    val diagnosticsAllLogs = ArbText("diagnosticsAllLogs", "全部日志")
+    val diagnosticsNetworkOnly = ArbText("diagnosticsNetworkOnly", "仅网络日志")
+    val diagnosticsNetworkLevel = ArbText("diagnosticsNetworkLevel", "{level} · 仅网络")
+    val diagnosticsFilterTitle = ArbText("diagnosticsFilterTitle", "筛选日志")
+    val diagnosticsResetFilter = ArbText("diagnosticsResetFilter", "重置筛选")
+    val diagnosticsMatchCount = ArbText("diagnosticsMatchCount", "{count} 条")
+    val diagnosticsCopyAll = ArbText("diagnosticsCopyAll", "复制全部日志")
+    val diagnosticsCopyFiltered = ArbText("diagnosticsCopyFiltered", "复制筛选结果")
+    val diagnosticsCopiedCount = ArbText("diagnosticsCopiedCount", "已复制 {count} 条日志")
+    val diagnosticsClearAll = ArbText("diagnosticsClearAll", "清空全部日志")
+    val diagnosticsClearTitle = ArbText("diagnosticsClearTitle", "清空全部日志？")
+    val diagnosticsClearMergedBody = ArbText("diagnosticsClearMergedBody", "将删除应用与超级岛的全部日志，不受当前筛选限制，无法撤销。")
+    val diagnosticsClearBody = ArbText("diagnosticsClearBody", "将删除此来源的全部日志，不受当前筛选限制，无法撤销。")
+    val diagnosticsClearConfirm = ArbText("diagnosticsClearConfirm", "清空")
+    val diagnosticsRecordingOff = ArbText("diagnosticsRecordingOff", "应用日志记录已关闭")
+    val diagnosticsOpenSettings = ArbText("diagnosticsOpenSettings", "前往设置")
+    val diagnosticsEmptyHint = ArbText("diagnosticsEmptyHint", "操作应用后可返回查看")
+    val diagnosticsRecordingOffHint = ArbText("diagnosticsRecordingOffHint", "开启后可记录复现过程")
+    val diagnosticsRefreshFailed = ArbText("diagnosticsRefreshFailed", "刷新失败，当前显示已加载日志")
+    val diagnosticsRetry = ArbText("diagnosticsRetry", "重试")
+    val diagnosticsReturnLatest = ArbText("diagnosticsReturnLatest", "回到最新")
+    val diagnosticsViewMode = ArbText("diagnosticsViewMode", "显示方式")
+    val diagnosticsTimeOrder = ArbText("diagnosticsTimeOrder", "时间顺序")
+    val diagnosticsExportFiltered = ArbText("diagnosticsExportFiltered", "当前筛选")
+    val diagnosticsExportConfirm = ArbText("diagnosticsExportConfirm", "导出")
+    val diagnosticsDone = ArbText("diagnosticsDone", "完成")
+    val diagnosticsMore = ArbText("diagnosticsMore", "更多操作")
+
     val diagnosticsEmptyTitle = ArbText("diagnosticsEmptyTitle", "暂无日志")
     val diagnosticsNoMatchingTitle = ArbText("diagnosticsNoMatchingTitle", "当前筛选下没有日志")
     val diagnosticsLoadFailedTitle = ArbText("diagnosticsLoadFailedTitle", "日志加载失败")
@@ -260,15 +284,39 @@ object DiagnosticsStrings {
             problemReportIssueOpenFailed,
             problemReportIssueSummary,
             problemReportIssueLastPage,
-            appLogsCopyAction,
-            appLogsCopied,
+            diagnosticsAllLogs,
+            diagnosticsNetworkOnly,
+            diagnosticsNetworkLevel,
+            diagnosticsFilterTitle,
+            diagnosticsResetFilter,
+            diagnosticsMatchCount,
+            diagnosticsCopyAll,
+            diagnosticsCopyFiltered,
+            diagnosticsCopiedCount,
+            diagnosticsClearAll,
+            diagnosticsClearTitle,
+            diagnosticsClearMergedBody,
+            diagnosticsClearBody,
+            diagnosticsClearConfirm,
+            diagnosticsRecordingOff,
+            diagnosticsOpenSettings,
+            diagnosticsEmptyHint,
+            diagnosticsRecordingOffHint,
+            diagnosticsRefreshFailed,
+            diagnosticsRetry,
+            diagnosticsReturnLatest,
+            diagnosticsViewMode,
+            diagnosticsTimeOrder,
+            diagnosticsExportFiltered,
+            diagnosticsExportConfirm,
+            diagnosticsDone,
+            diagnosticsMore,
             appLogsCopyFailed,
             appLogsExportFailed,
             appLogsExportAction,
             appLogsClearAction,
             appLogsCleared,
             appLogsClearFailed,
-            appLogsRecordingPausedHint,
             closeAction,
             cancelAction,
             confirmAction,

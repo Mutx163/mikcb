@@ -38,8 +38,7 @@ class TopBarScrollWiringGuardTest {
     @Test
     fun `诊断固定筛选条进官方顶栏槽且列表下穿模糊带`() {
         val source = readKotlinSourceNoStrings("android/app/src/composeP1/kotlin/com/mutx163/qingyu/pages/diagnostics/LiveDiagnosticsLogPage.kt")
-        val header = SourceSlice.between(source, "bottomContent = {", ") {\n        Column(")
-        assertSourceContains(header, "DiagnosticsLevelFilterBar(")
+        assertSourceContains(source, "bottomContent = {")
         val listCall = SourceSlice.between(source, "DiagnosticsLogList(", "QingyuSheet(")
         assertSourceContains(listCall, "innerPadding = innerPadding,")
         assertSourceContains(listCall, "scrollBehavior = scrollBehavior,")

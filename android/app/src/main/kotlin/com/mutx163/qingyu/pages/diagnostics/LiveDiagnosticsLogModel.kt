@@ -32,6 +32,27 @@ enum class DiagnosticsLogViewMode { STRUCTURED, RAW }
 /** 时间排序（Dart `DiagnosticsLogTimeSort`）。 */
 enum class DiagnosticsLogTimeSort { ASCENDING, DESCENDING }
 
+enum class DiagnosticsLogExportScope { FILTERED, ALL }
+
+data class DiagnosticsLogExportRequest(
+    val parsed: DiagnosticsLogSnapshot,
+    val level: DiagnosticsLogLevel,
+    val networkOnly: Boolean,
+    val timeSort: DiagnosticsLogTimeSort,
+) {
+    val filteredCount = filterDiagnosticsEntries(
+        if (networkOnly) networkEntries(parsed.entries) else parsed.entries, level,
+    ).size
+    val totalCount: Int get() = parsed.entries.size
+
+    fun text(scope: DiagnosticsLogExportScope): String = buildDiagnosticsFullLogText(
+        parsed = parsed,
+        level = if (scope == DiagnosticsLogExportScope.ALL) DiagnosticsLogLevel.ALL else level,
+        networkOnly = scope == DiagnosticsLogExportScope.FILTERED && networkOnly,
+        timeSort = timeSort,
+    )
+}
+
 /**
  * 分页窗口状态（Dart 里散在 `_stickToLatest / _pinnedStartIndex / _windowEndPin /
  * _currentStartIndex / _visibleEntries.length` 五个字段里）。
@@ -132,7 +153,12 @@ data class DiagnosticsLogViewState(
     val canClear: Boolean,
     val isExporting: Boolean,
     val isClearing: Boolean,
+    val matchingCount: Int = 0,
+    val totalCount: Int = 0,
+    val filterSummary: String = "",
+    val showReturnToLatest: Boolean = false,
 ) {
+    val hasActiveFilters: Boolean get() = selectedLevel != DiagnosticsLogLevel.ALL || categoryChip.selected
     /** 最新条目在视口底部（正序）；倒序时最新在最上方。 */
     val latestAtBottom: Boolean get() = timeSort == DiagnosticsLogTimeSort.ASCENDING
     val latestEntryId: String? get() = if (latestAtBottom) entries.lastOrNull()?.id else entries.firstOrNull()?.id
@@ -140,6 +166,8 @@ data class DiagnosticsLogViewState(
 
 data class DiagnosticsLogContent(
     val parsed: DiagnosticsLogSnapshot,
+    val selectedLevel: DiagnosticsLogLevel,
+    val networkOnly: Boolean,
     val entries: List<DiagnosticsLogEntryView>,
     val levelCounts: Map<DiagnosticsLogLevel, Int>,
     val networkCount: Int,
@@ -300,18 +328,17 @@ fun chronologicalDiagnosticsEntries(
 private fun networkEntries(entries: List<DiagnosticsLogEntry>): List<DiagnosticsLogEntry> =
     entries.filter { it.category == NETWORK_LOG_CATEGORY }
 
-/**
- * 复制 / 导出用的全量文本（Dart `_buildFullLogText` 963-968 行）。
- *
- * 按当前等级筛选拼回全部命中条目的原文，**不经过分页窗口**——导出拿到的
- * 必须是完整日志，而不是当前显示的一页。
- */
+/** 复制与导出遵循等级、类别和时间排序，始终包含分页外的匹配日志。 */
 fun buildDiagnosticsFullLogText(
     parsed: DiagnosticsLogSnapshot,
     level: DiagnosticsLogLevel,
+    networkOnly: Boolean = false,
+    timeSort: DiagnosticsLogTimeSort = DiagnosticsLogTimeSort.ASCENDING,
 ): String = buildFilteredDiagnosticsRawText(
     parsed,
-    filterDiagnosticsEntries(parsed.entries, level),
+    chronologicalDiagnosticsEntries(parsed, level, networkOnly).let {
+        if (timeSort == DiagnosticsLogTimeSort.ASCENDING) it else it.asReversed()
+    },
 )
 
 /** 详情 / 设备信息里的键名（Dart `_prettyKey` 1499-1517 行）。 */
@@ -394,6 +421,8 @@ fun buildDiagnosticsLogContent(
     val ordered = sortDiagnosticsEntries(filterDiagnosticsEntries(scoped, selectedLevel), ascending = true)
     return DiagnosticsLogContent(
         parsed = parsed,
+        selectedLevel = selectedLevel,
+        networkOnly = networkOnly,
         entries = ordered.map { buildDiagnosticsLogEntryView(it, expanded = false) },
         levelCounts = countDiagnosticsLevels(scoped),
         networkCount = network.size,
@@ -474,16 +503,27 @@ fun buildDiagnosticsLogViewState(
         },
         hasEarlierEntries = resolved.hasEarlierEntries,
         currentStartIndex = resolved.currentStartIndex,
-        showPausedHint = isRecordingEnabled == false && hasEntries,
+        showPausedHint = isRecordingEnabled == false,
         isLoading = isInitializing && !hasEntries,
         isEmpty = !hasEntries && !isInitializing && !isParsing && !hasLoadError,
         showNoMatching = visible.isEmpty() && hasEntries,
         isParsing = isParsing,
         loadError = loadError,
-        canCopy = hasEntries,
-        canExport = canExport && !isExporting && hasEntries,
-        canClear = canClear && !isClearing,
+        canCopy = content.entries.isNotEmpty() && !isInitializing && !isClearing,
+        canExport = canExport && !isExporting && !isClearing && !isInitializing && hasEntries,
+        canClear = canClear && !isClearing && !isInitializing && hasEntries && !isExporting,
         isExporting = isExporting,
         isClearing = isClearing,
+        matchingCount = content.entries.size,
+        totalCount = parsed.entries.size,
+        filterSummary = when {
+            selectedLevel == DiagnosticsLogLevel.ALL && !networkOnly -> DiagnosticsStrings.diagnosticsAllLogs.text
+            selectedLevel == DiagnosticsLogLevel.ALL -> DiagnosticsStrings.diagnosticsNetworkOnly.text
+            networkOnly -> DiagnosticsStrings.diagnosticsNetworkLevel.filled(
+                "level", DiagnosticsStrings.levelLabel(selectedLevel),
+            )
+            else -> DiagnosticsStrings.levelLabel(selectedLevel)
+        },
+        showReturnToLatest = !resolved.stickToLatest && visible.isNotEmpty(),
     )
 }

@@ -45,12 +45,9 @@ class TopBarActionGlassGuardTest {
             ExpectedAction("MiuixIcons.Symbol.Add.toImageVector()", "CourseOverviewStrings.addNewCourseTooltip.text"),
         ),
         "pages/diagnostics/LiveDiagnosticsLogPage.kt" to listOf(
-            ExpectedAction("MiuixIcons.Symbol.Tune.toImageVector()", "DiagnosticsStrings.diagnosticsDisplayOptionsTitle.text"),
-            ExpectedAction("MiuixIcons.Symbol.Copy.toImageVector()", "DiagnosticsStrings.appLogsCopyAction.text"),
             // 导出中换成转圈 ⇒ 内容槽；只钉文案。
             ExpectedAction(null, "DiagnosticsStrings.appLogsExportAction.text"),
-            // 清空中换成转圈 ⇒ 内容槽；只钉文案。
-            ExpectedAction(null, "DiagnosticsStrings.appLogsClearAction.text"),
+            ExpectedAction("MiuixIcons.Symbol.More.toImageVector()", "DiagnosticsStrings.diagnosticsMore.text"),
         ),
         "pages/diagnostics/MemoryStatsPage.kt" to listOf(
             // 加载中换成转圈 ⇒ 内容槽；只钉文案。

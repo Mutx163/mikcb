@@ -32,12 +32,12 @@ internal class AiUtilityTools(private val androidContext: Context, private val r
         appTool("diagnostics_problem_report", "Select a recording by fileName with optional timetable and screenshots. action=preview/save/submit uses the actual report sheet, ZIP writer, credential binding and issue submission.", true,
             mapOf("fileName" to "string", "action" to "string", "includeTimetable" to "boolean", "includeScreenshots" to "boolean"), listOf("fileName", "action"),
             choices = mapOf("action" to listOf("preview", "save", "submit"))),
-        appTool("diagnostics_view", "Operate the actual diagnostic page session. page=logs/memory/performance; action=state/set/refresh/copy/load_earlier/export/clear. Build visibility applies.", true,
+        appTool("diagnostics_view", "Operate the actual diagnostic page session. page=logs/memory/performance; action=state/set/refresh/copy/load_earlier/latest/export/clear. Logs copy/export follow level, networkOnly and order; scope=filtered(default)/all includes every matching entry beyond pagination. latest resumes following the newest logs. clear deletes all logs regardless of filters. Build visibility applies.", true,
             mapOf("page" to "string", "action" to "string", "autoRefresh" to "boolean", "showRaw" to "boolean", "networkOnly" to "boolean",
-                "view" to "string", "order" to "string", "level" to "string", "expandedIds" to "array", "deviceInfoExpanded" to "boolean", "format" to "string"), listOf("page", "action"),
-            actionAccess = listOf("state", "set", "refresh", "copy", "load_earlier", "export", "clear").associateWith { action ->
+                "view" to "string", "order" to "string", "level" to "string", "expandedIds" to "array", "deviceInfoExpanded" to "boolean", "format" to "string", "scope" to "string"), listOf("page", "action"),
+            actionAccess = listOf("state", "set", "refresh", "copy", "load_earlier", "latest", "export", "clear").associateWith { action ->
                 AiToolAccess(setOf(AiDataPermission.READ_TIMETABLE, AiDataPermission.READ_SETTINGS) + if (action == "state") emptySet() else setOf(AiDataPermission.WRITE), action != "state")
-            }, choices = mapOf("page" to listOf("logs", "memory", "performance"), "view" to listOf("structured", "raw"), "order" to listOf("asc", "desc"), "format" to listOf("text", "json"),
+            }, choices = mapOf("page" to listOf("logs", "memory", "performance"), "view" to listOf("structured", "raw"), "order" to listOf("asc", "desc"), "format" to listOf("text", "json"), "scope" to listOf("filtered", "all"),
                 "level" to com.mutx163.qingyu.infra.DiagnosticsLogLevel.entries.map { it.name.lowercase() })),
         appTool("help_features", "Search the existing feature directory and actual entry points.", properties = mapOf("query" to "string")),
         appTool("help_guide", "Operate the actual guide: state/page/next/back/permission/refresh. Pages are zero-based. permission uses Notification/PromotedIsland/AutoStart/Battery/KeepAliveAccessibility/DoNotDisturbAccess. Privacy consent remains manual. System permission launch is not a grant.", true,
@@ -125,8 +125,8 @@ internal class AiUtilityTools(private val androidContext: Context, private val r
             val page = args["page"] as String
             val action = args["action"] as String
             require(page in setOf("logs", "memory", "performance"))
-            require(action in setOf("state", "set", "refresh", "copy", "load_earlier", "export", "clear"))
-            require(page == "logs" || action != "load_earlier")
+            require(action in setOf("state", "set", "refresh", "copy", "load_earlier", "latest", "export", "clear"))
+            require(page == "logs" || action !in setOf("load_earlier", "latest"))
             require(page != "memory" || action !in setOf("export", "clear"))
             if (action == "clear") {
                 val confirmed = host.perform(appRequest(context, AiUserActionKind.CONFIRM, DiagnosticsStrings.aboutAppLogsTitle.text, MiniJson.encode(args)))

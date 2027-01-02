@@ -526,7 +526,10 @@ fun ShellPageContent(
             onBack = onBack,
             hapticsEnabled = wiring.enableHaptics,
         )
-        "h.log" -> DiagnosticsLogHost(onBack = onBack)
+        "h.log" -> DiagnosticsLogHost(
+            onBack = onBack,
+            onOpenSettings = { onOpenPage("b.diagnostics") },
+        )
         "h.memory" -> MemoryStatsHost(
             onBack = onBack,
             onOpenPerfReport = { onOpenPage("h.perfReport") },
