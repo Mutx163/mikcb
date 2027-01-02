@@ -435,7 +435,7 @@ dependencies {
     // 不调用对应开关时不会启动。
     implementation 'com.umeng.umsdk:apm:2.1.0'
     implementation 'com.umeng.umsdk:uyumao:1.1.2'
-    implementation 'com.squareup.okhttp3:okhttp:4.12.1'
+    implementation 'com.squareup.okhttp3:okhttp:5.5.1'
     implementation 'ai.koog:agents-core:1.5.0'
     implementation 'ai.koog:prompt-executor-openai-client:1.5.0'
     // Google 官方 Jetpack WebView 标准扩展库（2026-12-28 用户拍板：标准组件替换手写网页容器对接）：
