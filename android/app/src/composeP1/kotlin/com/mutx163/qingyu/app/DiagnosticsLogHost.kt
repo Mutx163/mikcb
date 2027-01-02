@@ -48,6 +48,7 @@ import com.mutx163.qingyu.pages.diagnostics.chronologicalDiagnosticsEntries
 import com.mutx163.qingyu.pages.diagnostics.diagnosticsEntryIdAtItemIndex
 import com.mutx163.qingyu.pages.diagnostics.diagnosticsItemIndexOfEntry
 import com.mutx163.qingyu.pages.diagnostics.isStuckToLatest
+import com.mutx163.qingyu.pages.diagnostics.latestEdgeItemIndex
 import com.mutx163.qingyu.pages.diagnostics.timeSortFromPreference
 import com.mutx163.qingyu.pages.diagnostics.timeSortPreferenceValue
 import kotlinx.coroutines.Dispatchers
@@ -368,8 +369,9 @@ fun DiagnosticsLogHost(
     val latestEntryId = viewState.latestEntryId
     LaunchedEffect(latestEntryId, totalItems, viewMode, timeSort, resolvedViewport.stickToLatest) {
         snapshotFlow { listState.isScrollInProgress }.first { !it }
-        if (!latestResolvedViewport.value.stickToLatest) return@LaunchedEffect
-        val target = latestEntryId?.let { diagnosticsItemIndexOfEntry(viewState, it) } ?: return@LaunchedEffect
+        if (!latestResolvedViewport.value.stickToLatest || latestEntryId == null) return@LaunchedEffect
+        // 倒序停在列表首项，保留设备信息卡，避免默认将它滚到固定筛选栏后面。
+        val target = latestEdgeItemIndex(viewState.latestAtBottom, totalItems)
         programmaticScroll = true
         try {
             listState.scrollToItem(target)
