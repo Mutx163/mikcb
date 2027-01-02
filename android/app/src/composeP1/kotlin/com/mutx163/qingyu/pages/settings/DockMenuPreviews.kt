@@ -45,6 +45,7 @@ import com.mutx163.qingyu.pages.shell.HomeDockNavModel
 import com.mutx163.qingyu.pages.shell.HomeGlassDock
 import com.mutx163.qingyu.pages.shell.HomeNavIcons
 import com.mutx163.qingyu.pages.shellTimetableMenuSupported
+import com.mutx163.qingyu.pages.homeTopMenuItems
 import com.mutx163.qingyu.pages.timetable.TimetableMenuGrid
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -60,6 +61,39 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/** 引导选择器显示真实菜单；预览外层负责拦截操作。 */
+@Composable
+internal fun AppearanceMenuSample(settingsModel: TimetableSettingsModel, grid: Boolean) {
+    val entries = remember(settingsModel.homeGridMenuActions) { homeTopMenuItems(settingsModel) }
+    val chrome = rememberHomeBackdropChrome(settingsModel)
+    val backdrop = rememberLayerBackdrop()
+    val glassAvailable = isRuntimeShaderSupported()
+    val shape = GlassPopupDefaults.shape()
+    val visuals = GlassPopupDefaults.visuals()
+    val surface = glassSurface(backdrop.takeIf { glassAvailable }, visuals)(shape)
+    Box(Modifier.fillMaxWidth()) {
+        Box(
+            Modifier.matchParentSize().background(MiuixTheme.colorScheme.background)
+                .then(if (glassAvailable) Modifier.layerBackdrop(backdrop) else Modifier),
+        ) { chrome.backdrop?.invoke(this) }
+        if (grid) {
+            TimetableMenuGrid(entries = entries.take(8), accent = MiuixTheme.colorScheme.primary, onSelect = {})
+        }
+        if (!grid) {
+            Column(
+                Modifier.align(Alignment.TopCenter).widthIn(
+                    min = GlassPopupDefaults.MinWidth, max = GlassPopupDefaults.MaxWidth,
+                ).width(IntrinsicSize.Max).then(surface)
+                    .padding(vertical = GlassPopupDefaults.ContentPaddingVertical),
+            ) {
+                entries.forEach { item ->
+                    GlassPopupItem(text = item.label, showArrow = item.children.isNotEmpty(), onClick = {})
+                }
+            }
+        }
+    }
+}
 
 @Composable
 internal fun HomeMenuEditorPreview(

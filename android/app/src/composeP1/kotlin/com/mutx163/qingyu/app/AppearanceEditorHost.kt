@@ -6,6 +6,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -21,15 +25,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mutx163.qingyu.components.LocalAppSnackbar
+import com.mutx163.qingyu.components.LocalGlassDockScrollRelief
 import com.mutx163.qingyu.components.QingyuSheet
 import com.mutx163.qingyu.components.settingsPaneWidth
 import com.mutx163.qingyu.core.CourseTask
 import com.mutx163.qingyu.core.MiniJson
 import com.mutx163.qingyu.pages.guide.GuideSettingsMapping
+import com.mutx163.qingyu.pages.guide.GuideSettingsPatch
 import com.mutx163.qingyu.pages.homeTopMenuItems
 import com.mutx163.qingyu.pages.settings.AppearanceEditorBridge
 import com.mutx163.qingyu.pages.settings.AppearanceEditorScreen
@@ -76,6 +84,8 @@ import com.mutx163.qingyu.pages.timetable.TimetableDateLogic
 import com.mutx163.qingyu.pages.timetable.TimetableMenuDefaults
 import com.mutx163.qingyu.pages.timetable.TimetableMenuItem
 import com.mutx163.qingyu.pages.timetable.TimetableStyleMapping
+import com.mutx163.qingyu.pages.timetable.TimetableTopBarMetrics
+import com.mutx163.qingyu.pages.timetable.WeekdayHeaderMetrics
 import com.mutx163.qingyu.pages.timetable.day.DayViewDataAssembler
 import com.mutx163.qingyu.pages.timetable.day.DayViewWeather
 import com.mutx163.qingyu.pages.timetable.day.DayViewPage
@@ -98,47 +108,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/** 仅供首次存课成功后的 GuideTarget.Appearance。返回和跳过都直接回到已保存的课表。 */
-@Composable
-fun FirstRunAppearanceHost(
-    store: TimetableSettingsModelStore,
-    repository: TimetableRepository,
-    onHome: () -> Unit,
-) {
-    val snackbar = LocalAppSnackbar.current
-    val initial = remember(store) { store.load() }
-    var draft by rememberSaveable(store, stateSaver = TimetableSettingsModelSaver) { mutableStateOf(initial) }
-    val firstWeek = remember(repository) {
-        repository.snapshot.scheduledCourses.flatMap { it.activeWeeks }.minOrNull()
-    }
-    BackHandler(onBack = onHome)
-    FirstRunAppearanceContent(
-        settings = GuideSettingsMapping.snapshotFrom(draft),
-        seedColor = draft.themeSeedColor,
-        onChange = { draft = GuideSettingsMapping.applyPatch(draft, it) },
-        onSkip = onHome,
-        onApply = apply@{
-            val saved = draft == initial || runCatching {
-                store.save(draft)
-                SettingsActionDispatcher.persistLanded(initial, draft, store.load())
-            }.getOrDefault(false)
-            if (!saved) {
-                snackbar.show(SettingsStringsExt2.saveFailed.text)
-                return@apply
-            }
-            onHome()
-        },
-    ) {
-        TimetablePreviewPage(
-            dayView = false,
-            glassSurfacesEnabled = true,
-            repository = repository,
-            settingsModel = draft,
-            homeSelectedWeek = firstWeek,
-        )
-    }
-}
 
 /**
  * 外观编辑页的**宿主**：草稿 / 落盘 / 取消回滚 / 两个底部面板 / 真课表页预览。
@@ -269,8 +238,12 @@ fun AppearanceEditorHost(
      */
     bingHttp: BingGalleryHttp,
     bingBinaryHttp: BingGalleryBinaryHttp,
+    firstRun: Boolean = false,
+    draftBingStore: BingWallpaperStore? = null,
+    onApplyDraft: () -> Boolean = { true },
 ) {
     val appSnackbar = LocalAppSnackbar.current
+    val previewRepository = rememberAppearancePreviewRepository(repository)
 
     // 草稿：一进页就从盘上读一份。
     var model by remember(store) { mutableStateOf(store.load()) }
@@ -332,7 +305,7 @@ fun AppearanceEditorHost(
     // Dart `bing_wallpaper_store.dart:11-30`）。宿主从这里读快照喂面板，并在台账变更时
     // 递增 revision 触发重组 —— 弹层正文不在本页的 widget 树下，光靠 `model` 带不动它
     // （Dart 给那颗开关挂 `ValueListenableBuilder` 的同一理由，`:501-526`）。
-    val bingStore = remember(context) { BingWallpaperStore(PrefsKeyValueStore(context)) }
+    val bingStore = remember(context, draftBingStore) { draftBingStore ?: BingWallpaperStore(PrefsKeyValueStore(context)) }
 
     // 档案原始 JSON 的只读入口：删除壁纸前要拿到「其它档案内嵌的壁纸路径」。
     // 这些键不在仓储快照里——`TimetableProfile.settings` 只解析时间/周次四键
@@ -708,6 +681,7 @@ fun AppearanceEditorHost(
     fun done() {
         if (exiting) return
         if (!persistNow()) return
+        if (!onApplyDraft()) return
         editLedger.finish(editorSessionId)
         editSessionFinished = true
         exiting = true
@@ -829,9 +803,9 @@ fun AppearanceEditorHost(
     // （2026-11-02 用户实报「系统返回是闪现关闭」）。现在只把「该不该接管」这个判据放在
     // 宿主（它才知道弹层开没开），退场动作交给页面壳的 `requestExit(onCancel)`
     // —— 系统返回与点「取消」从此逐字同一条路。
-    val panelWidth = settingsPaneWidth()
+    val panelWidth = if (firstRun) null else settingsPaneWidth()
     val backExitEnabled = panelWidth != null || (!materialSheet && !wallpaperSheet)
-    BackHandler(enabled = backExitEnabled) { /* 转交页面壳：见下方 requestBackExit */ }
+    BackHandler(enabled = backExitEnabled) { if (firstRun) cancel() }
 
     // 深链接：进页后自动打开面板并停在指定页（Dart 等转场落定才开，`:243-247`；
     // Compose 这里首帧之后开等价，面板本来就是根覆盖层条目、不参与页面转场）。
@@ -889,9 +863,42 @@ fun AppearanceEditorHost(
             )
         }
     }
+    val bottomPanelFraction = when {
+        panelWidth != null -> 0f
+        wallpaperSheet -> WALLPAPER_SHEET_MAX_HEIGHT_FACTOR
+        materialSheet -> APPEARANCE_EDITOR_SHEET_MAX_HEIGHT_FACTOR
+        else -> 0f
+    }
 
-    AppearanceEditorScreen(
+    if (firstRun) {
+        FirstRunAppearanceContent(
+            settings = GuideSettingsMapping.snapshotFrom(model),
+            seedColor = model.themeSeedColor,
+            onChange = { commit(GuideSettingsMapping.applyPatch(model, it), debounce = false) },
+            onSkip = { cancel() },
+            onApply = { done() },
+            onWallpaper = { openWallpaper(WallpaperSheetPages.PICKER) },
+            bottomPanelFraction = bottomPanelFraction,
+            materialPreview = { solid ->
+                TimetablePreviewPage(
+                    dayView = false, glassSurfacesEnabled = true, repository = previewRepository,
+                    settingsModel = GuideSettingsMapping.applyPatch(model, GuideSettingsPatch.MaterialSolid(solid)),
+                    homeSelectedWeek = homeSelectedWeek,
+                )
+            },
+            menuPreview = { grid ->
+                com.mutx163.qingyu.pages.settings.AppearanceMenuSample(model, grid)
+            },
+        ) {
+            TimetablePreviewPage(
+                dayView = false, glassSurfacesEnabled = true, repository = previewRepository,
+                settingsModel = model, homeSelectedWeek = homeSelectedWeek,
+            )
+        }
+    }
+    if (!firstRun) AppearanceEditorScreen(
         panelWidth = panelWidth,
+        bottomPanelFraction = bottomPanelFraction,
         sidePanel = {
             val panel = if (wallpaperSheet) wallpaperPanel else materialPanel
             panel(Modifier.fillMaxSize())
@@ -919,7 +926,7 @@ fun AppearanceEditorHost(
             TimetablePreviewPage(
                 dayView = dayView,
                 glassSurfacesEnabled = glassSurfacesEnabled,
-                repository = repository,
+                repository = previewRepository,
                 settingsModel = model,
                 homeSelectedWeek = homeSelectedWeek,
                 homeSelectedDayOfWeek = homeSelectedDayOfWeek,
@@ -1003,74 +1010,84 @@ private fun TimetablePreviewPage(
     val homeMenuItems = remember(settingsModel.homeGridMenuActions) {
         homeTopMenuItems(settingsModel).ifEmpty { TimetableMenuDefaults.entries() }
     }
-    Box(modifier = Modifier.fillMaxSize()) {
-        val glassAvailable = isRuntimeShaderSupported()
-        val dockBackdrop = rememberLayerBackdrop()
-        // 坞要采样它底下的页面内容；没坞（classic 形态）/ 无 runtime shader 时不录
-        // —— 与壳里 `recordBackdrop` 同一条纪律（录制 = 整屏离屏重绘一次）。
-        // 同壳里那条：坞真的会采样才录（实体档时录了也没人用）。
-        val recordDockBackdrop = glassAvailable && rememberHomeDockUsesBackdrop(settingsModel)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (recordDockBackdrop) Modifier.layerBackdrop(dockBackdrop) else Modifier,
-                ),
-        ) {
-            if (dayView) {
-                DayViewPreview(
-                    repository = repository,
-                    settingsModel = settingsModel,
-                    glassSurfacesEnabled = glassSurfacesEnabled,
-                    homeSelectedWeek = homeSelectedWeek,
-                    homeSelectedDayOfWeek = homeSelectedDayOfWeek,
-                    weatherProvider = weatherProvider,
-                    homeMenuItems = homeMenuItems,
-                )
-            } else {
-                TimetableHost(
-                    repository = repository,
-                    // 预览与真首页同一份天气数据源（周课卡天气行）。
-                    weatherProvider = weatherProvider,
-                    // 顶栏「更多」球的条目：与真首页同源（见本函数开头的说明）。
-                    homeMenuItems = homeMenuItems,
-                    // 点击在页面壳那一层就被全部吞掉（`Modifier.consumeAllPointerEvents`），
-                    // 这两个回调永远不会被调用；给空实现是为了让「预览不可操作」这件事只有一处真源。
-                    onOpenAddCourse = { _, _ -> },
-                    onOpenCourse = {},
-                    settingsModel = settingsModel,
-                    // 周预览也显示首页**实时**浏览的那一周（而非仓储当前周）。
-                    selectedWeek = homeSelectedWeek
-                        ?: repository.snapshot.currentWeek.coerceAtLeast(1),
-                    // 预览不接截屏监听：真首页那一份已经接上了，再来一份等于截一次屏
-                    // 弹两次提示（Dart `_isPreview` 守卫，timetable_screen.dart:913-917）。
-                    screenshotSharePromptEnabled = false,
-                    // 玻璃开关（方案②恒开，由调用方传 true）。
-                    glassSurfacesEnabled = glassSurfacesEnabled,
-                    // 外观编辑的缩尺预览不弹首页更新窗（真首页那一份已经接了）。
-                    homeUpdatePromptEnabled = false,
-                )
+    val homeGridHeight = (
+        LocalConfiguration.current.screenHeightDp.dp -
+            WindowInsets.statusBars.asPaddingValues().calculateTopPadding() -
+            TimetableTopBarMetrics.HEIGHT.dp - WeekdayHeaderMetrics.HEIGHT_DP.dp
+        ).coerceAtLeast(0.dp)
+    val floatingInsets = rememberHomeFloatingInsets(settingsModel)
+    CompositionLocalProvider(LocalGlassDockScrollRelief provides floatingInsets.scrollRelief) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            val glassAvailable = isRuntimeShaderSupported()
+            val dockBackdrop = rememberLayerBackdrop()
+            // 坞要采样它底下的页面内容；没坞（classic 形态）/ 无 runtime shader 时不录
+            // —— 与壳里 `recordBackdrop` 同一条纪律（录制 = 整屏离屏重绘一次）。
+            // 同壳里那条：坞真的会采样才录（实体档时录了也没人用）。
+            val recordDockBackdrop = glassAvailable && rememberHomeDockUsesBackdrop(settingsModel)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (recordDockBackdrop) Modifier.layerBackdrop(dockBackdrop) else Modifier,
+                    ),
+            ) {
+                if (dayView) {
+                    DayViewPreview(
+                        repository = repository,
+                        settingsModel = settingsModel,
+                        glassSurfacesEnabled = glassSurfacesEnabled,
+                        homeSelectedWeek = homeSelectedWeek,
+                        homeSelectedDayOfWeek = homeSelectedDayOfWeek,
+                        weatherProvider = weatherProvider,
+                        homeMenuItems = homeMenuItems,
+                    )
+                } else {
+                    TimetableHost(
+                        repository = repository,
+                        // 预览与真首页同一份天气数据源（周课卡天气行）。
+                        weatherProvider = weatherProvider,
+                        // 顶栏「更多」球的条目：与真首页同源（见本函数开头的说明）。
+                        homeMenuItems = homeMenuItems,
+                        // 点击在页面壳那一层就被全部吞掉（`Modifier.consumeAllPointerEvents`），
+                        // 这两个回调永远不会被调用；给空实现是为了让「预览不可操作」这件事只有一处真源。
+                        onOpenAddCourse = { _, _ -> },
+                        onOpenCourse = {},
+                        settingsModel = settingsModel,
+                        // 周预览也显示首页**实时**浏览的那一周（而非仓储当前周）。
+                        selectedWeek = homeSelectedWeek
+                            ?: repository.snapshot.currentWeek.coerceAtLeast(1),
+                        // 预览不接截屏监听：真首页那一份已经接上了，再来一份等于截一次屏
+                        // 弹两次提示（Dart `_isPreview` 守卫，timetable_screen.dart:913-917）。
+                        screenshotSharePromptEnabled = false,
+                        // 玻璃开关（方案②恒开，由调用方传 true）。
+                        glassSurfacesEnabled = glassSurfacesEnabled,
+                        // 外观编辑的缩尺预览不弹首页更新窗（真首页那一份已经接了）。
+                        homeUpdatePromptEnabled = false,
+                        previewMode = true,
+                        previewSectionBasisDp = homeGridHeight,
+                    )
+                }
             }
+            HomeGlassDock(
+                settingsModel = settingsModel,
+                // 高亮跟着预览当前停的视图走：卡片就是「首页」，坞亮的自然是首页当前那一格。
+                selectedId = if (dayView) {
+                    HomeDockNavModel.ACTION_DAY
+                } else {
+                    HomeDockNavModel.ACTION_WEEK
+                },
+                // 「这个 id 点得开吗」用与壳同一张映射表（预览不交互，只为条目取舍与真机一致）。
+                isNavigable = { id -> shellTimetableMenuPageId(id) != null },
+                onSelect = {},
+                onRoundButton = {},
+                backdrop = if (glassAvailable) dockBackdrop else null,
+                // 周视图「开学第几周」徽标：与壳同源，取仓储快照里的 core 学期设置；
+                // 日视图「今天几号」不需要学期数据，组件内部按本机日期自算。
+                semesterStartDate = repository.snapshot.settings.semesterStartDate?.toLocalDate(),
+                semesterWeekCount = repository.snapshot.settings.semesterWeekCount,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
-        HomeGlassDock(
-            settingsModel = settingsModel,
-            // 高亮跟着预览当前停的视图走：卡片就是「首页」，坞亮的自然是首页当前那一格。
-            selectedId = if (dayView) {
-                HomeDockNavModel.ACTION_DAY
-            } else {
-                HomeDockNavModel.ACTION_WEEK
-            },
-            // 「这个 id 点得开吗」用与壳同一张映射表（预览不交互，只为条目取舍与真机一致）。
-            isNavigable = { id -> shellTimetableMenuPageId(id) != null },
-            onSelect = {},
-            onRoundButton = {},
-            backdrop = if (glassAvailable) dockBackdrop else null,
-            // 周视图「开学第几周」徽标：与壳同源，取仓储快照里的 core 学期设置；
-            // 日视图「今天几号」不需要学期数据，组件内部按本机日期自算。
-            semesterStartDate = repository.snapshot.settings.semesterStartDate?.toLocalDate(),
-            semesterWeekCount = repository.snapshot.settings.semesterWeekCount,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
     }
 }
 

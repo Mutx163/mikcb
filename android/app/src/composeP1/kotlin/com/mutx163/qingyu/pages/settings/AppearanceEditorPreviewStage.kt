@@ -2,13 +2,14 @@ package com.mutx163.qingyu.pages.settings
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,8 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -49,6 +50,7 @@ import com.mutx163.qingyu.components.QingyuPageCardMargin
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageScaffold
 import com.mutx163.qingyu.components.QingyuPageTheme
+import com.mutx163.qingyu.components.QingyuPreviewCutout
 import com.mutx163.qingyu.components.QingyuSectionGap
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.pages.about.AboutUpdatePageStrings
@@ -64,8 +66,6 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.GridView
-import top.yukonga.miuix.kmp.icon.symbol.ListView
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
@@ -74,6 +74,7 @@ import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.navBackStackOf
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -84,9 +85,17 @@ internal fun FirstRunAppearanceContent(
     onChange: (GuideSettingsPatch) -> Unit,
     onSkip: () -> Unit,
     onApply: () -> Unit,
+    onWallpaper: () -> Unit,
+    materialPreview: @Composable (solid: Boolean) -> Unit,
+    menuPreview: @Composable (grid: Boolean) -> Unit,
+    bottomPanelFraction: Float = 0f,
     preview: @Composable () -> Unit,
 ) {
     val config = LocalContext.current.resources.configuration
+    val listState = rememberLazyListState()
+    LaunchedEffect(bottomPanelFraction) {
+        if (bottomPanelFraction > 0f) listState.scrollToItem(0)
+    }
     val dark = when (settings.themeMode) {
         GuideThemeMode.SYSTEM -> (config.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         GuideThemeMode.LIGHT -> false
@@ -125,24 +134,19 @@ internal fun FirstRunAppearanceContent(
         ) {
             QingyuPageList(
                 innerPadding = innerPadding,
+                state = listState,
                 scrollBehavior = scrollBehavior,
                 horizontalPadding = QingyuPageCardMargin,
                 verticalArrangement = Arrangement.spacedBy(QingyuSectionGap),
             ) {
                 item {
-                    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        val width = config.screenWidthDp.dp
-                        val height = config.screenHeightDp.dp
-                        // 首屏给底栏开关留位，短屏仍保留可读的整周缩略图。
-                        val bars = innerPadding.calculateTopPadding() + innerPadding.calculateBottomPadding()
-                        val scale = minOf(maxWidth / width, ((height - bars - 116.dp) / height).coerceAtLeast(0.55f))
-                        QingyuCard(Modifier.size(width * scale, height * scale).clearAndSetSemantics {}) {
-                            Box(Modifier.fillMaxSize()) {
-                                ScaledFullScreenPage(scale, width, height, preview)
-                                // 命中这层而非课表，拖动仍交给外层列表。
-                                Spacer(Modifier.matchParentSize().pointerInput(Unit) {})
-                            }
-                        }
+                    val visibleHeight = config.screenHeightDp.dp * (1f - bottomPanelFraction)
+                    val previewHeight = minOf(307.dp, (visibleHeight - innerPadding.calculateTopPadding() - 16.dp).coerceAtLeast(0.dp))
+                    BoxWithConstraints(Modifier.fillMaxWidth().height(previewHeight)) {
+                        QingyuPreviewCutout(
+                            contentWidth = maxWidth, contentHeight = maxHeight,
+                            fitToBox = true, isolateGestures = false, content = preview,
+                        )
                     }
                 }
                 item {
@@ -189,23 +193,83 @@ internal fun FirstRunAppearanceContent(
                             ),
                             selectedIndex = settings.themeMode.ordinal,
                         ) { onChange(GuideSettingsPatch.ThemeMode(GuideThemeMode.entries[it])) }
-                        FirstRunOptions(
+                    }
+                }
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        FirstRunVisualOptions(
+                            modifier = Modifier.weight(1f),
                             title = GuideStrings.frostedGlassModeLabel.text,
-                            labels = listOf(
-                                GuideStrings.frostedGlassModeLiquid.text,
-                                GuideStrings.guidePersonalizeVisualEffectSolid.text,
-                            ),
-                            selectedIndex = listOf(false, true).indexOf(settings.materialSolid),
-                        ) { onChange(GuideSettingsPatch.MaterialSolid(it == 1)) }
-                        FirstRunOptions(
+                            labels = listOf(GuideStrings.frostedGlassModeLiquid.text, GuideStrings.guidePersonalizeVisualEffectSolid.text),
+                            selectedIndex = if (settings.materialSolid) 1 else 0,
+                            onSelect = { onChange(GuideSettingsPatch.MaterialSolid(it == 1)) },
+                        ) { materialPreview(it == 1) }
+                        FirstRunVisualOptions(
+                            modifier = Modifier.weight(1f),
                             title = GuideStrings.guidePersonalizeMenuStyleTitle.text,
                             labels = listOf(GuideStrings.homeMenuStyleList.text, GuideStrings.homeMenuStyleGrid.text),
-                            selectedIndex = listOf(false, true).indexOf(settings.homeMenuGrid),
-                            icons = listOf(
-                                MiuixIcons.Symbol.ListView.toImageVector(),
-                                MiuixIcons.Symbol.GridView.toImageVector(),
-                            ),
-                        ) { onChange(GuideSettingsPatch.HomeMenuGrid(it == 1)) }
+                            selectedIndex = if (settings.homeMenuGrid) 1 else 0,
+                            onSelect = { onChange(GuideSettingsPatch.HomeMenuGrid(it == 1)) },
+                        ) { menuPreview(it == 1) }
+                    }
+                }
+                item {
+                    QingyuCard {
+                        ArrowPreference(
+                            title = SettingsStringsExt1.homePageWallpaperTitle.text,
+                            onClick = onWallpaper,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FirstRunVisualOptions(
+    title: String,
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    sample: @Composable (Int) -> Unit,
+) {
+    Column(modifier) {
+        QingyuSectionTitle(title, insideMargin = PaddingValues(start = 4.dp, bottom = 8.dp))
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            labels.forEachIndexed { index, label ->
+                val chosen = index == selectedIndex
+                QingyuCard(
+                    modifier = Modifier.weight(1f)
+                        .border(
+                            width = 1.dp,
+                            color = if (chosen) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                            shape = RoundedCornerShape(16.dp),
+                        ),
+                ) {
+                    Box {
+                        Column(Modifier.clearAndSetSemantics {}) {
+                            BoxWithConstraints(Modifier.fillMaxWidth().height(82.dp)) {
+                                val scale = maxWidth / 320.dp
+                                ScaledFullScreenPage(scale, 320.dp, 82.dp / scale) { sample(index) }
+                            }
+                            Text(
+                                label, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp),
+                                style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                        if (chosen) Icon(
+                            MiuixIcons.Symbol.Ok.toImageVector(), null,
+                            Modifier.align(Alignment.TopEnd).padding(4.dp).size(14.dp), tint = MiuixTheme.colorScheme.primary,
+                        )
+                        Button(
+                            onClick = { onSelect(index) },
+                            modifier = Modifier.matchParentSize().semantics { role = Role.RadioButton; selected = chosen },
+                            colors = ButtonDefaults.buttonColors(color = Color.Transparent),
+                            insideMargin = PaddingValues(0.dp),
+                        ) { Text(label, color = Color.Transparent) }
                     }
                 }
             }
@@ -218,7 +282,6 @@ private fun FirstRunOptions(
     title: String,
     labels: List<String>,
     selectedIndex: Int,
-    icons: List<ImageVector>? = null,
     onSelect: (Int) -> Unit,
 ) {
     QingyuSectionTitle(title, insideMargin = PaddingValues(top = 16.dp, bottom = 8.dp))
@@ -244,7 +307,6 @@ private fun FirstRunOptions(
                     },
                 ),
             ) {
-                icons?.let { Icon(it[index], null, Modifier.size(20.dp), tint = colors.onSurface) }
                 Text(
                     text = label,
                     modifier = Modifier.weight(1f, fill = false).padding(horizontal = 2.dp),
@@ -261,7 +323,7 @@ private fun FirstRunOptions(
 }
 
 /**
- * 外观编辑页**预览区**的舞台：把真首页按整屏 1:1 排版、整体缩进卡片；可**选**在卡片里
+ * 外观编辑页预览区：真实页面直接按窗口排版，保持正常课程行高；可选在卡片里
  * 重放一次页面转场（默认关，见 [APPEARANCE_EDITOR_TRANSITION_PREVIEW_ENABLED]）。
  *
  * ## 重放（默认关）是什么
@@ -345,9 +407,8 @@ internal fun AppearanceEditorPreviewStage(
     modifier: Modifier = Modifier,
     preview: @Composable (dayView: Boolean, glassSurfacesEnabled: Boolean) -> Unit,
 ) {
-    // 所有输入都在这一层被吃掉：预览不是第二个可操作首页（Dart `IgnorePointer`，`:1776`）。
-    // 演示里的 mini chrome 也不该能点。
-    Box(modifier = modifier.consumeAllPointerEvents()) {
+    // 周网格自行滚动，点击由 previewMode 失效；日视图与转场演示保留整体禁交互。
+    Box(modifier = modifier.then(if (dayView || replayTransition) Modifier.consumeAllPointerEvents() else Modifier).clearAndSetSemantics {}) {
         if (replayTransition) {
             AppearanceTransitionReplay(
                 dayView = dayView,
@@ -360,11 +421,7 @@ internal fun AppearanceEditorPreviewStage(
                 preview = preview,
             )
         } else {
-            ScaledFullScreenPage(
-                scale = scale,
-                screenWidth = screenWidth,
-                screenHeight = screenHeight,
-            ) {
+            Box(Modifier.fillMaxSize()) {
                 preview(dayView, glassSurfacesEnabled)
             }
         }

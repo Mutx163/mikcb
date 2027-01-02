@@ -222,7 +222,10 @@ fun ShellPageContent(
             return
         }
         if (pageId == "b.appearanceEditor") {
-            FirstRunAppearanceHost(wiring.settingsModel, wiring.timetable) {
+            FirstRunAppearanceHost(
+                wiring.settingsModel, wiring.timetable,
+                wiring.bingGalleryHttp, wiring.bingGalleryBinaryHttp,
+            ) {
                 wiring.settingsRevision++
                 onBack()
             }
