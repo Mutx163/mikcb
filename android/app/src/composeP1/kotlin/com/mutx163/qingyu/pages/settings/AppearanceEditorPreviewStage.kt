@@ -323,7 +323,7 @@ private fun FirstRunOptions(
 }
 
 /**
- * 外观编辑页预览区：真实页面直接按窗口排版，保持正常课程行高；可选在卡片里
+ * 外观编辑页预览区：真首页按整屏排版后等比缩进卡片；可选在卡片里
  * 重放一次页面转场（默认关，见 [APPEARANCE_EDITOR_TRANSITION_PREVIEW_ENABLED]）。
  *
  * ## 重放（默认关）是什么
@@ -407,8 +407,8 @@ internal fun AppearanceEditorPreviewStage(
     modifier: Modifier = Modifier,
     preview: @Composable (dayView: Boolean, glassSurfacesEnabled: Boolean) -> Unit,
 ) {
-    // 周网格自行滚动，点击由 previewMode 失效；日视图与转场演示保留整体禁交互。
-    Box(modifier = modifier.then(if (dayView || replayTransition) Modifier.consumeAllPointerEvents() else Modifier).clearAndSetSemantics {}) {
+    // 外观编辑显示整屏缩略图，输入统一在舞台拦截；引导短窗口由 FirstRunAppearanceContent 承载。
+    Box(modifier = modifier.consumeAllPointerEvents()) {
         if (replayTransition) {
             AppearanceTransitionReplay(
                 dayView = dayView,
@@ -421,7 +421,11 @@ internal fun AppearanceEditorPreviewStage(
                 preview = preview,
             )
         } else {
-            Box(Modifier.fillMaxSize()) {
+            ScaledFullScreenPage(
+                scale = scale,
+                screenWidth = screenWidth,
+                screenHeight = screenHeight,
+            ) {
                 preview(dayView, glassSurfacesEnabled)
             }
         }

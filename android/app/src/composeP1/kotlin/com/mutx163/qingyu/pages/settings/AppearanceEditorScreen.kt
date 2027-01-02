@@ -171,7 +171,6 @@ fun AppearanceEditorScreen(
     modifier: Modifier = Modifier,
     requestBackExit: Boolean = false,
     panelWidth: Dp? = null,
-    bottomPanelFraction: Float = 0f,
     sidePanel: @Composable () -> Unit = {},
     /**
      * 退场动画**开始那一刻**的回调（`isCancel` = 取消 / 系统返回，`false` = 完成）。
@@ -303,27 +302,13 @@ fun AppearanceEditorScreen(
             val screenWidth = maxWidth
             val screenHeight = maxHeight
             val previewWidth = maxWidth - (panelWidth ?: 0.dp)
-            val fullGeometry = appearanceEditorCardGeometry(
+            val geometry = appearanceEditorCardGeometry(
                 areaWidth = previewWidth,
                 areaHeight = maxHeight,
                 screenWidth = screenWidth,
                 screenHeight = screenHeight,
                 topInset = topInset,
                 bottomInset = bottomInset,
-            )
-            val visibleHeight = minOf(
-                fullGeometry.availableHeight,
-                (maxHeight * (1f - bottomPanelFraction) - fullGeometry.topReserve - 12.dp).coerceAtLeast(0.dp),
-            )
-            val windowHeight = minOf(307.dp, visibleHeight)
-            val windowWidth = (previewWidth - 24.dp).coerceAtLeast(0.dp)
-            val geometry = fullGeometry.copy(
-                scale = windowWidth / screenWidth,
-                cardWidth = windowWidth,
-                cardHeight = windowHeight,
-                cardLeft = (previewWidth - windowWidth) / 2,
-                cardTop = fullGeometry.topReserve + (visibleHeight - windowHeight) / 2,
-                radius = 16.dp,
             )
             val landingBox = geometry.toCardBox()
             // ── 卡片浮影（独立兄弟层，在离屏缩放层之外）────────────────────

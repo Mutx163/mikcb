@@ -243,7 +243,7 @@ fun AppearanceEditorHost(
     onApplyDraft: () -> Boolean = { true },
 ) {
     val appSnackbar = LocalAppSnackbar.current
-    val previewRepository = rememberAppearancePreviewRepository(repository)
+    val previewRepository = if (firstRun) rememberAppearancePreviewRepository(repository) else repository
 
     // 草稿：一进页就从盘上读一份。
     var model by remember(store) { mutableStateOf(store.load()) }
@@ -884,6 +884,7 @@ fun AppearanceEditorHost(
                     dayView = false, glassSurfacesEnabled = true, repository = previewRepository,
                     settingsModel = GuideSettingsMapping.applyPatch(model, GuideSettingsPatch.MaterialSolid(solid)),
                     homeSelectedWeek = homeSelectedWeek,
+                    firstRun = true,
                 )
             },
             menuPreview = { grid ->
@@ -893,12 +894,12 @@ fun AppearanceEditorHost(
             TimetablePreviewPage(
                 dayView = false, glassSurfacesEnabled = true, repository = previewRepository,
                 settingsModel = model, homeSelectedWeek = homeSelectedWeek,
+                firstRun = true,
             )
         }
     }
     if (!firstRun) AppearanceEditorScreen(
         panelWidth = panelWidth,
-        bottomPanelFraction = bottomPanelFraction,
         sidePanel = {
             val panel = if (wallpaperSheet) wallpaperPanel else materialPanel
             panel(Modifier.fillMaxSize())
@@ -995,6 +996,7 @@ private fun TimetablePreviewPage(
     homeSelectedWeek: Int? = null,
     homeSelectedDayOfWeek: Int? = null,
     weatherProvider: WeatherProvider? = null,
+    firstRun: Boolean = false,
 ) {
     // 预览卡 = **整个首页**：课表页（周 / 日）+ 玻璃坞。
     //
@@ -1010,13 +1012,16 @@ private fun TimetablePreviewPage(
     val homeMenuItems = remember(settingsModel.homeGridMenuActions) {
         homeTopMenuItems(settingsModel).ifEmpty { TimetableMenuDefaults.entries() }
     }
-    val homeGridHeight = (
+    val homeGridHeight = if (firstRun) (
         LocalConfiguration.current.screenHeightDp.dp -
             WindowInsets.statusBars.asPaddingValues().calculateTopPadding() -
             TimetableTopBarMetrics.HEIGHT.dp - WeekdayHeaderMetrics.HEIGHT_DP.dp
-        ).coerceAtLeast(0.dp)
+        ).coerceAtLeast(0.dp) else null
     val floatingInsets = rememberHomeFloatingInsets(settingsModel)
-    CompositionLocalProvider(LocalGlassDockScrollRelief provides floatingInsets.scrollRelief) {
+    CompositionLocalProvider(
+        LocalGlassDockScrollRelief provides
+            (if (firstRun) floatingInsets.scrollRelief else LocalGlassDockScrollRelief.current),
+    ) {
         Box(modifier = Modifier.fillMaxSize()) {
             val glassAvailable = isRuntimeShaderSupported()
             val dockBackdrop = rememberLayerBackdrop()
@@ -1063,7 +1068,7 @@ private fun TimetablePreviewPage(
                         glassSurfacesEnabled = glassSurfacesEnabled,
                         // 外观编辑的缩尺预览不弹首页更新窗（真首页那一份已经接了）。
                         homeUpdatePromptEnabled = false,
-                        previewMode = true,
+                        previewMode = firstRun,
                         previewSectionBasisDp = homeGridHeight,
                     )
                 }
