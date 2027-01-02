@@ -1,6 +1,6 @@
 # Baseline Profile 接入计划
 
-> **实施说明：** 使用 executing-plans 技能在当前会话逐项执行。下方复选框记录实施状态；本次仅交付计划，未修改应用代码。
+> **实施说明：** 使用 executing-plans 技能在当前会话逐项执行。代码与构建配置已接入；设备录制、产物校验和收益测量尚未执行。
 
 **Goal:** 为已有课表时冷启动、翻周并回本周、打开课程操作界面、进入设置四条路径生成应用专属 Baseline Profile，并测量实际收益。
 
@@ -9,6 +9,18 @@
 **Tech Stack:** 现有 AGP 9.5.3、Gradle 9.8.2、Kotlin 2.5.0、Compose 与 miuix；新增 AndroidX Baseline Profile Gradle Plugin、ProfileInstaller、Macrobenchmark 与 UI Automator。插件及依赖版本在第一个任务中按官方兼容说明锁定，不将本计划视为版本兼容性验证。
 
 **Spec:** 本会话确认的四条场景及仓库 `AGENTS.md`、`docs/reference/testing-policy.md`。核对基线为 `485be3278`，共享工作区存在其他在途改动。
+
+## 实施状态（2027-01-02）
+
+- [x] 接入官方插件 1.5.0、ProfileInstaller 1.4.1、Macrobenchmark 1.5.0 与 UI Automator 2.4.1。
+- [x] 测试模块的录制、测量 Kotlin 编译通过；生成、测量和正式版打包任务空跑通过。
+- [x] 实际变体配置确认 `prodRelease`、`perfBench` 共读 main 下生成规则目录；录制目标关闭混淆，性能包保留 R8，两者使用独立 `.profile` 包名和同一 release 签名。
+- [x] 四条路径和两种编译模式的测量用例已实现。合成备份由真实导出器生成并被读取器验证；复用同步域检查共 410 项通过。
+- [x] timetable 样式检查待修 0、过期 0，CJK 棘轮检查通过。
+- [ ] 设备内准备数据，实际走通四条路径并生成 Profile。
+- [ ] 用户出包后核对安装包中的应用专属规则，完成性能对比。
+
+实施调整：测量模块以 build type fallback 指向原有 `perfBench`，app 不放行插件合成的 `perfBenchmarkBench`，确保测量保留原有性能探针行为。周视图 Pager 补了一个不可见测试标识，避免用屏幕坐标猜测翻周区域。合成备份通过临时 JVM 用例调用现有导出与读取器生成，不依赖尚未授权的设备导出；临时用例不入库。同步域原有 L0 入口缺少 AI 类型依赖，本次通过 ExtraSources 补入所需真实源码后验证，未修改该入口。收尾在当前会话自行复核，未启动额外评审会话。完整准备和运行命令见 `android/baselineprofile/README.md`。
 
 ## 全局约束
 
@@ -111,6 +123,6 @@
 
 ## 本计划的实施边界
 
-本次只制定并保存计划。后续应用代码改动属于多文件接入，按仓库规则需先确认上述范围；设备录制、出包与全局验证分别遵循已有权限要求。日常构建不新增设备依赖，CI 首版不增加自动设备录制任务。
+代码实施范围已获本会话用户确认。设备录制、出包与全局验证分别遵循已有权限要求。日常构建不新增设备依赖，CI 首版不增加自动设备录制任务。
 
 参考：[生成与构建配置](https://developer.android.com/topic/performance/baselineprofiles/configure-baselineprofiles)、[录制规则 API](https://developer.android.com/reference/kotlin/androidx/benchmark/macro/junit4/BaselineProfileRule)、[官方对比示例](https://developer.android.com/codelabs/android-baseline-profiles-improve)。

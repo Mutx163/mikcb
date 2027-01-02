@@ -1,5 +1,6 @@
 plugins {
     id "com.android.application"
+    id "androidx.baselineprofile"
     // 去 Flutter 化 P4-B（2026-11-07）：Flutter Gradle 插件已彻底移除，不再条件 apply。
     // Compose 编译器插件：自 2026-10-29 起 Compose 页面源码全部挂在 `main` 源集
     // （迁移期的 composeP1 / composeUi 两个 flavor 已删除），插件对所有变体生效。
@@ -235,8 +236,7 @@ android {
     }
 }
 
-// 变体白名单（2026-11-02）：4 个渠道 × 4 个构建类型 = 16 个组合，日常只用这 5 个。
-// 未列出的组合在这里关掉，Android Studio 的 Build Variants 下拉框就只剩这 5 个。
+// 日常保留五种变体，另放行 perf 的未混淆录制目标；其余组合在这里关闭。
 //
 // 关掉不只是「列表短」，更是堵住误选：
 //   · devBench：包名是 .debug，但 bench 继承 release 签名 ⇒ 与日常调试包同包名不同签名，
@@ -250,12 +250,30 @@ android {
 //
 // 临时要用被关掉的组合：把变体名加进下面的列表即可，任务名会一起恢复。
 // 注意 devProfile 关掉后 `flutter run --profile --flavor dev` 会找不到变体。
-def keepVariants = ['devDebug', 'itestDebug', 'perfBench', 'prodDebug', 'prodRelease'] as Set
+def keepVariants = [
+        'devDebug', 'itestDebug', 'perfBench', 'prodDebug', 'prodRelease',
+        'perfNonMinifiedBench',
+] as Set
 
 androidComponents {
     beforeVariants(selector().all()) { variant ->
         if (!keepVariants.contains(variant.name)) {
             variant.enable = false
+        }
+    }
+}
+
+baselineProfile {
+    automaticGenerationDuringBuild = false
+    saveInSrc = true
+    mergeIntoMain = true
+    warnings {
+        // 专用变体只放行 perf 录制目标，其余合成变体按白名单关闭。
+        disabledVariants = false
+    }
+    variants {
+        perfBench {
+            from(project(':baselineprofile'))
         }
     }
 }
@@ -404,6 +422,7 @@ kotlin {
 
 dependencies {
     implementation 'androidx.core:core-splashscreen:1.0.1'
+    implementation 'androidx.profileinstaller:profileinstaller:1.4.1'
     implementation 'com.umeng.umsdk:common:9.6.3'
     implementation 'com.umeng.umsdk:asms:1.8.0'
     // U-APM 1.5.2 → 2.1.0（2026-11-01，为 16KB 页对齐）：1.x 的

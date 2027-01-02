@@ -51,6 +51,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
@@ -1135,6 +1138,8 @@ fun TimetableWeekPage(
                     HorizontalPager(
                     state = pagerState,
                     modifier = Modifier
+                        .semantics { testTagsAsResourceId = true }
+                        .testTag("timetable_week_pager")
                         .fillMaxSize()
                         // 普通周浏览（!inTransition）不挂任何离屏 alpha/translationX 层（R07）；
                         // 横滑时只做绘制期 translationX；周↔日上下翻时按原始进度淡出（2141 口径）。
