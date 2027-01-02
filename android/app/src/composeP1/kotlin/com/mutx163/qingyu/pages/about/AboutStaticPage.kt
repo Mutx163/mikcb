@@ -37,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -46,6 +45,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuCardDefaults
@@ -54,6 +54,8 @@ import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuSheet
+import com.mutx163.qingyu.components.QingyuWeightDelta
+import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.BlurDefaults
@@ -312,7 +314,6 @@ private fun AboutHeader(versionOverride: String?, listState: LazyListState, back
     val version = remember(context, versionOverride) {
         versionOverride?.let(AboutInfoStrings::versionLabel) ?: readInstalledVersion(context)
     }
-    val dark = MiuixTheme.colorScheme.background.luminance() < 0.5f
     val scrollProgress = {
         val header = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
         when {
@@ -353,23 +354,16 @@ private fun AboutHeader(versionOverride: String?, listState: LazyListState, back
         Spacer(Modifier.height(16.dp))
         Text(
             AboutInfoStrings.appName,
-            style = MiuixTheme.textStyles.title1,
+            style = MiuixTheme.textStyles.title1
+                .shiftWeight(QingyuWeightDelta.MEDIUM)
+                .copy(letterSpacing = 0.08.em),
+            color = MiuixTheme.colorScheme.onBackground,
             modifier = Modifier.graphicsLayer {
                 val progress = ((scrollProgress() - 0.20f) / 0.15f).coerceIn(0f, 1f)
                 alpha = 1f - progress
                 scaleX = 1f - progress * 0.05f
                 scaleY = scaleX
-            }.then(
-                if (backdrop != null) Modifier.textureBlur(
-                    backdrop = backdrop,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = BlurDefaults.blurColors(
-                        brightness = if (dark) 0.25f else -0.4f,
-                        saturation = 1.6f,
-                    ),
-                    contentBlendMode = BlendMode.DstIn,
-                ) else Modifier,
-            ),
+            },
         )
         if (version != null) {
             Spacer(Modifier.height(4.dp))
