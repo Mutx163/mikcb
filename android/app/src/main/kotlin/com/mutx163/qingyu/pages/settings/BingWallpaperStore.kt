@@ -64,6 +64,15 @@ class BingWallpaperStore(private val prefs: KeyValueStore) {
         notifyListeners()
     }
 
+    internal fun restoreAfterFailedApply(snapshot: WallpaperAutoApplySnapshot) {
+        try {
+            if (autoApplyEnabled() != snapshot.enabled) prefs.putBool(PREF_AUTO_APPLY, snapshot.enabled)
+        } finally {
+            if (ledger() != snapshot.ledger) prefs.putString(PREF_LEDGER, encodeLedger(snapshot.ledger))
+            notifyListeners()
+        }
+    }
+
     /**
      * 记一次「这张 / 这个档位 / 这个尺寸已经下到 [path]」，并返回应当删除的溢出路径。
      *

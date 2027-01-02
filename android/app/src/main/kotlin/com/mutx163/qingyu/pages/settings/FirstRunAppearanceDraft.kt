@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.settings
 
 import com.mutx163.qingyu.app.InMemoryKeyValueStore
+import com.mutx163.qingyu.app.SettingsOperations
 import com.mutx163.qingyu.app.TimetableSettingsModel
 import com.mutx163.qingyu.app.TimetableSettingsModelStore
 import com.mutx163.qingyu.app.TimetableStore
@@ -19,19 +20,34 @@ class FirstRunAppearanceDraft private constructor(
 
     fun applyTo(store: TimetableSettingsModelStore, bingStore: BingWallpaperStore): Boolean {
         val next = settings.load()
-        store.saveChanges(baseline, next, profileId)
-        val autoApplyChanged = wallpapers.autoApplyEnabled() != autoApplyInitially
-        if (autoApplyChanged) {
-            bingStore.setAutoApplyEnabled(wallpapers.autoApplyEnabled())
+        val before = store.load()
+        val beforeBing = bingStore.snapshot()
+        try {
+            store.saveChanges(baseline, next, profileId)
+            if (wallpapers.autoApplyEnabled() != autoApplyInitially) {
+                bingStore.setAutoApplyEnabled(wallpapers.autoApplyEnabled())
+                check(bingStore.autoApplyEnabled() == wallpapers.autoApplyEnabled()) { "settings_save_failed" }
+            }
+            val original = com.mutx163.qingyu.weather.BingWallpaperLedger.fromJsonText(ledgerInitially)
+            wallpapers.ledger().entries.filterNot { it in original.entries }.asReversed().forEach { entry ->
+                val written = bingStore.recordApplied(
+                    entry.dateKey, entry.resolution, entry.path,
+                    autoApplied = entry.autoApplied, targetSize = entry.targetSize,
+                )
+                check(bingStore.ledger() == written.ledger) { "settings_save_failed" }
+            }
+            return true
+        } catch (failure: Exception) {
+            runCatching {
+                store.restoreOwnedFields(
+                    profileId, before.toJsonPatch(),
+                    SettingsOperations.changedFields(baseline.toJsonPatch(), next.toJsonPatch()),
+                )
+            }.exceptionOrNull()?.let(failure::addSuppressed)
+            runCatching { bingStore.restoreAfterFailedApply(beforeBing) }
+                .exceptionOrNull()?.let(failure::addSuppressed)
+            throw failure
         }
-        val original = com.mutx163.qingyu.weather.BingWallpaperLedger.fromJsonText(ledgerInitially)
-        wallpapers.ledger().entries.filterNot { it in original.entries }.asReversed().forEach { entry ->
-            bingStore.recordApplied(
-                entry.dateKey, entry.resolution, entry.path,
-                autoApplied = entry.autoApplied, targetSize = entry.targetSize,
-            )
-        }
-        return !autoApplyChanged || bingStore.autoApplyEnabled() == wallpapers.autoApplyEnabled()
     }
 
     fun save(): String = MiniJson.encode(

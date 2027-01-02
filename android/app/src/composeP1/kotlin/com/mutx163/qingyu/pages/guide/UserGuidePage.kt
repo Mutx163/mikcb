@@ -86,11 +86,19 @@ import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
+import top.yukonga.miuix.kmp.nav.core.NavKey
+import top.yukonga.miuix.kmp.nav.core.navBackStackOf
+import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+private object GuideWelcomeEntry : NavKey
+private object GuidePermissionsEntry : NavKey
 
 @Composable
 fun UserGuidePage(
@@ -145,6 +153,10 @@ fun UserGuidePage(
 
     var welcomeChoice by rememberSaveable { mutableStateOf(WelcomeChoice.Start) }
     var firstRunChoice by rememberSaveable { mutableStateOf(FirstRunChoice.Import) }
+    val guideBackStack = remember { navBackStackOf(GuideWelcomeEntry) }
+    val closePermissions: () -> Unit = {
+        if (guideBackStack.last() == GuidePermissionsEntry) guideBackStack.removeLastOrNull()
+    }
 
     val goToPage: (Int) -> Unit = { target ->
         scope.launch { pagerState.animateScrollToPage(target.coerceIn(0, pageCount - 1)) }
@@ -218,138 +230,180 @@ fun UserGuidePage(
     BackHandler(enabled = currentPage > 0, onBack = back)
 
     QingyuPageTheme(isDark = dark, seedColor = settings.seedHex) {
-        HorizontalPager(
-            state = pagerState,
+        NavDisplay(
+            backStack = guideBackStack,
             modifier = Modifier.fillMaxSize(),
-            userScrollEnabled = false,
-        ) { page ->
-            if (page == 0) {
-                val colors = MiuixTheme.colorScheme
-                Scaffold(
-                    containerColor = onFirstRunChoice?.let {
-                        lerp(colors.surfaceContainer, colors.primary, 0.06f)
-                    } ?: colors.background,
-                    topBar = {
-                        Row(
-                            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (!requirePrivacyConsent) QingyuBackIconButton(onBack = back)
-                        }
-                    },
-                    bottomBar = actions@{
-                        if (onFirstRunChoice != null) {
-                            Box(
-                                Modifier.fillMaxWidth().navigationBarsPadding(),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Column(
-                                    Modifier.widthIn(max = 480.dp).fillMaxWidth()
-                                        .padding(horizontal = 24.dp, vertical = 12.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+            onBack = closePermissions,
+            transition = NavTransitions.MiuixDefault,
+            effects = NavDisplayEffects.Default,
+        ) {
+            entry<GuideWelcomeEntry> {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize(),
+                    userScrollEnabled = false,
+                ) { page ->
+                    if (page == 0) {
+                        val colors = MiuixTheme.colorScheme
+                        Scaffold(
+                            containerColor = onFirstRunChoice?.let {
+                                lerp(colors.surfaceContainer, colors.primary, 0.06f)
+                            } ?: colors.background,
+                            topBar = {
+                                Row(
+                                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    FirstRunActions(::selectFirstRunChoice)
-                                    Button(
-                                        onClick = { selectFirstRunChoice(FirstRunChoice.Later) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        minHeight = 48.dp,
-                                        colors = ButtonDefaults.buttonColors(color = Color.Transparent),
-                                    ) {
-                                        Text(
-                                            text = TimetableStrings.timetableLater.text,
-                                            style = MiuixTheme.textStyles.body2,
-                                            color = colors.onSurfaceVariantSummary,
-                                            textAlign = TextAlign.Center,
-                                        )
+                                    if (!requirePrivacyConsent) QingyuBackIconButton(onBack = back)
+                                    if (!requirePrivacyConsent) {
+                                        Spacer(Modifier.weight(1f))
+                                        Button(
+                                            onClick = {
+                                                if (guideBackStack.last() != GuideWelcomeEntry) return@Button
+                                                onRefreshPermissions()
+                                                guideBackStack.add(GuidePermissionsEntry)
+                                            },
+                                            colors = ButtonDefaults.buttonColors(color = Color.Transparent),
+                                        ) {
+                                            Text(
+                                                text = GuideStrings.guidePermissionsPageTitle.text,
+                                                style = MiuixTheme.textStyles.body2,
+                                                color = colors.onSurface,
+                                            )
+                                        }
                                     }
                                 }
+                            },
+                            bottomBar = actions@{
+                                if (onFirstRunChoice != null) {
+                                    Box(
+                                        Modifier.fillMaxWidth().navigationBarsPadding(),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Column(
+                                            Modifier.widthIn(max = 480.dp).fillMaxWidth()
+                                                .padding(horizontal = 24.dp, vertical = 12.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        ) {
+                                            FirstRunActions(::selectFirstRunChoice)
+                                            Button(
+                                                onClick = { selectFirstRunChoice(FirstRunChoice.Later) },
+                                                modifier = Modifier.fillMaxWidth(),
+                                                minHeight = 48.dp,
+                                                colors = ButtonDefaults.buttonColors(color = Color.Transparent),
+                                            ) {
+                                                Text(
+                                                    text = TimetableStrings.timetableLater.text,
+                                                    style = MiuixTheme.textStyles.body2,
+                                                    color = colors.onSurfaceVariantSummary,
+                                                    textAlign = TextAlign.Center,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    return@actions
+                                }
+                                WelcomeActions { choice ->
+                                    welcomeChoice = choice
+                                    if (choice == WelcomeChoice.Start) {
+                                        goToPage(1)
+                                        return@WelcomeActions
+                                    }
+                                    openWelcomeTarget(choice)
+                                }
+                            },
+                        ) { innerPadding ->
+                            Box(Modifier.fillMaxSize()) {
+                                QingyuBrandGlow(
+                                    modifier = Modifier.matchParentSize(),
+                                    visible = currentPage == 0 || pagerState.isScrollInProgress,
+                                    fullPage = true,
+                                )
+                                Box(Modifier.fillMaxSize().padding(innerPadding)) welcome@{
+                                    if (onFirstRunChoice != null) {
+                                        FirstRunWelcome()
+                                        return@welcome
+                                    }
+                                    WelcomePage()
+                                }
                             }
-                            return@actions
                         }
-                        WelcomeActions { choice ->
-                            welcomeChoice = choice
-                            if (choice == WelcomeChoice.Start) {
-                                goToPage(1)
-                                return@WelcomeActions
+                        return@HorizontalPager
+                    }
+
+                    QingyuPageScaffold(
+                        title = listOf(
+                            GuideStrings.guidePrivacyPageTitle,
+                            GuideStrings.guidePermissionsPageTitle,
+                            GuideStrings.guidePersonalizePageTitle,
+                            GuideStrings.guideTipsPageTitle,
+                        )[page - 1].text,
+                        onBack = back,
+                        actions = {
+                            if (page == 2) {
+                                QingyuGlassIconButton(
+                                    onClick = onRefreshPermissions,
+                                    icon = MiuixIcons.Symbol.Refresh.toImageVector(),
+                                    contentDescription = GuideStrings.refreshStatusTooltip.text,
+                                )
                             }
-                            openWelcomeTarget(choice)
-                        }
-                    },
-                ) { innerPadding ->
-                    Box(Modifier.fillMaxSize()) {
-                        QingyuBrandGlow(
-                            modifier = Modifier.matchParentSize(),
-                            visible = currentPage == 0 || pagerState.isScrollInProgress,
-                            fullPage = true,
-                        )
-                        Box(Modifier.fillMaxSize().padding(innerPadding)) welcome@{
-                            if (onFirstRunChoice != null) {
-                                FirstRunWelcome()
-                                return@welcome
+                            if (onFirstRunChoice == null) {
+                                Text(
+                                    text = "${page + 1} / $pageCount",
+                                    style = MiuixTheme.textStyles.footnote1,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    modifier = Modifier.padding(horizontal = 8.dp),
+                                )
                             }
-                            WelcomePage()
+                        },
+                        bottomBar = {
+                            GuideBottomBar(
+                                isPrivacyPage = requirePrivacyConsent && page == 1,
+                                isLastPage = page == pageCount - 1,
+                                consentChecked = privacyChecked,
+                                onConsentChanged = {
+                                    privacyChecked = it
+                                    onPrivacyConsentChanged(it)
+                                },
+                                requireConsent = requirePrivacyConsent,
+                                onExit = onBack,
+                                onNext = next@{
+                                    if (onFirstRunChoice != null) {
+                                        proceed(firstRunChoice, privacyChecked)
+                                        return@next
+                                    }
+                                    when (page) {
+                                        1 -> openWelcomeTarget(welcomeChoice)
+                                        TOTAL_GUIDE_PAGES - 1 -> onFinishGuide()
+                                        2, 3 -> goToPage(page + 1)
+                                    }
+                                },
+                            )
+                        },
+                    ) {
+                        when (page) {
+                            1 -> PrivacyPage(requirePrivacyConsent)
+                            2 -> PermissionsPage(permissionState, onPermissionAction)
+                            3 -> PersonalizePage(settings, seedOptions, onSettingsPatch)
+                            4 -> TipsPage(onOpenCourseOverview)
                         }
                     }
                 }
-                return@HorizontalPager
             }
-
-            QingyuPageScaffold(
-                title = listOf(
-                    GuideStrings.guidePrivacyPageTitle,
-                    GuideStrings.guidePermissionsPageTitle,
-                    GuideStrings.guidePersonalizePageTitle,
-                    GuideStrings.guideTipsPageTitle,
-                )[page - 1].text,
-                onBack = back,
-                actions = {
-                    if (page == 2) {
+            entry<GuidePermissionsEntry> {
+                QingyuPageScaffold(
+                    title = GuideStrings.guidePermissionsPageTitle.text,
+                    onBack = closePermissions,
+                    actions = {
                         QingyuGlassIconButton(
                             onClick = onRefreshPermissions,
                             icon = MiuixIcons.Symbol.Refresh.toImageVector(),
                             contentDescription = GuideStrings.refreshStatusTooltip.text,
                         )
-                    }
-                    if (onFirstRunChoice == null) {
-                        Text(
-                            text = "${page + 1} / $pageCount",
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            modifier = Modifier.padding(horizontal = 8.dp),
-                        )
-                    }
-                },
-                bottomBar = {
-                    GuideBottomBar(
-                        isPrivacyPage = requirePrivacyConsent && page == 1,
-                        isLastPage = page == pageCount - 1,
-                        consentChecked = privacyChecked,
-                        onConsentChanged = {
-                            privacyChecked = it
-                            onPrivacyConsentChanged(it)
-                        },
-                        requireConsent = requirePrivacyConsent,
-                        onExit = onBack,
-                        onNext = next@{
-                            if (onFirstRunChoice != null) {
-                                proceed(firstRunChoice, privacyChecked)
-                                return@next
-                            }
-                            when (page) {
-                                1 -> openWelcomeTarget(welcomeChoice)
-                                TOTAL_GUIDE_PAGES - 1 -> onFinishGuide()
-                                2, 3 -> goToPage(page + 1)
-                            }
-                        },
-                    )
-                },
-            ) {
-                when (page) {
-                    1 -> PrivacyPage(requirePrivacyConsent)
-                    2 -> PermissionsPage(permissionState, onPermissionAction)
-                    3 -> PersonalizePage(settings, seedOptions, onSettingsPatch)
-                    4 -> TipsPage(onOpenCourseOverview)
+                    },
+                ) {
+                    PermissionsPage(permissionState, onPermissionAction)
                 }
             }
         }

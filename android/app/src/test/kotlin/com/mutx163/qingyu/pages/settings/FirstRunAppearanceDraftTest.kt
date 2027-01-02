@@ -1,15 +1,63 @@
 package com.mutx163.qingyu.pages.settings
 
 import com.mutx163.qingyu.app.InMemoryKeyValueStore
+import com.mutx163.qingyu.app.KeyValueStore
 import com.mutx163.qingyu.app.TimetableSettingsModel
 import com.mutx163.qingyu.app.TimetableSettingsModelStore
 import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.weather.BingWallpaperResolution
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 class FirstRunAppearanceDraftTest {
+    @Test
+    fun `应用中途失败撤销本次主题与壁纸改动并允许重试`() {
+        for (failedKey in listOf(BingWallpaperStore.PREF_AUTO_APPLY, BingWallpaperStore.PREF_LEDGER)) {
+            for (failureMode in listOf("before", "after", "dropped")) {
+                val memory = InMemoryKeyValueStore()
+                var failed = false
+                val prefs = object : KeyValueStore by memory {
+                    override fun putBool(key: String, value: Boolean) {
+                        if (key != failedKey || failed) return memory.putBool(key, value)
+                        failed = true
+                        if (failureMode == "dropped") return
+                        if (failureMode == "after") memory.putBool(key, value)
+                        throw IOException("write failed")
+                    }
+
+                    override fun putString(key: String, value: String) {
+                        if (key != failedKey || failed) return memory.putString(key, value)
+                        failed = true
+                        if (failureMode == "dropped") return
+                        if (failureMode == "after") memory.putString(key, value)
+                        throw IOException("write failed")
+                    }
+                }
+                val store = TimetableSettingsModelStore(TimetableStore(prefs))
+                store.save(TimetableSettingsModel())
+                val bing = BingWallpaperStore(prefs)
+                val draft = FirstRunAppearanceDraft.create(store, bing)
+                draft.settings.save(draft.settings.load().copy(themeSeedColor = "#8B5CF6"))
+                draft.wallpapers.setAutoApplyEnabled(true)
+                draft.wallpapers.recordApplied("20270102", BingWallpaperResolution.HIGH, "/wallpapers/trial.jpg")
+                store.save(store.load().copy(screenshotSharePromptEnabled = true))
+                val before = store.load()
+                val beforeBing = bing.snapshot()
+
+                assertFalse(runCatching { draft.applyTo(store, bing) }.getOrDefault(false))
+                assertEquals(before, store.load())
+                assertEquals(beforeBing, bing.snapshot())
+                assertTrue(draft.applyTo(store, bing))
+                assertEquals("#8B5CF6", store.load().themeSeedColor)
+                assertTrue(store.load().screenshotSharePromptEnabled)
+                assertTrue(bing.autoApplyEnabled())
+            }
+        }
+    }
+
     @Test
     fun `跳过前试选壁纸和自动换均不写正式存储`() {
         val prefs = InMemoryKeyValueStore()

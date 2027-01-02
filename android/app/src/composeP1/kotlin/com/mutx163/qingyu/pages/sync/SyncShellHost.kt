@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.app.TimetableRepository
@@ -51,6 +52,8 @@ internal fun CloudSyncShellHost(
     repository: TimetableRepository,
     onBack: () -> Unit,
     onViewAllBackups: () -> Unit,
+    onConnected: (() -> Unit)? = null,
+    onRestoreResult: ((BackupRestoreResult) -> Unit)? = null,
 ) {
     val controller = rememberCloudSyncController(repository)
     val appSnackbar = LocalAppSnackbar.current
@@ -70,6 +73,7 @@ internal fun CloudSyncShellHost(
         controller = controller,
         entryId = openBackupId,
         onDismiss = { openBackupId = null },
+        onRestoreResult = onRestoreResult,
     )
     if (showConnect) {
         WebdavConnectSheet(
@@ -93,6 +97,7 @@ internal fun CloudSyncShellHost(
                     sheetConnecting = false
                     if (result.success) {
                         showConnect = false
+                        onConnected?.invoke()
                         return@launch
                     }
                     appSnackbar.show(SyncStrings.localizeSyncError(result.errorCode))
@@ -110,6 +115,17 @@ internal fun BackupListShellHost(
     onRestoreResult: ((BackupRestoreResult) -> Unit)?,
 ) {
     val controller = rememberCloudSyncController(repository)
+    var configureConnection by rememberSaveable { mutableStateOf(!controller.hasActiveConnection()) }
+    if (configureConnection) {
+        CloudSyncShellHost(
+            repository = repository,
+            onBack = onBack,
+            onViewAllBackups = { configureConnection = false },
+            onConnected = { configureConnection = false },
+            onRestoreResult = onRestoreResult,
+        )
+        return
+    }
     var openBackupId by remember { mutableStateOf<String?>(null) }
     CloudBackupListPage(
         controller = controller,
