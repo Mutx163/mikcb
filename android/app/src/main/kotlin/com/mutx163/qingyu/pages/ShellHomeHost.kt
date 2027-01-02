@@ -3,7 +3,7 @@ package com.mutx163.qingyu.pages
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -93,7 +93,9 @@ internal fun ShellHomeHost(
     if (!dockContentMounted && dockRevealing) {
         SideEffect { dockContentMounted = true }
     }
-    val hideDockForChatInput = currentRootId == "aiAssistant" && WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    // 跟随键盘目标状态恢复底栏，避免等收起动画结束后才重建。
+    val hideDockForChatInput = currentRootId == "aiAssistant" &&
+        WindowInsets.imeAnimationTarget.getBottom(LocalDensity.current) > 0
     val dockRelief = rememberHomeFloatingInsets(settingsModel).scrollRelief
     CompositionLocalProvider(
         // 键盘进出时保留坞高度下限；聊天页以 Insets union 去重，避免输入区先降再升。
