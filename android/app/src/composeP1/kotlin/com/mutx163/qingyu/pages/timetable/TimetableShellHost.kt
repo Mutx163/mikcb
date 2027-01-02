@@ -24,6 +24,7 @@ import com.mutx163.qingyu.app.TimetableHostLogic
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.app.rememberHomeBackdropChrome
 import com.mutx163.qingyu.app.rememberMonthHolidayState
+import com.mutx163.qingyu.app.rememberNextTaskDeadline
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import com.mutx163.qingyu.core.Course
@@ -406,6 +407,7 @@ internal fun DayShellHost(
     var noteTarget by remember { mutableStateOf<Pair<Course, Int>?>(null) }
     val shellContext = LocalContext.current
     val taskController = remember(repository) { TaskListController(repository) }
+    val nextDeadline = rememberNextTaskDeadline(repository.tasks)
     Box(modifier = Modifier.fillMaxSize()) {
     // 日视图分支**只取一次钟**：上面「今天在哪一周」按 `today` 现算，下面装配器按 `now`
     // 判「今天/进行中/考试过期」。两处各自 `now()` 时跨零点一瞬会出现周次与「今天」错位
@@ -536,11 +538,11 @@ internal fun DayShellHost(
                 ),
             )
         },
-        // 装配结果的失效信号：仓储快照变了才重跑 `dataProvider`。
+        // 仓储、叠加课表、天气和作业截止状态变化时重新装配。
         // ⚠ 2026-11-07：天气也必须算进来。`weatherTick` 不参与的话，页面首次组合时
         // 预报还没到，`weatherLines` 就会一直空着（"今天那页刷过"、别的天永远没有，
         // 用户看到的就是"只有今天有天气"）。
-        dataVersion = Triple(snapshot, coupleOverlayRevision, weatherTick),
+        dataVersion = Triple(snapshot, coupleOverlayRevision, weatherTick to nextDeadline),
         onCloseToWeekView = dayOverlay?.onRequestClose ?: onBack,
         // 待办带里「关联课程」的名字与颜色（Dart `provider.getCourseForTask`）。
         courseResolver = { task ->

@@ -7,7 +7,6 @@ import com.mutx163.qingyu.core.*
 import com.mutx163.qingyu.course.*
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.LocalTime
 import java.util.UUID
 
 data class AiProposal(val id: String, val baseline: TimetableSnapshot, val before: TimetableProfile,
@@ -361,6 +360,7 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
         require(to >= from && java.time.temporal.ChronoUnit.DAYS.between(from, to) <= 30) { "ai_date_range" }
         val busy = AiCalendar.blocks(snapshot, from, to).toMutableList()
         val result = mutableListOf<AiCommand>()
+        val now = AiCalendar.nowOn(today)
         for (task in command.changes) {
             val stored = task.taskId?.let { id -> AiCalendar.profile(snapshot).tasks.firstOrNull { it.id == id } ?: error("ai_target_missing") }
             val duration = task.minutes ?: stored?.estimatedMinutes ?: command.minutes ?: throw IllegalArgumentException("ai_duration_missing")
@@ -368,9 +368,8 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
             require(minimum <= duration) { "ai_invalid_parameters" }
             val dueDate = task.date ?: stored?.dueDate?.toLocalDate()
             val dueTime = task.startTime ?: stored?.dueTime
-            val limit = dueDate?.let { it.atTime(dueTime?.let(LocalTime::parse) ?: LocalTime.MAX) } ?: to.atTime(22, 0)
+            val limit = dueDate?.let { CourseTask.deadlineAt(it, dueTime) } ?: to.atTime(22, 0)
             var remaining = duration
-            val now = LocalDateTime.now().takeIf { it.toLocalDate() == today } ?: today.atStartOfDay()
             for (slot in AiCalendar.freeSlots(busy, from, to, minimum)) {
                 val start = maxOf(slot.start, now)
                 val finish = minOf(slot.end, limit)

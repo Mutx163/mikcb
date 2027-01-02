@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.core
 
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 /**
  * 课程任务（移植自 lib/models/course_task.dart）。
@@ -37,6 +39,7 @@ data class CourseTask(
     val estimatedMinutes: Int? = null,
 ) {
     val hasDueDate: Boolean get() = dueDate != null
+    val deadline: LocalDateTime? get() = dueDate?.let { deadlineAt(it.toLocalDate(), dueTime) }
 
     fun isDueOn(date: LocalDateTime): Boolean {
         val due = dueDate ?: return false
@@ -44,8 +47,9 @@ data class CourseTask(
     }
 
     fun isOverdue(now: LocalDateTime? = null): Boolean {
-        val due = dueDate ?: return false
-        return !isCompleted && dateOnly(due).isBefore(dateOnly(now ?: LocalDateTime.now()))
+        if (isCompleted) return false
+        val limit = deadline ?: return false
+        return limit.isBefore(now ?: LocalDateTime.now())
     }
 
     fun toJson(): Map<String, Any?> {
@@ -73,6 +77,9 @@ data class CourseTask(
     fun toJsonString(): String = MiniJson.encode(toJson())
 
     companion object {
+        fun deadlineAt(date: LocalDate, time: String?): LocalDateTime =
+            date.atTime(time?.let(LocalTime::parse) ?: LocalTime.MAX)
+
         /** Dart dateOnly：本地零点。 */
         fun dateOnly(value: LocalDateTime): LocalDateTime =
             LocalDateTime.of(value.year, value.monthValue, value.dayOfMonth, 0, 0)
@@ -118,7 +125,7 @@ data class CourseTask(
                 isUserEdited = json["isUserEdited"] is Boolean && json["isUserEdited"] as Boolean,
                 createdAt = DartTime.tryParseIso(json["createdAt"]?.toString()) ?: now,
                 updatedAt = DartTime.tryParseIso(json["updatedAt"]?.toString()) ?: now,
-                dueTime = (json["dueTime"] as? String)?.also { java.time.LocalTime.parse(it) },
+                dueTime = (json["dueTime"] as? String)?.also { LocalTime.parse(it) },
                 estimatedMinutes = (json["estimatedMinutes"] as? Number)?.toInt()?.also { require(it > 0) },
             )
         }

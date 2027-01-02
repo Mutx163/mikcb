@@ -203,6 +203,23 @@ class TaskModelTest {
     // ==========================================
 
     @Test
+    fun `当日作业过截止时刻才逾期且旧作业仍按日期分组`() {
+        val timed = testTask("timed", dueDate = todayDateOnly).copy(dueTime = "10:00")
+        val deadline = todayDateOnly.withHour(10)
+        assertFalse(timed.isOverdue(deadline.minusMinutes(1)))
+        assertFalse(timed.isOverdue(deadline))
+        assertTrue(timed.isOverdue(deadline.plusSeconds(1)))
+        assertFalse(timed.copy(isCompleted = true).isOverdue(baseNow))
+
+        val legacy = CourseTask.fromJson(testTask("legacy", dueDate = todayDateOnly).toJson())
+        val list = TaskFilterLogic.buildTaskListViewState(listOf(legacy, timed), emptyList(), TaskDateFilter.TODAY, now = baseNow)
+        assertEquals(listOf("timed"), list.sections.first().items.map { it.id })
+        assertTrue(list.sections.first().items.single().isOverdue)
+        assertFalse(list.sections.last().items.single().isOverdue)
+        assertTrue(legacy.isOverdue(tomorrowDateOnly))
+    }
+
+    @Test
     fun `groupTasksIntoSections 正确划分逾期、待办与已完成三段`() {
         val c1 = testCourse("c1", "高数")
         val coursesById = mapOf("c1" to c1)

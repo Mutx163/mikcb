@@ -8,7 +8,7 @@ import java.time.temporal.ChronoUnit
  * 待办带分档类型（对齐 `lib/domain/day_task_band_logic.dart:DayTaskBandKind`）。
  */
 enum class DayTaskBandKind {
-    /** 到期日已过且未完成（逾期） */
+    /** 截止时刻已过且未完成 */
     OVERDUE,
 
     /** 目标日到期且未完成 */
@@ -24,7 +24,7 @@ enum class DayTaskBandKind {
 data class DayTaskBandRow(
     val task: CourseTask,
     val kind: DayTaskBandKind,
-    /** 逾期天数；非逾期档为 0 */
+    /** 逾期的自然日数，当天逾期为 0 */
     val overdueDays: Int = 0,
 )
 
@@ -77,8 +77,8 @@ object DayTaskBandLogic {
      * 取数口径：
      * 1. 无 dueDate 的任务日视图不显示。
      * 2. 已完成的任务只在它自己到期当天展示，其余日期的已完成任务不展示。
-     * 3. 逾期任务：截止日早于 targetDate 且未完成。
-     * 4. 今日任务：截止日等于 targetDate 且未完成。
+     * 3. 逾期任务：已经过截止时刻且未完成。
+     * 4. 今日任务：目标日到期、未逾期且未完成。
      * 5. 未来到期任务：在当前日视图目标日不展示。
      *
      * @param tasks 全量作业列表
@@ -107,14 +107,7 @@ object DayTaskBandLogic {
                 continue
             }
 
-            if (dueDay == today) {
-                todayRows.add(
-                    DayTaskBandRow(task = task, kind = DayTaskBandKind.TODAY, overdueDays = 0),
-                )
-                continue
-            }
-
-            if (dueDay.isBefore(today)) {
+            if (task.isOverdue(targetDate)) {
                 val overdueDays = ChronoUnit.DAYS.between(dueDay.toLocalDate(), today.toLocalDate()).toInt()
                 overdueRows.add(
                     DayTaskBandRow(
@@ -126,7 +119,9 @@ object DayTaskBandLogic {
                 continue
             }
 
-            // dueDay 在未来：不属于当前目标日的处理范围
+            if (dueDay == today) {
+                todayRows.add(DayTaskBandRow(task = task, kind = DayTaskBandKind.TODAY))
+            }
         }
 
         overdueRows.sortWith(::compareOverdue)

@@ -217,6 +217,21 @@ class DayViewDataAssemblerTest {
     }
 
     @Test
+    fun `今日待办按实时时刻分档且不提前判明天的作业逾期`() {
+        val early = task("t1", null, null, false).copy(dueTime = "08:00")
+        val tomorrow = early.copy(id = "t2", dueDate = today.plusDays(1).atStartOfDay())
+        fun band(day: Int) = requireNotNull(DayViewDataAssembler.build(
+            week = 3, dayOfWeek = day, courses = emptyList(), settings = TimetableSettings.defaults(),
+            tasks = listOf(early, tomorrow), currentWeek = 3, now = now,
+        ).taskBandData)
+        val todayBand = band(3)
+        assertEquals(early, todayBand.overdue.single().task)
+        assertEquals(0, todayBand.overdue.single().overdueDays)
+        assertTrue(todayBand.today.isEmpty())
+        assertEquals(tomorrow, band(4).today.single().task)
+    }
+
+    @Test
     fun `没有开学日时待办带仍然出现`() {
         val settings = TimetableSettings(semesterWeekCount = 20, semesterStartDate = null)
         val task = task(id = "t1", courseId = "c1", sourceWeek = 3L, completed = false)

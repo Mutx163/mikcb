@@ -2,17 +2,48 @@ package com.mutx163.qingyu.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.mutx163.qingyu.components.LocalAppSnackbar
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseTask
 import com.mutx163.qingyu.pages.task.TaskListController
 import com.mutx163.qingyu.pages.task.TaskListPage
 import com.mutx163.qingyu.pages.task.TaskStrings
+import java.time.Duration
+import java.time.LocalDateTime
+import java.time.LocalTime
+import kotlinx.coroutines.delay
+
+/** 清单和日视图只在下一项作业过期或跨日时刷新，回到前台时重新取钟。 */
+@Composable
+internal fun rememberNextTaskDeadline(tasks: List<CourseTask>): LocalDateTime {
+    fun nextDeadline(now: LocalDateTime) = tasks.asSequence()
+        .filter { !it.isCompleted && it.isDueOn(now) }
+        .mapNotNull { it.deadline }
+        .filter { it >= now }
+        .minOrNull() ?: now.toLocalDate().atTime(LocalTime.MAX)
+
+    val owner = LocalLifecycleOwner.current
+    var next by remember(tasks) { mutableStateOf(nextDeadline(LocalDateTime.now())) }
+    LaunchedEffect(owner, tasks) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                val now = LocalDateTime.now()
+                next = nextDeadline(now)
+                delay(Duration.between(now, next).toMillis() + 1)
+            }
+        }
+    }
+    return next
+}
 
 /**
  * Phase 3.5 · 任务域宿主层：把 [TimetableRepository] 接到任务清单页上。
@@ -64,9 +95,10 @@ fun TaskListHost(
     }
 
     val controller = remember(repository) { TaskListController(repository) }
+    val nextDeadline = rememberNextTaskDeadline(repository.tasks)
 
     TaskListPage(
-        viewState = remember(tick, controller.dateFilter, controller.courseFilter) {
+        viewState = remember(tick, controller.dateFilter, controller.courseFilter, nextDeadline) {
             controller.viewState()
         },
         onBack = onBack,

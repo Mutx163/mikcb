@@ -381,11 +381,15 @@ class AiCRegressionTest {
     @Test fun taskQueryExposesOriginAndUsesRealOverdueAndGroupFilters() {
         val repo = repo()
         repo.addCourse(repo.snapshot.courses.single().copy(id = "c2", dayOfWeek = 2))
-        val old = CourseTask("task", "Work", courseId = "c2", sourceWeek = 2, dueDate = date.minusDays(1).atStartOfDay(),
+        val old = CourseTask("task", "Work", courseId = "c2", sourceWeek = 2, dueDate = date.atStartOfDay(), dueTime = "10:00",
             createdAt = date.atStartOfDay(), updatedAt = date.atStartOfDay())
         repo.replaceActiveProfileContent(repo.snapshot.courses, listOf(old, old.copy(id = "unlinked", courseId = null)), emptyList())
         val command = AiProtocol.command("""{"action":"query_tasks","courseId":"c","courseFilter":"group","overdue":true}""")
-        val result = (MiniJson.parse(AiCalendar.query(repo.snapshot, command, date)) as Map<*, *>)["result"] as List<*>
+        fun overdueAt(hour: Int) = (MiniJson.parse(AiCalendar.query(
+            repo.snapshot, command, date, now = date.atTime(hour, 0),
+        )) as Map<*, *>)["result"] as List<*>
+        assertTrue(overdueAt(9).isEmpty())
+        val result = overdueAt(11)
         val row = result.single() as Map<*, *>
         assertEquals("task", row["id"])
         assertEquals(2L, row["sourceWeek"])

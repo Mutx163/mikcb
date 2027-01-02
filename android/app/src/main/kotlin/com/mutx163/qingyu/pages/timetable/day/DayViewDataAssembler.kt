@@ -237,7 +237,7 @@ object DayViewDataAssembler {
         )
 
         // ── 待办带 ──
-        val taskBand = DayTaskBandLogic.resolve(tasks, date.atStartOfDay())
+        val taskBand = DayTaskBandLogic.resolve(tasks, now.takeIf { isToday } ?: date.atStartOfDay())
             .takeIf { it.isNotEmpty }
         val busyCourseIds = tasks
             .filter { task ->
