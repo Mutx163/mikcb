@@ -1201,6 +1201,8 @@ class AiRuntimeIntegrationTest {
                 if (sameOwner) {
                     assertEquals(proposal.id, viewModel.lastOperation)
                     assertEquals(receipt, viewModel.chat.operations.single().result.text)
+                    assertEquals("private task $finish", viewModel.chat.operations.single().requestText)
+                    assertEquals(1, viewModel.chat.operations.single().messageCount)
                 }
                 if (!sameOwner) { assertNull(viewModel.lastOperation); assertTrue(viewModel.messages.isEmpty()) }
                 val saved = store.conversations(original.profileId).firstOrNull { it.id == original.id }
@@ -1211,6 +1213,8 @@ class AiRuntimeIntegrationTest {
                     assertEquals(receipt, saved.operations.single().result.text)
                     assertEquals(original.profileId, saved.operations.single().profileId)
                     assertEquals("executed-$finish", saved.operations.single().operationId)
+                    assertEquals("private task $finish", saved.operations.single().requestText)
+                    assertEquals(1, saved.operations.single().messageCount)
                     assertEquals(proposal.id, saved.lastOperation)
                 }
                 repository.setActiveProfile(original.profileId)

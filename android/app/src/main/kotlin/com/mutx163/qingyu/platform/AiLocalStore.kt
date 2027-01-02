@@ -54,7 +54,8 @@ class AiLocalStore(context: Context, private val cipher: SecretCipher = Keystore
                     val fact = raw as Map<*, *>
                     AiOperationFact(fact["requestId"] as String, fact["operationId"] as String, fact["profileId"] as? String,
                         fact["toolName"] as String, AiOperationResult.Completed(fact["receipt"] as String), fact["undoOperationId"] as? String,
-                        (fact["outcomes"] as Map<*, *>).entries.associate { it.key as String to it.value as String })
+                        (fact["outcomes"] as Map<*, *>).entries.associate { it.key as String to it.value as String },
+                        requestText = fact["requestText"] as? String ?: "", messageCount = (fact["messageCount"] as? Number)?.toInt())
                 })
         }.orEmpty()
     fun historyVersion(profileId: String): Long = prefs.getLong("historyVersion:$profileId", 0)

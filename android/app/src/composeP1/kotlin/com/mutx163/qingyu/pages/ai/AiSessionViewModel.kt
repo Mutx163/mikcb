@@ -124,7 +124,9 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
             if (!persist && !current) return@withLock
             val original = if (current) currentConversation() else saved ?: owner
             val completed = original.copy(messages = original.messages.map { it.copy(imageUrls = emptyList()) },
-                operations = original.operations + fact, lastOperation = fact.undoOperationId ?: original.lastOperation)
+                operations = original.operations + fact.copy(
+                    requestText = owner.messages.lastOrNull { it.role == "user" }?.text.orEmpty(),
+                    messageCount = owner.messages.size), lastOperation = fact.undoOperationId ?: original.lastOperation)
             if (current) {
                 chat = completed
                 messages = completed.messages
@@ -236,7 +238,7 @@ class AiSessionViewModel @JvmOverloads constructor(application: Application,
                         }
                         newChat()
                         if (continuation != null) {
-                            chat = chat.copy(operations = listOf(continuation.copy(result = AiOperationResult.Completed(
+                            chat = chat.copy(operations = listOf(continuation.copy(messageCount = 0, result = AiOperationResult.Completed(
                                 com.mutx163.qingyu.core.MiniJson.encode(continuation.contextJson())))))
                             flushDraft()
                         }

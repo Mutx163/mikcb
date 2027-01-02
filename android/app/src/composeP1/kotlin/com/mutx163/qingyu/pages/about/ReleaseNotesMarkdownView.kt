@@ -13,10 +13,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextDecoration
@@ -37,8 +39,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * 「版本更新」按原顺序展开标题、段落和列表，保留行内粗体、斜体和代码样式。
  *
- * 与 Dart 的差异（诚实）：链接只做下划线+主题色**样式**，不做点击跳转（页面已有「查看 Release」
- * 主入口；发布说明里的链接点击属低频，避免为此引入 Text 的 LinkAnnotation 兼容问题）。
+ * 发布说明保留链接样式；助手正文通过官方 LinkAnnotation 打开网页链接。
  */
 @Composable
 fun ReleaseNotesMarkdownView(blocks: List<MdBlock>, moduleColumn: Boolean = false, releaseNotesStyle: Boolean = true) {
@@ -94,7 +95,7 @@ fun ReleaseNotesMarkdownView(blocks: List<MdBlock>, moduleColumn: Boolean = fals
                         else -> base
                     }
                     Text(
-                        text = annotated(block.spans, colors),
+                        text = annotated(block.spans, colors, linksEnabled = !releaseNotesStyle),
                         style = headingStyle.shiftWeight(QingyuWeightDelta.SEMIBOLD),
                         color = colors.onSurface,
                     )
@@ -125,7 +126,7 @@ fun ReleaseNotesMarkdownView(blocks: List<MdBlock>, moduleColumn: Boolean = fals
                         previousModule = entry.module
                         continue
                     }
-                    BulletLine(prefix = "•", spans = block.spans, base = base, colors = colors)
+                    BulletLine(prefix = "•", spans = block.spans, base = base, colors = colors, linksEnabled = !releaseNotesStyle)
                 }
 
                 MdBlockKind.NUMBERED -> BulletLine(
@@ -133,11 +134,12 @@ fun ReleaseNotesMarkdownView(blocks: List<MdBlock>, moduleColumn: Boolean = fals
                     spans = block.spans,
                     base = base,
                     colors = colors,
+                    linksEnabled = !releaseNotesStyle,
                 )
 
                 MdBlockKind.PARAGRAPH ->
                     Text(
-                        text = annotated(block.spans, colors),
+                        text = annotated(block.spans, colors, linksEnabled = !releaseNotesStyle),
                         style = base,
                         color = colors.onSurface,
                     )
@@ -153,12 +155,13 @@ private fun BulletLine(
     spans: List<MdSpan>,
     base: TextStyle,
     colors: Colors,
+    linksEnabled: Boolean,
 ) {
     Row(modifier = Modifier.fillMaxWidth()) {
         Text(text = prefix, style = base, color = colors.onSurfaceSecondary)
         Spacer(Modifier.width(6.dp))
         Text(
-            text = annotated(spans, colors),
+            text = annotated(spans, colors, linksEnabled),
             modifier = Modifier.weight(1f),
             style = base,
             color = colors.onSurface,
@@ -169,15 +172,24 @@ private fun BulletLine(
 private fun annotated(
     spans: List<MdSpan>,
     colors: Colors,
+    linksEnabled: Boolean,
 ): AnnotatedString = buildAnnotatedString {
     for (span in spans) {
+        val url = span.linkUrl?.takeIf { linksEnabled && (it.startsWith("https://", ignoreCase = true) || it.startsWith("http://", ignoreCase = true)) }
+        val linkStyled = span.linkUrl != null && (!linksEnabled || url != null)
         val style = SpanStyle(
             fontStyle = if (span.italic) FontStyle.Italic else null,
             fontFamily = if (span.code) FontFamily.Monospace else null,
-            color = if (span.linkUrl != null) colors.primary else Color.Unspecified,
-            textDecoration = if (span.linkUrl != null) TextDecoration.Underline else null,
+            color = if (linkStyled) colors.primary else Color.Unspecified,
+            textDecoration = if (linkStyled) TextDecoration.Underline else null,
         )
         val boldStyle = if (span.bold) style.shiftWeight(QingyuWeightDelta.SEMIBOLD) else style
-        withStyle(boldStyle) { append(span.text) }
+        withStyle(boldStyle) {
+            if (url != null) {
+                withLink(LinkAnnotation.Url(url)) { append(span.text) }
+                return@withStyle
+            }
+            append(span.text)
+        }
     }
 }

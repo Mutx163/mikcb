@@ -109,14 +109,16 @@ data class AiCommand(
 data class AiReply(val text: String, val command: AiCommand? = null, val tokens: Long? = null)
 
 data class AiOperationFact(val requestId: String, val operationId: String, val profileId: String?, val toolName: String,
-    val result: AiOperationResult.Completed, val undoOperationId: String? = null, val outcomes: Map<String, String> = emptyMap()) {
+    val result: AiOperationResult.Completed, val undoOperationId: String? = null, val outcomes: Map<String, String> = emptyMap(),
+    val requestText: String = "", val messageCount: Int? = null) {
     fun contextJson() = mapOf("requestId" to requestId, "operationId" to operationId, "profileId" to profileId,
         "toolName" to toolName, "undoOperationId" to undoOperationId, "outcomes" to outcomes)
-    fun toJson() = contextJson() + mapOf("receipt" to result.text)
+    fun toJson() = contextJson() + mapOf("receipt" to result.text, "requestText" to requestText, "messageCount" to messageCount)
     val summary: String get() = when {
-        outcomes["settingsSaved"] == "true" && outcomes["runtimeRefreshed"] == "false" -> "${AiStrings.saved.text}\n${AiStrings.error.text}"
-        outcomes.values.any { it in setOf("partially_completed", "failed", "save_failed", "denied", "cancelled", "stale", "skipped") } -> AiStrings.error.text
-        outcomes.values.any { it in setOf("external_started", "started", "running", "offered", "recording", "awaiting_save") } -> AiStrings.testPassed.text
+        outcomes["settingsSaved"] == "true" && outcomes["runtimeRefreshed"] == "false" -> AiStrings.savedRefreshFailed.text
+        outcomes["status"] == "partially_completed" -> AiStrings.partiallyCompleted.text
+        outcomes.values.any { it in setOf("failed", "save_failed", "denied", "cancelled", "stale", "skipped") } -> AiStrings.error.text
+        outcomes.values.any { it in setOf("external_started", "started", "running", "offered", "recording", "awaiting_save") } -> AiStrings.operationStarted.text
         else -> AiStrings.success.text
     }
 }
