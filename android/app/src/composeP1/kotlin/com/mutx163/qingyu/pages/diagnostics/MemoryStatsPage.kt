@@ -56,6 +56,7 @@ import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Background
@@ -139,32 +140,43 @@ fun MemoryStatsPage(
         actions = {
             // Dart `:181-185`：加载中图标换成沙漏且**禁用**（`onPressed: _loading ? null : …`）。
             // miuix 没有沙漏图标，这里用同一处旋转进度替代「正在读」的语义，禁用条件照抄。
-            QingyuGlassIconButton(
-                onClick = onRefresh,
-                contentDescription = MemoryStatsStrings.refreshTooltip,
-                icon = MiuixIcons.Symbol.Refresh.toImageVector(),
-                tint = Color(QingyuTheme.actionIcon(dark)),
+            TooltipBox(
+                text = MemoryStatsStrings.refreshTooltip,
                 enabled = !viewState.isLoading,
             ) {
-                if (viewState.isLoading) {
-                    // 档 B2（D1 统一）：图标位替换 18dp / 2dp，**不传 tint**——发布版这里是裸
-                    // `HyperosCircularProgress(18, 2)`，走 miuix 默认主色。
-                    QingyuLoadingInline(slot = QingyuLoadingSlot.IconSlot)
-                } else {
-                    Icon(
-                        imageVector = MiuixIcons.Symbol.Refresh.toImageVector(),
-                        contentDescription = null,
-                        tint = Color(QingyuTheme.actionIcon(dark)),
-                    )
+                QingyuGlassIconButton(
+                    onClick = onRefresh,
+                    contentDescription = MemoryStatsStrings.refreshTooltip,
+                    icon = MiuixIcons.Symbol.Refresh.toImageVector(),
+                    tint = Color(QingyuTheme.actionIcon(dark)),
+                    enabled = !viewState.isLoading,
+                ) {
+                    if (viewState.isLoading) {
+                        // 档 B2（D1 统一）：图标位替换 18dp / 2dp，**不传 tint**——发布版这里是裸
+                        // `HyperosCircularProgress(18, 2)`，走 miuix 默认主色。
+                        QingyuLoadingInline(slot = QingyuLoadingSlot.IconSlot)
+                    }
+                    if (!viewState.isLoading) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Refresh.toImageVector(),
+                            contentDescription = null,
+                            tint = Color(QingyuTheme.actionIcon(dark)),
+                        )
+                    }
                 }
             }
-            QingyuGlassIconButton(
-                onClick = onCopyJson,
-                contentDescription = MemoryStatsStrings.copyJsonTooltip,
-                icon = MiuixIcons.Symbol.Copy.toImageVector(),
-                tint = Color(QingyuTheme.actionIcon(dark)),
+            TooltipBox(
+                text = MemoryStatsStrings.copyJsonTooltip,
                 enabled = viewState.hasSnapshot,
-            )
+            ) {
+                QingyuGlassIconButton(
+                    onClick = onCopyJson,
+                    contentDescription = MemoryStatsStrings.copyJsonTooltip,
+                    icon = MiuixIcons.Symbol.Copy.toImageVector(),
+                    tint = Color(QingyuTheme.actionIcon(dark)),
+                    enabled = viewState.hasSnapshot,
+                )
+            }
         },
     ) {
         QingyuPageList(

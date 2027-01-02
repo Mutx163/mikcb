@@ -36,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -633,6 +635,7 @@ fun WebdavConnectSheet(
     show: Boolean = true,
 ) {
     val dark = isSystemInDarkTheme()
+    val focusManager = LocalFocusManager.current
     androidx.compose.runtime.DisposableEffect(show) {
         if (show) com.mutx163.qingyu.infra.AppLogStore.setReportSensitivePaused(true)
         onDispose { if (show) com.mutx163.qingyu.infra.AppLogStore.setReportSensitivePaused(false) }
@@ -657,6 +660,8 @@ fun WebdavConnectSheet(
                 state = usernameState,
                 label = SyncStrings.cloudSyncUsernameLabel.text,
                 useLabelAsPlaceholder = true,
+                enabled = !testing && !connecting,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(10.dp))
@@ -668,6 +673,9 @@ fun WebdavConnectSheet(
                 useLabelAsPlaceholder = true,
                 // 对应 Dart `obscureText: true`
                 visualTransformation = PasswordVisualTransformation(),
+                enabled = !testing && !connecting,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(modifier = Modifier.height(16.dp))

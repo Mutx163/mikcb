@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.OverlaySpinnerPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -35,7 +36,6 @@ fun AiTranscriptionSettings(currentServiceId: String?, onBack: () -> Unit, reque
     val credentialId = if (arguments?.containsKey("credentialServiceId") == true) arguments["credentialServiceId"] as? String else saved?.credentialServiceId
     var reference by remember(request?.id, token) { mutableStateOf(credentialId != null) }
     var referenceId by remember(request?.id, token) { mutableStateOf(credentialId ?: currentServiceId) }
-    var pickingReference by remember(token) { mutableStateOf(false) }
     var key by remember(request?.id, token) { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -134,13 +134,20 @@ fun AiTranscriptionSettings(currentServiceId: String?, onBack: () -> Unit, reque
                     SwitchPreference(title = AiStrings.useChatCredential.text, checked = reference,
                         enabled = !busy && (reference || services.isNotEmpty()), onCheckedChange = {
                             reference = it
-                            if (it && referencedService == null) {
+                            if (it && referenceId == null) {
                                 referenceId = currentServiceId ?: services.first().id
                             }
                         })
-                    if (reference) ArrowPreference(title = AiStrings.currentService.text,
-                        summary = referencedService?.name ?: AiStrings.transcriptionMissing.text,
-                        enabled = !busy && services.isNotEmpty(), onClick = { pickingReference = true })
+                    if (reference) OverlaySpinnerPreference(
+                        title = AiStrings.currentService.text,
+                        summary = if (referencedService == null) AiStrings.transcriptionMissing.text else null,
+                        items = services.map { service ->
+                            DropdownItem(text = service.name, summary = service.model, enabled = !busy)
+                        },
+                        selectedIndex = services.indexOfFirst { it.id == referenceId },
+                        enabled = !busy && services.isNotEmpty(),
+                        onSelectedIndexChange = { referenceId = services[it].id },
+                    )
                     if (!reference) AiTextField(key, { key = it }, label = AiStrings.key.text, enabled = !busy,
                         visualTransformation = PasswordVisualTransformation(), singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp))
@@ -155,14 +162,6 @@ fun AiTranscriptionSettings(currentServiceId: String?, onBack: () -> Unit, reque
                     ArrowPreference(title = AiStrings.clearKey.text, enabled = !busy, onClick = ::clearKey)
                 }
             }
-        }
-    }
-    QingyuSheet(show = pickingReference, title = AiStrings.currentService.text, onDismissRequest = { pickingReference = false }) {
-        QingyuCard(Modifier.fillMaxWidth()) {
-            services.forEach { service -> ArrowPreference(title = service.name, summary = service.model, onClick = {
-                referenceId = service.id
-                pickingReference = false
-            }) }
         }
     }
 }

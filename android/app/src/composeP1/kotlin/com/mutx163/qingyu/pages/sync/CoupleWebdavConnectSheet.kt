@@ -6,6 +6,8 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuLoadingInButton
@@ -80,6 +84,7 @@ fun CoupleWebdavConnectSheet(
     onConfirm: (username: String, password: String, mySlot: Int) -> Unit,
 ) {
     val dark = isSystemInDarkTheme()
+    val focusManager = LocalFocusManager.current
     val usernameState = remember { TextFieldState(initialUsername) }
     var password by remember { mutableStateOf("") }
     var slot by remember { mutableStateOf(if (initialSlot == 2) 2 else 1) }
@@ -134,6 +139,8 @@ fun CoupleWebdavConnectSheet(
                             state = usernameState,
                             label = texts.usernameLabel,
                             useLabelAsPlaceholder = true,
+                            enabled = !busy,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(modifier = Modifier.height(12.dp))
@@ -144,6 +151,9 @@ fun CoupleWebdavConnectSheet(
                             label = texts.passwordLabel,
                             useLabelAsPlaceholder = true,
                             visualTransformation = PasswordVisualTransformation(),
+                            enabled = !busy,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(modifier = Modifier.height(16.dp))

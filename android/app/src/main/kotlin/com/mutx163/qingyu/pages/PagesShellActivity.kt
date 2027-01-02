@@ -12,6 +12,7 @@ import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -42,6 +43,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -627,6 +629,9 @@ private fun PagesShell(
     onReloadSettings: (TimetableSettingsModel) -> Unit,
 ) {
     val showDock = homeDockVisible(settingsModel)
+    // rc08 Android 示例通过配置订阅，在分屏尺寸变化后重新读取窗口状态。
+    LocalConfiguration.current
+    val inMultiWindow = LocalActivity.current?.isInMultiWindowMode == true
     val shellRail = rememberQingyuShellRailAdaptive(railEnabled = showDock)
     val railState = rememberGlassNavigationRailState(initialExpanded = shellRail.railExpanded)
     LaunchedEffect(shellRail.railExpanded) { railState.expanded = shellRail.railExpanded }
@@ -794,7 +799,7 @@ private fun PagesShell(
                             (nestedStacks[topRoute]?.size ?: 0) > 1 -> NavSwipeDirection.None
                             else -> swipeDismiss
                         }
-                        val radius = if (shellRail.railVisible) 0.dp else rememberNavSystemCornerRadius()
+                        val radius = if (shellRail.railVisible || inMultiWindow) 0.dp else rememberNavSystemCornerRadius()
                         val scale = mode == BackAnimationMode.Scale
                         val navBackdropColor = when {
                             scale -> Color(QingyuTheme.scaffoldBackground(dark = isSystemInDarkTheme()))

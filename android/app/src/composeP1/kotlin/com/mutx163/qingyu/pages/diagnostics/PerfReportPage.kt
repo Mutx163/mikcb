@@ -41,6 +41,7 @@ import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.theme.QingyuIconColors
 import com.mutx163.qingyu.theme.QingyuTheme
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.TooltipBox
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.icon.symbol.Delete
@@ -101,22 +102,29 @@ fun PerfReportPage(
         // 右上动作键与左上返回键同一套外观：共享玻璃圆底 + 细边 + 小外浮影
         //（门控：内容压到顶栏带下面才出圆底，静止是裸图标——与返回键同一个信号）。
         actions = {
-            QingyuGlassIconButton(
-                onClick = onRefresh,
-                contentDescription = PerfReportStrings.refreshTooltip,
-                icon = MiuixIcons.Symbol.Refresh.toImageVector(),
-                tint = Color(QingyuTheme.actionIcon(dark)),
-            )
+            TooltipBox(text = PerfReportStrings.refreshTooltip) {
+                QingyuGlassIconButton(
+                    onClick = onRefresh,
+                    contentDescription = PerfReportStrings.refreshTooltip,
+                    icon = MiuixIcons.Symbol.Refresh.toImageVector(),
+                    tint = Color(QingyuTheme.actionIcon(dark)),
+                )
+            }
             // Dart `:110-114`：`onPressed: snapshot == null ? null : _exportFiles`
             // ⇒ 没有快照时导出是禁用态，不是隐藏。
-            QingyuGlassIconButton(
-                onClick = onExport,
-                contentDescription = PerfReportStrings.exportTooltip,
-                // Dart 是 `Icons.save_alt_rounded`（存盘），不是上传。
-                icon = MiuixIcons.Symbol.Download.toImageVector(),
-                tint = Color(QingyuTheme.actionIcon(dark)),
+            TooltipBox(
+                text = PerfReportStrings.exportTooltip,
                 enabled = viewState.isAvailable,
-            )
+            ) {
+                QingyuGlassIconButton(
+                    onClick = onExport,
+                    contentDescription = PerfReportStrings.exportTooltip,
+                    // Dart 是 `Icons.save_alt_rounded`（存盘），不是上传。
+                    icon = MiuixIcons.Symbol.Download.toImageVector(),
+                    tint = Color(QingyuTheme.actionIcon(dark)),
+                    enabled = viewState.isAvailable,
+                )
+            }
         },
     ) {
         QingyuPageList(

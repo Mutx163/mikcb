@@ -2,6 +2,7 @@ package com.mutx163.qingyu.pages.diagnostics
 
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -335,7 +336,7 @@ private fun ProblemReportField(
     }
     GlassTextField(
         inputTransformation = if (singleLine) {
-            InputTransformation { if (length > 120) replace(120, length, "") }
+            InputTransformation.maxLengthReject(120)
         } else null,
         lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 4),
         state = valueInputState,
