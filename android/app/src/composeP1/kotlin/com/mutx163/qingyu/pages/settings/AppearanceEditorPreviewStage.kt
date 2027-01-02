@@ -73,6 +73,7 @@ import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.navBackStackOf
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -132,7 +133,7 @@ internal fun FirstRunAppearanceContent(
                     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         val width = config.screenWidthDp.dp
                         val height = config.screenHeightDp.dp
-                        // 首屏给色板标题和第一行色块留位，短屏仍保留可读的整周缩略图。
+                        // 首屏给底栏开关留位，短屏仍保留可读的整周缩略图。
                         val bars = innerPadding.calculateTopPadding() + innerPadding.calculateBottomPadding()
                         val scale = minOf(maxWidth / width, ((height - bars - 116.dp) / height).coerceAtLeast(0.55f))
                         QingyuCard(Modifier.size(width * scale, height * scale).clearAndSetSemantics {}) {
@@ -142,6 +143,16 @@ internal fun FirstRunAppearanceContent(
                                 Spacer(Modifier.matchParentSize().pointerInput(Unit) {})
                             }
                         }
+                    }
+                }
+                item {
+                    QingyuCard {
+                        SwitchPreference(
+                            title = SettingsStringsExt2.glassDockCustomizeSectionTitle.text,
+                            summary = SettingsStringsExt2.homeNavigationFormGlassDockSubtitle.text,
+                            checked = settings.bottomBarEnabled,
+                            onCheckedChange = { onChange(GuideSettingsPatch.BottomBarEnabled(it)) },
+                        )
                     }
                 }
                 item {

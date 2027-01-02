@@ -73,10 +73,13 @@ data class GuideSettingsSnapshot(
     val themeMode: GuideThemeMode = GuideThemeMode.SYSTEM,
     /** 当前主题色种子（hex，对应 `ForuiTheme.seedHex`）。 */
     val seedHex: String = "",
+    val bottomBarEnabled: Boolean = false,
 )
 
 /** 个性化页的写回补丁（宿主据此改 `TimetableSettingsModel` 并落盘）。 */
 sealed interface GuideSettingsPatch {
+    data class BottomBarEnabled(val enabled: Boolean) : GuideSettingsPatch
+
     /** 首页菜单样式：true=宫格，false=列表。 */
     data class HomeMenuGrid(val grid: Boolean) : GuideSettingsPatch
 

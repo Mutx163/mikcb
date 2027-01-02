@@ -3,6 +3,7 @@ package com.mutx163.qingyu.pages.guide
 import com.mutx163.qingyu.app.AppThemeMode
 import com.mutx163.qingyu.app.ForuiTheme
 import com.mutx163.qingyu.app.HomeMenuStyle
+import com.mutx163.qingyu.app.HomeNavigationForm
 import com.mutx163.qingyu.app.InMemoryKeyValueStore
 import com.mutx163.qingyu.app.TimetableSettingsModel
 import com.mutx163.qingyu.app.TimetableSettingsModelStore
@@ -36,6 +37,7 @@ class GuideSettingsMappingTest {
             GuideSettingsPatch.ThemeMode(GuideThemeMode.DARK),
             GuideSettingsPatch.SeedColor(ForuiTheme.GREEN.seedHex),
             GuideSettingsPatch.HomeMenuGrid(true),
+            GuideSettingsPatch.BottomBarEnabled(true),
         ).fold(initial, GuideSettingsMapping::applyPatch)
         assertEquals(initial, TimetableSettingsModelStore(storage).load())
         assertEquals(listOf(course), storage.loadProfiles().profiles.single().courses)
@@ -44,7 +46,16 @@ class GuideSettingsMappingTest {
         val reopened = TimetableSettingsModelStore(storage).load()
         assertEquals(GuideSettingsMapping.snapshotFrom(draft), GuideSettingsMapping.snapshotFrom(reopened))
         assertEquals(ForuiTheme.GREEN.seedHex, reopened.themeSeedColor)
+        assertEquals(HomeNavigationForm.GLASS_DOCK, reopened.homeNavigationForm)
+        assertTrue(GuideSettingsMapping.snapshotFrom(reopened).bottomBarEnabled)
         assertEquals(listOf(course), storage.loadProfiles().profiles.single().courses)
+
+        val disabled = GuideSettingsMapping.applyPatch(reopened, GuideSettingsPatch.BottomBarEnabled(false))
+        store.save(disabled)
+        val reopenedDisabled = TimetableSettingsModelStore(storage).load()
+        assertEquals(HomeNavigationForm.CLASSIC, reopenedDisabled.homeNavigationForm)
+        assertFalse(GuideSettingsMapping.snapshotFrom(reopenedDisabled).bottomBarEnabled)
+        assertEquals(reopened.copy(homeNavigationForm = HomeNavigationForm.CLASSIC), reopenedDisabled)
     }
 
     @Test

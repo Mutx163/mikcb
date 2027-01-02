@@ -3,6 +3,7 @@ package com.mutx163.qingyu.pages.guide
 import com.mutx163.qingyu.app.AppThemeMode
 import com.mutx163.qingyu.app.ForuiTheme
 import com.mutx163.qingyu.app.HomeMenuStyle
+import com.mutx163.qingyu.app.HomeNavigationForm
 import com.mutx163.qingyu.app.TimetableSettingsModel
 
 /**
@@ -31,6 +32,7 @@ object GuideSettingsMapping {
     fun snapshotFrom(model: TimetableSettingsModel): GuideSettingsSnapshot {
         return GuideSettingsSnapshot(
             homeMenuGrid = model.homeMenuStyle == HomeMenuStyle.GRID,
+            bottomBarEnabled = model.homeNavigationForm == HomeNavigationForm.GLASS_DOCK,
             materialSolid = !model.frostedBlurEnabled,
             themeMode = toGuideThemeMode(model.appThemeMode),
             // 快照的 seedHex 用来高亮色板里“当前选中”的那一块，所以取 foruiTheme 的种子色，
@@ -50,6 +52,10 @@ object GuideSettingsMapping {
      */
     fun applyPatch(model: TimetableSettingsModel, patch: GuideSettingsPatch): TimetableSettingsModel {
         return when (patch) {
+            is GuideSettingsPatch.BottomBarEnabled -> model.copy(
+                homeNavigationForm = if (patch.enabled) HomeNavigationForm.GLASS_DOCK else HomeNavigationForm.CLASSIC,
+            )
+
             is GuideSettingsPatch.HomeMenuGrid -> model.copy(
                 homeMenuStyle = if (patch.grid) HomeMenuStyle.GRID else HomeMenuStyle.LIST,
             )
