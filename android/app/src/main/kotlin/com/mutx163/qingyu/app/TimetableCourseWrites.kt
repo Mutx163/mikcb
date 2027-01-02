@@ -43,8 +43,9 @@ internal fun TimetableState.undoSchoolChanges(): SchoolCourseUndo {
     val profile = activeProfile
     val changes = schoolCourseUndo[profile.id] ?: return SchoolCourseUndo(0, 0)
     val byId = changes.associateBy { it.after.id }
-    val referencedIds = profile.tasks.mapNotNull { it.courseId }.toSet() +
-        loadedSettings.classReminders.map { it.courseId }
+    val referencedIds = profile.tasks.mapNotNullTo(HashSet()) { it.courseId }
+    profile.exams.mapTo(referencedIds) { it.courseId }
+    loadedSettings.classReminders.mapTo(referencedIds) { it.courseId }
     var restored = 0
     val courses = profile.courses.mapNotNull { course ->
         val change = byId[course.id]

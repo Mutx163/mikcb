@@ -92,6 +92,7 @@ object DataTransferLegacyBackupLogic {
             scheduleItems = scheduleItems,
             scheduleDateRules = scheduleDateRules,
             locationTimeGroups = locationTimeGroups,
+            dayMoves = dayMoves,
         )
         val info = TransferImportPackageInfo(
             scope = scope,

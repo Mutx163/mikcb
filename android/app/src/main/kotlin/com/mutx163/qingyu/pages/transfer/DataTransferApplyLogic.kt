@@ -2,6 +2,7 @@ package com.mutx163.qingyu.pages.transfer
 
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseTask
+import com.mutx163.qingyu.core.DayMove
 import com.mutx163.qingyu.core.Exam
 import com.mutx163.qingyu.core.LocationTimeGroup
 import com.mutx163.qingyu.core.ScheduleDateRule
@@ -168,9 +169,10 @@ object DataTransferApplyLogic {
          * `replaceActiveProfileContent` 会把空列表写进去，等于清空用户课表。
          */
         val writesActiveProfileContent: Boolean = true,
+        val dayMoves: List<DayMove> = emptyList(),
     )
 
-    /** 本机当前内容（合并的基线）。只取合并真正用得上的四块。 */
+    /** 本机当前内容（合并的基线）。 */
     data class TransferCurrentContent(
         val courses: List<Course> = emptyList(),
         val tasks: List<CourseTask> = emptyList(),
@@ -178,6 +180,7 @@ object DataTransferApplyLogic {
         val scheduleItems: List<ScheduleItem> = emptyList(),
         /** 合并地点作息分组的基线（合并模式不删本机独有分组）。 */
         val locationTimeGroups: List<LocationTimeGroup> = emptyList(),
+        val dayMoves: List<DayMove> = emptyList(),
     )
 
     /**
@@ -266,6 +269,13 @@ object DataTransferApplyLogic {
         return TransferApplyWrites(
             isFullBackup = false,
             courses = remapCourseSchemes(courses, schemeIdMap),
+            // 合并时本机调课优先，起止任一天已占用就跳过该条。
+            dayMoves = when (merge) {
+                false -> plan.dayMoves
+                true -> current.dayMoves + plan.dayMoves.filterNot { move ->
+                    current.dayMoves.any { it.contains(move.from) || it.contains(move.to) }
+                }
+            },
             // P0：这两块以前传的是 `repository.tasks` / `repository.exams`（本机旧值），
             // 等于把包里带过来的作业与考试**静默丢掉**。Dart 是全量写回的。
             tasks = if (merge) {
@@ -600,6 +610,7 @@ object DataTransferApplyLogic {
             courses = courses,
             tasks = tasks,
             scheduleItems = plan.scheduleItems,
+            dayMoves = plan.dayMoves,
             exams = plan.exams,
             settings = settings,
             currentWeek = clampCurrentWeekToSettings((plan.currentWeek ?: 1).toLong(), settings),
@@ -806,6 +817,7 @@ data class TransferUndoSnapshot(
      * （`import_export_service.dart:566-568`），本字段与之对齐。
      */
     val timeSchemes: List<TimeScheme>? = null,
+    val dayMoves: List<DayMove>? = null,
 )
 
 /** 一次可撤销的导入（Dart `TransferUndoToken` 的展示侧最小投影）。 */

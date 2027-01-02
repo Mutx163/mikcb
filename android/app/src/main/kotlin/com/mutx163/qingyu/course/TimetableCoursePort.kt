@@ -3,6 +3,7 @@ package com.mutx163.qingyu.course
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseTask
 import com.mutx163.qingyu.core.Exam
+import com.mutx163.qingyu.core.ScheduleItem
 import com.mutx163.qingyu.core.TimetableProfile
 import java.time.LocalDateTime
 
@@ -20,6 +21,7 @@ interface TimetableCoursePort {
     var courses: List<Course>
     var tasks: List<CourseTask>
     var exams: List<Exam>
+    var scheduleItems: List<ScheduleItem>
     var profiles: List<TimetableProfile>
 
     /** 当前学期周数：课程周次归一用它夹上下界。 */
@@ -52,6 +54,8 @@ interface TimetableCoursePort {
 
     /** 把当前设置与活动课表落盘；失败时抛错，由服务回滚。 */
     fun persistActiveProfileState()
+    /** 作业、课程标记和关联日程同属一份档案，单次写回。 */
+    fun persistTaskChanges()
     fun clearCurrentLiveCourseId()
     fun logEvent(name: String, parameters: Map<String, Any>)
     fun syncExamReminders()

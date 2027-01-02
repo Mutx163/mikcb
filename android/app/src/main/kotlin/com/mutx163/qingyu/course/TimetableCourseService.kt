@@ -460,44 +460,51 @@ object TimetableCourseService {
         port.courses = courses.toList()
     }
 
-    /** 勾选/取消勾选一条作业：只改用户点名那条。 */
-    fun toggleTaskCompleted(port: TimetableCoursePort, taskId: String) {
-        val items = port.tasks.toMutableList()
-        val index = items.indexOfFirst { it.id == taskId }
-        if (index == -1) return
-        val current = items[index]
-        items[index] = current.copy(isCompleted = !current.isCompleted, updatedAt = LocalDateTime.now())
-        port.tasks = sortTasks(items)
-        port.persistActiveProfileState()
+    private inline fun saveTaskEdit(port: TimetableCoursePort, edit: () -> Unit) {
+        synchronized(port) {
+            val tasks = port.tasks
+            val courses = port.courses
+            val schedules = port.scheduleItems
+            val profiles = port.profiles
+            edit()
+            try {
+                port.persistTaskChanges()
+            } catch (e: Exception) {
+                port.tasks = tasks
+                port.courses = courses
+                port.scheduleItems = schedules
+                port.profiles = profiles
+                throw e
+            }
+        }
         port.notifyStateChanged()
     }
 
-    /**
-     * 删一条作业：会顺手把那门课对应周的 hasHomework 改成 false，
-     * 落盘失败整体退回。
-     */
+    fun toggleTaskCompleted(port: TimetableCoursePort, taskId: String) {
+        saveTaskEdit(port) {
+            val items = port.tasks.toMutableList()
+            val index = items.indexOfFirst { it.id == taskId }
+            if (index == -1) return
+            val current = items[index]
+            items[index] = current.copy(isCompleted = !current.isCompleted, updatedAt = LocalDateTime.now())
+            port.tasks = sortTasks(items)
+        }
+    }
+
+    /** 删除作业时同步清理课程标记和日程关联。 */
     fun deleteTask(port: TimetableCoursePort, taskId: String) {
-        val items = port.tasks.toMutableList()
-        val index = items.indexOfFirst { it.id == taskId }
-        if (index == -1) return
-        val snapshotTasks = items.toList()
-        val snapshotCourses = port.courses.toList()
-        val snapshotProfiles = port.profiles.toList()
-        val task = items[index]
-        if (task.source == CourseTaskSource.HOMEWORK_MARK) {
-            clearHomeworkMark(port, courseId = task.courseId, week = task.sourceWeek)
+        saveTaskEdit(port) {
+            val task = port.tasks.firstOrNull { it.id == taskId } ?: return
+            if (task.source == CourseTaskSource.HOMEWORK_MARK) {
+                clearHomeworkMark(port, courseId = task.courseId, week = task.sourceWeek)
+            }
+            port.tasks = port.tasks - task
+            val now = LocalDateTime.now()
+            port.scheduleItems = port.scheduleItems.map { item ->
+                if (item.taskId != taskId) return@map item
+                item.copy(taskId = null, updatedAt = now)
+            }
         }
-        items.removeAt(index)
-        port.tasks = items.toList()
-        try {
-            port.persistActiveProfileState()
-        } catch (e: Exception) {
-            port.tasks = snapshotTasks
-            port.courses = snapshotCourses
-            port.profiles = snapshotProfiles
-            throw e
-        }
-        port.notifyStateChanged()
         port.logEvent("task_deleted", mapOf("remaining_task_count" to port.tasks.size))
     }
 

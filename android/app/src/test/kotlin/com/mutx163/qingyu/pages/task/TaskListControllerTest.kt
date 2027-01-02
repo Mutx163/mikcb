@@ -1,17 +1,26 @@
 package com.mutx163.qingyu.pages.task
 
+import com.mutx163.qingyu.app.InMemoryKeyValueStore
+import com.mutx163.qingyu.app.KeyValueStore
+import com.mutx163.qingyu.app.ScheduleItemService
+import com.mutx163.qingyu.app.TimetableRepository
+import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseSessionNote
 import com.mutx163.qingyu.core.CourseTask
 import com.mutx163.qingyu.core.CourseTaskSource
 import com.mutx163.qingyu.core.Exam
+import com.mutx163.qingyu.core.ScheduleItem
 import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.course.TimetableCoursePort
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 import java.time.LocalDateTime
 
 /**
@@ -33,6 +42,7 @@ class TaskListControllerTest {
         override var courses: List<Course> = ArrayList(courses)
         override var tasks: List<CourseTask> = ArrayList(tasks)
         override var exams: List<Exam> = ArrayList()
+        override var scheduleItems = emptyList<ScheduleItem>()
         override var profiles: List<TimetableProfile> = ArrayList()
         var notifyCalls = 0
         var persistCalls = 0
@@ -47,6 +57,7 @@ class TaskListControllerTest {
         override fun recordTeacher(teacher: String) {}
         override fun recordLocation(location: String) {}
         override fun persistActiveProfileState() { persistCalls++ }
+        override fun persistTaskChanges() = persistActiveProfileState()
         override fun clearCurrentLiveCourseId() {}
         override fun logEvent(name: String, parameters: Map<String, Any>) {}
         override fun syncExamReminders() {}
@@ -129,6 +140,42 @@ class TaskListControllerTest {
         val after = port.tasks.first { it.id == "t1" }
         assertTrue("勾选后应完成", after.isCompleted)
         assertTrue("勾选后应触发仓储通知", port.notifyCalls > 0)
+    }
+
+    @Test fun failedEditsCanBeRetriedAndDeletingKeepsTheSchedule() {
+        val backing = InMemoryKeyValueStore()
+        var fail = false
+        val store = TimetableStore(object : KeyValueStore by backing {
+            override fun putString(key: String, value: String) {
+                if (fail && key == TimetableStore.KEY_PROFILES) throw IOException("disk full")
+                backing.putString(key, value)
+            }
+        })
+        val repository = TimetableRepository(store)
+        val controller = TaskListController(repository)
+        val task = task("t1")
+        controller.addTask(task)
+        ScheduleItemService.add(repository, ScheduleItem("study", "Study", startDate = fixedNow, endDate = fixedNow,
+            startTime = "14:00", endTime = "15:00", taskId = task.id, createdAt = fixedNow, updatedAt = fixedNow))
+        val before = repository.snapshot
+        var notifications = 0
+        repository.observe { notifications++ }.use {
+            fail = true
+            assertThrows(IOException::class.java) { controller.toggleTask(task) }
+            assertEquals(before, repository.snapshot)
+            assertThrows(IOException::class.java) { controller.deleteTask(task) }
+            assertEquals(before, repository.snapshot)
+            assertEquals(0, notifications)
+        }
+        fail = false
+        controller.toggleTask(task)
+        repository.reload()
+        assertTrue(repository.tasks.single().isCompleted)
+        controller.deleteTask(task)
+        repository.reload()
+        assertTrue(repository.tasks.isEmpty())
+        assertEquals("study", repository.scheduleItems.single().id)
+        assertNull(repository.scheduleItems.single().taskId)
     }
 
     @Test

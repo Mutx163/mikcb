@@ -2,6 +2,7 @@ package com.mutx163.qingyu.app
 
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseTask
+import com.mutx163.qingyu.core.DayMove
 import com.mutx163.qingyu.core.Exam
 import com.mutx163.qingyu.core.LocationTimeGroup
 import com.mutx163.qingyu.core.ScheduleDateRule
@@ -25,9 +26,10 @@ internal fun TimetableState.saveActiveContent(
     courses: List<Course>,
     tasks: List<CourseTask>,
     exams: List<Exam>,
+    dayMoves: List<DayMove>?,
 ) {
     val current = activeProfile
-    val next = current.copy(courses = courses, tasks = tasks, exams = exams)
+    val next = current.copy(courses = courses, tasks = tasks, exams = exams, dayMoves = dayMoves ?: current.dayMoves)
     val nextProfiles = upsertProfile(next)
     // 先落盘：失败则内存与监听者都不动。
     store.saveProfiles(nextProfiles)

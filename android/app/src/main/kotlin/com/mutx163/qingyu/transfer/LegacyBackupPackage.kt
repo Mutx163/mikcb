@@ -3,6 +3,7 @@ package com.mutx163.qingyu.transfer
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseTask
 import com.mutx163.qingyu.core.DartFormatException
+import com.mutx163.qingyu.core.DayMove
 import com.mutx163.qingyu.core.Exam
 import com.mutx163.qingyu.core.LocationTimeGroup
 import com.mutx163.qingyu.core.MiniJson
@@ -64,6 +65,7 @@ data class LegacyBackupPayload(
     val settingsJson: Map<String, Any?>? = null,
     /** 逐条跳过的坏条目（键 → 条数）。 */
     val droppedCounts: Map<String, Int> = emptyMap(),
+    val dayMoves: List<DayMove> = emptyList(),
 )
 
 object LegacyBackupPackage {
@@ -259,6 +261,7 @@ object LegacyBackupPackage {
                 scheduleItems = scheduleItems,
                 scheduleDateRules = rules,
                 locationTimeGroups = groups,
+                dayMoves = DayMove.parseList(root["dayMoves"].takeIf { scope == TransferScope.CURRENT_TIMETABLE }),
                 settingsJson = settingsJson(rawSettings),
                 droppedCounts = dropped,
             ),

@@ -301,13 +301,14 @@ class TimetableRepository(
         state.activateProfile(profileId)
     }
 
-    /** 整块恢复活动档案的课、作业、考试，成功后通知一次并重排提醒。 */
+    /** 整块恢复活动档案的课、作业、考试，省略整天调课时沿用本机记录。 */
     fun replaceActiveProfileContent(
         courses: List<Course>,
         tasks: List<CourseTask>,
         exams: List<Exam>,
+        dayMoves: List<DayMove>? = null,
     ) {
-        write { state.saveActiveContent(courses, tasks, exams) }
+        write { state.saveActiveContent(courses, tasks, exams, dayMoves) }
         syncExamReminders()
     }
 
@@ -650,6 +651,13 @@ class TimetableRepository(
     @Synchronized
     override fun persistActiveProfileState() {
         state.persistProfileWeek(state.resolvedCurrentWeek(), LocalDateTime.now())
+    }
+
+    @Synchronized
+    override fun persistTaskChanges() {
+        val profiles = state.upsertProfile(state.activeProfile.copy(lastUsedAt = LocalDateTime.now()))
+        store.saveProfiles(profiles, stampSchema = false)
+        state.loadedProfiles = profiles
     }
 
     @Synchronized

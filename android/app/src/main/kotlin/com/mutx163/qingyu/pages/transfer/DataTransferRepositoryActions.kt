@@ -54,6 +54,7 @@ internal fun applyImport(
         exams = repository.exams,
         scheduleItems = before.scheduleItems,
         locationTimeGroups = before.locationTimeGroups,
+        dayMoves = before.dayMoves,
     )
     val preview = DataTransferApplyLogic.planWrites(plan, mode, current, scope)
     val referenceErrors = DataTransferApplyLogic.referenceErrors(
@@ -95,6 +96,7 @@ internal fun applyImport(
             tasks = repository.tasks,
             exams = repository.exams,
             scheduleItems = before.scheduleItems,
+            dayMoves = before.dayMoves,
             settings = before.settings,
             currentWeek = before.currentWeek,
             scheduleDateRules = before.scheduleDateRules,
@@ -149,6 +151,7 @@ internal fun applyImport(
                 courses = writes.courses,
                 tasks = writes.tasks,
                 exams = writes.exams,
+                dayMoves = writes.dayMoves,
             )
             // 日程条目：计划里算好的就是「本机最终应该是什么」。覆盖模式下包内为空
             // 就该清空——校验层要求八张列表键必须在场，所以「空数组」= 包里真的是空，
@@ -452,6 +455,7 @@ private fun restoreFromSnapshot(
                     courses = snapshot.courses,
                     tasks = snapshot.tasks,
                     exams = snapshot.exams,
+                    dayMoves = snapshot.dayMoves,
                 )
             }
             snapshot.settings?.let { settings -> step { repository.updateSettings(settings) } }

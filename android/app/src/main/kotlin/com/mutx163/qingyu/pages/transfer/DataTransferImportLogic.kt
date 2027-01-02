@@ -3,6 +3,7 @@ package com.mutx163.qingyu.pages.transfer
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseTask
 import com.mutx163.qingyu.core.DartFormatException
+import com.mutx163.qingyu.core.DayMove
 import com.mutx163.qingyu.core.Exam
 import com.mutx163.qingyu.core.LocationTimeGroup
 import com.mutx163.qingyu.core.MiniJson
@@ -131,6 +132,7 @@ data class TransferImportPlan(
      * 宿主再经 `repository.updateLocationTimeGroups` 落盘。
      */
     val locationTimeGroups: List<LocationTimeGroup> = emptyList(),
+    val dayMoves: List<DayMove> = emptyList(),
 )
 
 /** 本地文件与云端备份共用。预览就绪时不产生结果。 */
@@ -206,6 +208,7 @@ object DataTransferImportLogic {
                 scheduleItems = scheduleItems,
                 scheduleDateRules = scheduleDateRules,
                 locationTimeGroups = locationTimeGroups,
+                dayMoves = DayMove.parseList(root["dayMoves"].takeIf { scope == TransferScope.CURRENT_TIMETABLE }),
             )
             val info = TransferImportPackageInfo(
                 scope = scope,

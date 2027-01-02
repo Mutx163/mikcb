@@ -303,6 +303,7 @@ object DataTransferPackageLogic {
             },
             activeProfileId = if (isFullBackup) snapshot.activeProfileId else null,
             settingsJson = exportedSettingsJson,
+            dayMovesJson = snapshot.dayMoves.map { it.toJson() },
             coursesJson = if (isFullBackup) emptyList() else courses.map { it.toJson() },
             tasksJson = if (isFullBackup) emptyList() else tasks.map { it.toJson() },
             scheduleItemsJson = if (isFullBackup) {

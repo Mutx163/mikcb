@@ -164,6 +164,18 @@ class CloudRestoreUndoPlanTest {
         assertTrue("用户新增的课程必须原样保留", ids.contains("c"))
     }
 
+    @Test fun undoKeepsOnlyCoursesNeededBySurvivingTasksAndExams() {
+        val restored = profile("p1", listOf(course("a"), course("b"), course("c"))) + mapOf(
+            "tasks" to listOf(mapOf("id" to "from-backup", "courseId" to "c")),
+        )
+        val current = restored + mapOf(
+            "tasks" to listOf(mapOf("id" to "from-backup", "courseId" to "c"), mapOf("id" to "added", "courseId" to "a")),
+            "exams" to listOf(mapOf("id" to "final", "courseId" to "b")),
+        )
+        val undo = requireNotNull(plan(payload(listOf(profile("p1"))), payload(listOf(restored)), payload(listOf(current))))
+        assertEquals(listOf("a", "b"), courseIds(undo, "p1"))
+    }
+
     @Test
     fun `撤销逐条恢复调课并保留后来编辑和新增的课`() {
         fun move(from: Int, to: Int) = mapOf("from" to "2026-03-$from", "to" to "2026-03-$to")

@@ -6,6 +6,7 @@ import com.mutx163.qingyu.core.CourseTask
 import com.mutx163.qingyu.core.CourseTaskSource
 import com.mutx163.qingyu.core.DartTime
 import com.mutx163.qingyu.core.Exam
+import com.mutx163.qingyu.core.ScheduleItem
 import com.mutx163.qingyu.core.TimetableProfile
 import com.mutx163.qingyu.core.TimetableSettings
 import org.junit.Assert.assertEquals
@@ -41,6 +42,7 @@ class TimetableCourseServiceTest {
         override var courses: List<Course> = ArrayList(courses)
         override var tasks: List<CourseTask> = ArrayList(tasks)
         override var exams: List<Exam> = ArrayList(exams)
+        override var scheduleItems = emptyList<ScheduleItem>()
         override var profiles: List<TimetableProfile> = ArrayList(profiles)
 
         var initializeCalls = 0
@@ -85,6 +87,7 @@ class TimetableCourseServiceTest {
         }
 
         override fun initialize() { initializeCalls++ }
+        override fun persistTaskChanges() = persistActiveProfileState()
 
         override fun clearCurrentLiveCourseId() { clearLiveCalls++ }
 

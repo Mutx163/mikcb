@@ -11,6 +11,8 @@ import java.time.Duration
 
 data class AiTimeBlock(val id: String, val sourceId: String, val kind: String, val title: String,
     val start: LocalDateTime, val end: LocalDateTime, val location: String = "") {
+    internal val occurrenceKey get() = "$kind:$id"
+
     fun toJson() = mapOf("id" to id, "sourceId" to sourceId, "kind" to kind, "title" to title,
         "start" to start.toString(), "end" to end.toString(), "location" to location)
 }
@@ -56,7 +58,7 @@ object AiCalendar {
                 result += AiTimeBlock(id, item.seriesRootId, "schedule", item.title, start, end, item.location.orEmpty())
             }
         }
-        return result.distinctBy { it.id }.sortedBy { it.start }
+        return result.distinctBy { it.occurrenceKey }.sortedBy { it.start }
     }
 
     fun conflicts(blocks: List<AiTimeBlock>): List<Pair<AiTimeBlock, AiTimeBlock>> = blocks.flatMapIndexed { index, left ->

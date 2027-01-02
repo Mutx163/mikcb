@@ -6,6 +6,7 @@ import com.mutx163.qingyu.calendar.HolidayEntry
 import com.mutx163.qingyu.calendar.HolidayPreferences
 import com.mutx163.qingyu.calendar.HolidayType
 import com.mutx163.qingyu.core.*
+import com.mutx163.qingyu.transfer.previewSchoolCourseUpdate
 import java.time.LocalDate
 import org.junit.Assert.*
 import org.junit.Test
@@ -29,6 +30,57 @@ class AiChangesTest {
         updateSettings(snapshot.settings.copy(semesterStartDate = today.atStartOfDay()))
     }
     private fun addition() = AiCommand("add_course", name = "Physics", dayOfWeek = 1, startSection = 1, endSection = 2, weeks = listOf(1, 3))
+
+    @Test fun schoolUndoKeepsNewCourseReferencedByAnExamAddedThroughAi() {
+        val repository = repository()
+        val physics = Course("physics", "Physics", teacher = "", location = "A", dayOfWeek = 1,
+            startSection = 1, endSection = 2, startTime = "08:00", endTime = "09:40")
+        val update = requireNotNull(previewSchoolCourseUpdate(repository.snapshot, listOf(physics)))
+        repository.applySchoolCourseUpdate(update, setOf(0))
+        val changes = AiChanges(repository, { it }, { it })
+        val exam = AiCommand("add_exam", name = "Final", courseId = physics.id, date = today, startTime = "14:00", endTime = "15:00")
+        changes.apply(changes.prepare(exam, today).id)
+        assertEquals(1, repository.undoSchoolCourseUpdate().skipped)
+        repository.reload()
+        assertEquals(repository.courses.single().id, repository.exams.single().courseId)
+    }
+
+    @Test fun editingAnOldScheduleDropsItsMissingTaskButRejectsNewInvalidLinks() {
+        val repository = repository()
+        val day = today.atStartOfDay()
+        ScheduleItemService.add(repository, ScheduleItem("study", "Study", startDate = day, endDate = day,
+            startTime = "14:00", endTime = "15:00", taskId = "deleted", createdAt = day, updatedAt = day))
+        val changes = AiChanges(repository, { it }, { it })
+        val rename = AiCommand("update_schedule", id = "study", name = "Read")
+        assertEquals("ai_target_missing", assertThrows(IllegalArgumentException::class.java) {
+            changes.prepare(rename.copy(taskId = "unknown"), today)
+        }.message)
+        changes.apply(changes.prepare(rename, today).id)
+        repository.reload()
+        assertEquals("Read", repository.scheduleItems.single().title)
+        assertNull(repository.scheduleItems.single().taskId)
+    }
+
+    @Test fun examAndScheduleSharingAnIdKeepSeparateConflictsAndBusyTime() {
+        val repository = repository(InMemoryKeyValueStore())
+        val day = today.atStartOfDay()
+        val exam = Exam("same", "source", "Final", day, "14:00", "15:00", createdAt = day, updatedAt = day)
+        repository.replaceActiveProfileContent(repository.courses, emptyList(), listOf(exam))
+        val meeting = ScheduleItem("same", "Meeting", startDate = day, endDate = day,
+            startTime = "14:30", endTime = "16:00", createdAt = day, updatedAt = day)
+        ScheduleItemService.add(repository, meeting)
+        val blocks = AiCalendar.blocks(repository.snapshot, today, today)
+        val conflict = AiCalendar.conflicts(blocks).single()
+        assertEquals(setOf("exam", "schedule"), setOf(conflict.first.kind, conflict.second.kind))
+        assertEquals(today.atTime(16, 0), AiCalendar.freeSlots(blocks, today, today, 60).last().start)
+
+        ScheduleItemService.add(repository, meeting.copy(id = "other", startTime = "14:00", endTime = "14:20"))
+        val edit = AiCommand("update_schedule", id = meeting.id, startTime = "14:10")
+        val proposal = AiChanges(repository, { it }, { it }).prepare(edit, today)
+        val added = proposal.conflicts.single()
+        assertEquals("schedule", added.first.kind)
+        assertEquals("schedule", added.second.kind)
+    }
 
     @Test fun undoLocationRuleChecksLaterCoursesInPreviouslyUnchangedProfile() {
         val repository = repository()

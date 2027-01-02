@@ -1,8 +1,12 @@
 package com.mutx163.qingyu.pages.transfer
 
+import com.mutx163.qingyu.app.InMemoryKeyValueStore
+import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.app.TimetableSnapshot
+import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.CourseTask
+import com.mutx163.qingyu.core.DayMove
 import com.mutx163.qingyu.core.Exam
 import com.mutx163.qingyu.core.ScheduleDateRule
 import com.mutx163.qingyu.core.ScheduleItem
@@ -34,8 +38,7 @@ import org.junit.Test
  * ```
  *
  * 断言的是**最后一列**：包里有的东西，要写的内容里也必须都有、且内容一致。
- * 仓储（`TimetableRepository`）进不了 JVM 单测，所以边界画在「要写什么」这一层，
- * 真正的 `repository.xxx()` 调用由宿主负责（那部分只能真机验，见审核文档 §六）。
+ * 整天调课还要经过仓储写回、重读和撤销，验证最终上课日期。
  *
  * 反向验证（咬合探针）：把 `planWrites` 里的 `tasks = plan.tasks` 改回
  * `tasks = current.tasks`，`单个课表包 导出再导入 作业与考试都还在` 这条会立刻红
@@ -45,6 +48,41 @@ import org.junit.Test
 class DataTransferRoundTripTest {
 
     private val now = LocalDateTime.of(2026, 3, 2, 10, 0)
+
+    @Test fun dayMovesSurviveNewProfileMergeOverwriteAndUndo() {
+        val monday = now.toLocalDate()
+        val move = DayMove(monday, monday.plusDays(5))
+        val second = DayMove(monday.plusWeeks(1), monday.plusWeeks(1).plusDays(5))
+        val repository = TimetableRepository(TimetableStore(InMemoryKeyValueStore()))
+        repository.updateSettings(TimetableSettings.defaults().copy(semesterStartDate = monday.atStartOfDay()))
+        repository.addCourse(course("math", "Math"))
+        fun backup(): PendingImport {
+            val json = export(repository.snapshot, TransferScope.CURRENT_TIMETABLE)
+            val parsed = DataTransferLegacyBackupLogic.parseCompatible(json) as TransferImportParseResult.Valid
+            return PendingImport(parsed.info, parsed.plan, ImportEntry.EXTERNAL_OPEN)
+        }
+        val original = backup()
+        for (entry in listOf(move, second)) {
+            assertEquals(null, repository.changeDayMove(repository.snapshot, entry, cancel = false, dayOff = false))
+        }
+        val shifted = backup()
+        val overwrite = applyImport(repository, original, TransferApplyMode.OVERWRITE) as ApplyOutcome.Applied
+        repository.reload()
+        assertTrue(repository.snapshot.dayMoves.isEmpty())
+        assertTrue(undoImport(repository, requireNotNull(overwrite.token)))
+        repository.reload()
+        assertEquals(listOf(move, second), repository.snapshot.dayMoves)
+
+        val local = move.copy(to = monday.plusDays(4))
+        repository.replaceActiveProfileContent(repository.courses, emptyList(), emptyList(), listOf(local))
+        assertTrue(applyImport(repository, shifted, TransferApplyMode.MERGE) is ApplyOutcome.Applied)
+        repository.reload()
+        assertEquals(listOf(local, second), repository.snapshot.dayMoves)
+        assertTrue(applyImportAsNew(repository, shifted) is ApplyOutcome.Applied)
+        repository.reload()
+        assertEquals(6, repository.snapshot.scheduledCourses.single { it.isActiveInWeek(1) }.dayOfWeek)
+        assertEquals(listOf(move, second), repository.snapshot.dayMoves)
+    }
 
     // ── 1. 单课表包：导出 → 导入，五类附属数据都在 ──────────────────
 

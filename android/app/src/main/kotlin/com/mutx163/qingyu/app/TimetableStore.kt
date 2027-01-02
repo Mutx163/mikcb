@@ -361,6 +361,11 @@ class TimetableStore(
             }
         }
         val encoded = MiniJson.encode(payload)
+        // SharedPreferences 提交失败也会更新进程内缓存。单独保存档案时复用批量写入的回滚。
+        if (!stampSchema && schoolDraft == null && store is BatchKeyValueStore) {
+            store.putBatch(mapOf(KEY_PROFILES to StoredValue.Text(encoded)))
+            return
+        }
         when (schoolDraft) {
             null -> store.putString(KEY_PROFILES, encoded)
             else -> (store as BatchKeyValueStore).putBatch(mapOf(KEY_PROFILES to StoredValue.Text(encoded), schoolDraft))

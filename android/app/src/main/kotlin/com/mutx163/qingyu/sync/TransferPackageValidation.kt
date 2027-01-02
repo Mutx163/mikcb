@@ -107,7 +107,7 @@ fun validateTransferPackageJson(content: String): TransferPackageValidation {
 /**
  * 拼包（Dart `TransferPackage.toJson` 键序原样）：信封常量取自
  * [TransferEnvelope]；`backupType: full` 只在全量时输出；可选标量缺省不输出；
- * 各列表键恒定输出（空列表也写）。
+ * 八个必需列表始终输出，单课表的整天调课按需附带。
  */
 fun buildTransferPackageJson(
     packageId: String,
@@ -127,6 +127,7 @@ fun buildTransferPackageJson(
     locationTimeGroupsJson: List<Any?> = emptyList(),
     profilesJson: List<Any?> = emptyList(),
     isFullBackup: Boolean = false,
+    dayMovesJson: List<Any?> = emptyList(),
 ): LinkedHashMap<String, Any?> {
     val out = LinkedHashMap<String, Any?>()
     out["app"] = TransferEnvelope.APP_ID
@@ -149,6 +150,7 @@ fun buildTransferPackageJson(
     out["scheduleDateRules"] = scheduleDateRulesJson
     out["locationTimeGroups"] = locationTimeGroupsJson
     out["profiles"] = profilesJson
+    if (scope == TransferScope.CURRENT_TIMETABLE && dayMovesJson.isNotEmpty()) out["dayMoves"] = dayMovesJson
     return out
 }
 

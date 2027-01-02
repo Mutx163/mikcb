@@ -31,6 +31,8 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
     private val decrypt: (String) -> String?) {
     private val proposals = linkedMapOf<String, AiProposal>()
 
+    private fun Pair<AiTimeBlock, AiTimeBlock>.conflictKey() = setOf(first.occurrenceKey, second.occurrenceKey)
+
     @Synchronized fun proposal(id: String): AiProposal = proposals[id] ?: error("ai_proposal_missing")
 
     @Synchronized fun discard(id: String) { proposals.remove(id) }
@@ -90,8 +92,9 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
                     scheduleItems = target.scheduleItems, settings = target.settings, scheduleDateRules = rules, locationTimeGroups = groups)
                 return AiCalendar.blocks(snapshot, from, end)
             }
-            val existing = AiCalendar.conflicts(blocks(old, baseline.scheduleDateRules, baseline.locationTimeGroups)).map { setOf(it.first.id, it.second.id) }.toSet()
-            AiCalendar.conflicts(blocks(profile, draft.rules, draft.groups)).filter { setOf(it.first.id, it.second.id) !in existing }.map {
+            val existing = AiCalendar.conflicts(blocks(old, baseline.scheduleDateRules, baseline.locationTimeGroups))
+                .mapTo(HashSet()) { it.conflictKey() }
+            AiCalendar.conflicts(blocks(profile, draft.rules, draft.groups)).filter { it.conflictKey() !in existing }.map {
                 it.first.copy(id = profile.id + ":" + it.first.id) to it.second.copy(id = profile.id + ":" + it.second.id)
             }
         }
@@ -337,7 +340,7 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
                 if (profile.settings.semesterStartDate == null) return emptySet()
                 val snapshot = baseline.copy(activeProfileId = profile.id, profiles = listOf(profile), courses = profile.courses,
                     scheduleItems = profile.scheduleItems, settings = profile.settings, scheduleDateRules = dateRules, locationTimeGroups = locationGroups)
-                return AiCalendar.conflicts(AiCalendar.blocks(snapshot, from, to)).map { setOf(it.first.id, it.second.id) }.toSet()
+                return AiCalendar.conflicts(AiCalendar.blocks(snapshot, from, to)).mapTo(HashSet()) { it.conflictKey() }
             }
             val permitted = conflictKeys(actual, baseline.scheduleDateRules, baseline.locationTimeGroups) +
                 old?.let { conflictKeys(it, beforeRules, beforeGroups) }.orEmpty()
@@ -564,8 +567,8 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
             }
             "delete_task" -> {
                 require(id != null && port.tasks.any { it.id == id }) { "ai_target_missing" }
-                TimetableCourseService.deleteTask(port, id)
                 port.scheduleItems = port.scheduleItems.filterNot { it.taskId == id && it.startDate.toLocalDate() >= today }
+                TimetableCourseService.deleteTask(port, id)
             }
             "add_exam", "update_exam", "delete_exam" -> {
                 val service = TimetableExamService(CoursePortExamAdapter(port)) { now }
@@ -597,20 +600,23 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
                 }
                 if (change.action == "update_schedule") require(old != null) { "ai_target_missing" }
                 val date = change.date?.atStartOfDay() ?: old?.startDate ?: throw IllegalArgumentException("ai_information_missing")
+                // 旧日程可能仍指向已删除的作业。编辑时解除失效关联，新指定的作业仍须存在。
+                val taskId = (change.taskId ?: old?.taskId)?.takeUnless { "taskId" in change.clearFields }
+                val linkedTask = taskId?.let { target -> port.tasks.firstOrNull { it.id == target } }
+                require(linkedTask != null || taskId == null || taskId == old?.taskId) { "ai_target_missing" }
                 val item = (old ?: ScheduleItem(UUID.randomUUID().toString(), "", startDate = date, endDate = date, startTime = "", endTime = "", createdAt = now, updatedAt = now))
                     .copy(title = change.name ?: old?.title.orEmpty(), startDate = date, endDate = change.to?.atStartOfDay() ?: old?.endDate ?: date,
                         startTime = change.startTime ?: old?.startTime ?: throw IllegalArgumentException("ai_information_missing"),
                         endTime = change.endTime ?: old?.endTime ?: throw IllegalArgumentException("ai_information_missing"),
                         note = when ("note" in change.clearFields) { true -> null; false -> change.note ?: old?.note },
                         location = when ("location" in change.clearFields) { true -> null; false -> change.location ?: old?.location },
-                        taskId = when ("taskId" in change.clearFields) { true -> null; false -> change.taskId ?: old?.taskId },
+                        taskId = linkedTask?.id,
                         color = change.color ?: old?.color ?: "#5B9CF6",
                         reminderMinutesBefore = when ("reminderMinutesBefore" in change.clearFields) { true -> null; false -> change.reminderMinutesBefore?.toLong() ?: old?.reminderMinutesBefore },
                         enabled = change.enabled ?: old?.enabled ?: true, updatedAt = now,
                         recurrence = change.recurrence?.let(ScheduleRecurrence::fromValue) ?: old?.recurrence ?: ScheduleRecurrence.NONE)
                 require(item.title.isNotBlank() && item.endDate >= item.startDate) { "ai_information_missing" }
                 require(item.endDate.toLocalDate() > item.startDate.toLocalDate() || item.endTime > item.startTime) { "ai_invalid_parameters" }
-                require(item.taskId == null || port.tasks.any { it.id == item.taskId }) { "ai_target_missing" }
                 if (old != null && change.sourceDate != null) {
                     ScheduleItemService.updateOccurrence(port, old.id, change.sourceDate.atStartOfDay(), item, change.date != null)
                     return
@@ -726,6 +732,7 @@ class AiChanges(private val repository: TimetableRepository, private val encrypt
         }
         override fun initialize() = Unit
         override fun persistActiveProfileState() = Unit
+        override fun persistTaskChanges() = Unit
         override fun notifyStateChanged() = Unit
         override fun syncExamReminders() = Unit
         override fun updateLiveActivity() = Unit

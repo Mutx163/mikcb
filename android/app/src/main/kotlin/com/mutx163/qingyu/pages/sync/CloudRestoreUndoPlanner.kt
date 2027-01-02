@@ -35,9 +35,6 @@ object CloudRestoreUndoPlanner {
     /** 顶层按 id 合并的集合键。 */
     private val TOP_LIST_KEYS = listOf("profiles", "timeSchemes", "locationTimeGroups", "scheduleDateRules")
 
-    /** 档案（profile）内部按 id 合并的集合键。 */
-    private val PROFILE_LIST_KEYS = listOf("courses", "tasks", "scheduleItems", "exams")
-
     /** 标量键按「仍是恢复后值才回退」口径处理：顶层与档案内各一组。 */
     private val TOP_SCALAR_KEYS = listOf("settings", "activeProfileId")
     private val PROFILE_SCALAR_KEYS = listOf("settings", "currentWeek", "name")
@@ -114,6 +111,7 @@ object CloudRestoreUndoPlanner {
         after: List<Any?>,
         current: List<Any?>,
         idKey: String = "id",
+        referencedIds: Set<String> = emptySet(),
     ): ListMerge? {
         val beforeById = indexById(before, idKey)
         val afterById = indexById(after, idKey)
@@ -132,7 +130,7 @@ object CloudRestoreUndoPlanner {
             val restored = afterById[id]
             when {
                 // 恢复新增：撤掉仍保持原样的那条；用户改过或删过 → 不动。
-                previous == null && restored != null ->
+                previous == null && restored != null && id !in referencedIds ->
                     if (sameJson(restored, item)) changed++ else out.add(item)
 
                 // 恢复修改：只还原仍保持「恢复后」值的那条。
@@ -230,13 +228,20 @@ object CloudRestoreUndoPlanner {
     ): Map<String, Any?> {
         val out = LinkedHashMap(current)
         var changed = false
-        for (key in PROFILE_LIST_KEYS) {
-            val merged = mergeList(before.list(key), after.list(key), current.list(key))
-            if (merged != null) {
-                out[key] = merged.items
-                changed = true
-            }
+        fun mergeEntities(key: String, referencedIds: Set<String> = emptySet()) {
+            val merged = mergeList(before.list(key), after.list(key), current.list(key), referencedIds = referencedIds)
+                ?: return
+            out[key] = merged.items
+            changed = true
         }
+        // 先撤销引用方。只有撤销后仍存在的日程、作业和考试才需要保留关联对象。
+        mergeEntities("scheduleItems")
+        mergeEntities("tasks", out.list("scheduleItems").mapNotNullTo(HashSet()) { idOf(it, "taskId") })
+        mergeEntities("exams")
+        val courseIds = out.list("tasks").mapNotNullTo(HashSet()) { idOf(it, "courseId") }
+        out.list("exams").mapNotNullTo(courseIds) { idOf(it, "courseId") }
+        mergeEntities("courses", courseIds)
+
         // 调课以原日期定位。后续新增或改过的调课优先占用起止两天，避免回读时被旧调课挤掉。
         val restoredMoves = after.list("dayMoves")
         val currentMoves = current.list("dayMoves")
