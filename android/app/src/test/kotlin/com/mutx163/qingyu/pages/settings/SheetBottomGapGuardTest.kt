@@ -15,7 +15,7 @@ import java.io.File
  * 键盘弹出时面板已被官方弹层抬到键盘上方，就会多出一截 24~48dp 的空白
  *（用户 2026-11-03 实报；套件 `QingyuSheet` 已修，正文侧两处在本次一起对齐）。
  *
- * 判据：**任何读 `WindowInsets.navigationBars` 的文件，都必须消费共享判据
+ * 判据：**单独读 `WindowInsets.navigationBars` 的文件，都必须消费共享判据
  * [SheetContentBottomGap]**（或属于下表的非弹层豁免件）。判据先剥注释——
  * 讲历史的注释里引用旧写法不算违规，真代码写回旧写法必须红。
  *
@@ -134,8 +134,13 @@ class SheetBottomGapGuardTest {
      */
     private fun hasRawNavigationBarGap(source: String, relative: String): Boolean {
         if (relative in NON_SHEET_NAV_CONSUMERS) return false
+        // 输入栏以 union 取键盘与导航栏的较大值。同一文件里单独读取的导航栏高度仍须检查。
         val code = stripKotlinComments(source)
-        return NAVIGATION_BARS in code && SHEET_BOTTOM_GAP !in code
+        val checked = when (relative) {
+            "pages/ai/AiAssistantPage.kt" -> code.replace(IME_NAV_UNION, "")
+            else -> code
+        }
+        return NAVIGATION_BARS in checked && SHEET_BOTTOM_GAP !in checked
     }
 
     private fun composeFiles(): List<File> =
@@ -247,6 +252,7 @@ class SheetBottomGapGuardTest {
     private companion object {
         const val NAVIGATION_BARS = "WindowInsets.navigationBars"
         const val SHEET_BOTTOM_GAP = "SheetContentBottomGap."
+        val IME_NAV_UNION = Regex("""\.union\(WindowInsets\.ime\)\s*\.union\(WindowInsets\.navigationBars\)""")
 
         /**
          * 非弹层正文的豁免件：它们读导航栏高度是**位置需要**，不是「被弹层抬起的正文」。
