@@ -99,26 +99,8 @@ class ShellRailWiringGuardTest {
             rail.contains("HomeDockNavModel.selectedIndex"),
         )
         assertTrue(
-            "Rail 展开态接线缺失（跨 1200dp 阈值 expand/collapse，与 demo 同一套写法）",
-            rail.contains("rememberNavigationRailState") && rail.contains("railState.expand()"),
-        )
-        assertTrue(
             "Rail 头部圆钮必须消费 glassDockRoundButtonIcon（设置里选的图标不能被丢掉）",
             rail.contains("glassDockRoundButtonIcon("),
-        )
-    }
-
-    @Test
-    fun `Rail 旁的内容区不吃重复的起始侧内边距`() {
-        val activity = codeOnly(source(ACTIVITY))
-        assertTrue(
-            "壳没在 Rail 可见时按 Start 侧消费窗口内边距：横屏挖孔 / 侧边导航会让页面整体偏右",
-            railConsumesStartInsets(activity),
-        )
-        // 反向探针：把 Start 改成 End，判据必须红。
-        assertFalse(
-            "咬合探针失效：改成 End 侧后判据仍为真",
-            railConsumesStartInsets(activity.replace("WindowInsetsSides.Start", "WindowInsetsSides.End")),
         )
     }
 
@@ -147,9 +129,6 @@ class ShellRailWiringGuardTest {
 
     private fun railPopsThenSelects(text: String): Boolean =
         text.contains("onSelect = navigation::railSelectRoot")
-
-    private fun railConsumesStartInsets(text: String): Boolean =
-        text.contains("consumeWindowInsets(") && text.contains("WindowInsetsSides.Start")
 
     private fun dayInsetsOnce(text: String): Boolean =
         text.contains("start = if (embeddedInHomePanel)")

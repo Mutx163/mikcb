@@ -177,6 +177,10 @@ class SettingsGeneralPageTest {
             listOf(SettingsGeneralPage.ROW_BACK_SWIPE, SettingsGeneralPage.ROW_BACK_ANIMATION),
             miuixPage.group("general.back").childRowIds(),
         )
+        val hiddenDirection = miuixPage.group("general.back").children
+            .filterIsInstance<SettingsRow>().single { it.id == SettingsGeneralPage.ROW_BACK_EXIT_DIRECTION }
+        assertEquals(false, hiddenDirection.visible)
+        assertFalse(miuixPage.nodes.flattenedSettingsRows().any { it.id == hiddenDirection.id })
         val scalePage = spec(
             SettingsPageState(
                 navigationBack = NavigationBackState(

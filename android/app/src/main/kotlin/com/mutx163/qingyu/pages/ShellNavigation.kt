@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.app.TimetableHomeViewMode
 import com.mutx163.qingyu.app.TimetableSettingsModel
@@ -33,6 +34,8 @@ import top.yukonga.miuix.kmp.nav.core.NavBackStack
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.navBackStackOf
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
+
+internal val LocalShellNavigation = staticCompositionLocalOf<ShellNavigation?> { null }
 
 @Composable
 internal fun rememberShellNavigation(
@@ -159,6 +162,12 @@ internal class ShellHomePager(
     }
 }
 
+/** 来源行被更深页面卸载后，仍用同一个目的路由重连官方展开锚点。 */
+internal class ShellNavigationSource(val sourceKey: String, destination: ShellRoute.Page) {
+    var destination by mutableStateOf(destination)
+    var opened by mutableStateOf(false)
+}
+
 internal class ShellNavigation(
     val wiring: ShellWiring,
     val backStack: NavBackStack,
@@ -167,7 +176,38 @@ internal class ShellNavigation(
 ) {
     // 每次推页分配新 token，防止复用仍在退场的页面实例。
     private val pushSeq = AtomicLong(0L)
+    private var sourceDestination: ShellRoute.Page? = null
+    private val pageSources = mutableMapOf<Pair<NavKey, String>, ShellNavigationSource>()
     var pendingMenuAction by mutableStateOf<String?>(null)
+
+    private fun reserveSourcePage(id: String) = ShellRoute.Page(id, pushSeq.incrementAndGet())
+
+    fun sourcePage(origin: NavKey, rowId: String, target: String): ShellNavigationSource {
+        val sourceKey = "$target:$rowId"
+        return pageSources.getOrPut(origin to sourceKey) {
+            ShellNavigationSource(sourceKey, reserveSourcePage(target))
+        }
+    }
+
+    fun renewSourcePage(source: ShellNavigationSource) {
+        source.destination = reserveSourcePage(source.destination.id)
+        source.opened = false
+    }
+
+    fun releaseRemovedSources() {
+        pageSources.keys.removeAll { (origin, _) -> origin !in backStack }
+    }
+
+    // 保留设置宿主的分栏与意图分派，只在它确实推页时复用已绑定来源的完整路由。
+    fun withSourcePage(destination: ShellRoute.Page, navigate: () -> Unit): Boolean {
+        sourceDestination = destination
+        try {
+            navigate()
+            return destination in backStack
+        } finally {
+            sourceDestination = null
+        }
+    }
 
     /** 推一层页面：幂等 + 环状导航（同一页已在栈里时弹回那一层，而不是静默无反应）。 */
     private fun pushRoute(route: ShellRoute) {
@@ -208,7 +248,8 @@ internal class ShellNavigation(
                 it == "g2.webLogin" || it == "g3.restoreFile"
         }?.let { ShellTimetableTarget(TimetableEntry.ExistingImport, wiring.timetable.snapshot.activeProfileId) }
         if (id == "d1.addCourse" && target != null) wiring.clearAddCourseIntent()
-        pushRoute(ShellRoute.Page(id, pushSeq.incrementAndGet(), target))
+        val reserved = sourceDestination?.takeIf { it.id == id && target == null }
+        pushRoute(reserved ?: ShellRoute.Page(id, pushSeq.incrementAndGet(), target))
     }
 
     fun openExternalEntry(target: String) {

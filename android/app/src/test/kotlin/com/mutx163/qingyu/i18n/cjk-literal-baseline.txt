@@ -109,5 +109,4 @@ com/mutx163/qingyu/pages/transfer/DataTransferPage.kt:2
 com/mutx163/qingyu/pages/transfer/QrTransferSendPage.kt:2
 com/mutx163/qingyu/pages/about/OpenSourceLicensesPage.kt:1
 com/mutx163/qingyu/pages/feedback/FeedbackPage.kt:1
-com/mutx163/qingyu/pages/guide/MoreFeaturesSearchOverlay.kt:1
 com/mutx163/qingyu/pages/transfer/QrTransferScanPage.kt:1

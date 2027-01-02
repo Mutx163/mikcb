@@ -15,19 +15,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -90,6 +84,7 @@ import com.mutx163.qingyu.infra.ReportActionTrail
 import com.mutx163.qingyu.pages.shell.HomeDockNavModel
 import com.mutx163.qingyu.pages.shell.DockPagerMotion
 import com.mutx163.qingyu.pages.shell.ShellNavigationRail
+import com.mutx163.qingyu.pages.shell.shellRailContentInsets
 import com.mutx163.qingyu.pages.shell.homeDockVisible
 import com.mutx163.qingyu.pages.shell.localeTagFromRawSettingsJson
 import com.mutx163.qingyu.pages.shell.rememberHomeDockUsesBackdrop
@@ -115,6 +110,7 @@ import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
 import com.mutx163.qingyu.platform.LocalReportWindow
 
 internal val LocalShellTransition = compositionLocalOf {
@@ -632,6 +628,8 @@ private fun PagesShell(
 ) {
     val showDock = homeDockVisible(settingsModel)
     val shellRail = rememberQingyuShellRailAdaptive(railEnabled = showDock)
+    val railState = rememberGlassNavigationRailState(initialExpanded = shellRail.railExpanded)
+    LaunchedEffect(shellRail.railExpanded) { railState.expanded = shellRail.railExpanded }
 
     // ── 两个「运行期偏好」：改了当场生效，不用重启（Dart 是同一个形态）───────────────
     val systemHaptics = LocalHapticFeedback.current
@@ -651,6 +649,7 @@ private fun PagesShell(
 
     // 栈顶路由：是 Dock 则停在主屏；是 Page 则压着页面层。
     val topRoute = backStack.lastOrNull()
+    SideEffect { navigation.releaseRemovedSources() }
     val atRoot = topRoute is ShellRoute.Dock
     val visiblePage = when (topRoute) {
         is ShellRoute.Page -> topRoute.id
@@ -730,6 +729,7 @@ private fun PagesShell(
     // **有坞 + 设备支持 runtime shader** 时才挂；坞搬进栈底条目之后，压着页面时坞不再
     // 绘制（栈底条目不再重绘），这段录制也随之停下。
     val backdrop = rememberLayerBackdrop()
+    val railBackdrop = rememberLayerBackdrop()
     val glassAvailable = isRuntimeShaderSupported()
     // 只有坞**真的会采样**（液态 / 磨砂档 + 设备支持 + 宽屏档坞没被 Rail 取代）才挂录像层：
     // 实体档 / 关掉时坞不跑 drawBackdrop，录像纯属每次重绘多画一遍整页（2026-11-01 审计）；
@@ -760,47 +760,19 @@ private fun PagesShell(
         // 无 Rail 时注入值与按窗口宽自算等价，手机竖屏行为不变。
         CompositionLocalProvider(
             LocalHapticFeedback provides shellHaptics,
+            LocalShellNavigation provides navigation,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                // 宽屏档：Rail 在 NavDisplay 左侧（demo `AppContent.kt:251-276` 同一结构）。
-                // Row 无条件存在、Rail 条件组合——NavDisplay 保持**同一个组合位置**，
-                // 宽窄切换（旋转/分屏）只增删外壳，不重建当前路由、不丢返回栈与转场状态。
-                Row(modifier = Modifier.fillMaxSize()) {
-                    if (shellRail.railVisible) {
-                        ShellNavigationRail(
-                            settingsModel = settingsModel,
-                            selectedId = railSelectedId,
-                            // 条目 → 壳页面：与坞同一张表（视图动作另有分支）。
-                            isNavigable = { id -> shellTimetableMenuSupported(id) },
-                            // Rail 常驻可点：先弹回主屏再切换（`selectRoot` 的栈守卫会把
-                            // 压着页面时的点击吞掉，见 ShellNavigation.railSelectRoot）。
-                            onSelect = navigation::railSelectRoot,
-                            onRoundButton = { navigation.handleRoundButton(settingsModel.glassDockButtonEntryId) },
-                            expanded = shellRail.railExpanded,
-                            // 与坞同一份学期数据：宽屏档坞不组合，周格「第几周」只能靠这里画。
-                            semesterStartDate = semester.semesterStartDate?.toLocalDate(),
-                            semesterWeekCount = semester.semesterWeekCount,
-                        )
-                    }
+                // rc08 AppContent：背景单独录制，玻璃 Rail 在录制层之外覆盖页面。
+                Box(
+                    modifier = Modifier.fillMaxSize()
+                        .then(if (shellRail.railVisible && glassAvailable) Modifier.layerBackdrop(railBackdrop) else Modifier)
+                        .background(Color(QingyuTheme.scaffoldBackground(isSystemInDarkTheme()))),
+                ) {
                     BoxWithConstraints(
                         modifier = Modifier
-                            .weight(1f)
                             .fillMaxSize()
-                            // 宽屏档：Rail 已经占掉左边那条边，页面再按窗口的起始侧内边距
-                            // （挖孔 / 侧边导航）缩一次，就会在容器里整体偏右、右边变窄。
-                            // 官方 miuix-nav 文档「多栏」一节的第三条就是这条口径：
-                            // pane 旁边有 chrome 时，chrome 已吃掉的边内边距不要再加一次。
-                            .then(
-                                if (shellRail.railVisible) {
-                                    Modifier.consumeWindowInsets(
-                                        WindowInsets.systemBars
-                                            .union(WindowInsets.displayCutout)
-                                            .only(WindowInsetsSides.Start),
-                                    )
-                                } else {
-                                    Modifier
-                                },
-                            )
+                            .shellRailContentInsets(railState, shellRail.railVisible)
                             // 宽屏档转场层不许画到 Rail 上面（demo `AppContent.kt:263` 同一条）。
                             .then(if (shellRail.railVisible) Modifier.clipToBounds() else Modifier),
                     ) {
@@ -810,6 +782,11 @@ private fun PagesShell(
                         val speed = wiring.pageTransitionSpeed
                         val pageTransition = remember(mode, direction, speed) {
                             qingyuNavTransition(mode, direction, speed)
+                        }
+                        // 官方预设必须直接交给 NavDisplay 绑定来源，不能套进 PageNavTransition。
+                        // 没有已绑定来源的入口由 Expansion 自动沿用 MiuixDefault。
+                        val sourceTransition = remember(mode, pageTransition) {
+                            if (mode == BackAnimationMode.Miuix) NavTransitions.expansion(motion = pageTransition.motion) else null
                         }
                         // 外层先收到横滑。内层还有页面可退时，只关闭宿主这层的横滑。
                         val nestedStacks = remember { mutableStateMapOf<NavKey, NavBackStack>() }
@@ -860,7 +837,7 @@ private fun PagesShell(
                                         )
                                     }
                                 }
-                                entry<ShellRoute.Page>(swipeDismiss = pageSwipe) { route ->
+                                entry<ShellRoute.Page>(transition = sourceTransition, swipeDismiss = pageSwipe) { route ->
                                     pageTransition.BindTop(backStack, wiring.cardClickLock)
                                     DisposableEffect(route.id, route.pushToken) {
                                         onDispose {
@@ -915,6 +892,19 @@ private fun PagesShell(
                             }
                         }
                     }
+                }
+                if (shellRail.railVisible) {
+                    ShellNavigationRail(
+                        settingsModel = settingsModel,
+                        selectedId = railSelectedId,
+                        isNavigable = { id -> shellTimetableMenuSupported(id) },
+                        onSelect = navigation::railSelectRoot,
+                        onRoundButton = { navigation.handleRoundButton(settingsModel.glassDockButtonEntryId) },
+                        state = railState,
+                        backdrop = railBackdrop.takeIf { glassAvailable },
+                        semesterStartDate = semester.semesterStartDate?.toLocalDate(),
+                        semesterWeekCount = semester.semesterWeekCount,
+                    )
                 }
             }
         }

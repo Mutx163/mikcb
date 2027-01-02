@@ -1,13 +1,24 @@
 package com.mutx163.qingyu.pages.guide
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuCard
@@ -45,70 +56,93 @@ fun MoreFeaturesPage(
     activeProfileName: String? = null,
     activeTimeSchemeName: String? = null,
     onBack: () -> Unit,
-    onOpenSearch: () -> Unit,
     onOpenFeature: (featureId: String) -> Unit
 ) {
     val groups = MoreFeaturesModel.buildDefaultFeatureGroups(
         activeProfileName = activeProfileName,
         activeTimeSchemeName = activeTimeSchemeName
     )
+    val searchState = remember { mutableStateOf(MoreFeaturesSearchStatus()) }
+    val density = LocalDensity.current
+    var pageTop by remember { mutableStateOf(0f) }
+    var sourceTop by remember { mutableStateOf(0.dp) }
 
     // 共享骨架：官方 TopAppBar + 标准返回键 + 顶栏毛玻璃；大标题可折叠
     // （Dart 原件 lib/screens/more_features_screen.dart:196 走 HyperosSubpage 默认）。
-    QingyuPageScaffold(title = GuideStrings.homeMenuMoreTitle.text, onBack = onBack) {
-        QingyuPageList(
-            innerPadding = innerPadding,
-            scrollBehavior = scrollBehavior,
-            // 与全站列表页同一配方（见 `ImportEntryPage.kt:61-116`）：
-            // 列表不加横向 padding，卡片自己带 `QingyuPageCardMargin`(12)，
-            // 行内 16 由官方 preference 组件给 → 文字左缘落在 28dp 轴；
-            // 组间距 12 是本仓统一刻度（发布版 `HyperosSectionGap` 也是 12）。
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // 顶部搜索入口：**直接**官方 `InputField`，与全屏浮层里那颗是同一个组件、同一组默认值
-            // （45dp 胶囊 / `surfaceContainerHigh` / 官方放大镜与清空键）。
-            //
-            // 2026-11-10 搜索框统一（评审配方）：原先外面套了一层 `SearchBar`，而 `SearchBar` 自带
-            // `InsideMargin = DpSize(12.dp, 0.dp)`（`SearchBar.kt:315`）——于是本页这颗左缘是
-            // 12(卡距)+12(外壳)=24dp，浮层那颗是 16dp，点开前后横向「跳」一下。去掉外壳、
-            // 横向自己给 16dp，与浮层同一轴线，点开不断档。
-            item(key = "search") {
-                InputField(
-                    query = "",
-                    onQueryChange = {},
-                    onSearch = {},
-                    expanded = false,
-                    onExpandedChange = { if (it) onOpenSearch() },
-                    label = GuideStrings.homeMenuMoreSearchHint.text,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                )
-            }
+    Box(Modifier.fillMaxSize().onGloballyPositioned { pageTop = it.positionInRoot().y }) {
+        QingyuPageScaffold(title = GuideStrings.homeMenuMoreTitle.text, onBack = onBack) {
+            QingyuPageList(
+                innerPadding = innerPadding,
+                scrollBehavior = scrollBehavior,
+                // 与全站列表页同一配方（见 `ImportEntryPage.kt:61-116`）：
+                // 列表不加横向 padding，卡片自己带 `QingyuPageCardMargin`(12)，
+                // 行内 16 由官方 preference 组件给 → 文字左缘落在 28dp 轴；
+                // 组间距 12 是本仓统一刻度（发布版 `HyperosSectionGap` 也是 12）。
+                contentPadding = PaddingValues(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // rc08 SuperSearchBar.SearchBarFake：折叠态只显示入口，展开后由同一页面的搜索状态接管。
+                item(key = "search") {
+                    Box(
+                        modifier = Modifier.fillMaxWidth()
+                            .onGloballyPositioned { sourceTop = with(density) { (it.positionInRoot().y - pageTop).toDp() } }
+                            .graphicsLayer { alpha = if (searchState.value.phase == MoreFeaturesSearchStatus.Phase.Collapsed) 1f else 0f }
+                            .clickable(
+                                interactionSource = null,
+                                indication = null,
+                                enabled = searchState.value.phase == MoreFeaturesSearchStatus.Phase.Collapsed,
+                            ) {
+                                searchState.value = searchState.value.copy(phase = MoreFeaturesSearchStatus.Phase.Expanding)
+                            },
+                    ) {
+                        InputField(
+                            query = "",
+                            onQueryChange = {},
+                            onSearch = {},
+                            expanded = false,
+                            onExpandedChange = {},
+                            enabled = false,
+                            label = GuideStrings.homeMenuMoreSearchHint.text,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                        )
+                    }
+                }
 
-            // 6 个任务分组：官方 SmallTitle + 官方 ArrowPreference 行（17sp 标题 / 官方行高 /
-            // 官方按压反馈与箭头），与设置族、导入族同一套行组件。
-            items(groups, key = { it.id }) { group ->
-                QingyuSectionTitle(text = group.title)
+                // 6 个任务分组：官方 SmallTitle + 官方 ArrowPreference 行（17sp 标题 / 官方行高 /
+                // 官方按压反馈与箭头），与设置族、导入族同一套行组件。
+                items(groups, key = { it.id }) { group ->
+                    QingyuSectionTitle(text = group.title)
 
-                QingyuCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = QingyuPageCardMargin)
-                ) {
-                    Column {
-                        group.items.forEach { item ->
-                            ArrowPreference(
-                                title = item.title,
-                                summary = item.subtitle,
-                                onClick = { onOpenFeature(item.id) },
-                            )
+                    QingyuCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = QingyuPageCardMargin)
+                    ) {
+                        Column {
+                            group.items.forEach { item ->
+                                ArrowPreference(
+                                    title = item.title,
+                                    summary = item.subtitle,
+                                    onClick = { onOpenFeature(item.id) },
+                                )
+                            }
                         }
                     }
                 }
             }
         }
+        MoreFeaturesSearchOverlay(
+            groups = groups,
+            searchState = searchState,
+            sourceTop = sourceTop,
+            onDismiss = {},
+            onSelectFeature = { featureId ->
+                searchState.value = MoreFeaturesSearchStatus()
+                onOpenFeature(featureId)
+            },
+        )
     }
 }
 
@@ -130,7 +164,6 @@ private fun PreviewMoreFeaturesPage(
             activeProfileName = activeProfileName,
             activeTimeSchemeName = activeTimeSchemeName,
             onBack = {},
-            onOpenSearch = {},
             onOpenFeature = {},
         )
     }

@@ -160,18 +160,28 @@ class QingyuAdaptiveRulesTest {
 
     @Test
     fun `Rail 展开阈值 1200`() {
-        assertFalse(QingyuAdaptiveRules.shouldExpandNavigationRail(1199.9f))
-        assertTrue(QingyuAdaptiveRules.shouldExpandNavigationRail(1200f))
+        assertFalse(QingyuAdaptiveRules.shouldExpandNavigationRail(1199.9f, railWidthDp = 262f))
+        assertTrue(QingyuAdaptiveRules.shouldExpandNavigationRail(1200f, railWidthDp = 262f))
         assertEquals(1200f, QingyuAdaptiveRules.EXPANDED_RAIL_MIN_WIDTH_DP, 0f)
     }
 
     @Test
     fun `大字下侧栏展开前后都能放下设置与日历双栏`() {
-        for (width in listOf(1199f, 1200f, 1289f, 1290f)) {
-            val expanded = QingyuAdaptiveRules.shouldExpandNavigationRail(width, 1.25f)
-            assertEquals(width >= 1290f, expanded)
-            val contentWidth = width - (if (expanded) 240f else 80f)
+        for (width in listOf(1199f, 1200f, 1311.9f, 1312f)) {
+            val expanded = QingyuAdaptiveRules.shouldExpandNavigationRail(width, railWidthDp = 262f, fontScale = 1.25f)
+            assertEquals(width >= 1312f, expanded)
+            val contentWidth = width - (if (expanded) 262f else 0f)
             assertEquals(500f, QingyuAdaptiveRules.settingsPaneWidthDp(contentWidth, 700f, 1.25f))
+        }
+    }
+
+    @Test
+    fun `1200宽窗口保留双栏直到实际侧栏占宽也能放下`() {
+        for (width in listOf(1200f, 1206.9f, 1207f, 1208f)) {
+            val expanded = QingyuAdaptiveRules.shouldExpandNavigationRail(width, railWidthDp = 262f, fontScale = 1.125f)
+            assertEquals(width >= 1207f, expanded)
+            val contentWidth = width - (if (expanded) 262f else 0f)
+            assertEquals(450f, QingyuAdaptiveRules.settingsPaneWidthDp(contentWidth, 1000f, 1.125f))
         }
     }
 

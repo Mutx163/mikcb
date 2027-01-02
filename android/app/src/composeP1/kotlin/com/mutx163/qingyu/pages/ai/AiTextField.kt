@@ -1,5 +1,6 @@
 package com.mutx163.qingyu.pages.ai
 
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -17,7 +18,7 @@ internal fun AiTextField(value: String, onValueChange: (String) -> Unit, modifie
     label: String = "", singleLine: Boolean = false, visualTransformation: VisualTransformation = VisualTransformation.None,
     enabled: Boolean = true, trailingIcon: (@Composable () -> Unit)? = null,
     useLabelAsPlaceholder: Boolean = false, colors: TextFieldColors = TextFieldDefaults.textFieldColors(),
-    maxLines: Int = Int.MAX_VALUE) {
+    maxLines: Int = Int.MAX_VALUE, keyboardOptions: KeyboardOptions = KeyboardOptions.Default) {
     val state = remember { TextFieldState(value) }
     val currentValue by rememberUpdatedState(value)
     val update by rememberUpdatedState(onValueChange)
@@ -26,6 +27,7 @@ internal fun AiTextField(value: String, onValueChange: (String) -> Unit, modifie
     TextField(state = state, label = label, modifier = modifier,
         useLabelAsPlaceholder = useLabelAsPlaceholder, colors = colors,
         enabled = enabled,
+        keyboardOptions = keyboardOptions,
         trailingIcon = trailingIcon,
         cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
         lineLimits = when (singleLine) { true -> TextFieldLineLimits.SingleLine; false -> TextFieldLineLimits.MultiLine(maxHeightInLines = maxLines) },

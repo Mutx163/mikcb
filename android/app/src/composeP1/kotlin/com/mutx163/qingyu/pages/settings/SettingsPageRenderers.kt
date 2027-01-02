@@ -36,6 +36,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.QingyuCard
+import com.mutx163.qingyu.components.QingyuCardItem
+import com.mutx163.qingyu.components.QingyuGroupedCardItems
 import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageScaffold
 import com.mutx163.qingyu.components.QingyuPageTheme
@@ -384,6 +386,17 @@ private fun SettingsGroupCard(
     onAction: (action: SettingsAction, target: String?, rowId: String) -> Unit,
     rowInset: Dp? = null,
 ) {
+    if (group.children.any { it is SettingsRow && it.visible != null }) {
+        QingyuGroupedCardItems(
+            items = group.children.map { child ->
+                QingyuCardItem(key = child.id, visible = (child as? SettingsRow)?.visible) {
+                    SettingsNodeView(node = child, onAction = onAction, rowInset = rowInset)
+                }
+            },
+            horizontalPadding = rowInset ?: QingyuShapes.ROW_PADDING_HORIZONTAL.dp,
+        )
+        return
+    }
     // 紧凑组（2026-11-10，Chief 批）：整组行都是 `SettingsRow.compact` 时，卡内改成
     // 「上下 12dp 内边距 + 条目间 6dp」，行自己不再带纵向内边距。
     // 出处：节假日高级页的更新日志卡是 `ListView.separated(padding: (16,12,16,12),

@@ -70,9 +70,8 @@ internal fun SliderEditFinishedScope(
  * ——那是 0.8.8 时代没有官方滑杆行的临时方案，现在官方有了就不该再自绘
  * （规格 Failure mode 6：官方已有组件直接 import，不许重复造轮子）。
  *
- * 2026-11-02：官方 `Slider` 不认「点轨道」（纯点不越过 touch slop，`draggable`
- * 不启动），换成 [QingyuSliderPreference] —— 它是官方行的逐字副本，只把内层
- * `Slider` 换成 [com.mutx163.qingyu.components.QingyuSlider]（补点击跳转）。
+ * [QingyuSliderPreference] 直接转发官方组件；miuix 0.9.5-rc08 已支持轨道点击、
+ * 触感与结束回调，不再叠加本地点击手势。
  *
  * `steps` 口径差异照旧：模型层 [SettingsSliderSpec.divisions] 是「区间数」，
  * 而官方 `steps`（Material 口径）是「端点之间的档数」→ 差 1。
@@ -102,8 +101,7 @@ internal fun SliderRow(
                 row.id,
             )
         },
-        // miuix `Slider` 的两条收尾都落到这里：`draggable` 的 `onDragStopped`，以及
-        // `QingyuSlider` 补的「点轨道跳值」在抬手时补的那一次。
+        // 官方 Slider 在拖动结束或轨道点击完成后通知宿主。
         onValueChangeFinished = { onEditFinished(row.id) },
         title = row.title,
         summary = row.subtitle,

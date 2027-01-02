@@ -79,15 +79,15 @@ object QingyuAdaptiveRules {
     fun shouldLimitContentWidth(widthDp: Float): Boolean = widthDp >= MEDIUM_WIDE_MIN_WIDTH_DP
 
     /**
-     * Rail 展开态（带文字标签，宽 240dp）的最小窗口宽（dp）。
+     * Rail 默认展开的最小窗口宽（dp）；实际占宽由调用方传入。
      * 数值出处：demo `AdaptiveUtils.kt:24-40`（`shouldExpandNavigationRail`）。
      */
     const val EXPANDED_RAIL_MIN_WIDTH_DP = 1200f
 
     /** 展开后仍要给双栏留足宽度，避免大字号下拉宽窗口反而收起详情。 */
-    fun shouldExpandNavigationRail(widthDp: Float, fontScale: Float = 1f): Boolean =
+    fun shouldExpandNavigationRail(widthDp: Float, railWidthDp: Float, fontScale: Float = 1f): Boolean =
         widthDp >= EXPANDED_RAIL_MIN_WIDTH_DP &&
-            widthDp - 240f >= WIDE_MIN_WIDTH_DP * fontScale.coerceAtLeast(1f)
+            widthDp - railWidthDp >= WIDE_MIN_WIDTH_DP * fontScale.coerceAtLeast(1f)
 
     /**
      * 壳层用：Rail 出现后，页面骨架的自适应按「内容区宽」（窗口宽 − Rail 宽）算——

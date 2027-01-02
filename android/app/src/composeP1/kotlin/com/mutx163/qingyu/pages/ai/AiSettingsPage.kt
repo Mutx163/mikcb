@@ -3,9 +3,12 @@ package com.mutx163.qingyu.pages.ai
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.*
@@ -292,11 +295,13 @@ private fun AiServiceSettings(
                 if (showService) item {
                     QingyuSectionTitle(AiStrings.connectionConfig.text)
                     QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
+                        QingyuTextFieldPreference(name, { name = it }, title = AiStrings.serviceName.text, enabled = !busy,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            AiTextField(name, { name = it }, label = AiStrings.serviceName.text, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
-                            AiTextField(address, { address = it }, label = AiStrings.address.text, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                            AiTextField(address, { address = it }, label = AiStrings.address.text, singleLine = true, enabled = !busy,
+                                modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
                             AiTextField(model, { model = it }, label = AiStrings.model.text, singleLine = true, enabled = !busy,
-                                modifier = Modifier.fillMaxWidth(), trailingIcon = {
+                                modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), trailingIcon = {
                                     IconButton(onClick = ::getModels, enabled = !busy) {
                                         Icon(MiuixIcons.Symbol.ListView.toImageVector(), contentDescription = AiStrings.getModels.text)
                                     }
@@ -325,17 +330,15 @@ private fun AiServiceSettings(
                                 tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
                         })
-                        if (advanced) Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                AiTextField(temperature, { temperature = it }, label = AiStrings.temperature.text, singleLine = true, enabled = !busy, modifier = Modifier.weight(1f))
-                                AiTextField(topP, { topP = it }, label = AiStrings.topP.text, singleLine = true, enabled = !busy, modifier = Modifier.weight(1f))
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                AiTextField(tokens, { tokens = it }, label = AiStrings.tokenLimit.text, singleLine = true, enabled = !busy, modifier = Modifier.weight(1f))
-                                AiTextField(timeout, { timeout = it }, label = AiStrings.timeout.text, singleLine = true, enabled = !busy, modifier = Modifier.weight(1f))
-                            }
-                        }
                         if (advanced) {
+                            QingyuTextFieldPreference(temperature, { temperature = it }, title = AiStrings.temperature.text, enabled = !busy,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next))
+                            QingyuTextFieldPreference(topP, { topP = it }, title = AiStrings.topP.text, enabled = !busy,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next))
+                            QingyuTextFieldPreference(tokens, { tokens = it }, title = AiStrings.tokenLimit.text, enabled = !busy,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next))
+                            QingyuTextFieldPreference(timeout, { timeout = it }, title = AiStrings.timeout.text, enabled = !busy,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done))
                             ArrowPreference(title = AiStrings.tokenParameter.text, summary = parameter, enabled = !busy,
                                 onClick = { parameter = if (parameter == "max_tokens") "max_completion_tokens" else "max_tokens" })
                             SwitchPreference(title = AiStrings.outputFormat.text, summary = "JSON", checked = json, enabled = !busy,

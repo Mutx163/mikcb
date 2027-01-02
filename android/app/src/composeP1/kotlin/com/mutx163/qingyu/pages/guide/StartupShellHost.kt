@@ -8,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.mutx163.qingyu.app.AiDomainPageSessions
 import com.mutx163.qingyu.app.TimetableRepository
@@ -27,7 +26,6 @@ internal fun MoreFeaturesWithSearch(
     onOpenPage: (String) -> Unit,
     repository: com.mutx163.qingyu.app.TimetableRepository,
 ) {
-    var searchOpen by remember { mutableStateOf(false) }
     val snapshot = remember(repository) { mutableStateOf(repository.snapshot) }
     DisposableEffect(repository) {
         val subscription = repository.observe { snapshot.value = it }
@@ -36,10 +34,6 @@ internal fun MoreFeaturesWithSearch(
     val current = snapshot.value
     val activeProfileName = current.profiles.firstOrNull { it.id == current.activeProfileId }?.name
     val activeTimeSchemeName = current.timeSchemes.firstOrNull { it.id == current.activeTimeSchemeId }?.name
-    val groups = MoreFeaturesModel.buildDefaultFeatureGroups(
-        activeProfileName = activeProfileName,
-        activeTimeSchemeName = activeTimeSchemeName,
-    )
     val openFeature: (String) -> Unit = { featureId ->
         shellTimetableMenuPageId(featureId)?.let(onOpenPage)
     }
@@ -48,19 +42,8 @@ internal fun MoreFeaturesWithSearch(
         activeProfileName = activeProfileName,
         activeTimeSchemeName = activeTimeSchemeName,
         onBack = onBack,
-        onOpenSearch = { searchOpen = true },
         onOpenFeature = openFeature,
     )
-    if (searchOpen) {
-        MoreFeaturesSearchOverlay(
-            groups = groups,
-            onDismiss = { searchOpen = false },
-            onSelectFeature = { featureId ->
-                searchOpen = false
-                openFeature(featureId)
-            },
-        )
-    }
 }
 
 @Composable

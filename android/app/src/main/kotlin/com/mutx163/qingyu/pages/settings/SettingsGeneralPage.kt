@@ -198,21 +198,20 @@ object SettingsGeneralPage {
             selectedOptionId = navBack.animationMode,
             action = SettingsAction.WRITE_SETTING,
         )
-        if (navBack.animationMode == NavigationBackState.MODE_SCALE) {
-            rows += settingsRow(
-                id = ROW_BACK_EXIT_DIRECTION,
-                component = MiuixRowComponent.DROPDOWN,
-                title = SettingsStrings.navBackExitDirectionTitle,
-                subtitle = SettingsStrings.navBackExitDirectionSubtitle,
-                options = listOf(
-                    option(NavigationBackState.DIR_FOLLOW, SettingsStrings.navBackDirFollow),
-                    option(NavigationBackState.DIR_RIGHT, SettingsStrings.navBackDirRight),
-                    option(NavigationBackState.DIR_LEFT, SettingsStrings.navBackDirLeft),
-                ),
-                selectedOptionId = navBack.exitDirection,
-                action = SettingsAction.WRITE_SETTING,
-            )
-        }
+        rows += settingsRow(
+            id = ROW_BACK_EXIT_DIRECTION,
+            visible = navBack.animationMode == NavigationBackState.MODE_SCALE,
+            component = MiuixRowComponent.DROPDOWN,
+            title = SettingsStrings.navBackExitDirectionTitle,
+            subtitle = SettingsStrings.navBackExitDirectionSubtitle,
+            options = listOf(
+                option(NavigationBackState.DIR_FOLLOW, SettingsStrings.navBackDirFollow),
+                option(NavigationBackState.DIR_RIGHT, SettingsStrings.navBackDirRight),
+                option(NavigationBackState.DIR_LEFT, SettingsStrings.navBackDirLeft),
+            ),
+            selectedOptionId = navBack.exitDirection,
+            action = SettingsAction.WRITE_SETTING,
+        )
         return rows
     }
 
@@ -231,61 +230,61 @@ object SettingsGeneralPage {
             switchValue = auto.enabled,
             action = SettingsAction.WRITE_SETTING,
         )
-        if (auto.hasDraft) rows += settingsRow(
+        rows += settingsRow(
             id = "general.autoRefresh.review",
+            visible = auto.hasDraft,
             component = MiuixRowComponent.ARROW,
             title = SettingsStrings.schoolPending,
             action = SettingsAction.RUN_NOW,
         )
-        if (auto.canUndo) rows += settingsRow(
+        rows += settingsRow(
             id = "general.autoRefresh.undo",
+            visible = auto.canUndo,
             component = MiuixRowComponent.ARROW,
             title = SettingsStrings.schoolUndo,
             action = SettingsAction.RUN_NOW,
         )
-        if (auto.boundSource != null) rows += settingsRow(
+        rows += settingsRow(
             id = "general.autoRefresh.unbind",
+            visible = auto.boundSource != null,
             component = MiuixRowComponent.ARROW,
             title = SettingsStrings.schoolUnbind,
             value = auto.boundSource,
             action = SettingsAction.RUN_NOW,
         )
-        if (!auto.enabled) return rows + tryNow
-
         rows += settingsRow(
             id = "general.autoRefresh.mode",
+            visible = auto.enabled,
             component = MiuixRowComponent.DROPDOWN,
             title = SettingsStrings.courseAutoRefreshModeLabel,
             options = CourseAutoRefreshMode.entries.map { option(it.value, it.label) },
             selectedOptionId = auto.mode.value,
             action = SettingsAction.WRITE_SETTING,
         )
-        if (auto.mode == CourseAutoRefreshMode.INTERVAL_HOURS) {
-            rows += settingsRow(
-                id = "general.autoRefresh.interval",
-                component = MiuixRowComponent.SLIDER,
-                title = SettingsStrings.courseAutoRefreshIntervalTitle,
-                value = "${auto.intervalHours}h",
-                slider = SettingsSliderSpec(
-                    min = MIN_INTERVAL_HOURS.toDouble(),
-                    max = MAX_INTERVAL_HOURS.toDouble(),
-                    // 1..168 小时逐档可调；档数跟着上下限走，不写死（:137-140）
-                    divisions = MAX_INTERVAL_HOURS - MIN_INTERVAL_HOURS,
-                    defaultValue = DEFAULT_INTERVAL_HOURS.toDouble(),
-                ),
-                sliderValue = auto.intervalHours.toDouble(),
-                action = SettingsAction.WRITE_SETTING,
-            )
-        }
-        if (auto.mode == CourseAutoRefreshMode.DAILY_AT) {
-            rows += settingsRow(
-                id = "general.autoRefresh.dailyTime",
-                component = MiuixRowComponent.ARROW,
-                title = SettingsStrings.courseAutoRefreshDailyTimeTitle,
-                value = formatMinuteOfDay(auto.dailyMinuteOfDay),
-                action = SettingsAction.SHEET,
-            )
-        }
+        rows += settingsRow(
+            id = "general.autoRefresh.interval",
+            visible = auto.enabled && auto.mode == CourseAutoRefreshMode.INTERVAL_HOURS,
+            component = MiuixRowComponent.SLIDER,
+            title = SettingsStrings.courseAutoRefreshIntervalTitle,
+            value = "${auto.intervalHours}h",
+            slider = SettingsSliderSpec(
+                min = MIN_INTERVAL_HOURS.toDouble(),
+                max = MAX_INTERVAL_HOURS.toDouble(),
+                // 1..168 小时逐档可调；档数跟着上下限走，不写死（:137-140）
+                divisions = MAX_INTERVAL_HOURS - MIN_INTERVAL_HOURS,
+                defaultValue = DEFAULT_INTERVAL_HOURS.toDouble(),
+            ),
+            sliderValue = auto.intervalHours.toDouble(),
+            action = SettingsAction.WRITE_SETTING,
+        )
+        rows += settingsRow(
+            id = "general.autoRefresh.dailyTime",
+            visible = auto.enabled && auto.mode == CourseAutoRefreshMode.DAILY_AT,
+            component = MiuixRowComponent.ARROW,
+            title = SettingsStrings.courseAutoRefreshDailyTimeTitle,
+            value = formatMinuteOfDay(auto.dailyMinuteOfDay),
+            action = SettingsAction.SHEET,
+        )
         rows += tryNow
         return rows
     }

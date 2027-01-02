@@ -56,7 +56,7 @@ QingyuPageList(
     innerPadding = innerPadding,
     scrollBehavior = scrollBehavior,   // 从骨架拿，接上顶栏折叠
 ) {
-    item(key = "group") { /* 一组 = 一个 item */ }
+    item(key = "group") { /* 短设置组 */ }
 }
 ```
 
@@ -67,6 +67,10 @@ QingyuPageList(
   再配一条 `VerticalScrollBar`。少任何一件，手感与观感都与 demo 不同；
   `Column + verticalScroll` 还会把长列表的惰性组合丢掉。
 - **豁免**：弹层/抽屉内部的短列表（不承载页面级滚动）、`QingyuPageList.kt` 自身。
+- **长分组与条件行**：短组继续放在一个 `item` 中；长组可以使用当前依赖版本官方示例
+  [GroupedCardItems](https://github.com/compose-miuix-ui/miuix/blob/v0.9.5-rc08/example/shared/src/commonMain/kotlin/component/GroupedCardItems.kt)
+  的分段配方，在 `QingyuPageList` 中按稳定 key 注册各行，保留整组外观与惰性组合。条件行沿用同一配方的显隐动画，
+  不把已隐藏行留成可点击空位；分段圆角与主题颜色由共享实现统一处理，不逐页复制。
 
 ### R3 · 卡片 → `QingyuCard`
 
@@ -82,6 +86,8 @@ QingyuCard(cornerRadius = QingyuCardDefaults.SettingsGroupCorner, onClick = …)
 - **内边距**：包 `*Preference` 行时**不要**传 `insideMargin`（Preference 自带 16）；
   包普通内容时传 `QingyuCardDefaults.ContentInsideMargin`（否则贴边）。
 - **豁免**：`components/QingyuCard.kt` 自身。
+- **官方分段配方**：长列表按段处理首尾圆角时，使用上述共享分段实现；普通页面卡片仍使用 `QingyuCard`，
+  不为分组外观把长列表的所有行塞入同一个卡片内容槽。
 
 ### R4 · 字号 → `MiuixTheme.textStyles.*`
 
@@ -198,7 +204,7 @@ fun XxxPage(viewState: XxxViewState, onBack: () -> Unit) {
 2. **不要**自己 `LazyColumn`（R2）；
 3. **不要**自己 `Card`（R3）；
 4. 字号/颜色一律走主题（R4/R5）；
-5. 分组 = 一个 `item(key = "…")`，里面 `QingyuSectionTitle → QingyuCard → 多行`（R6）；
+5. 短分组使用一个 `item(key = "…")`，里面 `QingyuSectionTitle → QingyuCard → 多行`；长分组与条件行按 R2 的官方分段配方处理；
 6. 页面横向留白由每个块自己带 12dp，**不要在 `contentPadding` 里加左右 16dp**
    （否则滚动条贴不到屏幕边缘、与 `SmallTitle` 的 28 轴线错开）。
 

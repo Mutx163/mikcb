@@ -28,7 +28,7 @@ fun SettingsPageSpec.flatten(): List<SettingsNode> {
 }
 
 /** 所有行控件（含分组内层），保持屏上顺序。 */
-fun SettingsPageSpec.rows(): List<SettingsRow> = flatten().filterIsInstance<SettingsRow>()
+fun SettingsPageSpec.rows(): List<SettingsRow> = nodes.flattenedSettingsRows()
 
 /** 按 id 取行；取不到直接失败（避免拼错 id 的断言静默通过）。 */
 fun SettingsPageSpec.row(id: String): SettingsRow =
@@ -51,7 +51,8 @@ fun SettingsPageSpec.group(id: String): SettingsGroup =
         ?: error("页面 ${this.id} 里没有 id=$id 的分组")
 
 /** 分组内直接子行的 id 顺序（层级 + 顺序一起钉）。 */
-fun SettingsGroup.childRowIds(): List<String> = children.filterIsInstance<SettingsRow>().map { it.id }
+fun SettingsGroup.childRowIds(): List<String> = children.filterIsInstance<SettingsRow>()
+    .filter { it.visible != false }.map { it.id }
 
 /** 分组内直接子节点的 id 顺序（含内联块，如字号实时预览）。 */
 fun SettingsGroup.childIds(): List<String> = children.map { it.id }

@@ -84,6 +84,7 @@ internal fun SettingsRowView(
         }
     }
     val icon = row.icon
+    val navigationSource = rememberSettingsNavigationSource(row, click)
     val currentDetail = row.actionTarget != null && row.actionTarget == LocalSelectedSettingsRoute.current
     when (row.component) {
         MiuixRowComponent.SWITCH -> SwitchPreference(
@@ -113,11 +114,11 @@ internal fun SettingsRowView(
                 onAction = onAction,
             )
             else -> ArrowPreference(
-                modifier = if (currentDetail) Modifier.semantics { selected = true } else Modifier,
+                modifier = navigationSource.modifier.then(if (currentDetail) Modifier.semantics { selected = true } else Modifier),
                 title = row.title,
                 titleColor = titleColors(row, currentDetail),
                 summary = row.subtitle,
-                onClick = click,
+                onClick = navigationSource.onClick,
                 enabled = row.enabled,
                 startAction = if (icon != null) {
                     { SettingsLeadingBadge(icon) }
@@ -415,17 +416,19 @@ internal fun SummaryCardRow(
             onAction(action, row.actionTarget, row.id)
         }
     }
+    val navigationSource = rememberSettingsNavigationSource(row, click, QingyuShapes.SETTINGS_GROUP_RADIUS.dp)
     QingyuCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = QingyuShapes.ROW_PADDING_HORIZONTAL.dp),
+            .padding(horizontal = QingyuShapes.ROW_PADDING_HORIZONTAL.dp)
+            .then(navigationSource.modifier),
         cornerRadius = QingyuShapes.SETTINGS_GROUP_RADIUS.dp,
         // 内边距从卡片挪进内容（2026-11-10 按压热区修复）：miuix `Card` 的 clickable 节点挂在
         // `insideMargin` **外面**，测的就是整卡热区；而把 16dp 留在 `insideMargin`、点击挂在里层
         // `Row` 上时，热区只剩「卡片减去四周 16dp」的中间小长方形（用户真机实报：按压只亮中间一块）。
         insideMargin = PaddingValues(0.dp),
         // 整卡可点（发布版 `HyperosSummaryCard` → `HyperosPressableRow` 铺满整行）。
-        onClick = click,
+        onClick = navigationSource.onClick,
         // 只要水洗、不要 Sink 缩放：发布版的按压是 25ms 延迟的整面 alpha 水洗，没有下沉缩放。
         pressFeedbackType = PressFeedbackType.None,
     ) {

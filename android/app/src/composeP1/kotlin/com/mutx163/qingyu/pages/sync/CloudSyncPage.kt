@@ -51,6 +51,7 @@ import com.mutx163.qingyu.components.QingyuPageScaffold
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuSheet
+import com.mutx163.qingyu.components.QingyuTextFieldPreference
 import com.mutx163.qingyu.components.QingyuWeightDelta
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.theme.QingyuTheme
@@ -202,7 +203,6 @@ fun CloudSyncPage(
                         SectionBlock(title = viewState.advancedTitle) {
                             QingyuCard(
                                 modifier = Modifier.fillMaxWidth(),
-                                insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                             ) {
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     val baseUrlInputState = rememberTextFieldState(viewState.baseUrl)
@@ -220,62 +220,33 @@ fun CloudSyncPage(
                                         lineLimits = TextFieldLineLimits.SingleLine,
                                         state = baseUrlInputState,
                                         label = viewState.baseUrlLabel,
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                                     )
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    val remoteFolderInputState = rememberTextFieldState(viewState.remoteFolder)
-                                    val remoteFolderInputStateValue by rememberUpdatedState(viewState.remoteFolder)
-                                    val remoteFolderInputStateChange by rememberUpdatedState<(String) -> Unit>(onRemoteFolderChange)
-                                    LaunchedEffect(viewState.remoteFolder) {
-                                        if (viewState.remoteFolder != remoteFolderInputState.text.toString()) remoteFolderInputState.setTextAndPlaceCursorAtEnd(viewState.remoteFolder)
-                                    }
-                                    LaunchedEffect(remoteFolderInputState) {
-                                        snapshotFlow { remoteFolderInputState.text.toString() }.collect {
-                                            if (it != remoteFolderInputStateValue) remoteFolderInputStateChange(it)
-                                        }
-                                    }
-                                    TextField(
-                                        lineLimits = TextFieldLineLimits.SingleLine,
-                                        state = remoteFolderInputState,
-                                        label = viewState.remoteFolderLabel,
-                                        modifier = Modifier.fillMaxWidth(),
+                                    QingyuTextFieldPreference(
+                                        value = viewState.remoteFolder,
+                                        onValueChange = onRemoteFolderChange,
+                                        title = viewState.remoteFolderLabel,
+                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                                     )
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    val deviceLabelInputState = rememberTextFieldState(viewState.deviceLabel)
-                                    val deviceLabelInputStateValue by rememberUpdatedState(viewState.deviceLabel)
-                                    val deviceLabelInputStateChange by rememberUpdatedState<(String) -> Unit>(onDeviceLabelChange)
-                                    LaunchedEffect(viewState.deviceLabel) {
-                                        if (viewState.deviceLabel != deviceLabelInputState.text.toString()) deviceLabelInputState.setTextAndPlaceCursorAtEnd(viewState.deviceLabel)
-                                    }
-                                    LaunchedEffect(deviceLabelInputState) {
-                                        snapshotFlow { deviceLabelInputState.text.toString() }.collect {
-                                            if (it != deviceLabelInputStateValue) deviceLabelInputStateChange(it)
-                                        }
-                                    }
-                                    TextField(
-                                        lineLimits = TextFieldLineLimits.SingleLine,
-                                        state = deviceLabelInputState,
-                                        label = viewState.deviceLabelTitle,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        // 发布版口径：打字只改内存草稿，**提交（完成键）才落盘**；
-                                        // 每键一次同步 commit() 会在慢盘上卡输入法。
+                                    QingyuTextFieldPreference(
+                                        value = viewState.deviceLabel,
+                                        onValueChange = onDeviceLabelChange,
+                                        title = viewState.deviceLabelTitle,
                                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                        onKeyboardAction = {
-                                            onDeviceLabelChange(deviceLabelInputState.text.toString())
-                                            onDeviceLabelSubmit()
-                                        },
+                                        onSubmit = onDeviceLabelSubmit,
                                     )
                                     Text(
                                         text = viewState.deviceLabelHint,
                                         style = MiuixTheme.textStyles.footnote1,
                                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                        modifier = Modifier.padding(top = 6.dp),
+                                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp),
                                     )
                                     Spacer(modifier = Modifier.height(10.dp))
                                     Button(
                                         colors = ButtonDefaults.buttonColorsPrimary(),
                                         onClick = onSaveAdvanced,
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                                     ) {
                                         Text(text = SyncStrings.saveAction.text)
                                     }

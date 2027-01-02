@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +31,7 @@ import com.mutx163.qingyu.components.QingyuPageList
 import com.mutx163.qingyu.components.QingyuPageTheme
 import com.mutx163.qingyu.components.QingyuSectionTitle
 import com.mutx163.qingyu.components.QingyuWeightDelta
+import com.mutx163.qingyu.components.qingyuGroupedCardItems
 import com.mutx163.qingyu.components.shiftWeight
 import com.mutx163.qingyu.pages.settings.SettingsStringsExt4
 import com.mutx163.qingyu.theme.QingyuIconColors
@@ -45,6 +45,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.SearchBoxClear
 import top.yukonga.miuix.kmp.icon.symbol.File
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 /**
  * 开源许可页 · Compose 渲染层（Phase 3）。
@@ -52,8 +53,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 对应 Flutter `lib/screens/open_source_licenses_screen.dart`：
  * 搜索框 + 「许可说明」卡 + 组件列表（点进看全文）。
  *
- * 骨架与行都走 [QingyuPageScaffold] / [QingyuRow]（官方顶栏、官方卡片按压反馈、
- * 官方图标），不再各页手拼——第一版手拼出来的顶栏与无图标行是「廉价感」主因。
+ * 骨架走 [QingyuPageScaffold]；组件列表使用官方分段卡配方与 [ArrowPreference]，
+ * 连续整组外观仍按行惰性组合。
  */
 @Composable
 fun OpenSourceLicensesPage(
@@ -75,7 +76,6 @@ fun OpenSourceLicensesPage(
             scrollBehavior = scrollBehavior,
             // 官方配方：页面横向 0，留白由每个块自己带（卡片 12dp），与关于族一致
             //（滚动条位置与此无关：miuix 竖条只用 trackPadding 的上下两个值）。
-            horizontalPadding = QingyuPageCardMargin,
             // 发布版列表顶部 4dp（`hyperos_tokens.dart:71`）：本页首项是搜索卡，没有分组
             // 标题的 8dp 兜底，直接贴栏会显得被切掉一截。
             extraTopPadding = 4.dp,
@@ -83,8 +83,8 @@ fun OpenSourceLicensesPage(
             //（等价于原先手写的 innerPadding.calculateBottomPadding()），
             // 这里只补额外的滚动留白，避免重复相加。
             contentPadding = PaddingValues(bottom = AboutPageListBottomPadding),
-            // 全族统一 12dp 段间距（原先是 10dp，与关于/更新/捐助页不是一套刻度）。
-            verticalArrangement = AboutPageListSpacing,
+            // 官方分段卡的行必须连续，组间留白由头部块自己携带。
+            verticalArrangement = Arrangement.Top,
         ) {
             // ── 搜索框：miuix 官方 `InputField` 胶囊 ──
             // 45dp 胶囊 + `surfaceContainerHigh` 底 + 左右自带 16/8 图标位，全在组件内部；
@@ -99,7 +99,10 @@ fun OpenSourceLicensesPage(
                     onSearch = { },
                     expanded = false,
                     onExpandedChange = { },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = QingyuPageCardMargin)
+                        .padding(bottom = QingyuPageCardMargin),
                     label = OpenSourceLicensesStrings.searchHint,
                     // 官方默认放大镜的朗读文案是库里的英文 "Search"；输入框已有 label，
                     // 图标纯装饰，交回正文朗读（同 GlassDockIconPicker 的写法）。
@@ -141,7 +144,10 @@ fun OpenSourceLicensesPage(
             // ── 许可说明卡 ──
             item(key = "app-license") {
                 QingyuCard(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = QingyuPageCardMargin)
+                        .padding(bottom = QingyuPageCardMargin),
                     insideMargin = PaddingValues(16.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -162,9 +168,7 @@ fun OpenSourceLicensesPage(
                     text = OpenSourceLicensesStrings.packagesSectionTitle(
                         if (isLoading) 0 else packages.size,
                     ),
-                    // 列表已统一加 12dp，标题这里只让 16dp ⇒ 12 + 16 = 官方 28dp 轴线；
-                    // 默认值 28 会变成 40，标题比整张卡缩进一格（2026-11-10 修）。
-                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(bottom = QingyuPageCardMargin),
                 )
             }
 
@@ -181,16 +185,16 @@ fun OpenSourceLicensesPage(
                     HintRow(OpenSourceLicensesStrings.empty)
                 }
 
-                else -> items(filtered, key = { it.packageName }) { pkg ->
-                    // 发布版是一张 `HyperosListGroup`（所有包在一张卡里）。这里**故意**保持
-                    // 「一行一张卡 + 惰性组合」：APK 里的 `licenses/NOTICES` 实测聚合出
-                    // 234 个包，塞进同一个 item 会一次性组合 234 行（进页首帧、每次清空
-                    // 搜索框都要重来一遍）；拆成 list item 才只组合屏幕内那十来个。
-                    // 看起来仍是一套刻度：列表 12dp 页边 + 行内 16dp（= 28 轴线）。
-                    QingyuRow(
+                else -> qingyuGroupedCardItems(
+                    count = filtered.size,
+                    key = { filtered[it].packageName },
+                ) { index, modifier ->
+                    val pkg = filtered[index]
+                    ArrowPreference(
+                        modifier = modifier,
                         title = pkg.packageName,
-                        subtitle = OpenSourceLicensesStrings.packageSubtitle(pkg.licenseBodies.size),
-                        icon = {
+                        summary = OpenSourceLicensesStrings.packageSubtitle(pkg.licenseBodies.size),
+                        startAction = {
                             Icon(
                                 imageVector = MiuixIcons.Symbol.File.toImageVector(),
                                 contentDescription = null,
@@ -210,7 +214,7 @@ fun OpenSourceLicensesPage(
 private fun HintRow(message: String) {
     val dark = isSystemInDarkTheme()
     QingyuCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin),
         insideMargin = PaddingValues(14.dp),
     ) {
         Text(

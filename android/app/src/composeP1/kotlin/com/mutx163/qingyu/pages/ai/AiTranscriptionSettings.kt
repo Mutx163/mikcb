@@ -1,9 +1,11 @@
 package com.mutx163.qingyu.pages.ai
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.components.*
@@ -118,10 +120,11 @@ fun AiTranscriptionSettings(currentServiceId: String?, onBack: () -> Unit, reque
                 QingyuCard(Modifier.fillMaxWidth().padding(horizontal = QingyuPageCardMargin)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         AiTextField(url, { url = it }, label = AiStrings.transcriptionUrl.text, singleLine = true,
-                            enabled = !clearingKey && !busy, modifier = Modifier.fillMaxWidth())
-                        AiTextField(model, { model = it }, label = AiStrings.model.text, singleLine = true,
-                            enabled = !clearingKey && !busy, modifier = Modifier.fillMaxWidth())
+                            enabled = !clearingKey && !busy, modifier = Modifier.fillMaxWidth(),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
                     }
+                    QingyuTextFieldPreference(model, { model = it }, title = AiStrings.model.text,
+                        enabled = !clearingKey && !busy, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done))
                 }
                 Text(AiStrings.transcriptionHint.text, Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
                     style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)

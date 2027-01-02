@@ -47,10 +47,8 @@ import java.util.Locale
  * 滑杆行（[SLIDER]）的历史：0.8.8 没有官方滑杆行，当时用
  * `basic.BasicComponent` + `basic.Slider` 包了一层；0.9.4 的
  * `preference.SliderPreference` 到位后已改用官方组件，自绘那层删掉了。
- * **2026-11-02 起又走共享件 `components.QingyuSliderPreference`**：官方 `Slider`
- * 只挂 `draggable`、纯点击不回调，官方行没把内层滑杆的 `modifier` 开放出来，
- * 只能复制一份官方行、把内层换成补了点击跳转的 `QingyuSlider`（见
- * `components/QingyuSlider.kt`；例外登记在 `docs/reference/miuix-component-first-standard.md`）。
+ * rc08 的官方 `Slider` 已原生支持点击轨道；`components.QingyuSliderPreference`
+ * 只为保留调用方参数兼容而薄透传到官方 `preference.SliderPreference`。
  */
 enum class MiuixRowComponent(
     val officialPreference: String,
@@ -67,8 +65,7 @@ enum class MiuixRowComponent(
     ),
     SLIDER(
         officialPreference = "MiuixSliderPreference",
-        // 官方 `SliderPreference` 的逐字副本 + 内层点击跳转（官方 `Slider` 不认
-        // 「点轨道」）。官方补上 tap-to-jump 后换回 `preference.SliderPreference`。
+        // 调用方参数兼容层；交互与布局直接使用 rc08 官方 SliderPreference。
         composeP1Component = "components.QingyuSliderPreference",
     ),
     DROPDOWN(
@@ -373,6 +370,8 @@ data class SettingsRow(
     /** 摘要卡左侧显示应用图标。 */
     val leadingAppIcon: Boolean = false,
     val semesterProgress: SemesterProgress? = null,
+    /** null = 常驻行；条件行保留稳定位置，由官方分组配方播放显隐。 */
+    val visible: Boolean? = null,
 ) : SettingsNode
 
 data class SemesterProgress(val week: Int, val total: Int)
@@ -550,7 +549,7 @@ fun List<SettingsNode>.flattenedSettingsRows(): List<SettingsRow> {
     val out = ArrayList<SettingsRow>()
     fun visit(node: SettingsNode) {
         when (node) {
-            is SettingsRow -> out.add(node)
+            is SettingsRow -> if (node.visible != false) out.add(node)
             is SettingsGroup -> node.children.forEach { visit(it) }
             else -> Unit
         }
@@ -612,6 +611,7 @@ fun settingsRow(
     longPressTarget: String? = null,
     stacked: Boolean = false,
     compact: Boolean = false,
+    visible: Boolean? = null,
 ): SettingsRow = SettingsRow(
     id = id,
     component = component,
@@ -646,4 +646,5 @@ fun settingsRow(
     longPressTarget = longPressTarget,
     stacked = stacked,
     compact = compact,
+    visible = visible,
 )

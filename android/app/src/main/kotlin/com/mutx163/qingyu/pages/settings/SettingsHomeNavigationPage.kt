@@ -250,10 +250,9 @@ object SettingsHomeNavigationPage {
             action = SettingsAction.NAVIGATE,
             actionTarget = ROUTE_GLASS_DOCK,
         )
-        if (!state.showAddButton) return rows
-
         rows += settingsRow(
             id = "homeNavigation.dockButtonEntry",
+            visible = state.showAddButton,
             component = MiuixRowComponent.DROPDOWN,
             title = SettingsStringsExt2.glassDockRoundActionLabel,
             options = dockButtonEntryOptions(state.diagnosticsBuild),
@@ -265,6 +264,7 @@ object SettingsHomeNavigationPage {
         )
         rows += settingsRow(
             id = "homeNavigation.dockButtonIcon",
+            visible = state.showAddButton,
             component = MiuixRowComponent.ARROW,
             title = SettingsStringsExt2.glassDockButtonIconTitle,
             // 图标名是用户选择值，不来自 ARB（键留空 → 对照测试跳过）

@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mutx163.qingyu.core.QingyuAdaptiveRules
+import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
 
 /**
  * 页面骨架消费的宽屏自适应取值，由 [rememberQingyuWindowAdaptive] 按**窗口宽度**算出。
@@ -78,7 +79,11 @@ fun rememberQingyuShellRailAdaptive(railEnabled: Boolean = true): QingyuShellRai
         val railVisible = railEnabled && QingyuAdaptiveRules.isWideScreen(widthDp, heightDp)
         QingyuShellRailAdaptive(
             railVisible = railVisible,
-            railExpanded = railVisible && QingyuAdaptiveRules.shouldExpandNavigationRail(widthDp, density.fontScale),
+            railExpanded = railVisible && QingyuAdaptiveRules.shouldExpandNavigationRail(
+                widthDp = widthDp,
+                railWidthDp = (GlassNavigationRailDefaults.Margin + GlassNavigationRailDefaults.ExpandedWidth).value,
+                fontScale = density.fontScale,
+            ),
         )
     }
 }
