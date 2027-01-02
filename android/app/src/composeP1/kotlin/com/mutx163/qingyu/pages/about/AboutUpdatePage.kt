@@ -1,6 +1,7 @@
 package com.mutx163.qingyu.pages.about
 
-import androidx.compose.foundation.isSystemInDarkTheme
+import android.animation.ValueAnimator
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,8 +15,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -24,6 +27,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -31,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.mutx163.qingyu.components.QingyuCard
 import com.mutx163.qingyu.components.QingyuCardDefaults
 import com.mutx163.qingyu.components.QingyuPageCardMargin
@@ -48,6 +56,12 @@ import com.mutx163.qingyu.infra.AppUpdateDownloadChannel
 import com.mutx163.qingyu.infra.getEffectiveDownloadUrl
 import com.mutx163.qingyu.infra.getSystemDownloaderUrl
 import com.mutx163.qingyu.infra.releaseListUrlFor
+import com.mutx163.qingyu.theme.QingyuTheme
+import top.yukonga.miuix.kmp.blur.BlurDefaults
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -56,6 +70,7 @@ import top.yukonga.miuix.kmp.glass.GlassDialog
 import com.mutx163.qingyu.components.glass.LocalQingyuPageBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Tune
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Locale
@@ -91,11 +106,24 @@ fun AboutUpdatePage(
     val body = readyResult?.latestRelease?.body.orEmpty()
     val notes = remember(body) { buildReleaseNotesMarkdownBlocks(body, stripDeclaredHighlights = true) }
     val showPageTitle by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    val dark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val pageBackground = Color(QingyuTheme.scaffoldBackground(dark))
+    val glowBackdrop = if (!LocalInspectionMode.current &&
+        isRuntimeShaderSupported() && ValueAnimator.areAnimatorsEnabled()
+    ) rememberLayerBackdrop(backgroundColor = pageBackground) else null
     QingyuPageScaffold(
         title = if (showPageTitle) AboutUpdatePageStrings.screenTitle else "",
         onBack = onBack,
         smallTopBar = true,
-        background = { AboutPageGlow(listState) },
+        background = {
+            Box(
+                Modifier.matchParentSize()
+                    .then(if (glowBackdrop != null) Modifier.layerBackdrop(glowBackdrop) else Modifier)
+                    .background(pageBackground),
+            ) {
+                AboutPageGlow(listState)
+            }
+        },
         actions = {
             if (phase != AboutUpdatePagePhase.CHECK_FAILED) {
                 QingyuGlassIconButton(
@@ -119,6 +147,8 @@ fun AboutUpdatePage(
                         appName = appName,
                         status = AboutUpdatePageStrings.statusLine(phase, result),
                         checking = phase == AboutUpdatePagePhase.CHECKING,
+                        listState = listState,
+                        backdrop = glowBackdrop,
                     )
                 }
                 if (phase == AboutUpdatePagePhase.CHECK_FAILED) {
@@ -169,33 +199,86 @@ fun AboutUpdatePage(
 }
 
 @Composable
-private fun AboutUpdateStageContent(appName: String, status: String, checking: Boolean) {
+private fun AboutUpdateStageContent(
+    appName: String,
+    status: String,
+    checking: Boolean,
+    listState: LazyListState,
+    backdrop: LayerBackdrop?,
+) {
     val colors = MiuixTheme.colorScheme
+    val scrollProgress = {
+        val header = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }
+        when {
+            listState.firstVisibleItemIndex > 0 -> 1f
+            header == null || header.size == 0 -> 0f
+            else -> (listState.firstVisibleItemScrollOffset.toFloat() / header.size).coerceIn(0f, 1f)
+        }
+    }
     Column(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 22.dp, end = 16.dp, bottom = 10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 280.dp)
+            .graphicsLayer { translationY = listState.firstVisibleItemScrollOffset.toFloat() }
+            .padding(start = 16.dp, top = 34.dp, end = 16.dp, bottom = 56.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        AboutAppIconBadge(size = 84.dp)
+        Box(
+            modifier = Modifier.size(92.dp).graphicsLayer {
+                val progress = ((scrollProgress() - 0.35f) / 0.15f).coerceIn(0f, 1f)
+                alpha = 1f - progress
+                scaleX = 1f - progress * 0.05f
+                scaleY = scaleX
+            },
+        ) {
+            AboutAppIconBadge(size = 92.dp)
+            if (backdrop != null) {
+                Spacer(
+                    Modifier.matchParentSize()
+                        .graphicsLayer { alpha = 0.14f }
+                        .textureBlur(
+                            backdrop = backdrop,
+                            shape = RoundedCornerShape(26.dp),
+                            colors = BlurDefaults.blurColors(),
+                        ),
+                )
+            }
+        }
         if (appName.isNotEmpty()) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = appName,
-                style = MiuixTheme.textStyles.title2.shiftWeight(QingyuWeightDelta.MEDIUM),
-                color = colors.onSurface,
+                style = MiuixTheme.textStyles.title1
+                    .shiftWeight(QingyuWeightDelta.MEDIUM)
+                    .copy(letterSpacing = 0.08.em),
+                color = colors.onBackground,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.graphicsLayer {
+                    val progress = ((scrollProgress() - 0.20f) / 0.15f).coerceIn(0f, 1f)
+                    alpha = 1f - progress
+                    scaleX = 1f - progress * 0.05f
+                    scaleY = scaleX
+                },
             )
         }
-        Spacer(Modifier.height(5.dp))
+        Spacer(Modifier.height(4.dp))
         Row(
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            modifier = Modifier
+                .graphicsLayer {
+                    val progress = ((scrollProgress() - 0.05f) / 0.15f).coerceIn(0f, 1f)
+                    alpha = 1f - progress
+                    scaleX = 1f - progress * 0.05f
+                    scaleY = scaleX
+                }
+                .semantics { liveRegion = LiveRegionMode.Polite },
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (checking) QingyuLoadingInline()
             Text(
                 text = status,
-                style = MiuixTheme.textStyles.body2,
-                color = colors.onSurfaceSecondary,
+                style = MiuixTheme.textStyles.footnote1,
+                color = colors.onSurfaceVariantSummary,
                 textAlign = TextAlign.Center,
             )
         }
