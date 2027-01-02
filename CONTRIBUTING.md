@@ -44,7 +44,7 @@ pwsh -NoProfile -File scripts/compose-style-lint.ps1 -Domain <域>
 - 改动涉及页面布局 / 卡片 / 字号 / 颜色时，自己域的 `compose-style-lint.ps1` 必须 0 违规
 - 新增、改名或删除整页入口时跑 `python tool/page_index.py`，两份页面索引随代码一起提交
 
-AI / 协作者约定见 [AGENTS.md](./AGENTS.md)：设备红线、共享工作区、编译分工与提交纪律都在里面。
+本地协作约定见工作区的 `AGENTS.md`。该文件仅在本机使用，不随仓库分发。
 
 ### 本地 AI / 协作者主线交付
 
@@ -68,6 +68,8 @@ Android 签名：`android/key.properties` 与 keystore **不要提交**；CI 使
 5. 确保 CI 全绿
 
 ### 提交信息
+
+使用 AI 辅助开发时，沿用实际提交者的 Git 身份。禁止 Agent 自动将自己或其他 AI 工具列为作者，也不得在提交说明中为它们添加 `Co-authored-by` 或其他署名。保留实际参与者的共同署名。
 
 推荐 Conventional Commits 风格，与现有历史一致：
 
