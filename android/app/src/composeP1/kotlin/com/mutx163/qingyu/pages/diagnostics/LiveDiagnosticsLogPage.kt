@@ -9,7 +9,6 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import com.mutx163.qingyu.components.QingyuSectionTitle
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassPopup
@@ -80,7 +79,6 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
@@ -312,20 +310,25 @@ fun LiveDiagnosticsLogPage(
             onDismissRequest = { showOptions = false },
             contentPadsHorizontally = true,
         ) {
-            QingyuSectionTitle(DiagnosticsStrings.diagnosticsViewMode.text)
-            TabRow(
-                tabs = listOf(DiagnosticsStrings.diagnosticsStructuredTab.text, DiagnosticsStrings.diagnosticsRawTab.text),
-                modifier = Modifier.padding(horizontal = 16.dp),
-                selectedTabIndex = viewState.viewMode.ordinal,
-                onTabSelected = { onViewModeChange(DiagnosticsLogViewMode.entries[it]) },
+            GlassDropdownPreference(
+                title = DiagnosticsStrings.diagnosticsViewMode.text,
+                backdrop = pageBackdrop,
+                items = listOf(DiagnosticsStrings.diagnosticsStructuredTab.text, DiagnosticsStrings.diagnosticsRawTab.text),
+                selectedIndex = viewState.viewMode.ordinal,
+                onSelectedIndexChange = { onViewModeChange(DiagnosticsLogViewMode.entries[it]) },
             )
-            QingyuSectionTitle(DiagnosticsStrings.diagnosticsTimeOrder.text)
-            TabRow(
-                tabs = listOf(DiagnosticsStrings.diagnosticsTimeSortAscending.text, DiagnosticsStrings.diagnosticsTimeSortDescending.text),
-                modifier = Modifier.padding(horizontal = 16.dp),
-                selectedTabIndex = viewState.timeSort.ordinal,
-                onTabSelected = { onTimeSortChange(DiagnosticsLogTimeSort.entries[it]) },
+            GlassDropdownPreference(
+                title = DiagnosticsStrings.diagnosticsTimeOrder.text,
+                backdrop = pageBackdrop,
+                items = listOf(DiagnosticsStrings.diagnosticsTimeSortAscending.text, DiagnosticsStrings.diagnosticsTimeSortDescending.text),
+                selectedIndex = viewState.timeSort.ordinal,
+                onSelectedIndexChange = { onTimeSortChange(DiagnosticsLogTimeSort.entries[it]) },
             )
+            Button(
+                onClick = { showOptions = false },
+                colors = ButtonDefaults.buttonColorsPrimary(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp),
+            ) { Text(DiagnosticsStrings.diagnosticsDone.text) }
         }
 
         QingyuSheet(
