@@ -531,7 +531,14 @@ $aiOperationSources = @(
 $moduleSourceFiles = @{
     "diagnostics" = @("pages/guide/AnalyticsOptOutPreferences.kt")
     "import" = $aiOperationSources
-    "import/warehouse" = $aiOperationSources
+    "import/warehouse" = $aiOperationSources + @(
+        "pages/import/ImportConfirmation.kt",
+        "pages/import/ImportReviewModel.kt",
+        "pages/import/ImportSharedModel.kt",
+        "pages/import/ImportFlowModel.kt",
+        "pages/import/ImportRandomColorStore.kt",
+        "pages/import/ImportStrings.kt"
+    )
     "transfer" = $aiOperationSources
     "ai" = @(
         "pages/course/CourseOverviewStrings.kt",
