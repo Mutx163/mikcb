@@ -452,6 +452,8 @@ dependencies {
     // 不引它，miuix-ui 的 NavigationBar 只能画纯色（`squircleBackground(color = surface)`）。
     def miuixVersion = '0.9.5-rc08'
     implementation 'androidx.activity:activity-compose:1.13.0'
+    // 设置内栈直接读取条目 ViewModelStore；miuix-nav 仅将此库作为运行时依赖。
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0'
     implementation "top.yukonga.miuix.kmp:miuix-ui-android:$miuixVersion"
     implementation "top.yukonga.miuix.kmp:miuix-preference-android:$miuixVersion"
     implementation "top.yukonga.miuix.kmp:miuix-icons-symbol-android:$miuixVersion"
