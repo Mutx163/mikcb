@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -36,7 +40,11 @@ import com.mutx163.qingyu.core.CourseTask
 import com.mutx163.qingyu.pages.BackAnimationMode
 import com.mutx163.qingyu.pages.BackExitDirection
 import com.mutx163.qingyu.pages.PredictiveBackController
+import com.mutx163.qingyu.pages.LocalNestedBackStacks
+import com.mutx163.qingyu.pages.LocalShellNavigation
+import com.mutx163.qingyu.pages.LocalShellSwipeDismiss
 import com.mutx163.qingyu.pages.ShellPageContent
+import com.mutx163.qingyu.pages.ShellRoute
 import com.mutx163.qingyu.pages.ShellWiring
 import com.mutx163.qingyu.pages.shellPageIdForRoute
 import com.mutx163.qingyu.pages.timetable.ShellRecolorSheet
@@ -48,6 +56,11 @@ import com.mutx163.qingyu.pages.timetable.day.DayViewDataAssembler
 import com.mutx163.qingyu.pages.timetable.day.DayViewPage
 import com.mutx163.qingyu.pages.timetable.day.dayViewPageDataOf
 import java.time.LocalDate
+import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
+import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
+import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
+import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 
 @Composable
 internal fun SettingsHomeShellHost(
@@ -57,44 +70,110 @@ internal fun SettingsHomeShellHost(
     onOpenPage: (String) -> Unit,
     onSettingsChanged: (TimetableSettingsModel) -> Unit,
 ) {
-    val weatherProvider = wiring.weather
     val categoryWidth = settingsPaneWidth()
-    var detailRoute by rememberSaveable { mutableStateOf(SettingsTimetablePage.ROUTE_GENERAL) }
-    val selectedRoute = detailRoute.takeIf { categoryWidth != null }
-    val detail = shellPageIdForRoute(selectedRoute)
-    Row(Modifier.fillMaxSize()) {
-        Box(if (categoryWidth == null) Modifier.fillMaxSize() else Modifier.width(categoryWidth)) {
-            CompositionLocalProvider(LocalSelectedSettingsRoute provides selectedRoute) {
-                SettingsTimetableHubHost(
-                    repository = wiring.timetable,
-                    onBack = onBack,
-                    onNavigate = navigate@{ route ->
-                        val id = shellPageIdForRoute(route) ?: return@navigate
-                        // 有独立预览、编辑流程或跨页结果的入口仍由外层导航打开。
-                        if (categoryWidth == null) return@navigate onOpenPage(id)
-                        when (id) {
-                            "b.general", "b.appearance", "b.homeNavigation", "b.weather",
-                            "b.live", "b.homeWidget", "b.holiday" -> detailRoute = route
-                            else -> onOpenPage(id)
-                        }
-                    },
-                    settingsStore = wiring.settingsModel,
-                    weather = weatherProvider,
-                )
-            }
+    val wide = categoryWidth != null
+    val navigation = rememberSettingsPaneNavigation(wide)
+    val history = navigation.history
+    val backStack = if (wide) navigation.wideStack else navigation.compactStack
+    val outerScope = LocalNavTransitionScope.current
+    val shellNavigation = LocalShellNavigation.current
+    val dockActive = outerScope.entryKey != ShellRoute.Dock || shellNavigation?.home?.currentRootId == "settings"
+    val swipeDismiss = LocalShellSwipeDismiss.current
+    val consumesBack = history.consumesBack(wide)
+    LocalNestedBackStacks.current?.let { stacks ->
+        val host = checkNotNull(outerScope.entryKey)
+        DisposableEffect(stacks, host, backStack, consumesBack, dockActive) {
+            if (consumesBack && dockActive) stacks[host] = backStack
+            onDispose { if (stacks[host] === backStack) stacks.remove(host) }
         }
-        if (detail != null) {
-            Box(Modifier.weight(1f)) {
-                CompositionLocalProvider(LocalQingyuPageIsRootEntry provides true) {
-                    key(detail) {
-                        ShellPageContent(
-                            pageId = detail,
-                            onBack = onBack,
-                            onBackToRoot = onBackToRoot,
-                            wiring = wiring,
-                            onOpenPage = onOpenPage,
-                            onSettingsChanged = onSettingsChanged,
-                        )
+    }
+    LaunchedEffect(wide) { if (wide) navigation.update(navigation.history.expand()) }
+    val selectedRoute = when (history.categoryId.takeIf { wide }) {
+        "b.general" -> SettingsTimetablePage.ROUTE_GENERAL
+        "b.appearance" -> SettingsTimetablePage.ROUTE_APPEARANCE
+        "b.homeNavigation" -> SettingsTimetablePage.ROUTE_HOME_NAVIGATION
+        "b.weather" -> SettingsTimetablePage.ROUTE_WEATHER
+        "b.live" -> SettingsTimetablePage.ROUTE_LIVE
+        "b.homeWidget" -> SettingsTimetablePage.ROUTE_HOME_WIDGET
+        "b.holiday" -> SettingsTimetablePage.ROUTE_HOLIDAY
+        else -> null
+    }
+    fun interactive(): Boolean = dockActive && outerScope.relativeDepth == 0f && !outerScope.isRunning
+    fun back(entry: SettingsPaneEntry) {
+        if (!interactive() || navigation.history.entries.last() != entry) return
+        val next = navigation.history.back(entry, wide)
+        if (next != null) {
+            navigation.update(next)
+            return
+        }
+        onBack()
+    }
+    val hubContent: @Composable () -> Unit = {
+        CompositionLocalProvider(LocalSelectedSettingsRoute provides selectedRoute) {
+            SettingsTimetableHubHost(
+                repository = wiring.timetable,
+                onBack = onBack,
+                onNavigate = navigate@{ route ->
+                    val id = shellPageIdForRoute(route) ?: return@navigate
+                    if (!interactive()) return@navigate
+                    if (!wide && navigation.history.entries.size == 1) return@navigate onOpenPage(id)
+                    val next = navigation.history.selectCategory(id)
+                    if (next != null) {
+                        navigation.update(next)
+                        return@navigate
+                    }
+                    onOpenPage(id)
+                },
+                settingsStore = wiring.settingsModel,
+                weather = wiring.weather,
+            )
+        }
+    }
+    // 窄屏分类也是实际导航条目；返回时保持 NavDisplay 全宽，让官方退场完整露出分类页。
+    SettingsPaneBackScope(active = dockActive) {
+        val hubContext = currentCompositionLocalContext
+        Row(Modifier.fillMaxSize()) {
+            Box(Modifier.width(categoryWidth ?: 0.dp).clipToBounds()) {
+                if (wide) hubContent()
+            }
+            Box(Modifier.weight(1f).clipToBounds()) {
+                CompositionLocalProvider(LocalShellNavigation provides null) {
+                    NavDisplay(
+                        backStack = backStack,
+                        onBack = { back(history.entries.last()) },
+                        modifier = Modifier.fillMaxSize(),
+                        transition = NavTransitions.MiuixDefault,
+                        effects = NavDisplayEffects.Default,
+                    ) {
+                        entry<SettingsPaneKey>(swipeDismiss = if (consumesBack) swipeDismiss else NavSwipeDirection.None) { route ->
+                            val pageId = route.entry.pageId
+                            if (pageId == null) {
+                                // 同时恢复外层 origin 与 Expansion 录制宿主，不能绑定到内栈的分类 key。
+                                CompositionLocalProvider(hubContext) { hubContent() }
+                            }
+                            if (pageId != null) {
+                                CompositionLocalProvider(
+                                    LocalQingyuPageIsRootEntry provides (wide && route.entry == history.entries.getOrNull(1)),
+                                ) {
+                                    ShellPageContent(
+                                        pageId = pageId,
+                                        onBack = { back(route.entry) },
+                                        onBackToRoot = onBackToRoot,
+                                        wiring = wiring,
+                                        onOpenPage = open@{ id ->
+                                            if (!interactive() || navigation.history.entries.last() != route.entry) return@open
+                                            val next = navigation.history.openChild(route.entry, id)
+                                            if (next != null) {
+                                                navigation.update(next)
+                                                return@open
+                                            }
+                                            onOpenPage(id)
+                                        },
+                                        onSettingsChanged = onSettingsChanged,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

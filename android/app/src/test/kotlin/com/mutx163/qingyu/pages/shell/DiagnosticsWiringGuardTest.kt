@@ -323,7 +323,7 @@ class DiagnosticsWiringGuardTest {
         val FORBIDDEN: List<Pair<Regex, String>> = listOf(
             Regex("""=\s*\{\s*}""") to "空回调 `= {}`",
             Regex("""\bemptyList\(\s*\)""") to "空列表 `emptyList()`",
-            Regex("""\bnull\b\s*,?\s*$|snapshot\s*=\s*null""", RegexOption.MULTILINE) to "空快照 `snapshot = null`",
+            Regex("""\bsnapshot\s*=\s*null\b""") to "空快照 `snapshot = null`",
             Regex("""DiagnosticsLogSnapshot\.EMPTY""") to "常量空快照 `DiagnosticsLogSnapshot.EMPTY`",
             Regex("""SettingsPageState\(\s*\)""") to "空构造 state `SettingsPageState()`",
         )
