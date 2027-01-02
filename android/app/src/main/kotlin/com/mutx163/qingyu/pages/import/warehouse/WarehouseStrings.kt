@@ -381,6 +381,7 @@ object WarehouseStrings {
     val schoolCheckUndo = WarehouseArbText("schoolCheckUndo", "撤销教务更新")
     val schoolCheckUnavailable = WarehouseArbText("schoolCheckUnavailable", "无法生成预览。请用普通导入核对学期和作息。")
     val schoolCheckUnchanged = WarehouseArbText("schoolCheckUnchanged", "没有发现课程变化")
+    val schoolCheckIgnored = WarehouseArbText("schoolCheckIgnored", "已忽略这次教务变更")
     val schoolCheckApplied = WarehouseArbText("schoolCheckApplied", "已更新课程，可在本次打开轻屿期间从更多菜单撤销。")
     val schoolCheckStale = WarehouseArbText("schoolCheckStale", "课表已变化，请重新检查")
     val schoolCheckScope = WarehouseArbText("schoolCheckScope", "{profile} · 开学日 {date}。请核对教务学期，勾选要应用的变更。")
@@ -404,6 +405,7 @@ object WarehouseStrings {
         schoolCheckUndo,
         schoolCheckUnavailable,
         schoolCheckUnchanged,
+        schoolCheckIgnored,
         schoolCheckApplied,
         schoolCheckStale,
         schoolCheckScope,

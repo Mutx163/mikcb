@@ -61,7 +61,12 @@ fun AiCourseAutoRefreshHost(request: AiUserActionRequest, repository: TimetableR
                     request.authorize?.invoke()?.let { return@withContext it }
                     val changed = store.saveDraft(current.binding, result)
                     store.recordSuccess(current.binding, LocalDateTime.now())
-                    val completed = AiOperationResult.Completed(MiniJson.encode(mapOf("status" to when (changed) { true -> "pending_review"; false -> "unchanged_or_ignored" },
+                    val status = when {
+                        changed -> "pending_review"
+                        result.changes.isEmpty() && result.review.isEmpty() -> "unchanged"
+                        else -> "ignored"
+                    }
+                    val completed = AiOperationResult.Completed(MiniJson.encode(mapOf("status" to status,
                         "added" to 0, "updated" to 0, "pendingChanges" to when (changed) { true -> result.changes.size; false -> 0 },
                         "pendingReview" to when (changed) { true -> result.review.size; false -> 0 })))
                     request.recordCommitted?.invoke(completed)
@@ -99,16 +104,13 @@ fun AiCourseAutoRefreshHost(request: AiUserActionRequest, repository: TimetableR
                     try {
                         val result = withContext(Dispatchers.IO) {
                             request.authorize?.invoke()?.let { return@withContext it }
-                            val status = repository.applySchoolCourseUpdate(current, selected)
+                            val status = store.applyDraft(repository, current, selected)
                             if (status == SchoolCourseApply.STALE) return@withContext AiOperationResult.Failed("ai_stale", AiStrings.stale.text)
                             val applied = current.changes.filterIndexed { index, _ -> index in selected && status == SchoolCourseApply.APPLIED }
-                            val remaining = current.changes.filterIndexed { index, _ -> index !in selected }
                             val completed = AiOperationResult.Completed(MiniJson.encode(mapOf("status" to status.name,
                                 "added" to applied.count { it.before == null }, "updated" to applied.count { it.before != null },
                                 "skipped" to current.changes.size - applied.size, "pendingReview" to current.review.size)))
                             request.recordCommitted?.invoke(completed)
-                            val binding = store.binding(repository.snapshot)
-                            if (binding != null) store.saveDraft(binding, SchoolCourseUpdate(repository.snapshot, remaining, current.review))
                             completed
                         }
                         if (result is AiOperationResult.Failed) { onResult(result); return@launch }

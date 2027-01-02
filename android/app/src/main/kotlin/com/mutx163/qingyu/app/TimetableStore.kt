@@ -330,6 +330,7 @@ class TimetableStore(
         profiles: List<TimetableProfile>,
         preferredEmbeddedSettings: Map<String, Map<String, Any?>> = emptyMap(),
         stampSchema: Boolean = true,
+        schoolDraft: Pair<String, StoredValue>? = null,
     ) {
         // ⚠️ `TimetableProfile.toJson()` 里的 `settings` 只有 core 4 键
         // （`TimetableSettings.toJson`），而盘上每份档案的 `settings` 是**完整**的
@@ -359,7 +360,11 @@ class TimetableStore(
                 out
             }
         }
-        store.putString(KEY_PROFILES, MiniJson.encode(payload))
+        val encoded = MiniJson.encode(payload)
+        when (schoolDraft) {
+            null -> store.putString(KEY_PROFILES, encoded)
+            else -> (store as BatchKeyValueStore).putBatch(mapOf(KEY_PROFILES to StoredValue.Text(encoded), schoolDraft))
+        }
         if (stampSchema) stampProfilesSchemaVersion()
     }
 

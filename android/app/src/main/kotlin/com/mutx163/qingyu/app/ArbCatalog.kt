@@ -23,7 +23,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── en（3461 条）──
+    // ── en（3462 条）──
     private fun lookupen(key: String): String? = lookupen1(key) ?: lookupen2(key) ?: lookupen3(key) ?: lookupen4(key) ?: lookupen5(key) ?: lookupen6(key) ?: lookupen7(key) ?: lookupen8(key) ?: lookupen9(key) ?: lookupen10(key) ?: lookupen11(key) ?: lookupen12(key)
     private fun lookupen1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "Advanced options"
@@ -2699,6 +2699,7 @@ object ArbCatalog {
         "schoolCheckChanges" -> "Changes to confirm"
         "schoolCheckDetails" -> "Full course details"
         "schoolCheckDiff" -> "Current: {before}\nSchool: {after}"
+        "schoolCheckIgnored" -> "These timetable changes were already ignored."
         "schoolCheckNew" -> "New\n{course}"
         "schoolCheckPending" -> "Needs review"
         "schoolCheckReview" -> "Review {name}\n{course}"
@@ -2749,10 +2750,10 @@ object ArbCatalog {
         "selectStartTimeTitle" -> "Select Start Time"
         "selectTeacherTitle" -> "Select teacher"
         "selectTimeSchemeTitle" -> "Select time scheme"
-        "selectTimeTitle" -> "Select Time"
         else -> null
     }
     private fun lookupen10(key: String): String? = when (key) {
+        "selectTimeTitle" -> "Select Time"
         "selectWeekTitle" -> "Select week"
         "selectedWeeksSummary" -> "{count} weeks selected: Week {weeks}"
         "semesterCalendarScope" -> "Only the calendar for “{name}” changes. Course weeks stay the same."
@@ -3052,10 +3053,10 @@ object ArbCatalog {
         "statisticsNatureLegendDetail" -> "{count} courses · {sections} sections"
         "statisticsNatureNoneElective" -> "No elective courses"
         "statisticsNatureNoneRequired" -> "No required courses"
-        "statisticsNatureRatio" -> "Required / Elective"
         else -> null
     }
     private fun lookupen11(key: String): String? = when (key) {
+        "statisticsNatureRatio" -> "Required / Elective"
         "statisticsNoData" -> "No course data"
         "statisticsNoDataHint" -> "Add courses to view statistics"
         "statisticsOverview" -> "This Week"
@@ -3355,10 +3356,10 @@ object ArbCatalog {
         "unsetLabel" -> "Not Selected"
         "unsuspendAllWeeks" -> "Restore all"
         "unsuspendAllWeeksDesc" -> "Restore all weeks"
-        "updateLabel" -> "Updates"
         else -> null
     }
     private fun lookupen12(key: String): String? = when (key) {
+        "updateLabel" -> "Updates"
         "updatedAtLabel" -> "Updated at {time}"
         "useThisColor" -> "Use This Color"
         "userGuideEntryTitle" -> "Guide & Permissions"
@@ -3523,7 +3524,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ja（3461 条）──
+    // ── ja（3462 条）──
     private fun lookupja(key: String): String? = lookupja1(key) ?: lookupja2(key) ?: lookupja3(key) ?: lookupja4(key) ?: lookupja5(key) ?: lookupja6(key) ?: lookupja7(key) ?: lookupja8(key) ?: lookupja9(key) ?: lookupja10(key) ?: lookupja11(key) ?: lookupja12(key)
     private fun lookupja1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高度なオプション"
@@ -6199,6 +6200,7 @@ object ArbCatalog {
         "schoolCheckChanges" -> "確認できる変更"
         "schoolCheckDetails" -> "授業の全情報"
         "schoolCheckDiff" -> "現在 {before}\n教務 {after}"
+        "schoolCheckIgnored" -> "今回の時間割の変更は無視済みです"
         "schoolCheckNew" -> "追加\n{course}"
         "schoolCheckPending" -> "要確認"
         "schoolCheckReview" -> "要確認 {name}\n{course}"
@@ -6249,10 +6251,10 @@ object ArbCatalog {
         "selectStartTimeTitle" -> "開始時間を選択"
         "selectTeacherTitle" -> "教師を選択"
         "selectTimeSchemeTitle" -> "時間方案を選択"
-        "selectTimeTitle" -> "時間を選択"
         else -> null
     }
     private fun lookupja10(key: String): String? = when (key) {
+        "selectTimeTitle" -> "時間を選択"
         "selectWeekTitle" -> "週次を選択"
         "selectedWeeksSummary" -> "{count}週選択：第{weeks}週"
         "semesterCalendarScope" -> "「{name}」の学期日程だけを変更します。授業の週は変わりません。"
@@ -6552,10 +6554,10 @@ object ArbCatalog {
         "statisticsNatureLegendDetail" -> "{count} 科目 · {sections} コマ"
         "statisticsNatureNoneElective" -> "選択なし"
         "statisticsNatureNoneRequired" -> "必修なし"
-        "statisticsNatureRatio" -> "必修 / 選択"
         else -> null
     }
     private fun lookupja11(key: String): String? = when (key) {
+        "statisticsNatureRatio" -> "必修 / 選択"
         "statisticsNoData" -> "授業データがありません"
         "statisticsNoDataHint" -> "授業を追加すると統計を表示できます"
         "statisticsOverview" -> "今週の概要"
@@ -6855,10 +6857,10 @@ object ArbCatalog {
         "unsetLabel" -> "未選択"
         "unsuspendAllWeeks" -> "全週復旧"
         "unsuspendAllWeeksDesc" -> "全週次を復旧"
-        "updateLabel" -> "更新"
         else -> null
     }
     private fun lookupja12(key: String): String? = when (key) {
+        "updateLabel" -> "更新"
         "updatedAtLabel" -> "{time}に更新"
         "useThisColor" -> "この色を使用"
         "userGuideEntryTitle" -> "使用ガイドと権限"
@@ -7023,7 +7025,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── ko（3461 条）──
+    // ── ko（3462 条）──
     private fun lookupko(key: String): String? = lookupko1(key) ?: lookupko2(key) ?: lookupko3(key) ?: lookupko4(key) ?: lookupko5(key) ?: lookupko6(key) ?: lookupko7(key) ?: lookupko8(key) ?: lookupko9(key) ?: lookupko10(key) ?: lookupko11(key) ?: lookupko12(key)
     private fun lookupko1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "고급 옵션"
@@ -9699,6 +9701,7 @@ object ArbCatalog {
         "schoolCheckChanges" -> "확인할 변경"
         "schoolCheckDetails" -> "전체 수업 상세"
         "schoolCheckDiff" -> "현재 {before}\n학사 {after}"
+        "schoolCheckIgnored" -> "이미 무시한 시간표 변경 사항입니다"
         "schoolCheckNew" -> "추가\n{course}"
         "schoolCheckPending" -> "검토 필요"
         "schoolCheckReview" -> "확인 필요 {name}\n{course}"
@@ -9749,10 +9752,10 @@ object ArbCatalog {
         "selectStartTimeTitle" -> "시작 시간 선택"
         "selectTeacherTitle" -> "교사 선택"
         "selectTimeSchemeTitle" -> "시간 방안 선택"
-        "selectTimeTitle" -> "시간 선택"
         else -> null
     }
     private fun lookupko10(key: String): String? = when (key) {
+        "selectTimeTitle" -> "시간 선택"
         "selectWeekTitle" -> "주차 선택"
         "selectedWeeksSummary" -> "{count}주 선택: 제{weeks}주"
         "semesterCalendarScope" -> "‘{name}’의 학사 일정만 변경해요. 수업 주차는 그대로 유지돼요."
@@ -10052,10 +10055,10 @@ object ArbCatalog {
         "statisticsNatureLegendDetail" -> "{count} 과목 · {sections} 교시"
         "statisticsNatureNoneElective" -> "선택 과목 없음"
         "statisticsNatureNoneRequired" -> "필수 과목 없음"
-        "statisticsNatureRatio" -> "필수 / 선택"
         else -> null
     }
     private fun lookupko11(key: String): String? = when (key) {
+        "statisticsNatureRatio" -> "필수 / 선택"
         "statisticsNoData" -> "수업 데이터 없음"
         "statisticsNoDataHint" -> "수업을 추가하면 통계를 볼 수 있습니다"
         "statisticsOverview" -> "이번 주 개요"
@@ -10355,10 +10358,10 @@ object ArbCatalog {
         "unsetLabel" -> "미선택"
         "unsuspendAllWeeks" -> "전체 복구"
         "unsuspendAllWeeksDesc" -> "모든 주차 복구"
-        "updateLabel" -> "업데이트"
         else -> null
     }
     private fun lookupko12(key: String): String? = when (key) {
+        "updateLabel" -> "업데이트"
         "updatedAtLabel" -> "{time}에 업데이트"
         "useThisColor" -> "이 색상 사용"
         "userGuideEntryTitle" -> "사용 가이드 및 권한"
@@ -10523,7 +10526,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh（3461 条）──
+    // ── zh（3462 条）──
     private fun lookupzh(key: String): String? = lookupzh1(key) ?: lookupzh2(key) ?: lookupzh3(key) ?: lookupzh4(key) ?: lookupzh5(key) ?: lookupzh6(key) ?: lookupzh7(key) ?: lookupzh8(key) ?: lookupzh9(key) ?: lookupzh10(key) ?: lookupzh11(key) ?: lookupzh12(key)
     private fun lookupzh1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高级选项"
@@ -13199,6 +13202,7 @@ object ArbCatalog {
         "schoolCheckChanges" -> "可确认变更"
         "schoolCheckDetails" -> "完整课程详情"
         "schoolCheckDiff" -> "原课表 {before}\n教务 {after}"
+        "schoolCheckIgnored" -> "已忽略这次教务变更"
         "schoolCheckNew" -> "新增\n{course}"
         "schoolCheckPending" -> "待核对"
         "schoolCheckReview" -> "待核对 {name}\n{course}"
@@ -13249,10 +13253,10 @@ object ArbCatalog {
         "selectStartTimeTitle" -> "选择开始时间"
         "selectTeacherTitle" -> "选择教师"
         "selectTimeSchemeTitle" -> "选择时间模板"
-        "selectTimeTitle" -> "选择时间"
         else -> null
     }
     private fun lookupzh10(key: String): String? = when (key) {
+        "selectTimeTitle" -> "选择时间"
         "selectWeekTitle" -> "选择周次"
         "selectedWeeksSummary" -> "已选 {count} 周：第 {weeks} 周"
         "semesterCalendarScope" -> "只修改「{name}」的校历，课程周次不变。"
@@ -13552,10 +13556,10 @@ object ArbCatalog {
         "statisticsNatureLegendDetail" -> "{count} 门 · {sections} 节"
         "statisticsNatureNoneElective" -> "暂无选修"
         "statisticsNatureNoneRequired" -> "暂无必修"
-        "statisticsNatureRatio" -> "必修 / 选修"
         else -> null
     }
     private fun lookupzh11(key: String): String? = when (key) {
+        "statisticsNatureRatio" -> "必修 / 选修"
         "statisticsNoData" -> "暂无课程数据"
         "statisticsNoDataHint" -> "添加课程后即可查看统计"
         "statisticsOverview" -> "本周概览"
@@ -13855,10 +13859,10 @@ object ArbCatalog {
         "unsetLabel" -> "未选择"
         "unsuspendAllWeeks" -> "恢复全部"
         "unsuspendAllWeeksDesc" -> "恢复所有周次"
-        "updateLabel" -> "更新"
         else -> null
     }
     private fun lookupzh12(key: String): String? = when (key) {
+        "updateLabel" -> "更新"
         "updatedAtLabel" -> "更新于 {time}"
         "useThisColor" -> "使用这个颜色"
         "userGuideEntryTitle" -> "使用引导与权限"
@@ -14023,7 +14027,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_HK（3461 条）──
+    // ── zh_HK（3462 条）──
     private fun lookupzhHK(key: String): String? = lookupzhHK1(key) ?: lookupzhHK2(key) ?: lookupzhHK3(key) ?: lookupzhHK4(key) ?: lookupzhHK5(key) ?: lookupzhHK6(key) ?: lookupzhHK7(key) ?: lookupzhHK8(key) ?: lookupzhHK9(key) ?: lookupzhHK10(key) ?: lookupzhHK11(key) ?: lookupzhHK12(key)
     private fun lookupzhHK1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -16699,6 +16703,7 @@ object ArbCatalog {
         "schoolCheckChanges" -> "可確認變更"
         "schoolCheckDetails" -> "完整課程詳情"
         "schoolCheckDiff" -> "原課表 {before}\n教務 {after}"
+        "schoolCheckIgnored" -> "已忽略這次教務變更"
         "schoolCheckNew" -> "新增\n{course}"
         "schoolCheckPending" -> "待核對"
         "schoolCheckReview" -> "待核對 {name}\n{course}"
@@ -16749,10 +16754,10 @@ object ArbCatalog {
         "selectStartTimeTitle" -> "選擇開始時間"
         "selectTeacherTitle" -> "選擇老師"
         "selectTimeSchemeTitle" -> "選擇時間模板"
-        "selectTimeTitle" -> "選擇時間"
         else -> null
     }
     private fun lookupzhHK10(key: String): String? = when (key) {
+        "selectTimeTitle" -> "選擇時間"
         "selectWeekTitle" -> "選擇週次"
         "selectedWeeksSummary" -> "已選 {count} 週：第{weeks}週"
         "semesterCalendarScope" -> "只修改「{name}」的校曆，課程週次不變。"
@@ -17052,10 +17057,10 @@ object ArbCatalog {
         "statisticsNatureLegendDetail" -> "{count} 門 · {sections} 節"
         "statisticsNatureNoneElective" -> "暫無選修"
         "statisticsNatureNoneRequired" -> "暫無必修"
-        "statisticsNatureRatio" -> "必修 / 選修"
         else -> null
     }
     private fun lookupzhHK11(key: String): String? = when (key) {
+        "statisticsNatureRatio" -> "必修 / 選修"
         "statisticsNoData" -> "暫無課程數據"
         "statisticsNoDataHint" -> "添加課程後即可查看統計"
         "statisticsOverview" -> "本週概覽"
@@ -17355,10 +17360,10 @@ object ArbCatalog {
         "unsetLabel" -> "未選擇"
         "unsuspendAllWeeks" -> "恢復全部週次"
         "unsuspendAllWeeksDesc" -> "恢復所有週次"
-        "updateLabel" -> "更新"
         else -> null
     }
     private fun lookupzhHK12(key: String): String? = when (key) {
+        "updateLabel" -> "更新"
         "updatedAtLabel" -> "更新於 {time}"
         "useThisColor" -> "使用這個顏色"
         "userGuideEntryTitle" -> "使用引導與權限"
@@ -17523,7 +17528,7 @@ object ArbCatalog {
         else -> null
     }
 
-    // ── zh_TW（3461 条）──
+    // ── zh_TW（3462 条）──
     private fun lookupzhTW(key: String): String? = lookupzhTW1(key) ?: lookupzhTW2(key) ?: lookupzhTW3(key) ?: lookupzhTW4(key) ?: lookupzhTW5(key) ?: lookupzhTW6(key) ?: lookupzhTW7(key) ?: lookupzhTW8(key) ?: lookupzhTW9(key) ?: lookupzhTW10(key) ?: lookupzhTW11(key) ?: lookupzhTW12(key)
     private fun lookupzhTW1(key: String): String? = when (key) {
         "aboutAdvancedOptionsTitle" -> "高級選項"
@@ -20199,6 +20204,7 @@ object ArbCatalog {
         "schoolCheckChanges" -> "可確認變更"
         "schoolCheckDetails" -> "完整課程詳情"
         "schoolCheckDiff" -> "原課表 {before}\n教務 {after}"
+        "schoolCheckIgnored" -> "已忽略這次教務變更"
         "schoolCheckNew" -> "新增\n{course}"
         "schoolCheckPending" -> "待核對"
         "schoolCheckReview" -> "待核對 {name}\n{course}"
@@ -20249,10 +20255,10 @@ object ArbCatalog {
         "selectStartTimeTitle" -> "選擇開始時間"
         "selectTeacherTitle" -> "選擇老師"
         "selectTimeSchemeTitle" -> "選擇時間模板"
-        "selectTimeTitle" -> "選擇時間"
         else -> null
     }
     private fun lookupzhTW10(key: String): String? = when (key) {
+        "selectTimeTitle" -> "選擇時間"
         "selectWeekTitle" -> "選擇週次"
         "selectedWeeksSummary" -> "已選 {count} 週：第{weeks}週"
         "semesterCalendarScope" -> "只修改「{name}」的校曆，課程週次不變。"
@@ -20552,10 +20558,10 @@ object ArbCatalog {
         "statisticsNatureLegendDetail" -> "{count} 門 · {sections} 節"
         "statisticsNatureNoneElective" -> "暫無選修"
         "statisticsNatureNoneRequired" -> "暫無必修"
-        "statisticsNatureRatio" -> "必修 / 選修"
         else -> null
     }
     private fun lookupzhTW11(key: String): String? = when (key) {
+        "statisticsNatureRatio" -> "必修 / 選修"
         "statisticsNoData" -> "暫無課程數據"
         "statisticsNoDataHint" -> "添加課程後即可查看統計"
         "statisticsOverview" -> "本週概覽"
@@ -20855,10 +20861,10 @@ object ArbCatalog {
         "unsetLabel" -> "未選擇"
         "unsuspendAllWeeks" -> "恢復全部週次"
         "unsuspendAllWeeksDesc" -> "恢復所有週次"
-        "updateLabel" -> "更新"
         else -> null
     }
     private fun lookupzhTW12(key: String): String? = when (key) {
+        "updateLabel" -> "更新"
         "updatedAtLabel" -> "更新於 {time}"
         "useThisColor" -> "使用這個顏色"
         "userGuideEntryTitle" -> "使用引導與權限"

@@ -6326,6 +6326,7 @@
   "schoolCheckUndo": "Undo school timetable update",
   "schoolCheckUnavailable": "Preview unavailable. Check the term and class times using regular import.",
   "schoolCheckUnchanged": "No course changes found",
+  "schoolCheckIgnored": "These timetable changes were already ignored.",
   "schoolCheckApplied": "Courses updated. You can undo this from More while the app is open.",
   "schoolCheckStale": "The timetable changed. Check again.",
   "schoolCheckScope": "{profile} · Term starts {date}. Check the term and select changes to apply.",

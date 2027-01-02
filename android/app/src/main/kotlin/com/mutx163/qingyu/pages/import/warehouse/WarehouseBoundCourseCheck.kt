@@ -1,6 +1,8 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
 import com.mutx163.qingyu.app.KeyValueStore
+import com.mutx163.qingyu.app.StoredValue
+import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.app.TimetableSnapshot
 import com.mutx163.qingyu.core.Course
 import com.mutx163.qingyu.core.MiniJson
@@ -93,13 +95,25 @@ internal class WarehouseBoundCourseCheckStore(private val prefs: KeyValueStore) 
             return false
         }
         prefs.remove(key(id, "ignored"))
-        prefs.putString(key(id, "draft"), MiniJson.encode(mapOf(
-            "baseline" to update.baseline.courseCheckBaseline(),
-            "changes" to update.changes.map { mapOf("before" to it.before?.id, "after" to it.after.toJson()) },
-            "review" to update.review.map(Course::toJson),
-        )))
+        prefs.putString(key(id, "draft"), update.encodeDraft())
         return true
     }
+
+    fun applyDraft(repository: TimetableRepository, update: SchoolCourseUpdate, selected: Set<Int>) =
+        repository.applySchoolCourseUpdate(update, selected) { remaining ->
+            val key = key(requireNotNull(update.baseline.activeProfileId), "draft")
+            if (prefs.getString(key) != update.encodeDraft()) return@applySchoolCourseUpdate null
+            if (remaining.changes.isEmpty() && remaining.review.isEmpty()) {
+                return@applySchoolCourseUpdate key to StoredValue.Removed
+            }
+            key to StoredValue.Text(remaining.encodeDraft())
+        }
+
+    private fun SchoolCourseUpdate.encodeDraft() = MiniJson.encode(mapOf(
+        "baseline" to baseline.courseCheckBaseline(),
+        "changes" to changes.map { mapOf("before" to it.before?.id, "after" to it.after.toJson()) },
+        "review" to review.map(Course::toJson),
+    ))
 
     fun draft(snapshot: TimetableSnapshot): SchoolCourseUpdate? {
         val id = binding(snapshot)?.profileId ?: return null
@@ -124,7 +138,7 @@ internal class WarehouseBoundCourseCheckStore(private val prefs: KeyValueStore) 
         clearDraft(id)
     }
 
-    fun clearDraft(profileId: String) = prefs.remove(key(profileId, "draft"))
+    private fun clearDraft(profileId: String) = prefs.remove(key(profileId, "draft"))
 
     private fun decodeCourse(raw: Any?): Course? {
         val fields = raw as? Map<*, *> ?: return null

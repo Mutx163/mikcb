@@ -6326,6 +6326,7 @@
   "schoolCheckUndo": "復原教務更新",
   "schoolCheckUnavailable": "無法產生預覽。請用一般匯入核對學期和作息。",
   "schoolCheckUnchanged": "未發現課程變更",
+  "schoolCheckIgnored": "已忽略這次教務變更",
   "schoolCheckApplied": "已更新課程。關閉輕嶼前，可從更多選單復原。",
   "schoolCheckStale": "課表已變更，請重新檢查",
   "schoolCheckScope": "{profile} · 開學日 {date}。請核對教務學期，勾選要套用的變更。",

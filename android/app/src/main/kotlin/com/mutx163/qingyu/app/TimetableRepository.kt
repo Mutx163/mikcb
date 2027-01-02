@@ -156,8 +156,12 @@ class TimetableRepository(
     @Synchronized
     internal fun canUndoSchoolCourseUpdate(): Boolean = state.activeProfile.id in state.schoolCourseUndo
 
-    internal fun applySchoolCourseUpdate(update: SchoolCourseUpdate, selected: Set<Int>): SchoolCourseApply = write {
-        state.applySchoolChanges(update, selected)
+    internal fun applySchoolCourseUpdate(
+        update: SchoolCourseUpdate,
+        selected: Set<Int>,
+        draftWrite: ((SchoolCourseUpdate) -> Pair<String, StoredValue>?)? = null,
+    ): SchoolCourseApply = write {
+        state.applySchoolChanges(update, selected, draftWrite)
     }
 
     internal fun undoSchoolCourseUpdate(): SchoolCourseUndo = write {

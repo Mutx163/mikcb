@@ -230,8 +230,7 @@ internal fun WarehouseCheckHost(
         onApply = { selected ->
             val update = requireNotNull(reviewing)
             write {
-                val result = withContext(Dispatchers.IO) { repo.applySchoolCourseUpdate(update, selected) }
-                store.clearDraft(requireNotNull(update.baseline.activeProfileId))
+                val result = withContext(Dispatchers.IO) { store.applyDraft(repo, update, selected) }
                 reviewing = null
                 snackbar.show(when (result) {
                     SchoolCourseApply.APPLIED -> WarehouseStrings.schoolCheckApplied.text
@@ -259,6 +258,8 @@ internal fun WarehouseCheckHost(
                     when {
                         changed && run.automatic -> snackbar.show(WarehouseStrings.schoolChanged.text)
                         changed -> reviewing = update
+                        !run.automatic && (update.changes.isNotEmpty() || update.review.isNotEmpty()) ->
+                            snackbar.show(WarehouseStrings.schoolCheckIgnored.text)
                         !run.automatic -> snackbar.show(WarehouseStrings.schoolCheckUnchanged.text)
                     }
                 }

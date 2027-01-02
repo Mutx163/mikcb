@@ -1,7 +1,9 @@
 package com.mutx163.qingyu.pages.import.warehouse
 
+import com.mutx163.qingyu.app.BatchKeyValueStore
 import com.mutx163.qingyu.app.InMemoryKeyValueStore
 import com.mutx163.qingyu.app.KeyValueStore
+import com.mutx163.qingyu.app.StoredValue
 import com.mutx163.qingyu.app.TimetableRepository
 import com.mutx163.qingyu.app.TimetableStore
 import com.mutx163.qingyu.core.Course
@@ -59,6 +61,56 @@ class SchoolCourseUpdateTest {
         repo.updateCourse(edited)
         assertEquals(SchoolCourseUndo(1, 1), repo.undoSchoolCourseUpdate())
         assertEquals(listOf(edited, physics), repo.snapshot.courses)
+    }
+
+    @Test fun partialReviewSurvivesReopeningAndKeepsAmbiguousEntries() {
+        val disk = InMemoryKeyValueStore()
+        val repo = repository(math, physics, store = disk)
+        val checks = WarehouseBoundCourseCheckStore(disk)
+        val binding = WarehouseCheckBinding("main", start.toLocalDate().toEpochDay(), "s", "a", "https://school.edu/table")
+        checks.bind(binding)
+        val update = requireNotNull(previewSchoolCourseUpdate(repo.snapshot, listOf(
+            math.copy(teacher = "李"), physics.copy(teacher = "王"), math.copy(id = "ambiguous", dayOfWeek = 2),
+        )))
+        assertEquals(2, update.changes.size)
+        assertEquals(1, update.review.size)
+        assertTrue(checks.saveDraft(binding, update))
+        assertEquals(SchoolCourseApply.APPLIED, checks.applyDraft(repo, update, setOf(0)))
+        val reopened = TimetableRepository(TimetableStore(disk))
+        val pending = requireNotNull(WarehouseBoundCourseCheckStore(disk).draft(reopened.snapshot))
+        assertEquals(listOf("李", "张"), reopened.snapshot.courses.map { it.teacher })
+        assertEquals(listOf("physics"), pending.changes.map { it.after.id })
+        assertEquals(listOf("ambiguous"), pending.review.map { it.id })
+        assertEquals(SchoolCourseApply.APPLIED, checks.applyDraft(reopened, pending, setOf(0)))
+        assertEquals(listOf("ambiguous"), checks.draft(reopened.snapshot)?.review?.map { it.id })
+    }
+
+    @Test fun draftAndCoursesCommitTogetherAndRejectReplacedPreview() {
+        val backing = InMemoryKeyValueStore()
+        var fail = true
+        val disk = object : KeyValueStore by backing, BatchKeyValueStore {
+            override fun putBatch(values: Map<String, StoredValue>) {
+                if (fail) throw IOException("disk full")
+                backing.putBatch(values)
+            }
+        }
+        val repo = repository(math, store = disk)
+        val checks = WarehouseBoundCourseCheckStore(disk)
+        val binding = WarehouseCheckBinding("main", start.toLocalDate().toEpochDay(), "s", "a", "https://school.edu/table")
+        checks.bind(binding)
+        val first = requireNotNull(previewSchoolCourseUpdate(repo.snapshot, listOf(math.copy(teacher = "李"))))
+        val next = requireNotNull(previewSchoolCourseUpdate(repo.snapshot, listOf(math.copy(teacher = "王"))))
+        checks.saveDraft(binding, first)
+        checks.saveDraft(binding, next)
+        assertEquals(SchoolCourseApply.STALE, checks.applyDraft(repo, first, setOf(0)))
+        assertThrows(IOException::class.java) { checks.applyDraft(repo, next, setOf(0)) }
+        assertEquals(listOf(math), repo.snapshot.courses)
+        val reopened = TimetableRepository(TimetableStore(disk))
+        val retry = requireNotNull(checks.draft(reopened.snapshot))
+        fail = false
+        assertEquals(SchoolCourseApply.APPLIED, checks.applyDraft(reopened, retry, setOf(0)))
+        assertEquals("王", reopened.snapshot.courses.single().teacher)
+        assertNull(checks.draft(reopened.snapshot))
     }
 
     @Test fun staleAndFailedWritesLeaveCoursesAndUndoIntact() {

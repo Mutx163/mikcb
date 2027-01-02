@@ -17,7 +17,11 @@ import com.mutx163.qingyu.transfer.buildExpandedSections
 import java.time.LocalDateTime
 import java.util.UUID
 
-internal fun TimetableState.applySchoolChanges(update: SchoolCourseUpdate, selected: Set<Int>): SchoolCourseApply {
+internal fun TimetableState.applySchoolChanges(
+    update: SchoolCourseUpdate,
+    selected: Set<Int>,
+    draftWrite: ((SchoolCourseUpdate) -> Pair<String, StoredValue>?)?,
+): SchoolCourseApply {
     if (!update.appliesTo(snapshot)) return SchoolCourseApply.STALE
     val changes = update.changes.filterIndexed { index, _ -> index in selected }
     if (changes.isEmpty()) return SchoolCourseApply.UNCHANGED
@@ -25,7 +29,12 @@ internal fun TimetableState.applySchoolChanges(update: SchoolCourseUpdate, selec
     val replacements = changes.filter { it.before != null }.associateBy { it.after.id }
     val courses = profile.courses.map { replacements[it.id]?.after ?: it } +
         changes.filter { it.before == null }.map { it.after }
-    persistProfileOnly(profile.copy(courses = courses))
+    val pending = draftWrite?.let { prepare ->
+        val remaining = update.changes.filterIndexed { index, _ -> index !in selected }
+        prepare(SchoolCourseUpdate(snapshot.copy(courses = courses), remaining, update.review))
+            ?: return SchoolCourseApply.STALE
+    }
+    persistProfileOnly(profile.copy(courses = courses), pending)
     schoolCourseUndo[profile.id] = changes
     return SchoolCourseApply.APPLIED
 }
@@ -64,9 +73,9 @@ internal fun TimetableState.editDayMove(baseline: TimetableSnapshot, move: DayMo
     return null
 }
 
-private fun TimetableState.persistProfileOnly(profile: TimetableProfile) {
+private fun TimetableState.persistProfileOnly(profile: TimetableProfile, draft: Pair<String, StoredValue>? = null) {
     val profiles = upsertProfile(profile)
-    store.saveProfiles(profiles, stampSchema = false)
+    store.saveProfiles(profiles, stampSchema = false, schoolDraft = draft)
     loadedProfiles = profiles
     currentLiveCourseId = null
     pendingNotify = true

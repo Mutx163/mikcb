@@ -6179,6 +6179,7 @@
   "schoolCheckUndo": "教務の更新を元に戻す",
   "schoolCheckUnavailable": "プレビューできません。通常のインポートで学期と時限を確認してください。",
   "schoolCheckUnchanged": "授業の変更はありません",
+  "schoolCheckIgnored": "今回の時間割の変更は無視済みです",
   "schoolCheckApplied": "授業を更新しました。アプリを閉じるまで、その他のメニューから元に戻せます。",
   "schoolCheckStale": "時間割が変更されました。再確認してください。",
   "schoolCheckScope": "{profile} · 学期開始日 {date}。学期を確認し、適用する変更を選択してください。",
