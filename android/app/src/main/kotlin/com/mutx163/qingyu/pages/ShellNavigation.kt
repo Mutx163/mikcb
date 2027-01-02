@@ -269,6 +269,7 @@ internal class ShellNavigation(
     fun openFrom(route: ShellRoute.Page, target: String) {
         if (backStack.last() != route) return
         if (route.id == "i.userGuide" && route.timetable == null) {
+            if (target == "b.appearanceEditor") backStack.removeLastOrNull()
             return pushPage(target, ShellTimetableTarget(
                 TimetableEntry.GuideReview, wiring.timetable.snapshot.activeProfileId,
             ))

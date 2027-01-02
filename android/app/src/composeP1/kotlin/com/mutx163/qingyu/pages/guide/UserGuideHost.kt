@@ -78,7 +78,7 @@ fun UserGuideHost(
             when (choice) {
                 FirstRunChoice.Import -> onOpenPage("g1.importEntry")
                 FirstRunChoice.Manual -> onOpenPage("d1.addCourse")
-                FirstRunChoice.Later -> onFinishGuide()
+                FirstRunChoice.Later -> onOpenPage("b.appearanceEditor")
                 FirstRunChoice.Restore -> Unit
             }
             choice.afterConsent

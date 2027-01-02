@@ -8,7 +8,7 @@ enum class FirstRunChoice(val afterConsent: GuideTarget) {
     Import(GuideTarget.Import),
     Manual(GuideTarget.Manual),
     Restore(GuideTarget.Restore),
-    Later(GuideTarget.Home),
+    Later(GuideTarget.Appearance),
 }
 
 /** 入口随本次操作传递。返回重选不重新执行冷启动判断。 */

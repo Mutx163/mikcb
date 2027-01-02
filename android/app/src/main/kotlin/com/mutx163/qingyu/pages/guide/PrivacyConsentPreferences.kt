@@ -108,6 +108,7 @@ object FirstRunPrivacyFlow {
 
     fun onWelcomeBack(privacy: PrivacyConsentPreferences, startup: StartupFlowPreferences): GuideTarget {
         val target = proceed(FirstRunChoice.Later, privacy, startup, consentChecked = false)
+        if (target == GuideTarget.Appearance) return GuideTarget.Home
         return if (target == GuideTarget.Privacy) GuideTarget.Exit else target
     }
 

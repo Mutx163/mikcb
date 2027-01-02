@@ -33,18 +33,19 @@ fun FirstRunPrivacyGate(
 
     fun follow(target: GuideTarget) {
         if (target == GuideTarget.Import || target == GuideTarget.Manual ||
-            target == GuideTarget.Home || target == GuideTarget.Restore
+            target == GuideTarget.Home || target == GuideTarget.Restore || target == GuideTarget.Appearance
         ) {
             UmengApplication.refreshPrivacyConsentGate(context)
         }
         when (target) {
             GuideTarget.Import -> onCompleted("g1.importEntry")
             GuideTarget.Manual -> onCompleted("d1.addCourse")
+            GuideTarget.Appearance -> onCompleted("b.appearanceEditor")
             GuideTarget.Home -> onCompleted(null)
             GuideTarget.Exit -> context.findActivity()?.finish()
             GuideTarget.SaveFailed -> appSnackbar.show(GuideStrings.saveFailed.text)
             GuideTarget.Restore, GuideTarget.Privacy,
-            GuideTarget.Welcome, GuideTarget.Appearance, GuideTarget.NewProfile -> Unit
+            GuideTarget.Welcome, GuideTarget.NewProfile -> Unit
         }
     }
 

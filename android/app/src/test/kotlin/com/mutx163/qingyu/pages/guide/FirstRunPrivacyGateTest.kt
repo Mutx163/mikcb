@@ -23,7 +23,7 @@ class FirstRunPrivacyGateTest {
             FirstRunChoice.Import to GuideTarget.Import,
             FirstRunChoice.Manual to GuideTarget.Manual,
             FirstRunChoice.Restore to GuideTarget.Restore,
-            FirstRunChoice.Later to GuideTarget.Home,
+            FirstRunChoice.Later to GuideTarget.Appearance,
         )
         for ((choice, target) in destinations) {
             val store = InMemoryKeyValueStore()
@@ -39,7 +39,7 @@ class FirstRunPrivacyGateTest {
     }
 
     @Test
-    fun `同意后从导入返回重选手填_不重复勾选或写入`() {
+    fun `同意后从导入返回重选手填或稍后_不重复勾选或写入`() {
         val store = InMemoryKeyValueStore()
         assertEquals(
             GuideTarget.Import,
@@ -50,6 +50,7 @@ class FirstRunPrivacyGateTest {
         val privacy = PrivacyConsentPreferences(readOnly)
         val startup = StartupFlowPreferences(readOnly)
         assertEquals(GuideTarget.Manual, FirstRunPrivacyFlow.proceed(FirstRunChoice.Manual, privacy, startup, false))
+        assertEquals(GuideTarget.Appearance, FirstRunPrivacyFlow.proceed(FirstRunChoice.Later, privacy, startup, false))
         assertEquals(GuideTarget.Home, FirstRunPrivacyFlow.onWelcomeBack(privacy, startup))
     }
 
