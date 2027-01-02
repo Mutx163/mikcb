@@ -1,0 +1,9 @@
+{
+  "name": "pirten-kettu-guard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "npm exec --yes --package=typescript -- tsc -p jsconfig.json --ignoreDeprecations 6.0",
+    "test": "node --test"
+  }
+}
